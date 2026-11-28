@@ -1,0 +1,30 @@
+# sdlc/scope.yaml — which repository paths belong to which Design component (template).
+# One per product repository, at sdlc/scope.yaml. Created by the setup task that lays out the repository
+# (e.g. the walking-skeleton setup task) and changed only through a task that adds or moves code.
+# Used by: build_context.py (paths in the packet, effective review mode) and check_change.py (scope check).
+# Globs are relative to the repository root; ** matches any number of folders.
+
+components:
+  COMP-1:
+    paths: ['shared/**']
+  COMP-2:
+    paths: ['app/src/androidMain/**', 'app/src/iosMain/**', 'iosApp/**']
+  COMP-4:
+    paths: ['infra/lib/identity/**']
+    review: human            # identity, account deletion, permissions → always human review (Review rule 6)
+
+shared_paths:                # any task may change these, but must list them in its change request
+  - 'gradle/libs.versions.toml'
+  - 'settings.gradle.kts'
+
+acceptance_tests: 'tests/acceptance/**'   # owned by test tasks only
+
+protected:                   # no Plan task may change these
+  - 'sdlc/artifacts/**'
+  - 'sdlc/templates/**'
+  - 'sdlc/tools/**'
+  - 'sdlc/agents/**'
+  - 'sdlc/conventions.md'
+  - 'sdlc/constitution.md'
+  - 'sdlc/reviews/**'
+  - 'sdlc/usage/**'

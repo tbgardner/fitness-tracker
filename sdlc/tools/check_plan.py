@@ -1,0 +1,76 @@
+"""Validate a Plan against its parent Spec, Design and Test design.
+Usage: check_plan.py <PLAN-NNN.yaml> <SPEC-NNN.md> <DES-NNN.md> <DES-NNN.openapi.yaml> <TST-NNN.yaml>
+Exit code 1 on any error."""
+import re, sys, yaml
+plan_p, spec_p, des_p, api_p, tst_p = sys.argv[1:6]
+plan = yaml.safe_load(open(plan_p)); S, D = open(spec_p).read(), open(des_p).read()
+api = yaml.safe_load(open(api_p)); tst = yaml.safe_load(open(tst_p))
+sid = re.search(r'^id: (\S+)', S, re.M).group(1)
+acs = {f'{sid}/{a}' for a in re.findall(r'<a id="[^"]+"></a>\*\*(US-\d+\.AC-\d+)\*\*', S)}
+brs = {f'{sid}/{b}' for b in re.findall(r'<a id="br-\d+"></a>(BR-\d+)', S)}
+nfrs = {f'{sid}/{n}' for n in re.findall(r'<a id="nfr-\d+"></a>(NFR-\d+)', S)}
+ops = {op['operationId'] for p in api['paths'].values() for op in p.values() if isinstance(op, dict) and 'operationId' in op}
+aps = set(re.findall(r'<a id="ap-\d+"></a>(AP-\d+)', D)); comps = set(re.findall(r'<a id="comp-\d+"></a>(COMP-\d+)', D))
+decs = set(re.findall(r'<a id="d-\d+"></a>(D-\d+)', D))
+cases = {c['id']: c for c in tst['test_cases']}
+tasks = {t['id']: t for t in plan['tasks']}; ms = {m['id']: i for i, m in enumerate(plan['milestones'])}
+err = []; used = {k: set() for k in ['ac', 'op', 'ap', 'br', 'nfr', 'comp']}
+parents = {p['id']: p['version'] for p in plan['parents']}
+for art, text in [(re.search(r'^id: (\S+)', D, re.M).group(1), D), (tst['id'], None)]:
+    if art not in parents: err.append(f'parents missing {art}')
+# dependency closure (who depends on whom, transitively)
+def ancestors(n, seen=None):
+    seen = set() if seen is None else seen
+    for d in tasks[n]['depends_on']:
+        if d in tasks and d not in seen: seen.add(d); ancestors(d, seen)
+    return seen
+dependents = {n: {m for m in tasks if n in ancestors(m)} for n in tasks}
+impl_of, writer_of = {}, {}
+for t in plan['tasks']:
+    i = t['implements']; tid = t['id']
+    used['ac'] |= set(t['covers']); used['op'] |= set(i['operations']); used['ap'] |= set(i['access_patterns'])
+    used['br'] |= set(i['rules']); used['nfr'] |= set(t['verifies_nfr']); used['comp'] |= set(t['components'])
+    if not (t['covers'] or any(i.values()) or t['verifies_nfr'] or t.get('tests') or t.get('writes_tests')): err.append(f'orphan {tid}')
+    if t['size'] not in ('S', 'M') or t['executor'] not in ('agent', 'human'): err.append(f'size/executor {tid}')
+    for ref, pool, name in [(t['covers'], acs, 'AC'), (i['operations'], ops, 'op'), (i['access_patterns'], aps, 'AP'),
+                            (i['rules'], brs, 'BR'), (i['decisions'], decs, 'D'), (t['verifies_nfr'], nfrs, 'NFR'),
+                            (t['components'], comps, 'COMP'), (t.get('tests', []) + t.get('writes_tests', []), cases, 'case')]:
+        err += [f'{tid}: unknown {name} {r}' for r in ref if r not in pool]
+    for c in t.get('tests', []):
+        if c in impl_of: err.append(f'{c}: assigned to both {impl_of[c]} and {tid}')
+        impl_of[c] = tid
+    for c in t.get('writes_tests', []):
+        if c in writer_of: err.append(f'{c}: written by both {writer_of[c]} and {tid}')
+        writer_of[c] = tid
+    for d in t['depends_on']:
+        if d not in tasks: err.append(f'{tid}: unknown dep {d}')
+        elif ms[tasks[d]['milestone']] > ms[t['milestone']]: err.append(f'{tid}: depends on later milestone {d}')
+for c, cs in cases.items():
+    if c not in impl_of: err.append(f'{c}: not assigned to an implementing task')
+    if cs['level'] != 'unit':
+        if c not in writer_of: err.append(f'{c}: no test task writes it')
+        elif c in impl_of and writer_of[c] not in ancestors(impl_of[c]): err.append(f'{impl_of[c]} must depend on {writer_of[c]} (writes {c})')
+    elif c in writer_of: err.append(f'{c}: unit case should be written by its implementing task')
+for t in plan['tasks']:   # rule 7: every covered AC is proven here or in a dependent task
+    for ac in t['covers']:
+        owners = {impl_of[c] for c, cs in cases.items() if cs['verifies'][0] == ac and c in impl_of}
+        if not owners & ({t['id']} | dependents[t['id']]): err.append(f"{t['id']}: covers {ac} but no case for it is proven here or later")
+for name, pool in [('ac', acs), ('op', ops), ('ap', aps), ('br', brs), ('nfr', nfrs), ('comp', comps)]:
+    err += [f'not covered: {x}' for x in sorted(pool - used[name])]
+state = {}
+def visit(n, path):
+    if state.get(n) == 1: err.append('cycle: ' + ' → '.join(path + [n])); return
+    if state.get(n) == 2: return
+    state[n] = 1
+    for d in tasks[n]['depends_on']:
+        if d in tasks: visit(d, path + [n])
+    state[n] = 2
+for n in tasks: visit(n, [])
+if plan['status'] == 'approved':
+    err += [f"open question {q['id']}" for q in plan.get('open_questions', []) if q['status'] == 'open']
+print(f"{len(tasks)} tasks ({sum(t['executor'] == 'human' for t in tasks.values())} human, "
+      f"{sum(bool(t.get('writes_tests')) for t in tasks.values())} test-writing); cases assigned {len(impl_of)}/{len(cases)}; "
+      f"ACs {len(used['ac'] & acs)}/{len(acs)}, ops {len(used['op'] & ops)}/{len(ops)}, APs {len(used['ap'] & aps)}/{len(aps)}, "
+      f"BRs {len(used['br'] & brs)}/{len(brs)}, NFRs {len(used['nfr'] & nfrs)}/{len(nfrs)}, COMPs {len(used['comp'] & comps)}/{len(comps)}")
+print('\n'.join(err) if err else 'plan checks passed')
+sys.exit(1 if err else 0)

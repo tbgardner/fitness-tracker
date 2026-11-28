@@ -1,0 +1,71 @@
+---
+id: CON
+type: constitution
+product: "<product or repository name>"
+version: 1
+status: draft            # draft | in_review | approved | superseded
+owner: "<tech lead or architect>"
+created: YYYY-MM-DD
+updated: YYYY-MM-DD
+approved_by: null        # tech lead; PM too for §1 and §6
+approved_at: null
+---
+
+# <Product> — Constitution
+
+<!--
+The rules that apply to EVERY feature of this product, so they are decided once instead of in every Brief
+or Design. One constitution per product (repository). Each rule has an ID (P-n) so artifacts can cite it.
+
+- Briefs and Specs inherit §1 and §6 (their constraints and NFRs need not repeat them).
+- Designs must follow every rule. A Design that needs to break one records a decision with
+  `exception_to: CON/P-n` and the reason; the tech lead approves the exception explicitly.
+- A rule that is broken repeatedly should be changed here (new version), not excepted again.
+- Design and Plan list the constitution version they follow in `parents`.
+- For an existing product, the first version is extracted from the code base and current practice
+  (stage 3 starts here).
+-->
+
+## 1. Product context
+<!-- What the product is, for whom, and what it must never become. 3–6 sentences. -->
+- **P-1:** 
+
+## 2. Platforms and adapters
+<!-- The concrete platforms this product uses. The framework core stays platform-agnostic; these choices live here. -->
+| Concern | Choice |
+|---|---|
+| Git platform | <e.g. GitHub / GitLab> |
+| Pipeline | <e.g. GitHub Actions / GitLab CI> |
+| Tracker | <e.g. Jira / GitHub Issues> |
+| Agent runtime(s) | <e.g. Claude Code / GitHub Copilot> |
+| Cloud / hosting | |
+
+## 3. Technology stack
+- **P-2:** <languages, frameworks, versions policy, e.g. "Kotlin Multiplatform for all clients and backend">
+- **P-3:** <allowed and banned libraries; how a new dependency is approved>
+
+## 4. Architecture principles
+- **P-4:** <e.g. "Business rules live in one shared module used by every client and the backend">
+- **P-5:** <e.g. "Every API is contract-first: OpenAPI written and approved before code">
+
+## 5. Coding standards
+- **P-6:** <style, formatting and lint tools; naming; error handling; logging format>
+
+## 6. Baselines inherited by every Spec
+<!-- Defaults every Spec gets without restating them. A Spec may tighten them, never loosen them without an exception. -->
+- **P-7 Security:** <e.g. data isolation per user, no secrets in code, dependency scanning>
+- **P-8 Privacy:** <e.g. GDPR, data region, retention limits>
+- **P-9 Accessibility:** <e.g. WCAG 2.1 AA>
+- **P-10 Performance and cost:** <e.g. p95 limits, monthly budget>
+- **P-11 Supported platforms:** <OS and browser versions>
+
+## 7. Quality and delivery
+- **P-12 Testing:** <automation target (framework default 95%), coverage expectations, test levels in use>
+- **P-13 Review:** <which changes always need human review, in addition to the framework defaults>
+- **P-14 Environments:** <e.g. dev and prod; how deployments are approved>
+- **P-15 Definition of done:** <applies to every task, on top of its own definition of done>
+
+## Changelog
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 1 | YYYY-MM-DD | | Initial constitution |

@@ -1,0 +1,416 @@
+openapi: 3.1.0
+info:
+  title: Fitness tracker API
+  version: 2.0.0
+  description: |
+    Contract for DES-001 v3 (parent SPEC-001 v3). 2.0.0: /me renamed to /profile (breaking). Every operation lists the acceptance
+    criteria it serves in `x-sdlc-covers`. The user is always identified by the
+    token's `sub` claim; ids belonging to other users return 404.
+  x-sdlc-artifact: DES-001
+servers:
+  - url: https://{apiId}.execute-api.eu-central-1.amazonaws.com
+    description: Default API Gateway address (no custom domain in v1, DES-001 Q-1)
+    variables:
+      apiId: { default: replace-at-deploy }
+security:
+  - cognitoJwt: []
+
+paths:
+  /profile:
+    get:
+      operationId: getProfile
+      summary: Current user's profile
+      x-sdlc-covers: [SPEC-001/US-2.AC-1]
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /profile/deletion:
+    post:
+      operationId: requestAccountDeletion
+      summary: Delete the account and all its data
+      description: Deletion starts immediately and completes asynchronously; the user can no longer log in once this returns.
+      x-sdlc-covers: [SPEC-001/US-3.AC-1, SPEC-001/US-3.AC-2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccountDeletionRequest' }
+      responses:
+        '202': { description: Deletion accepted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /exercises:
+    get:
+      operationId: listExercises
+      summary: Catalogue exercises plus the user's own custom exercises
+      x-sdlc-covers: [SPEC-001/US-6.AC-1, SPEC-001/US-6.AC-3, SPEC-001/US-6.AC-4, SPEC-001/US-7.AC-2]
+      responses:
+        '200':
+          description: All exercises visible to the user
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Exercise' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: createExercise
+      summary: Create a custom exercise
+      x-sdlc-covers: [SPEC-001/US-7.AC-1, SPEC-001/US-7.AC-3, SPEC-001/US-7.AC-4, SPEC-001/US-7.AC-5]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExerciseInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Exercise' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: An exercise with this name already exists (code DUPLICATE_NAME)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /exercises/{exerciseId}/previous-performance:
+    get:
+      operationId: getPreviousPerformance
+      summary: Sets of this exercise in the latest workout before a given time
+      x-sdlc-covers: [SPEC-001/US-5.AC-1, SPEC-001/US-5.AC-3, SPEC-001/US-5.AC-4, SPEC-001/US-2.AC-4]
+      parameters:
+        - $ref: '#/components/parameters/ExerciseId'
+        - name: before
+          in: query
+          required: true
+          description: performedAt of the workout being logged or edited
+          schema: { type: string, format: date-time }
+        - name: excludeWorkoutId
+          in: query
+          required: false
+          description: The workout being edited, so it is never its own previous performance
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Previous performance, or `previous` null if none (US-5.AC-3)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PreviousPerformanceResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /workouts:
+    get:
+      operationId: listWorkouts
+      summary: Workouts with a local date in [from, to], for the calendar
+      x-sdlc-covers: [SPEC-001/US-8.AC-1, SPEC-001/US-8.AC-2, SPEC-001/US-8.AC-5, SPEC-001/US-11.AC-1]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          description: Inclusive; at most 62 days after `from`
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Workout summaries ordered by performedAt
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/WorkoutSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      operationId: createWorkout
+      summary: Log a workout
+      x-sdlc-covers: [SPEC-001/US-4.AC-1, SPEC-001/US-4.AC-3, SPEC-001/US-4.AC-4, SPEC-001/US-4.AC-5, SPEC-001/US-4.AC-6, SPEC-001/US-4.AC-8, SPEC-001/US-4.AC-9, SPEC-001/US-4.AC-10, SPEC-001/US-4.AC-11]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkoutInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Workout' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /workouts/{workoutId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkoutId'
+    get:
+      operationId: getWorkout
+      summary: One workout with all sets
+      x-sdlc-covers: [SPEC-001/US-2.AC-4, SPEC-001/US-4.AC-3, SPEC-001/US-8.AC-4]
+      responses:
+        '200':
+          description: Workout
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Workout' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateWorkout
+      summary: Replace a workout's date and contents
+      x-sdlc-covers: [SPEC-001/US-10.AC-1, SPEC-001/US-10.AC-2, SPEC-001/US-2.AC-4, SPEC-001/US-4.AC-9, SPEC-001/US-4.AC-10, SPEC-001/US-4.AC-11]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkoutInput' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Workout' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      operationId: deleteWorkout
+      summary: Delete a workout
+      x-sdlc-covers: [SPEC-001/US-11.AC-1, SPEC-001/US-2.AC-4]
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /personal-records:
+    get:
+      operationId: listPersonalRecords
+      summary: PR per exercise, computed from current data
+      x-sdlc-covers: [SPEC-001/US-9.AC-1, SPEC-001/US-9.AC-2, SPEC-001/US-9.AC-3, SPEC-001/US-9.AC-4]
+      responses:
+        '200':
+          description: One entry per exercise with at least one logged set
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PersonalRecord' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+components:
+  securitySchemes:
+    cognitoJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito access token, validated by the API Gateway JWT authorizer
+
+  parameters:
+    ExerciseId:
+      name: exerciseId
+      in: path
+      required: true
+      description: Catalogue slug or custom-exercise UUID
+      schema: { type: string, maxLength: 64 }
+    WorkoutId:
+      name: workoutId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Does not exist or belongs to another user
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: Input breaks a schema limit or business rule
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    MuscleGroup:
+      type: string
+      enum: [chest, back, legs, shoulders, arms, core]
+      description: Fixed order = calendar dot order (SPEC-001/BR-5)
+
+    Profile:
+      type: object
+      required: [userId, email, privacyNoticeVersion, privacyAcceptedAt]
+      properties:
+        userId: { type: string }
+        email: { type: string, format: email }
+        privacyNoticeVersion: { type: string }
+        privacyAcceptedAt: { type: string, format: date-time }
+
+    AccountDeletionRequest:
+      type: object
+      required: [confirmEmail]
+      properties:
+        confirmEmail:
+          type: string
+          format: email
+          description: Must equal the account's email (SPEC-001/US-3.AC-2)
+
+    Exercise:
+      type: object
+      required: [id, name, mainMuscleGroup, source]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        mainMuscleGroup: { $ref: '#/components/schemas/MuscleGroup' }
+        secondaryMuscleGroup:
+          oneOf:
+            - $ref: '#/components/schemas/MuscleGroup'
+            - type: 'null'
+        source: { type: string, enum: [catalogue, custom] }
+
+    ExerciseInput:
+      type: object
+      required: [name, mainMuscleGroup]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        mainMuscleGroup: { $ref: '#/components/schemas/MuscleGroup' }
+        secondaryMuscleGroup:
+          description: Optional; must differ from mainMuscleGroup (SPEC-001/US-7.AC-4)
+          oneOf:
+            - $ref: '#/components/schemas/MuscleGroup'
+            - type: 'null'
+
+    Set:
+      type: object
+      required: [reps, weightKg]
+      properties:
+        reps: { type: integer, minimum: 1, maximum: 100 }
+        weightKg:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1000
+          description: At most 2 decimals (SPEC-001/BR-4), checked by COMP-1
+
+    WorkoutExerciseInput:
+      type: object
+      required: [exerciseId, sets]
+      properties:
+        exerciseId: { type: string }
+        sets:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: Order = set number
+          items: { $ref: '#/components/schemas/Set' }
+
+    WorkoutInput:
+      type: object
+      required: [performedAt, exercises]
+      properties:
+        performedAt:
+          type: string
+          format: date-time
+          description: Local date-time with UTC offset; not in the future (SPEC-001/BR-10)
+        exercises:
+          type: array
+          minItems: 1
+          maxItems: 40
+          description: Each exerciseId at most once (SPEC-001/BR-8)
+          items: { $ref: '#/components/schemas/WorkoutExerciseInput' }
+
+    WorkoutExercise:
+      allOf:
+        - $ref: '#/components/schemas/WorkoutExerciseInput'
+        - type: object
+          required: [exerciseName, mainMuscleGroup]
+          properties:
+            exerciseName: { type: string }
+            mainMuscleGroup: { $ref: '#/components/schemas/MuscleGroup' }
+
+    Workout:
+      type: object
+      required: [id, performedAt, localDate, exercises, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        performedAt: { type: string, format: date-time }
+        localDate: { type: string, format: date }
+        exercises:
+          type: array
+          items: { $ref: '#/components/schemas/WorkoutExercise' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    WorkoutSummary:
+      type: object
+      required: [id, performedAt, localDate, mainMuscleGroups, exerciseNames]
+      properties:
+        id: { type: string, format: uuid }
+        performedAt: { type: string, format: date-time }
+        localDate: { type: string, format: date }
+        mainMuscleGroups:
+          type: array
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/MuscleGroup' }
+        exerciseNames:
+          type: array
+          items: { type: string }
+
+    PreviousPerformanceResult:
+      type: object
+      required: [previous]
+      properties:
+        previous:
+          oneOf:
+            - $ref: '#/components/schemas/PreviousPerformance'
+            - type: 'null'
+
+    PreviousPerformance:
+      type: object
+      required: [workoutId, performedAt, sets]
+      properties:
+        workoutId: { type: string, format: uuid }
+        performedAt: { type: string, format: date-time }
+        sets:
+          type: array
+          items: { $ref: '#/components/schemas/Set' }
+
+    PersonalRecord:
+      type: object
+      required: [exerciseId, exerciseName, mainMuscleGroup, reps, weightKg, setScore, workoutId, performedAt, setNumber]
+      properties:
+        exerciseId: { type: string }
+        exerciseName: { type: string }
+        mainMuscleGroup: { $ref: '#/components/schemas/MuscleGroup' }
+        reps: { type: integer }
+        weightKg: { type: number }
+        setScore: { type: number, description: weightKg × reps (SPEC-001/BR-1) }
+        workoutId: { type: string, format: uuid }
+        performedAt: { type: string, format: date-time }
+        setNumber: { type: integer, minimum: 1 }
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [UNAUTHORIZED, NOT_FOUND, VALIDATION_ERROR, FUTURE_DATE, DUPLICATE_EXERCISE, DUPLICATE_NAME, EMAIL_MISMATCH]
+        message: { type: string }
+        field:
+          type: string
+          description: JSON path of the offending field, for VALIDATION_ERROR

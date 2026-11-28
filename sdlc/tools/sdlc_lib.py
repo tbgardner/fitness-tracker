@@ -1,0 +1,298 @@
+"""Shared helpers for the sdlc tools: load artifacts, extract Markdown sections and items, match path globs.
+Plain Python 3.9+ and PyYAML; no platform-specific code."""
+import hashlib, os, re, yaml
+
+
+def anchor(item_id):
+    """US-4.AC-2 -> us-4-ac-2 (conventions §2a)."""
+    return item_id.lower().replace('.', '-')
+
+
+def sha256(path):
+    with open(path, 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def front_matter(text):
+    m = re.match(r'^---\n(.*?)\n---\n', text, re.S)
+    return yaml.safe_load(m.group(1)) if m else {}
+
+
+class Artifacts:
+    """Artifacts of one feature folder, looked up by ID (<ID>.md, then <ID>.yaml) or by file name."""
+
+    def __init__(self, folder):
+        self.folder = folder
+        self.used = {}                     # path -> version, for the Sources section
+
+    def path(self, ref):
+        cands = [ref] if ref.endswith(('.md', '.yaml', '.yml')) else [f'{ref}.md', f'{ref}.yaml']
+        for cand in cands:
+            p = os.path.join(self.folder, cand)
+            if os.path.isfile(p):
+                return p
+        raise LookupError(f'artifact or file not found: {ref} (in {self.folder})')
+
+    def text(self, ref):
+        p = self.path(ref)
+        t = open(p, encoding='utf-8').read()
+        self.used[p] = self._version(p, t)
+        return t
+
+    def data(self, ref):
+        t = self.text(ref)
+        p = self.path(ref)
+        return front_matter(t) if p.endswith('.md') else yaml.safe_load(t)
+
+    @staticmethod
+    def _version(p, t):
+        d = front_matter(t) if p.endswith('.md') else (yaml.safe_load(t) or {})
+        if isinstance(d, dict):
+            if 'version' in d:
+                return d['version']
+            if isinstance(d.get('info'), dict):
+                return d['info'].get('version')
+        return None
+
+
+HEADING = re.compile(r'^(#{1,6})\s')
+
+
+def md_section(text, number):
+    """Section whose heading starts with `number` (e.g. '5.3' or '3'), down to the next heading of same or higher level."""
+    lines = text.split('\n')
+    pat = re.compile(r'^(#{1,6})\s+' + re.escape(number) + r'\.?(\s|$)')
+    for i, line in enumerate(lines):
+        m = pat.match(line)
+        if m:
+            level = len(m.group(1))
+            out = [line]
+            for nxt in lines[i + 1:]:
+                h = HEADING.match(nxt)
+                if h and len(h.group(1)) <= level:
+                    break
+                out.append(nxt)
+            return '\n'.join(out).rstrip()
+    raise LookupError(f'section §{number} not found')
+
+
+def md_item(text, item_id):
+    """Definition of an item by its anchor: a heading block, a table row with the table header, or a list item with its sub-lines."""
+    lines = text.split('\n')
+    tag = f'<a id="{anchor(item_id)}"></a>'
+    for i, line in enumerate(lines):
+        if tag not in line:
+            continue
+        h = HEADING.match(line)
+        if h:
+            level = len(h.group(1))
+            out = [line]
+            for nxt in lines[i + 1:]:
+                hh = HEADING.match(nxt)
+                if hh and len(hh.group(1)) <= level:
+                    break
+                out.append(nxt)
+            return '\n'.join(out).rstrip()
+        if line.lstrip().startswith('|'):
+            start = i
+            while start > 0 and lines[start - 1].lstrip().startswith('|'):
+                start -= 1
+            header = lines[start:start + 2]
+            return '\n'.join(header + ([line] if i >= start + 2 else [])).rstrip()
+        stripped = line.lstrip()
+        if stripped.startswith(('- ', '* ')):
+            indent = len(line) - len(stripped)
+            out = [line]
+            for nxt in lines[i + 1:]:
+                if nxt.strip() == '' or (len(nxt) - len(nxt.lstrip())) <= indent:
+                    break
+                out.append(nxt)
+            return '\n'.join(out).rstrip()
+        return line
+    raise LookupError(f'item {item_id} not found')
+
+
+def json_pointer(doc, pointer):
+    node = doc
+    for part in [p for p in pointer.lstrip('/').split('/') if p != ''] if pointer not in ('', '/') else []:
+        part = part.replace('~1', '/').replace('~0', '~')
+        if isinstance(node, list):
+            node = node[int(part)]
+        elif isinstance(node, dict) and part in node:
+            node = node[part]
+        else:
+            raise LookupError(f'JSON pointer not found: {pointer}')
+    return node
+
+
+def refs_closure(doc, node):
+    """All internal $refs reachable from node, transitively; sorted for determinism."""
+    seen, todo = set(), [node]
+    while todo:
+        n = todo.pop()
+        if isinstance(n, dict):
+            for k, v in n.items():
+                if k == '$ref' and isinstance(v, str) and v.startswith('#/') and v not in seen:
+                    seen.add(v)
+                    todo.append(json_pointer(doc, v[1:]))
+                else:
+                    todo.append(v)
+        elif isinstance(n, list):
+            todo.extend(n)
+    return sorted(seen)
+
+
+def dump(data):
+    return yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120).rstrip()
+
+
+def glob_re(glob):
+    """Path glob with ** support -> compiled regex (POSIX paths, relative to the repository root)."""
+    out, i = '', 0
+    while i < len(glob):
+        if glob.startswith('**/', i):
+            out += '(?:.*/)?'; i += 3
+        elif glob.startswith('**', i):
+            out += '.*'; i += 2
+        elif glob[i] == '*':
+            out += '[^/]*'; i += 1
+        elif glob[i] == '?':
+            out += '[^/]'; i += 1
+        else:
+            out += re.escape(glob[i]); i += 1
+    return re.compile(out + r'\Z')
+
+
+def matches(path, globs):
+    return any(glob_re(g).match(path) for g in globs)
+
+
+def find_root(start):
+    """Repository root = nearest ancestor folder containing sdlc/conventions.md."""
+    d = os.path.abspath(start)
+    while True:
+        if os.path.isfile(os.path.join(d, 'sdlc', 'conventions.md')):
+            return d
+        parent = os.path.dirname(d)
+        if parent == d:
+            raise LookupError('repository root not found (no sdlc/conventions.md above the plan)')
+        d = parent
+
+
+def load_scope(root):
+    p = os.path.join(root, 'sdlc', 'scope.yaml')
+    return yaml.safe_load(open(p)) if os.path.isfile(p) else None
+
+
+def effective_review(plan, task, scope):
+    """Review rule 6. Returns (mode, reason)."""
+    if task['executor'] == 'human':
+        return 'none', 'human task: the human confirms its definition of done'
+    if task.get('review'):
+        return task['review'], 'set in the plan'
+    if task['type'] in ('infra', 'release'):
+        return 'human', f"type {task['type']}"
+    if scope:
+        sensitive = [c for c in task['components'] if (scope.get('components', {}).get(c) or {}).get('review') == 'human']
+        if sensitive:
+            return 'human', 'touches ' + ', '.join(sensitive) + ' (review: human in sdlc/scope.yaml)'
+    firsts = {}
+    for t in plan['tasks']:
+        if t['executor'] == 'agent' and t['type'] != 'test':
+            firsts.setdefault(t['milestone'], t['id'])
+    if firsts.get(task['milestone']) == task['id']:
+        return 'human', f"first implementing task of {task['milestone']}"
+    if not scope:
+        return 'ai', 'default; unverified for identity/deletion/permissions because sdlc/scope.yaml does not exist yet'
+    return 'ai', 'default'
+
+
+def case_owners(plan):
+    impl, writer = {}, {}
+    for t in plan['tasks']:
+        for c in t.get('tests', []):
+            impl[c] = t['id']
+        for c in t.get('writes_tests', []):
+            writer[c] = t['id']
+    return impl, writer
+
+
+# ---------------------------------------------------------------- usage attribution (conventions: Usage rule 3)
+PHASES = ('intake', 'spec', 'test_design', 'design', 'planning', 'orchestration', 'implementation', 'review',
+          'acceptance', 'release', 'feedback', 'fastlane', 'constitution', 'framework')
+
+
+def find_artifact(root, art_id):
+    """Path of an artifact by ID anywhere under sdlc/artifacts/ or sdlc/releases/ (<ID>.md or <ID>.yaml)."""
+    hits = []
+    for base in ('artifacts', 'releases'):
+        top = os.path.join(root, 'sdlc', base)
+        for d, _, files in os.walk(top):
+            for ext in ('.md', '.yaml'):
+                if f'{art_id}{ext}' in files:
+                    hits.append(os.path.join(d, f'{art_id}{ext}'))
+    if not hits:
+        raise LookupError(f'artifact {art_id} not found under sdlc/artifacts or sdlc/releases')
+    if len(hits) > 1:
+        raise LookupError(f'artifact {art_id} found more than once: {hits}')
+    return hits[0]
+
+
+def _load(path):
+    t = open(path, encoding='utf-8').read()
+    return front_matter(t) if path.endswith('.md') else (yaml.safe_load(t) or {})
+
+
+def _parent(data, prefix):
+    for p in data.get('parents', []) or []:
+        if str(p.get('id', '')).startswith(prefix):
+            return p['id']
+    return None
+
+
+def brief_of(root, subject, _seen=None):
+    """Brief ID that a subject belongs to, or None for product-level work (constitution, framework).
+    subject: 'SPEC-001 v2', 'PLAN-001/TASK-7', 'ACC-001-MS-1', 'REL-001', 'FBK-002', 'FLC-003', 'CON', 'framework'."""
+    seen = _seen or set()
+    s = subject.strip().split()[0]
+    if s in seen:
+        raise LookupError(f'cycle while attributing {subject}')
+    seen.add(s)
+    if s in ('CON', 'framework', 'product') or s.startswith('CON/'):
+        return None
+    m = re.fullmatch(r'(PLAN-\d+)/TASK-\d+', s)
+    if m:
+        return brief_of(root, m.group(1), seen)
+    m = re.fullmatch(r'ACC-(\d+)-MS-\d+', s)
+    if m:
+        return brief_of(root, f'PLAN-{m.group(1)}', seen)
+    m = re.fullmatch(r'(SPEC|DES|TST|PLAN|BRF|REL|FBK|FLC)-\d+(?:/.*)?', s)
+    if not m:
+        raise LookupError(f'unrecognised subject: {subject!r}')
+    art = s.split('/')[0]
+    kind = m.group(1)
+    if kind == 'BRF':
+        find_artifact(root, art)
+        return art
+    d = _load(find_artifact(root, art))
+    if kind == 'SPEC':
+        nxt = _parent(d, 'BRF-')
+    elif kind in ('DES', 'TST'):
+        nxt = _parent(d, 'SPEC-')
+    elif kind == 'PLAN':
+        nxt = _parent(d, 'DES-')
+    elif kind == 'REL':
+        nxt = d.get('plan')
+    elif kind == 'FBK':
+        nxt = d.get('brief')
+    else:  # FLC
+        aff = d.get('affects') or {}
+        items = [x for k in ('acceptance_criteria', 'rules', 'nfrs') for x in (aff.get(k) or [])]
+        if not items and aff.get('test_cases'):
+            raise LookupError(f'{art}: affects only test cases; add the AC they verify to `affects`')
+        if not items:
+            return None
+        nxt = items[0].split('/')[0]
+    if not nxt:
+        raise LookupError(f'{art}: no parent to follow')
+    return brief_of(root, nxt, seen)

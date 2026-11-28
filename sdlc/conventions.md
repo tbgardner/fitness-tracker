@@ -1,0 +1,249 @@
+# SDLC Artifact Conventions (v1.0)
+
+Traceability chain: Goal ← Capability ← User story ← Acceptance criterion ← Test case ← (Design item) ← Task ← Executable test ← Change request
+
+Step order: Brief → Spec → Test design (cases) and Design in parallel → Test design (strategy) → Plan → Implementation → Review → Acceptance → Release → Feedback → (next Brief).
+
+## 0. Platform-agnostic core
+This framework must work with any AI agent (Claude Code, GitHub Copilot, others) and any git platform (GitHub, GitLab, others).
+
+- **Core** (this document, `sdlc/templates/`, `sdlc/tools/`): artifact formats, IDs, rules and validators. Plain Markdown, YAML, OpenAPI and Python; never calls or names a specific platform or agent.
+- **Adapters** (separate, one per platform): connect the core to
+  - a **git platform** — run the pipeline, post review summaries, read approvals, store review records after merge;
+  - a **tracker** — sync issues from artifacts (Jira, GitHub Issues, GitLab Issues);
+  - an **agent runtime** — deliver the context packet and instructions to the agent.
+- **Agent instructions** live as plain Markdown in the repository; each tool gets only a thin pointer file to them (e.g. Claude Code's `CLAUDE.md`, Copilot's instructions file). Tool access goes through MCP where possible.
+- **Determinism comes from artifacts and validators, not from the agent**: output from any agent is judged by the same checks.
+- Build one adapter set first (GitHub + Claude Code) and add a second (GitLab + Copilot) on a real project to prove portability.
+
+### Neutral terms
+| Core term | GitHub | GitLab |
+|---|---|---|
+| Change request | Pull request | Merge request |
+| Pipeline | GitHub Actions workflow | GitLab CI/CD pipeline |
+| Approval | Pull request review "Approve" | Merge request approval |
+| Protected branch | Branch protection rule | Protected branch |
+| Pipeline output | Workflow artifact | Job artifact |
+| Platform secret | Encrypted secret | CI/CD variable (masked, protected) |
+
+The core uses only the left column. A product's own Design may pick a platform (e.g. DES-001 chooses GitHub); that is a product decision, not a framework rule.
+
+Rules every artifact in the pipeline follows. Templates live in `sdlc/templates/`; real artifacts live in `sdlc/artifacts/<feature-slug>/`.
+
+## 1. File format
+- Markdown with YAML front matter. Front matter = machine-readable; body = human-readable but with fixed headings and IDs.
+- Exception: the Plan (`PLAN-NNN.yaml`) and the Test design (`TST-NNN.yaml`) are pure YAML, because they are consumed mainly by tools and agents. A readable view can be generated from them.
+- Fixed headings must not be renamed or reordered (validators and agents look them up by name).
+- Guidance lives in `<!-- comments -->` and is removed when the artifact is filled.
+
+## 2. IDs
+| Artifact / item | Pattern | Example |
+|---|---|---|
+| Constitution | `CON` (one per product, `sdlc/constitution.md`) | `CON` v3 |
+| Constitution rule | `P-n` (ref `CON/P-n`) | `CON/P-4` |
+| Fast-lane change | `FLC-NNN` (`FLC-NNN.yaml`) | `FLC-012` |
+| Brief | `BRF-NNN` | `BRF-007` |
+| Spec | `SPEC-NNN` | `SPEC-012` |
+| Design | `DES-NNN` (+ `DES-NNN.openapi.yaml`, `DES-NNN-<name>.yaml`) | `DES-003` |
+| Goal (in brief) | `G-n` | `G-2` |
+| Capability (in brief) | `CAP-n` | `CAP-3` |
+| Success metric (in brief) | `M-n` | `M-1` |
+| User story (in spec) | `US-n` | `US-4` |
+| Acceptance criterion | `US-n.AC-m` | `US-4.AC-2` |
+| Non-functional requirement | `NFR-n` | `NFR-1` |
+| Business rule | `BR-n` | `BR-3` |
+| Open question | `Q-n` | `Q-5` |
+| Component (in design) | `COMP-n` | `COMP-2` |
+| Decision (in design) | `D-n` | `D-4` |
+| Access pattern (in design) | `AP-n` | `AP-1` |
+| Test design | `TST-NNN` (`TST-NNN.yaml`) | `TST-002` |
+| Test case (in test design) | `TC-<story>.<AC>.<n>` | `TC-9.3.1` (3rd AC of US-9, case 1) |
+| Plan | `PLAN-NNN` (`PLAN-NNN.yaml`) | `PLAN-002` |
+| Review record | `REV-<task>-r<n>` (ref `PLAN-NNN/TASK-n/r<n>`) | `REV-TASK-21-r2` |
+| Acceptance report | `ACC-<plan number>-<milestone>` | `ACC-001-MS-2` |
+| Release record | `REL-NNN` | `REL-001` |
+| Feedback report | `FBK-NNN` | `FBK-003` |
+| Milestone (in plan) | `MS-n` | `MS-1` |
+| Task (in plan) | `TASK-n` | `TASK-14` |
+
+- Items are referenced across artifacts as `<ARTIFACT-ID>/<ITEM-ID>`, e.g. `BRF-007/G-2`, `SPEC-012/US-4.AC-2`.
+- IDs are never reused or renumbered, even when an item is deleted (mark it `~~removed~~` instead).
+
+### 2a. Anchors and links
+The ID is the source of truth; links are the clickable layer on top (renders on GitHub, GitLab, VS Code).
+- **Anchor** = ID lowercased, `.` replaced by `-`: `US-4.AC-2` → `us-4-ac-2`, `CAP-3` → `cap-3`.
+- **Definitions** carry an explicit anchor in front of the ID:
+  - list item: `- <a id="cap-3"></a>**CAP-3** (serves [G-1](#g-1)): …`
+  - story heading: `### <a id="us-4"></a>US-4: Log a workout`
+  - acceptance criterion: `- <a id="us-4-ac-2"></a>**US-4.AC-2** \`source: brief\``
+  - table row: `| <a id="br-2"></a>BR-2 | … |`
+- **References** are Markdown links:
+  - same artifact: `[BR-2](#br-2)`
+  - other artifact: `[BRF-001/CAP-3](BRF-001.md#cap-3)` (relative path; artifacts of one feature share a folder)
+- Agents write plain IDs; a linkify script adds anchors and links, and a link checker runs as part of validation. Linkifying is a format-only change and does not create a new version.
+
+## 3. Status lifecycle
+`draft` → `in_review` → `approved` → (`superseded`)
+
+- Only `approved` artifacts can be consumed by the next step.
+- An `approved` artifact is immutable. Any change = bump `version`, set status back to `in_review`, add a Changelog entry. Downstream artifacts referencing the old version are flagged as stale.
+- `approved_by` / `approved_at` are filled only by the human at the gate.
+
+## 3a. New version vs. new artifact
+| Situation | Action |
+|---|---|
+| Same goals; scope, details or constraints change, and the work is not yet delivered | New **version** of the same Brief |
+| A new outcome that is independently deliverable and measurable | New **Brief** (`BRF-<next>`) |
+| Any change requested after the Brief's work has shipped | New **Brief** |
+| A Brief is too big to deliver at once | Same Brief, several **Specs**, each with `parents` → that Brief |
+
+- IDs are global counters per artifact type; a Spec's number does not need to match its Brief's.
+- A Brief that builds on or depends on earlier work lists it in the optional `related` field, e.g. `related: [BRF-001]`. `related` is informational (context for agents and reviewers); `parents` is the binding input link.
+
+## 4. The "ask, don't guess" rule
+- An agent must never invent requirements. Anything it cannot trace to an upstream artifact or a PM answer goes into **Open questions**.
+- Every acceptance criterion carries a `source`: `brief` (traceable to brief text), `answer:Q-n` (PM answer to the Spec's own question), `answer:<ARTIFACT-ID>/Q-n` (PM answer to a question raised by a later step, e.g. `answer:DES-001/Q-3`), or `inferred` (agent proposal — must be explicitly accepted by the PM at the gate). Source tags are inline code and stay plain text (no links).
+- An artifact cannot move to `approved` while any open question has status `open`.
+
+## 5. Gates (this part of the pipeline)
+| Step | Produced by | Gate | Approver |
+|---|---|---|---|
+| Constitution | Tech lead or architect (AI may extract it from an existing code base) | Human | Tech lead; PM for product context and baselines |
+| Fast-lane change | AI from an acceptance issue, feedback finding, incident or request | Eligibility validator + human | Tech lead always; PM for small_change and new test cases |
+| Brief | PM (AI may assist) | Validator + human | PM / PO |
+| Spec | AI from approved Brief, PM answers questions | Validator + human | PM / PO |
+| Design | AI from approved Spec, tech lead answers questions | Validator + human | Tech lead; PM for data files with product content |
+| Test design — cases | Test agent from approved Spec only (black-box) | Validator + human | PM |
+| Test design — strategy | Test agent from approved Design | Validator + human | Tech lead |
+| Plan | AI from approved Design and Test design | Validator + human | Tech lead |
+| Review | Pipeline + review agent (+ human if the task says so) | Merge rules below | Tech lead or delegate for human reviews |
+| Acceptance | Generated from results and evidence | All cases pass + human | PM per milestone |
+| Release | Generated; rollout and rollback written by agent | Evidence complete + human | Tech lead and PM |
+| Feedback | Generated metrics + agent analysis | Human review | PM and tech lead |
+
+## 6. Validation rules
+
+### Brief (`BRF`)
+1. Front matter has all required fields; `type: brief`. Every ID in `related` (if present) resolves to an existing Brief.
+2. At least 1 goal; every goal has at least 1 metric (`M-n.goal`) with a numeric or yes/no target.
+3. At least 1 capability; at least 1 non-goal.
+3a. Every capability declares `(serves G-n, …)` or `(enabler)`; every referenced goal exists.
+3b. Every goal is served by at least 1 capability.
+4. Every metric has: baseline (or `unknown`), target, measurement method.
+5. No vague words in goals/metrics (see §7).
+6. `status: approved` ⇒ no open questions with status `open`, and `approved_by` set.
+
+### Spec (`SPEC`)
+1. Front matter has all required fields; `type: spec`; `parents` points to an **approved** Brief at the stated version.
+2. Coverage: every Brief `CAP-n` is covered by ≥1 user story (Coverage table complete, no empty cells). Goals are covered transitively via the Brief's capability → goal links.
+3. Every user story has ≥1 acceptance criterion; every AC uses Given / When / Then.
+4. Every AC has a `source`; ACs with `source: inferred` are listed in the Approval checklist.
+5. Every NFR has a measurable threshold and a verification method.
+6. All IDs unique; all cross-references resolve (every `[…](…#anchor)` link points to an existing anchor).
+7. No vague words in ACs/NFRs (see §7).
+8. `status: approved` ⇒ no open questions with status `open`, and `approved_by` set.
+9. Parent consistency: no answered question or AC may contradict the parent Brief version. If a PM answer changes Brief scope, the Brief gets a new version first and `parents.version` is updated before the Spec can be approved.
+
+### Design (`DES`)
+1. Front matter has all required fields; `type: design`; `parents` points to an **approved** Spec at the stated version; every file in `contracts` and `data_files` exists.
+2. The API contract is valid OpenAPI 3.1. Every operation has an `operationId` and a non-empty `x-sdlc-covers` list of `SPEC-NNN/US-n.AC-m`, and appears in §6.
+3. Coverage: every Spec AC is covered by at least one operation's `x-sdlc-covers` or by §12; no reference to an AC that doesn't exist.
+4. Every Spec BR has a row in §7 and every Spec NFR a row in §8 with a verification method.
+5. Every decision lists at least one alternative and its consequences.
+6. No behaviour change: a user-visible technical limit is an Open question until the Spec has a new version that includes it (rule 9 of the Spec).
+7. Data files have their own `status` and `approved_by`; the Design can't be approved before its data files are.
+8. `status: approved` ⇒ no open questions with status `open`, and `approved_by` set.
+9. Checked by `sdlc/tools/check_design.py` plus `checklinks.py`.
+
+### Test design (`TST`)
+1. Required fields present; `type: test`; `parents` point to an **approved** Spec and Design at the stated versions.
+2. Every Spec AC is verified by at least one test case; every `verifies` entry is an existing AC (or NFR).
+3. A case's ID matches its first `verifies` entry (`TC-9.3.1` verifies `US-9.AC-3`); IDs unique.
+4. Every case has `kind` (positive | negative | boundary) and a `level` defined in `strategy.levels`.
+5. Every Spec NFR has an entry in `strategy.nfr_approach`.
+6. Cases contain concrete data and no expected result the Spec doesn't state; gaps are open questions (Spec rule 9 applies to their answers).
+7. `status: approved` ⇒ both `approvals.cases` (PM) and `approvals.strategy` (tech lead) recorded; no open questions.
+8. Executable acceptance tests are named after their case (`TC-9.3.1 …`). Tests at contract level and above are written by a test agent and may not be changed by implementing agents; a needed change becomes an open question on the Test design.
+9. **Test-first:** acceptance tests (contract level and above) are written **before** the implementation they judge, by test tasks in the Plan; implementing tasks depend on them and are done when they pass. UI and end-to-end tests find elements by the visible text and accessibility labels the Spec defines, so they can be written before the screens exist. Unit-level cases are written by the implementing agent in the same task.
+
+#### Automation rules
+10. **Manual only by exception.** A case with `level: manual` must have a `manual_reason` from this list: `human_judgement` (e.g. screen-reader usability, visual quality), `physical_device_or_service` (real hardware or a third-party service that can't be automated), `legal_requirement` (a human must perform it).
+11. **Automation target.** At least 95% of cases are automated (any level except `manual`). A project may set its own value in `strategy.automation_target`. A Test design below its target can only be approved with a written exception from the tech lead in `strategy.automation_exception`.
+12. **Evidence, not re-testing.** UI and end-to-end runs save screenshots or short recordings per case, attached to the acceptance report. PM acceptance means reviewing that evidence and trying the milestone demo — not repeating the tests by hand.
+13. **No silent decay.** A flaky test may be quarantined for at most 5 working days, with an open issue. While quarantined its case counts as **not passing** for story, milestone and release acceptance.
+
+### Plan (`PLAN`)
+1. Required fields present; `type: plan`; `parents` point to an **approved** Design and an **approved** Test design at the stated versions.
+2. Coverage — every item below is referenced by at least one task:
+   - every Spec AC (`covers`)
+   - every API operation and access pattern in the Design (`implements`)
+   - every Spec business rule (`implements.rules`) and NFR (`verifies_nfr`)
+   - every Design component (`components`)
+2a. Every test case is assigned to exactly one implementing task (`tests`) — the task that completes its AC at that level — and, unless unit-level, to the test task that writes it (`writes_tests`). Every case listed exists.
+3. No orphans: every task has at least one entry in `covers`, `implements`, `verifies_nfr`, `tests` or `writes_tests`.
+4. Every reference resolves (ACs, operations, APs, rules, decisions, NFRs, components, milestones, tasks).
+5. `depends_on` forms no cycle; every task's milestone is the same or later than its dependencies' milestones.
+6. `size` is S or M; `executor` is agent or human.
+7. Every AC in a task's `covers` has at least one test case assigned to that task or to a task that depends on it (directly or indirectly); the definition of done requires the task's assigned cases to pass.
+7a. Every implementing task with assigned cases above unit level depends on the test task that writes them.
+8. Every `context` entry points to an existing artifact section, contract path or Spec item.
+9. Task progress is never recorded in the plan; changes to scope, order or task contents = new plan version.
+10. `status: approved` ⇒ no open questions with status `open`, and `approved_by` set. A gap in the Design found while planning is an open question; its answer goes into a new Design version first (same as rule 9 of the Spec).
+11. The readable view `PLAN-NNN.view.md` is generated by `sdlc/tools/render_plan.py` and never edited.
+12. Checked by `sdlc/tools/check_plan.py`; the Test design by `sdlc/tools/check_test.py`. Both exit with an error code so pipelines can block on them.
+
+### Task execution (after the Plan is approved)
+- An orchestrator picks tasks whose dependencies are merged, assembles the context packet (task + referenced Spec items + Design sections + contract slices + conventions) and hands it to an implementing agent.
+- One task = one branch = one change request. Its title starts with the task reference, e.g. `PLAN-001/TASK-7: Implement listPersonalRecords`.
+- Executable tests carry their test-case ID in their name, e.g. `TC-9.2.1 PR is the set with the highest weight × reps`, so results map back to test cases and through them to ACs.
+
+### Review (`REV`) — template `templates/review.yaml`
+1. One record per change request per round; a round reviews exactly one commit. New commits start a new round; a human review of the same commit belongs to the same round.
+2. The review agent is never the agent that wrote the code. It gives a verdict with evidence for every AC in the task's `covers`, every case in its `tests`, and every decision and rule the task implements.
+3. Merge only when: all `checks` pass; the latest round's `ai_review.outcome` is `approved`; no blocking or major finding is open; every covered AC is `met` and every assigned case `proven`; and, when the task's `review` is `human`, the human decision is `approved` on that same commit.
+4. After 3 rounds without approval the outcome is `escalated` and a human takes over.
+5. Storage: while open, rounds are pipeline outputs plus a summary comment on the change request — never committed to its branch (that would create a new commit and void approvals). After merge, an adapter commits closed rounds to the protected branch under `sdlc/reviews/<PLAN>/<TASK>/r<n>.yaml`. Rounds of change requests closed without merging are not kept.
+6. Each Plan task has `review: human | ai`. If absent: `human` for tasks of type infra or release, tasks touching identity, account deletion or permissions, and the first implementing task of each milestone; `ai` otherwise.
+
+### Acceptance (`ACC`) — template `templates/acceptance.yaml`
+1. One report per milestone, generated after every deployment to the test environment; frozen when the PM signs off.
+2. A story is accepted when all its cases pass on the test environment (quarantined = not passing). A milestone is accepted when all its stories are accepted, its NFR checks pass, and the PM signs off.
+3. ACs with `source: inferred` are highlighted for the PM: the demo is the first time they are seen working.
+4. Every failed case or PM objection is an issue classified as `bug` (code doesn't match the AC → fast-lane fix) or `spec_change` (the AC itself was wrong → new Spec version, flowing down through Test design, Design and Plan).
+
+### Release (`REL`) — template `templates/release.yaml`
+1. Approval requires: signed acceptance reports for every included milestone; NFR checks passing; no quarantined tests (or a written exception); known open issues each accepted by the PM; a rollback plan for backend, web and data.
+2. Mobile releases use staged rollout, because store releases can't be pulled back.
+3. A smoke test in production follows every deployment; failure triggers the rollback plan.
+4. Release notes are generated from the delivered stories, in user language.
+
+### Feedback (`FBK`) — template `templates/feedback.yaml`
+1. Produced at agreed intervals after a release (default: 2 and 6 weeks).
+2. Measures every Brief success metric and every observable NFR against its target, and gives a verdict per Brief goal.
+3. Every finding has exactly one outcome: `bug` (fast lane), `spec_change` (new Spec version), `new_brief` (candidate Brief with `related` set), `process` (change to this framework) or `none`.
+
+### Constitution (`CON`) — template `templates/constitution.md`
+1. One per product; versioned and approved like any artifact. Rules have IDs `P-n`.
+2. Briefs and Specs inherit its product context and baselines (§1, §6) without restating them; a Spec may tighten a baseline, never loosen it without an exception.
+3. Design and Plan list the constitution version in `parents` once the product has one. A Design that breaks a rule records a decision with `exception_to: CON/P-n`; the exception needs the tech lead's explicit approval.
+4. For an existing product, version 1 is extracted from the code base and current practice before the first feature goes through the framework.
+
+### Fast lane (`FLC`) — template `templates/fastlane.yaml`
+1. Types: `bug` (code doesn't match an approved AC, rule or NFR), `small_change` (small edit to existing approved behaviour), `maintenance` (no behaviour change).
+2. Eligible only if every check holds: no new story or capability; no new or changed API operation or schema; no data-model change; no new component or decision; no NFR threshold change; no constitution exception; fits one task of size S or M. Otherwise the full path applies.
+3. One approval of the FLC record approves every artifact version it lists in `artifact_changes` — the new versions are produced together, instead of one approval round per artifact.
+4. A bug fix needs a test case that fails before the fix and passes after. If no existing case catches the bug, the FLC adds one (a test gap) — PM approval required for the new case.
+5. The single task follows all Plan task rules (tests, review, scope check) and is reviewed and released like any other task.
+
+### Usage (per Brief) — template `templates/usage.yaml`
+1. Usage is measured **per Brief**: the AI usage and human gate time of everything done because a PM asked for that Brief, from intake to the last feedback report, including fast-lane changes traced to it. One append-only ledger per Brief: `sdlc/usage/BRF-NNN.yaml`. Work not caused by a Brief (constitution, framework maintenance) goes in `sdlc/usage/product.yaml`.
+2. **Measured, never self-reported:** an agent run's entry comes from the runtime's own usage report, converted by an adapter. Agents don't estimate or write their own usage. A phase that ran without logging is listed in `not_measured`. It is never estimated afterwards.
+3. **Attribution is mechanical**, following parents up to the Brief: Spec → Brief; Design and Test design → Spec; Plan → Design; `PLAN-NNN/TASK-n` and its review rounds → Plan; `ACC-NNN-MS-n` → `PLAN-NNN`; Release → its `plan`; Feedback → its `brief`. A fast-lane change → the Spec of the first item in its `affects` (or `product` when it affects nothing). A Brief split into several Specs collects all of them. `usage_log.py` does this; nobody picks the ledger by hand.
+4. Each entry records the phase, the subject (artifact and version, or task and round), the role and card version, the runtime, the tokens per model, the cost with its unit, the duration and the outcome. Costs in different units are never added together; reports total each unit separately.
+5. Human gate time (approvals, answering questions, acceptance demos, human tasks) is recorded with `kind: human`, in minutes. It is optional, but every milestone acceptance report and every feedback report shows it next to the AI usage.
+6. Storage: like review records, entries from runs on a change request are pipeline outputs, committed to the protected branch by an adapter after merge. Entries for artifact steps (1–4, 7–9) are committed with the artifact's change request. No agent changes `sdlc/usage/**`.
+7. Reports: `usage_report.py BRF-NNN` totals per phase, milestone and task. Each acceptance report carries the Brief's usage to date. The last feedback report for a Brief carries its total: the cost of the whole flow from request to monitored feature.
+
+## 7. Vague-word lint list
+Flag (not auto-fail) in goals, metrics, ACs and NFRs:
+`fast, quick, slow, easy, simple, intuitive, user-friendly, modern, robust, scalable, secure (without a standard), appropriate, reasonable, as needed, etc., and so on, some, many, few, should be able to, support (without a defined behaviour), handle (without a defined outcome), TBD`

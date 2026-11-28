@@ -1,0 +1,414 @@
+# TST-001 — acceptance test design for the fitness tracker
+# Test cases written from SPEC-001 v3 only (black-box). Strategy and levels based on DES-001 v4; parent bumped to DES-001 v6 (no change).
+
+id: TST-001
+type: test
+title: "Fitness tracker — workout logging, history, calendar and PRs"
+version: 3
+status: approved
+parents:
+  - id: SPEC-001
+    version: 4
+  - id: DES-001
+    version: 6
+owner: "Tiberiu (PM for cases, tech lead for strategy)"
+drafted_by: "AI (test agent)"
+created: 2026-11-20
+updated: 2026-11-21
+approvals:
+  cases: { by: "Tiberiu (PM)", at: 2026-11-20 }
+  strategy: { by: "Tiberiu (tech lead)", at: 2026-11-21 }
+
+strategy:
+  levels:
+    unit: Shared module tests (COMP-1, commonTest) run on JVM, Android, iOS and wasmJs. Business rules only. Time comes from an injectable clock.
+    contract: Every request and response checked against DES-001.openapi.yaml (schemas, status codes, error codes).
+    integration: API tests against the deployed dev stack (real DynamoDB, real Cognito dev pool), each test with its own fresh users.
+    ui: Compose UI tests on the shared screens with the API faked from the contract — fast and deterministic.
+    e2e: Full app against dev for the critical journeys — Android emulator and a browser on every merge, iOS simulator nightly.
+    infra: CDK assertion tests on the synthesised templates.
+    manual: Human checks where automation can't prove the outcome.
+  environments:
+    - dev — integration and e2e tests; reset of test users after each run
+    - prod — smoke test after every deployment (log in with a dedicated test account, read profile)
+  test_data: >
+    Each test creates its own users through the Cognito admin API (dev only) and removes them with the account-deletion
+    flow. Time-dependent cases set the clock explicitly. The catalogue comes from DES-001-catalogue.yaml.
+  ownership: >
+    Cases at contract, integration, ui, e2e and infra level are turned into executable tests by a test agent in
+    `tests/acceptance/`; implementing agents may not change them — a needed change becomes an open question.
+    Unit-level cases are written by the implementing agent; the review agent checks each one against the data here.
+    Every executable test is named after its case, e.g. `TC-9.3.1 earlier set wins a tie`.
+  nfr_approach:
+    SPEC-001/NFR-1: Load test in dev at 10× the usage target, including cold starts; p95 per operation.
+    SPEC-001/NFR-2: Every integration case under US-2.AC-4 and US-7.AC-2 runs for every operation.
+    SPEC-001/NFR-3: Infra assertions on regions; review of the privacy page and stored consent.
+    SPEC-001/NFR-4: Cost projected from load-test usage; budget alert verified by infra assertion.
+    SPEC-001/NFR-5: Alarms triggered once in dev; availability metric reviewed monthly.
+    SPEC-001/NFR-6: The ui and e2e suites run on the full device and browser matrix before each release.
+    SPEC-001/NFR-7: Automated accessibility scan plus manual screen-reader review.
+    SPEC-001/NFR-8: Log inspection after an integration run — request id and user id present, no tokens or emails.
+    SPEC-001/NFR-9: Contract tests cover every schema.
+    SPEC-001/NFR-10: Time-zone cases (TC-4.2.1, TC-8.1.3) run with device time zones UTC+2 and UTC−5.
+  exit_criteria:
+    - A story is accepted when all its cases pass on dev.
+    - A milestone is accepted when all its stories are accepted and the PM signs off the milestone demo.
+    - A release needs all cases passing, all NFR checks done and PM sign-off.
+
+test_cases:
+  # ── US-1 Sign up ──
+  - { id: TC-1.1.1, verifies: [SPEC-001/US-1.AC-1], kind: positive, level: e2e,
+      given: "no account exists for new.user@example.com",
+      when: "the visitor signs up with that email, password Lift2026 and the privacy notice accepted",
+      then: "the account exists in pending-verification state and a verification email is sent" }
+  - { id: TC-1.2.1, verifies: [SPEC-001/US-1.AC-2], kind: negative, level: ui,
+      given: "the sign-up form filled with a valid email and password",
+      when: "the visitor submits without ticking the privacy notice",
+      then: "sign-up is blocked, the checkbox is highlighted and no account is created" }
+  - { id: TC-1.3.1, verifies: [SPEC-001/US-1.AC-3], kind: positive, level: e2e,
+      given: "a pending account",
+      when: "the user enters the 6-digit code from the email",
+      then: "the account is verified and the user is logged in" }
+  - { id: TC-1.3.2, verifies: [SPEC-001/US-1.AC-3], kind: negative, level: integration,
+      given: "a pending account",
+      when: "the user enters a code that was not sent (000000)",
+      then: "the account stays unverified and the user is not logged in" }
+  - { id: TC-1.4.1, verifies: [SPEC-001/US-1.AC-4], kind: boundary, level: ui,
+      given: "the sign-up form",
+      when: "the visitor submits each password below",
+      then: "the outcome matches the table; when blocked, the password rule is shown",
+      examples: [ { password: Lift202, expected: blocked (7 characters) },
+                  { password: Lift2026, expected: accepted (8 characters, letter and digit) },
+                  { password: liftingg, expected: blocked (no digit) },
+                  { password: "12345678", expected: blocked (no letter) } ] }
+  - { id: TC-1.5.1, verifies: [SPEC-001/US-1.AC-5], kind: negative, level: e2e,
+      given: "an account already exists for taken@example.com",
+      when: "a visitor signs up with taken@example.com",
+      then: "no second account is created and the visitor is offered Log in and Forgot password" }
+
+  # ── US-2 Log in, log out, data isolation ──
+  - { id: TC-2.1.1, verifies: [SPEC-001/US-2.AC-1], kind: positive, level: e2e,
+      given: "a verified user with one logged workout",
+      when: "they log in with correct credentials",
+      then: "they see their own workout on the calendar, their PRs and their profile" }
+  - { id: TC-2.2.1, verifies: [SPEC-001/US-2.AC-2], kind: negative, level: integration,
+      given: "a verified user user@example.com",
+      when: "a login is attempted with (a) the right email and a wrong password, (b) an unknown email",
+      then: "both attempts fail with the same generic error text" }
+  - { id: TC-2.3.1, verifies: [SPEC-001/US-2.AC-3], kind: positive, level: e2e,
+      given: "a logged-in user on the calendar screen",
+      when: "they log out and then open the calendar again (including via back navigation)",
+      then: "the login screen is shown instead of user data" }
+  - { id: TC-2.4.1, verifies: [SPEC-001/US-2.AC-4], kind: negative, level: integration,
+      given: "user A is logged in; user B has workout W",
+      when: "A requests W",
+      then: "the response is not found and contains none of B's data" }
+  - { id: TC-2.4.2, verifies: [SPEC-001/US-2.AC-4], kind: negative, level: integration,
+      given: "user A is logged in; user B has workout W",
+      when: "A tries to change W and then to delete W",
+      then: "both requests return not found and W is unchanged for B" }
+  - { id: TC-2.4.3, verifies: [SPEC-001/US-2.AC-4], kind: negative, level: integration,
+      given: "user A is logged in; user B has logged workouts",
+      when: "A lists workouts, PRs and exercises",
+      then: "none of B's workouts, PRs or custom exercises appear" }
+  - { id: TC-2.6.1, verifies: [SPEC-001/US-2.AC-6], kind: negative, level: integration,
+      given: "unverified@example.com signed up with password Lift2026 but never entered the code",
+      when: "a login is attempted with unverified@example.com and Lift2026",
+      then: "login fails with the same generic error text as TC-2.2.1" }
+  - { id: TC-2.5.1, verifies: [SPEC-001/US-2.AC-5], kind: positive, level: e2e,
+      given: "a verified user who forgot their password",
+      when: "they request a reset and enter the emailed code with the new password Squat2027",
+      then: "they can log in with Squat2027 and no longer with the old password" }
+
+  # ── US-3 Delete account ──
+  - { id: TC-3.1.1, verifies: [SPEC-001/US-3.AC-1], kind: positive, level: e2e,
+      given: "a logged-in user with workouts and one custom exercise",
+      when: "they confirm account deletion",
+      then: "they are logged out, can't log in again, and their workouts and custom exercise can't be retrieved" }
+  - { id: TC-3.2.1, verifies: [SPEC-001/US-3.AC-2], kind: negative, level: ui,
+      given: "the account-deletion confirmation for user@example.com",
+      when: "the user types other@example.com",
+      then: "deletion does not proceed" }
+  - { id: TC-3.2.2, verifies: [SPEC-001/US-3.AC-2], kind: positive, level: ui,
+      given: "the account-deletion confirmation for user@example.com",
+      when: "the user types user@example.com",
+      then: "deletion proceeds" }
+  - { id: TC-3.3.1, verifies: [SPEC-001/US-3.AC-3], kind: positive, level: infra,
+      given: "the deployed configuration",
+      when: "backup and log retention settings are inspected",
+      then: "no store keeps user data for more than 30 days after deletion" }
+
+  # ── US-4 Log a workout ──
+  - { id: TC-4.1.1, verifies: [SPEC-001/US-4.AC-1], kind: positive, level: e2e,
+      given: "a logged-in user on 10 March 2027 at 18:00",
+      when: "they log Barbell Bench Press with sets 60 kg × 10, 65 kg × 8, 70 kg × 6 and save",
+      then: "the workout is stored and 10 March shows a chest dot on the calendar" }
+  - { id: TC-4.2.1, verifies: [SPEC-001/US-4.AC-2], kind: positive, level: ui,
+      given: "device time zone UTC+2 and current time 18:30 local",
+      when: "the user starts a new workout",
+      then: "its date/time is today, 18:30" }
+  - { id: TC-4.3.1, verifies: [SPEC-001/US-4.AC-3], kind: positive, level: integration,
+      given: "a workout saved with squat sets 100 × 5, 105 × 5, 110 × 3 in that order",
+      when: "the workout is reopened",
+      then: "the sets are shown as set 1: 100 × 5, set 2: 105 × 5, set 3: 110 × 3" }
+  - { id: TC-4.4.1, verifies: [SPEC-001/US-4.AC-4], kind: boundary, level: unit,
+      given: "a set being entered",
+      when: "these valid values are entered",
+      then: "no error is shown",
+      examples: [ { reps: 1, weight: 0.01 }, { reps: 100, weight: 1000 }, { reps: 8, weight: 62.55 } ] }
+  - { id: TC-4.4.2, verifies: [SPEC-001/US-4.AC-4], kind: boundary, level: unit,
+      given: "a set being entered",
+      when: "these invalid values are entered",
+      then: "the field shows an error and the workout can't be saved",
+      examples: [ { reps: 0 }, { reps: 101 }, { reps: 7.5 }, { weight: 0 }, { weight: -5 }, { weight: 1000.01 }, { weight: 62.555 } ] }
+  - { id: TC-4.4.3, verifies: [SPEC-001/US-4.AC-4], kind: negative, level: integration,
+      given: "a client that skips its own validation",
+      when: "it sends a workout with a set of 101 reps",
+      then: "the workout is rejected and not stored" }
+  - { id: TC-4.5.1, verifies: [SPEC-001/US-4.AC-5], kind: negative, level: ui,
+      given: "a new workout",
+      when: "the user saves (a) with no exercises, (b) with one exercise that has no sets",
+      then: "saving is blocked with a message naming what is missing" }
+  - { id: TC-4.6.1, verifies: [SPEC-001/US-4.AC-6], kind: negative, level: ui,
+      given: "a workout containing Barbell Bench Press with 2 sets",
+      when: "the user adds Barbell Bench Press again",
+      then: "there is still one Barbell Bench Press entry and it is opened for adding a third set" }
+  - { id: TC-4.6.2, verifies: [SPEC-001/US-4.AC-6], kind: negative, level: integration,
+      given: "a client that skips its own validation",
+      when: "it sends a workout listing Barbell Bench Press twice",
+      then: "the workout is rejected and not stored" }
+  - { id: TC-4.7.1, verifies: [SPEC-001/US-4.AC-7], kind: negative, level: ui,
+      given: "a workout with 3 exercises entered and no connection",
+      when: "the user saves",
+      then: "an error says it was not saved and all 3 exercises and their sets are still on screen" }
+  - { id: TC-4.8.1, verifies: [SPEC-001/US-4.AC-8], kind: positive, level: integration,
+      given: "current date 10 March 2027",
+      when: "the user saves a workout dated 15 January 2025, 10:00",
+      then: "it is stored and appears on the calendar on 15 January 2025" }
+  - { id: TC-4.9.1, verifies: [SPEC-001/US-4.AC-9], kind: negative, level: unit,
+      given: "current time 10 March 2027, 18:00",
+      when: "a workout is dated 10 March 2027, 19:00",
+      then: "saving is blocked with \"Workouts can't be dated in the future\"" }
+  - { id: TC-4.9.2, verifies: [SPEC-001/US-4.AC-9], kind: boundary, level: unit,
+      given: "current time 10 March 2027, 18:00",
+      when: "a workout is dated exactly 10 March 2027, 18:00",
+      then: "saving is allowed" }
+  - { id: TC-4.9.3, verifies: [SPEC-001/US-4.AC-9], kind: negative, level: integration,
+      given: "a client that skips its own validation",
+      when: "it sends a workout dated one day in the future",
+      then: "the workout is rejected and not stored" }
+  - { id: TC-4.10.1, verifies: [SPEC-001/US-4.AC-10], kind: boundary, level: ui,
+      given: "a workout with 40 exercises",
+      when: "the user tries to add a 41st",
+      then: "it is not added and \"A workout can have at most 40 exercises\" is shown" }
+  - { id: TC-4.10.2, verifies: [SPEC-001/US-4.AC-10], kind: boundary, level: integration,
+      given: "a workout with exactly 40 exercises, one set each",
+      when: "it is saved",
+      then: "it is stored" }
+  - { id: TC-4.11.1, verifies: [SPEC-001/US-4.AC-11], kind: boundary, level: ui,
+      given: "a workout exercise with 50 sets",
+      when: "the user tries to add a 51st set",
+      then: "it is not added and \"An exercise can have at most 50 sets\" is shown" }
+  - { id: TC-4.11.2, verifies: [SPEC-001/US-4.AC-11], kind: boundary, level: integration,
+      given: "a workout with one exercise that has exactly 50 sets",
+      when: "it is saved",
+      then: "it is stored" }
+
+  # ── US-5 Previous performance ──
+  - { id: TC-5.1.1, verifies: [SPEC-001/US-5.AC-1], kind: positive, level: e2e,
+      given: "squat logged on 1 March (100 × 5, 100 × 5) and on 8 March (105 × 5, 105 × 4)",
+      when: "the user adds squat to a new workout dated 10 March",
+      then: "the 8 March sets (set 1: 105 × 5, set 2: 105 × 4) and the date are shown next to the sets being entered" }
+  - { id: TC-5.2.1, verifies: [SPEC-001/US-5.AC-2], kind: positive, level: ui,
+      given: "previous performance with 3 sets",
+      when: "the user enters 4 sets",
+      then: "rows are aligned by set number and row 4 has an empty previous-performance cell" }
+  - { id: TC-5.3.1, verifies: [SPEC-001/US-5.AC-3], kind: positive, level: integration,
+      given: "the user has never logged Hip Thrust",
+      when: "they add Hip Thrust to a workout",
+      then: "the previous-performance column shows \"First time logging this exercise\"" }
+  - { id: TC-5.3.2, verifies: [SPEC-001/US-5.AC-3], kind: boundary, level: integration,
+      given: "Hip Thrust logged only on 1 March",
+      when: "the user edits a workout dated 1 February and adds Hip Thrust",
+      then: "the previous-performance column shows \"First time logging this exercise\"" }
+  - { id: TC-5.4.1, verifies: [SPEC-001/US-5.AC-4], kind: positive, level: integration,
+      given: "squat logged on 1, 8 and 10 March",
+      when: "the user edits the 8 March workout",
+      then: "previous performance shows the 1 March sets — not 10 March, and not the 8 March workout itself" }
+
+  # ── US-6 Choose an exercise ──
+  - { id: TC-6.1.1, verifies: [SPEC-001/US-6.AC-1], kind: positive, level: integration,
+      given: "a user with one custom exercise, Landmine Press",
+      when: "the exercise picker opens",
+      then: "it lists the 59 catalogue exercises and Landmine Press, each with its main muscle group" }
+  - { id: TC-6.2.1, verifies: [SPEC-001/US-6.AC-2], kind: positive, level: ui,
+      given: "the exercise picker with the catalogue",
+      when: "the user types \"curl\", and separately \"CURL\"",
+      then: "both show exactly Barbell Curl, Cable Curl, Dumbbell Curl, Hammer Curl, Lying Leg Curl, Preacher Curl, Wrist Curl" }
+  - { id: TC-6.2.2, verifies: [SPEC-001/US-6.AC-2], kind: positive, level: ui,
+      given: "the exercise picker with the catalogue",
+      when: "the user selects the arms filter and types \"press\"",
+      then: "only Close-Grip Bench Press is listed" }
+  - { id: TC-6.3.1, verifies: [SPEC-001/US-6.AC-3], kind: positive, level: ui,
+      given: "the catalogue",
+      when: "the user opens Barbell Bench Press, then Dumbbell Fly",
+      then: "Barbell Bench Press shows main chest and secondary arms; Dumbbell Fly shows main chest and no secondary group" }
+  - { id: TC-6.4.1, verifies: [SPEC-001/US-6.AC-4], kind: positive, level: integration,
+      given: "the approved catalogue DES-001-catalogue.yaml",
+      when: "a new user opens the exercise picker",
+      then: "exactly those 59 exercises are listed, with at least one for each of the six main muscle groups" }
+
+  # ── US-7 Custom exercise ──
+  - { id: TC-7.1.1, verifies: [SPEC-001/US-7.AC-1], kind: positive, level: e2e,
+      given: "a logged-in user",
+      when: "they create Landmine Press with main shoulders and secondary chest",
+      then: "it is saved and appears in their exercise picker immediately" }
+  - { id: TC-7.2.1, verifies: [SPEC-001/US-7.AC-2], kind: negative, level: integration,
+      given: "user A created Landmine Press",
+      when: "user B lists exercises and requests previous performance for A's Landmine Press id",
+      then: "Landmine Press is not listed and the request returns not found" }
+  - { id: TC-7.3.1, verifies: [SPEC-001/US-7.AC-3], kind: negative, level: integration,
+      given: "the catalogue contains Barbell Bench Press",
+      when: "a user creates a custom exercise named \"barbell bench press\"",
+      then: "creation is blocked with \"An exercise with this name already exists\"" }
+  - { id: TC-7.3.2, verifies: [SPEC-001/US-7.AC-3], kind: negative, level: integration,
+      given: "the user already created Landmine Press",
+      when: "they create \"LANDMINE PRESS\"",
+      then: "creation is blocked with \"An exercise with this name already exists\"" }
+  - { id: TC-7.3.3, verifies: [SPEC-001/US-7.AC-3], kind: boundary, level: integration,
+      given: "user A created Landmine Press",
+      when: "user B creates Landmine Press",
+      then: "it is created for user B" }
+  - { id: TC-7.4.1, verifies: [SPEC-001/US-7.AC-4], kind: negative, level: unit,
+      given: "the create-exercise form",
+      when: "main and secondary muscle group are both legs",
+      then: "creation is blocked with \"Secondary muscle group must differ from the main one\"" }
+  - { id: TC-7.5.1, verifies: [SPEC-001/US-7.AC-5], kind: positive, level: integration,
+      given: "a logged-in user",
+      when: "they create Sled Push with main legs and no secondary group",
+      then: "it is saved and appears in their exercise picker" }
+
+  # ── US-8 Calendar ──
+  - { id: TC-8.1.1, verifies: [SPEC-001/US-8.AC-1], kind: positive, level: unit,
+      given: "on 3 March a workout with Barbell Curl, Back Squat and Barbell Bench Press",
+      when: "the month is shown",
+      then: "3 March shows three dots in the order chest, legs, arms" }
+  - { id: TC-8.1.2, verifies: [SPEC-001/US-8.AC-1], kind: positive, level: integration,
+      given: "on 3 March a morning workout with Barbell Bench Press and an evening workout with Barbell Bench Press and Barbell Row",
+      when: "the month is shown",
+      then: "3 March shows exactly two dots: chest, back" }
+  - { id: TC-8.1.3, verifies: [SPEC-001/US-8.AC-1, SPEC-001/NFR-10], kind: boundary, level: e2e,
+      given: "device time zone UTC+2",
+      when: "a workout is logged on 1 March at 23:30 local time",
+      then: "its dot appears on 1 March, not 2 March" }
+  - { id: TC-8.2.1, verifies: [SPEC-001/US-8.AC-2], kind: positive, level: unit,
+      given: "a day with Barbell Bench Press (main chest, secondary arms) and Barbell Row (main back, secondary arms)",
+      when: "the month is shown",
+      then: "the day shows exactly chest and back; no arms dot" }
+  - { id: TC-8.3.1, verifies: [SPEC-001/US-8.AC-3], kind: positive, level: ui,
+      given: "today is 10 March 2027",
+      when: "the calendar opens",
+      then: "it shows March 2027 with weeks starting on Monday, previous/next month controls and a colour legend" }
+  - { id: TC-8.4.1, verifies: [SPEC-001/US-8.AC-4], kind: positive, level: ui,
+      given: "two workouts on 3 March",
+      when: "the user taps 3 March and then the second workout",
+      then: "both workouts are listed with their exercises and the second one opens for viewing or editing" }
+  - { id: TC-8.5.1, verifies: [SPEC-001/US-8.AC-5], kind: positive, level: integration,
+      given: "the only workout on 3 March contains Barbell Bench Press",
+      when: "it is edited to replace Barbell Bench Press with Back Squat",
+      then: "3 March shows a legs dot and no chest dot" }
+  - { id: TC-8.5.2, verifies: [SPEC-001/US-8.AC-5], kind: positive, level: integration,
+      given: "the only workout on 3 March",
+      when: "it is deleted",
+      then: "3 March shows no dots" }
+
+  # ── US-9 PR dashboard ──
+  - { id: TC-9.1.1, verifies: [SPEC-001/US-9.AC-1], kind: positive, level: integration,
+      given: "a user who logged Back Squat but never Deadlift",
+      when: "they open the PR dashboard",
+      then: "Back Squat is listed with weight, reps, set score and workout date of its PR; Deadlift is not listed" }
+  - { id: TC-9.2.1, verifies: [SPEC-001/US-9.AC-2], kind: positive, level: unit,
+      given: "the only squat sets are 100 kg × 5 (500) and 80 kg × 8 (640)",
+      when: "the PR is calculated",
+      then: "the PR is 80 kg × 8 (640)" }
+  - { id: TC-9.2.2, verifies: [SPEC-001/US-9.AC-2], kind: positive, level: integration,
+      given: "squat 120 kg × 5 (600) on 1 March and 110 kg × 5 (550) on 8 March",
+      when: "the PR dashboard is shown",
+      then: "the squat PR is the 1 March set, 120 kg × 5" }
+  - { id: TC-9.3.1, verifies: [SPEC-001/US-9.AC-3], kind: boundary, level: unit,
+      given: "squat 100 kg × 5 (500) on 1 March and 125 kg × 4 (500) on 3 March",
+      when: "the PR is calculated",
+      then: "the PR is the 1 March set" }
+  - { id: TC-9.3.2, verifies: [SPEC-001/US-9.AC-3], kind: boundary, level: unit,
+      given: "one workout with squat set 2 and set 3 both 100 kg × 5, the highest score",
+      when: "the PR is calculated",
+      then: "the PR is set 2" }
+  - { id: TC-9.4.1, verifies: [SPEC-001/US-9.AC-4], kind: positive, level: integration,
+      given: "squat PR 80 kg × 8 (640); another squat set 100 kg × 5 (500)",
+      when: "the PR set is edited to 80 kg × 6 (480)",
+      then: "the PR becomes 100 kg × 5 (500)" }
+  - { id: TC-9.4.2, verifies: [SPEC-001/US-9.AC-4], kind: positive, level: integration,
+      given: "Deadlift appears in only one workout",
+      when: "that workout is deleted",
+      then: "Deadlift is no longer listed on the PR dashboard" }
+  - { id: TC-9.5.1, verifies: [SPEC-001/US-9.AC-5], kind: positive, level: ui,
+      given: "PRs for Overhead Press, Back Squat and Leg Press",
+      when: "the dashboard opens, then the legs filter is selected",
+      then: "first Back Squat, Leg Press, Overhead Press in that order; then only Back Squat and Leg Press" }
+
+  # ── US-10 Edit a workout ──
+  - { id: TC-10.1.1, verifies: [SPEC-001/US-10.AC-1], kind: positive, level: integration,
+      given: "a saved workout dated 8 March with Back Squat 100 × 5",
+      when: "it is changed to 7 March, Back Squat 102.5 × 5, and Leg Press 150 × 10 is added",
+      then: "reopening shows exactly those changes" }
+  - { id: TC-10.1.2, verifies: [SPEC-001/US-10.AC-1], kind: negative, level: ui,
+      given: "a saved workout",
+      when: "a set is edited to 101 reps, or the date is moved to tomorrow",
+      then: "saving is blocked with the same messages as when logging" }
+  - { id: TC-10.2.1, verifies: [SPEC-001/US-10.AC-2], kind: positive, level: e2e,
+      given: "a saved workout that holds the squat PR",
+      when: "it is edited and saved",
+      then: "the calendar, PR dashboard and previous performance all show the edited data" }
+  - { id: TC-10.3.1, verifies: [SPEC-001/US-10.AC-3], kind: negative, level: ui,
+      given: "a saved workout with one exercise",
+      when: "the user removes that exercise",
+      then: "saving is blocked and the user is offered to delete the workout instead" }
+
+  # ── US-11 Delete a workout ──
+  - { id: TC-11.1.1, verifies: [SPEC-001/US-11.AC-1], kind: positive, level: integration,
+      given: "a workout on 3 March that holds the squat PR and is the latest squat workout",
+      when: "it is deleted",
+      then: "it disappears from the calendar, workout lists, PRs and previous performance" }
+  - { id: TC-11.2.1, verifies: [SPEC-001/US-11.AC-2], kind: positive, level: ui,
+      given: "a workout dated 3 March",
+      when: "the user chooses Delete workout, then Cancel",
+      then: "a confirmation showing 3 March appears, and after Cancel the workout still exists" }
+
+open_questions:
+  - id: Q-1
+    question: >
+      Login is not specified for an account that signed up but never verified its email (SPEC-001/US-1, US-2).
+      Should the app (a) reopen the code screen and offer to resend the code, or (b) show the generic login error?
+      No test case is written for it until the Spec says.
+    raised_by: Test agent
+    affects: [SPEC-001/US-1, SPEC-001/US-2]
+    status: answered
+    answer: (b) the generic login error — SPEC-001 v4 adds US-2.AC-6, covered by TC-2.6.1
+
+changelog:
+  - version: 1
+    date: 2026-11-20
+    author: AI (test agent)
+    change: Initial test design from SPEC-001 v3 and DES-001 v4
+  - version: 1
+    date: 2026-11-20
+    author: Tiberiu
+    change: Cases approved (PM) and strategy approved (tech lead)
+  - version: 2
+    date: 2026-11-20
+    author: AI (test agent)
+    change: Q-1 answered (b); TC-2.6.1 added for SPEC-001/US-2.AC-6; parents → SPEC-001 v4, DES-001 v5
+  - version: 3
+    date: 2026-11-21
+    author: AI (orchestrator)
+    change: Parent → DES-001 v6 (D-12, public repository, prod deployments approved in GitHub). No change to cases, levels or strategy; cases approval carried over, strategy needs the tech lead's re-approval

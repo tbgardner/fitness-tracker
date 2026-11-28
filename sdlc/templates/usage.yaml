@@ -1,0 +1,43 @@
+# sdlc/usage/BRF-000.yaml — AI and human usage for one Brief (template).
+#
+# One ledger per Brief: everything done because a PM asked for this Brief, from intake to the last feedback
+# report, including fast-lane fixes traced to it. Work not caused by a Brief (the constitution, framework
+# maintenance) goes in sdlc/usage/product.yaml with `brief: null`.
+#
+# Append-only. Entries are written by tools, never by the agent that did the work:
+#   - agent runs: an adapter turns the runtime's own usage report into an entry and calls usage_log.py;
+#   - human time at gates: the approver, through usage_log.py.
+# usage_log.py picks the ledger by following the subject's parents up to its Brief, so attribution is mechanical.
+# Report: usage_report.py BRF-000 (totals per phase, milestone and task).
+
+brief: BRF-000
+title: "<copied from the Brief>"
+not_measured: []           # phases done before usage was logged, e.g. [intake, spec]; never estimated afterwards
+
+entries:
+  # One agent run
+  - kind: agent
+    at: YYYY-MM-DDThh:mm:ssZ        # start, UTC
+    phase: implementation           # intake | spec | test_design | design | planning | orchestration |
+                                    # implementation | review | acceptance | release | feedback | fastlane
+    subject: PLAN-000/TASK-1        # the artifact (with version) or task the run worked on, e.g. "SPEC-000 v2",
+                                    # PLAN-000/TASK-1, REV-TASK-1-r2 is written as PLAN-000/TASK-1 with round: 2
+    round: null                     # review round, when the run belongs to one
+    role: coder@1                   # card name @ card version from sdlc/agents/
+    runtime: "<agent runtime and version>"
+    packet: null                    # packet_hash, for step 5–6 runs
+    duration_s: 0
+    models:                         # per model, as the runtime reports it
+      "<model id>": { input: 0, output: 0, cache_read: 0, cache_write: 0 }
+    cost: 0.0                       # total for the run, in `unit`
+    unit: usd_estimate              # usd_estimate (runtime's own estimate) | usd_billed | premium_requests | <runtime unit>
+    outcome: done                   # done | blocked | failed
+
+  # Human time at a gate (optional but recommended: shows what automation saves)
+  - kind: human
+    at: YYYY-MM-DDThh:mm:ssZ
+    phase: design
+    subject: DES-000 v1
+    who: "<name (role)>"
+    activity: approval              # approval | answering_questions | review | acceptance_demo | human_task
+    minutes: 0

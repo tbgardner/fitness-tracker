@@ -1,0 +1,71 @@
+# FLC — fast-lane change (template). A light path for small, low-risk changes that would otherwise need the
+# full Brief → Spec → Test design → Design → Plan sequence.
+#
+# Types:
+#   bug          — the code doesn't match an approved AC, rule or NFR. No artifact behaviour changes.
+#   small_change — a small edit to existing approved behaviour (wording, a message, a limit value, a criterion detail).
+#   maintenance  — no behaviour change at all (dependency update, refactoring, tooling).
+#
+# ONE approval of this record approves every artifact version it lists in `artifact_changes`
+# (instead of one approval per artifact). If any eligibility check fails, use the full path.
+#
+# AGENT INSTRUCTIONS (delete when filled)
+# - Fill `eligibility` honestly; the validator re-checks what it can (contract, data model, components, decisions, NFRs).
+# - bug: name the AC/rule it breaks and the test case that reproduces it. If no existing case fails while the bug
+#   exists, that is a test gap: add a case in `artifact_changes` (Test design edit) — it must fail before the fix.
+# - small_change: list every artifact edit (Spec, Test design, Design, Plan) with the exact change; the resulting
+#   versions are produced together and approved together through this record.
+
+id: FLC-000
+type: bug                  # bug | small_change | maintenance
+title: "<imperative, specific>"
+status: draft              # draft | in_review | approved | done | rejected
+origin: "<where it came from: ACC-001-MS-2/I-3, FBK-001/FB-2, incident, request by …>"
+created: YYYY-MM-DD
+drafted_by: ""
+
+affects:                   # existing approved items this change is about
+  acceptance_criteria: []  # e.g. [SPEC-001/US-4.AC-9]
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:               # all must be true, otherwise the full path applies
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # contract paths, operations and schemas unchanged (minor wording in descriptions allowed)
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S or M
+
+artifact_changes:          # empty for bug (unless a test gap is closed) and maintenance
+  - artifact: SPEC-000
+    from_version: 1
+    to_version: 2
+    change: "<exact edit, e.g. US-4.AC-10 limit 40 → 50 exercises>"
+
+task:                      # one task, same fields as a Plan task
+  id: FLC-000/TASK-1
+  title: ""
+  type: backend
+  executor: agent
+  size: S
+  review: ai               # ai | human — human if the defaults in the Review rules say so
+  covers: []
+  tests: []                # must include the case that fails before the fix
+  writes_tests: []
+  components: []
+  context: []
+  definition_of_done:
+    - "Case <TC-id> failed before the change and passes after it"
+    - All existing tests pass
+    - sdlc validators pass
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # required for small_change and for new test cases; not needed for maintenance
+
+links:
+  reviews: []              # review records of the task
+  release: null            # REL-NNN that ships it

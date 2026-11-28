@@ -1,0 +1,81 @@
+# Predefined exercise catalogue for DES-001 (SPEC-001/US-6.AC-4, answer to SPEC-001 Q-3)
+# Strength exercises with external weight only (BRF-001 Q-9; SPEC-001/BR-4 requires weight > 0),
+# so bodyweight movements appear only in weighted form.
+# Ids are permanent slugs: never rename or reuse an id; to retire an exercise, set retired: true.
+artifact: DES-001
+version: 1
+status: approved
+approved_by: "Tiberiu (PM)"
+approved_at: 2026-11-20
+
+exercises:
+  # chest (10)
+  - { id: barbell-bench-press,        name: Barbell Bench Press,        main: chest,     secondary: arms }
+  - { id: incline-barbell-bench-press, name: Incline Barbell Bench Press, main: chest,    secondary: shoulders }
+  - { id: decline-barbell-bench-press, name: Decline Barbell Bench Press, main: chest,    secondary: arms }
+  - { id: dumbbell-bench-press,       name: Dumbbell Bench Press,       main: chest,     secondary: arms }
+  - { id: incline-dumbbell-press,     name: Incline Dumbbell Press,     main: chest,     secondary: shoulders }
+  - { id: dumbbell-fly,               name: Dumbbell Fly,               main: chest,     secondary: null }
+  - { id: cable-crossover,            name: Cable Crossover,            main: chest,     secondary: null }
+  - { id: machine-chest-press,        name: Machine Chest Press,        main: chest,     secondary: arms }
+  - { id: pec-deck,                   name: Pec Deck,                   main: chest,     secondary: null }
+  - { id: weighted-dip,               name: Weighted Dip,               main: chest,     secondary: arms }
+
+  # back (11)
+  - { id: deadlift,                   name: Deadlift,                   main: back,      secondary: legs }
+  - { id: rack-pull,                  name: Rack Pull,                  main: back,      secondary: legs }
+  - { id: barbell-row,                name: Barbell Row,                main: back,      secondary: arms }
+  - { id: pendlay-row,                name: Pendlay Row,                main: back,      secondary: arms }
+  - { id: dumbbell-row,               name: Dumbbell Row,               main: back,      secondary: arms }
+  - { id: t-bar-row,                  name: T-Bar Row,                  main: back,      secondary: arms }
+  - { id: seated-cable-row,           name: Seated Cable Row,           main: back,      secondary: arms }
+  - { id: lat-pulldown,               name: Lat Pulldown,               main: back,      secondary: arms }
+  - { id: weighted-pull-up,           name: Weighted Pull-Up,           main: back,      secondary: arms }
+  - { id: weighted-chin-up,           name: Weighted Chin-Up,           main: back,      secondary: arms }
+  - { id: barbell-shrug,              name: Barbell Shrug,              main: back,      secondary: null }
+
+  # legs (12)
+  - { id: back-squat,                 name: Back Squat,                 main: legs,      secondary: core }
+  - { id: front-squat,                name: Front Squat,                main: legs,      secondary: core }
+  - { id: hack-squat,                 name: Hack Squat,                 main: legs,      secondary: null }
+  - { id: goblet-squat,               name: Goblet Squat,               main: legs,      secondary: core }
+  - { id: leg-press,                  name: Leg Press,                  main: legs,      secondary: null }
+  - { id: romanian-deadlift,          name: Romanian Deadlift,          main: legs,      secondary: back }
+  - { id: bulgarian-split-squat,      name: Bulgarian Split Squat,      main: legs,      secondary: null }
+  - { id: walking-lunge,              name: Walking Lunge,              main: legs,      secondary: null }
+  - { id: hip-thrust,                 name: Hip Thrust,                 main: legs,      secondary: null }
+  - { id: leg-extension,              name: Leg Extension,              main: legs,      secondary: null }
+  - { id: lying-leg-curl,             name: Lying Leg Curl,             main: legs,      secondary: null }
+  - { id: standing-calf-raise,        name: Standing Calf Raise,        main: legs,      secondary: null }
+
+  # shoulders (9)
+  - { id: overhead-press,             name: Overhead Press,             main: shoulders, secondary: arms }
+  - { id: seated-dumbbell-press,      name: Seated Dumbbell Shoulder Press, main: shoulders, secondary: arms }
+  - { id: arnold-press,               name: Arnold Press,               main: shoulders, secondary: arms }
+  - { id: machine-shoulder-press,     name: Machine Shoulder Press,     main: shoulders, secondary: arms }
+  - { id: lateral-raise,              name: Dumbbell Lateral Raise,     main: shoulders, secondary: null }
+  - { id: cable-lateral-raise,        name: Cable Lateral Raise,        main: shoulders, secondary: null }
+  - { id: front-raise,                name: Dumbbell Front Raise,       main: shoulders, secondary: null }
+  - { id: rear-delt-fly,              name: Rear Delt Fly,              main: shoulders, secondary: back }
+  - { id: face-pull,                  name: Face Pull,                  main: shoulders, secondary: back }
+
+  # arms (10)
+  - { id: barbell-curl,               name: Barbell Curl,               main: arms,      secondary: null }
+  - { id: dumbbell-curl,              name: Dumbbell Curl,              main: arms,      secondary: null }
+  - { id: hammer-curl,                name: Hammer Curl,                main: arms,      secondary: null }
+  - { id: preacher-curl,              name: Preacher Curl,              main: arms,      secondary: null }
+  - { id: cable-curl,                 name: Cable Curl,                 main: arms,      secondary: null }
+  - { id: close-grip-bench-press,     name: Close-Grip Bench Press,     main: arms,      secondary: chest }
+  - { id: skull-crusher,              name: Skull Crusher,              main: arms,      secondary: null }
+  - { id: triceps-pushdown,           name: Triceps Pushdown,           main: arms,      secondary: null }
+  - { id: overhead-triceps-extension, name: Overhead Triceps Extension, main: arms,      secondary: null }
+  - { id: wrist-curl,                 name: Wrist Curl,                 main: arms,      secondary: null }
+
+  # core (7)
+  - { id: cable-crunch,               name: Cable Crunch,               main: core,      secondary: null }
+  - { id: machine-crunch,             name: Machine Crunch,             main: core,      secondary: null }
+  - { id: weighted-decline-sit-up,    name: Weighted Decline Sit-Up,    main: core,      secondary: null }
+  - { id: weighted-russian-twist,     name: Weighted Russian Twist,     main: core,      secondary: null }
+  - { id: pallof-press,               name: Pallof Press,               main: core,      secondary: shoulders }
+  - { id: cable-woodchopper,          name: Cable Woodchopper,          main: core,      secondary: shoulders }
+  - { id: landmine-rotation,          name: Landmine Rotation,          main: core,      secondary: shoulders }

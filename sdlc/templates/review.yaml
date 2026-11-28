@@ -1,0 +1,61 @@
+# REV — code review record (template). One file per change request per round.
+#
+# A round reviews exactly one commit. New commits = new round (r2, r3 …). A human review of the same
+# commit belongs to the same round (section `human`). Rounds are never edited once closed.
+# Storage: while the change request is open, rounds live as pipeline outputs plus a summary comment on
+# the change request — never committed to its branch. After merge, an adapter commits all closed rounds to
+# the protected branch under sdlc/reviews/<PLAN-ID>/<TASK-ID>/r<n>.yaml.
+#
+# AGENT INSTRUCTIONS — review agent (delete when filled)
+# - You are not the agent that wrote the code. Input: the task's context packet, the diff, pipeline results.
+# - Give a verdict for every AC in the task's `covers` and every case in its `tests`, each with evidence
+#   (file:line, test name). "Tests pass" is not evidence that a case is proven — check the test uses the
+#   case's data from the Test design.
+# - Check every decision the task implements (D-n) and every rule (BR-n) is respected.
+# - Severity: blocking (wrong behaviour, security, data loss) | major (likely defect, missing proof) |
+#   minor (quality) | note. Blocking or major ⇒ outcome changes_requested.
+
+id: REV-TASK-0-r1          # REV-<task>-r<round>; full reference PLAN-000/TASK-0/r1
+type: review
+task: PLAN-000/TASK-0
+change_request: "<platform id, e.g. pull request #42 / merge request !42>"
+commit: "<exact commit reviewed>"
+round: 1
+date: YYYY-MM-DD
+packet: "<packet_hash from build_context.py — exactly what the agents saw>"
+agents:                    # card versions from sdlc/agents/, so findings can be traced to instructions
+  author: "<coder@1 or implementation-test@1> (<runtime / model>)"
+  reviewer: "reviewer@1 (<runtime / model>)"
+
+checks:                    # copied from the pipeline; deterministic
+  build: pass              # pass | fail
+  tests: pass
+  cases: pass              # check_cases.py: every required case passes
+  contract: pass
+  security_scan: pass
+  scope: pass              # diff only touches the task's components; no acceptance tests changed by an implementing task
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "<same as agents.reviewer>"
+  acceptance_criteria:
+    - { id: SPEC-000/US-1.AC-1, verdict: met, evidence: ["<file:line>", "<test name>"] }   # met | not_met | unclear
+  test_cases:
+    - { id: TC-1.1.1, verdict: proven, evidence: ["<test name>"] }                          # proven | not_proven
+  design_conformance:
+    - { id: D-1, verdict: met, evidence: [] }
+  findings:
+    - id: F-1
+      severity: minor
+      about: "<AC, case, decision or file>"
+      text: ""
+      suggestion: ""
+  outcome: approved        # approved | changes_requested | escalated (after 3 rounds without approval)
+
+human:                     # only when the task's review is human; filled from the platform's approval by an adapter
+  required: false
+  reviewer: null
+  decision: null           # approved | changes_requested
+  findings: []             # ids H-1, H-2 …; same fields as ai_review.findings
+
+resolves: []               # finding ids from earlier rounds fixed in this commit, e.g. [F-1, H-1]

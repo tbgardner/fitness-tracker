@@ -1,0 +1,403 @@
+---
+id: SPEC-001
+type: spec
+title: "Fitness tracker — workout logging, history, calendar and PRs"
+version: 4
+status: approved
+parents:
+  - id: BRF-001
+    version: 4
+owner: "Tiberiu (PM)"
+drafted_by: "AI (spec agent)"
+created: 2026-11-19
+updated: 2026-11-19
+approved_by: "Tiberiu (PM)"
+approved_at: 2026-11-20
+---
+
+# Fitness tracker — Specification
+
+## 1. Summary
+A multi-user strength-training tracker with a native mobile app (Android, iOS) and a web app, backed by a serverless AWS backend in eu-central-1. Users sign up, log workouts set by set, see their last performance on each exercise while logging, view a calendar coloured by main muscle group, and see a PR per exercise. Past workouts can be edited or deleted, and all derived views (calendar, PRs, previous performance) always reflect the current data.
+
+## 2. Glossary
+| Term | Definition |
+|---|---|
+| User | A person with a registered, verified account. |
+| Exercise | A named movement with one **main** muscle group and optionally one **secondary** muscle group. Either a *catalogue exercise* (predefined, visible to all users) or a *custom exercise* (created by a user, visible only to that user). |
+| Muscle group | Exactly one of: chest, back, legs, shoulders, arms, core. |
+| Workout | A training session of one user, with a date/time and one or more workout exercises. |
+| Workout exercise | One exercise within a workout, with an ordered list of one or more sets. |
+| Set | One effort: **reps** (whole number) and **weight** (kg). |
+| Set score | weight × reps for one set ([BR-1](#br-1)). |
+| PR | Personal record: the user's set with the highest set score for an exercise ([BR-2](#br-2)). |
+| Previous performance | The sets of an exercise in the user's most recent earlier workout that included it ([BR-3](#br-3)). |
+
+## 3. Coverage
+| Brief capability | Stories |
+|---|---|
+| [BRF-001/CAP-1](BRF-001.md#cap-1) | [US-1](#us-1), [US-2](#us-2), [US-3](#us-3) |
+| [BRF-001/CAP-2](BRF-001.md#cap-2) | [US-4](#us-4) |
+| [BRF-001/CAP-3](BRF-001.md#cap-3) | [US-5](#us-5) |
+| [BRF-001/CAP-4](BRF-001.md#cap-4) | [US-6](#us-6), [US-7](#us-7) |
+| [BRF-001/CAP-5](BRF-001.md#cap-5) | [US-8](#us-8) |
+| [BRF-001/CAP-6](BRF-001.md#cap-6) | [US-9](#us-9) |
+| [BRF-001/CAP-7](BRF-001.md#cap-7) | [US-10](#us-10), [US-11](#us-11) |
+| [BRF-001/CAP-8](BRF-001.md#cap-8) | [US-1](#us-1) … [US-11](#us-11) (every story applies to both clients), [NFR-6](#nfr-6) |
+
+## 4. User stories
+
+### <a id="us-1"></a>US-1: Sign up
+- **Covers:** [BRF-001/CAP-1](BRF-001.md#cap-1)
+- **Priority:** must
+- **Story:** As a lifter, I want to create an account, so that my workouts are stored and private to me.
+
+**Acceptance criteria**
+- <a id="us-1-ac-1"></a>**US-1.AC-1** `source: brief`
+  - **Given** a visitor without an account
+  - **When** they submit a valid email and password and accept the privacy notice
+  - **Then** an account is created pending email verification
+- <a id="us-1-ac-2"></a>**US-1.AC-2** `source: brief`
+  - **Given** a visitor on the sign-up form
+  - **When** they submit without accepting the privacy notice
+  - **Then** sign-up is blocked and the privacy-notice checkbox is highlighted
+- <a id="us-1-ac-3"></a>**US-1.AC-3** `source: inferred`
+  - **Given** a pending account
+  - **When** the user enters the 6-digit code sent to their email
+  - **Then** the account is verified and the user is logged in
+- <a id="us-1-ac-4"></a>**US-1.AC-4** `source: inferred`
+  - **Given** a visitor on the sign-up form
+  - **When** they submit a password shorter than 8 characters or without at least one letter and one digit
+  - **Then** sign-up is blocked and the password rule is shown
+- <a id="us-1-ac-5"></a>**US-1.AC-5** `source: inferred`
+  - **Given** an email that already has an account
+  - **When** a visitor tries to sign up with it
+  - **Then** no second account is created and the visitor is offered "Log in" and "Forgot password"
+
+**Edge cases & errors**
+- Email and password is the only sign-in method ([Q-1](#q-1)); social sign-in is out of scope.
+
+### <a id="us-2"></a>US-2: Log in, log out and data isolation
+- **Covers:** [BRF-001/CAP-1](BRF-001.md#cap-1)
+- **Priority:** must
+- **Story:** As a lifter, I want to log in and out securely, so that only I can see my data.
+
+**Acceptance criteria**
+- <a id="us-2-ac-1"></a>**US-2.AC-1** `source: brief`
+  - **Given** a verified user
+  - **When** they log in with correct credentials
+  - **Then** they see their own workouts, calendar and PRs
+- <a id="us-2-ac-2"></a>**US-2.AC-2** `source: inferred`
+  - **Given** a login attempt
+  - **When** the email or password is wrong
+  - **Then** a single generic error is shown that does not reveal which field was wrong
+- <a id="us-2-ac-3"></a>**US-2.AC-3** `source: brief`
+  - **Given** a logged-in user
+  - **When** they log out
+  - **Then** the session ends and any screen with user data requires logging in again
+- <a id="us-2-ac-4"></a>**US-2.AC-4** `source: brief`
+  - **Given** user A is logged in and user B has a workout with id W
+  - **When** user A requests W, or any of B's data, through the app or the API
+  - **Then** the request is rejected with "not found" and no data of B is returned
+- <a id="us-2-ac-5"></a>**US-2.AC-5** `source: inferred`
+  - **Given** a user who forgot their password
+  - **When** they request a reset and enter the code emailed to them with a new valid password
+  - **Then** the password is changed and they can log in with it
+- <a id="us-2-ac-6"></a>**US-2.AC-6** `source: answer:TST-001/Q-1`
+  - **Given** an account that signed up but never verified its email
+  - **When** someone logs in with its correct email and password
+  - **Then** login fails with the same generic error as [US-2.AC-2](#us-2-ac-2)
+
+### <a id="us-3"></a>US-3: Delete account
+- **Covers:** [BRF-001/CAP-1](BRF-001.md#cap-1)
+- **Priority:** must
+- **Story:** As a lifter, I want to delete my account, so that my personal data is removed (GDPR).
+
+**Acceptance criteria**
+- <a id="us-3-ac-1"></a>**US-3.AC-1** `source: brief`
+  - **Given** a logged-in user
+  - **When** they confirm account deletion
+  - **Then** they are logged out, can no longer log in, and their account, workouts and custom exercises are no longer retrievable by anyone
+- <a id="us-3-ac-2"></a>**US-3.AC-2** `source: inferred`
+  - **Given** a user who started account deletion
+  - **When** the confirmation dialog is shown
+  - **Then** deletion proceeds only after they type their email address to confirm
+- <a id="us-3-ac-3"></a>**US-3.AC-3** `source: inferred`
+  - **Given** a deleted account
+  - **When** 30 days have passed
+  - **Then** no copy of the user's data remains in any storage, including backups and logs
+
+### <a id="us-4"></a>US-4: Log a workout
+- **Covers:** [BRF-001/CAP-2](BRF-001.md#cap-2)
+- **Priority:** must
+- **Story:** As a lifter, I want to record a workout with every set, so that I have an accurate history.
+
+**Acceptance criteria**
+- <a id="us-4-ac-1"></a>**US-4.AC-1** `source: brief`
+  - **Given** a logged-in user
+  - **When** they create a workout with a date/time and at least one exercise with at least one set (reps, weight), and save
+  - **Then** the workout is stored and appears on the calendar on that date ([US-8](#us-8))
+- <a id="us-4-ac-2"></a>**US-4.AC-2** `source: inferred`
+  - **Given** a new workout
+  - **When** the user opens it
+  - **Then** its date/time defaults to the current date and time in the user's time zone
+- <a id="us-4-ac-3"></a>**US-4.AC-3** `source: brief`
+  - **Given** a workout exercise with several sets
+  - **When** the workout is saved and reopened
+  - **Then** the sets are shown numbered 1…n in the order they were entered
+- <a id="us-4-ac-4"></a>**US-4.AC-4** `source: inferred`
+  - **Given** a set being entered
+  - **When** reps is not a whole number from 1 to 100, or weight is not a number greater than 0 and at most 1000 kg with up to 2 decimals ([BR-4](#br-4))
+  - **Then** the field shows an error and the workout cannot be saved
+- <a id="us-4-ac-5"></a>**US-4.AC-5** `source: inferred`
+  - **Given** a workout with no exercises, or an exercise with no sets
+  - **When** the user tries to save
+  - **Then** saving is blocked with a message naming what is missing ([BR-7](#br-7))
+- <a id="us-4-ac-6"></a>**US-4.AC-6** `source: inferred`
+  - **Given** a workout that already contains exercise X
+  - **When** the user adds X again
+  - **Then** no second entry is created and the existing X entry is opened for adding sets ([BR-8](#br-8))
+- <a id="us-4-ac-7"></a>**US-4.AC-7** `source: inferred`
+  - **Given** the device has no connection (online-only, [BRF-001/Q-14](BRF-001.md#q-14))
+  - **When** the user saves a workout
+  - **Then** an error says the workout was not saved, and everything entered stays on screen so the user can retry
+
+- <a id="us-4-ac-8"></a>**US-4.AC-8** `source: answer:Q-2`
+  - **Given** a new workout
+  - **When** the user sets its date/time to any moment in the past and saves
+  - **Then** it is saved and shown on the calendar on that past date
+- <a id="us-4-ac-9"></a>**US-4.AC-9** `source: answer:Q-2`
+  - **Given** a new or edited workout
+  - **When** the user sets its date/time later than the current time
+  - **Then** saving is blocked with "Workouts can't be dated in the future" ([BR-10](#br-10))
+- <a id="us-4-ac-10"></a>**US-4.AC-10** `source: answer:DES-001/Q-3`
+  - **Given** a workout that already has 40 exercises
+  - **When** the user tries to add another exercise
+  - **Then** it is not added and the message "A workout can have at most 40 exercises" is shown ([BR-11](#br-11))
+- <a id="us-4-ac-11"></a>**US-4.AC-11** `source: answer:DES-001/Q-3`
+  - **Given** a workout exercise that already has 50 sets
+  - **When** the user tries to add another set
+  - **Then** it is not added and the message "An exercise can have at most 50 sets" is shown ([BR-11](#br-11))
+
+### <a id="us-5"></a>US-5: See previous performance while logging
+- **Covers:** [BRF-001/CAP-3](BRF-001.md#cap-3)
+- **Priority:** must
+- **Story:** As a lifter, I want to see what I did last time on an exercise while I log it, so that I can decide whether to add weight or reps.
+
+**Acceptance criteria**
+- <a id="us-5-ac-1"></a>**US-5.AC-1** `source: brief`
+  - **Given** the user has earlier workouts that include exercise X
+  - **When** they add X to a workout
+  - **Then** the date and sets (set number, reps × weight) of the previous performance ([BR-3](#br-3)) are shown side by side with the sets being entered
+- <a id="us-5-ac-2"></a>**US-5.AC-2** `source: inferred`
+  - **Given** previous performance has 3 sets and the user enters 4
+  - **When** the side-by-side view is shown
+  - **Then** rows are aligned by set number and set 4 has an empty previous-performance cell
+- <a id="us-5-ac-3"></a>**US-5.AC-3** `source: inferred`
+  - **Given** the user has never logged exercise X before the workout's date
+  - **When** they add X
+  - **Then** the previous-performance column shows "First time logging this exercise"
+- <a id="us-5-ac-4"></a>**US-5.AC-4** `source: inferred`
+  - **Given** the user edits a past workout dated D
+  - **When** previous performance is shown
+  - **Then** it comes from the most recent workout before D that includes the exercise, not from later workouts ([BR-3](#br-3))
+
+### <a id="us-6"></a>US-6: Choose an exercise
+- **Covers:** [BRF-001/CAP-4](BRF-001.md#cap-4)
+- **Priority:** must
+- **Story:** As a lifter, I want to pick exercises quickly from a list, so that logging is fast.
+
+**Acceptance criteria**
+- <a id="us-6-ac-1"></a>**US-6.AC-1** `source: brief`
+  - **Given** a user adding an exercise to a workout
+  - **When** the exercise picker opens
+  - **Then** it lists all catalogue exercises and the user's own custom exercises, each with its main muscle group
+- <a id="us-6-ac-2"></a>**US-6.AC-2** `source: inferred`
+  - **Given** the exercise picker
+  - **When** the user types text or selects a muscle group filter
+  - **Then** only exercises whose name contains the text (case-insensitive) and whose main muscle group matches the filter are listed
+- <a id="us-6-ac-3"></a>**US-6.AC-3** `source: brief`
+  - **Given** any exercise
+  - **When** the user views its details
+  - **Then** its main muscle group and, if set, its secondary muscle group are shown
+- <a id="us-6-ac-4"></a>**US-6.AC-4** `source: answer:Q-3`
+  - **Given** the exercise catalogue approved by the PM in the Design step (about 60 exercises, drafted by AI)
+  - **When** any user opens the exercise picker
+  - **Then** exactly those catalogue exercises are listed, with at least one exercise for each of the six main muscle groups
+
+### <a id="us-7"></a>US-7: Create a custom exercise
+- **Covers:** [BRF-001/CAP-4](BRF-001.md#cap-4)
+- **Priority:** must
+- **Story:** As a lifter, I want to add exercises that are not in the catalogue, so that I can log everything I do.
+
+**Acceptance criteria**
+- <a id="us-7-ac-1"></a>**US-7.AC-1** `source: brief`
+  - **Given** a logged-in user
+  - **When** they create an exercise with a name, a main muscle group and a secondary muscle group
+  - **Then** it is saved and immediately available in their exercise picker
+- <a id="us-7-ac-5"></a>**US-7.AC-5** `source: answer:Q-5`
+  - **Given** a logged-in user
+  - **When** they create an exercise with a name and a main muscle group but no secondary muscle group
+  - **Then** it is saved and immediately available in their exercise picker
+- <a id="us-7-ac-2"></a>**US-7.AC-2** `source: brief`
+  - **Given** user A created custom exercise X
+  - **When** user B opens the exercise picker or requests X through the API
+  - **Then** X is not listed or returned ([BR-6](#br-6))
+- <a id="us-7-ac-3"></a>**US-7.AC-3** `source: inferred`
+  - **Given** a catalogue or own custom exercise named "Bench Press"
+  - **When** the user creates a custom exercise named "bench press"
+  - **Then** creation is blocked with "An exercise with this name already exists" ([BR-6](#br-6))
+- <a id="us-7-ac-4"></a>**US-7.AC-4** `source: inferred`
+  - **Given** the create-exercise form
+  - **When** a secondary muscle group is set and it is the same as the main muscle group
+  - **Then** creation is blocked with "Secondary muscle group must differ from the main one"
+
+### <a id="us-8"></a>US-8: Workout calendar
+- **Covers:** [BRF-001/CAP-5](BRF-001.md#cap-5)
+- **Priority:** must
+- **Story:** As a lifter, I want a calendar coloured by muscle group, so that I see what I trained and when.
+
+**Acceptance criteria**
+- <a id="us-8-ac-1"></a>**US-8.AC-1** `source: brief`
+  - **Given** a day with one or more workouts
+  - **When** the user views the month containing it
+  - **Then** the day shows one dot per distinct main muscle group trained that day, in the colours and order of [BR-5](#br-5)
+- <a id="us-8-ac-2"></a>**US-8.AC-2** `source: brief`
+  - **Given** a day with a chest-and-back workout (bench press main = chest, row main = back)
+  - **When** the month is shown
+  - **Then** that day shows exactly two dots: chest and back; secondary muscle groups produce no dots
+- <a id="us-8-ac-3"></a>**US-8.AC-3** `source: inferred`
+  - **Given** the calendar screen
+  - **When** it opens
+  - **Then** it shows the current month, weeks starting on Monday, with controls for previous/next month and a colour legend
+- <a id="us-8-ac-4"></a>**US-8.AC-4** `source: inferred`
+  - **Given** a day with workouts
+  - **When** the user taps/clicks the day
+  - **Then** the workouts of that day are listed with their exercises, and each can be opened to view or edit ([US-10](#us-10))
+- <a id="us-8-ac-5"></a>**US-8.AC-5** `source: brief`
+  - **Given** a workout is edited or deleted ([US-10](#us-10), [US-11](#us-11))
+  - **When** the calendar is next shown
+  - **Then** its dots reflect the current data
+
+### <a id="us-9"></a>US-9: PR dashboard
+- **Covers:** [BRF-001/CAP-6](BRF-001.md#cap-6)
+- **Priority:** must
+- **Story:** As a lifter, I want to see my PR for every exercise, so that I can track progress.
+
+**Acceptance criteria**
+- <a id="us-9-ac-1"></a>**US-9.AC-1** `source: brief`
+  - **Given** a user who has logged at least one set of an exercise
+  - **When** they open the PR dashboard
+  - **Then** the exercise is listed with its PR set: weight, reps, set score and workout date
+- <a id="us-9-ac-2"></a>**US-9.AC-2** `source: brief`
+  - **Given** a user's only sets of squat are 100 kg × 5 (score 500) and 80 kg × 8 (score 640)
+  - **When** the PR dashboard is shown
+  - **Then** the squat PR is 80 kg × 8 (640) ([BR-2](#br-2))
+- <a id="us-9-ac-3"></a>**US-9.AC-3** `source: inferred`
+  - **Given** two sets with the same highest set score
+  - **When** the PR is determined
+  - **Then** the earlier set is the PR (earliest workout date/time, then lowest set number) ([BR-2](#br-2))
+- <a id="us-9-ac-4"></a>**US-9.AC-4** `source: brief`
+  - **Given** the PR set of an exercise is edited or its workout deleted
+  - **When** the dashboard is next shown
+  - **Then** the PR is recalculated from the remaining data; an exercise with no remaining sets is not listed
+- <a id="us-9-ac-5"></a>**US-9.AC-5** `source: inferred`
+  - **Given** the PR dashboard
+  - **When** it opens
+  - **Then** exercises are sorted alphabetically and can be filtered by main muscle group
+
+### <a id="us-10"></a>US-10: Edit a past workout
+- **Covers:** [BRF-001/CAP-7](BRF-001.md#cap-7)
+- **Priority:** must
+- **Story:** As a lifter, I want to correct a workout I logged, so that typos don't corrupt my history and PRs.
+
+**Acceptance criteria**
+- <a id="us-10-ac-1"></a>**US-10.AC-1** `source: brief`
+  - **Given** a saved workout
+  - **When** the user changes its date/time, adds or removes exercises, or adds, removes or changes sets, and saves
+  - **Then** the changes are stored, with the same validation as [US-4.AC-4](#us-4-ac-4) to [US-4.AC-6](#us-4-ac-6) [US-4.AC-9](#us-4-ac-9), [US-4.AC-10](#us-4-ac-10) and [US-4.AC-11](#us-4-ac-11)
+- <a id="us-10-ac-2"></a>**US-10.AC-2** `source: brief`
+  - **Given** an edited workout is saved
+  - **When** the calendar, PR dashboard or previous performance is next shown
+  - **Then** they reflect the edited data ([US-8.AC-5](#us-8-ac-5), [US-9.AC-4](#us-9-ac-4))
+- <a id="us-10-ac-3"></a>**US-10.AC-3** `source: inferred`
+  - **Given** a workout being edited
+  - **When** the user removes its last exercise
+  - **Then** saving is blocked and the user is offered to delete the workout instead ([US-11](#us-11))
+
+### <a id="us-11"></a>US-11: Delete a workout
+- **Covers:** [BRF-001/CAP-7](BRF-001.md#cap-7)
+- **Priority:** must
+- **Story:** As a lifter, I want to delete a workout logged by mistake, so that it doesn't affect my history.
+
+**Acceptance criteria**
+- <a id="us-11-ac-1"></a>**US-11.AC-1** `source: brief`
+  - **Given** a saved workout
+  - **When** the user confirms deletion
+  - **Then** it no longer appears anywhere: calendar, workout lists, PRs, previous performance
+- <a id="us-11-ac-2"></a>**US-11.AC-2** `source: inferred`
+  - **Given** the user chooses "Delete workout"
+  - **When** the action is triggered
+  - **Then** a confirmation dialog showing the workout's date is required before deletion
+
+## 5. Business rules
+| ID | Rule | Applies to |
+|---|---|---|
+| <a id="br-1"></a>BR-1 | Set score = weight (kg) × reps. | [US-9](#us-9) |
+| <a id="br-2"></a>BR-2 | PR of an exercise = the user's set with the highest set score for that exercise, over all their workouts. Ties: earliest workout date/time, then lowest set number. | [US-9](#us-9) |
+| <a id="br-3"></a>BR-3 | Previous performance of exercise X for a workout dated D = the sets of X in the user's latest workout dated before D that contains X, excluding the workout itself. | [US-5](#us-5) |
+| <a id="br-4"></a>BR-4 | Reps: whole number 1–100. Weight: number > 0 and ≤ 1000 kg, max 2 decimals. *(proposed)* | [US-4](#us-4), [US-10](#us-10) |
+| <a id="br-5"></a>BR-5 | Calendar colours and dot order (fixed): chest, back, legs, shoulders, arms, core — one distinct colour each, colour-blind-safe palette chosen in Design. | [US-8](#us-8) |
+| <a id="br-6"></a>BR-6 | A custom exercise is visible only to its creator. Exercise names are unique per user, case-insensitive, across catalogue + that user's custom exercises. | [US-6](#us-6), [US-7](#us-7) |
+| <a id="br-7"></a>BR-7 | A workout has ≥ 1 workout exercise; a workout exercise has ≥ 1 set. | [US-4](#us-4), [US-10](#us-10) |
+| <a id="br-8"></a>BR-8 | An exercise appears at most once per workout. | [US-4](#us-4), [US-10](#us-10) |
+| <a id="br-9"></a>BR-9 | Calendar, PRs and previous performance are always derived from current workout data, never from stored snapshots. | [US-5](#us-5), [US-8](#us-8), [US-9](#us-9) |
+| <a id="br-10"></a>BR-10 | A workout's date/time may be any moment up to the current time; never in the future. | [US-4](#us-4), [US-10](#us-10) |
+| <a id="br-11"></a>BR-11 | A workout has at most 40 workout exercises; a workout exercise has at most 50 sets. | [US-4](#us-4), [US-10](#us-10) |
+
+## 6. Non-functional requirements
+<!-- All NFRs are AI proposals; accepted via the Approval checklist. -->
+| ID | Category | Requirement | Threshold | Verification |
+|---|---|---|---|---|
+| <a id="nfr-1"></a>NFR-1 | performance | API response time for all user operations | p95 < 500 ms at expected load: 100 users × 4 workouts/week ([Q-4](#q-4)) | Load test |
+| <a id="nfr-2"></a>NFR-2 | security | Auth via managed identity service; HTTPS only; every API call authorised against the owning user | 0 cross-user data access in tests ([US-2.AC-4](#us-2-ac-4), [US-7.AC-2](#us-7-ac-2)) | Automated isolation tests + security review |
+| <a id="nfr-3"></a>NFR-3 | privacy | All user data stored and processed in AWS eu-central-1; privacy notice versioned and acceptance recorded | 100% of resources in eu-central-1 | Infrastructure review |
+| <a id="nfr-4"></a>NFR-4 | cost | AWS running cost | ≤ $10 / month at 100 users × 4 workouts/week ([Q-4](#q-4)); budget alert at 80% | AWS Budgets + monthly Cost Explorer review |
+| <a id="nfr-5"></a>NFR-5 | availability | Backend availability | ≥ 99.5% monthly | AWS monitoring |
+| <a id="nfr-6"></a>NFR-6 | compatibility | Supported clients | Android 8.0+, iOS 16+; latest 2 versions of Chrome, Safari, Firefox, Edge | Device/browser test matrix |
+| <a id="nfr-7"></a>NFR-7 | accessibility | Web app meets WCAG 2.1 AA; mobile touch targets ≥ 48 dp; calendar dots distinguishable without colour (legend + labels in day view) | WCAG 2.1 AA | Automated a11y scan + manual review |
+| <a id="nfr-8"></a>NFR-8 | observability | Errors logged with request id and user id (no passwords or tokens in logs) | 100% of 5xx errors logged | Log review in test |
+| <a id="nfr-9"></a>NFR-9 | data structure | All workout data retrievable per user as structured JSON via the API (future AI service, BRF-001 §7) | Contract covers every glossary entity | API contract review in Design |
+| <a id="nfr-10"></a>NFR-10 | localisation | UI in English; dates and times in the device's locale and time zone | — | Manual test |
+
+## 7. Out of scope
+- Social sign-in (Google, Apple) ([Q-1](#q-1)).
+- AI suggestions, routines/templates, cardio/timed/bodyweight-only exercises, offline logging, social features, nutrition/body tracking, wearables (BRF-001 non-goals).
+- *(proposed)* Units other than kg.
+- *(proposed)* Editing or deleting custom exercises after creation.
+- *(proposed)* Self-service data export; GDPR data-access requests are handled manually by email in v1.
+- *(proposed)* Changing the account email address.
+
+## 8. Open questions
+| ID | Question | Raised by | Affects | Status | Answer |
+|---|---|---|---|---|---|
+| <a id="q-1"></a>Q-1 | Sign-up/login with email + password only, or also "Sign in with Google / Apple"? (If Google is offered on iOS, Apple sign-in is typically required too.) | Spec agent | [US-1](#us-1), [US-2](#us-2) | answered | Email and password only |
+| <a id="q-2"></a>Q-2 | Can a workout be dated in the past (logging later)? In the future? | Spec agent | [US-4](#us-4), [US-10](#us-10) | answered | Past yes, future no |
+| <a id="q-3"></a>Q-3 | Who provides the predefined exercise catalogue? Proposal: AI drafts ~60 common exercises with main/secondary groups for PM approval in Design. | Spec agent | [US-6](#us-6) | answered | AI drafts ~60 exercises in Design; PM approves |
+| <a id="q-4"></a>Q-4 | Expected v1 usage for the cost and performance targets (e.g. 100 users × 4 workouts/week)? | Spec agent | [NFR-1](#nfr-1), [NFR-4](#nfr-4) | answered | 100 users × 4 workouts/week |
+| <a id="q-5"></a>Q-5 | Some exercises (e.g. biceps curl, plank) have no obvious secondary group among the six. Should the secondary group be optional? | Spec agent | [US-6](#us-6), [US-7](#us-7), [BR-6](#br-6) | answered | Yes, optional (BRF-001 updated to v4) |
+
+## 9. Approval checklist
+- [x] Coverage table complete and correct
+- [x] All `source: inferred` ACs reviewed and accepted: [US-1.AC-3](#us-1-ac-3), [US-1.AC-4](#us-1-ac-4), [US-1.AC-5](#us-1-ac-5), [US-2.AC-2](#us-2-ac-2), [US-2.AC-5](#us-2-ac-5), [US-3.AC-2](#us-3-ac-2), [US-3.AC-3](#us-3-ac-3), [US-4.AC-2](#us-4-ac-2), [US-4.AC-4](#us-4-ac-4), [US-4.AC-5](#us-4-ac-5), [US-4.AC-6](#us-4-ac-6), [US-4.AC-7](#us-4-ac-7), [US-5.AC-2](#us-5-ac-2), [US-5.AC-3](#us-5-ac-3), [US-5.AC-4](#us-5-ac-4), [US-6.AC-2](#us-6-ac-2), [US-7.AC-3](#us-7-ac-3), [US-7.AC-4](#us-7-ac-4), [US-8.AC-3](#us-8-ac-3), [US-8.AC-4](#us-8-ac-4), [US-9.AC-3](#us-9-ac-3), [US-9.AC-5](#us-9-ac-5), [US-10.AC-3](#us-10-ac-3), [US-11.AC-2](#us-11-ac-2)
+- [x] Business rules and NFRs (all proposed) accepted
+- [x] Out of scope agreed
+- [x] No open questions remain
+
+## Changelog
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 1 | 2026-11-19 | AI (spec agent) | Initial draft from BRF-001 v3 |
+| 2 | 2026-11-19 | AI (spec agent) | Applied answers [Q-1](#q-1)..[Q-5](#q-5): email-only sign-in, past-dated workouts ([US-4.AC-8](#us-4-ac-8)/9, [BR-10](#br-10)), PM-approved catalogue ([US-6.AC-4](#us-6-ac-4)), usage target in [NFR-1](#nfr-1)/4, optional secondary group ([US-7.AC-5](#us-7-ac-5)); parent → BRF-001 v4 |
+| 3 | 2026-11-19 | AI (design agent) | Workout size limits accepted by PM (answer to [DES-001/Q-3](DES-001.md#q-3)): [BR-11](#br-11), [US-4.AC-10](#us-4-ac-10), [US-4.AC-11](#us-4-ac-11); v2 was approved on 2026-11-19 by Tiberiu (PM) |
+| 4 | 2026-11-20 | AI (test agent) | [US-2.AC-6](#us-2-ac-6): login of an unverified account fails with the generic error (PM answer to TST-001 Q-1); v3 was approved on 2026-11-20 by Tiberiu (PM) |

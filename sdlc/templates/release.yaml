@@ -1,0 +1,42 @@
+# REL — release record (template). One per release to production. Mostly generated; frozen once
+# the release is complete or rolled back.
+
+id: REL-000
+type: release
+version: "<semantic version, e.g. 1.0.0>"
+plan: PLAN-000
+milestones: [MS-1]
+date: YYYY-MM-DD
+status: planned            # planned | approved | in_progress | released | rolled_back
+
+contents:
+  change_requests: []      # merged change requests included
+  tasks: []                # PLAN-000/TASK-n
+  commit: "<commit deployed>"
+  contract_version: "<API contract version, e.g. 2.0.0>"
+  data_changes: []         # migrations or data backfills, each with how it is undone
+
+evidence:                  # all must be present before approval
+  acceptance: [ACC-000-MS-1]   # signed acceptance reports
+  nfr_checks: []               # { id: SPEC-000/NFR-1, status: pass, evidence: "" }
+  open_issues: []              # known issues shipped on purpose, each with the PM's acceptance
+  quarantined_tests: []        # must be empty, or each listed with a written exception
+
+rollout:
+  backend: "<how it is deployed, e.g. pipeline to prod after approval>"
+  web: ""
+  mobile:                  # store releases can't be pulled back: use staged rollout
+    - { store: "<e.g. Google Play>", track: "<e.g. production>", rollout: "<e.g. 20% then 100%>", status: not_submitted }
+  smoke_test: { status: null, run: null }   # after deployment, in production
+
+rollback:
+  trigger: "<what makes us roll back, e.g. smoke test fails or error rate above alarm>"
+  steps: []                # e.g. redeploy previous version; halt staged store rollout
+  data: ""                 # how data changes are reversed, or why none are needed
+
+release_notes:             # generated from the stories delivered, in user language
+  users: ""
+  store_listing: ""
+
+approvals:
+  release: { by: null, at: null }   # human gate before production
