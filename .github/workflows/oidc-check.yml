@@ -1,125 +1,14 @@
-AWSTemplateFormatVersion: '2010-09-09'
-Description: >
-  GitHub Actions OIDC access for the fitness-tracker repository (PLAN-001/TASK-2, DES-001 D-9 and section 9).
-  No stored AWS keys: CI exchanges its GitHub token for short-lived credentials.
-
-Parameters:
-  GitHubOwner:
-    Type: String
-    Description: GitHub user or organisation that owns the repository
-  GitHubRepo:
-    Type: String
-    Default: fitness-tracker
-  GitHubOwnerId:
-    Type: String
-    Default: ''
-    Description: >
-      Numeric owner id. Set it, with GitHubRepoId, when the repository uses GitHub's immutable OIDC subject
-      (default for repositories created after mid-2026). Check with:
-      gh api repos/OWNER/REPO/actions/oidc/customization/sub  (sub_claim_prefix shows both ids)
-  GitHubRepoId:
-    Type: String
-    Default: ''
-    Description: Numeric repository id (see GitHubOwnerId)
-  CdkQualifier:
-    Type: String
-    Default: hnb659fds
-    Description: CDK bootstrap qualifier (default unless you bootstrapped with --qualifier)
-  CreateOidcProvider:
-    Type: String
-    AllowedValues: ['true', 'false']
-    Default: 'true'
-    Description: Set to false if this AWS account already has the token.actions.githubusercontent.com provider
-
-Conditions:
-  CreateProvider: !Equals [!Ref CreateOidcProvider, 'true']
-  ImmutableSubject: !And
-    - !Not [!Equals [!Ref GitHubOwnerId, '']]
-    - !Not [!Equals [!Ref GitHubRepoId, '']]
-
-Resources:
-  GitHubOidcProvider:
-    Type: AWS::IAM::OIDCProvider
-    Condition: CreateProvider
-    Properties:
-      Url: https://token.actions.githubusercontent.com
-      ClientIdList: [sts.amazonaws.com]
-      ThumbprintList: [6938fd4d98bab03faadb97b34396831e3780aea1]
-
-  # Used by deploy jobs. Only jobs that run in the GitHub environments "dev" or "prod" can assume it;
-  # those environments are restricted to the main branch (see the runbook), so pull-request code cannot deploy.
-  DeployRole:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: fitness-github-deploy
-      MaxSessionDuration: 3600
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal:
-              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
-            Action: sts:AssumeRoleWithWebIdentity
-            Condition:
-              StringEquals:
-                token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub:
-                  - !If
-                    - ImmutableSubject
-                    - !Sub repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:environment:dev
-                    - !Sub repo:${GitHubOwner}/${GitHubRepo}:environment:dev
-                  - !If
-                    - ImmutableSubject
-                    - !Sub repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:environment:prod
-                    - !Sub repo:${GitHubOwner}/${GitHubRepo}:environment:prod
-      Policies:
-        - PolicyName: assume-cdk-bootstrap-roles
-          PolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Effect: Allow
-                Action: sts:AssumeRole
-                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/cdk-${CdkQualifier}-*
-
-  # Used by the pull-request pipeline for `cdk diff` (DES-001 section 10). Read-only.
-  CheckRole:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: fitness-github-check
-      MaxSessionDuration: 3600
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal:
-              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
-            Action: sts:AssumeRoleWithWebIdentity
-            Condition:
-              StringEquals:
-                token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !If
-                  - ImmutableSubject
-                  - !Sub repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:pull_request
-                  - !Sub repo:${GitHubOwner}/${GitHubRepo}:pull_request
-      Policies:
-        - PolicyName: cdk-diff-read-only
-          PolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Effect: Allow
-                Action: sts:AssumeRole
-                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/cdk-${CdkQualifier}-lookup-role-*
-              - Effect: Allow
-                Action:
-                  - cloudformation:DescribeStacks
-                  - cloudformation:GetTemplate
-                  - cloudformation:ListStacks
-                  - cloudformation:DescribeStackResources
-                  - ssm:GetParameter
-                Resource: '*'
-
-Outputs:
-  DeployRoleArn:
-    Value: !GetAtt DeployRole.Arn
-  CheckRoleArn:
-    Value: !GetAtt CheckRole.Arn
+# .github/workflows/oidc-check.yml — TASK-1 replaces it with the real pipeline
+name: oidc-check
+on: workflow_dispatch
+permissions: { id-token: write, contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: aws sts get-caller-identity --query Arn --output text | sed -E 's/[0-9]{12}/************/'   # logs are public
