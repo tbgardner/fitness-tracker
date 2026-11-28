@@ -1,0 +1,12 @@
+# Adapters
+
+Connect the platform-agnostic core (`sdlc/`) to one agent runtime or git platform. Every adapter is thin: it
+converts the runtime's own data into the core's neutral formats and calls the core tools. The core never imports
+an adapter.
+
+| Adapter | Does | Status |
+|---|---|---|
+| `claude-code/log_usage.py` | Converts a `claude -p --output-format json` result into a usage entry (`sdlc/tools/usage_log.py`) | ready |
+| `claude-code/` agent pointer files, pipeline wiring | Start agents from `sdlc/agents/` cards with their context packet; post review summaries | to build in TASK-1 |
+| `github/` | Pipeline definitions, review-record and usage-ledger commits after merge | to build in TASK-1 / TASK-10 |
+| `gitlab/`, `copilot/` | Second adapter set, to prove portability | later |

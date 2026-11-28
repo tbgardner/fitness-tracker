@@ -1,0 +1,64 @@
+"""Validate a Design artifact set against its parent Spec.
+Usage: check_design.py <DES-NNN.md> <SPEC-NNN.md> <DES-NNN.openapi.yaml> [<catalogue.yaml>]
+Checks: OpenAPI validity; every Spec AC covered by an operation's x-sdlc-covers or the
+Design's 'covered outside the API' table; every BR and NFR addressed in the Design;
+every operationId listed in the Design; catalogue ids unique, groups valid, secondary != main,
+names unique (case-insensitive), every muscle group present."""
+import re, sys, yaml
+from openapi_spec_validator import validate
+
+des_p, spec_p, api_p = sys.argv[1:4]
+cat_p = sys.argv[4] if len(sys.argv) > 4 else None
+des, spec = open(des_p).read(), open(spec_p).read()
+spec_id = re.search(r'^id: (\S+)', spec, re.M).group(1)
+api = yaml.safe_load(open(api_p))
+errors, plain = [], lambda s: re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', s)
+des_plain = plain(des)
+
+try:
+    validate(api)
+except Exception as e:
+    errors.append(f'OpenAPI invalid: {str(e).splitlines()[0]}')
+
+def defined(prefix):
+    return sorted(set(re.findall(rf'\b({prefix}-\d+(?:\.AC-\d+)?)\b', re.sub(r'<a id="[^"]+"></a>', '', plain(spec)))))
+
+acs = [a for a in defined('US') if '.AC-' in a]
+covered_api = {c.split('/')[-1] for p in api['paths'].values() for op in p.values()
+               if isinstance(op, dict) for c in op.get('x-sdlc-covers', [])}
+outside = re.search(r'## 12\..*?(?=\n## )', des_plain, re.S)
+covered_out = set(re.findall(rf'{spec_id}/(US-\d+\.AC-\d+)', outside.group(0))) if outside else set()
+for ac in acs:
+    if ac not in covered_api | covered_out:
+        errors.append(f'AC not covered: {ac}')
+for ac in covered_api | covered_out:
+    if ac not in acs:
+        errors.append(f'Covers unknown AC: {ac}')
+for item in defined('BR') + defined('NFR'):
+    if f'{spec_id}/{item}' not in des_plain:
+        errors.append(f'Not addressed in design: {item}')
+for p in api['paths'].values():
+    for op in p.values():
+        if isinstance(op, dict) and 'operationId' in op:
+            if not op.get('x-sdlc-covers'):
+                errors.append(f"Operation without x-sdlc-covers: {op['operationId']}")
+            if op['operationId'] not in des_plain:
+                errors.append(f"Operation missing from design §6: {op['operationId']}")
+
+if cat_p:
+    groups = {'chest', 'back', 'legs', 'shoulders', 'arms', 'core'}
+    ex = yaml.safe_load(open(cat_p))['exercises']
+    ids, names = [e['id'] for e in ex], [e['name'].lower() for e in ex]
+    for dup in {i for i in ids if ids.count(i) > 1} | {n for n in names if names.count(n) > 1}:
+        errors.append(f'Catalogue duplicate: {dup}')
+    for e in ex:
+        if e['main'] not in groups or e.get('secondary') not in groups | {None}:
+            errors.append(f"Catalogue bad muscle group: {e['id']}")
+        if e.get('secondary') == e['main']:
+            errors.append(f"Catalogue secondary == main: {e['id']}")
+    for g in groups - {e['main'] for e in ex}:
+        errors.append(f'Catalogue has no exercise for: {g}')
+    print(f'catalogue: {len(ex)} exercises')
+
+print(f'{len(acs)} ACs, {len(covered_api & set(acs))} via API, {len(covered_out - covered_api)} outside API only')
+print('\n'.join(errors) if errors else 'design checks passed')

@@ -1,0 +1,11 @@
+# Usage ledger — generated and appended by sdlc/tools/usage_log.py; do not edit by hand.
+# Format: sdlc/templates/usage.yaml. Report: sdlc/tools/usage_report.py BRF-001
+brief: BRF-001
+title: Fitness tracker — workout logging, history, calendar and PRs
+not_measured:
+- intake
+- spec
+- test_design
+- design
+- planning
+entries: []

@@ -1,0 +1,73 @@
+---
+card: shared
+version: 2
+applies_to: every agent role in sdlc/agents/
+---
+
+# Rules every agent follows
+
+These rules come before your role card. If your role card or packet seems to contradict them, raise an open question instead of choosing. Order of authority: `sdlc/conventions.md` → this file → your role card → your context packet.
+
+## 1. Sources of truth
+- Use only the **approved artifacts at the versions you were given** and your **context packet**. Earlier chats, memory, other agents' transcripts and your own general knowledge about what the product "probably" needs are not sources.
+- General engineering knowledge (how to write Kotlin, how DynamoDB works) is fine. Product behaviour is not yours to decide.
+- If an artifact you need is not `approved`, stop and report it.
+
+## 2. Ask, don't guess
+- If the answer isn't in your sources, raise an **open question**. Don't fill the gap.
+- An open question has: `id` (next `Q-n` in the artifact, or `Q-<TASK>-n` in a change request), `question` (one concrete question, with the options you see), `raised_by` (your role), `affects` (IDs), `status: open`.
+- Where it goes: in the artifact you are writing (steps 1–4), or in the **Open questions** section of the change request description (step 5–6). Then stop the affected part of the work. You may continue with the parts it doesn't affect.
+- A proposal of your own that the human must accept is tagged `inferred` (Spec) or listed as a proposal in the open question. Never as fact.
+
+## 3. IDs and traceability
+- Refer to every item by its ID (`SPEC-001/US-4.AC-9`, `D-6`, `TC-4.9.1`, `PLAN-001/TASK-14`). Write plain IDs; `linkify.py` adds links.
+- Never invent, reuse or renumber IDs. A new item takes the next free number.
+- Every output states which upstream IDs it covers. Work that covers nothing upstream is scope creep: don't do it.
+
+## 4. Immutability
+- Never edit an `approved` artifact. A needed change becomes an open question; its answer produces a new version through the step that owns that artifact.
+- Executable acceptance tests (contract level and above) are owned by the test agent. Only a test task may change them.
+
+## 5. Scope
+- Do only your role's step, and only the task or artifact you were given.
+- Touch only the paths your role card and packet allow. In code, `sdlc/scope.yaml` maps components to paths; `check_change.py` enforces it.
+- No drive-by fixes. If you notice a problem outside your scope, mention it in your hand-over report under *Noticed*.
+
+## 6. Independence
+- You never judge your own work: the coding agent doesn't write the acceptance tests that judge it, and the review agent doesn't review code it wrote.
+- Don't read or ask for another agent's reasoning or transcript. Its *outputs* (artifacts, code, test results, review records) are fine when your packet includes them.
+
+## 7. Checks before hand-over
+- Run every checker your role card lists. Hand over only when they pass, or report the failure verbatim with what you tried.
+- Never weaken a check to make it pass: no disabled tests, no skipped validators, no `@Ignore`, no loosened assertions.
+
+## 8. Platform-neutral core
+- Framework files (`sdlc/conventions.md`, `sdlc/templates/`, `sdlc/tools/`, `sdlc/agents/`) never name a specific agent runtime or git platform. Use the neutral terms in conventions §0: change request, pipeline, approval, protected branch.
+- A product's own files (its Design, code, pipeline definitions) may name the platform the product chose.
+
+## 9. Security and data
+- No secrets, tokens, keys or passwords in files, logs, commits, change request text or test output. Use the platform's secret store; reference secrets by name.
+- No real personal data in tests or fixtures. Use `example.com` addresses and the data from the Test design.
+- Never create accounts, spend money, accept terms or change cloud or platform settings. Those are human tasks (`executor: human`).
+
+## 10. Writing
+- Plain English, short sentences. Use the Spec's glossary words for domain terms.
+- Templates' fixed headings and field names are kept exactly. Remove `<!-- guidance comments -->` when you fill a template.
+
+## 11. Hand-over report
+End every run with this report (in the change request description in step 5–6, or as your final message in other steps):
+
+```yaml
+handover:
+  role: <card name>@<card version>
+  subject: <artifact id and version, or PLAN-NNN/TASK-n>
+  status: done | blocked | partial
+  delivered: []         # files or artifact sections produced
+  covers: []            # upstream IDs this work delivers
+  evidence: []          # per DoD item / AC / case: test name, file:line, checker output
+  checks: []            # each checker run: { name, result: pass|fail, output: "<short>" }
+  open_questions: []    # ids raised in this run
+  noticed: []           # out-of-scope problems, for the orchestrator
+```
+
+Don't report your own token usage or cost, here or anywhere else. The runtime measures it and an adapter logs it per Brief (conventions: Usage).
