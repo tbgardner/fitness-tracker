@@ -1,0 +1,147 @@
+@file:OptIn(ExperimentalTime::class)
+
+package io.github.tbgardner.fitness.shared.api
+
+import io.github.tbgardner.fitness.shared.model.ExerciseSource
+import io.github.tbgardner.fitness.shared.model.InstantIso8601Serializer
+import io.github.tbgardner.fitness.shared.model.LocalDateIso8601Serializer
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import io.github.tbgardner.fitness.shared.model.PerformedAt
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+// kotlinx.serialization models of DES-001.openapi.yaml#/components/schemas, one class per schema.
+// Class name = schema name + "Dto" (the schemas `Set` and `Error` would otherwise hide Kotlin's own types).
+// `MuscleGroup` is shared with the domain model: io.github.tbgardner.fitness.shared.model.MuscleGroup.
+// Optional properties default to null and are left out of the JSON when null; required nullable ones are always written.
+// The contract tests (jvmTest, ContractTest) check every schema against the OpenAPI document (SPEC-001/NFR-9).
+
+/**
+ * The JSON configuration of the API: kotlinx.serialization defaults. Unknown properties are rejected
+ * and properties holding their default value (optional nulls) are not written.
+ */
+val ApiJson: Json = Json
+
+/** Schema `Profile`. */
+@Serializable
+data class ProfileDto(
+    val userId: String,
+    val email: String,
+    val privacyNoticeVersion: String,
+    @Serializable(with = InstantIso8601Serializer::class)
+    val privacyAcceptedAt: Instant,
+)
+
+/** Schema `AccountDeletionRequest`. [confirmEmail] must equal the account's email (SPEC-001/US-3.AC-2). */
+@Serializable
+data class AccountDeletionRequestDto(val confirmEmail: String)
+
+/** Schema `Exercise`. */
+@Serializable
+data class ExerciseDto(
+    val id: String,
+    val name: String,
+    val mainMuscleGroup: MuscleGroup,
+    val secondaryMuscleGroup: MuscleGroup? = null,
+    val source: ExerciseSource,
+)
+
+/** Schema `ExerciseInput`. */
+@Serializable
+data class ExerciseInputDto(val name: String, val mainMuscleGroup: MuscleGroup, val secondaryMuscleGroup: MuscleGroup? = null)
+
+/** Schema `Set`. The position in its list is the set number (SPEC-001/BR-4). */
+@Serializable
+data class SetDto(val reps: Int, val weightKg: Double)
+
+/** Schema `WorkoutExerciseInput`. */
+@Serializable
+data class WorkoutExerciseInputDto(val exerciseId: String, val sets: List<SetDto>)
+
+/** Schema `WorkoutInput`. */
+@Serializable
+data class WorkoutInputDto(val performedAt: PerformedAt, val exercises: List<WorkoutExerciseInputDto>)
+
+/** Schema `WorkoutExercise`: `WorkoutExerciseInput` plus the exercise's name and main muscle group. */
+@Serializable
+data class WorkoutExerciseDto(val exerciseId: String, val sets: List<SetDto>, val exerciseName: String, val mainMuscleGroup: MuscleGroup)
+
+/** Schema `Workout`. */
+@Serializable
+data class WorkoutDto(
+    val id: String,
+    val performedAt: PerformedAt,
+    @Serializable(with = LocalDateIso8601Serializer::class)
+    val localDate: LocalDate,
+    val exercises: List<WorkoutExerciseDto>,
+    @Serializable(with = InstantIso8601Serializer::class)
+    val createdAt: Instant,
+    @Serializable(with = InstantIso8601Serializer::class)
+    val updatedAt: Instant,
+)
+
+/** Schema `WorkoutSummary`. */
+@Serializable
+data class WorkoutSummaryDto(
+    val id: String,
+    val performedAt: PerformedAt,
+    @Serializable(with = LocalDateIso8601Serializer::class)
+    val localDate: LocalDate,
+    val mainMuscleGroups: List<MuscleGroup>,
+    val exerciseNames: List<String>,
+)
+
+/** Schema `PreviousPerformanceResult`. [previous] is null when there is none (SPEC-001/US-5.AC-3). */
+@Serializable
+data class PreviousPerformanceResultDto(val previous: PreviousPerformanceDto?)
+
+/** Schema `PreviousPerformance`. */
+@Serializable
+data class PreviousPerformanceDto(val workoutId: String, val performedAt: PerformedAt, val sets: List<SetDto>)
+
+/** Schema `PersonalRecord`. [setScore] = weightKg × reps (SPEC-001/BR-1). */
+@Serializable
+data class PersonalRecordDto(
+    val exerciseId: String,
+    val exerciseName: String,
+    val mainMuscleGroup: MuscleGroup,
+    val reps: Int,
+    val weightKg: Double,
+    val setScore: Double,
+    val workoutId: String,
+    val performedAt: PerformedAt,
+    val setNumber: Int,
+)
+
+/** Schema `Error`. [field] is the JSON path of the offending field, for [ErrorCode.VALIDATION_ERROR]. */
+@Serializable
+data class ErrorDto(val code: ErrorCode, val message: String, val field: String? = null)
+
+/** Schema `Error.code`. */
+@Serializable
+enum class ErrorCode {
+    @SerialName("UNAUTHORIZED")
+    UNAUTHORIZED,
+
+    @SerialName("NOT_FOUND")
+    NOT_FOUND,
+
+    @SerialName("VALIDATION_ERROR")
+    VALIDATION_ERROR,
+
+    @SerialName("FUTURE_DATE")
+    FUTURE_DATE,
+
+    @SerialName("DUPLICATE_EXERCISE")
+    DUPLICATE_EXERCISE,
+
+    @SerialName("DUPLICATE_NAME")
+    DUPLICATE_NAME,
+
+    @SerialName("EMAIL_MISMATCH")
+    EMAIL_MISMATCH,
+}
