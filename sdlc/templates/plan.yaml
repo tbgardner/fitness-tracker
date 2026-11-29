@@ -58,6 +58,7 @@ tasks:
       decisions: [D-1]
     verifies_nfr: []       # Spec NFRs this task measures or proves, e.g. [SPEC-000/NFR-1]
     components: [COMP-1]
+    may_change: []         # optional: extra paths/globs beyond the components' paths in sdlc/scope.yaml (owned, not protected)
     tests: [TC-1.1.1]      # test cases this task must make pass
     writes_tests: []       # test tasks only: cases this task turns into executable tests (before implementation)
     depends_on: []         # TASK ids that must be merged first

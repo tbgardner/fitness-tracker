@@ -5,10 +5,11 @@ Checks:
   1. No protected framework or artifact path is changed.
   2. A test task changes only acceptance-test paths, and names every case in `writes_tests` in a test there.
   3. Any other task changes no acceptance-test path, and names every unit-level case in `tests` in a test outside it.
-  4. With sdlc/scope.yaml: every changed path belongs to one of the task's components, or to `shared_paths` (warning).
+  4. With sdlc/scope.yaml: every changed path belongs to one of the task's components or its `may_change` entries,
+     or to `shared_paths` (warning). A `may_change` entry never allows a protected or acceptance-test path.
 Exit code 1 on any error."""
 import argparse, os, re, sys, yaml
-from sdlc_lib import Artifacts, find_root, load_scope, matches
+from sdlc_lib import Artifacts, find_root, load_scope, matches, overlaps
 
 DEFAULT_PROTECTED = ['sdlc/artifacts/**', 'sdlc/templates/**', 'sdlc/tools/**', 'sdlc/agents/**',
                      'sdlc/conventions.md', 'sdlc/constitution.md', 'sdlc/reviews/**', 'sdlc/usage/**']
@@ -79,6 +80,10 @@ def main():
     if scope:
         comps = scope.get('components', {})
         mine = [g for c in task['components'] for g in (comps.get(c) or {}).get('paths', [])]
+        extra = task.get('may_change', [])
+        err += [f'may_change entry overlaps a protected or acceptance-test path: {g}' for g in extra
+                if overlaps(g, protected + acc)]
+        mine += [g for g in extra if not overlaps(g, protected + acc)]
         others = {c: (v or {}).get('paths', []) for c, v in comps.items() if c not in task['components']}
         shared = scope.get('shared_paths', [])
         for p in changed:
