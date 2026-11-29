@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.4.21"
-compose-multiplatform = "1.12.2"
+compose-multiplatform = "1.10.3"
 agp = "8.13.0"
 androidx-activity = "1.11.0"
 ktlint-gradle = "14.2.0"
