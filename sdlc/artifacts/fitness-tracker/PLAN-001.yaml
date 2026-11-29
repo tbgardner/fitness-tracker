@@ -5,17 +5,17 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 4
-status: approved
+version: 5
+status: draft
 parents:
 - {id: DES-001, version: 6}
 - {id: TST-001, version: 3}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
-updated: '2026-11-21'
-approved_by: Tiberiu (tech lead)
-approved_at: 2026-11-21
+updated: '2026-11-29'
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -128,9 +128,14 @@ tasks:
   type: infra
   executor: agent
   size: M
-  description: 'Dev and prod stacks: DynamoDB table with GSI1, on-demand, point-in-time recovery with a 28-day window; HTTP API with
-    Cognito JWT authorizer and throttling; Lambda (Java 21, SnapStart, 1,024 MB) with router; CloudWatch log retention 14 days; AWS
-    Budgets alert at $8. CDK assertion tests for regions and settings.
+  description: 'Dev and prod stacks, wired in infra/lib/fitness-stack.ts: DynamoDB table with GSI1, on-demand, point-in-time recovery
+    with a 28-day window, removal policy from DES-001 v7 (Q-4); CloudWatch log retention 14 days. Constructs only, not added to the
+    stacks: FitnessHttpApi (HTTP API with a Cognito JWT authorizer, throttling 50 requests/second burst and 20 requests/second steady
+    rate per stage, Q-TASK-3-6) - TASK-4 adds it to the stacks (Q-TASK-3-2); ApiFunction (Lambda, Java 21, SnapStart, 1,024 MB, router,
+    timeout from DES-001 v7, Q-3) - TASK-6 adds it to the stacks (Q-TASK-3-3). A separate account-level budget stack, added to the CDK
+    app in infra/bin/fitness.ts: one AWS Budgets budget for the account that alerts on ACTUAL cost at $8 (80% of $10) to an SNS topic;
+    no email subscription in code - the tech lead subscribes their email by hand, so no email address appears in the repository or
+    the CI logs (Q-TASK-3-4). CDK assertion tests for regions and settings. Deploying from CI is TASK-10 (Q-TASK-3-5).
 
     '
   covers: [SPEC-001/US-3.AC-3]
@@ -141,12 +146,15 @@ tasks:
     decisions: [D-3, D-4, D-5, D-9]
   verifies_nfr: [SPEC-001/NFR-3, SPEC-001/NFR-4]
   components: [COMP-5, COMP-6, COMP-7, COMP-10]
+  may_change: [infra/lib/fitness-stack.ts, infra/bin/fitness.ts]
   tests: []
   writes_tests: []
   depends_on: [TASK-1, TASK-2]
   context: [DES-001 §3, DES-001 §5.2, DES-001 §8, DES-001 §9, DES-001 §11]
-  definition_of_done: ['CDK test: every stateful resource in eu-central-1 (NFR-3)', 'CDK test: budget alert at $8 exists (NFR-4)', Dev
-      stack deploys from CI]
+  definition_of_done: ['`cdk synth` produces the dev and prod stacks with the table and log retention, and the account-level budget
+      stack', 'CDK tests pass, including: every stateful resource in eu-central-1 (NFR-3); one account-level budget alerting on ACTUAL
+      cost at $8 to an SNS topic with no email subscription (NFR-4); FitnessHttpApi throttling burst 50 and rate 20 per stage; ApiFunction
+      and table settings as described']
 - id: TASK-4
   title: Configure the Cognito user pool and the dev test harness
   milestone: MS-1
@@ -156,7 +164,9 @@ tasks:
   description: 'User pool with email as username, 6-digit email verification code, password policy (≥ 8 characters, a letter and a digit),
     custom attribute for the privacy-notice version, Cognito built-in email, app clients for mobile and web, password reset by email
     code. Dev stack only: a custom email-sender trigger that stores verification and reset codes for test users in a test table, and
-    a test-user factory, so end-to-end tests can complete sign-up and password reset.'
+    a test-user factory, so end-to-end tests can complete sign-up and password reset. Adds the HTTP API (TASK-3''s FitnessHttpApi construct,
+    with its JWT authorizer for this pool and its app clients) to the dev and prod stacks in infra/lib/fitness-stack.ts (Q-TASK-3-1,
+    Q-TASK-3-2).'
   covers: [SPEC-001/US-1.AC-3, SPEC-001/US-1.AC-4, SPEC-001/US-1.AC-5, SPEC-001/US-2.AC-5]
   implements:
     operations: []
@@ -165,12 +175,14 @@ tasks:
     decisions: [D-7]
   verifies_nfr: []
   components: [COMP-4, COMP-9]
+  may_change: [infra/lib/fitness-stack.ts]
   tests: []
   writes_tests: []
   depends_on: [TASK-3]
-  context: [DES-001 §4 D-7, DES-001 §12, SPEC-001/US-1, SPEC-001/US-2]
+  context: [DES-001 §4 D-7, DES-001 §9, DES-001 §12, SPEC-001/US-1, SPEC-001/US-2]
   definition_of_done: [Pool deployed to dev, 'Dev only: tests can read the verification code of a test user; prod has no capture trigger
-      (CDK test)']
+      (CDK test)', 'CDK test: the dev and prod stacks contain FitnessHttpApi with a JWT authorizer whose issuer is this pool and whose
+      audiences are the mobile and web app clients']
 - id: TASK-5
   title: Implement the shared domain model and API client
   milestone: MS-1
@@ -202,7 +214,9 @@ tasks:
   executor: agent
   size: M
   description: 'Lambda router, user id taken only from the token''s `sub`, error model from the contract, structured JSON logs with
-    request id and user id. getProfile creates the profile item on the first call after verification.
+    request id and user id. getProfile creates the profile item on the first call after verification. Adds the API function (TASK-3''s
+    ApiFunction construct, with this handler) to the dev and prod stacks in infra/lib/fitness-stack.ts as the integration behind
+    FitnessHttpApi (Q-TASK-3-1, Q-TASK-3-3).
 
     '
   covers: [SPEC-001/US-2.AC-1]
@@ -213,11 +227,13 @@ tasks:
     decisions: [D-4]
   verifies_nfr: []
   components: [COMP-6, COMP-7]
+  may_change: [infra/lib/fitness-stack.ts]
   tests: []
   writes_tests: []
   depends_on: [TASK-3, TASK-4, TASK-5]
   context: [DES-001 §5.2, DES-001 §5.3 AP-9, DES-001 §8, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile]
-  definition_of_done: [Contract test for getProfile passes, Deployed to dev and callable with a real Cognito token]
+  definition_of_done: [Contract test for getProfile passes, Deployed to dev and callable with a real Cognito token, 'CDK test: the dev
+      and prod stacks contain ApiFunction as the integration of FitnessHttpApi']
 - id: TASK-7
   title: Build the sign-up and email verification screens
   milestone: MS-1
@@ -273,8 +289,10 @@ tasks:
   type: infra
   executor: agent
   size: S
-  description: 'Private S3 bucket and CloudFront distribution (default address); CI uploads the wasmJs build to dev. CORS on the HTTP
-    API limited to the CloudFront origin.
+  description: 'Private S3 bucket and CloudFront distribution (default address), added to the dev and prod stacks in infra/lib/fitness-stack.ts;
+    CI uploads the wasmJs build to dev. Owns the CORS setup of the HTTP API (COMP-5, DES-001 §9): the API''s CORS configuration allows
+    only that stack''s CloudFront origin (origin, methods and headers from DES-001 v7, Q-5), so API Gateway answers preflight requests
+    itself and they never reach the JWT authorizer. Depends on TASK-4, which adds the HTTP API to the stacks.
 
     '
   covers: []
@@ -285,19 +303,23 @@ tasks:
     decisions: [D-2]
   verifies_nfr: []
   components: [COMP-8, COMP-5]
+  may_change: [infra/lib/fitness-stack.ts]
   tests: []
   writes_tests: []
-  depends_on: [TASK-1, TASK-3]
+  depends_on: [TASK-1, TASK-3, TASK-4]
   context: [DES-001 §3, DES-001 §9]
-  definition_of_done: [Web app reachable at the dev CloudFront address, 'CDK test: bucket not public; CORS origin = CloudFront address']
+  definition_of_done: [Web app reachable at the dev CloudFront address, 'CDK test: bucket not public; CORS origin = CloudFront address',
+    'CDK test: FitnessHttpApi has a CORS configuration and no OPTIONS route behind the JWT authorizer, so a preflight request from the
+      CloudFront origin gets a CORS response without a token']
 - id: TASK-10
   title: Set up continuous deployment for dev and prod
   milestone: MS-1
   type: infra
   executor: agent
   size: S
-  description: 'On merge to main: deploy backend, infrastructure and web app to dev. Then a prod job in environment prod that waits for
-    the tech lead''s approval (DES-001 D-12).
+  description: 'On merge to main: deploy backend, infrastructure (the dev stack and the account-level budget stack from TASK-3) and web
+    app to dev. Then a prod job in environment prod that waits for the tech lead''s approval (DES-001 D-12). Takes over the DoD item "Dev
+    stack deploys from CI" from TASK-3 (Q-TASK-3-5).
 
     '
   covers: []
@@ -312,8 +334,8 @@ tasks:
   writes_tests: []
   depends_on: [TASK-3, TASK-9]
   context: [DES-001 §4 D-12, DES-001 §9, DES-001 §10]
-  definition_of_done: [A merge to main deploys to dev automatically, Prod deployment waits for the tech lead's approval and runs only
-      from main]
+  definition_of_done: [Dev stack deploys from CI, 'A merge to main deploys to dev automatically, including the account-level budget stack',
+    Prod deployment waits for the tech lead's approval and runs only from main]
 - id: TASK-38
   title: Implement the shared Cognito client with SRP sign-in and secure token storage
   milestone: MS-1
@@ -1144,6 +1166,140 @@ open_questions:
   affects: [TASK-4, TASK-7, TASK-8]
   status: answered
   answer: Cognito HTTPS API with SRP sign-in (DES-001 v4, D-11); new TASK-38
+- id: Q-TASK-3-1
+  question: >
+    May TASK-3 change infra/lib/fitness-stack.ts (a COMP-11 path) to wire its constructs into the dev and prod stacks?
+  raised_by: Coding agent (PLAN-001/TASK-3 change request)
+  affects: [TASK-3, TASK-4, TASK-6]
+  status: answered
+  answer: >
+    Yes. infra/lib/fitness-stack.ts is in the may_change of TASK-3, and of TASK-4 and TASK-6, which wire their own parts (accepted by
+    Tiberiu, tech lead).
+- id: Q-TASK-3-2
+  question: >
+    Which task adds the HTTP API (FitnessHttpApi with its JWT authorizer) to the stacks, given that the authorizer needs the Cognito
+    user pool and clients that TASK-4 creates?
+  raised_by: Coding agent (PLAN-001/TASK-3 change request)
+  affects: [TASK-3, TASK-4]
+  status: answered
+  answer: >
+    TASK-4 adds FitnessHttpApi, with its JWT authorizer, to the stacks. TASK-3 only provides the construct (accepted by Tiberiu, tech
+    lead).
+- id: Q-TASK-3-3
+  question: >
+    Which task adds the API function (ApiFunction) to the stacks, given that the real handler comes with TASK-6?
+  raised_by: Coding agent (PLAN-001/TASK-3 change request)
+  affects: [TASK-3, TASK-6]
+  status: answered
+  answer: TASK-6 adds ApiFunction to the stacks. TASK-3 only provides the construct (accepted by Tiberiu, tech lead).
+- id: Q-TASK-3-4
+  question: >
+    Where does the $8 budget alert go, without putting an email address in the public repository or the CI logs, and is there one
+    budget per stack or one for the account?
+  raised_by: Coding agent (PLAN-001/TASK-3 change request)
+  affects: [TASK-3, TASK-10]
+  status: answered
+  answer: >
+    The alert goes to an SNS topic; the tech lead subscribes their email by hand, so no email address appears in the repository or the
+    CI logs. One budget for the AWS account, in a separate small account-level stack, alerting on ACTUAL cost at $8 (80% of $10). TASK-3
+    creates that stack (accepted by Tiberiu, tech lead). The stack is a Design item: see Q-6.
+- id: Q-TASK-3-5
+  question: >
+    TASK-3's DoD item "Dev stack deploys from CI" needs the deployment pipeline that TASK-10 builds. Can it move?
+  raised_by: Coding agent (PLAN-001/TASK-3 change request)
+  affects: [TASK-3, TASK-10]
+  status: answered
+  answer: >
+    Move "Dev stack deploys from CI" from TASK-3 to TASK-10. TASK-3's DoD becomes: the stacks synthesise with the table, log retention
+    and budget stack, and the CDK tests pass (accepted by Tiberiu, tech lead). Consequence for TASK-4, TASK-6 and TASK-9: see Q-7.
+- id: Q-TASK-3-6
+  question: >
+    DES-001 §9 sets only a burst limit of 50 requests/second. Should the HTTP API also have a steady rate limit?
+  raised_by: Coding agent (PLAN-001/TASK-3 change request)
+  affects: [TASK-3, TASK-4]
+  status: answered
+  answer: >
+    Yes: a steady rate limit of 20 requests/second per stage, next to the burst of 50 (accepted by Tiberiu, tech lead). The value needs
+    DES-001 v7: see Q-2.
+- id: Q-2
+  question: >
+    DES-001 v7 needed (answer to Q-TASK-3-6). DES-001 §9 has only the burst limit. Proposed wording for the §9 bullet: "Throttling on
+    the HTTP API: 50 requests/second burst and 20 requests/second steady rate per stage." (The usage target, ~100,000 requests/month, is
+    far below either limit.)
+  raised_by: Planning agent
+  affects: [TASK-3, TASK-4]
+  status: open
+  answer: null
+- id: Q-3
+  question: >
+    DES-001 v7 needed. DES-001 sets no Lambda timeout, so ApiFunction would get the 3-second default. Options: (1) keep 3 seconds and
+    write it down; (2) 10 seconds, which leaves room for a SnapStart restore plus a DynamoDB transaction and is still below the HTTP
+    API's 30-second integration limit. Proposal (2), as a new sentence in D-3's Decision: "The API function has a 10-second timeout."
+    The account-deletion function (D-4, TASK-25) has no timeout either; it can be set in the same version or when TASK-25 is planned in
+    detail.
+  raised_by: Planning agent
+  affects: [TASK-3, TASK-25]
+  status: open
+  answer: null
+- id: Q-4
+  question: >
+    DES-001 v7 needed. DES-001 sets no removal policy for the table, so CDK's default RETAIN applies in both stacks: deleting a stack
+    leaves the table, with personal data, outside any stack. Options: (1) RETAIN in dev and prod; (2) RETAIN in prod, DESTROY in dev
+    (dev holds only test data). Proposal (2), as a new bullet in DES-001 §5.2: "Removal policy: RETAIN in prod, so deleting the stack
+    never deletes users' data; DESTROY in dev, which holds only test data."
+  raised_by: Planning agent
+  affects: [TASK-3]
+  status: open
+  answer: null
+- id: Q-5
+  question: >
+    DES-001 v7 needed (gap: CORS owner). DES-001 §9 says "CORS allows only the web app's origin" but not which origin per environment,
+    nor how preflight requests avoid the JWT authorizer. TASK-9 owns the CORS setup (it creates the CloudFront origin and now depends on
+    TASK-4, which adds the HTTP API to the stacks). Proposed wording for the §9 bullet: "HTTPS only (API Gateway, CloudFront). CORS on
+    the HTTP API allows only the web app's origin in the same environment (the CloudFront address of that stack's distribution), the
+    methods used by DES-001.openapi.yaml and the headers Authorization and Content-Type. API Gateway answers preflight (OPTIONS)
+    requests from its CORS configuration, so they never reach the JWT authorizer; there is no OPTIONS route."
+  raised_by: Planning agent
+  affects: [TASK-9]
+  status: open
+  answer: null
+- id: Q-6
+  question: >
+    DES-001 v7 needed (answer to Q-TASK-3-4). D-9 says "dev and prod are separate stacks" and §8 NFR-4 says only "AWS Budgets alert at
+    $8 (80%)". Proposed wording: in D-9's Decision, "All AWS resources defined in CDK; dev and prod are separate stacks, plus one small
+    account-level stack for the budget."; in the §8 NFR-4 row, "AWS Budgets: one budget for the account, in the account-level stack,
+    alerting on ACTUAL cost at $8 (80% of $10) to an SNS topic; the tech lead subscribes their email by hand, so no email address is in
+    the repository or the CI logs (§9)". The plan has the dev deployment job deploy the account-level stack (TASK-10); say so in §10 if
+    you want it in the Design.
+  raised_by: Planning agent
+  affects: [TASK-3, TASK-10]
+  status: open
+  answer: null
+- id: Q-7
+  question: >
+    Plan order after Q-TASK-3-5. Deployment runs only from main through CI (DES-001 §9, D-12), and with "Dev stack deploys from CI" moved
+    to TASK-10, no deployment exists before TASK-10. But TASK-4 ("Pool deployed to dev"), TASK-6 ("Deployed to dev and callable with a
+    real Cognito token") and TASK-9 ("Web app reachable at the dev CloudFront address") come before TASK-10 (TASK-10 depends on TASK-9).
+    Options: (1) TASK-10 depends on TASK-1, TASK-2 and TASK-3 only and deploys the infrastructure and backend; TASK-4, TASK-6 and TASK-9
+    depend on TASK-10; TASK-9 keeps the web app upload; (2) keep the order and change those three DoD items to "synthesises in the
+    dev and prod stacks", with the deployed checks moved to TASK-10's DoD. Proposal (1). Not applied in this draft.
+  raised_by: Planning agent
+  affects: [TASK-4, TASK-6, TASK-9, TASK-10]
+  status: open
+  answer: null
+- id: Q-8
+  question: >
+    The new per-task may_change field (Q-TASK-3-1) is not read by the tools yet: build_context.py and check_change.py take a task's
+    paths only from its components in sdlc/scope.yaml, so check_change.py would reject a change to infra/lib/fitness-stack.ts or
+    infra/bin/fitness.ts by TASK-3, TASK-4, TASK-6 or TASK-9 (both paths belong to COMP-11). Options: (1) a framework change (outside
+    this plan) so both tools add a task's may_change paths to its allowed paths; (2) add COMP-11 to those tasks' components instead,
+    which also allows every other COMP-11 path (.github/**, infra/bin/**, infra/lib/*, ...). Proposal (1). Also note: TASK-3 needs
+    infra/bin/fitness.ts as well, to add the account-level budget stack to the CDK app (Q-TASK-3-4), and TASK-9 needs
+    infra/lib/fitness-stack.ts to add its bucket and distribution to the stacks.
+  raised_by: Planning agent
+  affects: [TASK-3, TASK-4, TASK-6, TASK-9]
+  status: open
+  answer: null
 changelog:
 - {version: 1, date: 2026-11-20, author: AI (planning agent), change: Initial plan from DES-001 v3}
 - {version: 2, date: 2026-11-20, author: AI (planning agent), change: 'Q-1 answered (DES-001 v4, D-11); added TASK-38 shared Cognito
@@ -1158,3 +1314,13 @@ changelog:
     role (D-12); TASK-10 prod deployment approved in environment prod (D-12). review: human set explicitly on TASK-7, TASK-8, TASK-38
     (identity), TASK-25, TASK-26 (account deletion) and TASK-29 (permissions) so Review rule 6 does not depend on sdlc/scope.yaml. No change to scope, coverage or dependencies; v3 was
     approved on 2026-11-20 by Tiberiu (tech lead)'}
+- {version: 5, date: '2026-11-29', author: AI (planning agent), change: 'Answers to the TASK-3 change request questions Q-TASK-3-1 to
+    Q-TASK-3-6 (accepted by Tiberiu, tech lead). TASK-3 provides the FitnessHttpApi and ApiFunction constructs without adding them to
+    the stacks, adds a steady rate limit of 20 requests/second next to the burst of 50, creates a separate account-level budget stack
+    (ACTUAL cost at $8, SNS topic, email subscribed by hand), may change infra/lib/fitness-stack.ts and infra/bin/fitness.ts; its DoD
+    is synth plus CDK tests, and "Dev stack deploys from CI" moves to TASK-10. TASK-4 adds FitnessHttpApi with its JWT authorizer to
+    the stacks; TASK-6 adds ApiFunction to the stacks; TASK-9 owns the API''s CORS setup, adds its hosting to the stacks and depends
+    on TASK-4; TASK-4, TASK-6 and TASK-9 may change infra/lib/fitness-stack.ts (new task field may_change). TASK-10 deploys the dev
+    stack and the account-level budget stack. Open: Q-2 to Q-6 need DES-001 v7 (rate limit, Lambda timeout, table removal policy,
+    CORS origin and preflight, account-level budget stack); Q-7 plan order of the deployed checks; Q-8 tool support for may_change.
+    v4 was approved on 2026-11-21 by Tiberiu (tech lead)'}
