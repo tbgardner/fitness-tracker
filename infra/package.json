@@ -1,0 +1,31 @@
+{
+  "name": "fitness-tracker-infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AWS infrastructure for the fitness tracker (DES-001 D-9, COMP-11): AWS CDK in TypeScript.",
+  "bin": {
+    "fitness-infra": "bin/fitness.js"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "test": "jest",
+    "synth": "cdk synth --quiet",
+    "cdk": "cdk"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.278.0",
+    "constructs": "10.8.1"
+  },
+  "devDependencies": {
+    "@types/jest": "30.0.0",
+    "@types/node": "22.20.7",
+    "aws-cdk": "2.1149.0",
+    "jest": "30.5.2",
+    "ts-jest": "29.4.15",
+    "ts-node": "10.9.2",
+    "typescript": "5.9.3"
+  }
+}

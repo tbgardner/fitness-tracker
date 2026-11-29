@@ -1,0 +1,24 @@
+# Gradle / Kotlin
+.gradle/
+build/
+.kotlin/
+local.properties
+
+# IDEs
+.idea/
+*.iml
+.DS_Store
+
+# Python (sdlc tools)
+__pycache__/
+
+# Node / CDK
+node_modules/
+infra/cdk.out/
+infra/**/*.js
+infra/**/*.d.ts
+!infra/jest.config.js
+
+# Xcode
+xcuserdata/
+DerivedData/

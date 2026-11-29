@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Runs the sdlc artifact validators (DES-001 §10, last pipeline step) for every Plan in sdlc/artifacts/.
+# For each PLAN-NNN.yaml it follows the parents (Design, Test design → Spec) and runs check_design, check_test,
+# check_plan and checklinks, then checks that the generated plan view is up to date (conventions: Plan rule 11).
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+tools="$root/sdlc/tools"
+export PYTHONDONTWRITEBYTECODE=1
+status=0
+
+parent() {  # parent <yaml-or-md file> <ID prefix> -> parent id, e.g. DES-001
+  python3 - "$1" "$2" <<'PY'
+import re, sys, yaml
+text = open(sys.argv[1], encoding='utf-8').read()
+m = re.match(r'---\n(.*?)\n---\n', text, re.S)
+data = yaml.safe_load(m.group(1) if m else text)
+print(next(p['id'] for p in data['parents'] if p['id'].startswith(sys.argv[2])))
+PY
+}
+
+# shellcheck disable=SC2329  # called through run()
+checklinks() {  # checklinks.py prints the broken links but always exits 0
+  local out
+  out="$(python3 "$tools/checklinks.py" "$@")"
+  echo "$out"
+  [ "$out" = 'all links resolve' ]
+}
+
+run() {  # run <label> <command...>
+  echo "::group::$1"
+  if "${@:2}"; then echo "::endgroup::"; else echo "::endgroup::"; echo "::error::$1 failed"; status=1; fi
+}
+
+shopt -s nullglob
+for plan in "$root"/sdlc/artifacts/*/PLAN-*.yaml; do
+  dir="$(dirname "$plan")"
+  des="$(parent "$plan" DES-)"; tst="$(parent "$plan" TST-)"; spec="$(parent "$dir/$tst.yaml" SPEC-)"
+  catalogue=("$dir/$des"-*.yaml)
+  cd "$dir"
+  run "$des design checks" python3 "$tools/check_design.py" "$des.md" "$spec.md" "$des.openapi.yaml" "${catalogue[@]##*/}"
+  run "$tst test design checks" python3 "$tools/check_test.py" "$tst.yaml" "$spec.md"
+  run "$(basename "$plan" .yaml) plan checks" python3 "$tools/check_plan.py" "$(basename "$plan")" "$spec.md" "$des.md" "$des.openapi.yaml" "$tst.yaml"
+  docs=(*.md runbooks/*.md)
+  run "links in $(basename "$dir")" checklinks "${docs[@]}"
+  view="${plan%.yaml}.view.md"
+  run "$(basename "$view") is up to date" bash -c "python3 '$tools/render_plan.py' '$plan' && git -C '$root' diff --exit-code -- '$view'"
+  cd "$root"
+done
+exit $status

@@ -1,0 +1,52 @@
+# sdlc/scope.yaml — which repository paths belong to which Design component (DES-001 §3).
+# Created by PLAN-001/TASK-1 (repository skeleton); changed only through a task that adds or moves code.
+# Used by build_context.py (paths in the packet, effective review mode) and check_change.py (scope check).
+# Globs are relative to the repository root; ** matches any number of folders.
+
+components:
+  COMP-1:                    # Shared module
+    paths: ['shared/**']
+  COMP-2:                    # Mobile app (Android, iOS)
+    paths: ['app/build.gradle.kts', 'app/src/commonMain/**', 'app/src/commonTest/**', 'app/src/androidMain/**',
+            'app/src/androidUnitTest/**', 'app/src/iosMain/**', 'app/src/iosTest/**', 'iosApp/**']
+  COMP-3:                    # Web app (Compose Multiplatform for Web, Wasm)
+    paths: ['app/build.gradle.kts', 'app/src/commonMain/**', 'app/src/commonTest/**', 'app/src/wasmJsMain/**',
+            'app/src/wasmJsTest/**']
+  COMP-4:                    # Identity (Cognito)
+    paths: ['infra/lib/identity/**', 'infra/test/identity/**']
+    review: human            # identity, account deletion, permissions → always human review (Review rule 6)
+  COMP-5:                    # API gateway
+    paths: ['infra/lib/api/**', 'infra/test/api/**']
+  COMP-6:                    # API service (Lambda)
+    paths: ['backend/**', 'infra/lib/service/**', 'infra/test/service/**']
+  COMP-7:                    # Database (DynamoDB)
+    paths: ['infra/lib/database/**', 'infra/test/database/**']
+  COMP-8:                    # Web hosting (S3 + CloudFront)
+    paths: ['infra/lib/web-hosting/**', 'infra/test/web-hosting/**', 'web/privacy/**']
+  COMP-9:                    # Email (Cognito built-in)
+    paths: ['infra/lib/identity/email/**']
+    review: human
+  COMP-10:                   # Observability & cost
+    paths: ['infra/lib/observability/**', 'infra/test/observability/**']
+  COMP-11:                   # Delivery: pipelines, CDK app shell, bootstrap, build tooling
+    paths: ['.github/**', 'infra/*', 'infra/bin/**', 'infra/lib/*', 'infra/test/*', 'infra/bootstrap/**',
+            'build.gradle.kts', 'gradle.properties', 'gradle/wrapper/**', 'gradlew', 'gradlew.bat',
+            '.gitignore', '.editorconfig', 'sdlc/scope.yaml', 'fastlane/**',
+            'oidc-check.yml']   # stray TASK-2 copy at the root, removed by TASK-1
+
+shared_paths:                # any task may change these, but must list them in its change request
+  - 'gradle/libs.versions.toml'
+  - 'settings.gradle.kts'
+  - 'README.md'
+
+acceptance_tests: 'tests/acceptance/**'   # owned by test tasks only
+
+protected:                   # no Plan task may change these
+  - 'sdlc/artifacts/**'
+  - 'sdlc/templates/**'
+  - 'sdlc/tools/**'
+  - 'sdlc/agents/**'
+  - 'sdlc/conventions.md'
+  - 'sdlc/constitution.md'
+  - 'sdlc/reviews/**'
+  - 'sdlc/usage/**'
