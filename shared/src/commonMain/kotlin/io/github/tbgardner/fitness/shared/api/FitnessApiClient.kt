@@ -42,7 +42,7 @@ class ApiException(val status: Int, val error: ErrorDto?) : Exception("API answe
  * `Authorization: Bearer <token>`, returns the 2xx body and throws [ApiException] for any other status.
  *
  * @param baseUrl the API address, e.g. `https://<apiId>.execute-api.eu-central-1.amazonaws.com`.
- * @param engine the HTTP engine; by default the engine of the platform (Java, OkHttp, Darwin or JS).
+ * @param engine the HTTP engine; by default the engine of the platform (Java, Android, Darwin or JS).
  */
 class FitnessApiClient(baseUrl: String, private val tokenProvider: AccessTokenProvider, engine: HttpClientEngine? = null) : AutoCloseable {
     private val base = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"

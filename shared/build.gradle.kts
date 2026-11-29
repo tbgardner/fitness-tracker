@@ -42,7 +42,8 @@ kotlin {
             implementation(libs.ktor.client.java)
         }
         androidMain.dependencies {
-            implementation(libs.ktor.client.okhttp)
+            // Android engine (HttpURLConnection): no OkHttp, whose 5.x Android artifact needs compileSdk 37 (AGP 8.13 supports 36).
+            implementation(libs.ktor.client.android)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
