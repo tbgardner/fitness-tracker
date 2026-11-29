@@ -232,11 +232,10 @@ class ValidatorsTest {
         val input =
             WorkoutInputDto(
                 performedAt = PerformedAt.parse("2027-03-10T18:04:00Z"),
-                exercises =
-                    listOf(
-                        WorkoutExerciseInputDto("barbell-bench-press", listOf(SetDto(8, 82.5), SetDto(6, 62.555))),
-                        WorkoutExerciseInputDto("barbell-bench-press", listOf(SetDto(5, 80.0))),
-                    ),
+                exercises = listOf(
+                    WorkoutExerciseInputDto("barbell-bench-press", listOf(SetDto(8, 82.5), SetDto(6, 62.555))),
+                    WorkoutExerciseInputDto("barbell-bench-press", listOf(SetDto(5, 80.0))),
+                ),
             )
         assertEquals(
             listOf(
