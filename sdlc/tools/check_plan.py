@@ -1,7 +1,8 @@
 """Validate a Plan against its parent Spec, Design and Test design.
 Usage: check_plan.py <PLAN-NNN.yaml> <SPEC-NNN.md> <DES-NNN.md> <DES-NNN.openapi.yaml> <TST-NNN.yaml>
 Exit code 1 on any error."""
-import re, sys, yaml
+import os, re, sys, yaml
+from sdlc_lib import find_root, load_scope, matches, overlaps
 plan_p, spec_p, des_p, api_p, tst_p = sys.argv[1:6]
 plan = yaml.safe_load(open(plan_p)); S, D = open(spec_p).read(), open(des_p).read()
 api = yaml.safe_load(open(api_p)); tst = yaml.safe_load(open(tst_p))
@@ -14,7 +15,7 @@ aps = set(re.findall(r'<a id="ap-\d+"></a>(AP-\d+)', D)); comps = set(re.findall
 decs = set(re.findall(r'<a id="d-\d+"></a>(D-\d+)', D))
 cases = {c['id']: c for c in tst['test_cases']}
 tasks = {t['id']: t for t in plan['tasks']}; ms = {m['id']: i for i, m in enumerate(plan['milestones'])}
-err = []; used = {k: set() for k in ['ac', 'op', 'ap', 'br', 'nfr', 'comp']}
+err, warn = [], []; used = {k: set() for k in ['ac', 'op', 'ap', 'br', 'nfr', 'comp']}
 parents = {p['id']: p['version'] for p in plan['parents']}
 for art, text in [(re.search(r'^id: (\S+)', D, re.M).group(1), D), (tst['id'], None)]:
     if art not in parents: err.append(f'parents missing {art}')
@@ -45,6 +46,19 @@ for t in plan['tasks']:
     for d in t['depends_on']:
         if d not in tasks: err.append(f'{tid}: unknown dep {d}')
         elif ms[tasks[d]['milestone']] > ms[t['milestone']]: err.append(f'{tid}: depends on later milestone {d}')
+if any('may_change' in t for t in plan['tasks']):   # extra paths a task may change (conventions: Task execution)
+    scope = load_scope(find_root(os.path.dirname(os.path.abspath(plan_p))))
+    if not scope: err.append('may_change used but sdlc/scope.yaml does not exist')
+    for t in [t for t in plan['tasks'] if 'may_change' in t and scope]:
+        mc, tid = t['may_change'], t['id']; comps_ = scope.get('components', {})
+        if not isinstance(mc, list) or not all(isinstance(g, str) for g in mc): err.append(f'{tid}: may_change must be a list of strings'); continue
+        owned = [g for v in comps_.values() for g in (v or {}).get('paths', [])] + scope.get('shared_paths', [])
+        mine = [g for c in t['components'] for g in (comps_.get(c) or {}).get('paths', [])]
+        for g in mc:
+            if overlaps(g, scope.get('protected', []) + [scope.get('acceptance_tests', 'tests/acceptance/**')]):
+                err.append(f'{tid}: may_change {g} matches a protected or acceptance-test path')
+            elif not matches(g, owned): err.append(f'{tid}: may_change {g} is not owned by any component or shared_path in sdlc/scope.yaml')
+            elif matches(g, mine): warn.append(f'{tid}: may_change {g} is already covered by its components')
 for c, cs in cases.items():
     if c not in impl_of: err.append(f'{c}: not assigned to an implementing task')
     if cs['level'] != 'unit':
@@ -72,5 +86,6 @@ print(f"{len(tasks)} tasks ({sum(t['executor'] == 'human' for t in tasks.values(
       f"{sum(bool(t.get('writes_tests')) for t in tasks.values())} test-writing); cases assigned {len(impl_of)}/{len(cases)}; "
       f"ACs {len(used['ac'] & acs)}/{len(acs)}, ops {len(used['op'] & ops)}/{len(ops)}, APs {len(used['ap'] & aps)}/{len(aps)}, "
       f"BRs {len(used['br'] & brs)}/{len(brs)}, NFRs {len(used['nfr'] & nfrs)}/{len(nfrs)}, COMPs {len(used['comp'] & comps)}/{len(comps)}")
+for w in warn: print(f'warning: {w}')
 print('\n'.join(err) if err else 'plan checks passed')
 sys.exit(1 if err else 0)

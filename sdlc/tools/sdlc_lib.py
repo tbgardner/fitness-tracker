@@ -167,6 +167,11 @@ def matches(path, globs):
     return any(glob_re(g).match(path) for g in globs)
 
 
+def overlaps(glob, globs):
+    """True if a path or glob may share a path with any of globs (either one matches the other's text)."""
+    return any(glob_re(g).match(glob) or glob_re(glob).match(g) for g in globs)
+
+
 def find_root(start):
     """Repository root = nearest ancestor folder containing sdlc/conventions.md."""
     d = os.path.abspath(start)

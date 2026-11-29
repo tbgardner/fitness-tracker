@@ -195,6 +195,7 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 ### Task execution (after the Plan is approved)
 - An orchestrator picks tasks whose dependencies are merged, assembles the context packet (task + referenced Spec items + Design sections + contract slices + conventions) and hands it to an implementing agent.
 - One task = one branch = one change request. Its title starts with the task reference, e.g. `PLAN-001/TASK-7: Implement listPersonalRecords`.
+- A task changes only the paths of its `components` in `sdlc/scope.yaml`, `shared_paths`, and the paths in its optional `may_change` list (owned paths outside its components, never protected or acceptance-test paths), checked by `sdlc/tools/check_change.py`.
 - Executable tests carry their test-case ID in their name, e.g. `TC-9.2.1 PR is the set with the highest weight × reps`, so results map back to test cases and through them to ACs.
 
 ### Review (`REV`) — template `templates/review.yaml`
