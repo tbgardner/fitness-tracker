@@ -39,11 +39,10 @@ object ApiSamples {
     val workoutInput =
         WorkoutInputDto(
             performedAt = performedAt,
-            exercises =
-                listOf(
-                    WorkoutExerciseInputDto(exerciseId = "barbell-bench-press", sets = sets),
-                    WorkoutExerciseInputDto(exerciseId = CUSTOM_EXERCISE_ID, sets = listOf(SetDto(reps = 12, weightKg = 20.5))),
-                ),
+            exercises = listOf(
+                WorkoutExerciseInputDto(exerciseId = "barbell-bench-press", sets = sets),
+                WorkoutExerciseInputDto(exerciseId = CUSTOM_EXERCISE_ID, sets = listOf(SetDto(reps = 12, weightKg = 20.5))),
+            ),
         )
 
     val workout =
@@ -51,15 +50,14 @@ object ApiSamples {
             id = WORKOUT_ID,
             performedAt = performedAt,
             localDate = LocalDate.parse("2026-11-19"),
-            exercises =
-                listOf(
-                    WorkoutExerciseDto(
-                        exerciseId = "barbell-bench-press",
-                        sets = sets,
-                        exerciseName = "Barbell bench press",
-                        mainMuscleGroup = MuscleGroup.CHEST,
-                    ),
+            exercises = listOf(
+                WorkoutExerciseDto(
+                    exerciseId = "barbell-bench-press",
+                    sets = sets,
+                    exerciseName = "Barbell bench press",
+                    mainMuscleGroup = MuscleGroup.CHEST,
                 ),
+            ),
             createdAt = createdAt,
             updatedAt = updatedAt,
         )

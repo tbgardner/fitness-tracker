@@ -85,11 +85,10 @@ class ContractTest {
     }
 
     /** A schema `{"$ref": "#/components/schemas/<name>"}` carrying the document's schemas, so every `$ref` in them resolves. */
-    private fun schemaFor(name: String): JsonNode =
-        JsonNodeFactory.instance.objectNode().apply {
-            put("\$ref", "#/components/schemas/$name")
-            putObject("components").set<JsonNode>("schemas", schemas)
-        }
+    private fun schemaFor(name: String): JsonNode = JsonNodeFactory.instance.objectNode().apply {
+        put("\$ref", "#/components/schemas/$name")
+        putObject("components").set<JsonNode>("schemas", schemas)
+    }
 
     private fun resolve(schema: JsonNode): JsonNode {
         val ref = schema.path("\$ref").asText("")
