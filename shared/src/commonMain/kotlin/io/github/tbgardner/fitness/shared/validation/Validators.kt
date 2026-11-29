@@ -1,0 +1,167 @@
+@file:OptIn(ExperimentalTime::class)
+
+package io.github.tbgardner.fitness.shared.validation
+
+import io.github.tbgardner.fitness.shared.api.ExerciseInputDto
+import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import io.github.tbgardner.fitness.shared.model.PerformedAt
+import io.github.tbgardner.fitness.shared.model.WorkoutExercise
+import io.github.tbgardner.fitness.shared.model.WorkoutSet
+import kotlin.math.abs
+import kotlin.math.round
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+// Validators of DES-001 §7 (D-1): the business rules SPEC-001/BR-4, BR-6, BR-7, BR-8, BR-10 and BR-11, written once and used
+// by the clients (instant feedback) and the backend (authoritative, 422/409). Each returns the violations it finds, in input
+// order, with the contract's error codes; an empty list means the input is valid.
+
+/** SPEC-001/BR-4: lowest allowed reps. */
+const val MIN_REPS = 1
+
+/** SPEC-001/BR-4: highest allowed reps. */
+const val MAX_REPS = 100
+
+/** SPEC-001/BR-4: highest allowed weight in kg (the lowest must be greater than 0). */
+const val MAX_WEIGHT_KG = 1000.0
+
+/** SPEC-001/BR-11: most workout exercises in a workout. */
+const val MAX_EXERCISES_PER_WORKOUT = 40
+
+/** SPEC-001/BR-11: most sets in a workout exercise. */
+const val MAX_SETS_PER_EXERCISE = 50
+
+/** DES-001 D-8: the backend's future-date check allows this much clock difference between device and server. */
+val SERVER_CLOCK_TOLERANCE: Duration = 5.minutes
+
+private const val HUNDREDTHS_PER_KG = 100.0
+
+// A weight read into a Double is not exact (62.55 is 62.549999…). A weight has at most 2 decimals when its value in
+// hundredths of a kg is a whole number up to this rounding error. Far above the error of a Double up to 1000 kg
+// (about 1e-11 hundredths), far below the smallest step a user can type with 2 decimals (1 hundredth).
+private const val HUNDREDTHS_TOLERANCE = 1e-6
+
+private const val PERFORMED_AT_FIELD = "$.performedAt"
+private const val EXERCISES_FIELD = "$.exercises"
+private const val SECONDARY_MUSCLE_GROUP_FIELD = "$.secondaryMuscleGroup"
+private const val NAME_FIELD = "$.name"
+
+/** SPEC-001/BR-4: reps is a whole number from 1 to 100. */
+fun isValidReps(reps: Int): Boolean = reps >= MIN_REPS && reps <= MAX_REPS
+
+/** SPEC-001/BR-4 for a value as entered, which may have decimals: reps is a whole number from 1 to 100. */
+fun isValidReps(reps: Double): Boolean = reps % 1.0 == 0.0 && reps >= MIN_REPS && reps <= MAX_REPS
+
+/** SPEC-001/BR-4: weight is a number greater than 0 and at most 1000 kg, with up to 2 decimals. */
+fun isValidWeight(weightKg: Double): Boolean = weightKg > 0.0 && weightKg <= MAX_WEIGHT_KG && hasAtMostTwoDecimals(weightKg)
+
+private fun hasAtMostTwoDecimals(weightKg: Double): Boolean {
+    val hundredths = weightKg * HUNDREDTHS_PER_KG
+    return abs(hundredths - round(hundredths)) < HUNDREDTHS_TOLERANCE
+}
+
+/**
+ * SPEC-001/BR-4 for one set. [field] is the JSON path of the set, e.g. `$.exercises[0].sets[1]`; the violations name
+ * its `reps` and `weightKg`.
+ */
+fun validateSet(set: WorkoutSet, field: String): List<Violation> {
+    val violations = mutableListOf<Violation>()
+    if (!isValidReps(set.reps)) violations += Violation(ViolationType.REPS_INVALID, "$field.reps")
+    if (!isValidWeight(set.weightKg)) violations += Violation(ViolationType.WEIGHT_INVALID, "$field.weightKg")
+    return violations
+}
+
+/**
+ * SPEC-001/BR-10 with DES-001 D-8: a workout may be dated any moment up to [now], compared as UTC instants.
+ * The clients use no [clockTolerance]; the backend passes [SERVER_CLOCK_TOLERANCE]. A negative tolerance is rejected.
+ */
+fun validatePerformedAt(performedAt: PerformedAt, now: Instant, clockTolerance: Duration): Violation? {
+    require(!clockTolerance.isNegative()) { "clockTolerance must not be negative: $clockTolerance" }
+    return if (performedAt.instant > now + clockTolerance) Violation(ViolationType.FUTURE_DATE, PERFORMED_AT_FIELD) else null
+}
+
+/** SPEC-001/BR-11, US-4.AC-10: the violation that stops adding one more exercise to a workout that has [exerciseCount]. */
+fun addExerciseViolation(exerciseCount: Int): Violation? =
+    if (exerciseCount >= MAX_EXERCISES_PER_WORKOUT) Violation(ViolationType.TOO_MANY_EXERCISES, EXERCISES_FIELD) else null
+
+/**
+ * SPEC-001/BR-11, US-4.AC-11: the violation that stops adding one more set to the workout exercise at [exerciseIndex]
+ * that has [setCount].
+ */
+fun addSetViolation(exerciseIndex: Int, setCount: Int): Violation? =
+    if (setCount >= MAX_SETS_PER_EXERCISE) Violation(ViolationType.TOO_MANY_SETS, setsField(exerciseIndex)) else null
+
+/**
+ * A workout about to be saved: date/time (SPEC-001/BR-10), required content (BR-7), workout size (BR-11), one entry per
+ * exercise (BR-8, reported at the repeated entry) and every set (BR-4).
+ * [now] and [clockTolerance] are as in [validatePerformedAt].
+ */
+fun validateWorkout(performedAt: PerformedAt, exercises: List<WorkoutExercise>, now: Instant, clockTolerance: Duration): List<Violation> {
+    val violations = mutableListOf<Violation>()
+    validatePerformedAt(performedAt, now, clockTolerance)?.let { violations += it }
+    if (exercises.isEmpty()) violations += Violation(ViolationType.NO_EXERCISES, EXERCISES_FIELD)
+    if (exercises.size > MAX_EXERCISES_PER_WORKOUT) violations += Violation(ViolationType.TOO_MANY_EXERCISES, EXERCISES_FIELD)
+    val seenExerciseIds = mutableSetOf<String>()
+    for ((exerciseIndex, exercise) in exercises.withIndex()) {
+        if (!seenExerciseIds.add(exercise.exerciseId)) {
+            violations += Violation(ViolationType.DUPLICATE_EXERCISE, "$EXERCISES_FIELD[$exerciseIndex].exerciseId")
+        }
+        if (exercise.sets.isEmpty()) violations += Violation(ViolationType.NO_SETS, setsField(exerciseIndex))
+        if (exercise.sets.size > MAX_SETS_PER_EXERCISE) violations += Violation(ViolationType.TOO_MANY_SETS, setsField(exerciseIndex))
+        for ((setIndex, set) in exercise.sets.withIndex()) {
+            violations += validateSet(set, "${setsField(exerciseIndex)}[$setIndex]")
+        }
+    }
+    return violations
+}
+
+/** [validateWorkout] for the API's `WorkoutInput` (the backend's request body). */
+fun validateWorkout(input: WorkoutInputDto, now: Instant, clockTolerance: Duration): List<Violation> {
+    val exercises = mutableListOf<WorkoutExercise>()
+    for (exercise in input.exercises) {
+        val sets = mutableListOf<WorkoutSet>()
+        for (set in exercise.sets) sets += WorkoutSet(set.reps, set.weightKg)
+        exercises += WorkoutExercise(exercise.exerciseId, sets)
+    }
+    return validateWorkout(input.performedAt, exercises, now, clockTolerance)
+}
+
+/**
+ * SPEC-001/BR-6 with DES-001 AP-7: the form of an exercise name that uniqueness is checked on (and the `EXNAME#` key is
+ * built from): the name in lower case.
+ */
+fun normaliseExerciseName(name: String): String = name.lowercase()
+
+/**
+ * A custom exercise about to be created: the secondary muscle group, when set, differs from the main one (SPEC-001/US-7.AC-4),
+ * and no exercise in [existingNames] has the same name, ignoring case (BR-6, US-7.AC-3). [existingNames] are the
+ * catalogue's names plus the user's own custom exercises' names.
+ */
+fun validateNewExercise(
+    name: String,
+    mainMuscleGroup: MuscleGroup,
+    secondaryMuscleGroup: MuscleGroup?,
+    existingNames: Iterable<String>,
+): List<Violation> {
+    val violations = mutableListOf<Violation>()
+    if (secondaryMuscleGroup == mainMuscleGroup) violations += Violation(ViolationType.SECONDARY_SAME_AS_MAIN, SECONDARY_MUSCLE_GROUP_FIELD)
+    if (nameExists(name, existingNames)) violations += Violation(ViolationType.DUPLICATE_NAME, NAME_FIELD)
+    return violations
+}
+
+/** [validateNewExercise] for the API's `ExerciseInput` (the backend's request body). */
+fun validateNewExercise(input: ExerciseInputDto, existingNames: Iterable<String>): List<Violation> =
+    validateNewExercise(input.name, input.mainMuscleGroup, input.secondaryMuscleGroup, existingNames)
+
+private fun nameExists(name: String, existingNames: Iterable<String>): Boolean {
+    val normalised = normaliseExerciseName(name)
+    for (existing in existingNames) {
+        if (normaliseExerciseName(existing) == normalised) return true
+    }
+    return false
+}
+
+private fun setsField(exerciseIndex: Int): String = "$EXERCISES_FIELD[$exerciseIndex].sets"
