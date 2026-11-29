@@ -30,6 +30,7 @@ import kotlin.time.Instant
 class ValidatorsTest {
     // ── SPEC-001/BR-4: set limits ──
 
+    /** TC-4.4.1 (SPEC-001/US-4.AC-4): reps 1 / weight 0.01, reps 100 / weight 1000 and reps 8 / weight 62.55 show no error. */
     @Test
     fun tc_4_4_1_validRepsAndWeightShowNoError() {
         val examples = listOf(1 to 0.01, 100 to 1000.0, 8 to 62.55)
@@ -41,6 +42,7 @@ class ValidatorsTest {
         }
     }
 
+    /** TC-4.4.2 (SPEC-001/US-4.AC-4): reps 0, 101, 7.5 and weight 0, -5, 1000.01, 62.555 show an error and block saving. */
     @Test
     fun tc_4_4_2_invalidRepsOrWeightShowAnErrorAndBlockSaving() {
         for (reps in listOf(0, 101)) {
@@ -93,6 +95,7 @@ class ValidatorsTest {
 
     // ── SPEC-001/BR-10 and DES-001 D-8: no future dates ──
 
+    /** TC-4.9.1 (SPEC-001/US-4.AC-9): at 10 March 2027, 18:00, a workout dated 19:00 is blocked with the future-date message. */
     @Test
     fun tc_4_9_1_aWorkoutDatedAfterTheCurrentTimeIsBlocked() {
         val violation = validatePerformedAt(PerformedAt.parse("2027-03-10T19:00:00Z"), Instant.parse("2027-03-10T18:00:00Z"), Duration.ZERO)
@@ -101,6 +104,7 @@ class ValidatorsTest {
         assertEquals("Workouts can't be dated in the future", violation?.message)
     }
 
+    /** TC-4.9.2 (SPEC-001/US-4.AC-9): at 10 March 2027, 18:00, a workout dated exactly 18:00 is allowed. */
     @Test
     fun tc_4_9_2_aWorkoutDatedExactlyAtTheCurrentTimeIsAllowed() {
         val performedAt = PerformedAt.parse("2027-03-10T18:00:00Z")
@@ -249,6 +253,7 @@ class ValidatorsTest {
 
     // ── SPEC-001/BR-6 and US-7.AC-4: custom exercises ──
 
+    /** TC-7.4.1 (SPEC-001/US-7.AC-4): main and secondary muscle group both legs is blocked with the message of the AC. */
     @Test
     fun tc_7_4_1_theSameMainAndSecondaryMuscleGroupIsBlocked() {
         val violations = validateNewExercise("Sissy Squat", MuscleGroup.LEGS, MuscleGroup.LEGS, listOf("Back Squat"))
