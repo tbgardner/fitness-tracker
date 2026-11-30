@@ -275,6 +275,18 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
   - **Given** the create-exercise form
   - **When** a secondary muscle group is set and it is the same as the main muscle group
   - **Then** creation is blocked with "Secondary muscle group must differ from the main one"
+- <a id="us-7-ac-6"></a>**US-7.AC-6** `source: answer:PLAN-001/Q-TASK-11-2`
+  - **Given** a catalogue or own custom exercise named "Bench Press"
+  - **When** the user creates a custom exercise named " bench press " (one space before and one after)
+  - **Then** creation is blocked with "An exercise with this name already exists" ([BR-6](#br-6))
+- <a id="us-7-ac-7"></a>**US-7.AC-7** `source: answer:PLAN-001/Q-TASK-11-2`
+  - **Given** a catalogue or own custom exercise named "Bench Press", and no exercise named "Bench  Press"
+  - **When** the user creates a custom exercise named "Bench  Press" (two spaces between the words)
+  - **Then** it is saved and immediately available in their exercise picker ([BR-6](#br-6))
+
+**Edge cases & errors**
+- A name that differs from an existing one only in letter case or in leading and trailing spaces: [US-7.AC-3](#us-7-ac-3), [US-7.AC-6](#us-7-ac-6).
+- A name that differs from an existing one in the spaces inside it: [US-7.AC-7](#us-7-ac-7).
 
 ### <a id="us-8"></a>US-8: Workout calendar
 - **Covers:** [BRF-001/CAP-5](BRF-001.md#cap-5)
@@ -372,7 +384,7 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | <a id="br-3"></a>BR-3 | Previous performance of exercise X for a workout dated D = the sets of X in the user's latest workout dated before D that contains X, excluding the workout itself. | [US-5](#us-5) |
 | <a id="br-4"></a>BR-4 | Reps: whole number 1–100. Weight: number > 0 and ≤ 1000 kg, max 2 decimals. *(proposed)* | [US-4](#us-4), [US-10](#us-10) |
 | <a id="br-5"></a>BR-5 | Calendar colours and dot order (fixed): chest, back, legs, shoulders, arms, core — one distinct colour each, colour-blind-safe palette chosen in Design. | [US-8](#us-8) |
-| <a id="br-6"></a>BR-6 | A custom exercise is visible only to its creator. Exercise names are unique per user, case-insensitive, across catalogue + that user's custom exercises. | [US-6](#us-6), [US-7](#us-7) |
+| <a id="br-6"></a>BR-6 | A custom exercise is visible only to its creator. Exercise names are unique per user across catalogue + that user's custom exercises. Two names are the same if they are equal after removing leading and trailing spaces and ignoring letter case; spaces inside a name are compared as they are (not collapsed). | [US-6](#us-6), [US-7](#us-7) |
 | <a id="br-7"></a>BR-7 | A workout has ≥ 1 workout exercise; a workout exercise has ≥ 1 set. | [US-4](#us-4), [US-10](#us-10) |
 | <a id="br-8"></a>BR-8 | An exercise appears at most once per workout. | [US-4](#us-4), [US-10](#us-10) |
 | <a id="br-9"></a>BR-9 | Calendar, PRs and previous performance are always derived from current workout data, never from stored snapshots. | [US-5](#us-5), [US-8](#us-8), [US-9](#us-9) |
@@ -412,6 +424,7 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | <a id="q-5"></a>Q-5 | Some exercises (e.g. biceps curl, plank) have no obvious secondary group among the six. Should the secondary group be optional? | Spec agent | [US-6](#us-6), [US-7](#us-7), [BR-6](#br-6) | answered | Yes, optional (BRF-001 updated to v4) |
 | <a id="q-6"></a>Q-6 | [US-1.AC-3](#us-1-ac-3) and [US-1.AC-6](#us-1-ac-6) depend on whether the app "was closed" after sign-up. Which events count as closed? Proposal: every event after which the app starts again: the user closes the mobile app, the mobile OS ends it in the background, or the web app's tab is closed or the page is reloaded. | Spec agent | [US-1.AC-3](#us-1-ac-3), [US-1.AC-6](#us-1-ac-6) | answered | As proposed; defined as "App restart" in the glossary |
 | <a id="q-7"></a>Q-7 | [US-1.AC-6](#us-1-ac-6) has the user enter the code after opening the app again, but no AC says how they reach the code entry then: login of the pending account fails with the generic error ([US-2.AC-6](#us-2-ac-6)), and signing up again with the same email offers only "Log in" and "Forgot password" ([US-1.AC-5](#us-1-ac-5)). How does the user reach it? Options: (1) the login screen offers "Verify your email", which asks for the email and the code; (2) signing up again with the email of a pending account sends a new code and opens the code entry; (3) code entry stays open only while the app is open, and the edge case is that the code entered earlier is not lost (then [US-1.AC-6](#us-1-ac-6) changes). | Spec agent | [US-1.AC-6](#us-1-ac-6), [US-1.AC-5](#us-1-ac-5), [US-2.AC-6](#us-2-ac-6) | answered | (1): the login screen offers "Verify your email", which asks for the email and the 6-digit code and lets the user ask for a new code; it never reveals whether an email has an account ([US-1.AC-7](#us-1-ac-7) … [US-1.AC-10](#us-1-ac-10)) |
+| <a id="q-8"></a>Q-8 | [BR-6](#br-6) ignores leading and trailing spaces when comparing exercise names. Is the name also saved and shown without them? It matters for the picker ([US-6.AC-1](#us-6-ac-1)), the alphabetical PR dashboard ([US-9.AC-5](#us-9-ac-5)), where a leading space would sort first, and a name of only spaces. Options: (1) the name is saved and shown without leading and trailing spaces, and a name that is empty after that is blocked like a missing name; (2) the name is saved and shown exactly as typed. Proposal: (1). | Spec agent | [BR-6](#br-6), [US-7.AC-1](#us-7-ac-1), [US-7.AC-5](#us-7-ac-5), [US-6.AC-1](#us-6-ac-1), [US-9.AC-5](#us-9-ac-5) | open | |
 
 ## 9. Approval checklist
 - [ ] Coverage table complete and correct
@@ -427,4 +440,4 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | 2 | 2026-11-19 | AI (spec agent) | Applied answers [Q-1](#q-1)..[Q-5](#q-5): email-only sign-in, past-dated workouts ([US-4.AC-8](#us-4-ac-8)/9, [BR-10](#br-10)), PM-approved catalogue ([US-6.AC-4](#us-6-ac-4)), usage target in [NFR-1](#nfr-1)/4, optional secondary group ([US-7.AC-5](#us-7-ac-5)); parent → BRF-001 v4 |
 | 3 | 2026-11-19 | AI (design agent) | Workout size limits accepted by PM (answer to [DES-001/Q-3](DES-001.md#q-3)): [BR-11](#br-11), [US-4.AC-10](#us-4-ac-10), [US-4.AC-11](#us-4-ac-11); v2 was approved on 2026-11-19 by Tiberiu (PM) |
 | 4 | 2026-11-20 | AI (test agent) | [US-2.AC-6](#us-2-ac-6): login of an unverified account fails with the generic error (PM answer to TST-001 Q-1); v3 was approved on 2026-11-20 by Tiberiu (PM) |
-| 5 | 2026-11-30 | AI (spec agent) | PM answer to [DES-001/Q-7](DES-001.md#q-7) (from PLAN-001/TASK-39 question Q-TASK-39-1), option (1): new [US-1.AC-6](#us-1-ac-6), after an app restart between sign-up and entering the code, the account is verified and the login screen is shown instead of logging the user in; [US-1.AC-3](#us-1-ac-3) now applies when there was no app restart. PM answers to [Q-6](#q-6) (glossary term "App restart") and [Q-7](#q-7) ("Verify your email" on the login screen: [US-1.AC-7](#us-1-ac-7) … [US-1.AC-10](#us-1-ac-10), without revealing whether an email has an account); edge cases under [US-1](#us-1) updated; v4 was approved on 2026-11-20 by Tiberiu (PM) |
+| 5 | 2026-11-30 | AI (spec agent) | PM answer to [DES-001/Q-7](DES-001.md#q-7) (from PLAN-001/TASK-39 question Q-TASK-39-1), option (1): new [US-1.AC-6](#us-1-ac-6), after an app restart between sign-up and entering the code, the account is verified and the login screen is shown instead of logging the user in; [US-1.AC-3](#us-1-ac-3) now applies when there was no app restart. PM answers to [Q-6](#q-6) (glossary term "App restart") and [Q-7](#q-7) ("Verify your email" on the login screen: [US-1.AC-7](#us-1-ac-7) … [US-1.AC-10](#us-1-ac-10), without revealing whether an email has an account); edge cases under [US-1](#us-1) updated. PM answer to PLAN-001/TASK-11 question Q-TASK-11-2: [BR-6](#br-6) also ignores leading and trailing spaces when comparing exercise names, inner spaces are not collapsed; new [US-7.AC-6](#us-7-ac-6) and [US-7.AC-7](#us-7-ac-7), edge cases added under [US-7](#us-7); open question [Q-8](#q-8) (is the saved and shown name trimmed) raised; v4 was approved on 2026-11-20 by Tiberiu (PM) |
