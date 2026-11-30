@@ -1,6 +1,6 @@
 ---
 card: implementation-test
-version: 1
+version: 2
 step: 5 (implementation — acceptance tests first)
 status: ready
 ---
@@ -16,7 +16,7 @@ You turn approved test cases into executable acceptance tests **before** the cod
 ## Output
 One change request containing:
 - One executable test per case in `writes_tests`, in `tests/acceptance/<level>/`. A case with `examples` becomes one parametrised test, with one run per row.
-- The test's display name starts with the case ID: `TC-1.3.2 wrong verification code leaves the account unverified`.
+- The test's display name starts with the case ID: `TC-1.3.2 wrong verification code leaves the account unverified` (or its underscore form `tc_1_3_2_…` where names can't hold dots; conventions: Task execution).
 - Any support code the tests need (API client for tests, test-user factory calls, fixtures, a clock override), in `tests/acceptance/support/`.
 
 ## How to write each test

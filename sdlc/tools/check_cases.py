@@ -4,15 +4,13 @@ Usage: check_cases.py <PLAN-NNN.yaml> --results <JUnit XML files or folders ...>
                       [--current TASK-n] [--levels unit contract ...] [--quarantine tests/quarantine.yaml] [--today YYYY-MM-DD]
 A case is REQUIRED when its implementing task (`tests`) is merged or is the current change request's task;
 otherwise PENDING (its acceptance test may fail, test-first). Required cases must have at least one test whose
-name starts with the case ID, and every such test must pass. Manual-level cases are skipped.
+name starts with the case ID (TC-4.4.1, or tc_4_4_1 where names can't hold dots), and every such test must pass. Manual-level cases are skipped.
 Quarantined cases (max 5 working days, with an issue) are reported as not passing but don't fail the check;
 an expired quarantine does. --levels limits the gate to the levels this pipeline runs (e.g. unit contract
 integration ui); cases at other levels are reported as not run here. Exit code 1 on any error."""
 import argparse, datetime, os, re, sys, yaml
 import xml.etree.ElementTree as ET
-from sdlc_lib import Artifacts, case_owners
-
-CASE = re.compile(r'\b(TC-\d+\.\d+\.\d+)\b')
+from sdlc_lib import Artifacts, case_owners, case_in_name
 
 
 def junit_results(paths):
@@ -27,8 +25,8 @@ def junit_results(paths):
     for f in sorted(files):
         for tc in ET.parse(f).getroot().iter('testcase'):
             name = tc.get('name', '')
-            m = CASE.match(name.strip()) or CASE.search(name)
-            if not m:
+            cid = case_in_name(name)
+            if not cid:
                 continue
             if tc.find('failure') is not None or tc.find('error') is not None:
                 st = 'fail'
@@ -36,7 +34,7 @@ def junit_results(paths):
                 st = 'skip'
             else:
                 st = 'pass'
-            res.setdefault(m.group(1), []).append((name, st))
+            res.setdefault(cid, []).append((name, st))
     return res
 
 

@@ -195,7 +195,7 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 ### Task execution (after the Plan is approved)
 - An orchestrator picks tasks whose dependencies are merged, assembles the context packet (task + referenced Spec items + Design sections + contract slices + conventions) and hands it to an implementing agent.
 - One task = one branch = one change request. Its title starts with the task reference, e.g. `PLAN-001/TASK-7: Implement listPersonalRecords`.
-- Executable tests carry their test-case ID in their name, e.g. `TC-9.2.1 PR is the set with the highest weight × reps`, so results map back to test cases and through them to ACs.
+- Executable tests carry their test-case ID in their name, e.g. `TC-9.2.1 PR is the set with the highest weight × reps`, so results map back to test cases and through them to ACs. Where the language doesn't allow dots in names (e.g. Kotlin/JVM method names), the name may start with the underscore form instead, case-insensitive: `tc_9_2_1_prIsHighestWeightTimesReps` counts as `TC-9.2.1`.
 
 ### Review (`REV`) — template `templates/review.yaml`
 1. One record per change request per round; a round reviews exactly one commit. New commits start a new round; a human review of the same commit belongs to the same round.
