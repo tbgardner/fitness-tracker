@@ -18,4 +18,4 @@ if [[ ! -f "${plans[0]}" ]]; then
   echo "::error::$plan_id not found under sdlc/artifacts/"; exit 1
 fi
 git -C "$root" diff --name-only "$base"...HEAD > "$RUNNER_TEMP/changed.txt"
-python3 "$root/sdlc/tools/check_change.py" "${plans[0]}" "$task" --changed "$RUNNER_TEMP/changed.txt" --repo "$root"
+python3 "$root/sdlc/tools/check_change.py" "${plans[0]}" "$task" --changed "$RUNNER_TEMP/changed.txt" --repo "$root" --title "$title"

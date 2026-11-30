@@ -1,5 +1,7 @@
 """Validate a Plan against its parent Spec, Design and Test design.
 Usage: check_plan.py <PLAN-NNN.yaml> <SPEC-NNN.md> <DES-NNN.md> <DES-NNN.openapi.yaml> <TST-NNN.yaml>
+Plan rule 13: no task depends on a higher-numbered task (error), numbers run TASK-1..TASK-n (warning),
+and the optional `renumbered` history is well formed.
 Exit code 1 on any error."""
 import os, re, sys, yaml
 from sdlc_lib import find_root, load_scope, matches, overlaps
@@ -14,8 +16,9 @@ ops = {op['operationId'] for p in api['paths'].values() for op in p.values() if 
 aps = set(re.findall(r'<a id="ap-\d+"></a>(AP-\d+)', D)); comps = set(re.findall(r'<a id="comp-\d+"></a>(COMP-\d+)', D))
 decs = set(re.findall(r'<a id="d-\d+"></a>(D-\d+)', D))
 cases = {c['id']: c for c in tst['test_cases']}
+num = lambda x: int(x.split('-')[1])
 tasks = {t['id']: t for t in plan['tasks']}; ms = {m['id']: i for i, m in enumerate(plan['milestones'])}
-err, warn = [], []; used = {k: set() for k in ['ac', 'op', 'ap', 'br', 'nfr', 'comp']}
+err, warn, fwd = [], [], False; used = {k: set() for k in ['ac', 'op', 'ap', 'br', 'nfr', 'comp']}
 parents = {p['id']: p['version'] for p in plan['parents']}
 for art, text in [(re.search(r'^id: (\S+)', D, re.M).group(1), D), (tst['id'], None)]:
     if art not in parents: err.append(f'parents missing {art}')
@@ -46,6 +49,25 @@ for t in plan['tasks']:
     for d in t['depends_on']:
         if d not in tasks: err.append(f'{tid}: unknown dep {d}')
         elif ms[tasks[d]['milestone']] > ms[t['milestone']]: err.append(f'{tid}: depends on later milestone {d}')
+        elif num(d) > num(tid): err.append(f'{tid}: depends on {d}, which has a higher number'); fwd = True
+if sorted(map(num, tasks)) != list(range(1, len(tasks) + 1)):   # Plan rule 13: TASK-1..TASK-n, no gaps
+    warn.append(f'task numbers are not TASK-1 … TASK-{len(tasks)} without gaps')
+ren = plan.get('renumbered')   # Plan rule 13: renumbering history, old → new per plan version
+if ren is not None and not isinstance(ren, list): err.append('renumbered must be a list'); ren = []
+last = 0
+for r in ren or []:
+    mp, v = (r.get('map'), r.get('plan_version')) if isinstance(r, dict) else (None, None)
+    if not isinstance(v, int) or not isinstance(mp, dict) or not last < v <= plan['version']:
+        err.append(f'renumbered: each entry needs a plan_version (rising, ≤ {plan["version"]}) and a map: {r}'); continue
+    last = v; ids = list(mp) + list(mp.values())
+    if not all(isinstance(x, str) and re.fullmatch(r'TASK-\d+', x) for x in ids): err.append(f'renumbered v{v}: ids must be TASK-n'); continue
+    if len(set(mp.values())) != len(mp) or set(mp) != set(mp.values()) or any(k == x for k, x in mp.items()):
+        err.append(f'renumbered v{v}: the map must be a permutation of the renumbered tasks (old → new, each changed)')
+    if v == plan['version']:
+        err += [f'renumbered v{v}: {x} is not a task of this plan' for x in sorted(set(ids) - set(tasks))]
+if ren:   # references must use the current numbers
+    err += [f"{q['id']}: affects {x}, not a task of this plan" for q in plan.get('open_questions') or []
+            for x in q.get('affects') or [] if x not in tasks]
 if any('may_change' in t for t in plan['tasks']):   # extra paths a task may change (conventions: Task execution)
     scope = load_scope(find_root(os.path.dirname(os.path.abspath(plan_p))))
     if not scope: err.append('may_change used but sdlc/scope.yaml does not exist')
@@ -86,6 +108,8 @@ print(f"{len(tasks)} tasks ({sum(t['executor'] == 'human' for t in tasks.values(
       f"{sum(bool(t.get('writes_tests')) for t in tasks.values())} test-writing); cases assigned {len(impl_of)}/{len(cases)}; "
       f"ACs {len(used['ac'] & acs)}/{len(acs)}, ops {len(used['op'] & ops)}/{len(ops)}, APs {len(used['ap'] & aps)}/{len(aps)}, "
       f"BRs {len(used['br'] & brs)}/{len(brs)}, NFRs {len(used['nfr'] & nfrs)}/{len(nfrs)}, COMPs {len(used['comp'] & comps)}/{len(comps)}")
+if fwd: err.append('to fix: renumber the tasks in run order (TASK-1 first, by wave, then milestone) in a new plan version, '
+                   'and append {plan_version, map: {old: new}} to `renumbered` (conventions: Plan rule 13)')
 for w in warn: print(f'warning: {w}')
 print('\n'.join(err) if err else 'plan checks passed')
 sys.exit(1 if err else 0)

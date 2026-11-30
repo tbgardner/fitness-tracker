@@ -1,6 +1,6 @@
 ---
 card: planning
-version: 1
+version: 2
 step: 4 (planning)
 status: extracted   # from templates/plan.yaml and conventions; used informally on PLAN-001
 ---
@@ -19,6 +19,8 @@ The approved Design and Test design in `parents` and, through them, the Spec. No
 - Cover every Spec AC, operation, access pattern, business rule, NFR and component with at least one task. A task that covers nothing upstream is not allowed.
 - One task = one change request, size S or M. Split anything bigger.
 - Order: walking skeleton first, then features, then hardening (NFR verification), then release.
+- Number tasks in the order they can run: TASK-1 first, and no task depends on a task with a higher number. Tasks that can run in parallel get consecutive numbers (by wave, then milestone, then the current order).
+- Renumbering an existing plan is a new plan version: renumber every reference in the plan (`depends_on`, `affects`, text), rename runbooks named after a task, and append `{plan_version, map: {old: new}}` to `renumbered` for every task whose number changed. Never edit earlier entries.
 - Assign every test case to exactly one implementing task (`tests`). Every case above unit level also goes to a test task (`writes_tests`), and the implementing task depends on that test task.
 - Use `executor: human` for accounts, payments, store submissions and approvals.
 - Write a `context` list per task that points only at what the task needs. `build_context.py` must resolve every entry, so use the entry forms in `agents/context-packet.md`.
