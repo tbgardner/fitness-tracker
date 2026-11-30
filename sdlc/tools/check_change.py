@@ -9,7 +9,7 @@ Checks:
      or to `shared_paths` (warning). A `may_change` entry never allows a protected or acceptance-test path.
 Exit code 1 on any error."""
 import argparse, os, re, sys, yaml
-from sdlc_lib import Artifacts, find_root, load_scope, matches, overlaps
+from sdlc_lib import Artifacts, find_root, load_scope, matches, overlaps, case_source_re
 
 DEFAULT_PROTECTED = ['sdlc/artifacts/**', 'sdlc/templates/**', 'sdlc/tools/**', 'sdlc/agents/**',
                      'sdlc/conventions.md', 'sdlc/constitution.md', 'sdlc/reviews/**', 'sdlc/usage/**']
@@ -19,7 +19,7 @@ TEXT_EXT = ('.kt', '.kts', '.java', '.ts', '.tsx', '.js', '.py', '.swift', '.yam
 def files_naming(root, case_ids, include, exclude):
     """case id -> files (under include globs, not under exclude globs) whose text contains the id as a whole token."""
     found = {c: [] for c in case_ids}
-    pats = {c: re.compile(r'(?<![\w.])' + re.escape(c) + r'(?!\.?\d)') for c in case_ids}
+    pats = {c: case_source_re(c) for c in case_ids}
     for d, dirs, files in os.walk(root):
         dirs[:] = [x for x in dirs if x not in ('.git', 'build', 'node_modules', '.gradle', 'cdk.out')]
         for f in files:

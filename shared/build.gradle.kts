@@ -5,6 +5,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
@@ -28,8 +29,36 @@ kotlin {
     }
 
     sourceSets {
+        // PLAN-001/TASK-5: domain model, kotlinx.serialization models of DES-001.openapi.yaml and the Ktor API client.
+        commonMain.dependencies {
+            api(libs.kotlinx.datetime)
+            api(libs.kotlinx.serialization.json)
+            api(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
+        }
+        // One HTTP engine per target, so the API client works without the caller choosing one.
+        jvmMain.dependencies {
+            implementation(libs.ktor.client.java)
+        }
+        androidMain.dependencies {
+            // Android engine (HttpURLConnection): no OkHttp, whose 5.x Android artifact needs compileSdk 37 (AGP 8.13 supports 36).
+            implementation(libs.ktor.client.android)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.js)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+        }
+        // Contract tests (NFR-9): validate the serialised models against the OpenAPI document.
+        jvmTest.dependencies {
+            implementation(libs.json.schema.validator)
         }
     }
 }
@@ -44,4 +73,13 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// The contract tests read the approved OpenAPI document straight from the artifacts folder (read-only).
+val openApiDocument = rootProject.layout.projectDirectory.file("sdlc/artifacts/fitness-tracker/DES-001.openapi.yaml")
+
+tasks.named<Test>("jvmTest") {
+    inputs.file(openApiDocument).withPropertyName("openApiDocument").withPathSensitivity(PathSensitivity.RELATIVE)
+    // Relative to the test working directory (this module), so the build cache key does not depend on the checkout path.
+    systemProperty("fitness.openapi", openApiDocument.asFile.relativeTo(projectDir).invariantSeparatorsPath)
 }
