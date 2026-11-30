@@ -1,6 +1,6 @@
 ---
 card: coder
-version: 1
+version: 2
 step: 5 (implementation)
 status: ready
 ---
@@ -20,7 +20,7 @@ One branch, `task/<plan>-<task>`, and one change request titled `PLAN-NNN/TASK-n
 ## How to work
 1. Read the packet completely before changing anything. List the definition-of-done items and the cases you must make pass.
 2. Build what the task's `description` says, in the Design's words and structure (components, decisions, access patterns, error codes). If the Design names a technology, use it.
-3. **Unit-level cases** in the task's `tests` are yours to write: one test per case, named after the case ID, using the case's exact data.
+3. **Unit-level cases** in the task's `tests` are yours to write: one test per case, named after the case ID (or its underscore form where names can't hold dots; conventions: Task execution), using the case's exact data.
 4. **Acceptance tests** for your cases must pass. Make them pass by implementing the behaviour, never by changing the tests.
 5. Write extra tests for your own code freely, under the component's normal test folders, not under `tests/acceptance/`.
 6. Keep the change reviewable: only the task, no refactoring of unrelated code, no formatting churn.
