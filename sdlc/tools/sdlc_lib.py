@@ -167,6 +167,25 @@ def matches(path, globs):
     return any(glob_re(g).match(path) for g in globs)
 
 
+CASE = re.compile(r'\b(TC-\d+\.\d+\.\d+)\b')                     # TC-4.4.1 anywhere in a test name
+CASE_US = re.compile(r'(?i)tc_(\d+)_(\d+)_(\d+)(?!\d)')           # tc_4_4_1 at the start, where names can't hold dots
+
+
+def case_in_name(name):
+    """Case ID a test name carries, normalised to TC-x.y.z, or None (conventions: Task execution)."""
+    m = CASE.match(name.strip()) or CASE.search(name)
+    if m:
+        return m.group(1)
+    m = CASE_US.match(name.strip())
+    return 'TC-' + '.'.join(m.groups()) if m else None
+
+
+def case_source_re(case_id):
+    """Regex finding a case ID in test source text, in the dotted form or the underscore form (tc_4_4_1)."""
+    us = 'tc_' + case_id[3:].replace('.', '_')
+    return re.compile(r'(?<![\w.])' + re.escape(case_id) + r'(?!\.?\d)|(?i:(?<![\w.])' + re.escape(us) + r'(?!\d))')
+
+
 def find_root(start):
     """Repository root = nearest ancestor folder containing sdlc/conventions.md."""
     d = os.path.abspath(start)

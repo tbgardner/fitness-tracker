@@ -1,0 +1,102 @@
+id: REV-TASK-5-r1
+type: review
+task: PLAN-001/TASK-5
+change_request: "pull request #6"
+commit: "b7b0cc2"
+round: 1
+date: 2026-11-29
+packet: "37d56f06f8cb1b72c0222bdcc6060e30fc02210a87b764525d20d0626f1c3d7a"
+agents:
+  author: "coder@1 (Claude Code agent / claude-opus-5-5)"
+  reviewer: "reviewer@1 (Claude Code agent / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": :app:assembleDebug :app:wasmJsBrowserDistribution; "Kotlin (iOS)": :app:linkDebugFrameworkIosSimulatorArm64 :app:compileKotlinIosArm64
+  tests: pass              # :shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest :shared:iosSimulatorArm64Test :backend:test
+  cases: not_run           # TASK-5 has tests: [] so there are no cases; check_cases.py is not a pipeline job (F-1)
+  contract: pass           # ContractTest runs in :shared:jvmTest (success)
+  security_scan: not_run   # the pipeline has no security scan job (F-1)
+  scope: pass              # sdlc validators job (check_change.py): success; diff touches only shared/** (COMP-1) and gradle/libs.versions.toml (shared_paths)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@1 (Claude Code agent / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: []
+  test_cases: []           # task tests: []
+  design_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/model/Entities.kt:13-56 (entities of DES-001 §5.1 in COMP-1 commonMain)"
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/model/MuscleGroup.kt:11 (MuscleGroup in BR-5 order), :33 (ExerciseSource)"
+        - "backend/build.gradle.kts:12 and app/build.gradle.kts:39 depend on projects.shared; no business rule is implemented outside COMP-1 in this diff"
+        - "TimeModelTest.muscleGroupsAreInTheFixedCalendarOrder"
+    - id: D-8
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/model/Time.kt:29 PerformedAt(dateTime, offset); :31 localDate = local date part; :34 instant; :41 parse rejects a missing offset; :47 byInstant ordering"
+        - "Entities.kt:34 Workout.localDate derived from performedAt"
+        - "TimeModelTest.performedAtIsReadAndWrittenAsIso8601WithOffset, localDateIsTheUsersCalendarDayNotTheUtcDay, lateEveningWorkoutWestOfUtcStaysOnItsLocalDay, orderingUsesTheUtcInstant, aDateTimeWithoutOffsetIsRejected, workoutLocalDateIsDerivedFromPerformedAt"
+        - "ApiModelsTest.workoutInputIsWrittenWithLocalDateTimeAndOffset, aDateTimeWithoutOffsetIsRejected"
+    - id: SPEC-001/NFR-9
+      verdict: met
+      evidence:
+        - "shared/src/jvmTest/kotlin/io/github/tbgardner/fitness/shared/api/ContractTest.kt:32 everySchemaHasAModelWithSamples (schema names == model set, all 15 schemas)"
+        - "ContractTest.kt:40 everySampleValidatesAgainstItsSchema (JSON Schema 2020-12, formats asserted, against sdlc/artifacts/fitness-tracker/DES-001.openapi.yaml read-only)"
+        - "ContractTest.kt:54 everyModelHasExactlyTheSchemaProperties (property and required sets, allOf included); :76 nestedEnumsMatchTheSchema"
+    - id: "openapi security scheme cognitoJwt (task description: client adds the Cognito token)"
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/api/FitnessApiClient.kt:33 AccessTokenProvider; :137-139 Bearer header on every request, read again before each one"
+        - "FitnessApiClientTest.sendsTheCognitoAccessTokenAsBearer, asksForTheTokenBeforeEveryRequest, sendsNoAuthorizationHeaderWithoutAToken"
+    - id: "API client operations vs DES-001.openapi.yaml paths"
+      verdict: met
+      evidence:
+        - "FitnessApiClient.kt: all 12 operationIds (getProfile … listPersonalRecords) with the contract's methods, paths and query parameters (before, excludeWorkoutId, from, to)"
+        - "FitnessApiClientTest.readsTheProfile, createsAWorkoutWithAJsonBody, sendsPreviousPerformanceQueryParameters, sendsTheCalendarDateRange, updatesAndDeletesAWorkoutById, requestsAccountDeletion, throwsTheContractErrorForAFailedRequest"
+        - "ApiModels.kt:126 ErrorCode = exactly the contract's Error.code enum (no extra codes)"
+  definition_of_done:
+    - item: "Contract tests pass for every schema in DES-001.openapi.yaml (NFR-9)"
+      evidence: ["ContractTest (4 tests) in :shared:jvmTest, pipeline job 'Kotlin (JVM, Android, wasmJs) and lint': success"]
+    - item: "Client compiles for all targets"
+      evidence: ["jvm/android/wasmJs: :shared:jvmTest, :shared:testDebugUnitTest, :shared:wasmJsNodeTest; iosSimulatorArm64: :shared:iosSimulatorArm64Test; iosArm64: :app:compileKotlinIosArm64 (compiles shared for iosArm64); all success"]
+  findings:
+    - id: F-1
+      severity: note
+      about: "pipeline (.github/workflows/pr-pipeline.yml, owned by TASK-1 / COMP-11)"
+      text: "The pipeline has no security scan job and doesn't run check_cases.py, so checks.security_scan and checks.cases are recorded as not_run. For this task that matters most for the scan: the diff adds third-party dependencies (Ktor 3.6.2 with four engines, kotlinx-datetime, json-schema-validator and Jackson through it) and nothing scans them."
+      suggestion: "Not a defect in this change. Raised for the orchestrator under noticed."
+    - id: F-2
+      severity: minor
+      about: "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/api/ApiModels.kt:27"
+      text: "ApiJson = Json (defaults) rejects unknown properties. The OpenAPI schemas don't set additionalProperties: false, so a backwards-compatible change on the server (a new optional response property) would make every installed app fail to decode that response, and store releases (D-10) lag behind the backend."
+      suggestion: "Think about ignoreUnknownKeys = true when the client decodes responses, and keep the strict check in the tests (unknownPropertiesAreRejected). Or ask the Design owner which behaviour is wanted. Not a contract violation."
+    - id: F-3
+      severity: note
+      about: "shared/build.gradle.kts (jvmTest dependencies), ContractTest.kt imports com.fasterxml.jackson.dataformat.yaml.YAMLFactory"
+      text: "ContractTest uses jackson-dataformat-yaml, but the build doesn't declare it. It comes in only through json-schema-validator."
+      suggestion: "Declare it explicitly in libs.versions.toml and jvmTest.dependencies."
+    - id: F-4
+      severity: note
+      about: "shared/build.gradle.kts commonMain/jvmMain dependencies"
+      text: "The backend (COMP-6, JVM) now gets ktor-client-core (api) and the ktor-client-java engine through the shared module, even though it doesn't call the API client. This adds weight to the Lambda package."
+      suggestion: "TASK-6 (Lambda packaging) can exclude it, or the client could move to a separate source set. No action needed here."
+    - id: F-5
+      severity: note
+      about: "Entities.kt:53 WorkoutSet, ApiModels.kt:59 SetDto"
+      text: "The glossary term Set is named WorkoutSet and SetDto, so it doesn't hide kotlin.collections.Set. The KDoc explains the name and the JSON stays Set."
+      suggestion: "None."
+    - id: F-6
+      severity: note
+      about: "ContractTest scope"
+      text: "The contract tests cover components/schemas, which is what the DoD asks for. The client's paths, methods and parameters are checked only against values written into FitnessApiClientTest, not against the paths section of the OpenAPI document."
+      suggestion: "A later task could check the operations against the document too."
+  outcome: approved
+
+human:
+  required: false
+  reviewer: "Tiberiu (tech lead)"   # merged the change request after the AI approval
+  decision: merged
+  findings: []
+
+resolves: []
