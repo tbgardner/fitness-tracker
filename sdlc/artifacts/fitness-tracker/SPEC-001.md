@@ -95,12 +95,17 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
   - **Given** the "Verify your email" form and a pending account whose last code has expired
   - **When** the user enters the account's email and that code
   - **Then** the account stays unverified, the user is not logged in, and an error says the code has expired and offers to send a new code ([US-1.AC-8](#us-1-ac-8))
+- <a id="us-1-ac-11"></a>**US-1.AC-11** `source: answer:DES-001/Q-8`
+  - **Given** the code entry shown after sign-up or the "Verify your email" form, and the user has made too many attempts
+  - **When** the user enters a code or asks for a new code
+  - **Then** an error says there were too many attempts and to try again later, no account is verified and the user is not logged in; in "Verify your email" the same error is shown whether the email has a pending account, a verified account or no account
 
 **Edge cases & errors**
 - Email and password is the only sign-in method ([Q-1](#q-1)); social sign-in is out of scope.
 - An app restart between sign-up and entering the verification code: [US-1.AC-6](#us-1-ac-6), through "Verify your email" ([US-1.AC-7](#us-1-ac-7)).
 - A new code is requested, or a wrong or expired code is entered, in "Verify your email": [US-1.AC-8](#us-1-ac-8), [US-1.AC-9](#us-1-ac-9), [US-1.AC-10](#us-1-ac-10).
-- "Verify your email" never reveals whether an email has an account: [US-1.AC-8](#us-1-ac-8), [US-1.AC-9](#us-1-ac-9).
+- "Verify your email" never reveals whether an email has an account: [US-1.AC-8](#us-1-ac-8), [US-1.AC-9](#us-1-ac-9), [US-1.AC-11](#us-1-ac-11).
+- Too many attempts at entering codes or asking for new codes: [US-1.AC-11](#us-1-ac-11).
 
 ### <a id="us-2"></a>US-2: Log in, log out and data isolation
 - **Covers:** [BRF-001/CAP-1](BRF-001.md#cap-1)
@@ -132,6 +137,13 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
   - **Given** an account that signed up but never verified its email
   - **When** someone logs in with its correct email and password
   - **Then** login fails with the same generic error as [US-2.AC-2](#us-2-ac-2)
+- <a id="us-2-ac-7"></a>**US-2.AC-7** `source: answer:DES-001/Q-8`
+  - **Given** a visitor on the login screen who has made too many attempts
+  - **When** they log in again
+  - **Then** an error says there were too many attempts and to try again later, and the visitor is not logged in
+
+**Edge cases & errors**
+- Too many login attempts: [US-2.AC-7](#us-2-ac-7).
 
 ### <a id="us-3"></a>US-3: Delete account
 - **Covers:** [BRF-001/CAP-1](BRF-001.md#cap-1)
@@ -451,4 +463,4 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | 2 | 2026-11-19 | AI (spec agent) | Applied answers [Q-1](#q-1)..[Q-5](#q-5): email-only sign-in, past-dated workouts ([US-4.AC-8](#us-4-ac-8)/9, [BR-10](#br-10)), PM-approved catalogue ([US-6.AC-4](#us-6-ac-4)), usage target in [NFR-1](#nfr-1)/4, optional secondary group ([US-7.AC-5](#us-7-ac-5)); parent → BRF-001 v4 |
 | 3 | 2026-11-19 | AI (design agent) | Workout size limits accepted by PM (answer to [DES-001/Q-3](DES-001.md#q-3)): [BR-11](#br-11), [US-4.AC-10](#us-4-ac-10), [US-4.AC-11](#us-4-ac-11); v2 was approved on 2026-11-19 by Tiberiu (PM) |
 | 4 | 2026-11-20 | AI (test agent) | [US-2.AC-6](#us-2-ac-6): login of an unverified account fails with the generic error (PM answer to TST-001 Q-1); v3 was approved on 2026-11-20 by Tiberiu (PM) |
-| 5 | 2026-11-30 | AI (spec agent) | PM answer to [DES-001/Q-7](DES-001.md#q-7) (from PLAN-001/TASK-39 question Q-TASK-39-1), option (1): new [US-1.AC-6](#us-1-ac-6), after an app restart between sign-up and entering the code, the account is verified and the login screen is shown instead of logging the user in; [US-1.AC-3](#us-1-ac-3) now applies when there was no app restart. PM answers to [Q-6](#q-6) (glossary term "App restart") and [Q-7](#q-7) ("Verify your email" on the login screen: [US-1.AC-7](#us-1-ac-7) … [US-1.AC-10](#us-1-ac-10), without revealing whether an email has an account); edge cases under [US-1](#us-1) updated. PM answer to PLAN-001/TASK-11 question Q-TASK-11-2: [BR-6](#br-6) also ignores leading and trailing spaces when comparing exercise names, inner spaces are not collapsed; new [US-7.AC-6](#us-7-ac-6) and [US-7.AC-7](#us-7-ac-7), edge cases added under [US-7](#us-7); PM answer to [Q-8](#q-8), option (1): the name is saved and shown without leading and trailing whitespace and a name empty after that is blocked ([US-7.AC-8](#us-7-ac-8), [US-7.AC-9](#us-7-ac-9)); PM decision that "spaces" means all whitespace, for comparing and for trimming (glossary "Whitespace", [BR-6](#br-6)); edge cases under [US-7](#us-7) updated; v4 was approved on 2026-11-20 by Tiberiu (PM) |
+| 5 | 2026-11-30 | AI (spec agent) | PM answer to [DES-001/Q-7](DES-001.md#q-7) (from PLAN-001/TASK-39 question Q-TASK-39-1), option (1): new [US-1.AC-6](#us-1-ac-6), after an app restart between sign-up and entering the code, the account is verified and the login screen is shown instead of logging the user in; [US-1.AC-3](#us-1-ac-3) now applies when there was no app restart. PM answers to [Q-6](#q-6) (glossary term "App restart") and [Q-7](#q-7) ("Verify your email" on the login screen: [US-1.AC-7](#us-1-ac-7) … [US-1.AC-10](#us-1-ac-10), without revealing whether an email has an account); edge cases under [US-1](#us-1) updated. PM answer to PLAN-001/TASK-11 question Q-TASK-11-2: [BR-6](#br-6) also ignores leading and trailing spaces when comparing exercise names, inner spaces are not collapsed; new [US-7.AC-6](#us-7-ac-6) and [US-7.AC-7](#us-7-ac-7), edge cases added under [US-7](#us-7); PM answer to [Q-8](#q-8), option (1): the name is saved and shown without leading and trailing whitespace and a name empty after that is blocked ([US-7.AC-8](#us-7-ac-8), [US-7.AC-9](#us-7-ac-9)); PM decision that "spaces" means all whitespace, for comparing and for trimming (glossary "Whitespace", [BR-6](#br-6)); edge cases under [US-7](#us-7) updated. PM answer to [DES-001/Q-8](DES-001.md#q-8), option (1): too many attempts at entering codes, asking for new codes or logging in show an error that says so and to try again later, without verifying an account or logging the user in, and without revealing in "Verify your email" whether the email has an account ([US-1.AC-11](#us-1-ac-11), [US-2.AC-7](#us-2-ac-7)); the message text is a UI string; edge cases under [US-1](#us-1) and [US-2](#us-2) updated; v4 was approved on 2026-11-20 by Tiberiu (PM) |
