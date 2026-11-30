@@ -31,6 +31,7 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | Set | One effort: **reps** (whole number) and **weight** (kg). |
 | Set score | weight × reps for one set ([BR-1](#br-1)). |
 | PR | Personal record: the user's set with the highest set score for an exercise ([BR-2](#br-2)). |
+| App restart | Any event after which the app starts again: the user closes the mobile app, the mobile OS ends it in the background, or the web app's tab is closed or the page is reloaded ([Q-6](#q-6)). |
 | Previous performance | The sets of an exercise in the user's most recent earlier workout that included it ([BR-3](#br-3)). |
 
 ## 3. Coverage
@@ -62,8 +63,8 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
   - **When** they submit without accepting the privacy notice
   - **Then** sign-up is blocked and the privacy-notice checkbox is highlighted
 - <a id="us-1-ac-3"></a>**US-1.AC-3** `source: inferred`
-  - **Given** a pending account, and the app has stayed open since sign-up
-  - **When** the user enters the 6-digit code sent to their email
+  - **Given** a pending account, and no app restart since sign-up
+  - **When** the user enters the 6-digit code sent to their email on the code entry shown after sign-up
   - **Then** the account is verified and the user is logged in
 - <a id="us-1-ac-4"></a>**US-1.AC-4** `source: inferred`
   - **Given** a visitor on the sign-up form
@@ -74,13 +75,31 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
   - **When** a visitor tries to sign up with it
   - **Then** no second account is created and the visitor is offered "Log in" and "Forgot password"
 - <a id="us-1-ac-6"></a>**US-1.AC-6** `source: answer:DES-001/Q-7`
-  - **Given** a pending account, and the app was closed after sign-up
-  - **When** the user opens the app again and enters the 6-digit code sent to their email
+  - **Given** a pending account, and an app restart after sign-up
+  - **When** the user enters the account's email and the 6-digit code sent to it in "Verify your email" ([US-1.AC-7](#us-1-ac-7))
   - **Then** the account is verified, the login screen is shown and the user is not logged in
+- <a id="us-1-ac-7"></a>**US-1.AC-7** `source: answer:Q-7`
+  - **Given** the login screen
+  - **When** the user chooses "Verify your email"
+  - **Then** a form asks for the email and the 6-digit code and offers to send a new code
+- <a id="us-1-ac-8"></a>**US-1.AC-8** `source: answer:Q-7`
+  - **Given** the "Verify your email" form
+  - **When** the user enters an email and asks for a new code
+  - **Then** the same confirmation is shown whether the email has a pending account, a verified account or no account, and a new 6-digit code is emailed only if it has a pending account
+- <a id="us-1-ac-9"></a>**US-1.AC-9** `source: answer:Q-7`
+  - **Given** the "Verify your email" form
+  - **When** the user enters the email of a pending account with a code that was not sent to it (000000), or an email with a verified account or no account with any code
+  - **Then** no account is verified, the user is not logged in, and the same wrong-code error is shown in every one of these cases
+- <a id="us-1-ac-10"></a>**US-1.AC-10** `source: answer:Q-7`
+  - **Given** the "Verify your email" form and a pending account whose last code has expired
+  - **When** the user enters the account's email and that code
+  - **Then** the account stays unverified, the user is not logged in, and an error says the code has expired and offers to send a new code ([US-1.AC-8](#us-1-ac-8))
 
 **Edge cases & errors**
 - Email and password is the only sign-in method ([Q-1](#q-1)); social sign-in is out of scope.
-- The app is closed between sign-up and entering the verification code: [US-1.AC-6](#us-1-ac-6).
+- An app restart between sign-up and entering the verification code: [US-1.AC-6](#us-1-ac-6), through "Verify your email" ([US-1.AC-7](#us-1-ac-7)).
+- A new code is requested, or a wrong or expired code is entered, in "Verify your email": [US-1.AC-8](#us-1-ac-8), [US-1.AC-9](#us-1-ac-9), [US-1.AC-10](#us-1-ac-10).
+- "Verify your email" never reveals whether an email has an account: [US-1.AC-8](#us-1-ac-8), [US-1.AC-9](#us-1-ac-9).
 
 ### <a id="us-2"></a>US-2: Log in, log out and data isolation
 - **Covers:** [BRF-001/CAP-1](BRF-001.md#cap-1)
@@ -391,8 +410,8 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | <a id="q-3"></a>Q-3 | Who provides the predefined exercise catalogue? Proposal: AI drafts ~60 common exercises with main/secondary groups for PM approval in Design. | Spec agent | [US-6](#us-6) | answered | AI drafts ~60 exercises in Design; PM approves |
 | <a id="q-4"></a>Q-4 | Expected v1 usage for the cost and performance targets (e.g. 100 users × 4 workouts/week)? | Spec agent | [NFR-1](#nfr-1), [NFR-4](#nfr-4) | answered | 100 users × 4 workouts/week |
 | <a id="q-5"></a>Q-5 | Some exercises (e.g. biceps curl, plank) have no obvious secondary group among the six. Should the secondary group be optional? | Spec agent | [US-6](#us-6), [US-7](#us-7), [BR-6](#br-6) | answered | Yes, optional (BRF-001 updated to v4) |
-| <a id="q-6"></a>Q-6 | [US-1.AC-3](#us-1-ac-3) and [US-1.AC-6](#us-1-ac-6) depend on whether the app "was closed" after sign-up. Which events count as closed? Proposal: every event after which the app starts again: the user closes the mobile app, the mobile OS ends it in the background, or the web app's tab is closed or the page is reloaded. | Spec agent | [US-1.AC-3](#us-1-ac-3), [US-1.AC-6](#us-1-ac-6) | open | |
-| <a id="q-7"></a>Q-7 | [US-1.AC-6](#us-1-ac-6) has the user enter the code after opening the app again, but no AC says how they reach the code entry then: login of the pending account fails with the generic error ([US-2.AC-6](#us-2-ac-6)), and signing up again with the same email offers only "Log in" and "Forgot password" ([US-1.AC-5](#us-1-ac-5)). How does the user reach it? Options: (1) the login screen offers "Verify your email", which asks for the email and the code; (2) signing up again with the email of a pending account sends a new code and opens the code entry; (3) code entry stays open only while the app is open, and the edge case is that the code entered earlier is not lost (then [US-1.AC-6](#us-1-ac-6) changes). | Spec agent | [US-1.AC-6](#us-1-ac-6), [US-1.AC-5](#us-1-ac-5), [US-2.AC-6](#us-2-ac-6) | open | |
+| <a id="q-6"></a>Q-6 | [US-1.AC-3](#us-1-ac-3) and [US-1.AC-6](#us-1-ac-6) depend on whether the app "was closed" after sign-up. Which events count as closed? Proposal: every event after which the app starts again: the user closes the mobile app, the mobile OS ends it in the background, or the web app's tab is closed or the page is reloaded. | Spec agent | [US-1.AC-3](#us-1-ac-3), [US-1.AC-6](#us-1-ac-6) | answered | As proposed; defined as "App restart" in the glossary |
+| <a id="q-7"></a>Q-7 | [US-1.AC-6](#us-1-ac-6) has the user enter the code after opening the app again, but no AC says how they reach the code entry then: login of the pending account fails with the generic error ([US-2.AC-6](#us-2-ac-6)), and signing up again with the same email offers only "Log in" and "Forgot password" ([US-1.AC-5](#us-1-ac-5)). How does the user reach it? Options: (1) the login screen offers "Verify your email", which asks for the email and the code; (2) signing up again with the email of a pending account sends a new code and opens the code entry; (3) code entry stays open only while the app is open, and the edge case is that the code entered earlier is not lost (then [US-1.AC-6](#us-1-ac-6) changes). | Spec agent | [US-1.AC-6](#us-1-ac-6), [US-1.AC-5](#us-1-ac-5), [US-2.AC-6](#us-2-ac-6) | answered | (1): the login screen offers "Verify your email", which asks for the email and the 6-digit code and lets the user ask for a new code; it never reveals whether an email has an account ([US-1.AC-7](#us-1-ac-7) … [US-1.AC-10](#us-1-ac-10)) |
 
 ## 9. Approval checklist
 - [ ] Coverage table complete and correct
@@ -408,4 +427,4 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | 2 | 2026-11-19 | AI (spec agent) | Applied answers [Q-1](#q-1)..[Q-5](#q-5): email-only sign-in, past-dated workouts ([US-4.AC-8](#us-4-ac-8)/9, [BR-10](#br-10)), PM-approved catalogue ([US-6.AC-4](#us-6-ac-4)), usage target in [NFR-1](#nfr-1)/4, optional secondary group ([US-7.AC-5](#us-7-ac-5)); parent → BRF-001 v4 |
 | 3 | 2026-11-19 | AI (design agent) | Workout size limits accepted by PM (answer to [DES-001/Q-3](DES-001.md#q-3)): [BR-11](#br-11), [US-4.AC-10](#us-4-ac-10), [US-4.AC-11](#us-4-ac-11); v2 was approved on 2026-11-19 by Tiberiu (PM) |
 | 4 | 2026-11-20 | AI (test agent) | [US-2.AC-6](#us-2-ac-6): login of an unverified account fails with the generic error (PM answer to TST-001 Q-1); v3 was approved on 2026-11-20 by Tiberiu (PM) |
-| 5 | 2026-11-30 | AI (spec agent) | PM answer to [DES-001/Q-7](DES-001.md#q-7) (from PLAN-001/TASK-39 question Q-TASK-39-1), option (1): new [US-1.AC-6](#us-1-ac-6), if the app was closed between sign-up and entering the code, the account is verified and the login screen is shown instead of logging the user in; [US-1.AC-3](#us-1-ac-3) now applies when the app stayed open; edge case added under [US-1](#us-1); open questions [Q-6](#q-6) (what counts as closed) and [Q-7](#q-7) (how the user reaches the code entry after the app was closed) raised; v4 was approved on 2026-11-20 by Tiberiu (PM) |
+| 5 | 2026-11-30 | AI (spec agent) | PM answer to [DES-001/Q-7](DES-001.md#q-7) (from PLAN-001/TASK-39 question Q-TASK-39-1), option (1): new [US-1.AC-6](#us-1-ac-6), after an app restart between sign-up and entering the code, the account is verified and the login screen is shown instead of logging the user in; [US-1.AC-3](#us-1-ac-3) now applies when there was no app restart. PM answers to [Q-6](#q-6) (glossary term "App restart") and [Q-7](#q-7) ("Verify your email" on the login screen: [US-1.AC-7](#us-1-ac-7) … [US-1.AC-10](#us-1-ac-10), without revealing whether an email has an account); edge cases under [US-1](#us-1) updated; v4 was approved on 2026-11-20 by Tiberiu (PM) |
