@@ -54,3 +54,28 @@ def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=30)
         time.sleep(interval_s)
     rows = [(r['name'], r['conclusion'] or r['status'], r['html_url']) for r in runs] or [('(no checks reported)', 'missing', '')]
     return all(r[1] in ('success', 'skipped', 'neutral') for r in rows), rows
+
+
+def get_change_request(number):
+    """{'number', 'title', 'url', 'branch', 'sha', 'body', 'state', 'merged'}"""
+    p = _api(f'{REPO}/pulls/{number}')
+    return {**_cr(p), 'body': p.get('body') or '', 'state': p['state'], 'merged': bool(p.get('merged'))}
+
+
+def list_comments(number):
+    """Comments on the change request, oldest first: [{'author', 'body', 'at'}]."""
+    return [{'author': c['user']['login'], 'body': c['body'] or '', 'at': c['created_at']}
+            for c in _api(f'{REPO}/issues/{number}/comments?per_page=100')]
+
+
+def failed_check_logs(number, max_lines=150):
+    """Log tails of the failed checks on the change request's head commit (GitHub Actions jobs)."""
+    sha = _cr(_api(f'{REPO}/pulls/{number}'))['sha']
+    out = []
+    for r in _api(f'{REPO}/commits/{sha}/check-runs?per_page=100')['check_runs']:
+        if r.get('conclusion') not in ('failure', 'timed_out', 'cancelled'):
+            continue
+        p = subprocess.run(['gh', 'api', f"{REPO}/actions/jobs/{r['id']}/logs"], capture_output=True, text=True)
+        lines = [l.split(' ', 1)[-1] for l in (p.stdout or p.stderr).splitlines()]
+        out.append(f"### {r['name']} ({r['conclusion']})\n" + '\n'.join(lines[-max_lines:]))
+    return '\n\n'.join(out)

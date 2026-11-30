@@ -5,6 +5,9 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run start TASK-n           S1: branch + worktree from the protected branch, context packet
   sdlc/run implement TASK-n       S2: the coding or test agent, headless, through the agent adapter (usage logged)
   sdlc/run pr TASK-n              S3: local checks, push, change request, pipeline result
+  sdlc/run review TASK-n          S5: a fresh review agent (usage logged); posts the round's summary comment
+  sdlc/run fix TASK-n             S4: the same coding agent gets the pipeline failure or the review findings
+  sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
 
 Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/.
 Exit code 1 when the step failed or isn't allowed now."""
@@ -277,10 +280,13 @@ def cmd_pr(a):
     os.unlink(changed_file)
     failed = [r for r in results if r[1] == 'fail']
     if failed:
+        st['last_failure'] = {'kind': 'local check', 'name': failed[0][0], 'output': failed[0][2]}
+        st['steps'].append('S3-failed')
+        save_state(a.task, st)
         print(f"\n----- {failed[0][0]} output (last lines) -----\n{failed[0][2]}\n-----")
         report(f"S3 Change request — {a.task}: a local check failed, nothing was pushed.",
                found=[f"{n}: {r}" for n, r, _ in results],
-               nxt=f'sdlc/run fix {a.task} (not built yet) — the same agent gets this output',
+               nxt=f'sdlc/run fix {a.task} — the same agent gets this output',
                waiting='your decision', ok=False)
 
     sh(['git', 'push', '--quiet', '-u', REMOTE, st['branch']], cwd=wt)
@@ -298,25 +304,230 @@ def cmd_pr(a):
     save_state(a.task, st)
     print(f"Change request {cr['url']} — waiting for the pipeline…", flush=True)
     passed, checks = plat.wait_for_checks(cr['number'])
-    st['steps'].append('S3')
-    st['pipeline'] = {'passed': passed, 'checks': [{'name': n, 'result': r, 'link': l} for n, r, l in checks]}
+    st['steps'].append('S3' if passed else 'S3-failed')
+    st['pipeline'] = {'passed': passed, 'sha': plat.get_change_request(cr['number'])['sha'],
+                      'checks': [{'name': n, 'result': r, 'link': l} for n, r, l in checks]}
+    st['last_failure'] = None if passed else {'kind': 'pipeline', 'checks': [n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral')]}
     save_state(a.task, st)
     report(f"S3 Change request — {a.task}: local checks passed, pushed, {cr['url']}\n"
            f"             pipeline {'PASSED' if passed else 'FAILED'}:\n" +
            '\n'.join(f'               {r:8} {n}' for n, r, _ in checks),
            found=[f"local: {n}: {r}" for n, r, _ in results],
-           nxt=(f'sdlc/run review {a.task} (not built yet) — a fresh reviewer' if passed
-                else f'sdlc/run fix {a.task} (not built yet) — the same agent gets the failure'),
+           nxt=(f'sdlc/run review {a.task} — a fresh reviewer, round {len(st.get("rounds") or []) + 1}' if passed
+                else f'sdlc/run fix {a.task} — the same agent gets the failure'),
            waiting='your go', ok=passed)
+
+
+# ---------------------------------------------------------------- shared by adopt / review / fix
+def role_for(t):
+    return 'implementation-test' if t.get('type') == 'test' and t.get('writes_tests') else 'coder'
+
+
+def run_agent(st, task, phase, role_at, out_name, packet=None, packet_hash=None, extra=None, resume=None,
+              message=None, round_=None):
+    """Run one agent through the agent adapter; returns its summary dict (or None if the adapter gave none)."""
+    role = role_at.split('@')[0]
+    summary = os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.{out_name}.json')
+    cmd = [sys.executable, os.path.join(ROOT, CFG['adapters']['agent']), '--worktree', st['worktree'],
+           '--subject', f'{PLAN_ID}/{task}', '--phase', phase, '--role', role_at, '--summary-out', summary]
+    if resume:
+        cmd += ['--resume', resume, '--message', message]
+    else:
+        cmd += ['--packet', packet, '--packet-hash', packet_hash]
+        if extra:
+            cmd += ['--extra', extra]
+    if round_:
+        cmd += ['--round', str(round_)]
+    model = (CFG.get('models') or {}).get(role)
+    if model:
+        cmd += ['--model', model]
+    if os.path.exists(summary):
+        os.unlink(summary)
+    print(f'Running the {role} agent for {task} (this can take a while)…', flush=True)
+    p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+    sys.stderr.write(p.stderr)
+    return json.load(open(summary, encoding='utf-8')) if os.path.isfile(summary) else None
+
+
+def write_tmp(text, suffix='.md'):
+    with tempfile.NamedTemporaryFile('w', suffix=suffix, delete=False, encoding='utf-8') as f:
+        f.write(text)
+        return f.name
+
+
+# ---------------------------------------------------------------- adopt
+def cmd_adopt(a):
+    t = need_task(a.task)
+    if load_state(a.task):
+        report(f'nothing: {a.task} is already known to sdlc/run.', ok=False)
+    plat = platform()
+    cr = next((c for c in plat.list_change_requests() if c['title'].startswith(f'{PLAN_ID}/{a.task}:')), None)
+    if not cr:
+        report(f'nothing: no open change request titled {PLAN_ID}/{a.task}: …', ok=False)
+    worktree = os.path.join(ROOT, '.sdlc', 'worktrees', a.task)
+    sh(['git', 'fetch', '--quiet', REMOTE, cr['branch']])
+    sh(['git', 'worktree', 'add', '-B', cr['branch'], worktree, f"{REMOTE}/{cr['branch']}"])
+    role = role_for(t)
+    packet = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{a.task}-{role}.md')
+    os.makedirs(os.path.dirname(packet), exist_ok=True)
+    out = sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'build_context.py'), PLAN_PATH, a.task,
+              '--role', role, '-o', packet])
+    phash = re.search(r'packet_hash (\w+)', out.stdout).group(1)
+    review = re.search(r'review_mode: (\w+)', open(packet, encoding='utf-8').read())
+    rounds = [{'n': n, 'commit': None, 'outcome': 'changes_requested', 'file': None, 'adopted': True}
+              for n in range(1, a.round + 1)]
+    passed, checks = plat.wait_for_checks(cr['number'], appear_timeout_s=10)
+    st = {'task': a.task, 'executor': 'agent', 'branch': cr['branch'], 'worktree': worktree,
+          'role': f'{role}@{card_version(role)}', 'packet': packet, 'packet_hash': phash,
+          'review_mode': review.group(1) if review else None, 'agent_session': None, 'change_request': cr,
+          'rounds': rounds, 'adopted': True, 'steps': ['S1', 'S2', 'S3' if passed else 'S3-failed'],
+          'pipeline': {'passed': passed, 'sha': cr['sha'], 'checks': [{'name': n, 'result': r, 'link': l} for n, r, l in checks]}}
+    save_state(a.task, st)
+    report(f"adopted {a.task}: {cr['url']} (branch {cr['branch']}, head {cr['sha'][:7]}), {a.round} review round(s) done.\n"
+           f"             pipeline on the head commit: {'PASSED' if passed else 'FAILED or not finished'}.\n"
+           f"             The original coding agent's session is unknown: a fix starts a fresh {role} agent with the packet.",
+           nxt=(f'sdlc/run review {a.task} — round {a.round + 1}' if passed else f'sdlc/run fix {a.task}'),
+           waiting='your go')
+
+
+# ---------------------------------------------------------------- S5 review
+def cmd_review(a):
+    t = need_task(a.task)
+    st = need_state(a.task, 'S1')
+    if st['steps'][-1] != 'S3':
+        report(f"nothing: {a.task}'s last step is {st['steps'][-1]}; a review needs a passing pipeline (S3) first.", ok=False)
+    rounds = st.setdefault('rounds', [])
+    n = len(rounds) + 1
+    if n > 3:
+        report(f'nothing: {a.task} already had 3 review rounds; it is escalated to you.', ok=False)
+    plat = platform()
+    cr = plat.get_change_request(st['change_request']['number'])
+    wt = st['worktree']
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE, st['branch']], cwd=wt)
+    head = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()
+    if head != cr['sha']:
+        report(f"nothing: the worktree is at {head[:7]} but the change request's head is {cr['sha'][:7]}. "
+               f"Run `sdlc/run pr {a.task}` first.", ok=False)
+    packet = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{a.task}-reviewer.md')
+    out = sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'build_context.py'), PLAN_PATH, a.task,
+              '--role', 'reviewer', '-o', packet])
+    phash = re.search(r'packet_hash (\w+)', out.stdout).group(1)
+    diff = sh(['git', 'diff', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout
+    earlier = []
+    for r in rounds:
+        if r.get('file') and os.path.isfile(r['file']):
+            earlier.append(f"## Round {r['n']} ({r['outcome']})\n\n" + open(r['file'], encoding='utf-8').read())
+    if any(r.get('adopted') for r in rounds):
+        for c in plat.list_comments(cr['number']):
+            if re.match(r'\**REV-', c['body'].lstrip()):
+                earlier.append('## Earlier round (summary comment on the change request)\n\n' + c['body'])
+    pipe = '\n'.join(f"- {c['name']}: {c['result']}" for c in st['pipeline']['checks'])
+    inputs = (f"This is review round {n} of change request #{cr['number']} ({cr['url']}), head commit {cr['sha']}.\n"
+              f"The branch is checked out read-only in the current directory: don't modify, commit or push anything.\n\n"
+              f"## Pipeline results (head {cr['sha'][:7]})\n{pipe}\n\n"
+              f"## Change request description\n\n{cr['body']}\n\n"
+              f"## Earlier rounds\n\n" + ('\n\n'.join(earlier) or 'none (this is round 1)') + "\n\n"
+              f"## Diff ({REMOTE}/{BASE}...{cr['sha'][:7]})\n\n```diff\n{diff}\n```\n\n"
+              f"## Output\nReply with the review record REV-{a.task}-r{n} as your role card requires, including its outcome. "
+              f"Put the summary comment for the change request between the lines <!-- summary --> and <!-- /summary -->.")
+    extra = write_tmp(inputs)
+    s = run_agent(st, a.task, 'review', f"reviewer@{card_version('reviewer')}", f'review-r{n}', packet=packet,
+                  packet_hash=phash, extra=extra, round_=n)
+    os.unlink(extra)
+    if not s:
+        report(f'S5 Review failed — the agent adapter gave no result for {a.task} round {n}.', ok=False)
+    record = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.REV-r{n}.md')
+    with open(record, 'w', encoding='utf-8') as f:
+        f.write(s['result'])
+    m = re.findall(r'^\s*outcome:\s*(approved|changes_requested|escalated)', s['result'], re.M)
+    outcome = m[-1] if m else 'unknown'
+    if outcome == 'changes_requested' and n == 3:
+        outcome = 'escalated'
+    summ = re.search(r'<!-- summary -->(.*?)<!-- /summary -->', s['result'], re.S)
+    body = (summ.group(1).strip() if summ else s['result']) + \
+        f"\n\n---\nReview round {n} by sdlc/run · reviewer packet {phash[:12]}… · cost {s['cost_usd']} USD (estimate)"
+    f = write_tmp(body)
+    plat.comment(cr['number'], f)
+    os.unlink(f)
+    rounds.append({'n': n, 'commit': cr['sha'], 'outcome': outcome, 'file': record})
+    st['steps'].append('S5')
+    save_state(a.task, st)
+    print('\n----- review record -----\n' + s['result'] + '\n-------------------------')
+    mode = st.get('review_mode')
+    if outcome == 'approved':
+        nxt = (f'sdlc/run merge {a.task} (piece 3b)' + (' — review mode is human: your review and approval on the change request first' if mode == 'human' else ''))
+        waiting = 'your review and approval on the change request' if mode == 'human' else 'your go'
+    elif outcome == 'escalated':
+        nxt, waiting = 'you decide: the task is escalated after 3 rounds', 'your decision'
+    else:
+        nxt, waiting = f'sdlc/run fix {a.task} — the same agent gets these findings', 'your go'
+    report(f"S5 Review — {a.task} round {n}: outcome {outcome.upper()}; summary posted on {cr['url']}\n"
+           f"             record saved to {os.path.relpath(record, ROOT)}; cost {s['cost_usd']} USD (estimate)",
+           found=[] if s['usage_logged'] else ['usage was NOT logged: the step counts as failed'],
+           nxt=nxt, waiting=waiting, ok=s['usage_logged'] and outcome != 'unknown')
+
+
+# ---------------------------------------------------------------- S4 fix
+def cmd_fix(a):
+    t = need_task(a.task)
+    st = need_state(a.task, 'S1')
+    last = st['steps'][-1]
+    rounds = st.get('rounds') or []
+    plat = platform()
+    if last == 'S3-failed':
+        lf = st.get('last_failure') or {}
+        if lf.get('kind') == 'local check':
+            what = f"A local check failed before pushing: {lf['name']}.\n\n```\n{lf['output']}\n```"
+        else:
+            logs = plat.failed_check_logs(st['change_request']['number'])
+            what = f"The pipeline failed on the change request: {', '.join(lf.get('checks') or [])}.\n\n```\n{logs}\n```"
+        message = (f"{what}\n\nThis is a pipeline failure, not a review round. Fix it within your task's allowed paths "
+                   f"(if the only fix is outside them, raise an open question). Commit on the same branch, don't push. "
+                   f"Reply with the new commit(s) and what you changed.")
+        kind, round_ = 'pipeline fix', None
+    elif last == 'S5' and rounds and rounds[-1]['outcome'] == 'changes_requested':
+        r = rounds[-1]
+        message = (f"Review round {r['n']} (REV-{a.task}-r{r['n']}, on {(r['commit'] or '')[:7]}) came back as "
+                   f"changes_requested. The review record follows. Address its findings (findings marked as notes need no "
+                   f"action unless you think they help). Commit on the same branch, don't push. Reply with the new "
+                   f"commit(s), a `resolves:` list mapping each finding to what you did, and any update to the change "
+                   f"request's open questions.\n\n" + open(r['file'], encoding='utf-8').read())
+        kind, round_ = f"review round {r['n']} findings", r['n'] + 1
+    else:
+        report(f"nothing: {a.task}'s last step is {last}; there is no failure or changes_requested review to fix.", ok=False)
+    msg_file = write_tmp(message)
+    if st.get('agent_session'):
+        s = run_agent(st, a.task, 'implementation', st['role'], 'fix', resume=st['agent_session'], message=msg_file, round_=round_)
+    else:   # adopted: the original session is unknown, start a fresh agent with the packet and the message
+        s = run_agent(st, a.task, 'implementation', st['role'], 'fix', packet=st['packet'], packet_hash=st['packet_hash'],
+                      extra=msg_file, round_=round_)
+    os.unlink(msg_file)
+    if not s:
+        report(f'S4 Fix failed — the agent adapter gave no result for {a.task}.', ok=False)
+    if not st.get('agent_session'):
+        st['agent_session'] = s['session_id']
+    st['steps'].append('S4')
+    save_state(a.task, st)
+    sh(['git', 'fetch', '--quiet', REMOTE, st['branch']], cwd=st['worktree'], check=False)
+    new = sh(['git', 'log', '--oneline', f"{REMOTE}/{st['branch']}..HEAD"], cwd=st['worktree'], check=False).stdout.strip()
+    print('\n----- agent reply -----\n' + s['result'] + '\n-----------------------')
+    report(f"S4 Fix — {a.task} ({kind}): agent finished; cost {s['cost_usd']} USD (estimate)\n"
+           f"             new commits:\n" + '\n'.join(f'               {c}' for c in (new.splitlines() or ['(none)'])),
+           found=[] if s['usage_logged'] else ['usage was NOT logged: the step counts as failed'],
+           nxt=f'sdlc/run pr {a.task} — local checks, push, pipeline' if new else 'decide how to continue (no new commits)',
+           waiting='your go', ok=bool(new) and s['usage_logged'] and not s['is_error'])
 
 
 def main():
     ap = argparse.ArgumentParser(prog='sdlc/run', description=__doc__.split('\n\n')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split('\n\n', 1)[1])
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('status').set_defaults(fn=cmd_status)
-    for name, fn in (('start', cmd_start), ('implement', cmd_implement), ('pr', cmd_pr)):
+    for name, fn in (('start', cmd_start), ('implement', cmd_implement), ('pr', cmd_pr), ('review', cmd_review),
+                     ('fix', cmd_fix), ('adopt', cmd_adopt)):
         p = sub.add_parser(name)
         p.add_argument('task')
+        if name == 'adopt':
+            p.add_argument('--round', type=int, default=0, help='review rounds already done on this change request')
         p.set_defaults(fn=fn)
     a = ap.parse_args()
     a.fn(a)
