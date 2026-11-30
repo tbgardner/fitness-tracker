@@ -33,6 +33,7 @@ ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
 ap.add_argument('--packet', help='context packet (fresh run)')
 ap.add_argument('--resume', metavar='SESSION_ID', help='resume this agent session')
 ap.add_argument('--message', help='file with the message for a resumed agent (findings, pipeline failure)')
+ap.add_argument('--extra', help='file appended to a fresh run\'s prompt after the packet (inputs of this run, e.g. a diff)')
 ap.add_argument('--worktree', help="the task's git worktree; the agent works there")
 ap.add_argument('--subject', required=True, help='PLAN-NNN/TASK-n (or a Brief id for --test)')
 ap.add_argument('--phase', default='implementation', help='implementation | review | ...')
@@ -60,6 +61,8 @@ else:
               f'your role card and the task. Work only in the current directory ({os.path.abspath(a.worktree)}), '
               'a git worktree already on the task branch. Commit your work there; do not push. End with your '
               'hand-over report as your role card requires.\n\n' + packet)
+    if a.extra:
+        prompt += '\n\n# Inputs for this run\n\n' + open(a.extra, encoding='utf-8').read()
     cwd = a.worktree
 
 denied = [d for d in DENIED if not (a.allow_web and d in ('WebSearch', 'WebFetch'))]
