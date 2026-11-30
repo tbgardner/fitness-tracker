@@ -65,15 +65,22 @@ fun isValidReps(reps: Double): Boolean = reps % 1.0 == 0.0 && reps >= MIN_REPS &
 /**
  * SPEC-001/BR-4: weight is a number greater than 0 and at most 1000 kg, with up to 2 decimals.
  *
+ * With at most 2 decimals, "greater than 0" means at least 0.01 kg: the weight must be a whole number of hundredths of a
+ * kg, and that number must be at least 1. So a weight between 0 and 0.01 (e.g. 0.000000001 or 0.005) is rejected.
+ * NaN and infinities are rejected; 1000 is allowed and anything above it is not.
+ *
  * The decimals are checked on a Double, up to a rounding error of 1e-6 hundredths of a kg, so a value with many more
- * decimals that is that close to 2 decimals (e.g. 62.5500000001) passes. A user can't type such a value with 2 decimals;
- * a check of the exact decimal text would need the raw input, before it is read into a Double.
+ * decimals that is that close to a whole number of hundredths, at least 1 (e.g. 62.5500000001), passes. A user can't
+ * type such a value with 2 decimals; a check of the exact decimal text would need the raw input, before it is read into
+ * a Double.
  */
-fun isValidWeight(weightKg: Double): Boolean = weightKg > 0.0 && weightKg <= MAX_WEIGHT_KG && hasAtMostTwoDecimals(weightKg)
+fun isValidWeight(weightKg: Double): Boolean = weightKg > 0.0 && weightKg <= MAX_WEIGHT_KG && isWholeNumberOfHundredths(weightKg)
 
-private fun hasAtMostTwoDecimals(weightKg: Double): Boolean {
+/** True when [weightKg] is a whole number of hundredths of a kg, at least 1, up to [HUNDREDTHS_TOLERANCE]. */
+private fun isWholeNumberOfHundredths(weightKg: Double): Boolean {
     val hundredths = weightKg * HUNDREDTHS_PER_KG
-    return abs(hundredths - round(hundredths)) < HUNDREDTHS_TOLERANCE
+    val nearest = round(hundredths)
+    return nearest >= 1.0 && abs(hundredths - nearest) < HUNDREDTHS_TOLERANCE
 }
 
 /**

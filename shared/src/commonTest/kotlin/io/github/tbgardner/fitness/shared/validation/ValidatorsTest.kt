@@ -80,6 +80,27 @@ class ValidatorsTest {
         assertFalse(isValidWeight(999.999))
         assertFalse(isValidWeight(Double.NaN))
         assertFalse(isValidWeight(Double.POSITIVE_INFINITY))
+        assertFalse(isValidWeight(Double.NEGATIVE_INFINITY))
+    }
+
+    @Test
+    fun theSmallestWeightIsOneHundredthOfAKg() {
+        assertTrue(isValidWeight(0.01))
+        for (weight in listOf(0.000000001, 1e-12, Double.MIN_VALUE, 0.004, 0.005, 0.009, -0.0)) {
+            assertFalse(isValidWeight(weight), "weight $weight")
+        }
+        assertEquals(
+            listOf(Violation(ViolationType.WEIGHT_INVALID, "$.exercises[0].sets[0].weightKg")),
+            validateSet(WorkoutSet(reps = 8, weightKg = 0.000000001), "$.exercises[0].sets[0]"),
+        )
+    }
+
+    @Test
+    fun theLargestWeightIs1000Kg() {
+        assertTrue(isValidWeight(1000.0))
+        assertTrue(isValidWeight(999.99))
+        assertFalse(isValidWeight(1000.000001))
+        assertFalse(isValidWeight(1000.001))
     }
 
     @Test
