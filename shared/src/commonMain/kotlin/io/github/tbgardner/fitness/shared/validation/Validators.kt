@@ -52,10 +52,23 @@ private const val NAME_FIELD = "$.name"
 /** SPEC-001/BR-4: reps is a whole number from 1 to 100. */
 fun isValidReps(reps: Int): Boolean = reps >= MIN_REPS && reps <= MAX_REPS
 
-/** SPEC-001/BR-4 for a value as entered, which may have decimals: reps is a whole number from 1 to 100. */
+/**
+ * SPEC-001/BR-4 for a value as entered, which may have decimals: reps is a whole number from 1 to 100.
+ *
+ * This is the only check that sees a value such as 7.5: [WorkoutSet.reps] and the API's `SetDto.reps` are `Int`, so
+ * [validateSet] and [validateWorkout] cannot. Clients must check the entered value with this function before they build
+ * a [WorkoutSet]. At the backend, a reps value that is not an integer fails deserialisation and the schema check (422)
+ * before these validators run.
+ */
 fun isValidReps(reps: Double): Boolean = reps % 1.0 == 0.0 && reps >= MIN_REPS && reps <= MAX_REPS
 
-/** SPEC-001/BR-4: weight is a number greater than 0 and at most 1000 kg, with up to 2 decimals. */
+/**
+ * SPEC-001/BR-4: weight is a number greater than 0 and at most 1000 kg, with up to 2 decimals.
+ *
+ * The decimals are checked on a Double, up to a rounding error of 1e-6 hundredths of a kg, so a value with many more
+ * decimals that is that close to 2 decimals (e.g. 62.5500000001) passes. A user can't type such a value with 2 decimals;
+ * a check of the exact decimal text would need the raw input, before it is read into a Double.
+ */
 fun isValidWeight(weightKg: Double): Boolean = weightKg > 0.0 && weightKg <= MAX_WEIGHT_KG && hasAtMostTwoDecimals(weightKg)
 
 private fun hasAtMostTwoDecimals(weightKg: Double): Boolean {
@@ -66,6 +79,9 @@ private fun hasAtMostTwoDecimals(weightKg: Double): Boolean {
 /**
  * SPEC-001/BR-4 for one set. [field] is the JSON path of the set, e.g. `$.exercises[0].sets[1]`; the violations name
  * its `reps` and `weightKg`.
+ *
+ * [WorkoutSet.reps] is an `Int`, so a reps value entered with decimals never reaches this function: clients must reject
+ * it with [isValidReps] (Double) before they build the [WorkoutSet].
  */
 fun validateSet(set: WorkoutSet, field: String): List<Violation> {
     val violations = mutableListOf<Violation>()
