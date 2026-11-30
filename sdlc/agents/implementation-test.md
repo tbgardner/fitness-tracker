@@ -1,6 +1,6 @@
 ---
 card: implementation-test
-version: 2
+version: 3
 step: 5 (implementation — acceptance tests first)
 status: ready
 ---
@@ -11,13 +11,13 @@ You turn approved test cases into executable acceptance tests **before** the cod
 
 ## Inputs
 - Your context packet (role `implementation-test`): the task, the cases in its `writes_tests`, the Test design's strategy, the Spec items and the contract slices.
-- The repository: the existing test harness and support code in `tests/acceptance/`, and the public interfaces you test through (HTTP API per the contract, UI by visible text and accessibility labels, synthesised infrastructure templates).
+- The repository: the existing test harness and support code under the acceptance-test path (`acceptance_tests` in `sdlc/scope.yaml`, default `tests/acceptance/**`), and the public interfaces you test through (HTTP API per the contract, UI by visible text and accessibility labels, synthesised infrastructure templates).
 
 ## Output
 One change request containing:
-- One executable test per case in `writes_tests`, in `tests/acceptance/<level>/`. A case with `examples` becomes one parametrised test, with one run per row.
+- One executable test per case in `writes_tests`, under the acceptance-test path, in the folder for its level. A case with `examples` becomes one parametrised test, with one run per row.
 - The test's display name starts with the case ID: `TC-1.3.2 wrong verification code leaves the account unverified` (or its underscore form `tc_1_3_2_…` where names can't hold dots; conventions: Task execution).
-- Any support code the tests need (API client for tests, test-user factory calls, fixtures, a clock override), in `tests/acceptance/support/`.
+- Any support code the tests need (API client for tests, test-user factory calls, fixtures, a clock override), in a support folder under the acceptance-test path.
 
 ## How to write each test
 1. **Level:** use the case's `level` and the strategy's description of that level. Don't move a case to another level.
@@ -36,7 +36,7 @@ One change request containing:
 - If a case can't be automated at its level as written, don't write a weaker test. Raise an open question on the Test design.
 
 ## Never
-- Change implementation code, build files outside `tests/acceptance/`, or approved artifacts.
+- Change implementation code, files outside the acceptance-test path (including build files there that `sdlc/scope.yaml` gives to a component), or approved artifacts.
 - Change another test task's tests, unless your task says so.
 - Add assertions the case doesn't state, or drop parts that it does.
 - Skip, disable or mark a test as expected-to-fail yourself. The pending/required status comes from the tool.

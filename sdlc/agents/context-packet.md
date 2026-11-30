@@ -1,6 +1,6 @@
 ---
 card: context-packet
-version: 1
+version: 2
 ---
 
 # Context packet
@@ -41,8 +41,8 @@ Artifacts are looked up next to the Plan (`sdlc/artifacts/<feature>/`): `<ART>.m
 ## Roles
 | Role | May change | Reads | Never gets |
 |---|---|---|---|
-| `implementation-test` | `tests/acceptance/**` and its support code, nothing else | Spec items, the cases it writes, the strategy, the contract | Implementation code of the task under test, beyond its public interfaces |
-| `coder` | The paths of the task's components (from `sdlc/scope.yaml`) | Everything in the packet; the acceptance tests for its cases, which are read-only | Permission to change `tests/acceptance/**` or `sdlc/artifacts/**` |
+| `implementation-test` | The acceptance-test path (`acceptance_tests` in `sdlc/scope.yaml`, default `tests/acceptance/**`) and its support code, nothing else | Spec items, the cases it writes, the strategy, the contract | Implementation code of the task under test, beyond its public interfaces |
+| `coder` | The paths of the task's components (from `sdlc/scope.yaml`) | Everything in the packet; the acceptance tests for its cases, which are read-only | Permission to change the acceptance-test path or `sdlc/artifacts/**` |
 | `reviewer` | Nothing in the repository; it writes only the review record | The packet, the diff, pipeline results and earlier review rounds, which the orchestrator adds after the packet | The coder's transcript |
 
 ## What is *not* in a packet

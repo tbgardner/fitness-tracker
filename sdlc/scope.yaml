@@ -32,14 +32,15 @@ components:
     paths: ['.github/**', 'infra/*', 'infra/bin/**', 'infra/lib/*', 'infra/test/*', 'infra/bootstrap/**',
             'build.gradle.kts', 'gradle.properties', 'gradle/wrapper/**', 'gradlew', 'gradlew.bat',
             '.gitignore', '.editorconfig', 'sdlc/scope.yaml', 'fastlane/**',
-            'oidc-check.yml']   # stray TASK-2 copy at the root, removed by TASK-1
+            'oidc-check.yml',   # stray TASK-2 copy at the root, removed by TASK-1
+            'tests/acceptance/build.gradle.kts']   # the acceptance module's build file (PLAN-001 Q-9, TASK-51)
 
 shared_paths:                # any task may change these, but must list them in its change request
   - 'gradle/libs.versions.toml'
   - 'settings.gradle.kts'
   - 'README.md'
 
-acceptance_tests: 'tests/acceptance/**'   # owned by test tasks only
+acceptance_tests: 'tests/acceptance/src/**'   # owned by test tasks only; the module's build file is COMP-11 (PLAN-001 Q-9)
 
 protected:                   # no Plan task may change these
   - 'sdlc/artifacts/**'

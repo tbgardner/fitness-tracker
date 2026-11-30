@@ -455,19 +455,20 @@ tasks:
   size: M
   review: human
   description: 'Delivery task for the acceptance tests (Q-TASK-39-2, option (b)). (1) The Gradle module `tests/acceptance`, included
-    in settings.gradle.kts, with one source set per level (integration, ui, e2e) and an infra suite of CDK assertion tests run by infra''s
-    jest; its test tasks never fail the build on failing tests, because check_cases.py is the gate. (2) The test role in the dev stack
-    only (DES-001 §9, Q-10): trusts the GitHub OIDC provider only for jobs of this repository in the environment `dev`, and may only
-    query fitness-test-codes-dev and call AdminGetUser and AdminDeleteUser on the dev user pool. (3) In the pull-request pipeline: compile
-    all acceptance sources, run the ui and infra levels, then check_cases.py --current <task from the title> --git-log <merged titles>
-    --levels unit contract ui infra. (4) In deploy.yml (TASK-10), after the dev deployment: a post-deployment test job in the environment
-    `dev` that assumes the test role, runs the integration and e2e levels (Android emulator and a browser) against dev, and gates with
-    check_cases.py --git-log --levels integration e2e; a nightly iOS e2e run in the same environment with the same role (DES-001 §10).
-    Results are uploaded as pipeline outputs; no job prints codes, tokens or email addresses. How a test task''s change request passes:
-    its tests compile and are named after their cases, and a failing test of a case whose implementing task is not merged is PENDING
-    (check_cases.py), not an error. An implementing task''s ui cases must pass on its own change request (--current); its integration
-    and e2e cases become required when it merges and must pass in the post-deployment job; a failure there is a bug for the fast lane
-    (DES-001 §13: auth acceptance failures show after merge).'
+    in settings.gradle.kts, whose build file tests/acceptance/build.gradle.kts is a COMP-11 path (Q-9); test sources only under tests/acceptance/src/
+    (the acceptance-test path of sdlc/scope.yaml, owned by test tasks), one source set per level (integration, ui, e2e), and an infra
+    suite of CDK assertion tests under tests/acceptance/src/infra run by infra''s jest; its test tasks never fail the build on failing
+    tests, because check_cases.py is the gate. (2) The test role in the dev stack only (DES-001 §9, Q-10): trusts the GitHub OIDC provider
+    only for jobs of this repository in the environment `dev`, and may only query fitness-test-codes-dev and call AdminGetUser and AdminDeleteUser
+    on the dev user pool. (3) In the pull-request pipeline: compile all acceptance sources, run the ui and infra levels, then check_cases.py
+    --current <task from the title> --git-log <merged titles> --levels unit contract ui infra. (4) In deploy.yml (TASK-10), after the
+    dev deployment: a post-deployment test job in the environment `dev` that assumes the test role, runs the integration and e2e levels
+    (Android emulator and a browser) against dev, and gates with check_cases.py --git-log --levels integration e2e; a nightly iOS e2e
+    run in the same environment with the same role (DES-001 §10). Results are uploaded as pipeline outputs; no job prints codes, tokens
+    or email addresses. How a test task''s change request passes: its tests compile and are named after their cases, and a failing test
+    of a case whose implementing task is not merged is PENDING (check_cases.py), not an error. An implementing task''s ui cases must
+    pass on its own change request (--current); its integration and e2e cases become required when it merges and must pass in the post-deployment
+    job; a failure there is a bug for the fast lane (DES-001 §13: auth acceptance failures show after merge).'
   covers: []
   implements:
     operations: []
@@ -1603,8 +1604,11 @@ open_questions:
     layout. Proposal (2). TASK-51 can't start until this is answered.
   raised_by: Planning agent
   affects: [TASK-51]
-  status: open
-  answer: null
+  status: answered
+  answer: >
+    Option (2) (Tiberiu, tech lead), done in this v5 round: sdlc/scope.yaml `acceptance_tests` is `tests/acceptance/src/**` and
+    tests/acceptance/build.gradle.kts is a COMP-11 path; the implementation-test, coder and context-packet cards name the acceptance-test
+    path from sdlc/scope.yaml instead of tests/acceptance/**.
 changelog:
 - {version: 1, date: 2026-11-20, author: AI (planning agent), change: Initial plan from DES-001 v3}
 - {version: 2, date: 2026-11-20, author: AI (planning agent), change: 'Q-1 answered (DES-001 v4, D-11); added TASK-38 shared Cognito
@@ -1634,4 +1638,5 @@ changelog:
     KMS key, code table) instead of a test-user factory; TASK-6 depends on TASK-38; TASK-7, TASK-8, TASK-13 and TASK-38 cover the new ACs
     and cases; TASK-39 drives the Cognito client, not the API; every test task depends on TASK-50 and TASK-51 (and TASK-4 where it
     needs test users), with a common DoD; TASK-47 writes infra-level CDK tests. Merged TASK-1, TASK-2, TASK-5 and TASK-11 unchanged.
-    Open: Q-9 (build file of tests/acceptance). v4 was approved on 2026-11-21 by Tiberiu (tech lead)'}
+    Q-9 answered, option (2): sdlc/scope.yaml acceptance_tests is tests/acceptance/src/** and tests/acceptance/build.gradle.kts
+    is a COMP-11 path. v4 was approved on 2026-11-21 by Tiberiu (tech lead)'}
