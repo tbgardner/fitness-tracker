@@ -14,6 +14,8 @@ kotlinx-serialization = "1.13.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-coroutines = "1.11.0"
 json-schema-validator = "1.5.9"
+# PLAN-001/TASK-11 (COMP-1): coverage check of the validators (DES-001 §10: COMP-1 at 100% of business rules)
+kover = "0.9.11"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -43,3 +45,4 @@ compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-gradle" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

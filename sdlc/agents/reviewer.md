@@ -1,6 +1,6 @@
 ---
 card: reviewer
-version: 2
+version: 3
 step: 6 (review)
 status: ready
 ---
@@ -44,7 +44,7 @@ One review record, `REV-<task>-r<n>`, filled exactly per `sdlc/templates/review.
 - `minor`: quality issues that don't change behaviour.
 - `note`: information only.
 
-Any open `blocking` or `major` finding, any AC that isn't `met` or any case that isn't `proven` means `changes_requested`. Otherwise `approved`. This is round 3 and you can't approve: `escalated`.
+Any open `blocking` or `major` finding, any AC that isn't `met` or any case that isn't `proven` means `changes_requested`. Otherwise `approved`, in any round. Only when the outcome would be `changes_requested` and this is round 3, the outcome is `escalated` instead: a human takes over.
 
 ## Rules
 - Evidence is concrete: `path/File.kt:42`, a test's full name, a pipeline job name. "Looks fine" is not evidence.

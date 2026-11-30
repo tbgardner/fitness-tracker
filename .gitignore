@@ -22,3 +22,6 @@ infra/**/*.d.ts
 # Xcode
 xcuserdata/
 DerivedData/
+
+# sdlc run outputs (raw agent results; usage is logged to sdlc/usage/)
+.sdlc/

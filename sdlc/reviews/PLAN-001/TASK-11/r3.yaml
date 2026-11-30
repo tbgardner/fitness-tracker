@@ -1,0 +1,72 @@
+id: REV-TASK-11-r3
+type: review
+task: PLAN-001/TASK-11
+change_request: "pull request #9"
+commit: "92def1ffd749516bf9f0bb40c55fc8d29e59c578"
+round: 3
+date: 2026-11-30
+packet: "91646b35e7c712b7e0567947269ad31121b7b69e44a8d81986afd06416051562"
+agents:
+  author: "coder@2 (Claude Code / model not stated in inputs)"
+  reviewer: "reviewer@2 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline: "Kotlin (JVM, Android, wasmJs) and lint" success; "Kotlin (iOS)" success
+  tests: pass              # :shared:jvmTest, testDebugUnitTest, wasmJsNodeTest, iosSimulatorArm64Test green; koverVerifyJvm (100% LINE/BRANCH on ValidatorsKt) runs after jvmTest
+  cases: not_run           # check_cases.py is not in .github/workflows/pr-pipeline.yml
+  contract: not_run        # no contract job in pr-pipeline.yml; TASK-11 has no operations
+  security_scan: not_run   # no security scan job in pr-pipeline.yml
+  scope: pass              # diff: shared/** (COMP-1) + gradle/libs.versions.toml (listed shared path); no tests/acceptance/** changed
+  sdlc_validators: pass    # "sdlc validators" success
+
+ai_review:
+  reviewer: "reviewer@2 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - { id: SPEC-001/US-4.AC-4, verdict: met, evidence: ["shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/validation/Validators.kt:53", "Validators.kt:63", "Validators.kt:77-84", "Validators.kt:93", "ValidatorsTest.tc_4_4_1_validRepsAndWeightShowNoError", "ValidatorsTest.tc_4_4_2_invalidRepsOrWeightShowAnErrorAndBlockSaving", "ValidatorsTest.theSmallestWeightIsOneHundredthOfAKg"] }
+    - { id: SPEC-001/US-4.AC-5, verdict: met, evidence: ["Validators.kt:128 (NO_EXERCISES)", "Validators.kt:135 (NO_SETS)", "ValidatorsTest.aWorkoutWithoutExercisesIsBlocked", "ValidatorsTest.anExerciseWithoutSetsIsBlocked", "message text deferred: Q-TASK-11-1 (non-blocking)"] }
+    - { id: SPEC-001/US-4.AC-6, verdict: met, evidence: ["Validators.kt:131-134 (DUPLICATE_EXERCISE at the repeated entry)", "ValidatorsTest.anExerciseListedTwiceIsReportedAtTheRepeatedEntry", "the merge into the existing entry is client UI work (DES-001 §7), outside COMP-1"] }
+    - { id: SPEC-001/US-4.AC-9, verdict: met, evidence: ["Validators.kt:104-107", "ValidatorsTest.tc_4_9_1_aWorkoutDatedAfterTheCurrentTimeIsBlocked", "ValidatorsTest.tc_4_9_2_aWorkoutDatedExactlyAtTheCurrentTimeIsAllowed"] }
+    - { id: SPEC-001/US-4.AC-10, verdict: met, evidence: ["Validators.kt:110-111", "Validators.kt:129", "Violation.kt:35", "ValidatorsTest.addingAnExerciseStopsAt40", "ValidatorsTest.aWorkoutCanHave40ExercisesButNot41"] }
+    - { id: SPEC-001/US-4.AC-11, verdict: met, evidence: ["Validators.kt:117-118", "Validators.kt:136", "Violation.kt:38", "ValidatorsTest.addingASetStopsAt50", "ValidatorsTest.anExerciseCanHave50SetsButNot51"] }
+    - { id: SPEC-001/US-7.AC-3, verdict: met, evidence: ["Validators.kt:159", "Validators.kt:166-176", "Validators.kt:182-188", "Violation.kt:49", "ValidatorsTest.exerciseNamesAreComparedIgnoringCase"] }
+    - { id: SPEC-001/US-7.AC-4, verdict: met, evidence: ["Validators.kt:173", "Violation.kt:46", "ValidatorsTest.tc_7_4_1_theSameMainAndSecondaryMuscleGroupIsBlocked"] }
+  test_cases:
+    - { id: TC-4.4.1, verdict: proven, evidence: ["ValidatorsTest.tc_4_4_1_validRepsAndWeightShowNoError (ValidatorsTest.kt:35): exact examples 1/0.01, 100/1000, 8/62.55; asserts no error; unit level"] }
+    - { id: TC-4.4.2, verdict: proven, evidence: ["ValidatorsTest.tc_4_4_2_invalidRepsOrWeightShowAnErrorAndBlockSaving (ValidatorsTest.kt:47): exact examples reps 0, 101, 7.5 and weight 0, -5, 1000.01, 62.555; asserts the field error and the blocked save (7.5 via isValidReps(Double), documented at Validators.kt:55-62); unit level"] }
+    - { id: TC-4.9.1, verdict: proven, evidence: ["ValidatorsTest.tc_4_9_1_aWorkoutDatedAfterTheCurrentTimeIsBlocked (ValidatorsTest.kt:121): now 2027-03-10T18:00Z, dated 19:00; asserts FUTURE_DATE and the exact message"] }
+    - { id: TC-4.9.2, verdict: proven, evidence: ["ValidatorsTest.tc_4_9_2_aWorkoutDatedExactlyAtTheCurrentTimeIsAllowed (ValidatorsTest.kt:130): exactly 18:00; asserts no violation and the save is allowed"] }
+    - { id: TC-7.4.1, verdict: proven, evidence: ["ValidatorsTest.tc_7_4_1_theSameMainAndSecondaryMuscleGroupIsBlocked (ValidatorsTest.kt:278): LEGS/LEGS; asserts the block and the exact message"] }
+  design_conformance:
+    - { id: D-1, verdict: met, evidence: ["all rules in shared/src/commonMain/.../validation/Validators.kt; domain-type and DTO entry points at Validators.kt:125, :145, :166, :179"] }
+    - { id: D-8, verdict: met, evidence: ["Validators.kt:104-107 compares PerformedAt.instant (UTC); SERVER_CLOCK_TOLERANCE = 5 min at Validators.kt:38", "ValidatorsTest.theFutureDateCheckComparesUtcInstantsNotLocalTimes", "ValidatorsTest.theBackendAllowsFiveMinutesOfClockDifference"] }
+    - { id: SPEC-001/BR-4, verdict: met, evidence: ["Validators.kt:53, :63, :77-84 (now requires >= 1 rounded hundredth)", "ValidatorsTest.theSmallestWeightIsOneHundredthOfAKg", "ValidatorsTest.theLargestWeightIs1000Kg"] }
+    - { id: SPEC-001/BR-6, verdict: met, evidence: ["Validators.kt:159, :182-188 (case-insensitive across the given catalogue + own names)", "trim/whitespace reading left open as Q-TASK-11-2"] }
+    - { id: SPEC-001/BR-7, verdict: met, evidence: ["Validators.kt:128, :135"] }
+    - { id: SPEC-001/BR-8, verdict: met, evidence: ["Validators.kt:131-134", "ErrorCode.DUPLICATE_EXERCISE from the contract"] }
+    - { id: SPEC-001/BR-10, verdict: met, evidence: ["Validators.kt:104-107", "Violation.kt:43"] }
+    - { id: SPEC-001/BR-11, verdict: met, evidence: ["Validators.kt:32, :35, :110-118, :129, :136"] }
+  findings:
+    - id: F-9
+      severity: note
+      about: "SPEC-001/BR-4, Validators.kt:80-84 (resolves F-6)"
+      text: "isWholeNumberOfHundredths now requires round(weightKg*100) >= 1, so 0.000000001, 1e-12, Double.MIN_VALUE, 0.004, 0.005, 0.009 and -0.0 are rejected and 0.01 is accepted. 0.005 gives round(0.5)=0 (half-even rounding), and 0.009 is 0.1 hundredths off the nearest value, above the tolerance. Both are correctly rejected. The KDoc at Validators.kt:66-76 states the rule. Branch coverage still holds (koverVerifyJvm green)."
+      suggestion: ""
+    - id: F-10
+      severity: note
+      about: "checks.cases"
+      text: "check_cases.py, a contract job and a security scan are still not in pr-pipeline.yml, so they are recorded as not_run, as in r1 and r2. PR #10 (tc_x_y_z accepted by check_cases.py and conventions §Task execution) is now on origin/main (4f28af5). The branch is behind main, so check_cases.py on this branch's copy would not recognise the tc_ names until the branch is rebased or merged."
+      suggestion: "Rebase on origin/main before merge, or run check_cases.py from main against this commit's JUnit results."
+    - id: F-11
+      severity: note
+      about: "outcome"
+      text: "This round found no open blocking or major finding. Every AC is met and every case is proven, so on the merits the outcome would be approved. Reviewer card v2 says round 3 can't approve, so the outcome is escalated. The human review (review_mode: human) decides the merge."
+      suggestion: ""
+  outcome: escalated
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-6]
