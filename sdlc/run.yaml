@@ -1,0 +1,34 @@
+# Run settings for sdlc/run (orchestrator card v3, "Run settings"). Changed by the human; read on every command.
+plan: sdlc/artifacts/fitness-tracker/PLAN-001.yaml
+base: main                      # protected branch
+remote: origin
+
+settings:
+  gate: per_milestone           # per_change_request | per_milestone
+  start: on_signal              # only on_signal is implemented: every task starts with `sdlc/run start TASK-n`
+  max_parallel: 1
+  checkpoints: per_step         # every command does one step and stops
+
+adapters:
+  agent: adapters/claude-code/run_agent.py
+  platform: adapters/github/platform.py
+
+# Model per role; leave a role out to use the CLI's default model.
+models: {}
+#  coder: <model id or alias>
+#  implementation-test: <model id or alias>
+#  reviewer: <model id or alias>
+
+# Checks `sdlc/run pr` runs in the task's worktree before pushing. A check runs only if a changed path matches
+# one of its `when` globs (no `when` = always). Placeholders: {plan} {task} {changed} (file listing changed paths).
+local_checks:
+  - name: change stays inside its Plan task
+    cmd: python3 sdlc/tools/check_change.py {plan} {task} --changed {changed} --repo .
+  - name: sdlc artifact validators
+    cmd: bash .github/scripts/sdlc-validate.sh
+  - name: Kotlin lint and unit tests (JVM)
+    cmd: ./gradlew --quiet ktlintCheck :shared:jvmTest :backend:test
+    when: ['shared/**', 'backend/**', 'app/**', '*.gradle.kts', 'gradle/**', 'gradle.properties']
+  - name: CDK build and tests
+    cmd: cd infra && npm ci --silent && npm run build --silent && npm test --silent
+    when: ['infra/**']

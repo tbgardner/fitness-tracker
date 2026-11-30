@@ -41,6 +41,8 @@ ap.add_argument('--round', type=int)
 ap.add_argument('--model', help='model id or alias; default: the CLI default')
 ap.add_argument('--allow-web', action='store_true', help='also allow WebSearch and WebFetch for this run')
 ap.add_argument('--test', action='store_true', help='one short call to check sign-in and usage logging')
+ap.add_argument('--packet-hash', help="hash to log for the packet (default: sha256 of the packet file); sdlc/run passes build_context.py's hash")
+ap.add_argument('--summary-out', help='also write {session_id, is_error, result, cost_usd, usage_logged, raw} as JSON here')
 a = ap.parse_args()
 
 if a.test:
@@ -53,7 +55,7 @@ else:
     if not (a.packet and a.worktree):
         ap.error('a fresh run needs --packet and --worktree')
     packet = open(a.packet, encoding='utf-8').read()
-    packet_hash = hashlib.sha256(packet.encode('utf-8')).hexdigest()
+    packet_hash = a.packet_hash or hashlib.sha256(packet.encode('utf-8')).hexdigest()
     prompt = ('Your entire brief is the context packet below. Read it in full and follow it exactly: its rules, '
               f'your role card and the task. Work only in the current directory ({os.path.abspath(a.worktree)}), '
               'a git worktree already on the task branch. Commit your work there; do not push. End with your '
@@ -90,6 +92,11 @@ if packet_hash:
     log += ['--packet', packet_hash]
 logged = subprocess.run(log).returncode == 0
 
+if a.summary_out:
+    with open(a.summary_out, 'w', encoding='utf-8') as f:
+        json.dump({'session_id': result.get('session_id'), 'is_error': bool(result.get('is_error')),
+                   'result': result.get('result') or '', 'cost_usd': result.get('total_cost_usd'),
+                   'duration_s': (result.get('duration_ms') or 0) // 1000, 'usage_logged': logged, 'raw': raw}, f)
 print(result.get('result') or '')
 cost = result.get('total_cost_usd')
 sys.stderr.write(f"run_agent: session {result.get('session_id')}, {result.get('num_turns')} turns, "

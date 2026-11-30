@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# sdlc/run — the orchestrator's steps as commands. See sdlc/tools/run.py or `sdlc/run --help`.
+exec python3 "$(dirname "$0")/tools/run.py" "$@"

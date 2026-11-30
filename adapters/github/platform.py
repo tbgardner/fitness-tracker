@@ -1,0 +1,56 @@
+"""GitHub platform adapter for sdlc/run: change requests and pipeline checks through the GitHub CLI's REST calls
+(`gh api`), signed in as the human. Run from inside the repository ({owner}/{repo} come from its remote).
+Another git platform provides a module with the same functions (e.g. adapters/gitlab/platform.py)."""
+import json, subprocess, time
+
+REPO = 'repos/{owner}/{repo}'
+
+
+def _api(path, *args, method=None):
+    cmd = ['gh', 'api', path, *args] + (['-X', method] if method else [])
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    if p.returncode != 0:
+        raise RuntimeError(f"gh api {path}: {p.stderr.strip() or p.stdout.strip()}")
+    return json.loads(p.stdout or 'null')
+
+
+def _cr(p):
+    return {'number': p['number'], 'title': p['title'], 'url': p['html_url'], 'branch': p['head']['ref'],
+            'sha': p['head']['sha']}
+
+
+def list_change_requests():
+    """All open change requests: [{'number', 'title', 'url', 'branch', 'sha'}]."""
+    return [_cr(p) for p in _api(f'{REPO}/pulls?state=open&per_page=100')]
+
+
+def find_change_request(branch):
+    """The open change request for this branch, or None."""
+    return next((c for c in list_change_requests() if c['branch'] == branch), None)
+
+
+def open_change_request(branch, base, title, body_file):
+    """Open a change request and return it."""
+    return _cr(_api(f'{REPO}/pulls', '-f', f'title={title}', '-f', f'head={branch}', '-f', f'base={base}',
+                    '-F', f'body=@{body_file}', method='POST'))
+
+
+def comment(number, body_file):
+    _api(f'{REPO}/issues/{number}/comments', '-F', f'body=@{body_file}', method='POST')
+
+
+def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=30):
+    """Wait until every check run on the change request's head commit has finished.
+    Returns (passed, [(name, result, link)]); result is success, failure, skipped, ... or pending on timeout."""
+    sha = _cr(_api(f'{REPO}/pulls/{number}'))['sha']
+    start = time.time()
+    while True:
+        runs = _api(f'{REPO}/commits/{sha}/check-runs?per_page=100')['check_runs']
+        waited = time.time() - start
+        if runs and all(r['status'] == 'completed' for r in runs):
+            break
+        if (not runs and waited > appear_timeout_s) or waited > timeout_s:
+            break
+        time.sleep(interval_s)
+    rows = [(r['name'], r['conclusion'] or r['status'], r['html_url']) for r in runs] or [('(no checks reported)', 'missing', '')]
+    return all(r[1] in ('success', 'skipped', 'neutral') for r in rows), rows
