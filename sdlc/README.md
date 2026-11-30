@@ -53,10 +53,35 @@ sdlc/
   templates/  tools/  agents/  conventions.md  README.md   (the framework itself)
 ```
 
+## Running a Plan: `sdlc/run`
+
+The orchestrator is a command. Each call does **one step**, prints **Done / Found / Next / Waiting for**, and stops. Nothing runs on its own. Settings are in `sdlc/run.yaml`: the plan, run settings, adapters, a model per role and the local checks.
+
+**One-time setup on the machine:** a signed-in agent CLI (Claude Code: `claude`, then `/login`) and a signed-in platform CLI (GitHub: `gh auth login`). Also the project's build tools (JDK 21, Node), and Python 3 with PyYAML.
+
+**One task, normal path:**
+```bash
+sdlc/run status                  # what is ready
+sdlc/run start TASK-n            # S1 branch, worktree (.sdlc/worktrees/TASK-n), context packet
+sdlc/run implement TASK-n        # S2 coding or test agent (usage logged); read its hand-over
+sdlc/run pr TASK-n               # S3 local checks → push → change request → waits for the pipeline
+sdlc/run review TASK-n           # S5 fresh review agent (usage logged); summary posted on the change request
+sdlc/run merge TASK-n            # S6 merges if the rules allow; human review: add --approve [--minutes M]
+sdlc/run records TASK-n          # S7 review rounds + usage entries merged to main; then `git pull`
+```
+**Loops:** a failed local check, a failed pipeline or `changes_requested` → `sdlc/run fix TASK-n` (the same agent gets the failure or the findings) → `sdlc/run pr` → `sdlc/run review` again. If round 3 isn't approved, it's `escalated`, and you decide and merge with `--approve`.
+
+**Stops for you:** the agent's open questions (listed under *Found*), human review mode, escalation, human tasks (`start` shows the runbook and definition of done).
+
+**Only `implement`, `fix` and `review` start agents and cost tokens.** Every agent goes through `adapters/<runtime>/run_agent`, which writes the usage entry; a run without one counts as a failed step. `sdlc/run.yaml → models` picks a model per role.
+
+**Taking over a change request opened without `sdlc/run`** (not part of the normal path): `sdlc/run adopt TASK-n --round N`, where N is the number of review rounds already done.
+
 ## Status
 
 - Steps 0–4: templates and checkers done; tried end to end on the fitness tracker (BRF-001 → PLAN-001, all approved).
 - Steps 5–6: agent role cards (orchestrator, implementation test agent, coding agent, review agent), the context-packet builder and the change and case checkers done; to be validated on PLAN-001 MS-1.
 - Steps 7–9 and the fast lane: templates done, agent cards are stubs; written in full when each step first runs.
 - Usage per Brief: ledger template, `usage_log.py`, `usage_report.py` and the Claude Code adapter (`adapters/claude-code/log_usage.py`) done; BRF-001 steps 1–4 are recorded as not measured.
-- To build: the shared `sdlc validate` command, platform adapters (GitHub + Claude Code first; GitLab + Copilot to prove portability), tracker sync.
+- Orchestrator: `sdlc/run` (S1–S7, adopt) with the Claude Code agent adapter (`adapters/claude-code/run_agent.py`) and the GitHub platform adapter (`adapters/github/platform.py`); every agent run logs its usage.
+- To build: the shared `sdlc validate` command, GitLab + Copilot adapters to prove portability, tracker sync.

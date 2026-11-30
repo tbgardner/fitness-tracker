@@ -79,3 +79,9 @@ def failed_check_logs(number, max_lines=150):
         lines = [l.split(' ', 1)[-1] for l in (p.stdout or p.stderr).splitlines()]
         out.append(f"### {r['name']} ({r['conclusion']})\n" + '\n'.join(lines[-max_lines:]))
     return '\n\n'.join(out)
+
+
+def merge_change_request(number, title, sha):
+    """Squash-merge the change request, only if its head is still `sha`. Returns the merge commit's sha."""
+    return _api(f'{REPO}/pulls/{number}/merge', '-f', 'merge_method=squash', '-f', f'commit_title={title}',
+                '-f', f'sha={sha}', method='PUT')['sha']

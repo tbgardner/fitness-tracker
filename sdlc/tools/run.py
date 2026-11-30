@@ -7,6 +7,9 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run pr TASK-n              S3: local checks, push, change request, pipeline result
   sdlc/run review TASK-n          S5: a fresh review agent (usage logged); posts the round's summary comment
   sdlc/run fix TASK-n             S4: the same coding agent gets the pipeline failure or the review findings
+  sdlc/run merge TASK-n [--approve] [--minutes M]
+                                  S6: merges if the merge rules allow (--approve = you reviewed and approve it)
+  sdlc/run records TASK-n         S7: commits the closed review rounds and the usage entries to the protected branch
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
 
 Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/.
@@ -518,16 +521,155 @@ def cmd_fix(a):
            waiting='your go', ok=bool(new) and s['usage_logged'] and not s['is_error'])
 
 
+# ---------------------------------------------------------------- S6 merge
+def cmd_merge(a):
+    t = need_task(a.task)
+    st = need_state(a.task, 'S1')
+    plat = platform()
+    cr = plat.get_change_request(st['change_request']['number'])
+    title = f"{PLAN_ID}/{a.task}: {t['title']} (#{cr['number']})"
+    rounds = st.get('rounds') or []
+    if cr['merged']:
+        st['steps'].append('S6'); st['merged'] = {'by': 'human, on the platform', 'commit': None}
+        save_state(a.task, st)
+        report(f"S6 Merge — {a.task}: {cr['url']} was already merged on the platform.",
+               nxt=f'sdlc/run records {a.task} — commits the review rounds and usage entries', waiting='your go')
+    last = rounds[-1] if rounds else None
+    if not last or last['outcome'] not in ('approved', 'escalated'):
+        report(f"nothing: {a.task} has no approved (or escalated) review round yet.", ok=False)
+    if last['commit'] != cr['sha']:
+        report(f"nothing: the last review round reviewed {(last['commit'] or '?')[:7]}, but the change request's head is "
+               f"{cr['sha'][:7]}. A new commit needs a new review round.", ok=False)
+    if not (st.get('pipeline') or {}).get('passed') or st['pipeline'].get('sha') != cr['sha']:
+        report(f"nothing: the pipeline hasn't passed on {cr['sha'][:7]}. Run `sdlc/run pr {a.task}`.", ok=False)
+    gate = CFG['settings'].get('gate', 'per_milestone')
+    human = st.get('review_mode') == 'human' or gate == 'per_change_request' or last['outcome'] == 'escalated'
+    if human and not a.approve:
+        why = ('the review mode is human' if st.get('review_mode') == 'human' else
+               'the outcome is escalated' if last['outcome'] == 'escalated' else 'the gate is per_change_request')
+        report(f"S6 Merge — {a.task}: waiting for you, because {why}.\n"
+               f"             Review {cr['url']} (diff, pipeline, the review summaries), then run "
+               f"`sdlc/run merge {a.task} --approve` (add `--minutes M` to log the minutes you spent).",
+               waiting='your review and approval', ok=False)
+    if a.approve:
+        last['human'] = {'decision': 'approved', 'by': os.environ.get('USER', 'human'), 'commit': cr['sha'],
+                         'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
+        if a.minutes:
+            sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'usage_log.py'), 'human', '--subject',
+                f'{PLAN_ID}/{a.task}', '--phase', 'review', '--who', last['human']['by'], '--activity', 'review',
+                '--minutes', str(a.minutes)])
+    sha = plat.merge_change_request(cr['number'], title, cr['sha'])
+    st['steps'].append('S6'); st['merged'] = {'by': 'sdlc/run', 'commit': sha}
+    save_state(a.task, st)
+    report(f"S6 Merge — {a.task}: {cr['url']} squash-merged as {sha[:7]} ({title}).",
+           nxt=f'sdlc/run records {a.task} — commits the review rounds and usage entries', waiting='your go')
+
+
+# ---------------------------------------------------------------- S7 records
+def _review_yaml(text):
+    """The review record as YAML: the fenced block that holds `id: REV-`, else the whole text."""
+    for block in re.findall(r'```ya?ml\n(.*?)```', text, re.S):
+        if re.search(r'^id:\s*REV-', block, re.M):
+            return block, 'yaml'
+    return text, 'md'
+
+
+def _entry_key(e):
+    return (e.get('kind'), e.get('at'), e.get('subject'), e.get('phase'), e.get('role'), e.get('round'))
+
+
+def cmd_records(a):
+    need_task(a.task)
+    st = need_state(a.task, 'S6')
+    if 'S7' in st['steps']:
+        report(f'nothing: the records of {a.task} are already committed.', ok=False)
+    plat = platform()
+    branch = f'records/{PLAN_ID}-{a.task}'
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', f'records-{a.task}')
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+    files = []
+    # review rounds
+    rdir = os.path.join(wt, 'sdlc', 'reviews', PLAN_ID, a.task)
+    os.makedirs(rdir, exist_ok=True)
+    comments = None
+    for r in st.get('rounds') or []:
+        if r.get('file') and os.path.isfile(r['file']):
+            body, ext = _review_yaml(open(r['file'], encoding='utf-8').read())
+            if r.get('human') and ext == 'yaml':
+                body = body.rstrip() + '\n# human decision recorded by sdlc/run\n' + yaml.safe_dump(
+                    {'human_decision': r['human']}, sort_keys=False)
+        else:   # adopted round: only its summary comment exists
+            if comments is None:
+                comments = plat.list_comments(st['change_request']['number'])
+            match = [c['body'] for c in comments if re.match(rf"\**REV-{a.task}-r{r['n']}\b", c['body'].lstrip())]
+            if not match:
+                continue
+            body, ext = ('Summary comment only: this round ran before sdlc/run, its full record was not kept.\n\n'
+                         + match[-1]), 'md'
+        path = os.path.join(rdir, f"r{r['n']}.{ext}")
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(body if body.endswith('\n') else body + '\n')
+        files.append(os.path.relpath(path, wt))
+    # usage entries: the ones in the local ledgers that the protected branch doesn't have yet
+    moved = 0
+    for local in glob.glob(os.path.join(ROOT, 'sdlc', 'usage', '*.yaml')):
+        target = os.path.join(wt, 'sdlc', 'usage', os.path.basename(local))
+        mine = yaml.safe_load(open(local, encoding='utf-8')) or {}
+        theirs = yaml.safe_load(open(target, encoding='utf-8')) if os.path.isfile(target) else None
+        have = {_entry_key(e) for e in (theirs or {}).get('entries') or []}
+        new = [e for e in mine.get('entries') or [] if _entry_key(e) not in have]
+        if not new:
+            continue
+        merged = theirs or {**mine, 'entries': []}
+        merged['entries'] = (merged.get('entries') or []) + new
+        header = ''.join(l for l in open(local, encoding='utf-8') if l.startswith('#'))
+        with open(target, 'w', encoding='utf-8') as f:
+            f.write(header + yaml.safe_dump(merged, sort_keys=False, allow_unicode=True))
+        files.append(os.path.relpath(target, wt)); moved += len(new)
+    if not files:
+        sh(['git', 'worktree', 'remove', '--force', wt])
+        report(f'nothing: {a.task} has no review rounds or usage entries to record.', ok=False)
+    sh(['git', 'add', *files], cwd=wt)
+    sh(['git', 'commit', '--quiet', '-m', f'Records: {PLAN_ID}/{a.task} review rounds and usage'], cwd=wt)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    body = write_tmp(f"Closed review rounds and usage entries of {PLAN_ID}/{a.task} (Review rule 5; Usage), "
+                     f"committed by `sdlc/run records`.\n\n" + '\n'.join(f'- `{f}`' for f in files) + '\n')
+    cr = plat.find_change_request(branch) or plat.open_change_request(branch, BASE, f'Records: {PLAN_ID}/{a.task}', body)
+    os.unlink(body)
+    print(f"Records change request {cr['url']} — waiting for the pipeline…", flush=True)
+    passed, checks = plat.wait_for_checks(cr['number'])
+    if not passed:
+        report(f"S7 Records — {a.task}: {cr['url']} opened, but its pipeline failed:\n" +
+               '\n'.join(f'               {r:8} {n}' for n, r, _ in checks), waiting='your decision', ok=False)
+    sha = plat.merge_change_request(cr['number'], f"Records: {PLAN_ID}/{a.task} (#{cr['number']})", cr['sha'])
+    # the entries now live on the protected branch: drop the local copies so `git pull` brings them back cleanly
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    sh(['git', 'checkout', f'{REMOTE}/{BASE}', '--', 'sdlc/usage'], check=False)
+    sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    sh(['git', 'worktree', 'remove', '--force', st['worktree']], check=False)
+    st['steps'].append('S7'); st['records'] = {'change_request': cr['url'], 'commit': sha}
+    save_state(a.task, st)
+    report(f"S7 Records — {a.task}: {len([f for f in files if '/reviews/' in f])} review round(s) and {moved} usage "
+           f"entr{'y' if moved == 1 else 'ies'} merged to {BASE} via {cr['url']} ({sha[:7]}); task worktree removed.\n"
+           f"             {a.task} is done.",
+           nxt='run `git pull`, then `sdlc/run status` to see the next ready tasks',
+           waiting='your start signal for the next task')
+
+
 def main():
     ap = argparse.ArgumentParser(prog='sdlc/run', description=__doc__.split('\n\n')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split('\n\n', 1)[1])
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('status').set_defaults(fn=cmd_status)
     for name, fn in (('start', cmd_start), ('implement', cmd_implement), ('pr', cmd_pr), ('review', cmd_review),
-                     ('fix', cmd_fix), ('adopt', cmd_adopt)):
+                     ('fix', cmd_fix), ('adopt', cmd_adopt), ('merge', cmd_merge), ('records', cmd_records)):
         p = sub.add_parser(name)
         p.add_argument('task')
         if name == 'adopt':
             p.add_argument('--round', type=int, default=0, help='review rounds already done on this change request')
+        if name == 'merge':
+            p.add_argument('--approve', action='store_true', help='you reviewed the change request and approve the merge')
+            p.add_argument('--minutes', type=int, help='minutes you spent reviewing (logged as human usage)')
         p.set_defaults(fn=fn)
     a = ap.parse_args()
     a.fn(a)
