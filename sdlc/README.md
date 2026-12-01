@@ -77,6 +77,8 @@ sdlc/run records TASK-n          # S7 review rounds + usage entries merged to ma
 
 **Approving artifacts (the human gates):** `sdlc/run approve SPEC-001 [--as "Name (role)"]` checks that the artifact has no open questions, that its parents are approved and that the validators pass. It then asks you to confirm each approval-checklist item, writes `status: approved`, the approver and the date, and merges an "Approve …" change request. Approve in order: Spec → Design → Test design (`--part cases` / `--part strategy`, or both) → Plan. Tasks start only from an approved Plan.
 
+**When a pipeline fails:** on a task's change request, a real failure → `sdlc/run fix TASK-n`; a cancelled or abandoned job (runner problem) → `sdlc/run rerun TASK-n`. On an approval or records change request → `sdlc/run rerun <number>`, then run the same `approve` / `records` command again: it resumes, waits and merges.
+
 **Taking over a change request opened without `sdlc/run`** (not part of the normal path): `sdlc/run adopt TASK-n --round N`, where N is the number of review rounds already done.
 
 ## Status
