@@ -1,6 +1,8 @@
 # Pull-request pipeline (DES-001 §10, PLAN-001/TASK-1): build all Kotlin targets, unit tests, lint,
 # CDK synth and diff with the read-only check role, and the sdlc artifact validators.
 # The `pr-pipeline` job at the end is the single required status check on main.
+# A pull request that changes only sdlc artifacts, framework tools, adapters or Markdown (for example approval and
+# records change requests) runs only the sdlc validators: the build jobs are skipped (job `changes`).
 # Public repository (DES-001 D-12, §9): never use pull_request_target, never print secrets, account ids or emails.
 name: pr-pipeline
 
@@ -21,6 +23,32 @@ env:
   NODE_VERSION: '22'
 
 jobs:
+  changes:
+    name: Which parts changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Paths that never affect the Kotlin, iOS or CDK builds. Anything else (including .github/workflows) is code.
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          code=false
+          while IFS= read -r f; do
+            case "$f" in
+              sdlc/*|adapters/*|*.md|.gitignore) ;;
+              *) code=true; echo "code change: $f" ;;
+            esac
+          done < <(git diff --name-only "$BASE_SHA" HEAD)
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "build jobs needed: $code"
+
   sdlc:
     name: sdlc validators
     runs-on: ubuntu-latest
@@ -44,6 +72,8 @@ jobs:
 
   kotlin:
     name: Kotlin (JVM, Android, wasmJs) and lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -68,6 +98,8 @@ jobs:
 
   ios:
     name: Kotlin (iOS)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
@@ -94,6 +126,8 @@ jobs:
 
   infra:
     name: CDK synth and diff
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -126,7 +160,7 @@ jobs:
   pr-pipeline:
     name: pr-pipeline
     if: always()
-    needs: [sdlc, kotlin, ios, infra]
+    needs: [changes, sdlc, kotlin, ios, infra]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -134,5 +168,6 @@ jobs:
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
+          # A build job skipped by `changes` counts as passed; failure, cancelled or abandoned don't.
           echo "results: $RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+          for r in $RESULTS; do [ "$r" = success ] || [ "$r" = skipped ] || exit 1; done
