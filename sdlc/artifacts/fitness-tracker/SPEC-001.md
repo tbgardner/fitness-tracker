@@ -3,7 +3,7 @@ id: SPEC-001
 type: spec
 title: "Fitness tracker — workout logging, history, calendar and PRs"
 version: 5
-status: draft
+status: approved
 parents:
   - id: BRF-001
     version: 4
@@ -11,8 +11,8 @@ owner: "Tiberiu (PM)"
 drafted_by: "AI (spec agent)"
 created: 2026-11-19
 updated: 2026-11-30
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu (PM)"
+approved_at: 2026-12-01
 ---
 
 # Fitness tracker — Specification
@@ -465,11 +465,11 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | <a id="q-9"></a>Q-9 | [US-1.AC-11](#us-1-ac-11) covers asking for a new code on the code entry shown after sign-up, but no AC says that screen offers it; only "Verify your email" does ([US-1.AC-7](#us-1-ac-7), [US-1.AC-8](#us-1-ac-8)). Does the code entry shown after sign-up offer to send a new code? | Test design agent (noticed while updating TST-001) | [US-1.AC-3](#us-1-ac-3), [US-1.AC-11](#us-1-ac-11) | answered | Yes (PM, 2026-11-30): it sends a new 6-digit code to the pending account and shows a confirmation; the newest code verifies the account, and with no app restart the user is logged in ([US-1.AC-12](#us-1-ac-12), [US-1.AC-13](#us-1-ac-13)); too many attempts: [US-1.AC-11](#us-1-ac-11) |
 
 ## 9. Approval checklist
-- [ ] Coverage table complete and correct
-- [ ] All `source: inferred` ACs reviewed and accepted: [US-1.AC-3](#us-1-ac-3), [US-1.AC-4](#us-1-ac-4), [US-1.AC-5](#us-1-ac-5), [US-2.AC-2](#us-2-ac-2), [US-2.AC-5](#us-2-ac-5), [US-3.AC-2](#us-3-ac-2), [US-3.AC-3](#us-3-ac-3), [US-4.AC-2](#us-4-ac-2), [US-4.AC-4](#us-4-ac-4), [US-4.AC-5](#us-4-ac-5), [US-4.AC-6](#us-4-ac-6), [US-4.AC-7](#us-4-ac-7), [US-5.AC-2](#us-5-ac-2), [US-5.AC-3](#us-5-ac-3), [US-5.AC-4](#us-5-ac-4), [US-6.AC-2](#us-6-ac-2), [US-7.AC-3](#us-7-ac-3), [US-7.AC-4](#us-7-ac-4), [US-8.AC-3](#us-8-ac-3), [US-8.AC-4](#us-8-ac-4), [US-9.AC-3](#us-9-ac-3), [US-9.AC-5](#us-9-ac-5), [US-10.AC-3](#us-10-ac-3), [US-11.AC-2](#us-11-ac-2)
-- [ ] Business rules and NFRs (all proposed) accepted
-- [ ] Out of scope agreed
-- [ ] No open questions remain
+- [x] Coverage table complete and correct
+- [x] All `source: inferred` ACs reviewed and accepted: [US-1.AC-3](#us-1-ac-3), [US-1.AC-4](#us-1-ac-4), [US-1.AC-5](#us-1-ac-5), [US-2.AC-2](#us-2-ac-2), [US-2.AC-5](#us-2-ac-5), [US-3.AC-2](#us-3-ac-2), [US-3.AC-3](#us-3-ac-3), [US-4.AC-2](#us-4-ac-2), [US-4.AC-4](#us-4-ac-4), [US-4.AC-5](#us-4-ac-5), [US-4.AC-6](#us-4-ac-6), [US-4.AC-7](#us-4-ac-7), [US-5.AC-2](#us-5-ac-2), [US-5.AC-3](#us-5-ac-3), [US-5.AC-4](#us-5-ac-4), [US-6.AC-2](#us-6-ac-2), [US-7.AC-3](#us-7-ac-3), [US-7.AC-4](#us-7-ac-4), [US-8.AC-3](#us-8-ac-3), [US-8.AC-4](#us-8-ac-4), [US-9.AC-3](#us-9-ac-3), [US-9.AC-5](#us-9-ac-5), [US-10.AC-3](#us-10-ac-3), [US-11.AC-2](#us-11-ac-2)
+- [x] Business rules and NFRs (all proposed) accepted
+- [x] Out of scope agreed
+- [x] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
