@@ -28,7 +28,7 @@ strategy:
       API tests against the deployed dev stack (real DynamoDB, real Cognito dev pool), each test with its own fresh users.
       Sign-up, verification, login, logout and password reset are not part of the HTTP API (DES-001 §6, D-11): their
       integration cases drive the COMP-1 Cognito client (DES-001 §3.1) against the dev user pool, built with the dev pool's
-      configuration and an in-memory token storage (PLAN-001/TASK-39 Q-TASK-39-1). They assert on the client's results,
+      configuration and an in-memory token storage (PLAN-001/TASK-15 Q-TASK-39-1). They assert on the client's results,
       its session state and its token storage. "The same error" is asserted as the same auth error case (the text is a UI
       string, asserted at ui level). "No app restart since sign-up" is the client instance that ran signUp, with the
       password still in memory; "an app restart" is a new client instance that never ran signUp.
@@ -54,7 +54,7 @@ strategy:
     Verified accounts are created with the public sign-up call of the COMP-1 Cognito client (signUp, with the case's
     password and the current privacy-notice version) and then confirmed with the newest stored code (confirmSignUp).
     Pending accounts are created with the public sign-up call only and never confirmed; the Cognito admin API can't create
-    a pending user (PLAN-001/TASK-39 Q-TASK-39-3). Unknown emails are fresh tagged addresses that no test signs up; before
+    a pending user (PLAN-001/TASK-15 Q-TASK-39-3). Unknown emails are fresh tagged addresses that no test signs up; before
     use the test checks with the Cognito admin get-user call (AdminGetUser, through the test role, dev only) that they have
     no account. Tests read each
     account's status (pending, verified, none) with that admin call before and after the action.
@@ -64,7 +64,7 @@ strategy:
     "A code is emailed" is asserted as a new code stored for that email and kind after the action; "no code is emailed"
     as no new code stored, checked after a new code for a pending account in the same test has been stored, so no fixed
     wait is needed. Tests always enter the newest stored code and never assert whether an older code still works after a
-    new one (DES-001 §13; PLAN-001/TASK-38 pins that). Tests never print codes, because CI logs are public. "A code that
+    new one (DES-001 §13; PLAN-001/TASK-28 pins that). Tests never print codes, because CI logs are public. "A code that
     was not sent" is 000000, as in the Spec; a wrong code in a series of attempts is any 6-digit code other than the newest
     stored one. Expired codes: no acceptance test uses a real expired code (Q-3); TC-1.10.1 proves the mapping at unit
     level with a faked Cognito answer.
@@ -726,7 +726,7 @@ open_questions:
   - id: Q-2
     question: >
       DES-001 v7 doesn't define how tests read verification and password-reset codes in dev: the test addresses on
-      example.com receive no email, and §3, §9 and §10 name no dev test harness. PLAN-001/TASK-4 plans one (a dev-only
+      example.com receive no email, and §3, §9 and §10 name no dev test harness. PLAN-001/TASK-4 (now TASK-9) plans one (a dev-only
       Cognito custom email-sender trigger that stores the codes of test users in a test table, and none in prod), but the
       Plan is not a source for the Test design's strategy. Every case that enters a real code needs it (TC-1.1.1, TC-1.3.1,
       TC-1.6.1, TC-1.6.2, TC-1.8.2, TC-1.8.3, TC-1.9.1, TC-1.11.1, TC-1.11.2, TC-2.5.1, TC-2.8.2, and every verified test

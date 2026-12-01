@@ -1,5 +1,5 @@
 # sdlc/scope.yaml — which repository paths belong to which Design component (DES-001 §3).
-# Created by PLAN-001/TASK-1 (repository skeleton); changed only through a task that adds or moves code.
+# Created by PLAN-001/TASK-1 (repository skeleton; TASK-2 since PLAN-001 v5); changed only through a task that adds or moves code.
 # Used by build_context.py (paths in the packet, effective review mode) and check_change.py (scope check).
 # Globs are relative to the repository root; ** matches any number of folders.
 
@@ -32,8 +32,8 @@ components:
     paths: ['.github/**', 'infra/*', 'infra/bin/**', 'infra/lib/*', 'infra/test/*', 'infra/bootstrap/**',
             'build.gradle.kts', 'gradle.properties', 'gradle/wrapper/**', 'gradlew', 'gradlew.bat',
             '.gitignore', '.editorconfig', 'sdlc/scope.yaml', 'fastlane/**',
-            'oidc-check.yml',   # stray TASK-2 copy at the root, removed by TASK-1
-            'tests/acceptance/build.gradle.kts']   # the acceptance module's build file (PLAN-001 Q-9, TASK-51)
+            'oidc-check.yml',   # stray copy from the runbook task (PLAN-001/TASK-1) at the root, removed by TASK-2
+            'tests/acceptance/build.gradle.kts']   # the acceptance module's build file (PLAN-001 Q-9, TASK-13)
 
 shared_paths:                # any task may change these, but must list them in its change request
   - 'gradle/libs.versions.toml'

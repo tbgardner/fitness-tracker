@@ -13,7 +13,7 @@ parents:
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
-updated: '2026-11-30'
+updated: '2026-12-01'
 approved_by: null
 approved_at: null
 milestones:
@@ -26,115 +26,34 @@ milestones:
 - {id: MS-5, name: Hardening, goal: Every NFR measured and met.}
 - {id: MS-6, name: Store release, goal: The apps are live on Google Play and the App Store; the web app is live.}
 tasks:
-- id: TASK-39
-  title: Write Cognito client acceptance tests for sign-up and verification
-  milestone: MS-1
-  type: test
-  executor: agent
-  size: M
-  description: 'Test agent turns these TST-001 cases into executable integration tests before the implementation exists. The tests drive
-    the COMP-1 Cognito client through its public interface (DES-001 §3.1, TASK-50) against the dev user pool, built with the dev pool''s
-    configuration and an in-memory token storage, not the HTTP API (Q-TASK-39-1). Codes come from the dev code catcher through the test
-    role; users are created by public sign-up and removed with the admin delete (TST-001 test_data, Q-TASK-39-3). They run in the post-deployment
-    test job in dev (TASK-51).
-
-    '
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-1, COMP-4]
-  tests: []
-  writes_tests: [TC-1.3.2, TC-1.6.1, TC-1.8.1, TC-1.8.2, TC-1.8.3, TC-1.9.1, TC-1.11.1, TC-1.11.2, TC-1.11.3, TC-1.12.1, TC-1.13.1]
-  depends_on: [TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-1, DES-001 §3.1, DES-001 §10]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-- id: TASK-40
-  title: Write UI and end-to-end acceptance tests for Walking skeleton
-  milestone: MS-1
-  type: test
-  executor: agent
-  size: M
-  description: 'Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app
-    root with the COMP-1 Cognito client and the API client faked by their public results (TASK-50); e2e tests drive the full app against
-    dev. Elements are found by the texts the Spec gives and by the message-resource keys of DES-001 §3.1; screenshots or recordings
-    are saved per case.
-
-    '
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: []
-  writes_tests: [TC-1.1.1, TC-1.2.1, TC-1.3.1, TC-1.4.1, TC-1.5.1, TC-2.1.1, TC-2.2.2, TC-2.3.1, TC-2.5.1, TC-2.7.3, TC-2.8.3]
-  depends_on: [TASK-1, TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-1, SPEC-001/US-2, DES-001 §3.1]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-- id: TASK-53
-  title: Write Cognito client acceptance tests for login and password reset
-  milestone: MS-1
-  type: test
-  size: S
-  description: Test agent turns these TST-001 cases into executable integration tests before the implementation exists. Like TASK-39,
-    they drive the COMP-1 Cognito client through its public interface (DES-001 §3.1, TASK-50) against the dev user pool, not the HTTP
-    API (Q-TASK-39-1), with users and codes as in TST-001 test_data, including the too-many-attempts rules; they run in the post-deployment
-    test job in dev (TASK-51).
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-1, COMP-4]
-  tests: []
-  writes_tests: [TC-2.2.1, TC-2.6.1, TC-2.7.1, TC-2.7.2, TC-2.8.1, TC-2.8.2]
-  depends_on: [TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-2, DES-001 §3.1, DES-001 §10]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-  executor: agent
-- id: TASK-54
-  title: Write UI and end-to-end acceptance tests for "Verify your email" and new codes
-  milestone: MS-1
-  type: test
-  size: M
-  description: Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app root
-    with the COMP-1 Cognito client faked by its public results (TASK-50) and check messages by their resource keys (DES-001 §3.1); e2e
-    tests drive the full app against dev, with codes from the dev code catcher. Screenshots or recordings are saved per case.
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: []
-  writes_tests: [TC-1.6.2, TC-1.7.1, TC-1.8.4, TC-1.9.2, TC-1.10.2, TC-1.11.4, TC-1.12.2, TC-1.13.2]
-  depends_on: [TASK-1, TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-1, DES-001 §3.1]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-  executor: agent
 - id: TASK-1
+  title: Create the GitHub repository and AWS account access
+  milestone: MS-1
+  type: setup
+  executor: human
+  size: S
+  description: 'Create the public GitHub repository (free plan) with environments dev and prod limited to main, prod requiring the tech
+    lead''s approval, and approval required for workflows from outside contributors; create the AWS account (MFA on the root user);
+    bootstrap CDK in eu-central-1 and create the GitHub OIDC identity provider, the deploy role (environments dev and prod only) and
+    the read-only check role (pull requests), so CI can deploy without stored keys (DES-001 D-12, §9). Runbook: runbooks/TASK-1.md.
+
+    '
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: [D-9, D-12]
+  verifies_nfr: []
+  components: [COMP-11]
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context: [DES-001 §9, DES-001 §10]
+  definition_of_done: [Public repository exists with branch protection on main, 'Environments dev and prod accept deployments from main
+      only; prod requires the tech lead''s approval',
+    '`cdk bootstrap` done in eu-central-1; OIDC deploy role usable from a job in environment dev']
+- id: TASK-2
   title: Create the multiplatform repository skeleton and pull-request pipeline
   milestone: MS-1
   type: setup
@@ -155,37 +74,10 @@ tasks:
   components: [COMP-1, COMP-2, COMP-3, COMP-6, COMP-11]
   tests: []
   writes_tests: []
-  depends_on: [TASK-2]
+  depends_on: [TASK-1]
   context: [DES-001 §3, DES-001 §4, DES-001 §10]
   definition_of_done: [All targets build in CI on a pull request, 'A sample test in `shared` runs on JVM, Android, iOS and wasmJs',
     sdlc validators run in CI]
-- id: TASK-2
-  title: Create the GitHub repository and AWS account access
-  milestone: MS-1
-  type: setup
-  executor: human
-  size: S
-  description: 'Create the public GitHub repository (free plan) with environments dev and prod limited to main, prod requiring the tech
-    lead''s approval, and approval required for workflows from outside contributors; create the AWS account (MFA on the root user);
-    bootstrap CDK in eu-central-1 and create the GitHub OIDC identity provider, the deploy role (environments dev and prod only) and
-    the read-only check role (pull requests), so CI can deploy without stored keys (DES-001 D-12, §9). Runbook: runbooks/TASK-2.md.
-
-    '
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: [D-9, D-12]
-  verifies_nfr: []
-  components: [COMP-11]
-  tests: []
-  writes_tests: []
-  depends_on: []
-  context: [DES-001 §9, DES-001 §10]
-  definition_of_done: [Public repository exists with branch protection on main, 'Environments dev and prod accept deployments from main
-      only; prod requires the tech lead''s approval',
-    '`cdk bootstrap` done in eu-central-1; OIDC deploy role usable from a job in environment dev']
 - id: TASK-3
   title: Define the core AWS infrastructure in CDK
   milestone: MS-1
@@ -195,11 +87,11 @@ tasks:
   description: 'Dev and prod stacks, wired in infra/lib/fitness-stack.ts: DynamoDB table with GSI1, on-demand, point-in-time recovery
     with a 28-day window, removal policy RETAIN in prod and DESTROY in dev (DES-001 §5.2); CloudWatch log retention 14 days. Constructs only, not added to the
     stacks: FitnessHttpApi (HTTP API with a Cognito JWT authorizer, throttling 50 requests/second burst and 20 requests/second steady
-    rate per stage, Q-TASK-3-6) - TASK-4 adds it to the stacks (Q-TASK-3-2); ApiFunction (Lambda, Java 21, SnapStart, 1,024 MB, router,
-    10-second timeout, DES-001 D-3) - TASK-6 adds it to the stacks (Q-TASK-3-3). A separate account-level budget stack, added to the CDK
+    rate per stage, Q-TASK-3-6) - TASK-9 adds it to the stacks (Q-TASK-3-2); ApiFunction (Lambda, Java 21, SnapStart, 1,024 MB, router,
+    10-second timeout, DES-001 D-3) - TASK-29 adds it to the stacks (Q-TASK-3-3). A separate account-level budget stack, added to the CDK
     app in infra/bin/fitness.ts: one AWS Budgets budget for the account that alerts on ACTUAL cost at $8 (80% of $10) to an SNS topic;
     no email subscription in code - the tech lead subscribes their email by hand, so no email address appears in the repository or
-    the CI logs (Q-TASK-3-4). CDK assertion tests for regions and settings. Deploying from CI is TASK-10 (Q-TASK-3-5).
+    the CI logs (Q-TASK-3-4). CDK assertion tests for regions and settings. Deploying from CI is TASK-5 (Q-TASK-3-5).
 
     '
   covers: [SPEC-001/US-3.AC-3]
@@ -220,43 +112,6 @@ tasks:
       cost at $8 to an SNS topic with no email subscription (NFR-4); FitnessHttpApi throttling burst 50 and rate 20 per stage; ApiFunction
       timeout 10 seconds; table removal policy RETAIN in prod and DESTROY in dev']
 - id: TASK-4
-  title: Configure the Cognito user pool and the dev code catcher
-  milestone: MS-1
-  type: infra
-  executor: agent
-  size: M
-  description: 'User pool with email as username, 6-digit email verification code, password policy (≥ 8 characters, a letter and a digit),
-    custom attribute for the privacy-notice version, Cognito built-in email, app clients for mobile and web with "prevent user existence
-    errors" enabled (DES-001 §3.1), password reset by email code; the pool id and client ids as stack outputs. Adds the HTTP API (TASK-3''s
-    FitnessHttpApi construct, with its JWT authorizer for this pool and its app clients) to the dev and prod stacks in infra/lib/fitness-stack.ts
-    (Q-TASK-3-1, Q-TASK-3-2). Dev stack only, the dev code catcher (DES-001 §10, §9): a custom email-sender trigger (Kotlin/JVM 21 Lambda
-    in the backend module, package codecatcher, with the module''s Lambda packaging) for CustomEmailSender_SignUp, CustomEmailSender_ResendCode
-    and CustomEmailSender_ForgotPassword; a symmetric customer managed KMS key that Cognito encrypts codes with; the table fitness-test-codes-dev
-    (on-demand, removal policy DESTROY, 24-hour TTL) where the trigger stores codes of test users (@example.com, letter case ignored)
-    only, and stores and sends nothing for other addresses. The trigger may only write to the table and logs no codes or email addresses.
-    The test role that reads the table is TASK-51''s. Replaces v4''s test-user factory: test users are created by public sign-up (TST-001
-    test_data, Q-TASK-39-3).'
-  covers: [SPEC-001/US-1.AC-3, SPEC-001/US-1.AC-4, SPEC-001/US-1.AC-5, SPEC-001/US-2.AC-5]
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: [D-7]
-  verifies_nfr: []
-  components: [COMP-4, COMP-9]
-  may_change: [infra/lib/fitness-stack.ts, backend/build.gradle.kts, backend/src/main/kotlin/io/github/tbgardner/fitness/backend/codecatcher/**,
-    backend/src/test/kotlin/io/github/tbgardner/fitness/backend/codecatcher/**]
-  tests: []
-  writes_tests: []
-  depends_on: [TASK-3, TASK-10]
-  context: [DES-001 §3.1, DES-001 §4 D-7, DES-001 §9, DES-001 §10, DES-001 §12, SPEC-001/US-1, SPEC-001/US-2]
-  definition_of_done: [Pool deployed to dev, 'CDK test: the dev and prod stacks contain FitnessHttpApi with a JWT authorizer whose issuer
-      is this pool and whose audiences are the mobile and web app clients', 'CDK test: the prod stack has no custom email-sender trigger,
-      no code table and no code KMS key; the dev stack has all three, and the trigger''s role may only write to the table', 'Unit tests
-      of the trigger: a code for an @example.com address (any letter case) is stored under the lower-cased email with VERIFY# or RESET#
-      and a 24-hour TTL; nothing is stored or sent for any other address; no code or email address is logged', 'After a sign-up of a
-      test user in dev, a VERIFY# code for that email is in fitness-test-codes-dev']
-- id: TASK-5
   title: Implement the shared domain model and API client
   milestone: MS-1
   type: shared
@@ -277,122 +132,10 @@ tasks:
   components: [COMP-1]
   tests: []
   writes_tests: []
-  depends_on: [TASK-1]
+  depends_on: [TASK-2]
   context: [DES-001 §5.1, DES-001 §4 D-8, DES-001.openapi.yaml#/components/schemas]
   definition_of_done: [Contract tests pass for every schema in DES-001.openapi.yaml (NFR-9), Client compiles for all targets]
-- id: TASK-6
-  title: Implement the API service skeleton and getProfile
-  milestone: MS-1
-  type: backend
-  executor: agent
-  size: M
-  description: 'Lambda router (using the backend module''s Lambda packaging from TASK-4), user id taken only from the token''s `sub`,
-    error model from the contract, structured JSON logs with request id and user id. getProfile creates the profile item on the first
-    call after verification. Adds the API function (TASK-3''s ApiFunction construct, with this handler) to the dev and prod stacks in
-    infra/lib/fitness-stack.ts as the integration behind FitnessHttpApi (Q-TASK-3-1, Q-TASK-3-3).
-
-    '
-  covers: [SPEC-001/US-2.AC-1]
-  implements:
-    operations: [getProfile]
-    access_patterns: [AP-9]
-    rules: []
-    decisions: [D-4]
-  verifies_nfr: []
-  components: [COMP-6, COMP-7]
-  may_change: [infra/lib/fitness-stack.ts]
-  tests: []
-  writes_tests: []
-  depends_on: [TASK-3, TASK-4, TASK-5, TASK-10, TASK-38]
-  context: [DES-001 §5.2, DES-001 §5.3 AP-9, DES-001 §8, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile]
-  definition_of_done: [Contract test for getProfile passes, Deployed to dev and callable with a real Cognito token, 'CDK test: the dev
-      and prod stacks contain ApiFunction as the integration of FitnessHttpApi']
-- id: TASK-7
-  title: Build the sign-up and email verification screens
-  milestone: MS-1
-  type: mobile
-  executor: agent
-  size: M
-  review: human
-  description: 'Shared Compose screens (Android, iOS, web): sign-up with privacy-notice checkbox, password rule hint, existing-account
-    handling, and the code entry shown after sign-up, which signs in with confirmSignUpAndSignIn and offers to send a new code (resendCode),
-    with its errors including too many attempts, showing the message resources of DES-001 §3.1. The password typed at sign-up stays
-    in memory only. Uses the shared Cognito client (TASK-38).
-
-    '
-  covers: [SPEC-001/US-1.AC-1, SPEC-001/US-1.AC-2, SPEC-001/US-1.AC-3, SPEC-001/US-1.AC-4, SPEC-001/US-1.AC-5, SPEC-001/US-1.AC-11,
-    SPEC-001/US-1.AC-12, SPEC-001/US-1.AC-13]
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: [D-7, D-11]
-  verifies_nfr: []
-  components: [COMP-2, COMP-3, COMP-4]
-  tests: [TC-1.1.1, TC-1.2.1, TC-1.3.1, TC-1.4.1, TC-1.5.1, TC-1.12.2, TC-1.13.2]
-  writes_tests: []
-  depends_on: [TASK-4, TASK-38, TASK-40, TASK-54]
-  context: [SPEC-001/US-1, DES-001 §3.1, DES-001 §4 D-7, DES-001 §4 D-11, DES-001 §12, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-1.1.1, TC-1.2.1, TC-1.3.1, TC-1.4.1, TC-1.5.1, TC-1.12.2, TC-1.13.2', 'Works on Android
-      emulator, iOS simulator and in a browser against dev']
-- id: TASK-8
-  title: Build login, logout, password reset and the profile screen
-  milestone: MS-1
-  type: mobile
-  executor: agent
-  size: M
-  review: human
-  description: 'Shared Compose screens: login with the generic error (auth_error_invalid_credentials) and the too-many-attempts error,
-    logout, forgot-password flow with its errors, a profile screen that calls getProfile, and the app''s navigation shell; texts from
-    the message resources of DES-001 §3.1.
-
-    '
-  covers: [SPEC-001/US-2.AC-1, SPEC-001/US-2.AC-2, SPEC-001/US-2.AC-3, SPEC-001/US-2.AC-5, SPEC-001/US-2.AC-7, SPEC-001/US-2.AC-8]
-  implements:
-    operations: [getProfile]
-    access_patterns: []
-    rules: []
-    decisions: [D-7, D-11]
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: [TC-2.1.1, TC-2.2.2, TC-2.3.1, TC-2.5.1, TC-2.7.3, TC-2.8.3]
-  writes_tests: []
-  depends_on: [TASK-6, TASK-7, TASK-38, TASK-40]
-  context: [SPEC-001/US-2, DES-001 §3.1, DES-001.openapi.yaml#/paths/~1profile, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-2.1.1, TC-2.2.2, TC-2.3.1, TC-2.5.1, TC-2.7.3, TC-2.8.3', MS-1 demo works end to end
-      on all three platforms]
-- id: TASK-9
-  title: Host the web app on S3 and CloudFront
-  milestone: MS-1
-  type: infra
-  executor: agent
-  size: S
-  description: 'Private S3 bucket and CloudFront distribution (default address), added to the dev and prod stacks in infra/lib/fitness-stack.ts.
-    Adds the wasmJs build upload to the dev and prod jobs of TASK-10''s deployment workflow, .github/workflows/deploy.yml (Q-7). Owns
-    the CORS setup of the HTTP API (COMP-5, DES-001 §9): the API''s CORS configuration allows only that stack''s CloudFront origin, the
-    methods used by DES-001.openapi.yaml and the headers Authorization and Content-Type; API Gateway answers preflight (OPTIONS) requests
-    from its CORS configuration, so they never reach the JWT authorizer, and there is no OPTIONS route. Depends on TASK-4, which adds
-    the HTTP API to the stacks, and on TASK-10, which deploys them.
-
-    '
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: [D-2]
-  verifies_nfr: []
-  components: [COMP-8, COMP-5]
-  may_change: [infra/lib/fitness-stack.ts, .github/workflows/deploy.yml]
-  tests: []
-  writes_tests: []
-  depends_on: [TASK-1, TASK-3, TASK-4, TASK-10]
-  context: [DES-001 §3, DES-001 §9]
-  definition_of_done: [Web app reachable at the dev CloudFront address, A merge to main uploads the wasmJs build to dev, 'CDK test: bucket
-      not public; CORS origin = CloudFront address; allowed headers Authorization and Content-Type',
-    'CDK test: FitnessHttpApi has a CORS configuration and no OPTIONS route behind the JWT authorizer, so a preflight request from the
-      CloudFront origin gets a CORS response without a token']
-- id: TASK-10
+- id: TASK-5
   title: Set up continuous deployment for dev and prod
   milestone: MS-1
   type: infra
@@ -401,7 +144,7 @@ tasks:
   description: 'Deployment workflow .github/workflows/deploy.yml. On merge to main: build the backend and deploy the infrastructure
     (the dev stack and the account-level budget stack from TASK-3, DES-001 §10) to dev. Then a prod job in environment prod that waits
     for the tech lead''s approval (DES-001 D-12). Takes over the DoD item "Dev stack deploys from CI" from TASK-3 (Q-TASK-3-5). Comes
-    before TASK-4, TASK-6 and TASK-9, which deploy their parts through it; TASK-9 adds the web app upload (Q-7). TASK-51 adds the post-deployment
+    before TASK-9, TASK-29 and TASK-12, which deploy their parts through it; TASK-12 adds the web app upload (Q-7). TASK-13 adds the post-deployment
     test job to this workflow (DES-001 §10).
 
     '
@@ -419,7 +162,7 @@ tasks:
   context: [DES-001 §4 D-9, DES-001 §4 D-12, DES-001 §9, DES-001 §10]
   definition_of_done: [Dev stack deploys from CI, 'A merge to main deploys to dev automatically, including the account-level budget
       stack', Prod deployment waits for the tech lead's approval and runs only from main]
-- id: TASK-50
+- id: TASK-6
   title: Define the Cognito client interface, message resources and app root the acceptance tests compile against
   milestone: MS-1
   type: shared
@@ -428,7 +171,7 @@ tasks:
   description: 'So acceptance tests can be written before the implementation (test-first) and still compile: in `shared/commonMain`
     the public interface of the COMP-1 Cognito client exactly as DES-001 §3.1 defines it (configuration with region, pool id and app
     client id; the token storage interface and an in-memory token storage; the operations and their success values; the auth error cases;
-    the session state), with an implementation that fails every call until TASK-38 replaces it; the 13 message-resource keys of DES-001
+    the session state), with an implementation that fails every call until TASK-28 replaces it; the 13 message-resource keys of DES-001
     §3.1 in the app''s string resources, with interim texts that the screen tasks replace; and parameters on the app root composable
     for the Cognito client and the API client, defaulting to the real ones, so ui tests start the real app with fakes. No behaviour.'
   covers: []
@@ -442,13 +185,179 @@ tasks:
   may_change: [app/build.gradle.kts, app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt, app/src/commonMain/composeResources/**]
   tests: []
   writes_tests: []
-  depends_on: [TASK-5]
+  depends_on: [TASK-4]
   context: [DES-001 §3.1, DES-001 §4 D-11, TST-001 strategy]
   definition_of_done: ['The interface compiles for all targets and matches DES-001 §3.1 (operations, results, auth error cases, session
       state, configuration)', All 13 message-resource keys of DES-001 §3.1 exist in the string resources, 'App() starts with a faked
       Cognito client and API client in a ui test, and with the real ones by default', 'Lint, type checks and existing tests pass']
   executor: agent
-- id: TASK-51
+- id: TASK-7
+  title: Implement the validation rules in the shared module
+  milestone: MS-2
+  type: shared
+  executor: agent
+  size: M
+  description: 'Validators for set limits (BR-4), required content (BR-7), one entry per exercise (BR-8), no future dates (BR-10), workout
+    size limits (BR-11), and exercise-name normalisation and secondary-group check (BR-6). Returns the error codes of the contract.
+
+    '
+  covers: [SPEC-001/US-4.AC-4, SPEC-001/US-4.AC-5, SPEC-001/US-4.AC-6, SPEC-001/US-4.AC-9, SPEC-001/US-4.AC-10, SPEC-001/US-4.AC-11,
+    SPEC-001/US-7.AC-3, SPEC-001/US-7.AC-4]
+  implements:
+    operations: []
+    access_patterns: []
+    rules: [SPEC-001/BR-4, SPEC-001/BR-6, SPEC-001/BR-7, SPEC-001/BR-8, SPEC-001/BR-10, SPEC-001/BR-11]
+    decisions: [D-1, D-8]
+  verifies_nfr: []
+  components: [COMP-1]
+  tests: [TC-4.4.1, TC-4.4.2, TC-4.9.1, TC-4.9.2, TC-7.4.1]
+  writes_tests: []
+  depends_on: [TASK-4]
+  context: [DES-001 §7, SPEC-001 §5, SPEC-001/US-4, SPEC-001/US-7, TST-001 cases in tests]
+  definition_of_done: ['Unit tests written and passing for: TC-4.4.1, TC-4.4.2, TC-4.9.1, TC-4.9.2, TC-7.4.1', 100% branch coverage
+      of the validators]
+- id: TASK-8
+  title: Implement the calculations in the shared module
+  milestone: MS-2
+  type: shared
+  executor: agent
+  size: S
+  description: 'setScore (BR-1), personalRecord with tie-break (BR-2), previous-performance selection (BR-3) and calendar dots in fixed
+    order (BR-5).
+
+    '
+  covers: [SPEC-001/US-8.AC-1, SPEC-001/US-5.AC-4, SPEC-001/US-8.AC-2, SPEC-001/US-9.AC-2, SPEC-001/US-9.AC-3]
+  implements:
+    operations: []
+    access_patterns: []
+    rules: [SPEC-001/BR-1, SPEC-001/BR-2, SPEC-001/BR-3, SPEC-001/BR-5]
+    decisions: [D-1]
+  verifies_nfr: []
+  components: [COMP-1]
+  tests: [TC-8.1.1, TC-8.2.1, TC-9.2.1, TC-9.3.1, TC-9.3.2]
+  writes_tests: []
+  depends_on: [TASK-4]
+  context: [DES-001 §7, SPEC-001 §5, SPEC-001/US-5, SPEC-001/US-8, SPEC-001/US-9, TST-001 cases in tests]
+  definition_of_done: ['Unit tests written and passing for: TC-8.1.1, TC-8.2.1, TC-9.2.1, TC-9.3.1, TC-9.3.2', 100% branch coverage
+      of the calculations]
+- id: TASK-9
+  title: Configure the Cognito user pool and the dev code catcher
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: M
+  description: 'User pool with email as username, 6-digit email verification code, password policy (≥ 8 characters, a letter and a digit),
+    custom attribute for the privacy-notice version, Cognito built-in email, app clients for mobile and web with "prevent user existence
+    errors" enabled (DES-001 §3.1), password reset by email code; the pool id and client ids as stack outputs. Adds the HTTP API (TASK-3''s
+    FitnessHttpApi construct, with its JWT authorizer for this pool and its app clients) to the dev and prod stacks in infra/lib/fitness-stack.ts
+    (Q-TASK-3-1, Q-TASK-3-2). Dev stack only, the dev code catcher (DES-001 §10, §9): a custom email-sender trigger (Kotlin/JVM 21 Lambda
+    in the backend module, package codecatcher, with the module''s Lambda packaging) for CustomEmailSender_SignUp, CustomEmailSender_ResendCode
+    and CustomEmailSender_ForgotPassword; a symmetric customer managed KMS key that Cognito encrypts codes with; the table fitness-test-codes-dev
+    (on-demand, removal policy DESTROY, 24-hour TTL) where the trigger stores codes of test users (@example.com, letter case ignored)
+    only, and stores and sends nothing for other addresses. The trigger may only write to the table and logs no codes or email addresses.
+    The test role that reads the table is TASK-13''s. Replaces v4''s test-user factory: test users are created by public sign-up (TST-001
+    test_data, Q-TASK-39-3).'
+  covers: [SPEC-001/US-1.AC-3, SPEC-001/US-1.AC-4, SPEC-001/US-1.AC-5, SPEC-001/US-2.AC-5]
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: [D-7]
+  verifies_nfr: []
+  components: [COMP-4, COMP-9]
+  may_change: [infra/lib/fitness-stack.ts, backend/build.gradle.kts, backend/src/main/kotlin/io/github/tbgardner/fitness/backend/codecatcher/**,
+    backend/src/test/kotlin/io/github/tbgardner/fitness/backend/codecatcher/**]
+  tests: []
+  writes_tests: []
+  depends_on: [TASK-3, TASK-5]
+  context: [DES-001 §3.1, DES-001 §4 D-7, DES-001 §9, DES-001 §10, DES-001 §12, SPEC-001/US-1, SPEC-001/US-2]
+  definition_of_done: [Pool deployed to dev, 'CDK test: the dev and prod stacks contain FitnessHttpApi with a JWT authorizer whose issuer
+      is this pool and whose audiences are the mobile and web app clients', 'CDK test: the prod stack has no custom email-sender trigger,
+      no code table and no code KMS key; the dev stack has all three, and the trigger''s role may only write to the table', 'Unit tests
+      of the trigger: a code for an @example.com address (any letter case) is stored under the lower-cased email with VERIFY# or RESET#
+      and a 24-hour TTL; nothing is stored or sent for any other address; no code or email address is logged', 'After a sign-up of a
+      test user in dev, a VERIFY# code for that email is in fitness-test-codes-dev']
+- id: TASK-10
+  title: Trim exercise names of Unicode whitespace in the shared module
+  milestone: MS-2
+  type: shared
+  size: S
+  description: 'Follow-up to TASK-7 for SPEC-001 v5 BR-6 (Q-TASK-11-2): in COMP-1, the name normalisation removes leading and trailing
+    whitespace using its own explicit list of the Unicode White_Space characters, not Kotlin''s isWhitespace (DES-001 §7), keeps whitespace
+    inside the name as it is, and lower-cases with locale-independent rules (the name key, DES-001 §5.2); a helper returns the name
+    to save (trimmed, letter case kept); the create-exercise validation treats a name that is empty after trimming as missing (VALIDATION_ERROR
+    on `name`). Unit tests cover the White_Space set explicitly, at least tab, U+00A0 and U+3000.'
+  covers: [SPEC-001/US-7.AC-6, SPEC-001/US-7.AC-9]
+  implements:
+    operations: []
+    access_patterns: []
+    rules: [SPEC-001/BR-6]
+    decisions: [D-1]
+  verifies_nfr: []
+  components: [COMP-1]
+  tests: [TC-7.6.3, TC-7.6.4, TC-7.9.1]
+  writes_tests: []
+  depends_on: [TASK-7]
+  context: [DES-001 §5.2, DES-001 §7, SPEC-001 §5, SPEC-001/US-7, TST-001 cases in tests]
+  definition_of_done: ['Unit tests written and passing for: TC-7.6.3, TC-7.6.4, TC-7.9.1', 'Unit tests cover every character of the
+      Unicode White_Space set (at least tab, U+00A0 and U+3000) and show inner whitespace is kept', TASK-7's unit tests still pass
+      (TC-7.4.1)]
+  executor: agent
+- id: TASK-11
+  title: Create the store accounts and signing credentials
+  milestone: MS-6
+  type: release
+  executor: human
+  size: S
+  description: 'Enrol in the Apple Developer Program and create a Google Play developer account; create the app records; set up Play
+    App Signing and iOS signing; add store API keys and signing secrets to GitHub encrypted secrets.
+
+    '
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: [D-10]
+  verifies_nfr: []
+  components: [COMP-11]
+  tests: []
+  writes_tests: []
+  depends_on: [TASK-5]
+  context: [DES-001 §4 D-10, DES-001 §9]
+  definition_of_done: [Both accounts active; app records created, Secrets available only to the release workflow]
+- id: TASK-12
+  title: Host the web app on S3 and CloudFront
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: S
+  description: 'Private S3 bucket and CloudFront distribution (default address), added to the dev and prod stacks in infra/lib/fitness-stack.ts.
+    Adds the wasmJs build upload to the dev and prod jobs of TASK-5''s deployment workflow, .github/workflows/deploy.yml (Q-7). Owns
+    the CORS setup of the HTTP API (COMP-5, DES-001 §9): the API''s CORS configuration allows only that stack''s CloudFront origin, the
+    methods used by DES-001.openapi.yaml and the headers Authorization and Content-Type; API Gateway answers preflight (OPTIONS) requests
+    from its CORS configuration, so they never reach the JWT authorizer, and there is no OPTIONS route. Depends on TASK-9, which adds
+    the HTTP API to the stacks, and on TASK-5, which deploys them.
+
+    '
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: [D-2]
+  verifies_nfr: []
+  components: [COMP-8, COMP-5]
+  may_change: [infra/lib/fitness-stack.ts, .github/workflows/deploy.yml]
+  tests: []
+  writes_tests: []
+  depends_on: [TASK-2, TASK-3, TASK-5, TASK-9]
+  context: [DES-001 §3, DES-001 §9]
+  definition_of_done: [Web app reachable at the dev CloudFront address, A merge to main uploads the wasmJs build to dev, 'CDK test: bucket
+      not public; CORS origin = CloudFront address; allowed headers Authorization and Content-Type',
+    'CDK test: FitnessHttpApi has a CORS configuration and no OPTIONS route behind the JWT authorizer, so a preflight request from the
+      CloudFront origin gets a CORS response without a token']
+- id: TASK-13
   title: Create the acceptance-test harness and the post-deployment test job
   milestone: MS-1
   type: infra
@@ -461,7 +370,7 @@ tasks:
     tests, because check_cases.py is the gate. (2) The test role in the dev stack only (DES-001 §9, Q-10): trusts the GitHub OIDC provider
     only for jobs of this repository in the environment `dev`, and may only query fitness-test-codes-dev and call AdminGetUser and AdminDeleteUser
     on the dev user pool. (3) In the pull-request pipeline: compile all acceptance sources, run the ui and infra levels, then check_cases.py
-    --current <task from the title> --git-log <merged titles> --levels unit contract ui infra. (4) In deploy.yml (TASK-10), after the
+    --current <task from the title> --git-log <merged titles> --levels unit contract ui infra. (4) In deploy.yml (TASK-5), after the
     dev deployment: a post-deployment test job in the environment `dev` that assumes the test role, runs the integration and e2e levels
     (Android emulator and a browser) against dev, and gates with check_cases.py --git-log --levels integration e2e; a nightly iOS e2e
     run in the same environment with the same role (DES-001 §10). Results are uploaded as pipeline outputs; no job prints codes, tokens
@@ -479,7 +388,7 @@ tasks:
   components: [COMP-11]
   tests: []
   writes_tests: []
-  depends_on: [TASK-1, TASK-4, TASK-10]
+  depends_on: [TASK-2, TASK-5, TASK-9]
   context: [DES-001 §4 D-12, DES-001 §9, DES-001 §10, TST-001 strategy]
   definition_of_done: ['`tests/acceptance` is included in settings.gradle.kts and compiles in the pull-request pipeline', 'The pull-request
       pipeline runs the ui and infra levels and gates them with check_cases.py (--current, --git-log)', 'After a dev deployment from
@@ -489,14 +398,368 @@ tasks:
       and AdminGetUser and AdminDeleteUser on the dev user pool; the prod stack has no test role', 'No workflow step prints codes, tokens
       or email addresses']
   executor: agent
-- id: TASK-38
+- id: TASK-14
+  title: Automate store releases with fastlane
+  milestone: MS-6
+  type: release
+  executor: agent
+  size: M
+  description: On a version tag, build signed releases and upload the Android App Bundle to Play internal testing and the iOS build
+    to TestFlight.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: [D-10]
+  verifies_nfr: []
+  components: [COMP-11, COMP-2]
+  tests: []
+  writes_tests: []
+  depends_on: [TASK-11]
+  context: [DES-001 §4 D-10, DES-001 §10]
+  definition_of_done: [A version tag produces builds in Play internal testing and TestFlight]
+- id: TASK-15
+  title: Write Cognito client acceptance tests for sign-up and verification
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  description: 'Test agent turns these TST-001 cases into executable integration tests before the implementation exists. The tests drive
+    the COMP-1 Cognito client through its public interface (DES-001 §3.1, TASK-6) against the dev user pool, built with the dev pool''s
+    configuration and an in-memory token storage, not the HTTP API (Q-TASK-39-1). Codes come from the dev code catcher through the test
+    role; users are created by public sign-up and removed with the admin delete (TST-001 test_data, Q-TASK-39-3). They run in the post-deployment
+    test job in dev (TASK-13).
+
+    '
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-1, COMP-4]
+  tests: []
+  writes_tests: [TC-1.3.2, TC-1.6.1, TC-1.8.1, TC-1.8.2, TC-1.8.3, TC-1.9.1, TC-1.11.1, TC-1.11.2, TC-1.11.3, TC-1.12.1, TC-1.13.1]
+  depends_on: [TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-1, DES-001 §3.1, DES-001 §10]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+- id: TASK-16
+  title: Write UI and end-to-end acceptance tests for Walking skeleton
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  description: 'Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app
+    root with the COMP-1 Cognito client and the API client faked by their public results (TASK-6); e2e tests drive the full app against
+    dev. Elements are found by the texts the Spec gives and by the message-resource keys of DES-001 §3.1; screenshots or recordings
+    are saved per case.
+
+    '
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: []
+  writes_tests: [TC-1.1.1, TC-1.2.1, TC-1.3.1, TC-1.4.1, TC-1.5.1, TC-2.1.1, TC-2.2.2, TC-2.3.1, TC-2.5.1, TC-2.7.3, TC-2.8.3]
+  depends_on: [TASK-2, TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-1, SPEC-001/US-2, DES-001 §3.1]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+- id: TASK-17
+  title: Write Cognito client acceptance tests for login and password reset
+  milestone: MS-1
+  type: test
+  size: S
+  description: Test agent turns these TST-001 cases into executable integration tests before the implementation exists. Like TASK-15,
+    they drive the COMP-1 Cognito client through its public interface (DES-001 §3.1, TASK-6) against the dev user pool, not the HTTP
+    API (Q-TASK-39-1), with users and codes as in TST-001 test_data, including the too-many-attempts rules; they run in the post-deployment
+    test job in dev (TASK-13).
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-1, COMP-4]
+  tests: []
+  writes_tests: [TC-2.2.1, TC-2.6.1, TC-2.7.1, TC-2.7.2, TC-2.8.1, TC-2.8.2]
+  depends_on: [TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-2, DES-001 §3.1, DES-001 §10]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+  executor: agent
+- id: TASK-18
+  title: Write UI and end-to-end acceptance tests for "Verify your email" and new codes
+  milestone: MS-1
+  type: test
+  size: M
+  description: Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app root
+    with the COMP-1 Cognito client faked by its public results (TASK-6) and check messages by their resource keys (DES-001 §3.1); e2e
+    tests drive the full app against dev, with codes from the dev code catcher. Screenshots or recordings are saved per case.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: []
+  writes_tests: [TC-1.6.2, TC-1.7.1, TC-1.8.4, TC-1.9.2, TC-1.10.2, TC-1.11.4, TC-1.12.2, TC-1.13.2]
+  depends_on: [TASK-2, TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-1, DES-001 §3.1]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+  executor: agent
+- id: TASK-19
+  title: Write API and infrastructure acceptance tests for Logging workouts (part 1)
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  description: Test agent turns these TST-001 cases into executable integration tests before the implementation exists. Tests call the
+    API as defined in DES-001.openapi.yaml with verified test users created through the COMP-1 Cognito client (TASK-6) and the dev
+    code catcher, and removed after each test (TST-001 test_data). They run in the post-deployment test job in dev (TASK-13).
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-6]
+  tests: []
+  writes_tests: [TC-4.3.1, TC-4.4.3, TC-4.6.2, TC-4.8.1, TC-4.10.2, TC-4.11.2, TC-5.3.1, TC-5.3.2]
+  depends_on: [TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-4, SPEC-001/US-5, DES-001.openapi.yaml]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+- id: TASK-20
+  title: Write API and infrastructure acceptance tests for Logging workouts (part 2)
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  description: Test agent turns these TST-001 cases into executable integration tests before the implementation exists. Tests call the
+    API as defined in DES-001.openapi.yaml with verified test users created through the COMP-1 Cognito client (TASK-6) and the dev
+    code catcher, and removed after each test (TST-001 test_data). They run in the post-deployment test job in dev (TASK-13).
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-6]
+  tests: []
+  writes_tests: [TC-5.4.1, TC-6.1.1, TC-6.4.1, TC-7.3.1, TC-7.3.2, TC-7.3.3, TC-7.5.1, TC-7.6.1, TC-7.6.2, TC-7.7.1, TC-7.8.1, TC-7.9.2]
+  depends_on: [TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-5, SPEC-001/US-6, SPEC-001/US-7, DES-001.openapi.yaml]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+- id: TASK-21
+  title: Write UI and end-to-end acceptance tests for Logging workouts (part 1)
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  description: Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app root
+    with the COMP-1 Cognito client and the API client faked (TASK-6); e2e tests drive the full app against dev. Elements are found
+    by the visible text and accessibility labels from SPEC-001; screenshots or recordings are saved per case.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: []
+  writes_tests: [TC-4.1.1, TC-4.2.1, TC-4.5.1, TC-4.6.1, TC-4.7.1, TC-4.10.1, TC-4.11.1]
+  depends_on: [TASK-2, TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-4]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+- id: TASK-22
+  title: Write UI and end-to-end acceptance tests for Logging workouts (part 2)
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: S
+  description: Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app root
+    with the COMP-1 Cognito client and the API client faked (TASK-6); e2e tests drive the full app against dev. Elements are found
+    by the visible text and accessibility labels from SPEC-001; screenshots or recordings are saved per case.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: []
+  writes_tests: [TC-5.1.1, TC-5.2.1, TC-6.2.1, TC-6.2.2, TC-6.3.1, TC-7.1.1]
+  depends_on: [TASK-2, TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-5, SPEC-001/US-6, SPEC-001/US-7]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+- id: TASK-23
+  title: Write API and infrastructure acceptance tests for History and PRs
+  milestone: MS-3
+  type: test
+  executor: agent
+  size: M
+  description: Test agent turns these TST-001 cases into executable integration tests before the implementation exists. Tests call the
+    API as defined in DES-001.openapi.yaml with verified test users created through the COMP-1 Cognito client (TASK-6) and the dev
+    code catcher, and removed after each test (TST-001 test_data). They run in the post-deployment test job in dev (TASK-13).
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-6]
+  tests: []
+  writes_tests: [TC-4.9.3, TC-8.1.2, TC-8.5.1, TC-8.5.2, TC-9.1.1, TC-9.2.2, TC-9.4.1, TC-9.4.2, TC-10.1.1, TC-11.1.1]
+  depends_on: [TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-4, SPEC-001/US-8, SPEC-001/US-9, SPEC-001/US-10, SPEC-001/US-11,
+    DES-001.openapi.yaml]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+- id: TASK-24
+  title: Write UI and end-to-end acceptance tests for History and PRs
+  milestone: MS-3
+  type: test
+  executor: agent
+  size: M
+  description: Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app root
+    with the COMP-1 Cognito client and the API client faked (TASK-6); e2e tests drive the full app against dev. Elements are found
+    by the visible text and accessibility labels from SPEC-001; screenshots or recordings are saved per case.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: []
+  writes_tests: [TC-8.1.3, TC-8.3.1, TC-8.4.1, TC-9.5.1, TC-10.1.2, TC-10.2.1, TC-10.3.1, TC-11.2.1]
+  depends_on: [TASK-2, TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-8, SPEC-001/US-9, SPEC-001/US-10, SPEC-001/US-11]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+- id: TASK-25
+  title: Write infrastructure acceptance tests for Account and privacy
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: S
+  description: 'Test agent turns these TST-001 cases into executable infra-level tests before the implementation exists: CDK assertion
+    tests on the synthesised dev and prod templates (TST-001 levels: infra), in the infra suite of the acceptance-test harness (TASK-13).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-7, COMP-10]
+  tests: []
+  writes_tests: [TC-3.3.1]
+  depends_on: [TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-3, DES-001 §8]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+- id: TASK-26
+  title: Write UI and end-to-end acceptance tests for Account and privacy
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: S
+  description: Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app root
+    with the COMP-1 Cognito client and the API client faked (TASK-6); e2e tests drive the full app against dev. Elements are found
+    by the visible text and accessibility labels from SPEC-001; screenshots or recordings are saved per case.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: []
+  writes_tests: [TC-3.1.1, TC-3.2.1, TC-3.2.2]
+  depends_on: [TASK-2, TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-3]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+- id: TASK-27
+  title: Write API and infrastructure acceptance tests for Hardening
+  milestone: MS-5
+  type: test
+  executor: agent
+  size: S
+  description: Test agent turns these TST-001 cases into executable integration tests before the implementation exists. Tests call the
+    API as defined in DES-001.openapi.yaml with verified test users created through the COMP-1 Cognito client (TASK-6) and the dev
+    code catcher, and removed after each test (TST-001 test_data). They run in the post-deployment test job in dev (TASK-13).
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-6]
+  tests: []
+  writes_tests: [TC-2.4.1, TC-2.4.2, TC-2.4.3, TC-7.2.1]
+  depends_on: [TASK-6, TASK-9, TASK-13]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-2, SPEC-001/US-7, DES-001.openapi.yaml]
+  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
+      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-13), 'Tests
+      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
+      each failing case with its implementing task', No implementation code changed]
+- id: TASK-28
   title: Implement the shared Cognito client with SRP sign-in and secure token storage
   milestone: MS-1
   type: shared
   executor: agent
   size: M
   review: human
-  description: 'In `shared/commonMain`: implements the Cognito client behind the public interface from TASK-50 (DES-001 §3.1, D-11):
+  description: 'In `shared/commonMain`: implements the Cognito client behind the public interface from TASK-6 (DES-001 §3.1, D-11):
     Ktor client for the Cognito Identity Provider HTTPS API; signUp, confirmSignUpAndSignIn, confirmSignUp, resendCode, SRP signIn,
     signOut, startPasswordReset, confirmPasswordReset and accessToken with token refresh; the session state; token storage behind the
     expect/actual interface (Android Keystore, iOS Keychain, web memory + session storage); the mapping of Cognito exceptions to the
@@ -520,223 +783,104 @@ tasks:
   tests: [TC-1.3.2, TC-1.6.1, TC-1.8.1, TC-1.8.2, TC-1.8.3, TC-1.9.1, TC-1.10.1, TC-1.11.1, TC-1.11.2, TC-1.11.3, TC-1.12.1, TC-1.13.1,
     TC-2.2.1, TC-2.6.1, TC-2.7.1, TC-2.7.2, TC-2.8.1, TC-2.8.2]
   writes_tests: []
-  depends_on: [TASK-4, TASK-5, TASK-39, TASK-50, TASK-53]
+  depends_on: [TASK-4, TASK-6, TASK-9, TASK-15, TASK-17]
   context: [DES-001 §3.1, DES-001 §4 D-11, DES-001 §9, DES-001 §13, SPEC-001/US-1, SPEC-001/US-2, TST-001 strategy, TST-001 cases in
       tests]
   definition_of_done: ['Unit test written and passing: TC-1.10.1 (ExpiredCodeException gives ExpiredCode, with a faked Cognito answer)',
     'Acceptance tests pass: TC-1.3.2, TC-1.6.1, TC-1.8.1, TC-1.8.2, TC-1.8.3, TC-1.9.1, TC-1.11.1, TC-1.11.2, TC-1.11.3, TC-1.12.1,
-      TC-1.13.1, TC-2.2.1, TC-2.6.1, TC-2.7.1, TC-2.7.2, TC-2.8.1, TC-2.8.2 (in the post-deployment test job, TASK-51)', Unit tests
+      TC-1.13.1, TC-2.2.1, TC-2.6.1, TC-2.7.1, TC-2.7.2, TC-2.8.1, TC-2.8.2 (in the post-deployment test job, TASK-13)', Unit tests
       map every Cognito exception of the DES-001 §3.1 tables to its auth error case, SRP unit tests pass with known test values, 'Test:
       tokens are stored only in secure storage and revoked on sign-out (NFR-2)', 'The change request reports the pinned results of DES-001
       §13 (older code after a new one; answers for pending, verified and unknown emails, normally and at the limits)']
-- id: TASK-55
-  title: Build the "Verify your email" form
+- id: TASK-29
+  title: Implement the API service skeleton and getProfile
+  milestone: MS-1
+  type: backend
+  executor: agent
+  size: M
+  description: 'Lambda router (using the backend module''s Lambda packaging from TASK-9), user id taken only from the token''s `sub`,
+    error model from the contract, structured JSON logs with request id and user id. getProfile creates the profile item on the first
+    call after verification. Adds the API function (TASK-3''s ApiFunction construct, with this handler) to the dev and prod stacks in
+    infra/lib/fitness-stack.ts as the integration behind FitnessHttpApi (Q-TASK-3-1, Q-TASK-3-3).
+
+    '
+  covers: [SPEC-001/US-2.AC-1]
+  implements:
+    operations: [getProfile]
+    access_patterns: [AP-9]
+    rules: []
+    decisions: [D-4]
+  verifies_nfr: []
+  components: [COMP-6, COMP-7]
+  may_change: [infra/lib/fitness-stack.ts]
+  tests: []
+  writes_tests: []
+  depends_on: [TASK-3, TASK-4, TASK-5, TASK-9, TASK-28]
+  context: [DES-001 §5.2, DES-001 §5.3 AP-9, DES-001 §8, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile]
+  definition_of_done: [Contract test for getProfile passes, Deployed to dev and callable with a real Cognito token, 'CDK test: the dev
+      and prod stacks contain ApiFunction as the integration of FitnessHttpApi']
+- id: TASK-30
+  title: Build the sign-up and email verification screens
   milestone: MS-1
   type: mobile
+  executor: agent
   size: M
   review: human
-  description: 'Shared Compose form reached from the login screen (DES-001 §3.1 "Verify your email"): email and 6-digit code, and the
-    offer to send a new code; uses only resendCode and confirmSignUp, never signs in. Shows auth_info_code_sent for every email, the
-    wrong-code, expired-code and too-many-attempts errors, and on *verified* the login screen with auth_info_verified_log_in; checks
-    the email''s format before calling. TC-1.11.4 also checks the too-many-attempts error on the code entry after sign-up built by TASK-7.'
-  covers: [SPEC-001/US-1.AC-6, SPEC-001/US-1.AC-7, SPEC-001/US-1.AC-8, SPEC-001/US-1.AC-9, SPEC-001/US-1.AC-10, SPEC-001/US-1.AC-11]
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: [D-11]
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: [TC-1.6.2, TC-1.7.1, TC-1.8.4, TC-1.9.2, TC-1.10.2, TC-1.11.4]
-  writes_tests: []
-  depends_on: [TASK-7, TASK-8, TASK-38, TASK-54]
-  context: [SPEC-001/US-1, DES-001 §3.1, DES-001 §12, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-1.6.2, TC-1.7.1, TC-1.8.4, TC-1.9.2, TC-1.10.2, TC-1.11.4', 'Works on Android emulator,
-      iOS simulator and in a browser against dev']
-  executor: agent
-- id: TASK-41
-  title: Write API and infrastructure acceptance tests for Logging workouts (part 1)
-  milestone: MS-2
-  type: test
-  executor: agent
-  size: M
-  description: Test agent turns these TST-001 cases into executable integration tests before the implementation exists. Tests call the
-    API as defined in DES-001.openapi.yaml with verified test users created through the COMP-1 Cognito client (TASK-50) and the dev
-    code catcher, and removed after each test (TST-001 test_data). They run in the post-deployment test job in dev (TASK-51).
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-6]
-  tests: []
-  writes_tests: [TC-4.3.1, TC-4.4.3, TC-4.6.2, TC-4.8.1, TC-4.10.2, TC-4.11.2, TC-5.3.1, TC-5.3.2]
-  depends_on: [TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-4, SPEC-001/US-5, DES-001.openapi.yaml]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-- id: TASK-42
-  title: Write API and infrastructure acceptance tests for Logging workouts (part 2)
-  milestone: MS-2
-  type: test
-  executor: agent
-  size: M
-  description: Test agent turns these TST-001 cases into executable integration tests before the implementation exists. Tests call the
-    API as defined in DES-001.openapi.yaml with verified test users created through the COMP-1 Cognito client (TASK-50) and the dev
-    code catcher, and removed after each test (TST-001 test_data). They run in the post-deployment test job in dev (TASK-51).
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-6]
-  tests: []
-  writes_tests: [TC-5.4.1, TC-6.1.1, TC-6.4.1, TC-7.3.1, TC-7.3.2, TC-7.3.3, TC-7.5.1, TC-7.6.1, TC-7.6.2, TC-7.7.1, TC-7.8.1, TC-7.9.2]
-  depends_on: [TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-5, SPEC-001/US-6, SPEC-001/US-7, DES-001.openapi.yaml]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-- id: TASK-43
-  title: Write UI and end-to-end acceptance tests for Logging workouts (part 1)
-  milestone: MS-2
-  type: test
-  executor: agent
-  size: M
-  description: Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app root
-    with the COMP-1 Cognito client and the API client faked (TASK-50); e2e tests drive the full app against dev. Elements are found
-    by the visible text and accessibility labels from SPEC-001; screenshots or recordings are saved per case.
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: []
-  writes_tests: [TC-4.1.1, TC-4.2.1, TC-4.5.1, TC-4.6.1, TC-4.7.1, TC-4.10.1, TC-4.11.1]
-  depends_on: [TASK-1, TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-4]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-- id: TASK-44
-  title: Write UI and end-to-end acceptance tests for Logging workouts (part 2)
-  milestone: MS-2
-  type: test
-  executor: agent
-  size: S
-  description: Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app root
-    with the COMP-1 Cognito client and the API client faked (TASK-50); e2e tests drive the full app against dev. Elements are found
-    by the visible text and accessibility labels from SPEC-001; screenshots or recordings are saved per case.
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: []
-  writes_tests: [TC-5.1.1, TC-5.2.1, TC-6.2.1, TC-6.2.2, TC-6.3.1, TC-7.1.1]
-  depends_on: [TASK-1, TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-5, SPEC-001/US-6, SPEC-001/US-7]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-- id: TASK-11
-  title: Implement the validation rules in the shared module
-  milestone: MS-2
-  type: shared
-  executor: agent
-  size: M
-  description: 'Validators for set limits (BR-4), required content (BR-7), one entry per exercise (BR-8), no future dates (BR-10), workout
-    size limits (BR-11), and exercise-name normalisation and secondary-group check (BR-6). Returns the error codes of the contract.
+  description: 'Shared Compose screens (Android, iOS, web): sign-up with privacy-notice checkbox, password rule hint, existing-account
+    handling, and the code entry shown after sign-up, which signs in with confirmSignUpAndSignIn and offers to send a new code (resendCode),
+    with its errors including too many attempts, showing the message resources of DES-001 §3.1. The password typed at sign-up stays
+    in memory only. Uses the shared Cognito client (TASK-28).
 
     '
-  covers: [SPEC-001/US-4.AC-4, SPEC-001/US-4.AC-5, SPEC-001/US-4.AC-6, SPEC-001/US-4.AC-9, SPEC-001/US-4.AC-10, SPEC-001/US-4.AC-11,
-    SPEC-001/US-7.AC-3, SPEC-001/US-7.AC-4]
+  covers: [SPEC-001/US-1.AC-1, SPEC-001/US-1.AC-2, SPEC-001/US-1.AC-3, SPEC-001/US-1.AC-4, SPEC-001/US-1.AC-5, SPEC-001/US-1.AC-11,
+    SPEC-001/US-1.AC-12, SPEC-001/US-1.AC-13]
   implements:
     operations: []
     access_patterns: []
-    rules: [SPEC-001/BR-4, SPEC-001/BR-6, SPEC-001/BR-7, SPEC-001/BR-8, SPEC-001/BR-10, SPEC-001/BR-11]
-    decisions: [D-1, D-8]
+    rules: []
+    decisions: [D-7, D-11]
   verifies_nfr: []
-  components: [COMP-1]
-  tests: [TC-4.4.1, TC-4.4.2, TC-4.9.1, TC-4.9.2, TC-7.4.1]
+  components: [COMP-2, COMP-3, COMP-4]
+  tests: [TC-1.1.1, TC-1.2.1, TC-1.3.1, TC-1.4.1, TC-1.5.1, TC-1.12.2, TC-1.13.2]
   writes_tests: []
-  depends_on: [TASK-5]
-  context: [DES-001 §7, SPEC-001 §5, SPEC-001/US-4, SPEC-001/US-7, TST-001 cases in tests]
-  definition_of_done: ['Unit tests written and passing for: TC-4.4.1, TC-4.4.2, TC-4.9.1, TC-4.9.2, TC-7.4.1', 100% branch coverage
-      of the validators]
-- id: TASK-52
-  title: Trim exercise names of Unicode whitespace in the shared module
-  milestone: MS-2
-  type: shared
-  size: S
-  description: 'Follow-up to TASK-11 for SPEC-001 v5 BR-6 (Q-TASK-11-2): in COMP-1, the name normalisation removes leading and trailing
-    whitespace using its own explicit list of the Unicode White_Space characters, not Kotlin''s isWhitespace (DES-001 §7), keeps whitespace
-    inside the name as it is, and lower-cases with locale-independent rules (the name key, DES-001 §5.2); a helper returns the name
-    to save (trimmed, letter case kept); the create-exercise validation treats a name that is empty after trimming as missing (VALIDATION_ERROR
-    on `name`). Unit tests cover the White_Space set explicitly, at least tab, U+00A0 and U+3000.'
-  covers: [SPEC-001/US-7.AC-6, SPEC-001/US-7.AC-9]
-  implements:
-    operations: []
-    access_patterns: []
-    rules: [SPEC-001/BR-6]
-    decisions: [D-1]
-  verifies_nfr: []
-  components: [COMP-1]
-  tests: [TC-7.6.3, TC-7.6.4, TC-7.9.1]
-  writes_tests: []
-  depends_on: [TASK-11]
-  context: [DES-001 §5.2, DES-001 §7, SPEC-001 §5, SPEC-001/US-7, TST-001 cases in tests]
-  definition_of_done: ['Unit tests written and passing for: TC-7.6.3, TC-7.6.4, TC-7.9.1', 'Unit tests cover every character of the
-      Unicode White_Space set (at least tab, U+00A0 and U+3000) and show inner whitespace is kept', TASK-11's unit tests still pass
-      (TC-7.4.1)]
+  depends_on: [TASK-9, TASK-16, TASK-18, TASK-28]
+  context: [SPEC-001/US-1, DES-001 §3.1, DES-001 §4 D-7, DES-001 §4 D-11, DES-001 §12, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-1.1.1, TC-1.2.1, TC-1.3.1, TC-1.4.1, TC-1.5.1, TC-1.12.2, TC-1.13.2', 'Works on Android
+      emulator, iOS simulator and in a browser against dev']
+- id: TASK-31
+  title: Build login, logout, password reset and the profile screen
+  milestone: MS-1
+  type: mobile
   executor: agent
-- id: TASK-12
-  title: Implement the calculations in the shared module
-  milestone: MS-2
-  type: shared
-  executor: agent
-  size: S
-  description: 'setScore (BR-1), personalRecord with tie-break (BR-2), previous-performance selection (BR-3) and calendar dots in fixed
-    order (BR-5).
+  size: M
+  review: human
+  description: 'Shared Compose screens: login with the generic error (auth_error_invalid_credentials) and the too-many-attempts error,
+    logout, forgot-password flow with its errors, a profile screen that calls getProfile, and the app''s navigation shell; texts from
+    the message resources of DES-001 §3.1.
 
     '
-  covers: [SPEC-001/US-8.AC-1, SPEC-001/US-5.AC-4, SPEC-001/US-8.AC-2, SPEC-001/US-9.AC-2, SPEC-001/US-9.AC-3]
+  covers: [SPEC-001/US-2.AC-1, SPEC-001/US-2.AC-2, SPEC-001/US-2.AC-3, SPEC-001/US-2.AC-5, SPEC-001/US-2.AC-7, SPEC-001/US-2.AC-8]
   implements:
-    operations: []
+    operations: [getProfile]
     access_patterns: []
-    rules: [SPEC-001/BR-1, SPEC-001/BR-2, SPEC-001/BR-3, SPEC-001/BR-5]
-    decisions: [D-1]
+    rules: []
+    decisions: [D-7, D-11]
   verifies_nfr: []
-  components: [COMP-1]
-  tests: [TC-8.1.1, TC-8.2.1, TC-9.2.1, TC-9.3.1, TC-9.3.2]
+  components: [COMP-2, COMP-3]
+  tests: [TC-2.1.1, TC-2.2.2, TC-2.3.1, TC-2.5.1, TC-2.7.3, TC-2.8.3]
   writes_tests: []
-  depends_on: [TASK-5]
-  context: [DES-001 §7, SPEC-001 §5, SPEC-001/US-5, SPEC-001/US-8, SPEC-001/US-9, TST-001 cases in tests]
-  definition_of_done: ['Unit tests written and passing for: TC-8.1.1, TC-8.2.1, TC-9.2.1, TC-9.3.1, TC-9.3.2', 100% branch coverage
-      of the calculations]
-- id: TASK-13
+  depends_on: [TASK-16, TASK-28, TASK-29, TASK-30]
+  context: [SPEC-001/US-2, DES-001 §3.1, DES-001.openapi.yaml#/paths/~1profile, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-2.1.1, TC-2.2.2, TC-2.3.1, TC-2.5.1, TC-2.7.3, TC-2.8.3', MS-1 demo works end to end
+      on all three platforms]
+- id: TASK-32
   title: Implement the exercise endpoints and load the catalogue
   milestone: MS-2
   type: backend
   executor: agent
   size: M
   description: 'Bundle DES-001-catalogue.yaml with the backend; listExercises returns catalogue plus the user''s custom exercises; createExercise
-    with the unique-name transaction (AP-7): it trims the name with the COMP-1 helper from TASK-52, rejects a name that is empty after
+    with the unique-name transaction (AP-7): it trims the name with the COMP-1 helper from TASK-10, rejects a name that is empty after
     trimming with 422 VALIDATION_ERROR on `name`, compares the name key with the catalogue''s name keys, stores the trimmed name in
     the EX# item and locks the name key in the EXNAME# item (DES-001 §5.2).
 
@@ -752,351 +896,12 @@ tasks:
   components: [COMP-6, COMP-7]
   tests: [TC-6.1.1, TC-6.4.1, TC-7.3.1, TC-7.3.2, TC-7.3.3, TC-7.5.1, TC-7.6.1, TC-7.6.2, TC-7.7.1, TC-7.8.1, TC-7.9.2]
   writes_tests: []
-  depends_on: [TASK-6, TASK-11, TASK-42, TASK-52]
+  depends_on: [TASK-7, TASK-10, TASK-20, TASK-29]
   context: [DES-001 §5.2, DES-001 §5.3 AP-6, DES-001 §5.3 AP-7, DES-001-catalogue.yaml, DES-001.openapi.yaml#/paths/~1exercises, TST-001
       cases in tests]
   definition_of_done: ['Acceptance tests pass: TC-6.1.1, TC-6.4.1, TC-7.3.1, TC-7.3.2, TC-7.3.3, TC-7.5.1, TC-7.6.1, TC-7.6.2, TC-7.7.1,
       TC-7.8.1, TC-7.9.2', Contract tests for listExercises and createExercise pass]
-- id: TASK-14
-  title: Implement createWorkout and getWorkout with the performance index
-  milestone: MS-2
-  type: backend
-  executor: agent
-  size: M
-  description: 'createWorkout validates with the shared module, then writes the workout and one performance item per exercise in one
-    transaction; derives mainMuscleGroups and localDate. getWorkout returns 404 for unknown or other users'' ids.
-
-    '
-  covers: [SPEC-001/US-4.AC-1, SPEC-001/US-4.AC-3, SPEC-001/US-4.AC-4, SPEC-001/US-4.AC-5, SPEC-001/US-4.AC-6, SPEC-001/US-4.AC-8, SPEC-001/US-4.AC-9,
-    SPEC-001/US-4.AC-10, SPEC-001/US-4.AC-11, SPEC-001/US-2.AC-4]
-  implements:
-    operations: [createWorkout, getWorkout]
-    access_patterns: [AP-2, AP-3]
-    rules: [SPEC-001/BR-4, SPEC-001/BR-7, SPEC-001/BR-8, SPEC-001/BR-9, SPEC-001/BR-10, SPEC-001/BR-11]
-    decisions: [D-6, D-8]
-  verifies_nfr: []
-  components: [COMP-6, COMP-7]
-  tests: [TC-4.3.1, TC-4.4.3, TC-4.6.2, TC-4.8.1, TC-4.10.2, TC-4.11.2]
-  writes_tests: []
-  depends_on: [TASK-11, TASK-13, TASK-41]
-  context: [DES-001 §4 D-6, DES-001 §5.2, DES-001 §5.3 AP-2, DES-001 §5.3 AP-3, DES-001.openapi.yaml#/paths/~1workouts, TST-001 cases
-      in tests]
-  definition_of_done: ['Acceptance tests pass: TC-4.3.1, TC-4.4.3, TC-4.6.2, TC-4.8.1, TC-4.10.2, TC-4.11.2', Contract tests for createWorkout
-      and getWorkout pass]
-- id: TASK-15
-  title: Implement getPreviousPerformance
-  milestone: MS-2
-  type: backend
-  executor: agent
-  size: S
-  description: Query the performance index before a given time, excluding the workout being edited.
-  covers: [SPEC-001/US-5.AC-1, SPEC-001/US-5.AC-3, SPEC-001/US-5.AC-4, SPEC-001/US-2.AC-4]
-  implements:
-    operations: [getPreviousPerformance]
-    access_patterns: [AP-4]
-    rules: [SPEC-001/BR-3]
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-6]
-  tests: [TC-5.3.1, TC-5.3.2, TC-5.4.1]
-  writes_tests: []
-  depends_on: [TASK-12, TASK-14, TASK-41, TASK-42]
-  context: [DES-001 §5.3 AP-4, 'DES-001.openapi.yaml#/paths/~1exercises~1{exerciseId}~1previous-performance', SPEC-001/US-5, TST-001
-      cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-5.3.1, TC-5.3.2, TC-5.4.1', Contract test for getPreviousPerformance passes]
-- id: TASK-16
-  title: Build the exercise picker and custom-exercise screens
-  milestone: MS-2
-  type: mobile
-  executor: agent
-  size: M
-  description: Picker with search and muscle-group filter, exercise details, and the create-exercise form with error messages. The form
-    blocks an empty or whitespace-only name with the shared module's check (TASK-52, US-7.AC-9).
-  covers: [SPEC-001/US-6.AC-2, SPEC-001/US-6.AC-3, SPEC-001/US-7.AC-1]
-  implements:
-    operations: [listExercises, createExercise]
-    access_patterns: []
-    rules: [SPEC-001/BR-6]
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: [TC-6.2.1, TC-6.2.2, TC-6.3.1, TC-7.1.1]
-  writes_tests: []
-  depends_on: [TASK-8, TASK-13, TASK-44]
-  context: [SPEC-001/US-6, SPEC-001/US-7, DES-001 §12, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-6.2.1, TC-6.2.2, TC-6.3.1, TC-7.1.1']
-- id: TASK-17
-  title: Build the log-workout screen
-  milestone: MS-2
-  type: mobile
-  executor: agent
-  size: M
-  description: 'Date/time defaulting to now (past allowed, future blocked), adding exercises and numbered sets, inline validation, merging
-    a repeated exercise, size limits, and keeping entered data when saving fails offline.
-
-    '
-  covers: [SPEC-001/US-4.AC-1, SPEC-001/US-4.AC-2, SPEC-001/US-4.AC-5, SPEC-001/US-4.AC-6, SPEC-001/US-4.AC-7, SPEC-001/US-4.AC-10,
-    SPEC-001/US-4.AC-11]
-  implements:
-    operations: [createWorkout]
-    access_patterns: []
-    rules: [SPEC-001/BR-8, SPEC-001/BR-11]
-    decisions: [D-8]
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: [TC-4.1.1, TC-4.2.1, TC-4.5.1, TC-4.6.1, TC-4.7.1, TC-4.10.1, TC-4.11.1]
-  writes_tests: []
-  depends_on: [TASK-14, TASK-16, TASK-43]
-  context: [SPEC-001/US-4, DES-001 §4 D-8, DES-001 §12, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-4.1.1, TC-4.2.1, TC-4.5.1, TC-4.6.1, TC-4.7.1, TC-4.10.1, TC-4.11.1']
-- id: TASK-18
-  title: Show previous performance side by side while logging
-  milestone: MS-2
-  type: mobile
-  executor: agent
-  size: S
-  description: Previous-performance column aligned by set number, "first time" message, correct reference when editing.
-  covers: [SPEC-001/US-5.AC-1, SPEC-001/US-5.AC-2]
-  implements:
-    operations: [getPreviousPerformance]
-    access_patterns: []
-    rules: [SPEC-001/BR-3]
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: [TC-5.1.1, TC-5.2.1]
-  writes_tests: []
-  depends_on: [TASK-15, TASK-17, TASK-44]
-  context: [SPEC-001/US-5, DES-001 §12, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-5.1.1, TC-5.2.1']
-- id: TASK-45
-  title: Write API and infrastructure acceptance tests for History and PRs
-  milestone: MS-3
-  type: test
-  executor: agent
-  size: M
-  description: Test agent turns these TST-001 cases into executable integration tests before the implementation exists. Tests call the
-    API as defined in DES-001.openapi.yaml with verified test users created through the COMP-1 Cognito client (TASK-50) and the dev
-    code catcher, and removed after each test (TST-001 test_data). They run in the post-deployment test job in dev (TASK-51).
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-6]
-  tests: []
-  writes_tests: [TC-4.9.3, TC-8.1.2, TC-8.5.1, TC-8.5.2, TC-9.1.1, TC-9.2.2, TC-9.4.1, TC-9.4.2, TC-10.1.1, TC-11.1.1]
-  depends_on: [TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-4, SPEC-001/US-8, SPEC-001/US-9, SPEC-001/US-10, SPEC-001/US-11,
-    DES-001.openapi.yaml]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-- id: TASK-46
-  title: Write UI and end-to-end acceptance tests for History and PRs
-  milestone: MS-3
-  type: test
-  executor: agent
-  size: M
-  description: Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app root
-    with the COMP-1 Cognito client and the API client faked (TASK-50); e2e tests drive the full app against dev. Elements are found
-    by the visible text and accessibility labels from SPEC-001; screenshots or recordings are saved per case.
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: []
-  writes_tests: [TC-8.1.3, TC-8.3.1, TC-8.4.1, TC-9.5.1, TC-10.1.2, TC-10.2.1, TC-10.3.1, TC-11.2.1]
-  depends_on: [TASK-1, TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-8, SPEC-001/US-9, SPEC-001/US-10, SPEC-001/US-11]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-- id: TASK-19
-  title: Implement listWorkouts for the calendar
-  milestone: MS-3
-  type: backend
-  executor: agent
-  size: S
-  description: Query GSI1 by local-date range (at most 62 days) and return summaries with main muscle groups.
-  covers: [SPEC-001/US-8.AC-1]
-  implements:
-    operations: [listWorkouts]
-    access_patterns: [AP-1]
-    rules: [SPEC-001/BR-5]
-    decisions: [D-8]
-  verifies_nfr: []
-  components: [COMP-6, COMP-7]
-  tests: [TC-8.1.2]
-  writes_tests: []
-  depends_on: [TASK-14, TASK-45]
-  context: [DES-001 §5.3 AP-1, DES-001.openapi.yaml#/paths/~1workouts, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-8.1.2', Contract test for listWorkouts passes]
-- id: TASK-20
-  title: Build the calendar screen
-  milestone: MS-3
-  type: mobile
-  executor: agent
-  size: M
-  description: Month view starting Monday, dots per main muscle group with legend, day list, open a workout.
-  covers: [SPEC-001/US-8.AC-1, SPEC-001/US-8.AC-3, SPEC-001/US-8.AC-4]
-  implements:
-    operations: [listWorkouts, getWorkout]
-    access_patterns: []
-    rules: [SPEC-001/BR-5]
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: [TC-8.1.3, TC-8.3.1, TC-8.4.1]
-  writes_tests: []
-  depends_on: [TASK-8, TASK-12, TASK-19, TASK-46]
-  context: [SPEC-001/US-8, DES-001 §12, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-8.1.3, TC-8.3.1, TC-8.4.1']
-- id: TASK-21
-  title: Implement listPersonalRecords
-  milestone: MS-3
-  type: backend
-  executor: agent
-  size: S
-  description: Read all performance items of the user and compute one PR per exercise with the shared module.
-  covers: [SPEC-001/US-9.AC-1, SPEC-001/US-9.AC-2]
-  implements:
-    operations: [listPersonalRecords]
-    access_patterns: [AP-5]
-    rules: [SPEC-001/BR-1, SPEC-001/BR-2, SPEC-001/BR-9]
-    decisions: [D-6]
-  verifies_nfr: []
-  components: [COMP-6]
-  tests: [TC-9.1.1, TC-9.2.2]
-  writes_tests: []
-  depends_on: [TASK-12, TASK-14, TASK-45]
-  context: [DES-001 §5.3 AP-5, DES-001.openapi.yaml#/paths/~1personal-records, SPEC-001/US-9, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-9.1.1, TC-9.2.2', Contract test for listPersonalRecords passes]
-- id: TASK-22
-  title: Build the PR dashboard screen
-  milestone: MS-3
-  type: mobile
-  executor: agent
-  size: S
-  description: Alphabetical list of PRs with weight, reps, score and date; filter by main muscle group.
-  covers: [SPEC-001/US-9.AC-5]
-  implements:
-    operations: [listPersonalRecords]
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: [TC-9.5.1]
-  writes_tests: []
-  depends_on: [TASK-8, TASK-21, TASK-46]
-  context: [SPEC-001/US-9, DES-001 §12, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-9.5.1']
-- id: TASK-23
-  title: Implement updateWorkout and deleteWorkout
-  milestone: MS-3
-  type: backend
-  executor: agent
-  size: M
-  description: 'Replace or remove the workout and its performance items in one transaction so calendar, PRs and previous performance
-    reflect the change immediately; 404 for other users'' ids.
-
-    '
-  covers: [SPEC-001/US-10.AC-1, SPEC-001/US-10.AC-2, SPEC-001/US-11.AC-1, SPEC-001/US-2.AC-4, SPEC-001/US-4.AC-9, SPEC-001/US-8.AC-5,
-    SPEC-001/US-9.AC-4]
-  implements:
-    operations: [updateWorkout, deleteWorkout]
-    access_patterns: [AP-2, AP-3]
-    rules: [SPEC-001/BR-9, SPEC-001/BR-10, SPEC-001/BR-11]
-    decisions: [D-6]
-  verifies_nfr: []
-  components: [COMP-6, COMP-7]
-  tests: [TC-4.9.3, TC-8.5.1, TC-8.5.2, TC-9.4.1, TC-9.4.2, TC-10.1.1, TC-11.1.1]
-  writes_tests: []
-  depends_on: [TASK-14, TASK-45]
-  context: [DES-001 §4 D-6, DES-001 §5.3 AP-2, DES-001 §5.3 AP-3, 'DES-001.openapi.yaml#/paths/~1workouts~1{workoutId}', TST-001 cases
-      in tests]
-  definition_of_done: ['Acceptance tests pass: TC-4.9.3, TC-8.5.1, TC-8.5.2, TC-9.4.1, TC-9.4.2, TC-10.1.1, TC-11.1.1', Contract tests
-      for updateWorkout and deleteWorkout pass]
-- id: TASK-24
-  title: Build editing and deleting of past workouts
-  milestone: MS-3
-  type: mobile
-  executor: agent
-  size: M
-  description: Reuse the log-workout screen in edit mode; delete with a confirmation dialog showing the date; offer delete when the
-    last exercise is removed.
-  covers: [SPEC-001/US-10.AC-1, SPEC-001/US-10.AC-2, SPEC-001/US-10.AC-3, SPEC-001/US-11.AC-2]
-  implements:
-    operations: [updateWorkout, deleteWorkout]
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: [TC-10.1.2, TC-10.2.1, TC-10.3.1, TC-11.2.1]
-  writes_tests: []
-  depends_on: [TASK-17, TASK-20, TASK-23, TASK-46]
-  context: [SPEC-001/US-10, SPEC-001/US-11, DES-001 §12, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-10.1.2, TC-10.2.1, TC-10.3.1, TC-11.2.1']
-- id: TASK-47
-  title: Write infrastructure acceptance tests for Account and privacy
-  milestone: MS-4
-  type: test
-  executor: agent
-  size: S
-  description: 'Test agent turns these TST-001 cases into executable infra-level tests before the implementation exists: CDK assertion
-    tests on the synthesised dev and prod templates (TST-001 levels: infra), in the infra suite of the acceptance-test harness (TASK-51).'
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-7, COMP-10]
-  tests: []
-  writes_tests: [TC-3.3.1]
-  depends_on: [TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-3, DES-001 §8]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-- id: TASK-48
-  title: Write UI and end-to-end acceptance tests for Account and privacy
-  milestone: MS-4
-  type: test
-  executor: agent
-  size: S
-  description: Test agent turns these TST-001 cases into executable tests before the implementation exists. ui tests start the app root
-    with the COMP-1 Cognito client and the API client faked (TASK-50); e2e tests drive the full app against dev. Elements are found
-    by the visible text and accessibility labels from SPEC-001; screenshots or recordings are saved per case.
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: []
-  writes_tests: [TC-3.1.1, TC-3.2.1, TC-3.2.2]
-  depends_on: [TASK-1, TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-3]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-- id: TASK-25
+- id: TASK-33
   title: Implement account deletion
   milestone: MS-4
   type: backend
@@ -1117,31 +922,10 @@ tasks:
   components: [COMP-4, COMP-6, COMP-7]
   tests: []
   writes_tests: []
-  depends_on: [TASK-6]
+  depends_on: [TASK-29]
   context: [DES-001 §5.3 AP-8, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile~1deletion, SPEC-001/US-3]
   definition_of_done: [Contract test for requestAccountDeletion passes]
-- id: TASK-26
-  title: Build the delete-account screen
-  milestone: MS-4
-  type: mobile
-  executor: agent
-  size: S
-  review: human
-  description: Confirmation by typing the account email, then log out.
-  covers: [SPEC-001/US-3.AC-1, SPEC-001/US-3.AC-2]
-  implements:
-    operations: [requestAccountDeletion]
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: []
-  components: [COMP-2, COMP-3]
-  tests: [TC-3.1.1, TC-3.2.1, TC-3.2.2]
-  writes_tests: []
-  depends_on: [TASK-8, TASK-25, TASK-48]
-  context: [SPEC-001/US-3, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-3.1.1, TC-3.2.1, TC-3.2.2']
-- id: TASK-27
+- id: TASK-34
   title: Publish the privacy notice and record its acceptance
   milestone: MS-4
   type: docs
@@ -1161,10 +945,124 @@ tasks:
   components: [COMP-8, COMP-4]
   tests: []
   writes_tests: []
-  depends_on: [TASK-7, TASK-9]
+  depends_on: [TASK-12, TASK-30]
   context: [SPEC-001/US-1, SPEC-001 §6, DES-001 §3, DES-001 §8]
   definition_of_done: [Privacy notice text approved by the PM, Page reachable at the CloudFront address `/privacy`]
-- id: TASK-28
+- id: TASK-35
+  title: Add alarms and the availability dashboard
+  milestone: MS-5
+  type: infra
+  executor: agent
+  size: S
+  description: CloudWatch alarms for 5xx rate, latency and Cognito email delivery errors; availability metric; log redaction check.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: [SPEC-001/NFR-5, SPEC-001/NFR-8]
+  components: [COMP-10]
+  tests: []
+  writes_tests: []
+  depends_on: [TASK-3, TASK-29]
+  context: [DES-001 §8, DES-001 §13]
+  definition_of_done: [Alarms deployed and tested by triggering each once in dev (NFR-5), '5xx errors logged with request id and user
+      id, no tokens (NFR-8)']
+- id: TASK-36
+  title: Build the "Verify your email" form
+  milestone: MS-1
+  type: mobile
+  size: M
+  review: human
+  description: 'Shared Compose form reached from the login screen (DES-001 §3.1 "Verify your email"): email and 6-digit code, and the
+    offer to send a new code; uses only resendCode and confirmSignUp, never signs in. Shows auth_info_code_sent for every email, the
+    wrong-code, expired-code and too-many-attempts errors, and on *verified* the login screen with auth_info_verified_log_in; checks
+    the email''s format before calling. TC-1.11.4 also checks the too-many-attempts error on the code entry after sign-up built by TASK-30.'
+  covers: [SPEC-001/US-1.AC-6, SPEC-001/US-1.AC-7, SPEC-001/US-1.AC-8, SPEC-001/US-1.AC-9, SPEC-001/US-1.AC-10, SPEC-001/US-1.AC-11]
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: [D-11]
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: [TC-1.6.2, TC-1.7.1, TC-1.8.4, TC-1.9.2, TC-1.10.2, TC-1.11.4]
+  writes_tests: []
+  depends_on: [TASK-18, TASK-28, TASK-30, TASK-31]
+  context: [SPEC-001/US-1, DES-001 §3.1, DES-001 §12, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-1.6.2, TC-1.7.1, TC-1.8.4, TC-1.9.2, TC-1.10.2, TC-1.11.4', 'Works on Android emulator,
+      iOS simulator and in a browser against dev']
+  executor: agent
+- id: TASK-37
+  title: Implement createWorkout and getWorkout with the performance index
+  milestone: MS-2
+  type: backend
+  executor: agent
+  size: M
+  description: 'createWorkout validates with the shared module, then writes the workout and one performance item per exercise in one
+    transaction; derives mainMuscleGroups and localDate. getWorkout returns 404 for unknown or other users'' ids.
+
+    '
+  covers: [SPEC-001/US-4.AC-1, SPEC-001/US-4.AC-3, SPEC-001/US-4.AC-4, SPEC-001/US-4.AC-5, SPEC-001/US-4.AC-6, SPEC-001/US-4.AC-8, SPEC-001/US-4.AC-9,
+    SPEC-001/US-4.AC-10, SPEC-001/US-4.AC-11, SPEC-001/US-2.AC-4]
+  implements:
+    operations: [createWorkout, getWorkout]
+    access_patterns: [AP-2, AP-3]
+    rules: [SPEC-001/BR-4, SPEC-001/BR-7, SPEC-001/BR-8, SPEC-001/BR-9, SPEC-001/BR-10, SPEC-001/BR-11]
+    decisions: [D-6, D-8]
+  verifies_nfr: []
+  components: [COMP-6, COMP-7]
+  tests: [TC-4.3.1, TC-4.4.3, TC-4.6.2, TC-4.8.1, TC-4.10.2, TC-4.11.2]
+  writes_tests: []
+  depends_on: [TASK-7, TASK-19, TASK-32]
+  context: [DES-001 §4 D-6, DES-001 §5.2, DES-001 §5.3 AP-2, DES-001 §5.3 AP-3, DES-001.openapi.yaml#/paths/~1workouts, TST-001 cases
+      in tests]
+  definition_of_done: ['Acceptance tests pass: TC-4.3.1, TC-4.4.3, TC-4.6.2, TC-4.8.1, TC-4.10.2, TC-4.11.2', Contract tests for createWorkout
+      and getWorkout pass]
+- id: TASK-38
+  title: Build the exercise picker and custom-exercise screens
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  description: Picker with search and muscle-group filter, exercise details, and the create-exercise form with error messages. The form
+    blocks an empty or whitespace-only name with the shared module's check (TASK-10, US-7.AC-9).
+  covers: [SPEC-001/US-6.AC-2, SPEC-001/US-6.AC-3, SPEC-001/US-7.AC-1]
+  implements:
+    operations: [listExercises, createExercise]
+    access_patterns: []
+    rules: [SPEC-001/BR-6]
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: [TC-6.2.1, TC-6.2.2, TC-6.3.1, TC-7.1.1]
+  writes_tests: []
+  depends_on: [TASK-22, TASK-31, TASK-32]
+  context: [SPEC-001/US-6, SPEC-001/US-7, DES-001 §12, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-6.2.1, TC-6.2.2, TC-6.3.1, TC-7.1.1']
+- id: TASK-39
+  title: Build the delete-account screen
+  milestone: MS-4
+  type: mobile
+  executor: agent
+  size: S
+  review: human
+  description: Confirmation by typing the account email, then log out.
+  covers: [SPEC-001/US-3.AC-1, SPEC-001/US-3.AC-2]
+  implements:
+    operations: [requestAccountDeletion]
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: [TC-3.1.1, TC-3.2.1, TC-3.2.2]
+  writes_tests: []
+  depends_on: [TASK-26, TASK-31, TASK-33]
+  context: [SPEC-001/US-3, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-3.1.1, TC-3.2.1, TC-3.2.2']
+- id: TASK-40
   title: Verify data retention end to end
   milestone: MS-4
   type: test
@@ -1181,35 +1079,181 @@ tasks:
   components: [COMP-7, COMP-10]
   tests: [TC-3.3.1]
   writes_tests: []
-  depends_on: [TASK-3, TASK-25, TASK-47]
+  depends_on: [TASK-3, TASK-25, TASK-33]
   context: [DES-001 §8, SPEC-001/US-3, TST-001 cases in tests]
   definition_of_done: ['Acceptance tests pass: TC-3.3.1']
-- id: TASK-49
-  title: Write API and infrastructure acceptance tests for Hardening
-  milestone: MS-5
-  type: test
+- id: TASK-41
+  title: Implement getPreviousPerformance
+  milestone: MS-2
+  type: backend
   executor: agent
   size: S
-  description: Test agent turns these TST-001 cases into executable integration tests before the implementation exists. Tests call the
-    API as defined in DES-001.openapi.yaml with verified test users created through the COMP-1 Cognito client (TASK-50) and the dev
-    code catcher, and removed after each test (TST-001 test_data). They run in the post-deployment test job in dev (TASK-51).
-  covers: []
+  description: Query the performance index before a given time, excluding the workout being edited.
+  covers: [SPEC-001/US-5.AC-1, SPEC-001/US-5.AC-3, SPEC-001/US-5.AC-4, SPEC-001/US-2.AC-4]
   implements:
-    operations: []
+    operations: [getPreviousPerformance]
+    access_patterns: [AP-4]
+    rules: [SPEC-001/BR-3]
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-6]
+  tests: [TC-5.3.1, TC-5.3.2, TC-5.4.1]
+  writes_tests: []
+  depends_on: [TASK-8, TASK-19, TASK-20, TASK-37]
+  context: [DES-001 §5.3 AP-4, 'DES-001.openapi.yaml#/paths/~1exercises~1{exerciseId}~1previous-performance', SPEC-001/US-5, TST-001
+      cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-5.3.1, TC-5.3.2, TC-5.4.1', Contract test for getPreviousPerformance passes]
+- id: TASK-42
+  title: Build the log-workout screen
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  description: 'Date/time defaulting to now (past allowed, future blocked), adding exercises and numbered sets, inline validation, merging
+    a repeated exercise, size limits, and keeping entered data when saving fails offline.
+
+    '
+  covers: [SPEC-001/US-4.AC-1, SPEC-001/US-4.AC-2, SPEC-001/US-4.AC-5, SPEC-001/US-4.AC-6, SPEC-001/US-4.AC-7, SPEC-001/US-4.AC-10,
+    SPEC-001/US-4.AC-11]
+  implements:
+    operations: [createWorkout]
+    access_patterns: []
+    rules: [SPEC-001/BR-8, SPEC-001/BR-11]
+    decisions: [D-8]
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: [TC-4.1.1, TC-4.2.1, TC-4.5.1, TC-4.6.1, TC-4.7.1, TC-4.10.1, TC-4.11.1]
+  writes_tests: []
+  depends_on: [TASK-21, TASK-37, TASK-38]
+  context: [SPEC-001/US-4, DES-001 §4 D-8, DES-001 §12, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-4.1.1, TC-4.2.1, TC-4.5.1, TC-4.6.1, TC-4.7.1, TC-4.10.1, TC-4.11.1']
+- id: TASK-43
+  title: Implement listWorkouts for the calendar
+  milestone: MS-3
+  type: backend
+  executor: agent
+  size: S
+  description: Query GSI1 by local-date range (at most 62 days) and return summaries with main muscle groups.
+  covers: [SPEC-001/US-8.AC-1]
+  implements:
+    operations: [listWorkouts]
+    access_patterns: [AP-1]
+    rules: [SPEC-001/BR-5]
+    decisions: [D-8]
+  verifies_nfr: []
+  components: [COMP-6, COMP-7]
+  tests: [TC-8.1.2]
+  writes_tests: []
+  depends_on: [TASK-23, TASK-37]
+  context: [DES-001 §5.3 AP-1, DES-001.openapi.yaml#/paths/~1workouts, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-8.1.2', Contract test for listWorkouts passes]
+- id: TASK-44
+  title: Implement listPersonalRecords
+  milestone: MS-3
+  type: backend
+  executor: agent
+  size: S
+  description: Read all performance items of the user and compute one PR per exercise with the shared module.
+  covers: [SPEC-001/US-9.AC-1, SPEC-001/US-9.AC-2]
+  implements:
+    operations: [listPersonalRecords]
+    access_patterns: [AP-5]
+    rules: [SPEC-001/BR-1, SPEC-001/BR-2, SPEC-001/BR-9]
+    decisions: [D-6]
+  verifies_nfr: []
+  components: [COMP-6]
+  tests: [TC-9.1.1, TC-9.2.2]
+  writes_tests: []
+  depends_on: [TASK-8, TASK-23, TASK-37]
+  context: [DES-001 §5.3 AP-5, DES-001.openapi.yaml#/paths/~1personal-records, SPEC-001/US-9, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-9.1.1, TC-9.2.2', Contract test for listPersonalRecords passes]
+- id: TASK-45
+  title: Implement updateWorkout and deleteWorkout
+  milestone: MS-3
+  type: backend
+  executor: agent
+  size: M
+  description: 'Replace or remove the workout and its performance items in one transaction so calendar, PRs and previous performance
+    reflect the change immediately; 404 for other users'' ids.
+
+    '
+  covers: [SPEC-001/US-10.AC-1, SPEC-001/US-10.AC-2, SPEC-001/US-11.AC-1, SPEC-001/US-2.AC-4, SPEC-001/US-4.AC-9, SPEC-001/US-8.AC-5,
+    SPEC-001/US-9.AC-4]
+  implements:
+    operations: [updateWorkout, deleteWorkout]
+    access_patterns: [AP-2, AP-3]
+    rules: [SPEC-001/BR-9, SPEC-001/BR-10, SPEC-001/BR-11]
+    decisions: [D-6]
+  verifies_nfr: []
+  components: [COMP-6, COMP-7]
+  tests: [TC-4.9.3, TC-8.5.1, TC-8.5.2, TC-9.4.1, TC-9.4.2, TC-10.1.1, TC-11.1.1]
+  writes_tests: []
+  depends_on: [TASK-23, TASK-37]
+  context: [DES-001 §4 D-6, DES-001 §5.3 AP-2, DES-001 §5.3 AP-3, 'DES-001.openapi.yaml#/paths/~1workouts~1{workoutId}', TST-001 cases
+      in tests]
+  definition_of_done: ['Acceptance tests pass: TC-4.9.3, TC-8.5.1, TC-8.5.2, TC-9.4.1, TC-9.4.2, TC-10.1.1, TC-11.1.1', Contract tests
+      for updateWorkout and deleteWorkout pass]
+- id: TASK-46
+  title: Show previous performance side by side while logging
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: S
+  description: Previous-performance column aligned by set number, "first time" message, correct reference when editing.
+  covers: [SPEC-001/US-5.AC-1, SPEC-001/US-5.AC-2]
+  implements:
+    operations: [getPreviousPerformance]
+    access_patterns: []
+    rules: [SPEC-001/BR-3]
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: [TC-5.1.1, TC-5.2.1]
+  writes_tests: []
+  depends_on: [TASK-22, TASK-41, TASK-42]
+  context: [SPEC-001/US-5, DES-001 §12, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-5.1.1, TC-5.2.1']
+- id: TASK-47
+  title: Build the calendar screen
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: M
+  description: Month view starting Monday, dots per main muscle group with legend, day list, open a workout.
+  covers: [SPEC-001/US-8.AC-1, SPEC-001/US-8.AC-3, SPEC-001/US-8.AC-4]
+  implements:
+    operations: [listWorkouts, getWorkout]
+    access_patterns: []
+    rules: [SPEC-001/BR-5]
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: [TC-8.1.3, TC-8.3.1, TC-8.4.1]
+  writes_tests: []
+  depends_on: [TASK-8, TASK-24, TASK-31, TASK-43]
+  context: [SPEC-001/US-8, DES-001 §12, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-8.1.3, TC-8.3.1, TC-8.4.1']
+- id: TASK-48
+  title: Build the PR dashboard screen
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: S
+  description: Alphabetical list of PRs with weight, reps, score and date; filter by main muscle group.
+  covers: [SPEC-001/US-9.AC-5]
+  implements:
+    operations: [listPersonalRecords]
     access_patterns: []
     rules: []
     decisions: []
   verifies_nfr: []
-  components: [COMP-6]
-  tests: []
-  writes_tests: [TC-2.4.1, TC-2.4.2, TC-2.4.3, TC-7.2.1]
-  depends_on: [TASK-4, TASK-50, TASK-51]
-  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-2, SPEC-001/US-7, DES-001.openapi.yaml]
-  definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
-      the names)', The acceptance sources compile in the pull-request pipeline; ui and infra tests also run there (TASK-51), 'Tests
-      of these cases may fail until their implementing task merges: check_cases.py reports them PENDING, and the change request lists
-      each failing case with its implementing task', No implementation code changed]
-- id: TASK-29
+  components: [COMP-2, COMP-3]
+  tests: [TC-9.5.1]
+  writes_tests: []
+  depends_on: [TASK-24, TASK-31, TASK-44]
+  context: [SPEC-001/US-9, DES-001 §12, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-9.5.1']
+- id: TASK-49
   title: Verify cross-user isolation for every operation
   milestone: MS-5
   type: test
@@ -1228,10 +1272,10 @@ tasks:
   components: [COMP-6]
   tests: [TC-2.4.1, TC-2.4.2, TC-2.4.3, TC-7.2.1]
   writes_tests: []
-  depends_on: [TASK-13, TASK-15, TASK-19, TASK-21, TASK-23, TASK-25, TASK-49]
+  depends_on: [TASK-27, TASK-32, TASK-33, TASK-41, TASK-43, TASK-44, TASK-45]
   context: [DES-001 §8, DES-001 §9, DES-001.openapi.yaml, TST-001 cases in tests]
   definition_of_done: ['Acceptance tests pass: TC-2.4.1, TC-2.4.2, TC-2.4.3, TC-7.2.1']
-- id: TASK-30
+- id: TASK-50
   title: Load test the API and project the monthly cost
   milestone: MS-5
   type: test
@@ -1249,31 +1293,31 @@ tasks:
   components: [COMP-6, COMP-7]
   tests: []
   writes_tests: []
-  depends_on: [TASK-23, TASK-21, TASK-19, TASK-15]
+  depends_on: [TASK-41, TASK-43, TASK-44, TASK-45]
   context: [SPEC-001 §6, DES-001 §8, DES-001 §11]
   definition_of_done: [p95 < 500 ms at the target load (NFR-1), Projected cost ≤ $10/month at the target load (NFR-4)]
-- id: TASK-31
-  title: Add alarms and the availability dashboard
-  milestone: MS-5
-  type: infra
+- id: TASK-51
+  title: Build editing and deleting of past workouts
+  milestone: MS-3
+  type: mobile
   executor: agent
-  size: S
-  description: CloudWatch alarms for 5xx rate, latency and Cognito email delivery errors; availability metric; log redaction check.
-  covers: []
+  size: M
+  description: Reuse the log-workout screen in edit mode; delete with a confirmation dialog showing the date; offer delete when the
+    last exercise is removed.
+  covers: [SPEC-001/US-10.AC-1, SPEC-001/US-10.AC-2, SPEC-001/US-10.AC-3, SPEC-001/US-11.AC-2]
   implements:
-    operations: []
+    operations: [updateWorkout, deleteWorkout]
     access_patterns: []
     rules: []
     decisions: []
-  verifies_nfr: [SPEC-001/NFR-5, SPEC-001/NFR-8]
-  components: [COMP-10]
-  tests: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: [TC-10.1.2, TC-10.2.1, TC-10.3.1, TC-11.2.1]
   writes_tests: []
-  depends_on: [TASK-3, TASK-6]
-  context: [DES-001 §8, DES-001 §13]
-  definition_of_done: [Alarms deployed and tested by triggering each once in dev (NFR-5), '5xx errors logged with request id and user
-      id, no tokens (NFR-8)']
-- id: TASK-32
+  depends_on: [TASK-24, TASK-42, TASK-45, TASK-47]
+  context: [SPEC-001/US-10, SPEC-001/US-11, DES-001 §12, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-10.1.2, TC-10.2.1, TC-10.3.1, TC-11.2.1']
+- id: TASK-52
   title: Run automated accessibility checks and fix findings
   milestone: MS-5
   type: test
@@ -1291,30 +1335,10 @@ tasks:
   components: [COMP-2, COMP-3]
   tests: []
   writes_tests: []
-  depends_on: [TASK-24, TASK-22, TASK-26]
+  depends_on: [TASK-39, TASK-48, TASK-51]
   context: [SPEC-001 §6, DES-001 §8, DES-001 §4 D-2]
   definition_of_done: [No WCAG 2.1 AA violations in the automated scan (NFR-7), All touch targets ≥ 48 dp]
-- id: TASK-33
-  title: Review the apps with screen readers
-  milestone: MS-5
-  type: test
-  executor: human
-  size: S
-  description: Walk through every screen with TalkBack, VoiceOver and a desktop screen reader on the web app.
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: []
-  verifies_nfr: [SPEC-001/NFR-7]
-  components: [COMP-2, COMP-3]
-  tests: []
-  writes_tests: []
-  depends_on: [TASK-32]
-  context: [SPEC-001 §6, DES-001 §8]
-  definition_of_done: [Every screen usable with each screen reader; findings fixed or logged (NFR-7)]
-- id: TASK-34
+- id: TASK-53
   title: Test on the supported devices, browsers and time zones
   milestone: MS-5
   type: test
@@ -1332,54 +1356,30 @@ tasks:
   components: [COMP-2, COMP-3]
   tests: []
   writes_tests: []
-  depends_on: [TASK-24, TASK-22, TASK-26]
+  depends_on: [TASK-39, TASK-48, TASK-51]
   context: [SPEC-001 §6, DES-001 §8]
   definition_of_done: [UI suite passes on the full matrix (NFR-6), Dates and times correct in UTC+2 and UTC−5 (NFR-10)]
-- id: TASK-35
-  title: Create the store accounts and signing credentials
-  milestone: MS-6
-  type: release
+- id: TASK-54
+  title: Review the apps with screen readers
+  milestone: MS-5
+  type: test
   executor: human
   size: S
-  description: 'Enrol in the Apple Developer Program and create a Google Play developer account; create the app records; set up Play
-    App Signing and iOS signing; add store API keys and signing secrets to GitHub encrypted secrets.
-
-    '
+  description: Walk through every screen with TalkBack, VoiceOver and a desktop screen reader on the web app.
   covers: []
   implements:
     operations: []
     access_patterns: []
     rules: []
-    decisions: [D-10]
-  verifies_nfr: []
-  components: [COMP-11]
+    decisions: []
+  verifies_nfr: [SPEC-001/NFR-7]
+  components: [COMP-2, COMP-3]
   tests: []
   writes_tests: []
-  depends_on: [TASK-10]
-  context: [DES-001 §4 D-10, DES-001 §9]
-  definition_of_done: [Both accounts active; app records created, Secrets available only to the release workflow]
-- id: TASK-36
-  title: Automate store releases with fastlane
-  milestone: MS-6
-  type: release
-  executor: agent
-  size: M
-  description: On a version tag, build signed releases and upload the Android App Bundle to Play internal testing and the iOS build
-    to TestFlight.
-  covers: []
-  implements:
-    operations: []
-    access_patterns: []
-    rules: []
-    decisions: [D-10]
-  verifies_nfr: []
-  components: [COMP-11, COMP-2]
-  tests: []
-  writes_tests: []
-  depends_on: [TASK-35]
-  context: [DES-001 §4 D-10, DES-001 §10]
-  definition_of_done: [A version tag produces builds in Play internal testing and TestFlight]
-- id: TASK-37
+  depends_on: [TASK-52]
+  context: [SPEC-001 §6, DES-001 §8]
+  definition_of_done: [Every screen usable with each screen reader; findings fixed or logged (NFR-7)]
+- id: TASK-55
   title: Submit the apps to the stores and launch
   milestone: MS-6
   type: release
@@ -1399,9 +1399,19 @@ tasks:
   components: [COMP-2, COMP-8, COMP-11]
   tests: []
   writes_tests: []
-  depends_on: [TASK-27, TASK-29, TASK-30, TASK-31, TASK-33, TASK-34, TASK-36]
+  depends_on: [TASK-14, TASK-34, TASK-35, TASK-49, TASK-50, TASK-53, TASK-54]
   context: [DES-001 §4 D-10, DES-001 §13]
   definition_of_done: [Apps approved and live in both stores, Prod deployment approved and live]
+renumbered:
+- plan_version: 5
+  map: {TASK-1: TASK-2, TASK-2: TASK-1, TASK-4: TASK-9, TASK-5: TASK-4, TASK-6: TASK-29, TASK-7: TASK-30, TASK-8: TASK-31,
+    TASK-9: TASK-12, TASK-10: TASK-5, TASK-11: TASK-7, TASK-12: TASK-8, TASK-13: TASK-32, TASK-14: TASK-37, TASK-15: TASK-41,
+    TASK-16: TASK-38, TASK-17: TASK-42, TASK-18: TASK-46, TASK-19: TASK-43, TASK-20: TASK-47, TASK-21: TASK-44, TASK-22: TASK-48,
+    TASK-23: TASK-45, TASK-24: TASK-51, TASK-25: TASK-33, TASK-26: TASK-39, TASK-27: TASK-34, TASK-28: TASK-40, TASK-29: TASK-49,
+    TASK-30: TASK-50, TASK-31: TASK-35, TASK-32: TASK-52, TASK-33: TASK-54, TASK-34: TASK-53, TASK-35: TASK-11, TASK-36: TASK-14,
+    TASK-37: TASK-55, TASK-38: TASK-28, TASK-39: TASK-15, TASK-40: TASK-16, TASK-41: TASK-19, TASK-42: TASK-20, TASK-43: TASK-21,
+    TASK-44: TASK-22, TASK-45: TASK-23, TASK-46: TASK-24, TASK-47: TASK-25, TASK-48: TASK-26, TASK-49: TASK-27, TASK-50: TASK-6,
+    TASK-51: TASK-13, TASK-52: TASK-10, TASK-53: TASK-17, TASK-54: TASK-18, TASK-55: TASK-36}
 open_questions:
 - id: Q-1
   question: 'DES-001 doesn''t say how the apps call Cognito. There is no official Cognito SDK for Kotlin Multiplatform (Android, iOS
@@ -1411,33 +1421,33 @@ open_questions:
 
     '
   raised_by: Planning agent
-  affects: [TASK-4, TASK-7, TASK-8]
+  affects: [TASK-9, TASK-30, TASK-31]
   status: answered
-  answer: Cognito HTTPS API with SRP sign-in (DES-001 v4, D-11); new TASK-38
+  answer: Cognito HTTPS API with SRP sign-in (DES-001 v4, D-11); new TASK-38 (now TASK-28)
 - id: Q-TASK-3-1
   question: >
     May TASK-3 change infra/lib/fitness-stack.ts (a COMP-11 path) to wire its constructs into the dev and prod stacks?
   raised_by: Coding agent (PLAN-001/TASK-3 change request)
-  affects: [TASK-3, TASK-4, TASK-6]
+  affects: [TASK-3, TASK-9, TASK-29]
   status: answered
   answer: >
-    Yes. infra/lib/fitness-stack.ts is in the may_change of TASK-3, and of TASK-4 and TASK-6, which wire their own parts (accepted by
+    Yes. infra/lib/fitness-stack.ts is in the may_change of TASK-3, and of TASK-4 (now TASK-9) and TASK-6 (now TASK-29), which wire their own parts (accepted by
     Tiberiu, tech lead).
 - id: Q-TASK-3-2
   question: >
     Which task adds the HTTP API (FitnessHttpApi with its JWT authorizer) to the stacks, given that the authorizer needs the Cognito
-    user pool and clients that TASK-4 creates?
+    user pool and clients that TASK-4 (now TASK-9) creates?
   raised_by: Coding agent (PLAN-001/TASK-3 change request)
-  affects: [TASK-3, TASK-4]
+  affects: [TASK-3, TASK-9]
   status: answered
   answer: >
     TASK-4 adds FitnessHttpApi, with its JWT authorizer, to the stacks. TASK-3 only provides the construct (accepted by Tiberiu, tech
     lead).
 - id: Q-TASK-3-3
   question: >
-    Which task adds the API function (ApiFunction) to the stacks, given that the real handler comes with TASK-6?
+    Which task adds the API function (ApiFunction) to the stacks, given that the real handler comes with TASK-6 (now TASK-29)?
   raised_by: Coding agent (PLAN-001/TASK-3 change request)
-  affects: [TASK-3, TASK-6]
+  affects: [TASK-3, TASK-29]
   status: answered
   answer: TASK-6 adds ApiFunction to the stacks. TASK-3 only provides the construct (accepted by Tiberiu, tech lead).
 - id: Q-TASK-3-4
@@ -1445,7 +1455,7 @@ open_questions:
     Where does the $8 budget alert go, without putting an email address in the public repository or the CI logs, and is there one
     budget per stack or one for the account?
   raised_by: Coding agent (PLAN-001/TASK-3 change request)
-  affects: [TASK-3, TASK-10]
+  affects: [TASK-3, TASK-5]
   status: answered
   answer: >
     The alert goes to an SNS topic; the tech lead subscribes their email by hand, so no email address appears in the repository or the
@@ -1453,18 +1463,18 @@ open_questions:
     creates that stack (accepted by Tiberiu, tech lead). The stack is a Design item: see Q-6.
 - id: Q-TASK-3-5
   question: >
-    TASK-3's DoD item "Dev stack deploys from CI" needs the deployment pipeline that TASK-10 builds. Can it move?
+    TASK-3's DoD item "Dev stack deploys from CI" needs the deployment pipeline that TASK-10 (now TASK-5) builds. Can it move?
   raised_by: Coding agent (PLAN-001/TASK-3 change request)
-  affects: [TASK-3, TASK-10]
+  affects: [TASK-3, TASK-5]
   status: answered
   answer: >
     Move "Dev stack deploys from CI" from TASK-3 to TASK-10. TASK-3's DoD becomes: the stacks synthesise with the table, log retention
-    and budget stack, and the CDK tests pass (accepted by Tiberiu, tech lead). Consequence for TASK-4, TASK-6 and TASK-9: see Q-7.
+    and budget stack, and the CDK tests pass (accepted by Tiberiu, tech lead). Consequence for TASK-4 (now TASK-9), TASK-6 (now TASK-29) and TASK-9 (now TASK-12): see Q-7.
 - id: Q-TASK-3-6
   question: >
     DES-001 §9 sets only a burst limit of 50 requests/second. Should the HTTP API also have a steady rate limit?
   raised_by: Coding agent (PLAN-001/TASK-3 change request)
-  affects: [TASK-3, TASK-4]
+  affects: [TASK-3, TASK-9]
   status: answered
   answer: >
     Yes: a steady rate limit of 20 requests/second per stage, next to the burst of 50 (accepted by Tiberiu, tech lead). The value needs
@@ -1475,7 +1485,7 @@ open_questions:
     the HTTP API: 50 requests/second burst and 20 requests/second steady rate per stage." (The usage target, ~100,000 requests/month, is
     far below either limit.)
   raised_by: Planning agent
-  affects: [TASK-3, TASK-4]
+  affects: [TASK-3, TASK-9]
   status: answered
   answer: 'Accepted as proposed (Tiberiu, tech lead); in DES-001 v7 §9.'
 - id: Q-3
@@ -1483,10 +1493,10 @@ open_questions:
     DES-001 v7 needed. DES-001 sets no Lambda timeout, so ApiFunction would get the 3-second default. Options: (1) keep 3 seconds and
     write it down; (2) 10 seconds, which leaves room for a SnapStart restore plus a DynamoDB transaction and is still below the HTTP
     API's 30-second integration limit. Proposal (2), as a new sentence in D-3's Decision: "The API function has a 10-second timeout."
-    The account-deletion function (D-4, TASK-25) has no timeout either; it can be set in the same version or when TASK-25 is planned in
+    The account-deletion function (D-4, TASK-25 (now TASK-33)) has no timeout either; it can be set in the same version or when TASK-25 is planned in
     detail.
   raised_by: Planning agent
-  affects: [TASK-3, TASK-25]
+  affects: [TASK-3, TASK-33]
   status: answered
   answer: 'Option (2), 10 seconds for the API function, accepted as proposed (Tiberiu, tech lead); in DES-001 v7 D-3. The deletion function''s timeout is not set yet.'
 - id: Q-4
@@ -1502,13 +1512,13 @@ open_questions:
 - id: Q-5
   question: >
     DES-001 v7 needed (gap: CORS owner). DES-001 §9 says "CORS allows only the web app's origin" but not which origin per environment,
-    nor how preflight requests avoid the JWT authorizer. TASK-9 owns the CORS setup (it creates the CloudFront origin and now depends on
-    TASK-4, which adds the HTTP API to the stacks). Proposed wording for the §9 bullet: "HTTPS only (API Gateway, CloudFront). CORS on
+    nor how preflight requests avoid the JWT authorizer. TASK-9 (now TASK-12) owns the CORS setup (it creates the CloudFront origin and now depends on
+    TASK-4 (now TASK-9), which adds the HTTP API to the stacks). Proposed wording for the §9 bullet: "HTTPS only (API Gateway, CloudFront). CORS on
     the HTTP API allows only the web app's origin in the same environment (the CloudFront address of that stack's distribution), the
     methods used by DES-001.openapi.yaml and the headers Authorization and Content-Type. API Gateway answers preflight (OPTIONS)
     requests from its CORS configuration, so they never reach the JWT authorizer; there is no OPTIONS route."
   raised_by: Planning agent
-  affects: [TASK-9]
+  affects: [TASK-12]
   status: answered
   answer: 'Accepted as proposed (Tiberiu, tech lead); in DES-001 v7 §9. TASK-9 owns the CORS setup.'
 - id: Q-6
@@ -1517,35 +1527,35 @@ open_questions:
     $8 (80%)". Proposed wording: in D-9's Decision, "All AWS resources defined in CDK; dev and prod are separate stacks, plus one small
     account-level stack for the budget."; in the §8 NFR-4 row, "AWS Budgets: one budget for the account, in the account-level stack,
     alerting on ACTUAL cost at $8 (80% of $10) to an SNS topic; the tech lead subscribes their email by hand, so no email address is in
-    the repository or the CI logs (§9)". The plan has the dev deployment job deploy the account-level stack (TASK-10); say so in §10 if
+    the repository or the CI logs (§9)". The plan has the dev deployment job deploy the account-level stack (TASK-10 (now TASK-5)); say so in §10 if
     you want it in the Design.
   raised_by: Planning agent
-  affects: [TASK-3, TASK-10]
+  affects: [TASK-3, TASK-5]
   status: answered
   answer: 'Accepted as proposed (Tiberiu, tech lead); in DES-001 v7 D-9, §8 and §10 (the dev deployment job also deploys the account-level stack).'
 - id: Q-7
   question: >
     Plan order after Q-TASK-3-5. Deployment runs only from main through CI (DES-001 §9, D-12), and with "Dev stack deploys from CI" moved
-    to TASK-10, no deployment exists before TASK-10. But TASK-4 ("Pool deployed to dev"), TASK-6 ("Deployed to dev and callable with a
-    real Cognito token") and TASK-9 ("Web app reachable at the dev CloudFront address") come before TASK-10 (TASK-10 depends on TASK-9).
-    Options: (1) TASK-10 depends on TASK-1, TASK-2 and TASK-3 only and deploys the infrastructure and backend; TASK-4, TASK-6 and TASK-9
+    to TASK-10 (now TASK-5), no deployment exists before TASK-10. But TASK-4 (now TASK-9) ("Pool deployed to dev"), TASK-6 (now TASK-29) ("Deployed to dev and callable with a
+    real Cognito token") and TASK-9 (now TASK-12) ("Web app reachable at the dev CloudFront address") come before TASK-10 (TASK-10 depends on TASK-9).
+    Options: (1) TASK-10 depends on TASK-1 (now TASK-2), TASK-2 (now TASK-1) and TASK-3 only and deploys the infrastructure and backend; TASK-4, TASK-6 and TASK-9
     depend on TASK-10; TASK-9 keeps the web app upload; (2) keep the order and change those three DoD items to "synthesises in the
     dev and prod stacks", with the deployed checks moved to TASK-10's DoD. Proposal (1). Not applied in this draft.
   raised_by: Planning agent
-  affects: [TASK-4, TASK-6, TASK-9, TASK-10]
+  affects: [TASK-5, TASK-9, TASK-12, TASK-29]
   status: answered
   answer: 'Option (1) (Tiberiu, tech lead): TASK-10 depends only on TASK-1, TASK-2 and TASK-3 and deploys the infrastructure and backend, including the account-level budget stack; TASK-4, TASK-6 and TASK-9 depend on TASK-10; TASK-9 keeps the web app upload, in TASK-10''s workflow .github/workflows/deploy.yml (may_change).'
 - id: Q-8
   question: >
     The new per-task may_change field (Q-TASK-3-1) is not read by the tools yet: build_context.py and check_change.py take a task's
     paths only from its components in sdlc/scope.yaml, so check_change.py would reject a change to infra/lib/fitness-stack.ts or
-    infra/bin/fitness.ts by TASK-3, TASK-4, TASK-6 or TASK-9 (both paths belong to COMP-11). Options: (1) a framework change (outside
+    infra/bin/fitness.ts by TASK-3, TASK-4 (now TASK-9), TASK-6 (now TASK-29) or TASK-9 (now TASK-12) (both paths belong to COMP-11). Options: (1) a framework change (outside
     this plan) so both tools add a task's may_change paths to its allowed paths; (2) add COMP-11 to those tasks' components instead,
     which also allows every other COMP-11 path (.github/**, infra/bin/**, infra/lib/*, ...). Proposal (1). Also note: TASK-3 needs
     infra/bin/fitness.ts as well, to add the account-level budget stack to the CDK app (Q-TASK-3-4), and TASK-9 needs
     infra/lib/fitness-stack.ts to add its bucket and distribution to the stacks.
   raised_by: Planning agent
-  affects: [TASK-3, TASK-4, TASK-6, TASK-9]
+  affects: [TASK-3, TASK-9, TASK-12, TASK-29]
   status: answered
   answer: 'Option (1) (Tiberiu, tech lead): framework change 3c309b2 makes build_context.py, check_change.py and check_plan.py read a task''s may_change.'
 - id: Q-TASK-11-2
@@ -1553,47 +1563,47 @@ open_questions:
     BR-6 compares exercise names ignoring letter case. Should leading and trailing spaces also be ignored when comparing, and are spaces
     inside a name collapsed?
   raised_by: Coding agent (PLAN-001/TASK-11 change request; question paraphrased)
-  affects: [TASK-11, TASK-13]
+  affects: [TASK-7, TASK-32]
   status: answered
   answer: >
     PM (Tiberiu): leading and trailing whitespace is ignored when comparing, inner whitespace is kept; the name is saved and shown trimmed
     and a name empty after trimming is missing; whitespace means every Unicode White_Space character (SPEC-001 v5 BR-6, US-7.AC-6 to
-    US-7.AC-9, SPEC-001 Q-8; DES-001 v7 §5.2, §7, AP-7). TASK-11 is merged unchanged; TASK-52 adds the shared-module part and TASK-13
+    US-7.AC-9, SPEC-001 Q-8; DES-001 v7 §5.2, §7, AP-7). TASK-11 (now TASK-7) is merged unchanged; TASK-52 (now TASK-10) adds the shared-module part and TASK-13 (now TASK-32)
     the backend part.
 - id: Q-TASK-39-1
   question: >
-    Sign-up, verification, login and password reset are not part of the HTTP API. What do TASK-39's integration cases call?
+    Sign-up, verification, login and password reset are not part of the HTTP API. What do TASK-39's (now TASK-15) integration cases call?
   raised_by: Coding agent (PLAN-001/TASK-39 change request; question paraphrased)
-  affects: [TASK-38, TASK-39, TASK-53]
+  affects: [TASK-15, TASK-17, TASK-28]
   status: answered
   answer: >
     They drive the COMP-1 Cognito client through its public interface against the dev user pool (DES-001 v7 §3.1, TST-001 v4 levels:
-    integration). TASK-39 is retitled and split (TASK-53 writes the login and password-reset cases); TASK-50 provides the interface they
+    integration). TASK-39 is retitled and split (TASK-53 (now TASK-17) writes the login and password-reset cases); TASK-50 (now TASK-6) provides the interface they
     compile against.
 - id: Q-TASK-39-2
   question: >
     Which task builds the acceptance-test harness: the tests/acceptance module, the job that runs integration and e2e tests against dev
     with access to the codes, and the gate on the results?
   raised_by: Coding agent (PLAN-001/TASK-39 change request; question paraphrased)
-  affects: [TASK-39, TASK-40, TASK-41, TASK-42, TASK-43, TASK-44, TASK-45, TASK-46, TASK-47, TASK-48, TASK-49, TASK-53, TASK-54]
+  affects: [TASK-15, TASK-16, TASK-17, TASK-18, TASK-19, TASK-20, TASK-21, TASK-22, TASK-23, TASK-24, TASK-25, TASK-26, TASK-27]
   status: answered
   answer: >
-    Option (b) (Tiberiu, tech lead): a separate delivery (COMP-11) task, TASK-51, which depends on TASK-10; every test task that writes
-    integration, ui or e2e cases depends on it (and on TASK-4 where it needs Cognito test users). The test role and the post-deployment
+    Option (b) (Tiberiu, tech lead): a separate delivery (COMP-11) task, TASK-51 (now TASK-13), which depends on TASK-10 (now TASK-5); every test task that writes
+    integration, ui or e2e cases depends on it (and on TASK-4 (now TASK-9) where it needs Cognito test users). The test role and the post-deployment
     job follow DES-001 v7 §9, §10 and Q-10.
 - id: Q-TASK-39-3
   question: >
     How are pending users created, how are test users removed, and what does "not logged in" mean in a test?
   raised_by: Coding agent (PLAN-001/TASK-39 change request; question paraphrased)
-  affects: [TASK-4, TASK-39, TASK-53]
+  affects: [TASK-9, TASK-15, TASK-17]
   status: answered
   answer: >
     TST-001 v4 test_data: pending users from the public sign-up call; test users removed with the Cognito admin delete in dev; "not logged
-    in" = the action is rejected, no tokens are issued or stored, and the account status is unchanged. TASK-4 no longer builds a
+    in" = the action is rejected, no tokens are issued or stored, and the account status is unchanged. TASK-4 (now TASK-9) no longer builds a
     test-user factory.
 - id: Q-9
   question: >
-    TASK-51 must create the Gradle build file of the tests/acceptance module (tests/acceptance/build.gradle.kts), but sdlc/scope.yaml makes
+    TASK-51 (now TASK-13) must create the Gradle build file of the tests/acceptance module (tests/acceptance/build.gradle.kts), but sdlc/scope.yaml makes
     all of tests/acceptance/** acceptance-test paths: check_change.py rejects any change there by a task that is not a test task, and
     check_plan.py rejects a may_change entry there. Checked: check_change.py on TASK-51 with that file gives "implementing task changed an
     acceptance test". Options: (1) accept TASK-51's change request with this one error as an exception the tech lead approves; (2) before
@@ -1603,7 +1613,7 @@ open_questions:
     build.gradle.kts configures the :acceptance project, whose directory is tests/acceptance), with no rule change but an unusual Gradle
     layout. Proposal (2). TASK-51 can't start until this is answered.
   raised_by: Planning agent
-  affects: [TASK-51]
+  affects: [TASK-13]
   status: answered
   answer: >
     Option (2) (Tiberiu, tech lead), done in this v5 round: sdlc/scope.yaml `acceptance_tests` is `tests/acceptance/src/**` and
@@ -1639,4 +1649,7 @@ changelog:
     and cases; TASK-39 drives the Cognito client, not the API; every test task depends on TASK-50 and TASK-51 (and TASK-4 where it
     needs test users), with a common DoD; TASK-47 writes infra-level CDK tests. Merged TASK-1, TASK-2, TASK-5 and TASK-11 unchanged.
     Q-9 answered, option (2): sdlc/scope.yaml acceptance_tests is tests/acceptance/src/** and tests/acceptance/build.gradle.kts
-    is a COMP-11 path. v4 was approved on 2026-11-21 by Tiberiu (tech lead)'}
+    is a COMP-11 path. Tasks renumbered in run order (Plan rule 13: by wave, then milestone, then plan order; TASK-1 first and
+    no task depends on a higher number): old to new in `renumbered`, references in tasks and open-question `affects` use the new
+    numbers, answered questions keep their text with "(now TASK-n)" added; merged TASK-1, TASK-2, TASK-5 and TASK-11 are now TASK-2,
+    TASK-1, TASK-4 and TASK-7; runbook TASK-2.md renamed TASK-1.md. v4 was approved on 2026-11-21 by Tiberiu (tech lead)'}
