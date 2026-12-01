@@ -69,6 +69,14 @@ sdlc/run review TASK-n           # S5 fresh review agent (usage logged); summary
 sdlc/run merge TASK-n            # S6 merges if the rules allow; human review: add --approve [--minutes M]
 sdlc/run records TASK-n          # S7 review rounds + usage entries merged to main; then `git pull`
 ```
+**Hands-off: one command per task.** `sdlc/run task TASK-n` runs the steps above in order, with the fix loops, and logs when each step starts and finishes (also to `.sdlc/tasks/<plan>-<task>.task.log`). It stops only for:
+- open questions that are still blocking after **one round** in which the agent decides them itself (its picks are listed in the change request under "Decided by the agent (to confirm)");
+- your review and approval (human review mode or escalation);
+- a pipeline that still fails after a re-run of cancelled jobs and two fixes;
+- anything a step refuses.
+
+Run the same command again to continue from where it stopped. Every agent run is logged in the usage ledger as usual.
+
 **Loops:** a failed local check, a failed pipeline or `changes_requested` → `sdlc/run fix TASK-n` (the same agent gets the failure or the findings) → `sdlc/run pr` → `sdlc/run review` again. If round 3 isn't approved, it's `escalated`, and you decide and merge with `--approve`.
 
 **Stops for you:** the agent's open questions (listed under *Found*), human review mode, escalation, human tasks (`start` shows the runbook and definition of done).

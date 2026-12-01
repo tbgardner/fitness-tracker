@@ -2,6 +2,9 @@
 Done / Found / Next / Waiting for, and stops. Nothing runs in the background and nothing starts on its own.
 
   sdlc/run status                 ready, open, merged and blocked tasks of the plan; run settings
+  sdlc/run task TASK-n            the whole task: start → implement → pr → review → merge → records, with fixes; it
+                                  stops for blocking questions (after one round of the agent's own picks), your
+                                  review or approval, escalation and repeated failures. Re-run it to continue.
   sdlc/run start TASK-n           S1: branch + worktree from the protected branch, context packet
   sdlc/run implement TASK-n       S2: the coding or test agent, headless, through the agent adapter (usage logged)
   sdlc/run pr TASK-n              S3: local checks, push, change request, pipeline result
@@ -267,6 +270,7 @@ def cmd_implement(a):
     with open(handover, 'w', encoding='utf-8') as f:
         f.write(s['result'])
     st['agent_session'] = s['session_id']
+    st['last_agent_output'] = handover
     st['steps'].append('S2')
     save_state(a.task, st)
     commits = sh(['git', 'log', '--oneline', f'{REMOTE}/{BASE}..HEAD'], cwd=st['worktree']).stdout.strip()
@@ -508,7 +512,11 @@ def cmd_fix(a):
     last = st['steps'][-1]
     rounds = st.get('rounds') or []
     plat = platform()
-    if last == 'S3-failed':
+    if getattr(a, 'message', None):
+        if last not in ('S2', 'S4'):
+            report(f"nothing: a message to the agent fits after implement or fix, but {a.task}'s last step is {last}.", ok=False)
+        message, kind, round_ = open(a.message, encoding='utf-8').read(), 'answers to open questions', None
+    elif last == 'S3-failed':
         lf = st.get('last_failure') or {}
         if lf.get('kind') == 'local check':
             what = f"A local check failed before pushing: {lf['name']}.\n\n```\n{lf['output']}\n```"
@@ -540,6 +548,11 @@ def cmd_fix(a):
         report(f'S4 Fix failed — the agent adapter gave no result for {a.task}.', ok=False)
     if not st.get('agent_session'):
         st['agent_session'] = s['session_id']
+    n_out = len(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.agent-*.md'))) + 1
+    out = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.agent-{n_out}.md')
+    with open(out, 'w', encoding='utf-8') as f:
+        f.write(s['result'])
+    st['last_agent_output'] = out
     st['steps'].append('S4')
     save_state(a.task, st)
     sh(['git', 'fetch', '--quiet', REMOTE, st['branch']], cwd=st['worktree'], check=False)
@@ -872,6 +885,170 @@ def cmd_rerun(a):
            nxt=nxt, waiting='your go' if passed else 'your decision', ok=passed)
 
 
+# ---------------------------------------------------------------- task: the whole task in one command
+PICKS = """No human is available to answer open questions right now. For every open question you raised:
+- If it can be decided within your task (its allowed paths, its description, the approved artifacts), choose the
+  option you recommend, apply it, and record it in the change request description under "Decided by the agent
+  (to confirm)": the question, the options, your pick and why.
+- If it can't be decided without changing an approved artifact (Spec, Design, Test design, Plan), without money,
+  an account or a platform setting, or without guessing what the human wants, keep it open and mark it
+  `blocking: yes`.
+Then continue the task as far as you can. Commit on the same branch, don't push. End with your hand-over report;
+list any question that is still open with `status: open` and `blocking: yes` or `blocking: no`."""
+
+
+def _agent_status(path):
+    """(handover status, open question?, blocking question?) from an agent's last report."""
+    text = open(path, encoding='utf-8').read() if path and os.path.isfile(path) else ''
+    m = re.findall(r'^\s*status:\s*(done|partial|blocked)\b', text, re.M)
+    return (m[-1] if m else None, bool(re.search(r'status:\s*open', text)),
+            bool(re.search(r'blocking:\s*yes', text, re.I)))
+
+
+def _step(task, label, args, log):
+    """Run one sdlc/run step as its own process, log its start and finish, stream its output. Returns the exit code."""
+    t0 = datetime.datetime.now()
+    head = f"━━ [{t0:%H:%M:%S}] ▶ {label} — {task} — started"
+    print('\n' + head, flush=True); log.write(head + '\n'); log.flush()
+    p = subprocess.Popen([sys.executable, os.path.abspath(__file__), *args], cwd=ROOT, text=True,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    for line in p.stdout:
+        sys.stdout.write(line); log.write(line)
+    p.wait()
+    t1 = datetime.datetime.now()
+    mins, secs = divmod(int((t1 - t0).total_seconds()), 60)
+    tail = f"━━ [{t1:%H:%M:%S}] {'✓' if p.returncode == 0 else '✗'} {label} — {task} — finished in {mins}m{secs:02d}s" \
+           f"{'' if p.returncode == 0 else ' (step reported a problem)'}"
+    print(tail, flush=True); log.write(tail + '\n'); log.flush()
+    return p.returncode
+
+
+def cmd_task(a):
+    """Drive one task from wherever it is to done: start, implement, pr, review, merge, records, with fixes.
+    Stops for: open questions still blocking after one round of the agent's own picks, human review or approval,
+    escalation, repeated pipeline failures, and anything a step refuses."""
+    t = need_task(a.task)
+    if t.get('executor') == 'human':
+        report(f'nothing: {a.task} is a human task; `sdlc/run start {a.task}` shows its runbook.', ok=False)
+    os.makedirs(STATE_DIR, exist_ok=True)
+    log_path = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.task.log')
+    log = open(log_path, 'a', encoding='utf-8')
+    log.write(f"\n=== sdlc/run task {a.task} — {datetime.datetime.now():%Y-%m-%d %H:%M:%S} ===\n")
+    limits = {'picks': 1, 'pipeline_fixes': 2, 'reruns': 1}
+
+    def run(label, args):
+        before = len((load_state(a.task) or {}).get('steps') or [])
+        rc = _step(a.task, label, args, log)
+        after = len((load_state(a.task) or {}).get('steps') or [])
+        if rc != 0 and after == before and args[0] not in ('rerun', 'merge', 'pr', 'review'):
+            stop(f'task — {a.task}: {label} failed and changed nothing (see above).')
+        return rc
+
+    def stop(done, found=None, nxt=None, waiting='your decision', ok=False):
+        log.write(f'STOP: {done}\n'); log.close()
+        report(done, found=found, nxt=nxt, waiting=waiting, ok=ok)
+
+    for _ in range(40):   # a safety bound on the number of steps, not a product limit
+        st = load_state(a.task)
+        if not st:
+            if run('S1 Start', ['start', a.task]) != 0:
+                stop(f'task — {a.task}: S1 Start was refused (see above).')
+            continue
+        auto = st.setdefault('auto', {'picks': 0, 'pipeline_fixes': 0, 'reruns': 0})
+        last = st['steps'][-1]
+
+        if last == 'S1':
+            run('S2 Implementation (agent)', ['implement', a.task])
+            continue
+
+        if last in ('S2', 'S4'):
+            status, open_q, blocking = _agent_status(st.get('last_agent_output'))
+            needs = status in ('partial', 'blocked') or open_q
+            if needs and auto['picks'] < limits['picks']:
+                auto['picks'] += 1
+                save_state(a.task, st)
+                msg = write_tmp(PICKS)
+                run('S4 Fix — the agent decides its open questions (one round)',
+                      ['fix', a.task, '--message', msg])
+                os.unlink(msg)
+                continue
+            if needs and (status in ('partial', 'blocked') or blocking):
+                stop(f'task — {a.task}: the agent still has blocking open questions after its own picks.',
+                     found=[f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}",
+                            f'hand-over status: {status or "not stated"}'],
+                     nxt=f'answer them; then `sdlc/run fix {a.task} --message <your answers file>` and '
+                         f'`sdlc/run task {a.task}` to continue')
+            if run('S3 Change request (local checks, push, pipeline)', ['pr', a.task]) != 0:
+                st2 = load_state(a.task)
+                if st2['steps'][-1] not in ('S3', 'S3-failed'):
+                    stop(f'task — {a.task}: S3 could not run (see above).')
+            continue
+
+        if last == 'S3-failed':
+            checks = (st.get('pipeline') or {}).get('checks') or []
+            local = (st.get('last_failure') or {}).get('kind') == 'local check'
+            aggregate = set(CFG.get('aggregate_checks') or ['pr-pipeline'])
+            real = [c['result'] for c in checks if c['name'] not in aggregate
+                    and c['result'] not in ('success', 'skipped', 'neutral')]
+            runner = (not local) and bool(real) and all(r in ('cancelled', 'timed_out', 'startup_failure', 'stale', 'missing')
+                                                        for r in real)
+            if runner and auto['reruns'] < limits['reruns']:
+                auto['reruns'] += 1
+                save_state(a.task, st)
+                run('Re-run of cancelled pipeline jobs', ['rerun', a.task])
+                continue
+            if auto['pipeline_fixes'] < limits['pipeline_fixes']:
+                auto['pipeline_fixes'] += 1
+                save_state(a.task, st)
+                run(f"S4 Fix — {'local check' if local else 'pipeline'} failure (agent)", ['fix', a.task])
+                continue
+            stop(f"task — {a.task}: the {'local checks' if local else 'pipeline'} still fail after "
+                 f"{limits['pipeline_fixes']} fixes.", nxt=f'look at the failure; `sdlc/run fix {a.task}` or decide')
+
+        if last == 'S3':
+            auto['pipeline_fixes'] = 0
+            save_state(a.task, st)
+            n = len(st.get('rounds') or []) + 1
+            if run(f'S5 Review — round {n} (fresh agent)', ['review', a.task]) != 0 and \
+                    load_state(a.task)['steps'][-1] != 'S5':
+                stop(f'task — {a.task}: the review could not run (see above).')
+            continue
+
+        if last == 'S5':
+            outcome = (st.get('rounds') or [{}])[-1].get('outcome')
+            if outcome == 'changes_requested':
+                run('S4 Fix — review findings (agent)', ['fix', a.task])
+                continue
+            if outcome == 'escalated':
+                stop(f'task — {a.task}: escalated after 3 review rounds.',
+                     nxt=f'review {st["change_request"]["url"]}; then `sdlc/run merge {a.task} --approve` or decide')
+            if outcome != 'approved':
+                stop(f'task — {a.task}: the review outcome is {outcome!r}.')
+            if run('S6 Merge', ['merge', a.task]) != 0:
+                if 'S6' not in load_state(a.task)['steps']:
+                    stop(f'task — {a.task}: approved by the AI review; it waits for YOUR review and approval.',
+                         found=[f"change request: {st['change_request']['url']}",
+                                f"review mode: {st.get('review_mode')}"],
+                         nxt=f'review it, then `sdlc/run merge {a.task} --approve [--minutes M]` and '
+                             f'`sdlc/run task {a.task}` to finish (records)',
+                         waiting='your review and approval')
+            continue
+
+        if last == 'S6':
+            if run('S7 Records (review rounds + usage)', ['records', a.task]) != 0:
+                stop(f'task — {a.task}: records did not finish (see above).',
+                     nxt=f'`sdlc/run task {a.task}` again: records resumes')
+            continue
+
+        if last == 'S7':
+            stop(f"task — {a.task} is done: merged, review rounds and usage on {BASE}.",
+                 found=[f'full log: {os.path.relpath(log_path, ROOT)}',
+                        'usage per task: `python3 sdlc/tools/usage_report.py <Brief>`'],
+                 nxt='`git pull`, then `sdlc/run status`', waiting='your start signal for the next task', ok=True)
+        stop(f'task — {a.task}: unexpected state {last}.')
+    stop(f'task — {a.task}: too many steps; stopped as a safety measure.')
+
+
 def main():
     ap = argparse.ArgumentParser(prog='sdlc/run', description=__doc__.split('\n\n')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split('\n\n', 1)[1])
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -882,10 +1059,16 @@ def main():
         p.add_argument('task')
         if name == 'adopt':
             p.add_argument('--round', type=int, default=0, help='review rounds already done on this change request')
+        if name == 'fix':
+            p.add_argument('--message', help='send this file to the agent instead of the failure or the findings '
+                                             '(used by `sdlc/run task` for open questions)')
         if name == 'merge':
             p.add_argument('--approve', action='store_true', help='you reviewed the change request and approve the merge')
             p.add_argument('--minutes', type=int, help='minutes you spent reviewing (logged as human usage)')
         p.set_defaults(fn=fn)
+    p = sub.add_parser('task', help='run one task end to end: implement, pr, review, merge, records (with fixes)')
+    p.add_argument('task')
+    p.set_defaults(fn=cmd_task)
     p = sub.add_parser('rerun', help='re-run failed or cancelled pipeline jobs (runner problems)')
     p.add_argument('target', help='TASK-n, or a change request number')
     p.set_defaults(fn=cmd_rerun)
