@@ -11,6 +11,8 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   S6: merges if the merge rules allow (--approve = you reviewed and approve it)
   sdlc/run records TASK-n         S7: commits the closed review rounds and the usage entries to the protected branch
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
+  sdlc/run approve ARTIFACT-ID [--as NAME] [--part cases|strategy]
+                                  the human approves a draft artifact: checks, checklist, approval change request
 
 Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/.
 Renumbered plans (Plan rule 13): merged titles map to current numbers by commit ancestry, open change requests by
@@ -684,6 +686,123 @@ def cmd_records(a):
            waiting='your start signal for the next task')
 
 
+# ---------------------------------------------------------------- approve (human gate for artifacts)
+ART_DIR = os.path.dirname(PLAN_PATH)
+
+
+def _artifact_file(aid):
+    for ext in ('.md', '.yaml'):
+        p = os.path.join(ART_DIR, aid + ext)
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def _artifact_meta(path):
+    text = open(path, encoding='utf-8').read()
+    if path.endswith('.md'):
+        m = re.match(r'---\n(.*?)\n---\n', text, re.S)
+        return (yaml.safe_load(m.group(1)) if m else {}), text
+    return yaml.safe_load(text), text
+
+
+def _open_questions(meta, text, path):
+    if path.endswith('.yaml'):
+        return [q.get('id') for q in meta.get('open_questions') or [] if str(q.get('status', '')).strip() == 'open']
+    return re.findall(r'^\|\s*<a id="(q-\d+)"></a>Q-\d+\s*\|.*\|\s*open\s*\|', text, re.M)
+
+
+def cmd_approve(a):
+    path = _artifact_file(a.artifact)
+    if not path:
+        report(f'nothing: no artifact {a.artifact} in {os.path.relpath(ART_DIR, ROOT)}.', ok=False)
+    meta, text = _artifact_meta(path)
+    rel = os.path.relpath(path, ROOT)
+    version, status = meta.get('version'), meta.get('status')
+    two_part = isinstance(meta.get('approvals'), dict)
+    if status == 'approved' and not two_part:
+        report(f'nothing: {a.artifact} v{version} is already approved.', ok=False)
+    if two_part:
+        parts = [a.part] if a.part else [k for k, v in meta['approvals'].items() if not (v or {}).get('by')]
+        if not parts:
+            report(f'nothing: every part of {a.artifact} v{version} is already approved.', ok=False)
+    problems = []
+    oq = _open_questions(meta, text, path)
+    if oq:
+        problems.append(f"open questions: {', '.join(oq)}")
+    for par in meta.get('parents') or []:
+        pp = _artifact_file(par['id'])
+        if not pp:
+            continue
+        pm, _ = _artifact_meta(pp)
+        if pm.get('version') != par['version'] or pm.get('status') != 'approved':
+            problems.append(f"parent {par['id']} v{par['version']} is not approved "
+                            f"(it is v{pm.get('version')}, {pm.get('status')}): approve it first")
+    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=ROOT, capture_output=True, text=True)
+    if v.returncode != 0:
+        problems.append('the sdlc validators fail: run .github/scripts/sdlc-validate.sh')
+    if problems:
+        report(f'nothing: {a.artifact} v{version} can\'t be approved yet.', found=problems, ok=False)
+
+    who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+    today = datetime.date.today().isoformat()
+    print(f"Approving {a.artifact} v{version} ({rel}) as {who}." +
+          (f" Part(s): {', '.join(parts)}." if two_part else ''))
+    print('Read it first. Every checklist item must be true; answer y to tick it, anything else stops.\n')
+    new = text
+    for line in re.findall(r'^- \[ \] .*$', text, re.M):
+        ans = input(f'{line[6:]}\n  ticked? [y/N] ').strip().lower()
+        if ans != 'y':
+            report(f'nothing: you did not confirm "{line[6:][:80]}". {a.artifact} stays {status}.', ok=False)
+        new = new.replace(line, '- [x] ' + line[6:], 1)
+    if input(f'\nApprove {a.artifact} v{version} now? [y/N] ').strip().lower() != 'y':
+        report(f'nothing: not approved. {a.artifact} stays {status}.', ok=False)
+
+    if two_part:
+        for part in parts:
+            new, n = re.subn(rf'^(\s*{part}:\s*)\{{\s*by:\s*null,\s*at:\s*null\s*\}}',
+                             rf'\g<1>{{ by: "{who}", at: {today} }}', new, count=1, flags=re.M)
+            if not n:
+                report(f'nothing: could not find the approvals.{part} field in {rel}.', ok=False)
+        approvals = yaml.safe_load(new)['approvals']
+        if all((v or {}).get('by') for v in approvals.values()):
+            new = re.sub(r'^status:\s*\S+', 'status: approved', new, count=1, flags=re.M)
+    else:
+        new = re.sub(r'^status:\s*\S+', 'status: approved', new, count=1, flags=re.M)
+        new = re.sub(r'^approved_by:.*$', f'approved_by: "{who}"', new, count=1, flags=re.M)
+        new = re.sub(r'^approved_at:.*$', f'approved_at: {today}', new, count=1, flags=re.M)
+
+    plat = platform()
+    what = f"{a.artifact} v{version}" + (f" ({', '.join(parts)})" if two_part else '')
+    branch = f"approve/{a.artifact}-v{version}" + (f"-{'-'.join(parts)}" if two_part else '')
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+    target = os.path.join(wt, rel)
+    if open(target, encoding='utf-8').read() != text:
+        sh(['git', 'worktree', 'remove', '--force', wt])
+        report(f'nothing: {rel} on {REMOTE}/{BASE} differs from your copy. Run `git pull` and try again.', ok=False)
+    with open(target, 'w', encoding='utf-8') as f:
+        f.write(new)
+    sh(['git', 'add', rel], cwd=wt)
+    sh(['git', 'commit', '--quiet', '-m', f'Approve {what}', '-m', f'Approved by {who} on {today} with sdlc/run approve.'], cwd=wt)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    body = write_tmp(f"**{who}** approves **{what}** ({today}), with every approval-checklist item confirmed.\n\n"
+                     f"Opened by `sdlc/run approve`.\n")
+    cr = plat.find_change_request(branch) or plat.open_change_request(branch, BASE, f'Approve {what}', body)
+    os.unlink(body)
+    print(f"Approval change request {cr['url']} — waiting for the pipeline…", flush=True)
+    passed, checks = plat.wait_for_checks(cr['number'])
+    if not passed:
+        report(f"approve — {what}: {cr['url']} opened, but its pipeline failed:\n" +
+               '\n'.join(f'               {r:8} {n}' for n, r, _ in checks), waiting='your decision', ok=False)
+    sha = plat.merge_change_request(cr['number'], f"Approve {what} (#{cr['number']})", cr['sha'])
+    sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    report(f"approve — {what} is approved by {who} and merged to {BASE} ({sha[:7]}, {cr['url']}).",
+           nxt='run `git pull`; then approve the next artifact, or `sdlc/run status`',
+           waiting='your next command')
+
+
 def main():
     ap = argparse.ArgumentParser(prog='sdlc/run', description=__doc__.split('\n\n')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split('\n\n', 1)[1])
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -698,6 +817,11 @@ def main():
             p.add_argument('--approve', action='store_true', help='you reviewed the change request and approve the merge')
             p.add_argument('--minutes', type=int, help='minutes you spent reviewing (logged as human usage)')
         p.set_defaults(fn=fn)
+    p = sub.add_parser('approve', help='approve a draft artifact (the human gate)')
+    p.add_argument('artifact', help='artifact id, e.g. SPEC-001')
+    p.add_argument('--as', dest='as_', help='approver name and role, e.g. "Tiberiu (PM)"; default: git user.name')
+    p.add_argument('--part', choices=['cases', 'strategy'], help='for a test design: approve only this part')
+    p.set_defaults(fn=cmd_approve)
     a = ap.parse_args()
     a.fn(a)
 
