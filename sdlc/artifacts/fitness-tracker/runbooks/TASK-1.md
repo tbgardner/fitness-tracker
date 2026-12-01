@@ -1,9 +1,9 @@
-# PLAN-001/TASK-2 — runbook: GitHub repository and AWS account access
+# PLAN-001/TASK-1 — runbook: GitHub repository and AWS account access
 
-Executor: human (Tiberiu). Blocks TASK-1, TASK-3 and everything after them.
+Executor: human (Tiberiu). Blocks TASK-2, TASK-3 and everything after them.
 Definition of done (PLAN-001): repository exists with branch protection on `main`; `cdk bootstrap` done in eu-central-1; OIDC deploy role usable from the repository.
 
-Files: `github-oidc.yaml` (CloudFormation template for the OIDC provider and CI roles). TASK-1 will commit it to the repository under `infra/bootstrap/`.
+Files: `github-oidc.yaml` (CloudFormation template for the OIDC provider and CI roles). TASK-2 will commit it to the repository under `infra/bootstrap/`.
 
 ## Decision: DES-001/Q-5 (answered)
 The repository is **public, on GitHub's free plan**, and the prod deployment waits for your approval in the GitHub environment `prod` (DES-001 v6, D-12). This costs nothing, and standard runners, macOS included, are free on public repositories. In exchange, the code, the `sdlc/` artifacts and the CI logs are readable by anyone, so nothing secret or personal may be committed or printed in a log.
@@ -45,7 +45,7 @@ The $8 budget alert is not set up here. TASK-3 creates it in CDK.
    - Require a pull request before merging. Set required approvals to **0**: you work alone, the AI review agent reviews every change request, and the human-review tasks wait for your approval anyway.
    - Block force pushes and restrict deletions.
    - Require linear history.
-   - Require status checks: add the `pr-pipeline` check after TASK-1's first pull request has run it.
+   - Require status checks: add the `pr-pipeline` check after TASK-2's first pull request has run it.
 3. **Environments** (Settings → Environments):
    - `dev`: under deployment branches, choose *Selected branches* and allow `main` only.
    - `prod`: allow `main` only, add **yourself** as a required reviewer, and leave *Prevent self-review* **off**, so you can approve deployments you started.
@@ -68,7 +68,7 @@ The $8 budget alert is not set up here. TASK-3 creates it in CDK.
 Add this file to `main` with one direct commit before turning on the ruleset, or through a pull request after. Then run it from the Actions tab.
 
 ```yaml
-# .github/workflows/oidc-check.yml — TASK-1 replaces it with the real pipeline
+# .github/workflows/oidc-check.yml — TASK-2 replaces it with the real pipeline
 name: oidc-check
 on: workflow_dispatch
 permissions: { id-token: write, contents: read }
@@ -92,4 +92,4 @@ jobs:
 
 ## D. Hand back to Claude
 
-Tell Claude the repository's owner/name. Clone it on the Mac, for example to `~/Projects/fitness-tracker`, and connect that folder in the Claude desktop app (+ → Add folder). Claude then starts TASK-1.
+Tell Claude the repository's owner/name. Clone it on the Mac, for example to `~/Projects/fitness-tracker`, and connect that folder in the Claude desktop app (+ → Add folder). Claude then starts TASK-2.

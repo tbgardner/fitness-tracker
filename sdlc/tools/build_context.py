@@ -140,6 +140,7 @@ def main():
         if scope:
             may = sorted({g for c in task['components'] for g in (scope['components'].get(c) or {}).get('paths', [])})
             may += [f'{g} (shared: list in the change request)' for g in scope.get('shared_paths', [])]
+            may += [f'{g} (may_change: set on the task in the plan)' for g in task.get('may_change', [])]
         else:
             may = ['any path except the read-only ones below (sdlc/scope.yaml does not exist yet; '
                    'a setup task creates it)']

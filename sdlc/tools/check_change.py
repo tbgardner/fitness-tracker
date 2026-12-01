@@ -1,14 +1,17 @@
 """Check that a change request stays inside its Plan task (conventions: Review rule 3 `scope`; Test design rules 8–9).
-Usage: check_change.py <PLAN-NNN.yaml> <TASK-n> --changed <file-with-paths | -> [--repo <root>]
+Usage: check_change.py <PLAN-NNN.yaml> <TASK-n> --changed <file-with-paths | -> [--repo <root>] [--title "<CR title>"]
+       (--title: the change request's title; one written with a task number from before a renumbering
+        (the plan's `renumbered`) is checked against the task's current number, with a warning)
        (paths relative to the repository root, one per line; e.g. from `git diff --name-only <base>...HEAD`)
 Checks:
   1. No protected framework or artifact path is changed.
   2. A test task changes only acceptance-test paths, and names every case in `writes_tests` in a test there.
   3. Any other task changes no acceptance-test path, and names every unit-level case in `tests` in a test outside it.
-  4. With sdlc/scope.yaml: every changed path belongs to one of the task's components, or to `shared_paths` (warning).
+  4. With sdlc/scope.yaml: every changed path belongs to one of the task's components or its `may_change` entries,
+     or to `shared_paths` (warning). A `may_change` entry never allows a protected or acceptance-test path.
 Exit code 1 on any error."""
-import argparse, os, sys, yaml
-from sdlc_lib import Artifacts, find_root, load_scope, matches, case_source_re
+import argparse, os, re, sys, yaml
+from sdlc_lib import Artifacts, find_root, load_scope, matches, overlaps, case_source_re, task_from_title
 
 DEFAULT_PROTECTED = ['sdlc/artifacts/**', 'sdlc/templates/**', 'sdlc/tools/**', 'sdlc/agents/**',
                      'sdlc/conventions.md', 'sdlc/constitution.md', 'sdlc/reviews/**', 'sdlc/usage/**']
@@ -38,10 +41,15 @@ def files_naming(root, case_ids, include, exclude):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('plan'); ap.add_argument('task')
-    ap.add_argument('--changed', required=True); ap.add_argument('--repo')
+    ap.add_argument('--changed', required=True); ap.add_argument('--repo'); ap.add_argument('--title')
     a = ap.parse_args()
     root = os.path.abspath(a.repo) if a.repo else find_root(os.path.dirname(os.path.abspath(a.plan)))
     plan = yaml.safe_load(open(a.plan, encoding='utf-8'))
+    err, warn = [], []
+    if a.title:
+        tid, note = task_from_title(plan, a.title)
+        if note:
+            warn.append(f'{note}: checking {tid}'); a.task = tid
     task = next((t for t in plan['tasks'] if t['id'] == a.task), None)
     if not task:
         sys.exit(f'error: {a.task} not in {plan["id"]}')
@@ -50,7 +58,6 @@ def main():
     scope = load_scope(root)
     acc = [(scope or {}).get('acceptance_tests', 'tests/acceptance/**')]
     protected = (scope or {}).get('protected', DEFAULT_PROTECTED)
-    err, warn = [], []
 
     # cases and their levels
     arts = Artifacts(os.path.dirname(os.path.abspath(a.plan)))
@@ -79,6 +86,10 @@ def main():
     if scope:
         comps = scope.get('components', {})
         mine = [g for c in task['components'] for g in (comps.get(c) or {}).get('paths', [])]
+        extra = task.get('may_change', [])
+        err += [f'may_change entry overlaps a protected or acceptance-test path: {g}' for g in extra
+                if overlaps(g, protected + acc)]
+        mine += [g for g in extra if not overlaps(g, protected + acc)]
         others = {c: (v or {}).get('paths', []) for c, v in comps.items() if c not in task['components']}
         shared = scope.get('shared_paths', [])
         for p in changed:

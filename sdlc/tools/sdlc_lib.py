@@ -1,6 +1,6 @@
 """Shared helpers for the sdlc tools: load artifacts, extract Markdown sections and items, match path globs.
 Plain Python 3.9+ and PyYAML; no platform-specific code."""
-import hashlib, os, re, yaml
+import hashlib, os, re, subprocess, yaml
 
 
 def anchor(item_id):
@@ -167,6 +167,11 @@ def matches(path, globs):
     return any(glob_re(g).match(path) for g in globs)
 
 
+def overlaps(glob, globs):
+    """True if a path or glob may share a path with any of globs (either one matches the other's text)."""
+    return any(glob_re(g).match(glob) or glob_re(glob).match(g) for g in globs)
+
+
 CASE = re.compile(r'\b(TC-\d+\.\d+\.\d+)\b')                     # TC-4.4.1 anywhere in a test name
 CASE_US = re.compile(r'(?i)tc_(\d+)_(\d+)_(\d+)(?!\d)')           # tc_4_4_1 at the start, where names can't hold dots
 
@@ -224,6 +229,67 @@ def effective_review(plan, task, scope):
     if not scope:
         return 'ai', 'default; unverified for identity/deletion/permissions because sdlc/scope.yaml does not exist yet'
     return 'ai', 'default'
+
+
+# ---------------------------------------------------------------- task renumbering (conventions: Plan rule 13)
+TASK_TITLE = re.compile(r'^(PLAN-\d{3})/(TASK-\d+):\s*(.*?)(?:\s+\(#\d+\))?\s*$')   # change-request title
+
+
+def renumberings(plan):
+    """The plan's `renumbered` entries, oldest first."""
+    return sorted(plan.get('renumbered') or [], key=lambda r: r['plan_version'])
+
+
+def map_task_id(plan, tid, versions=None):
+    """Old task id -> current id, through each renumbering in order (only those in `versions`, if given)."""
+    for r in renumberings(plan):
+        if versions is None or r['plan_version'] in versions:
+            tid = (r.get('map') or {}).get(tid, tid)
+    return tid
+
+
+def renumbering_commits(root, plan_path, plan, ref='HEAD'):
+    """plan_version -> (commit, committer time) of the first commit on `ref` whose plan file carries that
+    renumbering. A renumbering that isn't on `ref` yet is left out: everything on `ref` predates it."""
+    want = {r['plan_version'] for r in renumberings(plan)}
+    rel = os.path.relpath(plan_path, root).replace(os.sep, '/')
+    out = {}
+    if not want:
+        return out
+    log = subprocess.run(['git', 'log', '--reverse', '--format=%H %ct', ref, '--', rel], cwd=root,
+                         capture_output=True, text=True)
+    for line in log.stdout.splitlines():
+        sha, ct = line.split()
+        shown = subprocess.run(['git', 'show', f'{sha}:{rel}'], cwd=root, capture_output=True, text=True)
+        if shown.returncode != 0:
+            continue
+        old = yaml.safe_load(shown.stdout) or {}
+        for r in old.get('renumbered') or []:
+            if r.get('plan_version') in want and r['plan_version'] not in out:
+                out[r['plan_version']] = (sha, int(ct))
+        if len(out) == len(want):
+            break
+    return out
+
+
+def task_from_title(plan, title):
+    """Task of an open change request titled 'PLAN-NNN/TASK-n: <task title>' -> (current id, warning or None).
+    The number is mapped only when the title text matches the mapped task's title and not TASK-n's own title;
+    the latest renumberings are tried first, so a title written between two renumberings maps once."""
+    m = TASK_TITLE.match(title.strip())
+    if not m or m.group(1) != plan['id']:
+        return None, None
+    tid, text = m.group(2), m.group(3)
+    titles = {t['id']: t['title'] for t in plan['tasks']}
+    vs = [r['plan_version'] for r in renumberings(plan)]
+    for k in range(len(vs), -1, -1):            # no map, the last map, the last two, ... all maps
+        cand = map_task_id(plan, tid, set(vs[k:]))
+        if titles.get(cand) == text:
+            return cand, (None if cand == tid else
+                          f'title uses {tid}, renumbered to {cand} in {plan["id"]} v{vs[-1]}')
+    if tid not in titles and map_task_id(plan, tid) in titles:
+        return map_task_id(plan, tid), f'{tid} is not in {plan["id"]} v{plan.get("version")}; renumbered to {map_task_id(plan, tid)}'
+    return tid, None
 
 
 def case_owners(plan):

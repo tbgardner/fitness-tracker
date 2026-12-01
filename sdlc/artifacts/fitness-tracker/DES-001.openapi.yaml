@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Fitness tracker API
-  version: 2.0.0
+  version: 2.1.0
   description: |
-    Contract for DES-001 v3 (parent SPEC-001 v3). 2.0.0: /me renamed to /profile (breaking). Every operation lists the acceptance
+    Contract for DES-001 v7 (parent SPEC-001 v5). 2.0.0: /me renamed to /profile (breaking). 2.1.0: exercise names are trimmed of whitespace (SPEC-001 v5 BR-6). Every operation lists the acceptance
     criteria it serves in `x-sdlc-covers`. The user is always identified by the
     token's `sub` claim; ids belonging to other users return 404.
   x-sdlc-artifact: DES-001
@@ -62,7 +62,7 @@ paths:
     post:
       operationId: createExercise
       summary: Create a custom exercise
-      x-sdlc-covers: [SPEC-001/US-7.AC-1, SPEC-001/US-7.AC-3, SPEC-001/US-7.AC-4, SPEC-001/US-7.AC-5]
+      x-sdlc-covers: [SPEC-001/US-7.AC-1, SPEC-001/US-7.AC-3, SPEC-001/US-7.AC-4, SPEC-001/US-7.AC-5, SPEC-001/US-7.AC-6, SPEC-001/US-7.AC-7, SPEC-001/US-7.AC-8, SPEC-001/US-7.AC-9]
       requestBody:
         required: true
         content:
@@ -275,7 +275,7 @@ components:
       required: [id, name, mainMuscleGroup, source]
       properties:
         id: { type: string }
-        name: { type: string }
+        name: { type: string, description: 'For a custom exercise, the trimmed name (SPEC-001/BR-6, SPEC-001/US-7.AC-8)' }
         mainMuscleGroup: { $ref: '#/components/schemas/MuscleGroup' }
         secondaryMuscleGroup:
           oneOf:
@@ -287,7 +287,17 @@ components:
       type: object
       required: [name, mainMuscleGroup]
       properties:
-        name: { type: string, minLength: 1, maxLength: 60 }
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: >-
+            Leading and trailing whitespace (every Unicode White_Space character) is removed before any check
+            (SPEC-001/BR-6). minLength and maxLength apply to the trimmed name; a name that is empty after
+            trimming (for example only spaces or a tab) returns 422 VALIDATION_ERROR with field `name`
+            (SPEC-001/US-7.AC-9). The name is unique per user after trimming and ignoring letter case; inner
+            whitespace is compared as it is (SPEC-001/US-7.AC-6, SPEC-001/US-7.AC-7). The trimmed name is stored
+            and returned (SPEC-001/US-7.AC-8).
         mainMuscleGroup: { $ref: '#/components/schemas/MuscleGroup' }
         secondaryMuscleGroup:
           description: Optional; must differ from mainMuscleGroup (SPEC-001/US-7.AC-4)

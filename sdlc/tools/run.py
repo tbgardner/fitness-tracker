@@ -13,9 +13,11 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
 
 Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/.
+Renumbered plans (Plan rule 13): merged titles map to current numbers by commit ancestry, open change requests by
+title text. Local state keeps the number it was started with: finish started tasks before a renumbered plan merges.
 Exit code 1 when the step failed or isn't allowed now."""
 import argparse, datetime, glob, importlib.util, json, os, re, shlex, subprocess, sys, tempfile, yaml
-from sdlc_lib import find_root, matches
+from sdlc_lib import find_root, matches, map_task_id, renumberings, renumbering_commits, task_from_title
 
 ROOT = find_root(os.getcwd())
 os.chdir(ROOT)
@@ -70,8 +72,9 @@ def merged_tasks():
     """Tasks whose change request is merged into the protected branch (title PLAN-NNN/TASK-n: ...), plus tasks
     that a merged task depends on (human tasks leave no change request; their dependents prove they're done)."""
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
-    subjects = sh(['git', 'log', f'{REMOTE}/{BASE}', '--format=%s']).stdout.splitlines()
-    done = {m.group(2) for s in subjects if (m := TITLE_RE.match(s)) and m.group(1) == PLAN_ID}
+    log = sh(['git', 'log', f'{REMOTE}/{BASE}', '--format=%H %s']).stdout.splitlines()
+    done = {merged_id(sha, m.group(2)) for sha, s in (l.split(' ', 1) for l in log if ' ' in l)
+            if (m := TITLE_RE.match(s)) and m.group(1) == PLAN_ID}
     todo = list(done)
     while todo:
         for d in TASKS.get(todo.pop(), {}).get('depends_on') or []:
@@ -80,15 +83,39 @@ def merged_tasks():
     return done
 
 
+_BEFORE = None
+
+
+def merged_id(sha, tid):
+    """Current id of a task merged in commit `sha` under title number `tid` (Plan rule 13). A renumbering applies
+    to commits that are ancestors of the commit that brought it to the protected branch, and to all commits if it
+    isn't there yet; renumberings apply in order, so they chain. Commit ancestry, not title text, decides,
+    so a task whose title changed in the same plan version still maps."""
+    global _BEFORE
+    if _BEFORE is None:
+        _BEFORE = {}
+        for v, (b, _) in renumbering_commits(ROOT, PLAN_PATH, PLAN, f'{REMOTE}/{BASE}').items():
+            _BEFORE[v] = set(sh(['git', 'rev-list', f'{b}^@'], check=False).stdout.split())
+    return map_task_id(PLAN, tid, {r['plan_version'] for r in renumberings(PLAN)
+                                   if r['plan_version'] not in _BEFORE or sha in _BEFORE[r['plan_version']]})
+
+
 def open_tasks(merged):
     """Tasks started with sdlc/run, or with an open change request on the platform (also ones opened by hand)."""
     out = set()
+    last = max([r['plan_version'] for r in renumberings(PLAN)] or [0])
     for p in glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-TASK-*.yaml')):
-        out.add(os.path.basename(p)[len(PLAN_ID) + 1:-5])
+        tid = os.path.basename(p)[len(PLAN_ID) + 1:-5]
+        if (load_state(tid) or {}).get('plan_version', 0) < last:   # Plan rule 13: finish these before renumbering
+            print(f'warning: .sdlc/tasks/{PLAN_ID}-{tid}.yaml was started before {PLAN_ID} v{last} renumbered the '
+                  f'tasks; its number may be stale. Finish it (merge + records) or remove its state.', file=sys.stderr)
+        out.add(tid)
     for cr in platform().list_change_requests():
-        m = TITLE_RE.match(cr['title'])
-        if m and m.group(1) == PLAN_ID:
-            out.add(m.group(2))
+        tid, note = task_from_title(PLAN, cr['title'])
+        if tid:
+            out.add(tid)
+            if note:
+                print(f"warning: change request {cr['title']!r}: {note}", file=sys.stderr)
     return sorted((t for t in out if t not in merged), key=lambda x: int(x[5:]))
 
 
@@ -174,7 +201,7 @@ def cmd_start(a):
 
     if t.get('executor') == 'human':
         runbook = glob.glob(os.path.join(os.path.dirname(PLAN_PATH), 'runbooks', f'{a.task}.md'))
-        save_state(a.task, {'task': a.task, 'executor': 'human', 'steps': ['S1']})
+        save_state(a.task, {'task': a.task, 'plan_version': PLAN.get('version'), 'executor': 'human', 'steps': ['S1']})
         dod = '\n'.join(f'             - {d}' for d in t.get('definition_of_done') or [])
         report(f"S1 Start — {a.task} is a human task: {t['title']}.\n"
                f"             Runbook: {os.path.relpath(runbook[0], ROOT) if runbook else 'none'}\n"
@@ -197,7 +224,7 @@ def cmd_start(a):
                found=[l for l in (out.stderr + out.stdout).splitlines() if l.strip()][-10:], ok=False)
     phash = re.search(r'packet_hash (\w+)', out.stdout).group(1)
     review = re.search(r'review_mode: (\w+)', open(packet, encoding='utf-8').read())
-    save_state(a.task, {'task': a.task, 'executor': 'agent', 'branch': branch, 'worktree': worktree,
+    save_state(a.task, {'task': a.task, 'plan_version': PLAN.get('version'), 'executor': 'agent', 'branch': branch, 'worktree': worktree,
                         'role': f'{role}@{card_version(role)}', 'packet': packet, 'packet_hash': phash,
                         'review_mode': review.group(1) if review else None, 'agent_session': None,
                         'change_request': None, 'steps': ['S1']})
@@ -364,7 +391,7 @@ def cmd_adopt(a):
     if load_state(a.task):
         report(f'nothing: {a.task} is already known to sdlc/run.', ok=False)
     plat = platform()
-    cr = next((c for c in plat.list_change_requests() if c['title'].startswith(f'{PLAN_ID}/{a.task}:')), None)
+    cr = next((c for c in plat.list_change_requests() if task_from_title(PLAN, c['title'])[0] == a.task), None)
     if not cr:
         report(f'nothing: no open change request titled {PLAN_ID}/{a.task}: …', ok=False)
     worktree = os.path.join(ROOT, '.sdlc', 'worktrees', a.task)
@@ -380,7 +407,7 @@ def cmd_adopt(a):
     rounds = [{'n': n, 'commit': None, 'outcome': 'changes_requested', 'file': None, 'adopted': True}
               for n in range(1, a.round + 1)]
     passed, checks = plat.wait_for_checks(cr['number'], appear_timeout_s=10)
-    st = {'task': a.task, 'executor': 'agent', 'branch': cr['branch'], 'worktree': worktree,
+    st = {'task': a.task, 'plan_version': PLAN.get('version'), 'executor': 'agent', 'branch': cr['branch'], 'worktree': worktree,
           'role': f'{role}@{card_version(role)}', 'packet': packet, 'packet_hash': phash,
           'review_mode': review.group(1) if review else None, 'agent_session': None, 'change_request': cr,
           'rounds': rounds, 'adopted': True, 'steps': ['S1', 'S2', 'S3' if passed else 'S3-failed'],

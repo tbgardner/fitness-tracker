@@ -1,39 +1,96 @@
 # TST-001 — acceptance test design for the fitness tracker
-# Test cases written from SPEC-001 v3 only (black-box). Strategy and levels based on DES-001 v4; parent bumped to DES-001 v6 (no change).
+# Test cases written from the Spec only (black-box): SPEC-001 v3, cases for v4 and v5 added and checked against SPEC-001 v5.
+# Strategy and levels based on DES-001 v7 (§3.1 Cognito client).
 
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 3
-status: approved
+version: 4
+status: draft
 parents:
   - id: SPEC-001
-    version: 4
+    version: 5
   - id: DES-001
-    version: 6
+    version: 7
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test agent)"
 created: 2026-11-20
-updated: 2026-11-21
+updated: 2026-11-30
 approvals:
-  cases: { by: "Tiberiu (PM)", at: 2026-11-20 }
-  strategy: { by: "Tiberiu (tech lead)", at: 2026-11-21 }
+  cases: { by: null, at: null }
+  strategy: { by: null, at: null }
 
 strategy:
   levels:
-    unit: Shared module tests (COMP-1, commonTest) run on JVM, Android, iOS and wasmJs. Business rules only. Time comes from an injectable clock.
+    unit: Shared module tests (COMP-1, commonTest) run on JVM, Android, iOS and wasmJs. Business rules, and the Cognito client's mapping of Cognito answers to auth error cases, with faked Cognito answers (TC-1.10.1). Time comes from an injectable clock.
     contract: Every request and response checked against DES-001.openapi.yaml (schemas, status codes, error codes).
-    integration: API tests against the deployed dev stack (real DynamoDB, real Cognito dev pool), each test with its own fresh users.
-    ui: Compose UI tests on the shared screens with the API faked from the contract — fast and deterministic.
+    integration: >
+      API tests against the deployed dev stack (real DynamoDB, real Cognito dev pool), each test with its own fresh users.
+      Sign-up, verification, login, logout and password reset are not part of the HTTP API (DES-001 §6, D-11): their
+      integration cases drive the COMP-1 Cognito client (DES-001 §3.1) against the dev user pool, built with the dev pool's
+      configuration and an in-memory token storage (PLAN-001/TASK-15 Q-TASK-39-1). They assert on the client's results,
+      its session state and its token storage. "The same error" is asserted as the same auth error case (the text is a UI
+      string, asserted at ui level). "No app restart since sign-up" is the client instance that ran signUp, with the
+      password still in memory; "an app restart" is a new client instance that never ran signUp.
+    ui: >
+      Compose UI tests on the shared screens with the API faked from the contract and the COMP-1 Cognito client faked by
+      its public results (DES-001 §3.1: success values and auth error cases) — fast and deterministic. An auth message is
+      checked by its string-resource key (DES-001 §3.1 "Message resources"): the shown text and accessibility label equal
+      that resource's value, whatever its wording (Q-4). Texts the Spec gives ("Log in", "Forgot password", "Verify your
+      email") are checked as written. The same applies at e2e level.
     e2e: Full app against dev for the critical journeys — Android emulator and a browser on every merge, iOS simulator nightly.
     infra: CDK assertion tests on the synthesised templates.
     manual: Human checks where automation can't prove the outcome.
   environments:
-    - dev — integration and e2e tests; reset of test users after each run
+    - >-
+      dev — integration and e2e tests, run by the post-deployment test job in the GitHub environment `dev` after each dev
+      deployment from `main`, with the test role (DES-001 §9, §10, Q-10); the nightly iOS e2e run uses the same environment
+      and role. Pull requests run only unit, contract, ui and infra tests, never tests against dev. Every test user is
+      removed after its test
     - prod — smoke test after every deployment (log in with a dedicated test account, read profile)
   test_data: >
-    Each test creates its own users through the Cognito admin API (dev only) and removes them with the account-deletion
-    flow. Time-dependent cases set the clock explicitly. The catalogue comes from DES-001-catalogue.yaml.
+    Users. Each test creates its own users and never shares them. Every email in a case is on example.com, which makes it
+    a test user for the dev code catcher (DES-001 §10), and the test makes it unique per run by adding a tag to the local part (user@example.com becomes user+<run id>@example.com).
+    Verified accounts are created with the public sign-up call of the COMP-1 Cognito client (signUp, with the case's
+    password and the current privacy-notice version) and then confirmed with the newest stored code (confirmSignUp).
+    Pending accounts are created with the public sign-up call only and never confirmed; the Cognito admin API can't create
+    a pending user (PLAN-001/TASK-15 Q-TASK-39-3). Unknown emails are fresh tagged addresses that no test signs up; before
+    use the test checks with the Cognito admin get-user call (AdminGetUser, through the test role, dev only) that they have
+    no account. Tests read each
+    account's status (pending, verified, none) with that admin call before and after the action.
+
+    Codes. Verification and password-reset codes are read from the dev code catcher (DES-001 §10, Q-2): the test queries
+    `fitness-test-codes-dev` through the test role for the newest code of the email and kind (`VERIFY#` or `RESET#`).
+    "A code is emailed" is asserted as a new code stored for that email and kind after the action; "no code is emailed"
+    as no new code stored, checked after a new code for a pending account in the same test has been stored, so no fixed
+    wait is needed. Tests always enter the newest stored code and never assert whether an older code still works after a
+    new one (DES-001 §13; PLAN-001/TASK-28 pins that). Tests never print codes, because CI logs are public. "A code that
+    was not sent" is 000000, as in the Spec; a wrong code in a series of attempts is any 6-digit code other than the newest
+    stored one. Expired codes: no acceptance test uses a real expired code (Q-3); TC-1.10.1 proves the mapping at unit
+    level with a faked Cognito answer.
+
+    "Not logged in" is asserted as three facts (Q-TASK-39-3): the action is rejected (the client returns a failure, or
+    "verified" for confirmSignUp, which never signs in); no tokens are issued or stored (the result carries none, the
+    in-memory token storage stays empty and the session state stays signed out); and the account's status, read with the
+    admin call, is unchanged — or, where the case says the account is verified, changed only from pending to verified.
+
+    Too many attempts. The limits are Cognito's (DES-001 §3.1). Sign-in: Cognito documents a lockout after 5 failed
+    attempts; the test makes failed attempts in a row until the client returns TooManyAttempts, at least 6 (DES-001 §13),
+    and then makes the case's own attempt at once, while the lockout lasts. Code entry, new-code requests and password reset:
+    Cognito doesn't document the counts, so the test repeats the call without pause until the client returns
+    TooManyAttempts and then makes the case's own attempt at once. These cases never assert a number of attempts other
+    than Cognito's documented sign-in lockout (TC-2.7.2); the executable test stops with a failure after 100 attempts,
+    a safety bound of the test, not a product limit. Each of these cases uses its own fresh accounts and emails, so a
+    lockout never affects another test. If pending, verified and unknown emails get different answers, the case fails and
+    the result is reported as DES-001 Q-9 says (an open question for the Spec), never by loosening the case.
+
+    Removal. Every test user is removed after its test with the Cognito admin delete (AdminDeleteUser, through the test role), in dev only,
+    because an unverified account can't use account deletion (Q-TASK-39-3). A user that stored data through the API is
+    removed through account deletion instead (AP-8), which ends with the same admin delete and also deletes the data; the
+    admin delete is the fallback if that fails.
+
+    Other data. Time-dependent cases set the clock explicitly. The catalogue comes from DES-001-catalogue.yaml.
+    Whitespace in exercise names is written as YAML escapes: "\t" is a tab (U+0009) and "\u00A0" a non-breaking space.
   ownership: >
     Cases at contract, integration, ui, e2e and infra level are turned into executable tests by a test agent in
     `tests/acceptance/`; implementing agents may not change them — a needed change becomes an open question.
@@ -66,17 +123,17 @@ test_cases:
       when: "the visitor submits without ticking the privacy notice",
       then: "sign-up is blocked, the checkbox is highlighted and no account is created" }
   - { id: TC-1.3.1, verifies: [SPEC-001/US-1.AC-3], kind: positive, level: e2e,
-      given: "a pending account",
-      when: "the user enters the 6-digit code from the email",
+      given: "a visitor who has just signed up as new.user@example.com with password Lift2026, with no app restart since sign-up",
+      when: "they enter the 6-digit code sent to new.user@example.com on the code entry shown after sign-up",
       then: "the account is verified and the user is logged in" }
   - { id: TC-1.3.2, verifies: [SPEC-001/US-1.AC-3], kind: negative, level: integration,
-      given: "a pending account",
-      when: "the user enters a code that was not sent (000000)",
+      given: "a pending account for wrong.code@example.com with password Lift2026, with no app restart since sign-up",
+      when: "the user enters a code that was not sent to it (000000) on the code entry shown after sign-up",
       then: "the account stays unverified and the user is not logged in" }
   - { id: TC-1.4.1, verifies: [SPEC-001/US-1.AC-4], kind: boundary, level: ui,
       given: "the sign-up form",
       when: "the visitor submits each password below",
-      then: "the outcome matches the table; when blocked, the password rule is shown",
+      then: "the outcome matches the table; when blocked, the text and accessibility label of auth_error_password_rule are shown",
       examples: [ { password: Lift202, expected: blocked (7 characters) },
                   { password: Lift2026, expected: accepted (8 characters, letter and digit) },
                   { password: liftingg, expected: blocked (no digit) },
@@ -84,7 +141,136 @@ test_cases:
   - { id: TC-1.5.1, verifies: [SPEC-001/US-1.AC-5], kind: negative, level: e2e,
       given: "an account already exists for taken@example.com",
       when: "a visitor signs up with taken@example.com",
-      then: "no second account is created and the visitor is offered Log in and Forgot password" }
+      then: "no second account is created, and the text and accessibility label of auth_error_account_exists are shown with the offers \"Log in\" and \"Forgot password\"" }
+  - { id: TC-1.6.1, verifies: [SPEC-001/US-1.AC-6], kind: positive, level: integration,
+      given: "a pending account for restart.user@example.com with password Lift2026, and an app restart after sign-up",
+      when: "the user enters restart.user@example.com and the 6-digit code sent to it in \"Verify your email\"",
+      then: "the account is verified and the user is not logged in" }
+  - id: TC-1.6.2
+    verifies: [SPEC-001/US-1.AC-6, SPEC-001/US-1.AC-7]
+    kind: positive
+    level: e2e
+    given: "a visitor who signed up in the app as restart.user@example.com with password Lift2026, followed by the app restart in the table"
+    when: "on the login screen they choose \"Verify your email\" and enter restart.user@example.com and the 6-digit code sent to it"
+    then: "the login screen is shown with the text and accessibility label of auth_info_verified_log_in, the user is not logged in, and logging in with restart.user@example.com and Lift2026 then works"
+    examples:
+      - { client: Android, app_restart: "the user closes the app and opens it again" }
+      - { client: Android, app_restart: "the OS ends the app in the background and the user opens it again" }
+      - { client: iOS, app_restart: "the user closes the app and opens it again" }
+      - { client: web, app_restart: "the page is reloaded" }
+      - { client: web, app_restart: "the tab is closed and the web app opened in a new tab" }
+  - { id: TC-1.7.1, verifies: [SPEC-001/US-1.AC-7], kind: positive, level: ui,
+      given: "the login screen",
+      when: "the user chooses \"Verify your email\"",
+      then: "a form asks for the email and the 6-digit code and offers to send a new code with the text and accessibility label of auth_action_send_new_code" }
+  - id: TC-1.8.1
+    verifies: [SPEC-001/US-1.AC-8]
+    kind: positive
+    level: integration
+    given: "the email in the table"
+    when: "the user enters it in \"Verify your email\" and asks for a new code"
+    then: "the request gives the same confirmation for every row"
+    examples:
+      - { email: pending.user@example.com, account: pending (signed up with Lift2026, never verified) }
+      - { email: verified.user@example.com, account: verified }
+      - { email: nobody@example.com, account: none }
+  - { id: TC-1.8.2, verifies: [SPEC-001/US-1.AC-8], kind: positive, level: integration,
+      given: "a pending account for pending.user@example.com whose sign-up code has been captured",
+      when: "the user asks for a new code for pending.user@example.com in \"Verify your email\"",
+      then: "a new 6-digit code is emailed to pending.user@example.com, and entering it in \"Verify your email\" verifies the account" }
+  - id: TC-1.8.3
+    verifies: [SPEC-001/US-1.AC-8]
+    kind: negative
+    level: integration
+    given: "the email in the table"
+    when: "the user asks for a new code for it in \"Verify your email\""
+    then: "no code is emailed to it"
+    examples:
+      - { email: verified.user@example.com, account: verified }
+      - { email: nobody@example.com, account: none }
+  - { id: TC-1.8.4, verifies: [SPEC-001/US-1.AC-8], kind: positive, level: ui,
+      given: "the \"Verify your email\" form",
+      when: "the user asks for a new code for pending.user@example.com, then for verified.user@example.com, then for nobody@example.com, and each request is accepted",
+      then: "each time the confirmation shown has the text and accessibility label of auth_info_code_sent" }
+  - id: TC-1.9.1
+    verifies: [SPEC-001/US-1.AC-9]
+    kind: negative
+    level: integration
+    given: "the account in the table"
+    when: "the user enters the email and code of the row in \"Verify your email\""
+    then: "no account is verified, the user is not logged in, and every row gives the same wrong-code error"
+    examples:
+      - { email: pending.user@example.com, account: pending, code: "000000 (not sent to it)" }
+      - { email: verified.user@example.com, account: verified, code: "000000" }
+      - { email: verified.user@example.com, account: verified, code: "the code that verified it" }
+      - { email: nobody@example.com, account: none, code: "000000" }
+      - { email: nobody@example.com, account: none, code: "123456" }
+  - { id: TC-1.9.2, verifies: [SPEC-001/US-1.AC-9], kind: negative, level: ui,
+      given: "the \"Verify your email\" form with pending.user@example.com and code 000000 entered",
+      when: "the code is rejected as wrong",
+      then: "the text and accessibility label of auth_error_invalid_code are shown, the form stays open and the user is not logged in" }
+  - { id: TC-1.10.1, verifies: [SPEC-001/US-1.AC-10], kind: negative, level: unit,
+      given: "a pending account for expired.user@example.com whose last code has expired, simulated by a faked Cognito answer ExpiredCodeException to the confirm call (Q-3)",
+      when: "the user enters expired.user@example.com and that code in \"Verify your email\"",
+      then: "the result is the code-expired error (ExpiredCode), not the wrong-code error; nothing is verified, no tokens are stored and the session stays signed out" }
+  - { id: TC-1.10.2, verifies: [SPEC-001/US-1.AC-10, SPEC-001/US-1.AC-8], kind: negative, level: ui,
+      given: "the \"Verify your email\" form with expired.user@example.com and a code entered",
+      when: "the code is rejected as expired, and the user then takes the offer to send a new code",
+      then: "first the text and accessibility label of auth_error_expired_code are shown with the offer auth_action_send_new_code, and the user is not logged in; then the confirmation auth_info_code_sent of US-1.AC-8 is shown" }
+  - { id: TC-1.11.1, verifies: [SPEC-001/US-1.AC-11], kind: negative, level: integration,
+      given: "a pending account for busy.user@example.com with password Lift2026, no app restart since sign-up, and wrong codes entered on the code entry shown after sign-up until too many attempts",
+      when: "the user enters the correct 6-digit code sent to busy.user@example.com on that code entry",
+      then: "the error is too many attempts, the account stays unverified and the user is not logged in" }
+  - id: TC-1.11.2
+    verifies: [SPEC-001/US-1.AC-11]
+    kind: negative
+    level: integration
+    given: "the account in the table, and wrong codes entered for its email in \"Verify your email\" until too many attempts"
+    when: "the user enters the email and the code of the row"
+    then: "every row gives the same too-many-attempts error, no account is verified and the user is not logged in"
+    examples:
+      - { email: pending.user@example.com, account: pending, code: "the correct code sent to it" }
+      - { email: verified.user@example.com, account: verified, code: "000000" }
+      - { email: nobody@example.com, account: none, code: "000000" }
+  - id: TC-1.11.3
+    verifies: [SPEC-001/US-1.AC-11]
+    kind: negative
+    level: integration
+    given: "the account in the table, and new codes asked for its email in \"Verify your email\" until too many attempts"
+    when: "the user asks for a new code for the email again"
+    then: "every row gives the same too-many-attempts error, no account is verified and the user is not logged in"
+    examples:
+      - { email: pending.user@example.com, account: pending }
+      - { email: verified.user@example.com, account: verified }
+      - { email: nobody@example.com, account: none }
+  - id: TC-1.11.4
+    verifies: [SPEC-001/US-1.AC-11]
+    kind: negative
+    level: ui
+    given: "the screen in the table, with busy.user@example.com"
+    when: "the user does the action in the table and it is refused for too many attempts"
+    then: "the text and accessibility label of auth_error_too_many_attempts are shown, and the user is not logged in"
+    examples:
+      - { screen: code entry shown after sign-up, action: enters a code }
+      - { screen: code entry shown after sign-up, action: asks for a new code }
+      - { screen: "\"Verify your email\"", action: enters the email and a code }
+      - { screen: "\"Verify your email\"", action: asks for a new code }
+  - { id: TC-1.12.1, verifies: [SPEC-001/US-1.AC-12], kind: positive, level: integration,
+      given: "a pending account for again.user@example.com with password Lift2026, on the code entry shown after sign-up (no app restart)",
+      when: "the user asks for a new code",
+      then: "the request is accepted and a new 6-digit verification code is emailed to again.user@example.com" }
+  - { id: TC-1.12.2, verifies: [SPEC-001/US-1.AC-12], kind: positive, level: ui,
+      given: "the code entry shown after sign-up for again.user@example.com",
+      when: "the user chooses the offer auth_action_send_new_code and the request is accepted",
+      then: "the text and accessibility label of auth_info_code_sent are shown and the code entry stays open" }
+  - { id: TC-1.13.1, verifies: [SPEC-001/US-1.AC-13], kind: positive, level: integration,
+      given: "a pending account for again.user@example.com with password Lift2026, no app restart since sign-up, and a new code asked for on the code entry shown after sign-up",
+      when: "the user enters the newest 6-digit code on that code entry",
+      then: "the account is verified and the user is logged in" }
+  - { id: TC-1.13.2, verifies: [SPEC-001/US-1.AC-13], kind: positive, level: e2e,
+      given: "a visitor who has just signed up in the app as again.user@example.com with password Lift2026, no app restart since sign-up, and who chose auth_action_send_new_code on the code entry shown after sign-up",
+      when: "they enter the newest 6-digit code sent to again.user@example.com on that code entry",
+      then: "the account is verified and the user is logged in" }
 
   # ── US-2 Log in, log out, data isolation ──
   - { id: TC-2.1.1, verifies: [SPEC-001/US-2.AC-1], kind: positive, level: e2e,
@@ -94,7 +280,11 @@ test_cases:
   - { id: TC-2.2.1, verifies: [SPEC-001/US-2.AC-2], kind: negative, level: integration,
       given: "a verified user user@example.com",
       when: "a login is attempted with (a) the right email and a wrong password, (b) an unknown email",
-      then: "both attempts fail with the same generic error text" }
+      then: "both attempts fail with the same generic error and the user is not logged in" }
+  - { id: TC-2.2.2, verifies: [SPEC-001/US-2.AC-2, SPEC-001/US-2.AC-6], kind: negative, level: ui,
+      given: "the login screen with user@example.com and a password entered",
+      when: "the login is refused with the generic login error",
+      then: "the text and accessibility label of auth_error_invalid_credentials are shown, the one generic error, and the user is not logged in" }
   - { id: TC-2.3.1, verifies: [SPEC-001/US-2.AC-3], kind: positive, level: e2e,
       given: "a logged-in user on the calendar screen",
       when: "they log out and then open the calendar again (including via back navigation)",
@@ -114,11 +304,65 @@ test_cases:
   - { id: TC-2.6.1, verifies: [SPEC-001/US-2.AC-6], kind: negative, level: integration,
       given: "unverified@example.com signed up with password Lift2026 but never entered the code",
       when: "a login is attempted with unverified@example.com and Lift2026",
-      then: "login fails with the same generic error text as TC-2.2.1" }
+      then: "login fails with the same generic error as TC-2.2.1, the user is not logged in and the account stays unverified" }
   - { id: TC-2.5.1, verifies: [SPEC-001/US-2.AC-5], kind: positive, level: e2e,
       given: "a verified user who forgot their password",
       when: "they request a reset and enter the emailed code with the new password Squat2027",
       then: "they can log in with Squat2027 and no longer with the old password" }
+  - id: TC-2.7.1
+    verifies: [SPEC-001/US-2.AC-7]
+    kind: negative
+    level: integration
+    given: "the account in the table, and logins with its email and wrong passwords in a row until too many attempts"
+    when: "a login is attempted at once with the email and password of the row"
+    then: "every row gives the same too-many-attempts error, the visitor is not logged in and the account's status is unchanged"
+    examples:
+      - { email: verified.user@example.com, account: "verified, password Lift2026", password: Lift2026 }
+      - { email: pending.user@example.com, account: "pending, password Lift2026", password: Lift2026 }
+      - { email: nobody@example.com, account: none, password: Lift2026 }
+  - { id: TC-2.7.2, verifies: [SPEC-001/US-2.AC-7, SPEC-001/US-2.AC-2], kind: boundary, level: integration,
+      given: "a verified user verified.user@example.com with password Lift2026 and no failed logins",
+      when: "logins with verified.user@example.com and the wrong passwords Wrong001 to Wrong005 are attempted in a row (5 attempts, Cognito's documented lockout threshold, DES-001 §3.1)",
+      then: "each of the 5 attempts fails with the generic login error of TC-2.2.1, not the too-many-attempts error, and the user is not logged in" }
+  - id: TC-2.7.3
+    verifies: [SPEC-001/US-2.AC-7]
+    kind: negative
+    level: ui
+    given: "the login screen with verified.user@example.com and a password entered"
+    when: "the login is refused for too many attempts"
+    then: "the text and accessibility label of auth_error_too_many_attempts are shown (not auth_error_invalid_credentials), and the visitor is not logged in"
+  - id: TC-2.8.1
+    verifies: [SPEC-001/US-2.AC-8]
+    kind: negative
+    level: integration
+    given: "the account in the table, and reset codes asked for its email until too many attempts"
+    when: "a reset code is asked for the email again"
+    then: "every row gives the same too-many-attempts error, no password is changed and the visitor is not logged in"
+    examples:
+      - { email: verified.user@example.com, account: "verified, password Lift2026" }
+      - { email: pending.user@example.com, account: "pending, password Lift2026" }
+      - { email: nobody@example.com, account: none }
+  - id: TC-2.8.2
+    verifies: [SPEC-001/US-2.AC-8]
+    kind: negative
+    level: integration
+    given: "the account in the table, a reset code asked for its email, and wrong reset codes entered with the new password Squat2027 until too many attempts"
+    when: "the reset code of the row is entered with the new password Squat2027"
+    then: "every row gives the same too-many-attempts error and the visitor is not logged in; for verified.user@example.com logging in with Lift2026 still works and with Squat2027 doesn't"
+    examples:
+      - { email: verified.user@example.com, account: "verified, password Lift2026", code: "the correct reset code sent to it" }
+      - { email: pending.user@example.com, account: "pending, password Lift2026", code: "000000" }
+      - { email: nobody@example.com, account: none, code: "000000" }
+  - id: TC-2.8.3
+    verifies: [SPEC-001/US-2.AC-8]
+    kind: negative
+    level: ui
+    given: "the password-reset screens with verified.user@example.com"
+    when: "the user does the action in the table and it is refused for too many attempts"
+    then: "the text and accessibility label of auth_error_too_many_attempts are shown, and the visitor is not logged in"
+    examples:
+      - { action: asks for a reset code }
+      - { action: enters a reset code with the new password Squat2027 }
 
   # ── US-3 Delete account ──
   - { id: TC-3.1.1, verifies: [SPEC-001/US-3.AC-1], kind: positive, level: e2e,
@@ -287,6 +531,91 @@ test_cases:
       given: "a logged-in user",
       when: "they create Sled Push with main legs and no secondary group",
       then: "it is saved and appears in their exercise picker" }
+  - id: TC-7.6.1
+    verifies: [SPEC-001/US-7.AC-6]
+    kind: negative
+    level: integration
+    given: "the catalogue contains Barbell Bench Press"
+    when: "a user creates a custom exercise with main muscle group chest and the name in the table"
+    then: "creation is blocked with \"An exercise with this name already exists\" and nothing is stored"
+    examples:
+      - { name: " barbell bench press ", whitespace: "one space before and one after" }
+      - { name: "\tBarbell Bench Press\t", whitespace: "one tab before and one after" }
+      - { name: "\u00A0barbell bench press\u00A0", whitespace: "one non-breaking space before and one after" }
+  - id: TC-7.6.2
+    verifies: [SPEC-001/US-7.AC-6]
+    kind: negative
+    level: integration
+    given: "the user already created Landmine Press"
+    when: "they create a custom exercise with main muscle group shoulders and the name in the table"
+    then: "creation is blocked with \"An exercise with this name already exists\" and they still have one Landmine Press"
+    examples:
+      - { name: " landmine press ", whitespace: "one space before and one after" }
+      - { name: "\tLANDMINE PRESS", whitespace: "one tab before" }
+      - { name: "Landmine Press\u00A0", whitespace: "one non-breaking space after" }
+  - id: TC-7.6.3
+    verifies: [SPEC-001/US-7.AC-6]
+    kind: boundary
+    level: unit
+    given: "the create-exercise form, with Barbell Bench Press in the catalogue"
+    when: "the name in the table is entered, with other whitespace characters before and after"
+    then: "creation is blocked with \"An exercise with this name already exists\""
+    examples:
+      - { name: "\u3000Barbell Bench Press\u3000", whitespace: "ideographic space U+3000 before and after" }
+      - { name: "\u2003barbell bench press\n", whitespace: "em space U+2003 before, line feed after" }
+      - { name: " \t\u00A0Barbell Bench Press", whitespace: "space, tab and non-breaking space before" }
+  - { id: TC-7.6.4, verifies: [SPEC-001/US-7.AC-6], kind: boundary, level: unit,
+      given: "the create-exercise form, with Barbell Bench Press in the catalogue",
+      when: "the name \"\u200BBarbell Bench Press\" is entered (a zero-width space U+200B before it, which is not whitespace)",
+      then: "creation is not blocked with \"An exercise with this name already exists\"" }
+  - id: TC-7.7.1
+    verifies: [SPEC-001/US-7.AC-7]
+    kind: boundary
+    level: integration
+    given: "Barbell Bench Press in the catalogue, the user's own custom exercise Landmine Press, and no exercise with the name in the table"
+    when: "the user creates a custom exercise with the name in the table and a main muscle group"
+    then: "it is saved and their exercise list returns it with exactly that name, next to the existing exercise"
+    examples:
+      - { name: "Barbell  Bench Press", whitespace: "two spaces between Barbell and Bench" }
+      - { name: "Barbell\tBench Press", whitespace: "a tab instead of the first space" }
+      - { name: "Barbell\u00A0Bench Press", whitespace: "a non-breaking space instead of the first space" }
+      - { name: "Landmine  Press", whitespace: "two spaces between the words" }
+  - id: TC-7.8.1
+    verifies: [SPEC-001/US-7.AC-8]
+    kind: positive
+    level: integration
+    given: "a new logged-in user with no exercise named Landmine Press (a new user per row)"
+    when: "they create a custom exercise with main muscle group shoulders and the name in the table"
+    then: "it is saved, and their exercise list returns it named exactly \"Landmine Press\""
+    examples:
+      - { name: " Landmine Press ", whitespace: "one space before and one after" }
+      - { name: "\tLandmine Press\t", whitespace: "one tab before and one after" }
+      - { name: "\u00A0Landmine Press\u00A0", whitespace: "one non-breaking space before and one after" }
+  - id: TC-7.9.1
+    verifies: [SPEC-001/US-7.AC-9]
+    kind: negative
+    level: unit
+    given: "the create-exercise form with main muscle group legs"
+    when: "the name in the table is entered"
+    then: "creation is blocked with a message naming the name as missing"
+    examples:
+      - { name: "", whitespace: "empty" }
+      - { name: "   ", whitespace: "three spaces" }
+      - { name: "\t", whitespace: "one tab" }
+      - { name: "\u00A0", whitespace: "one non-breaking space" }
+      - { name: " \t\u00A0\u3000", whitespace: "space, tab, non-breaking space and ideographic space" }
+  - id: TC-7.9.2
+    verifies: [SPEC-001/US-7.AC-9]
+    kind: negative
+    level: integration
+    given: "a client that skips its own validation"
+    when: "it creates a custom exercise with main muscle group legs and the name in the table"
+    then: "creation is rejected and nothing is stored"
+    examples:
+      - { name: "", whitespace: "empty" }
+      - { name: "   ", whitespace: "three spaces" }
+      - { name: "\t", whitespace: "one tab" }
+      - { name: "\u00A0", whitespace: "one non-breaking space" }
 
   # ── US-8 Calendar ──
   - { id: TC-8.1.1, verifies: [SPEC-001/US-8.AC-1], kind: positive, level: unit,
@@ -394,6 +723,65 @@ open_questions:
     affects: [SPEC-001/US-1, SPEC-001/US-2]
     status: answered
     answer: (b) the generic login error — SPEC-001 v4 adds US-2.AC-6, covered by TC-2.6.1
+  - id: Q-2
+    question: >
+      DES-001 v7 doesn't define how tests read verification and password-reset codes in dev: the test addresses on
+      example.com receive no email, and §3, §9 and §10 name no dev test harness. PLAN-001/TASK-4 (now TASK-9) plans one (a dev-only
+      Cognito custom email-sender trigger that stores the codes of test users in a test table, and none in prod), but the
+      Plan is not a source for the Test design's strategy. Every case that enters a real code needs it (TC-1.1.1, TC-1.3.1,
+      TC-1.6.1, TC-1.6.2, TC-1.8.2, TC-1.8.3, TC-1.9.1, TC-1.11.1, TC-1.11.2, TC-2.5.1, TC-2.8.2, and every verified test
+      user). Options: (1) DES-001 v8 adds that harness as a dev-only part of COMP-4/COMP-9: codes readable only by the
+      test role, no trigger in prod (checked by a CDK test). In dev, Cognito then sends no email through its built-in
+      email, so the repeated new-code and reset requests of TC-1.11.3 and TC-2.8.1 don't use up its low daily sending
+      limit (DES-001 §13), and "no code is emailed" (TC-1.8.3) is checked as "no code captured". (2) Another way chosen
+      by the tech lead, for example a real test mailbox, which needs a domain (DES-001 Q-1 says there is none).
+      Proposal: (1).
+    raised_by: Test agent
+    affects: [TC-1.1.1, TC-1.3.1, TC-1.6.1, TC-1.6.2, TC-1.8.2, TC-1.8.3, TC-1.9.1, TC-1.11.1, TC-1.11.2, TC-1.11.3, TC-2.5.1, TC-2.8.1, TC-2.8.2, DES-001 §3, DES-001 §10]
+    status: answered
+    answer: >
+      Option (1) (Tiberiu, PM and tech lead): DES-001 v7 §10 "Dev code catcher". Tests read the newest code per email and
+      kind with one query; "no code is emailed" means "no new code stored". Tests that need it run in the post-deployment
+      test job in the GitHub environment `dev` with the test role (DES-001 Q-10), not on pull requests.
+  - id: Q-3
+    question: >
+      SPEC-001/US-1.AC-10 needs a pending account whose last code has expired (TC-1.10.1). DES-001 v7 maps
+      ExpiredCodeException to ExpiredCode but doesn't say when a sign-up code expires or how a test gets an expired one.
+      A code replaced by a resend can't be used: it is not the account's last code, so it doesn't meet the AC's Given,
+      and DES-001 doesn't say what Cognito answers for it. To the test agent's knowledge Cognito's sign-up codes expire
+      after 24 hours and that can't be shortened, but DES-001 doesn't state it. Options: (1) DES-001 states the code
+      lifetime, and the dev test harness (Q-2) keeps aged pending accounts: a scheduled dev job signs up a pending account
+      every day and stores its code, and TC-1.10.1 runs nightly with one older than the lifetime, then removes it;
+      (2) DES-001 states what Cognito answers for a code replaced by a resend, pinned by an integration test, and if it is
+      ExpiredCodeException, SPEC-001 gets a new version in which US-1.AC-10 also covers a replaced code; (3) TC-1.10.1
+      moves to unit level: the mapping ExpiredCodeException → ExpiredCode is proven with a faked Cognito answer, and no
+      test uses a real expired code. Proposal: (1), with the mapping also unit-tested by the implementing task.
+    raised_by: Test agent
+    affects: [TC-1.10.1, SPEC-001/US-1.AC-10, DES-001 §3.1]
+    status: answered
+    answer: >
+      Option (3) (Tiberiu, PM and tech lead): TC-1.10.1 moves to unit level and proves the ExpiredCodeException →
+      ExpiredCode mapping with a faked Cognito answer; no acceptance test uses a real expired code (DES-001 §3.1, §13).
+      TC-1.10.2 stays at ui level with a faked client result.
+  - id: Q-4
+    question: >
+      Several errors have no text in the Spec or the Design: the generic login error (DES-001 Q-6), the wrong-code error
+      (SPEC-001/US-1.AC-9), the expired-code error (US-1.AC-10), the too-many-attempts error (US-1.AC-11, US-2.AC-7,
+      US-2.AC-8) and the new-code confirmation (US-1.AC-8). They are UI strings chosen when the screens are built. UI and
+      end-to-end acceptance tests are written before the screens (conventions, Test design rule 9) and find elements by
+      the text and accessibility labels the Spec defines, so TC-1.8.4, TC-1.9.2, TC-1.10.2, TC-1.11.4, TC-2.2.2, TC-2.7.3
+      and TC-2.8.3 can't name the text they expect. Options: (1) DES-001 names one string resource key per message
+      (for example auth_error_too_many_attempts), and the tests check that the shown text and accessibility label equal
+      that resource, whatever its wording; (2) the PM sets the texts in a new SPEC-001 version; (3) the test task for these
+      cases runs after the screens exist and takes the texts from them (this breaks test-first for these cases).
+      Proposal: (1).
+    raised_by: Test agent
+    affects: [TC-1.8.4, TC-1.9.2, TC-1.10.2, TC-1.11.4, TC-2.2.2, TC-2.7.3, TC-2.8.3, DES-001 §3.1]
+    status: answered
+    answer: >
+      Option (1) (Tiberiu, PM and tech lead): DES-001 v7 §3.1 "Message resources" names one string-resource key per auth
+      message; UI and e2e cases check that the shown text and accessibility label equal that resource's value (for
+      example auth_error_too_many_attempts), whatever its wording.
 
 changelog:
   - version: 1
@@ -412,3 +800,29 @@ changelog:
     date: 2026-11-21
     author: AI (orchestrator)
     change: Parent → DES-001 v6 (D-12, public repository, prod deployments approved in GitHub). No change to cases, levels or strategy; cases approval carried over, strategy needs the tech lead's re-approval
+  - version: 4
+    date: 2026-11-30
+    author: AI (test agent)
+    change: >
+      Parents → SPEC-001 v5 and DES-001 v7. Sources: PLAN-001/TASK-39 Q-TASK-39-1 (integration cases for sign-up,
+      verification, login and password reset drive the COMP-1 Cognito client, DES-001 §3.1, against the dev user pool;
+      screens at ui or e2e level) and Q-TASK-39-3 (pending users from the public sign-up call; test users removed with the
+      Cognito admin delete in dev; "not logged in" = action rejected, no tokens issued or stored, account status unchanged),
+      SPEC-001 v5 and DES-001 v7. New cases for the new ACs: TC-1.6.1, TC-1.6.2 (US-1.AC-6), TC-1.7.1 (US-1.AC-7),
+      TC-1.8.1 … TC-1.8.4 (US-1.AC-8), TC-1.9.1, TC-1.9.2 (US-1.AC-9), TC-1.10.1, TC-1.10.2 (US-1.AC-10), TC-1.11.1 …
+      TC-1.11.4 (US-1.AC-11), TC-2.7.1 … TC-2.7.3 (US-2.AC-7), TC-2.8.1 … TC-2.8.3 (US-2.AC-8), TC-7.6.1 … TC-7.6.4
+      (US-7.AC-6), TC-7.7.1 (US-7.AC-7), TC-7.8.1 (US-7.AC-8), TC-7.9.1, TC-7.9.2 (US-7.AC-9); new TC-2.2.2 (generic login
+      error on the screen, US-2.AC-2, US-2.AC-6), because TC-2.2.1 now checks the error case and not its text. Changed:
+      TC-1.3.1 and TC-1.3.2 apply with no app restart since sign-up, on the code entry shown after sign-up (US-1.AC-3);
+      TC-2.2.1 and TC-2.6.1 check the same generic error instead of the same text (the text is a UI string, DES-001 Q-6)
+      and that the user is not logged in. Strategy: integration and ui levels describe the Cognito client; test_data
+      rewritten (users, codes, "not logged in", too many attempts, removal). Open questions Q-2 (dev test harness for
+      codes), Q-3 (expired code) and Q-4 (texts of UI-string errors) raised. Both approvals cleared; v3 was approved on
+      2026-11-20 (cases, Tiberiu, PM) and 2026-11-21 (strategy, Tiberiu, tech lead).
+      Answers to Q-2 (option 1, DES-001 §10 dev code catcher), Q-3 (option 3) and Q-4 (option 1, DES-001 §3.1 "Message
+      resources") and SPEC-001 v5 Q-9 (US-1.AC-12, US-1.AC-13): test_data reads the newest stored code per email and kind
+      through the test role, and tests never assert whether older codes still work; the dev environment runs integration
+      and e2e tests in the post-deployment job (DES-001 Q-10), not on pull requests; unit and ui levels updated. TC-1.10.1
+      moves to unit level with a faked Cognito answer. TC-1.4.1, TC-1.5.1, TC-1.6.2, TC-1.7.1, TC-1.8.4, TC-1.9.2,
+      TC-1.10.2, TC-1.11.4, TC-2.2.2, TC-2.7.3 and TC-2.8.3 name the message keys; TC-1.11.4 adds asking for a new code on
+      the code entry shown after sign-up. New cases TC-1.12.1, TC-1.12.2 (US-1.AC-12), TC-1.13.1 and TC-1.13.2 (US-1.AC-13).

@@ -2,17 +2,17 @@
 id: SPEC-001
 type: spec
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 4
-status: approved
+version: 5
+status: draft
 parents:
   - id: BRF-001
     version: 4
 owner: "Tiberiu (PM)"
 drafted_by: "AI (spec agent)"
 created: 2026-11-19
-updated: 2026-11-19
-approved_by: "Tiberiu (PM)"
-approved_at: 2026-11-20
+updated: 2026-11-30
+approved_by: null
+approved_at: null
 ---
 
 # Fitness tracker — Specification
@@ -31,6 +31,8 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | Set | One effort: **reps** (whole number) and **weight** (kg). |
 | Set score | weight × reps for one set ([BR-1](#br-1)). |
 | PR | Personal record: the user's set with the highest set score for an exercise ([BR-2](#br-2)). |
+| App restart | Any event after which the app starts again: the user closes the mobile app, the mobile OS ends it in the background, or the web app's tab is closed or the page is reloaded ([Q-6](#q-6)). |
+| Whitespace | Any character with the Unicode White_Space property, for example a space, a tab or a non-breaking space ([Q-8](#q-8)). |
 | Previous performance | The sets of an exercise in the user's most recent earlier workout that included it ([BR-3](#br-3)). |
 
 ## 3. Coverage
@@ -62,8 +64,8 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
   - **When** they submit without accepting the privacy notice
   - **Then** sign-up is blocked and the privacy-notice checkbox is highlighted
 - <a id="us-1-ac-3"></a>**US-1.AC-3** `source: inferred`
-  - **Given** a pending account
-  - **When** the user enters the 6-digit code sent to their email
+  - **Given** a pending account, and no app restart since sign-up
+  - **When** the user enters the 6-digit code sent to their email on the code entry shown after sign-up
   - **Then** the account is verified and the user is logged in
 - <a id="us-1-ac-4"></a>**US-1.AC-4** `source: inferred`
   - **Given** a visitor on the sign-up form
@@ -73,9 +75,46 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
   - **Given** an email that already has an account
   - **When** a visitor tries to sign up with it
   - **Then** no second account is created and the visitor is offered "Log in" and "Forgot password"
+- <a id="us-1-ac-6"></a>**US-1.AC-6** `source: answer:DES-001/Q-7`
+  - **Given** a pending account, and an app restart after sign-up
+  - **When** the user enters the account's email and the 6-digit code sent to it in "Verify your email" ([US-1.AC-7](#us-1-ac-7))
+  - **Then** the account is verified, the login screen is shown and the user is not logged in
+- <a id="us-1-ac-7"></a>**US-1.AC-7** `source: answer:Q-7`
+  - **Given** the login screen
+  - **When** the user chooses "Verify your email"
+  - **Then** a form asks for the email and the 6-digit code and offers to send a new code
+- <a id="us-1-ac-8"></a>**US-1.AC-8** `source: answer:Q-7`
+  - **Given** the "Verify your email" form
+  - **When** the user enters an email and asks for a new code
+  - **Then** the same confirmation is shown whether the email has a pending account, a verified account or no account, and a new 6-digit code is emailed only if it has a pending account
+- <a id="us-1-ac-9"></a>**US-1.AC-9** `source: answer:Q-7`
+  - **Given** the "Verify your email" form
+  - **When** the user enters the email of a pending account with a code that was not sent to it (000000), or an email with a verified account or no account with any code
+  - **Then** no account is verified, the user is not logged in, and the same wrong-code error is shown in every one of these cases
+- <a id="us-1-ac-10"></a>**US-1.AC-10** `source: answer:Q-7`
+  - **Given** the "Verify your email" form and a pending account whose last code has expired
+  - **When** the user enters the account's email and that code
+  - **Then** the account stays unverified, the user is not logged in, and an error says the code has expired and offers to send a new code ([US-1.AC-8](#us-1-ac-8))
+- <a id="us-1-ac-11"></a>**US-1.AC-11** `source: answer:DES-001/Q-8`
+  - **Given** the code entry shown after sign-up or the "Verify your email" form, and the user has made too many attempts
+  - **When** the user enters a code or asks for a new code
+  - **Then** an error says there were too many attempts and to try again later, no account is verified and the user is not logged in; in "Verify your email" the same error is shown whether the email has a pending account, a verified account or no account
+- <a id="us-1-ac-12"></a>**US-1.AC-12** `source: answer:Q-9`
+  - **Given** a pending account on the code entry shown after sign-up
+  - **When** the user asks for a new code
+  - **Then** a new 6-digit code is emailed to the account's email and a confirmation is shown
+- <a id="us-1-ac-13"></a>**US-1.AC-13** `source: answer:Q-9`
+  - **Given** a pending account that asked for a new code on the code entry shown after sign-up ([US-1.AC-12](#us-1-ac-12)), and no app restart since sign-up
+  - **When** the user enters the newest 6-digit code
+  - **Then** the account is verified and the user is logged in, as in [US-1.AC-3](#us-1-ac-3)
 
 **Edge cases & errors**
 - Email and password is the only sign-in method ([Q-1](#q-1)); social sign-in is out of scope.
+- An app restart between sign-up and entering the verification code: [US-1.AC-6](#us-1-ac-6), through "Verify your email" ([US-1.AC-7](#us-1-ac-7)).
+- A new code is requested, or a wrong or expired code is entered, in "Verify your email": [US-1.AC-8](#us-1-ac-8), [US-1.AC-9](#us-1-ac-9), [US-1.AC-10](#us-1-ac-10).
+- "Verify your email" never reveals whether an email has an account: [US-1.AC-8](#us-1-ac-8), [US-1.AC-9](#us-1-ac-9), [US-1.AC-11](#us-1-ac-11).
+- Too many attempts at entering codes or asking for new codes: [US-1.AC-11](#us-1-ac-11).
+- A new code is requested on the code entry shown after sign-up: [US-1.AC-12](#us-1-ac-12), [US-1.AC-13](#us-1-ac-13).
 
 ### <a id="us-2"></a>US-2: Log in, log out and data isolation
 - **Covers:** [BRF-001/CAP-1](BRF-001.md#cap-1)
@@ -107,6 +146,18 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
   - **Given** an account that signed up but never verified its email
   - **When** someone logs in with its correct email and password
   - **Then** login fails with the same generic error as [US-2.AC-2](#us-2-ac-2)
+- <a id="us-2-ac-7"></a>**US-2.AC-7** `source: answer:DES-001/Q-8`
+  - **Given** a visitor on the login screen who has made too many attempts
+  - **When** they log in again
+  - **Then** an error says there were too many attempts and to try again later, and the visitor is not logged in; the same error is shown whether the email has a verified account, a pending account or no account, as with the generic error of [US-2.AC-2](#us-2-ac-2)
+- <a id="us-2-ac-8"></a>**US-2.AC-8** `source: answer:DES-001/Q-8`
+  - **Given** a visitor resetting a password ([US-2.AC-5](#us-2-ac-5)) who has made too many attempts
+  - **When** they ask for a reset code, or enter a reset code with a new valid password
+  - **Then** an error says there were too many attempts and to try again later, the password is not changed and the visitor is not logged in; the same error is shown whether or not the email has an account
+
+**Edge cases & errors**
+- Too many login attempts, with the same error for every email: [US-2.AC-7](#us-2-ac-7).
+- Too many attempts at asking for a reset code or entering one, with the same error for every email: [US-2.AC-8](#us-2-ac-8).
 
 ### <a id="us-3"></a>US-3: Delete account
 - **Covers:** [BRF-001/CAP-1](BRF-001.md#cap-1)
@@ -251,6 +302,28 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
   - **Given** the create-exercise form
   - **When** a secondary muscle group is set and it is the same as the main muscle group
   - **Then** creation is blocked with "Secondary muscle group must differ from the main one"
+- <a id="us-7-ac-6"></a>**US-7.AC-6** `source: answer:PLAN-001/Q-TASK-11-2`
+  - **Given** a catalogue or own custom exercise named "Bench Press"
+  - **When** the user creates a custom exercise named " bench press " (one space before and one after)
+  - **Then** creation is blocked with "An exercise with this name already exists" ([BR-6](#br-6))
+- <a id="us-7-ac-7"></a>**US-7.AC-7** `source: answer:PLAN-001/Q-TASK-11-2`
+  - **Given** a catalogue or own custom exercise named "Bench Press", and no exercise named "Bench  Press"
+  - **When** the user creates a custom exercise named "Bench  Press" (two spaces between the words)
+  - **Then** it is saved and immediately available in their exercise picker ([BR-6](#br-6))
+- <a id="us-7-ac-8"></a>**US-7.AC-8** `source: answer:Q-8`
+  - **Given** a logged-in user with no exercise named "Landmine Press"
+  - **When** they create a custom exercise named " Landmine Press " (one space before and one after) with a main muscle group
+  - **Then** it is saved, and their exercise picker lists it as "Landmine Press" ([BR-6](#br-6))
+- <a id="us-7-ac-9"></a>**US-7.AC-9** `source: answer:Q-8`
+  - **Given** the create-exercise form
+  - **When** the name is empty or only whitespace (for example three spaces, or one tab)
+  - **Then** creation is blocked with a message naming what is missing ([BR-6](#br-6))
+
+**Edge cases & errors**
+- A name that differs from an existing one only in letter case or in leading and trailing whitespace: [US-7.AC-3](#us-7-ac-3), [US-7.AC-6](#us-7-ac-6).
+- A name that differs from an existing one in the whitespace inside it: [US-7.AC-7](#us-7-ac-7).
+- A name with leading or trailing whitespace is saved and shown without it: [US-7.AC-8](#us-7-ac-8).
+- An empty name, or a name of only whitespace: [US-7.AC-9](#us-7-ac-9).
 
 ### <a id="us-8"></a>US-8: Workout calendar
 - **Covers:** [BRF-001/CAP-5](BRF-001.md#cap-5)
@@ -348,7 +421,7 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | <a id="br-3"></a>BR-3 | Previous performance of exercise X for a workout dated D = the sets of X in the user's latest workout dated before D that contains X, excluding the workout itself. | [US-5](#us-5) |
 | <a id="br-4"></a>BR-4 | Reps: whole number 1–100. Weight: number > 0 and ≤ 1000 kg, max 2 decimals. *(proposed)* | [US-4](#us-4), [US-10](#us-10) |
 | <a id="br-5"></a>BR-5 | Calendar colours and dot order (fixed): chest, back, legs, shoulders, arms, core — one distinct colour each, colour-blind-safe palette chosen in Design. | [US-8](#us-8) |
-| <a id="br-6"></a>BR-6 | A custom exercise is visible only to its creator. Exercise names are unique per user, case-insensitive, across catalogue + that user's custom exercises. | [US-6](#us-6), [US-7](#us-7) |
+| <a id="br-6"></a>BR-6 | A custom exercise is visible only to its creator. Exercise names are unique per user across catalogue + that user's custom exercises. Two names are the same if they are equal after removing leading and trailing whitespace and ignoring letter case; whitespace inside a name is compared as it is (not collapsed). A custom exercise's name is saved and shown without leading and trailing whitespace; a name that is empty after that counts as missing. | [US-6](#us-6), [US-7](#us-7) |
 | <a id="br-7"></a>BR-7 | A workout has ≥ 1 workout exercise; a workout exercise has ≥ 1 set. | [US-4](#us-4), [US-10](#us-10) |
 | <a id="br-8"></a>BR-8 | An exercise appears at most once per workout. | [US-4](#us-4), [US-10](#us-10) |
 | <a id="br-9"></a>BR-9 | Calendar, PRs and previous performance are always derived from current workout data, never from stored snapshots. | [US-5](#us-5), [US-8](#us-8), [US-9](#us-9) |
@@ -386,13 +459,17 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | <a id="q-3"></a>Q-3 | Who provides the predefined exercise catalogue? Proposal: AI drafts ~60 common exercises with main/secondary groups for PM approval in Design. | Spec agent | [US-6](#us-6) | answered | AI drafts ~60 exercises in Design; PM approves |
 | <a id="q-4"></a>Q-4 | Expected v1 usage for the cost and performance targets (e.g. 100 users × 4 workouts/week)? | Spec agent | [NFR-1](#nfr-1), [NFR-4](#nfr-4) | answered | 100 users × 4 workouts/week |
 | <a id="q-5"></a>Q-5 | Some exercises (e.g. biceps curl, plank) have no obvious secondary group among the six. Should the secondary group be optional? | Spec agent | [US-6](#us-6), [US-7](#us-7), [BR-6](#br-6) | answered | Yes, optional (BRF-001 updated to v4) |
+| <a id="q-6"></a>Q-6 | [US-1.AC-3](#us-1-ac-3) and [US-1.AC-6](#us-1-ac-6) depend on whether the app "was closed" after sign-up. Which events count as closed? Proposal: every event after which the app starts again: the user closes the mobile app, the mobile OS ends it in the background, or the web app's tab is closed or the page is reloaded. | Spec agent | [US-1.AC-3](#us-1-ac-3), [US-1.AC-6](#us-1-ac-6) | answered | As proposed; defined as "App restart" in the glossary |
+| <a id="q-7"></a>Q-7 | [US-1.AC-6](#us-1-ac-6) has the user enter the code after opening the app again, but no AC says how they reach the code entry then: login of the pending account fails with the generic error ([US-2.AC-6](#us-2-ac-6)), and signing up again with the same email offers only "Log in" and "Forgot password" ([US-1.AC-5](#us-1-ac-5)). How does the user reach it? Options: (1) the login screen offers "Verify your email", which asks for the email and the code; (2) signing up again with the email of a pending account sends a new code and opens the code entry; (3) code entry stays open only while the app is open, and the edge case is that the code entered earlier is not lost (then [US-1.AC-6](#us-1-ac-6) changes). | Spec agent | [US-1.AC-6](#us-1-ac-6), [US-1.AC-5](#us-1-ac-5), [US-2.AC-6](#us-2-ac-6) | answered | (1): the login screen offers "Verify your email", which asks for the email and the 6-digit code and lets the user ask for a new code; it never reveals whether an email has an account ([US-1.AC-7](#us-1-ac-7) … [US-1.AC-10](#us-1-ac-10)) |
+| <a id="q-8"></a>Q-8 | [BR-6](#br-6) ignores leading and trailing spaces when comparing exercise names. Is the name also saved and shown without them? It matters for the picker ([US-6.AC-1](#us-6-ac-1)), the alphabetical PR dashboard ([US-9.AC-5](#us-9-ac-5)), where a leading space would sort first, and a name of only spaces. Options: (1) the name is saved and shown without leading and trailing spaces, and a name that is empty after that is blocked like a missing name; (2) the name is saved and shown exactly as typed. Proposal: (1). | Spec agent | [BR-6](#br-6), [US-7.AC-1](#us-7-ac-1), [US-7.AC-5](#us-7-ac-5), [US-6.AC-1](#us-6-ac-1), [US-9.AC-5](#us-9-ac-5) | answered | (1) ([US-7.AC-8](#us-7-ac-8), [US-7.AC-9](#us-7-ac-9)); "spaces" means all whitespace, both when comparing names and when trimming the saved name (glossary "Whitespace", [BR-6](#br-6)) |
+| <a id="q-9"></a>Q-9 | [US-1.AC-11](#us-1-ac-11) covers asking for a new code on the code entry shown after sign-up, but no AC says that screen offers it; only "Verify your email" does ([US-1.AC-7](#us-1-ac-7), [US-1.AC-8](#us-1-ac-8)). Does the code entry shown after sign-up offer to send a new code? | Test design agent (noticed while updating TST-001) | [US-1.AC-3](#us-1-ac-3), [US-1.AC-11](#us-1-ac-11) | answered | Yes (PM, 2026-11-30): it sends a new 6-digit code to the pending account and shows a confirmation; the newest code verifies the account, and with no app restart the user is logged in ([US-1.AC-12](#us-1-ac-12), [US-1.AC-13](#us-1-ac-13)); too many attempts: [US-1.AC-11](#us-1-ac-11) |
 
 ## 9. Approval checklist
-- [x] Coverage table complete and correct
-- [x] All `source: inferred` ACs reviewed and accepted: [US-1.AC-3](#us-1-ac-3), [US-1.AC-4](#us-1-ac-4), [US-1.AC-5](#us-1-ac-5), [US-2.AC-2](#us-2-ac-2), [US-2.AC-5](#us-2-ac-5), [US-3.AC-2](#us-3-ac-2), [US-3.AC-3](#us-3-ac-3), [US-4.AC-2](#us-4-ac-2), [US-4.AC-4](#us-4-ac-4), [US-4.AC-5](#us-4-ac-5), [US-4.AC-6](#us-4-ac-6), [US-4.AC-7](#us-4-ac-7), [US-5.AC-2](#us-5-ac-2), [US-5.AC-3](#us-5-ac-3), [US-5.AC-4](#us-5-ac-4), [US-6.AC-2](#us-6-ac-2), [US-7.AC-3](#us-7-ac-3), [US-7.AC-4](#us-7-ac-4), [US-8.AC-3](#us-8-ac-3), [US-8.AC-4](#us-8-ac-4), [US-9.AC-3](#us-9-ac-3), [US-9.AC-5](#us-9-ac-5), [US-10.AC-3](#us-10-ac-3), [US-11.AC-2](#us-11-ac-2)
-- [x] Business rules and NFRs (all proposed) accepted
-- [x] Out of scope agreed
-- [x] No open questions remain
+- [ ] Coverage table complete and correct
+- [ ] All `source: inferred` ACs reviewed and accepted: [US-1.AC-3](#us-1-ac-3), [US-1.AC-4](#us-1-ac-4), [US-1.AC-5](#us-1-ac-5), [US-2.AC-2](#us-2-ac-2), [US-2.AC-5](#us-2-ac-5), [US-3.AC-2](#us-3-ac-2), [US-3.AC-3](#us-3-ac-3), [US-4.AC-2](#us-4-ac-2), [US-4.AC-4](#us-4-ac-4), [US-4.AC-5](#us-4-ac-5), [US-4.AC-6](#us-4-ac-6), [US-4.AC-7](#us-4-ac-7), [US-5.AC-2](#us-5-ac-2), [US-5.AC-3](#us-5-ac-3), [US-5.AC-4](#us-5-ac-4), [US-6.AC-2](#us-6-ac-2), [US-7.AC-3](#us-7-ac-3), [US-7.AC-4](#us-7-ac-4), [US-8.AC-3](#us-8-ac-3), [US-8.AC-4](#us-8-ac-4), [US-9.AC-3](#us-9-ac-3), [US-9.AC-5](#us-9-ac-5), [US-10.AC-3](#us-10-ac-3), [US-11.AC-2](#us-11-ac-2)
+- [ ] Business rules and NFRs (all proposed) accepted
+- [ ] Out of scope agreed
+- [ ] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
@@ -401,3 +478,4 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | 2 | 2026-11-19 | AI (spec agent) | Applied answers [Q-1](#q-1)..[Q-5](#q-5): email-only sign-in, past-dated workouts ([US-4.AC-8](#us-4-ac-8)/9, [BR-10](#br-10)), PM-approved catalogue ([US-6.AC-4](#us-6-ac-4)), usage target in [NFR-1](#nfr-1)/4, optional secondary group ([US-7.AC-5](#us-7-ac-5)); parent → BRF-001 v4 |
 | 3 | 2026-11-19 | AI (design agent) | Workout size limits accepted by PM (answer to [DES-001/Q-3](DES-001.md#q-3)): [BR-11](#br-11), [US-4.AC-10](#us-4-ac-10), [US-4.AC-11](#us-4-ac-11); v2 was approved on 2026-11-19 by Tiberiu (PM) |
 | 4 | 2026-11-20 | AI (test agent) | [US-2.AC-6](#us-2-ac-6): login of an unverified account fails with the generic error (PM answer to TST-001 Q-1); v3 was approved on 2026-11-20 by Tiberiu (PM) |
+| 5 | 2026-11-30 | AI (spec agent) | PM answer to [DES-001/Q-7](DES-001.md#q-7) (from PLAN-001/TASK-39 question Q-TASK-39-1), option (1): new [US-1.AC-6](#us-1-ac-6), after an app restart between sign-up and entering the code, the account is verified and the login screen is shown instead of logging the user in; [US-1.AC-3](#us-1-ac-3) now applies when there was no app restart. PM answers to [Q-6](#q-6) (glossary term "App restart") and [Q-7](#q-7) ("Verify your email" on the login screen: [US-1.AC-7](#us-1-ac-7) … [US-1.AC-10](#us-1-ac-10), without revealing whether an email has an account); edge cases under [US-1](#us-1) updated. PM answer to PLAN-001/TASK-11 question Q-TASK-11-2: [BR-6](#br-6) also ignores leading and trailing spaces when comparing exercise names, inner spaces are not collapsed; new [US-7.AC-6](#us-7-ac-6) and [US-7.AC-7](#us-7-ac-7), edge cases added under [US-7](#us-7); PM answer to [Q-8](#q-8), option (1): the name is saved and shown without leading and trailing whitespace and a name empty after that is blocked ([US-7.AC-8](#us-7-ac-8), [US-7.AC-9](#us-7-ac-9)); PM decision that "spaces" means all whitespace, for comparing and for trimming (glossary "Whitespace", [BR-6](#br-6)); edge cases under [US-7](#us-7) updated. PM answer to [DES-001/Q-8](DES-001.md#q-8), option (1): too many attempts at entering codes, asking for new codes or logging in show an error that says so and to try again later, without verifying an account or logging the user in, and without revealing in "Verify your email" whether the email has an account ([US-1.AC-11](#us-1-ac-11), [US-2.AC-7](#us-2-ac-7)); the message text is a UI string; edge cases under [US-1](#us-1) and [US-2](#us-2) updated. PM extension of that answer: the login error for too many attempts is the same for every email ([US-2.AC-7](#us-2-ac-7)), and the rule also applies to password reset, without changing the password or revealing whether the email has an account ([US-2.AC-8](#us-2-ac-8)); edge cases under [US-2](#us-2) updated. PM answer to [Q-9](#q-9) (raised from a point the test design agent noticed): the code entry shown after sign-up also offers to send a new code ([US-1.AC-12](#us-1-ac-12)), and the newest code verifies the account and logs the user in when there was no app restart ([US-1.AC-13](#us-1-ac-13)); edge cases under [US-1](#us-1) updated; v4 was approved on 2026-11-20 by Tiberiu (PM) |

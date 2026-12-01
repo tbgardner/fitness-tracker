@@ -1,12 +1,14 @@
 """Report a Brief's usage (conventions: Usage rule 7).
 Usage: usage_report.py <BRF-NNN | product> [--root <repo>] [--format md|yaml]
 Totals per phase (runs, tokens, cost per unit, agent time, human minutes), per milestone and per task for
-implementation and review, review rounds, and the phases that were not measured. Costs in different units are
+implementation and review, review rounds, and the phases that were not measured. Task subjects keep the number
+they were logged under; per task they are grouped under the current number through the plan's `renumbered` maps
+(Plan rule 13: a renumbering applies to entries logged before its commit reached the checked-out branch). Costs in different units are
 never added together. Checks every entry: valid fields, and its subject really belongs to this Brief.
 Exit code 1 if any entry is invalid or misfiled."""
-import argparse, os, re, sys, yaml
+import argparse, datetime, os, re, sys, yaml
 from collections import defaultdict
-from sdlc_lib import brief_of, find_root, find_artifact, PHASES
+from sdlc_lib import brief_of, find_root, find_artifact, PHASES, map_task_id, renumberings, renumbering_commits
 from usage_log import validate, ledger_path
 
 
@@ -32,6 +34,24 @@ def main():
                 'agent_s': 0, 'human_min': 0.0, 'failed': 0}
     by_phase = defaultdict(blank); by_task = defaultdict(blank); total = blank()
     rounds = defaultdict(int)
+    plans = {}
+
+    def current_task(subject, at):
+        """PLAN-NNN/TASK-n as logged -> PLAN-NNN/TASK-m under the plan's current numbering."""
+        plan_id, tid = subject.split('/')
+        if plan_id not in plans:
+            try:
+                pp = find_artifact(root, plan_id)
+                pl = yaml.safe_load(open(pp, encoding='utf-8'))
+                plans[plan_id] = (pl, renumbering_commits(root, pp, pl) if renumberings(pl) else {})
+            except LookupError:
+                plans[plan_id] = None
+        if not plans[plan_id]:
+            return subject
+        pl, commits = plans[plan_id]
+        t = datetime.datetime.fromisoformat(str(at).replace('Z', '+00:00')).timestamp() if at else 0
+        vs = {r['plan_version'] for r in renumberings(pl) if r['plan_version'] not in commits or t < commits[r['plan_version']][1]}
+        return f'{plan_id}/{map_task_id(pl, tid, vs)}'
 
     for i, e in enumerate(entries, 1):
         where = f"entry {i} ({e.get('phase')}, {e.get('subject')})"
@@ -47,9 +67,10 @@ def main():
         buckets = [by_phase[e.get('phase')], total]
         m = re.fullmatch(r'(PLAN-\d+/TASK-\d+)', str(e.get('subject', '')).split()[0])
         if m:
-            buckets.append(by_task[m.group(1)])
+            key = current_task(m.group(1), e.get('at'))
+            buckets.append(by_task[key])
             if e.get('phase') == 'review' and e.get('round'):
-                rounds[m.group(1)] = max(rounds[m.group(1)], e['round'])
+                rounds[key] = max(rounds[key], e['round'])
         for b in buckets:
             if e['kind'] == 'agent':
                 b['runs'] += 1

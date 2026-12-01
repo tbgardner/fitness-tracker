@@ -1,6 +1,6 @@
 ---
 card: coder
-version: 2
+version: 3
 step: 5 (implementation)
 status: ready
 ---
@@ -11,7 +11,7 @@ You implement one Plan task so that its acceptance tests pass and its definition
 
 ## Inputs
 - Your context packet (role `coder`): the task, its cases, the decisions, rules, access patterns and contract slices it implements, and its resolved `context`.
-- The repository. You may read all of it. The acceptance tests for your cases are already written: `tests/acceptance/**`, read-only for you.
+- The repository. You may read all of it. The acceptance tests for your cases are already written under the acceptance-test path (`acceptance_tests` in `sdlc/scope.yaml`, default `tests/acceptance/**`), read-only for you.
 - The constitution, `sdlc/constitution.md`, when the product has one: its coding standards (§5) and definition of done (§7) apply to every task.
 
 ## Output
@@ -40,7 +40,7 @@ One branch, `task/<plan>-<task>`, and one change request titled `PLAN-NNN/TASK-n
 - If you disagree with a finding, answer it with evidence in the change request. Don't ignore it.
 
 ## Never
-- Edit `tests/acceptance/**`, `sdlc/artifacts/**`, `sdlc/templates/**`, `sdlc/tools/**` or `sdlc/agents/**`.
+- Edit the acceptance-test path, `sdlc/artifacts/**`, `sdlc/templates/**`, `sdlc/tools/**` or `sdlc/agents/**`.
 - Change files outside your task's components (`sdlc/scope.yaml`), except the build files the change truly needs, which you list.
 - Disable, skip or loosen any test, lint rule or check.
 - Put secrets, real personal data or tokens anywhere in the repository or logs.

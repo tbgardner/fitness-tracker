@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  GitHub Actions OIDC access for the fitness-tracker repository (PLAN-001/TASK-2, DES-001 D-9 and section 9).
+  GitHub Actions OIDC access for the fitness-tracker repository (PLAN-001/TASK-1, DES-001 D-9 and section 9).
   No stored AWS keys: CI exchanges its GitHub token for short-lived credentials.
 
 Parameters:
