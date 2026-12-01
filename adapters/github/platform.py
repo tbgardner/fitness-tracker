@@ -1,7 +1,7 @@
 """GitHub platform adapter for sdlc/run: change requests and pipeline checks through the GitHub CLI's REST calls
 (`gh api`), signed in as the human. Run from inside the repository ({owner}/{repo} come from its remote).
 Another git platform provides a module with the same functions (e.g. adapters/gitlab/platform.py)."""
-import json, subprocess, time
+import json, re, subprocess, time
 
 REPO = 'repos/{owner}/{repo}'
 
@@ -85,3 +85,18 @@ def merge_change_request(number, title, sha):
     """Squash-merge the change request, only if its head is still `sha`. Returns the merge commit's sha."""
     return _api(f'{REPO}/pulls/{number}/merge', '-f', 'merge_method=squash', '-f', f'commit_title={title}',
                 '-f', f'sha={sha}', method='PUT')['sha']
+
+
+def rerun_failed_jobs(number):
+    """Re-run the failed or cancelled jobs on the change request's head commit. Returns the number of workflow runs
+    re-run (0 if nothing had failed)."""
+    sha = _cr(_api(f'{REPO}/pulls/{number}'))['sha']
+    runs = set()
+    for r in _api(f'{REPO}/commits/{sha}/check-runs?per_page=100')['check_runs']:
+        if r.get('conclusion') in ('failure', 'cancelled', 'timed_out', 'startup_failure', 'stale'):
+            m = re.search(r'/actions/runs/(\d+)', r.get('details_url') or '')
+            if m:
+                runs.add(m.group(1))
+    for run in runs:
+        _api(f'{REPO}/actions/runs/{run}/rerun-failed-jobs', method='POST')
+    return len(runs)

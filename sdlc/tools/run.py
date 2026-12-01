@@ -13,6 +13,8 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
   sdlc/run approve ARTIFACT-ID [--as NAME] [--part cases|strategy]
                                   the human approves a draft artifact: checks, checklist, approval change request
+  sdlc/run rerun TASK-n | N       re-run the failed or cancelled pipeline jobs of a task's (or #N's) change request
+`approve` and `records` resume: run again after a failed pipeline and they wait for and merge the open change request.
 
 Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/.
 Renumbered plans (Plan rule 13): merged titles map to current numbers by commit ancestry, open change requests by
@@ -594,6 +596,24 @@ def cmd_merge(a):
            nxt=f'sdlc/run records {a.task} — commits the review rounds and usage entries', waiting='your go')
 
 
+# ---------------------------------------------------------------- bookkeeping change requests (records, approve)
+def _finish_bookkeeping(plat, cr, title, wt, what, cmd):
+    """Wait for a bookkeeping change request's pipeline and merge it. Always removes the worktree `wt`.
+    On a failed pipeline: report how to resume (the change request stays open)."""
+    print(f"{what}: {cr['url']} — waiting for the pipeline…", flush=True)
+    passed, checks = plat.wait_for_checks(cr['number'])
+    if wt:
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    if not passed:
+        report(f"{what}: {cr['url']} is open, but its pipeline failed:\n" +
+               '\n'.join(f'               {r:8} {n}' for n, r, _ in checks),
+               found=['a cancelled or abandoned job is usually a runner problem: re-run it',
+                      'a failing check means the change itself is wrong: report it (this is framework bookkeeping)'],
+               nxt=f"`sdlc/run rerun {cr['number']}`, then `{cmd}` again: it resumes and merges",
+               waiting='your decision', ok=False)
+    return plat.merge_change_request(cr['number'], title, cr['sha'])
+
+
 # ---------------------------------------------------------------- S7 records
 def _review_yaml(text):
     """The review record as YAML: the fenced block that holds `id: REV-`, else the whole text."""
@@ -615,6 +635,12 @@ def cmd_records(a):
     plat = platform()
     branch = f'records/{PLAN_ID}-{a.task}'
     wt = os.path.join(ROOT, '.sdlc', 'worktrees', f'records-{a.task}')
+    cr = plat.find_change_request(branch)
+    if cr:   # resume after a failed pipeline
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+        sha = _finish_bookkeeping(plat, cr, f"Records: {PLAN_ID}/{a.task} (#{cr['number']})", None,
+                                  f'S7 Records — {a.task} (resumed)', f'sdlc/run records {a.task}')
+        _records_done(a.task, st, cr, sha, 'resumed: the records change request')
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
     files = []
@@ -664,24 +690,24 @@ def cmd_records(a):
     sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
     body = write_tmp(f"Closed review rounds and usage entries of {PLAN_ID}/{a.task} (Review rule 5; Usage), "
                      f"committed by `sdlc/run records`.\n\n" + '\n'.join(f'- `{f}`' for f in files) + '\n')
-    cr = plat.find_change_request(branch) or plat.open_change_request(branch, BASE, f'Records: {PLAN_ID}/{a.task}', body)
+    cr = plat.open_change_request(branch, BASE, f'Records: {PLAN_ID}/{a.task}', body)
     os.unlink(body)
-    print(f"Records change request {cr['url']} — waiting for the pipeline…", flush=True)
-    passed, checks = plat.wait_for_checks(cr['number'])
-    if not passed:
-        report(f"S7 Records — {a.task}: {cr['url']} opened, but its pipeline failed:\n" +
-               '\n'.join(f'               {r:8} {n}' for n, r, _ in checks), waiting='your decision', ok=False)
-    sha = plat.merge_change_request(cr['number'], f"Records: {PLAN_ID}/{a.task} (#{cr['number']})", cr['sha'])
+    sha = _finish_bookkeeping(plat, cr, f"Records: {PLAN_ID}/{a.task} (#{cr['number']})", wt,
+                              f'S7 Records — {a.task}', f'sdlc/run records {a.task}')
+    _records_done(a.task, st, cr, sha, f"{len([f for f in files if '/reviews/' in f])} review round(s) and {moved} "
+                  f"usage entr{'y' if moved == 1 else 'ies'}")
+
+
+def _records_done(task, st, cr, sha, what):
     # the entries now live on the protected branch: drop the local copies so `git pull` brings them back cleanly
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     sh(['git', 'checkout', f'{REMOTE}/{BASE}', '--', 'sdlc/usage'], check=False)
-    sh(['git', 'worktree', 'remove', '--force', wt], check=False)
-    sh(['git', 'worktree', 'remove', '--force', st['worktree']], check=False)
+    if st.get('worktree'):
+        sh(['git', 'worktree', 'remove', '--force', st['worktree']], check=False)
     st['steps'].append('S7'); st['records'] = {'change_request': cr['url'], 'commit': sha}
-    save_state(a.task, st)
-    report(f"S7 Records — {a.task}: {len([f for f in files if '/reviews/' in f])} review round(s) and {moved} usage "
-           f"entr{'y' if moved == 1 else 'ies'} merged to {BASE} via {cr['url']} ({sha[:7]}); task worktree removed.\n"
-           f"             {a.task} is done.",
+    save_state(task, st)
+    report(f"S7 Records — {task}: {what} merged to {BASE} via {cr['url']} ({sha[:7]}); task worktree removed.\n"
+           f"             {task} is done.",
            nxt='run `git pull`, then `sdlc/run status` to see the next ready tasks',
            waiting='your start signal for the next task')
 
@@ -719,6 +745,16 @@ def cmd_approve(a):
     meta, text = _artifact_meta(path)
     rel = os.path.relpath(path, ROOT)
     version, status = meta.get('version'), meta.get('status')
+    plat = platform()
+    prefix = f"approve/{a.artifact}-v{version}"
+    cr = next((c for c in plat.list_change_requests() if c['branch'] == prefix or c['branch'].startswith(prefix + '-')), None)
+    if cr:   # resume after a failed pipeline
+        sh(['git', 'worktree', 'remove', '--force', os.path.join(ROOT, '.sdlc', 'worktrees', cr['branch'].replace('/', '-'))],
+           check=False)
+        sha = _finish_bookkeeping(plat, cr, f"{cr['title']} (#{cr['number']})", None, f'approve — {a.artifact} (resumed)',
+                                  f'sdlc/run approve {a.artifact}')
+        report(f"approve — {cr['title']}: merged to {BASE} ({sha[:7]}, {cr['url']}).",
+               nxt='run `git pull`; then approve the next artifact, or `sdlc/run status`', waiting='your next command')
     two_part = isinstance(meta.get('approvals'), dict)
     if status == 'approved' and not two_part:
         report(f'nothing: {a.artifact} v{version} is already approved.', ok=False)
@@ -740,7 +776,9 @@ def cmd_approve(a):
                             f"(it is v{pm.get('version')}, {pm.get('status')}): approve it first")
     v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=ROOT, capture_output=True, text=True)
     if v.returncode != 0:
-        problems.append('the sdlc validators fail: run .github/scripts/sdlc-validate.sh')
+        tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::')][-6:]
+        problems.append('the sdlc validators fail (.github/scripts/sdlc-validate.sh):\n               ' +
+                        '\n               '.join(tail))
     if problems:
         report(f'nothing: {a.artifact} v{version} can\'t be approved yet.', found=problems, ok=False)
 
@@ -772,7 +810,6 @@ def cmd_approve(a):
         new = re.sub(r'^approved_by:.*$', f'approved_by: "{who}"', new, count=1, flags=re.M)
         new = re.sub(r'^approved_at:.*$', f'approved_at: {today}', new, count=1, flags=re.M)
 
-    plat = platform()
     what = f"{a.artifact} v{version}" + (f" ({', '.join(parts)})" if two_part else '')
     branch = f"approve/{a.artifact}-v{version}" + (f"-{'-'.join(parts)}" if two_part else '')
     wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
@@ -785,22 +822,54 @@ def cmd_approve(a):
     with open(target, 'w', encoding='utf-8') as f:
         f.write(new)
     sh(['git', 'add', rel], cwd=wt)
+    view = target[:-len('.yaml')] + '.view.md' if target.endswith('.yaml') else None
+    if view and os.path.isfile(view):   # a plan's readable view shows its status: regenerate it
+        sh([sys.executable, os.path.join(wt, 'sdlc', 'tools', 'render_plan.py'), target], cwd=wt)
+        sh(['git', 'add', os.path.relpath(view, wt)], cwd=wt)
     sh(['git', 'commit', '--quiet', '-m', f'Approve {what}', '-m', f'Approved by {who} on {today} with sdlc/run approve.'], cwd=wt)
     sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
     body = write_tmp(f"**{who}** approves **{what}** ({today}), with every approval-checklist item confirmed.\n\n"
                      f"Opened by `sdlc/run approve`.\n")
-    cr = plat.find_change_request(branch) or plat.open_change_request(branch, BASE, f'Approve {what}', body)
+    cr = plat.open_change_request(branch, BASE, f'Approve {what}', body)
     os.unlink(body)
-    print(f"Approval change request {cr['url']} — waiting for the pipeline…", flush=True)
-    passed, checks = plat.wait_for_checks(cr['number'])
-    if not passed:
-        report(f"approve — {what}: {cr['url']} opened, but its pipeline failed:\n" +
-               '\n'.join(f'               {r:8} {n}' for n, r, _ in checks), waiting='your decision', ok=False)
-    sha = plat.merge_change_request(cr['number'], f"Approve {what} (#{cr['number']})", cr['sha'])
-    sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    sha = _finish_bookkeeping(plat, cr, f"Approve {what} (#{cr['number']})", wt, f'approve — {what}',
+                              f'sdlc/run approve {a.artifact}')
     report(f"approve — {what} is approved by {who} and merged to {BASE} ({sha[:7]}, {cr['url']}).",
            nxt='run `git pull`; then approve the next artifact, or `sdlc/run status`',
            waiting='your next command')
+
+
+# ---------------------------------------------------------------- rerun (runner problems)
+def cmd_rerun(a):
+    plat = platform()
+    st = None
+    if re.fullmatch(r'#?\d+', a.target):
+        number = int(a.target.lstrip('#'))
+    else:
+        need_task(a.target)
+        st = load_state(a.target)
+        if not st or not st.get('change_request'):
+            report(f'nothing: {a.target} has no change request yet.', ok=False)
+        number = st['change_request']['number']
+    n = plat.rerun_failed_jobs(number)
+    if not n:
+        report(f'nothing: no failed or cancelled jobs on change request #{number}.', ok=False)
+    print(f're-running the failed jobs of {n} workflow run(s) on #{number} — waiting for the pipeline…', flush=True)
+    import time; time.sleep(20)   # let GitHub queue the new attempts before polling
+    passed, checks = plat.wait_for_checks(number)
+    if st is not None:
+        cr = plat.get_change_request(number)
+        st['pipeline'] = {'passed': passed, 'sha': cr['sha'],
+                          'checks': [{'name': c, 'result': r, 'link': l} for c, r, l in checks]}
+        if passed and st['steps'][-1] == 'S3-failed':
+            st['steps'].append('S3'); st['last_failure'] = None
+        save_state(a.target, st)
+    nxt = (f'sdlc/run review {a.target}' if st is not None and passed else
+           f'sdlc/run fix {a.target}' if st is not None else
+           'run the command that opened it again (approve / records): it resumes and merges' if passed else None)
+    report(f"rerun — #{number}: pipeline {'PASSED' if passed else 'FAILED again'}:\n" +
+           '\n'.join(f'               {r:8} {c}' for c, r, _ in checks),
+           nxt=nxt, waiting='your go' if passed else 'your decision', ok=passed)
 
 
 def main():
@@ -817,6 +886,9 @@ def main():
             p.add_argument('--approve', action='store_true', help='you reviewed the change request and approve the merge')
             p.add_argument('--minutes', type=int, help='minutes you spent reviewing (logged as human usage)')
         p.set_defaults(fn=fn)
+    p = sub.add_parser('rerun', help='re-run failed or cancelled pipeline jobs (runner problems)')
+    p.add_argument('target', help='TASK-n, or a change request number')
+    p.set_defaults(fn=cmd_rerun)
     p = sub.add_parser('approve', help='approve a draft artifact (the human gate)')
     p.add_argument('artifact', help='artifact id, e.g. SPEC-001')
     p.add_argument('--as', dest='as_', help='approver name and role, e.g. "Tiberiu (PM)"; default: git user.name')
