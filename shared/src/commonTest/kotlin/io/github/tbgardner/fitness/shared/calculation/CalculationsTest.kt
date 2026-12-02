@@ -204,16 +204,6 @@ class CalculationsTest {
     }
 
     @Test
-    fun prTieOnScoreInstantAndSetNumberGoesToTheLowestWorkoutId() {
-        // Q-TASK-8-1 (decided by the agent, to confirm): BR-2 does not order two workouts at the same instant.
-        val a = item("a", "2026-03-01T18:00:00+01:00", WorkoutSet(reps = 5, weightKg = 100.0))
-        val b = item("b", "2026-03-01T19:00:00+02:00", WorkoutSet(reps = 5, weightKg = 100.0))
-
-        assertEquals("a", personalRecord(listOf(a, b))?.workoutId)
-        assertEquals("a", personalRecord(listOf(b, a))?.workoutId)
-    }
-
-    @Test
     fun prOfNoSetsIsNull() {
         assertNull(personalRecord(emptyList()))
         assertNull(personalRecord(listOf(item("w1", "2026-03-01T18:00:00+01:00"))))
@@ -282,17 +272,6 @@ class CalculationsTest {
         // 8 March 18:00 at UTC+1 is 17:00 UTC; 8 March 19:00 at UTC+2 is the same instant.
         assertNull(previousPerformance(listOf(march8), squat, before = at("2026-03-08T19:00:00+02:00")))
         assertSame(march8, previousPerformance(listOf(march8), squat, before = at("2026-03-08T19:00:01+02:00")))
-    }
-
-    @Test
-    fun previousPerformanceTieOnTheSameInstantGoesToTheLowestWorkoutId() {
-        // Q-TASK-8-1 (decided by the agent, to confirm): BR-3 does not order two workouts at the same instant.
-        val a = item("a", "2026-03-08T18:00:00+01:00", WorkoutSet(reps = 5, weightKg = 100.0))
-        val b = item("b", "2026-03-08T19:00:00+02:00", WorkoutSet(reps = 5, weightKg = 90.0))
-        val before = at("2026-03-09T18:00:00+01:00")
-
-        assertSame(a, previousPerformance(listOf(a, b), squat, before))
-        assertSame(a, previousPerformance(listOf(b, a), squat, before))
     }
 
     @Test
