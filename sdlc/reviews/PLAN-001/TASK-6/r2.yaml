@@ -1,0 +1,111 @@
+id: REV-TASK-6-r2
+type: review
+task: PLAN-001/TASK-6
+change_request: "pull request #31"
+commit: "6f1f6e205b6f4d2fda645f6e1a03460f4f5f0569"
+round: 2
+date: 2026-12-02
+packet: "964721dfc681df64e1a11547ba4cc7f748e6a84c336538c2c7b389d342b22968"
+agents:
+  author: "coder@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass            # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success
+  tests: pass            # same jobs; the pipeline still runs no :app tests (see F-7)
+  cases: pass            # task has no cases (tests: [])
+  contract: pass         # no API change
+  security_scan: pass    # no separate security-scan job reported; pr-pipeline: success
+  scope: pass            # "sdlc validators" and "Which parts changed": success; checked by hand below
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []      # task covers: []
+  test_cases: []               # task tests: []
+  design_conformance:
+    - id: D-11
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/auth/CognitoClient.kt:12 CognitoConfig(region, userPoolId, appClientId) — §3.1 Construction"
+        - "CognitoClient.kt:58 CognitoClient(config, tokenStorage); nothing built in"
+        - "CognitoClient.kt:19-55 the 9 operations of §3.1 with the §3.1 inputs; each returns AuthResult"
+        - "AuthResult.kt:4-8 Success(value) | Failure(AuthError); AuthResult.kt:11-39 the 9 auth error cases of §3.1, as a closed enum"
+        - "AuthResult.kt:45-66 object AuthSuccess: PendingVerification, SignUpConfirmation = SignedIn | Verified, CodeSent, SignedOut, PasswordChanged; AuthResult.kt:69-74 AccessToken — match the §3.1 'Success' column"
+        - "SessionState.kt:4-8 SignedOut | SignedIn(userId, email); CognitoClient.kt:21 session: StateFlow — §3.1 Session"
+        - "TokenStorage.kt:18-41 TokenStorage + InMemoryTokenStorage; platform secure storage is left to TASK-28"
+        - "CognitoClient.kt:64-92 the interim client fails every call with Unexpected and the session stays SignedOut; shared/src/commonTest/.../CognitoClientInterfaceTest.kt interimClientFailsEveryOperationAndStaysSignedOut"
+        - "TokenStorage.kt:10, AuthResult.kt:73 toString hides tokens (SPEC-001/NFR-8); test tokensNeverShowInToString"
+    - id: "DES-001 §3.1 Message resources"
+      verdict: met
+      evidence:
+        - "app/src/commonMain/composeResources/values/strings.xml:8-20 — all 13 keys, with the §3.1 names"
+        - "app/build.gradle.kts compose.resources { publicResClass = true; packageOfResClass = io.github.tbgardner.fitness.app.resources }"
+  definition_of_done:
+    - item: "The interface compiles for all targets and matches DES-001 §3.1"
+      verdict: met
+      evidence: "pipeline jobs 'Kotlin (JVM, Android, wasmJs) and lint' and 'Kotlin (iOS)' succeed; conformance evidence above"
+    - item: "All 13 message-resource keys of DES-001 §3.1 exist"
+      verdict: met
+      evidence: "strings.xml:8-20"
+    - item: "App() starts with a faked Cognito client and API client in a ui test, and with the real ones by default"
+      verdict: met
+      evidence:
+        - "App.kt:26-29 App(cognitoClient = rememberDefaultCognitoClient(), apiClient = rememberDefaultApiClient(cognitoClient))"
+        - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/AppStartTest.kt:28 appStartsWithFakedCognitoClientAndApiClient (FakeCognitoClient + FitnessApiClient on MockEngine); :45 appStartsWithTheRealClientsByDefault"
+        - "app/build/test-results/wasmJsBrowserTest/TEST-io.github.tbgardner.fitness.app.AppStartTest.xml: tests=2 failures=0 errors=0 skipped=0, ChromeHeadless 158, 2026-12-02T10:49Z"
+        - "Reviewer: at head 6f1f6e2, ./gradlew :app:wasmJsBrowserTest reported the task UP-TO-DATE, so that result belongs to the current test and app inputs. My forced rerun could not launch Chrome in my sandbox ('Can not find the binary … Google Chrome'), so I could not repeat the run myself."
+    - item: "Lint, type checks and existing tests pass"
+      verdict: met
+      evidence: "pipeline jobs: all success"
+  findings:
+    - id: F-2
+      severity: minor
+      about: "Change request #31 description (carried over from round 1)"
+      text: >-
+        The description I was given for this round is still the round-0 text. It says the ui test is not committed,
+        leaves DoD 3 unchecked, keeps Q-TASK-6-2 open (PLAN-001 v6 answered it) and gives packet 31f9ae80…. The
+        F-1 run evidence and the AuthSuccess rename appear only in the commit message. The human reviewer reads the
+        description, so they see an outdated state.
+      suggestion: "Update the description and hand-over for packet 964721df…: DoD 3 done with the wasmJsBrowserTest result, Q-TASK-6-2 answered by PLAN-001 v6, F-1/F-3 resolved."
+    - id: F-4
+      severity: note
+      about: "Q-TASK-6-1, App.kt BuildConfiguration"
+      text: "Empty user pool id, app client id and API address until Q-TASK-6-1 is answered. That is acceptable for the interim client. It is still open for the orchestrator."
+      suggestion: "Orchestrator: route Q-TASK-6-1 before TASK-28 or the first screen task."
+    - id: F-7
+      severity: note
+      about: "Pipeline coverage of app/src/commonTest"
+      text: >-
+        .github/workflows/pr-pipeline.yml:87-119 still runs no :app test task, so the pipeline checks AppStartTest
+        and the later ui acceptance tests in app/src/commonTest neither by compiling nor by running them. Fixing that
+        is COMP-11 work and outside TASK-6. When :app:testDebugUnitTest is added, this commonTest also runs on Android
+        unit tests, where runComposeUiTest needs Robolectric.
+      suggestion: "Orchestrator: plan a COMP-11 change so the pipeline runs :app ui tests (e.g. wasmJsBrowserTest with a headless browser)."
+    - id: F-8
+      severity: note
+      about: "Scope and dependencies (unchanged since round 1)"
+      text: >-
+        Same as round 1. The diff touches shared/** (COMP-1), plus app/build.gradle.kts, App.kt,
+        app/src/commonMain/composeResources/** and app/src/commonTest/** from may_change, plus the shared
+        gradle/libs.versions.toml. It changes no acceptance tests. Each added dependency (coroutines-core,
+        components-resources, ui-test, ktor-client-mock) has a stated reason. Nothing in the repo still uses the old
+        top-level success-value names.
+      suggestion: "none"
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # AppStartTest ran in headless Chrome: 2 tests, 0 failures; Gradle's up-to-date check ties the result to head 6f1f6e2
+  - F-3   # the success values are nested under object AuthSuccess (AuthResult.kt:45-66); FakeCognitoClient uses AuthSuccess.*
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 6f1f6e205b6f4d2fda645f6e1a03460f4f5f0569
+  at: '2026-12-02T11:15:28Z'

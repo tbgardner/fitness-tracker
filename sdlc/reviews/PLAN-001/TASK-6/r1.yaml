@@ -1,0 +1,114 @@
+id: REV-TASK-6-r1
+type: review
+task: PLAN-001/TASK-6
+change_request: "pull request #31"
+commit: "66bcf624063c90bb1185ccd958e1b86f9b68bb92"
+round: 1
+date: 2026-12-02
+packet: "964721dfc681df64e1a11547ba4cc7f748e6a84c336538c2c7b389d342b22968"
+agents:
+  author: "coder@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass            # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success
+  tests: pass            # same jobs; note: no pipeline job compiles or runs :app tests (see F-1)
+  cases: pass            # task has no cases (tests: [])
+  contract: pass         # no API change; no contract job affected
+  security_scan: pass    # no separate security-scan job reported; pr-pipeline: success
+  scope: pass            # "sdlc validators" (incl. sdlc-change-check.sh): success; checked by hand below
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []      # task covers: []
+  test_cases: []               # task tests: []
+  design_conformance:
+    - id: D-11
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/auth/CognitoClient.kt:12 CognitoConfig(region, userPoolId, appClientId) — §3.1 Construction"
+        - "CognitoClient.kt:58 CognitoClient(config, tokenStorage) factory; nothing built in"
+        - "CognitoClient.kt:19-54 the 9 operations of §3.1 with §3.1 inputs; each returns AuthResult"
+        - "AuthResult.kt:4-8 Success(value) | Failure(AuthError)"
+        - "AuthResult.kt:11-39 AuthError: the 9 cases of §3.1 'Auth errors', closed enum"
+        - "AuthResult.kt:43-64 success values: PendingVerification, SignUpConfirmation = SignedIn | Verified, CodeSent, SignedOut, PasswordChanged, AccessToken — match the §3.1 'Success' column, incl. confirmSignUpAndSignIn → verified"
+        - "SessionState.kt:4-8 SignedOut | SignedIn(userId, email); CognitoClient.kt:21 session: StateFlow — §3.1 Session"
+        - "TokenStorage.kt:18-41 TokenStorage interface + InMemoryTokenStorage; secure platform storage left to TASK-28 as the task says"
+        - "CognitoClient.kt:64-90 interim client fails every call with Unexpected, session stays SignedOut — 'fails every call until TASK-28'"
+        - "TokenStorage.kt:4-11, AuthResult.kt:64-70 toString hides tokens (SPEC-001/NFR-8); test CognitoClientInterfaceTest.tokensNeverShowInToString"
+    - id: "DES-001 §3.1 Message resources"
+      verdict: met
+      evidence:
+        - "app/src/commonMain/composeResources/values/strings.xml:8-20 — all 13 keys, names exactly as in §3.1; interim texts reveal nothing about account existence"
+        - "app/build.gradle.kts:59-62 public Res in io.github.tbgardner.fitness.app.resources so ui tests can read the value"
+  findings:
+    - id: F-1
+      severity: major
+      about: "Definition of done item 3 (App() starts with fakes in a ui test, and with the real clients by default)"
+      text: >-
+        The ui test is committed (app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/AppStartTest.kt:33
+        appStartsWithFakedCognitoClientAndApiClient, :50 appStartsWithTheRealClientsByDefault) but it has never run.
+        No pr-pipeline job compiles or runs :app tests: .github/workflows/pr-pipeline.yml runs only :shared/:backend
+        tests, :app:lintDebug, :app:assembleDebug, :app:wasmJsBrowserDistribution and :app:linkDebugFrameworkIosSimulatorArm64,
+        and none of these touch the commonTest sources. The change request also says no local target could run it.
+        I checked that it compiles (./gradlew :app:compileTestKotlinWasmJs :app:compileTestKotlinIosSimulatorArm64 → exit 0),
+        but compiling does not show that App() starts. The DoD item needs a run, and the item is still unchecked in the
+        change request. Making the pipeline run :app tests touches .github/** (COMP-11), which is outside TASK-6.
+      suggestion: >-
+        Run AppStartTest on a target that can run it (iOS simulator with Xcode, a headless browser for wasmJs, or
+        Android with Robolectric) and attach the output. Or raise an open question (Q-TASK-6-3) asking which task makes
+        the pipeline run :app ui tests, and let the human decide whether DoD 3 can be accepted until then. Note: on
+        Android the commonTest test is also compiled for androidUnitTest, and runComposeUiTest there needs Robolectric,
+        so check that target before the pipeline starts running app unit tests.
+    - id: F-2
+      severity: minor
+      about: "Change request #31 description"
+      text: >-
+        The description is out of date for this commit. It still says the ui test was not committed, lists DoD 3 as not
+        done for that reason, keeps Q-TASK-6-2 open (PLAN-001 v6 answered it by adding app/src/commonTest/** to
+        may_change), and gives packet hash 31f9ae80… instead of the current 964721df….
+      suggestion: "Update the description and hand-over report for packet 964721df…, and mark Q-TASK-6-2 as answered by PLAN-001 v6."
+    - id: F-3
+      severity: minor
+      about: "shared/.../auth/AuthResult.kt:49,58 vs SessionState.kt:5,8"
+      text: >-
+        The top-level success values SignedIn and SignedOut have the same simple names as SessionState.SignedIn and
+        SessionState.SignedOut. Tests and screens that import both will have to qualify the names (AppStartTest already
+        imports both). This does not change behaviour, but it invites mix-ups in the acceptance tests written against
+        this interface.
+      suggestion: "Optional: nest the success values (e.g. AuthSuccess.SignedIn) or rename them before the acceptance tests depend on the names."
+    - id: F-4
+      severity: note
+      about: "Q-TASK-6-1, app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:40-43"
+      text: >-
+        The default clients get an empty user pool id, app client id and API address, and use in-memory token storage,
+        until Q-TASK-6-1 is answered. That is acceptable for an interim client that makes no calls, and the coder raised
+        it correctly. It remains open for the orchestrator. The region eu-central-1 is taken from DES-001 §1.
+      suggestion: "Orchestrator: route Q-TASK-6-1 before TASK-28 or the first screen task needs real values."
+    - id: F-5
+      severity: note
+      about: "DES-001 §3.1 'shared string resources' vs TASK-6 'the app's string resources'"
+      text: >-
+        The keys are in app/src/commonMain/composeResources, as the task says. That set is shared by Android, iOS and
+        web, which is one way to read "shared". No action is needed unless the Design meant the COMP-1 shared module.
+      suggestion: "none"
+    - id: F-6
+      severity: note
+      about: "Scope and dependencies"
+      text: >-
+        The diff touches only shared/** (COMP-1), app/build.gradle.kts, app/src/commonMain/** and app/src/commonTest/**
+        (in may_change), and gradle/libs.versions.toml (a shared path, listed in the change request). It changes no
+        acceptance tests under tests/acceptance/src/**. The added dependencies are kotlinx-coroutines-core (StateFlow
+        session), components-resources (message resources), and ui-test and ktor-client-mock for the commonTest ui test.
+        All use existing version refs, and each has a stated reason. The ktlint exclusion covers only build/generated/.
+      suggestion: "none"
+  outcome: changes_requested
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
