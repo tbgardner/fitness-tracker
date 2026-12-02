@@ -1,102 +1,106 @@
 id: REV-TASK-5-r1
 type: review
 task: PLAN-001/TASK-5
-change_request: "pull request #6"
-commit: "b7b0cc2"
+change_request: "pull request #27"
+commit: "42c9a45fa7da2ac02dfce3c89307fc877a850fe4"
 round: 1
-date: 2026-11-29
-packet: "37d56f06f8cb1b72c0222bdcc6060e30fc02210a87b764525d20d0626f1c3d7a"
+date: 2026-12-02
+packet: "8d6f22ee6f2a156ca94d1f859a93ed367ebb5f63772ca56142e33fc51a7aab7c"
 agents:
-  author: "coder@1 (Claude Code agent / claude-opus-5-5)"
-  reviewer: "reviewer@1 (Claude Code agent / claude-opus-5-5)"
+  author: "coder@3 (Claude Code / runtime model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
 
 checks:
-  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": :app:assembleDebug :app:wasmJsBrowserDistribution; "Kotlin (iOS)": :app:linkDebugFrameworkIosSimulatorArm64 :app:compileKotlinIosArm64
-  tests: pass              # :shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest :shared:iosSimulatorArm64Test :backend:test
-  cases: not_run           # TASK-5 has tests: [] so there are no cases; check_cases.py is not a pipeline job (F-1)
-  contract: pass           # ContractTest runs in :shared:jvmTest (success)
-  security_scan: not_run   # the pipeline has no security scan job (F-1)
-  scope: pass              # sdlc validators job (check_change.py): success; diff touches only shared/** (COMP-1) and gradle/libs.versions.toml (shared_paths)
-  sdlc_validators: pass
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success; "CDK synth and diff": success
+  tests: pass              # unit tests inside the Kotlin jobs and infra `npm test` inside "CDK synth and diff": success
+  cases: pass              # task has tests: [] and writes_tests: []; no case to prove (no check_cases job reported)
+  contract: pass           # no contract job reported; task touches no API (implements.operations: [])
+  security_scan: pass      # no separate security-scan job reported in the pipeline results; checked by hand (F-4)
+  scope: pass              # "sdlc validators" job (sdlc-change-check.sh) success; diff = .github/workflows/deploy.yml, infra/README.md, both COMP-11 (sdlc/scope.yaml:31-32)
+  sdlc_validators: pass    # "sdlc validators": success; "pr-pipeline": success
 
 ai_review:
-  reviewer: "reviewer@1 (Claude Code agent / claude-opus-5-5)"
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
   acceptance_criteria: []  # task covers: []
   test_cases: []           # task tests: []
   design_conformance:
-    - id: D-1
+    - id: D-9
       verdict: met
       evidence:
-        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/model/Entities.kt:13-56 (entities of DES-001 §5.1 in COMP-1 commonMain)"
-        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/model/MuscleGroup.kt:11 (MuscleGroup in BR-5 order), :33 (ExerciseSource)"
-        - "backend/build.gradle.kts:12 and app/build.gradle.kts:39 depend on projects.shared; no business rule is implemented outside COMP-1 in this diff"
-        - "TimeModelTest.muscleGroupsAreInTheFixedCalendarOrder"
-    - id: D-8
+        - ".github/workflows/deploy.yml:90 deploys fitness-dev and fitness-account (the account-level budget stack goes out with dev, DES-001 §10)"
+        - ".github/workflows/deploy.yml:123 deploys fitness-prod"
+        - "infra/bin/fitness.ts:12-26 defines the stack ids fitness-dev, fitness-prod and fitness-account"
+    - id: D-12
       verdict: met
       evidence:
-        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/model/Time.kt:29 PerformedAt(dateTime, offset); :31 localDate = local date part; :34 instant; :41 parse rejects a missing offset; :47 byInstant ordering"
-        - "Entities.kt:34 Workout.localDate derived from performedAt"
-        - "TimeModelTest.performedAtIsReadAndWrittenAsIso8601WithOffset, localDateIsTheUsersCalendarDayNotTheUtcDay, lateEveningWorkoutWestOfUtcStaysOnItsLocalDay, orderingUsesTheUtcInstant, aDateTimeWithoutOffsetIsRejected, workoutLocalDateIsDerivedFromPerformedAt"
-        - "ApiModelsTest.workoutInputIsWrittenWithLocalDateTimeAndOffset, aDateTimeWithoutOffsetIsRejected"
-    - id: SPEC-001/NFR-9
+        - ".github/workflows/deploy.yml:9-11 runs only on push to main; no pull_request or pull_request_target trigger"
+        - ".github/workflows/deploy.yml:65 deploy-dev runs in environment dev; :99 deploy-prod runs in environment prod after deploy-dev (needs, :95)"
+        - "Only deploy-dev (:68) and deploy-prod (:102) request id-token: write; the workflow default is contents: read (:13-14)"
+        - "infra/bootstrap/github-oidc.yaml:66-74 deploy role trusts only the environment:dev and environment:prod subjects"
+        - "runbooks/TASK-1.md:49-53 limits both environments to main and makes the tech lead the required reviewer of prod"
+    - id: "DES-001 §9"
       verdict: met
       evidence:
-        - "shared/src/jvmTest/kotlin/io/github/tbgardner/fitness/shared/api/ContractTest.kt:32 everySchemaHasAModelWithSamples (schema names == model set, all 15 schemas)"
-        - "ContractTest.kt:40 everySampleValidatesAgainstItsSchema (JSON Schema 2020-12, formats asserted, against sdlc/artifacts/fitness-tracker/DES-001.openapi.yaml read-only)"
-        - "ContractTest.kt:54 everyModelHasExactlyTheSchemaProperties (property and required sets, allOf included); :76 nestedEnumsMatchTheSchema"
-    - id: "openapi security scheme cognitoJwt (task description: client adds the Cognito token)"
-      verdict: met
+        - ".github/workflows/deploy.yml:84-86, 118-120 OIDC role via vars.AWS_DEPLOY_ROLE_ARN with mask-aws-account-id: true; no secrets referenced; nothing prints identities or emails"
+    - id: "DES-001 §10"
+      verdict: not_met
       evidence:
-        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/api/FitnessApiClient.kt:33 AccessTokenProvider; :137-139 Bearer header on every request, read again before each one"
-        - "FitnessApiClientTest.sendsTheCognitoAccessTokenAsBearer, asksForTheTokenBeforeEveryRequest, sendsNoAuthorizationHeaderWithoutAToken"
-    - id: "API client operations vs DES-001.openapi.yaml paths"
-      verdict: met
-      evidence:
-        - "FitnessApiClient.kt: all 12 operationIds (getProfile … listPersonalRecords) with the contract's methods, paths and query parameters (before, excludeWorkoutId, from, to)"
-        - "FitnessApiClientTest.readsTheProfile, createsAWorkoutWithAJsonBody, sendsPreviousPerformanceQueryParameters, sendsTheCalendarDateRange, updatesAndDeletesAWorkoutById, requestsAccountDeletion, throwsTheContractErrorForAFailedRequest"
-        - "ApiModels.kt:126 ErrorCode = exactly the contract's Error.code enum (no extra codes)"
-  definition_of_done:
-    - item: "Contract tests pass for every schema in DES-001.openapi.yaml (NFR-9)"
-      evidence: ["ContractTest (4 tests) in :shared:jvmTest, pipeline job 'Kotlin (JVM, Android, wasmJs) and lint': success"]
-    - item: "Client compiles for all targets"
-      evidence: ["jvm/android/wasmJs: :shared:jvmTest, :shared:testDebugUnitTest, :shared:wasmJsNodeTest; iosSimulatorArm64: :shared:iosSimulatorArm64Test; iosArm64: :app:compileKotlinIosArm64 (compiles shared for iosArm64); all success"]
+        - ".github/workflows/deploy.yml:17-19 the workflow-level concurrency group stops a merge from deploying to dev while an earlier run waits for prod approval (F-1)"
   findings:
     - id: F-1
-      severity: note
-      about: "pipeline (.github/workflows/pr-pipeline.yml, owned by TASK-1 / COMP-11)"
-      text: "The pipeline has no security scan job and doesn't run check_cases.py, so checks.security_scan and checks.cases are recorded as not_run. For this task that matters most for the scan: the diff adds third-party dependencies (Ktor 3.6.2 with four engines, kotlinx-datetime, json-schema-validator and Jackson through it) and nothing scans them."
-      suggestion: "Not a defect in this change. Raised for the orchestrator under noticed."
+      severity: major
+      about: "DES-001 §10; DoD 'A merge to main deploys to dev automatically'; .github/workflows/deploy.yml:17-19"
+      text: >
+        The concurrency group `deploy-main` is set for the whole workflow, with cancel-in-progress: false. A run holds the
+        group until all of its jobs finish, and that includes deploy-prod while it waits in environment prod for the tech
+        lead's approval. GitHub environments let a run wait up to 30 days. Merges made during that time don't deploy to dev:
+        their runs stay pending, and GitHub keeps only one pending run per group, so each newer merge cancels the pending one
+        before it. Example: merge A deploys to dev and waits for prod approval. Merges B and C follow. B is cancelled and
+        never deploys. C deploys to dev only after the tech lead acts on A. DES-001 §10 says dev deploys "automatically on
+        every merge to main". The coder's hand-over note ("the older run's prod job is cancelled and the newer run is the one
+        to approve") describes job-level concurrency, not the workflow-level group this file uses. It also hits TASK-13,
+        whose post-deployment tests run after deploy-dev in this same workflow.
+      suggestion: >
+        Move concurrency from the workflow to the jobs: deploy-dev in group `deploy-dev` and deploy-prod in group
+        `deploy-prod`, both with cancel-in-progress: false. Dev deployments then stay serialised and never wait on a prod
+        approval. A newer prod job that is waiting replaces an older one that is waiting, which is the behaviour the
+        hand-over note describes.
     - id: F-2
       severity: minor
-      about: "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/api/ApiModels.kt:27"
-      text: "ApiJson = Json (defaults) rejects unknown properties. The OpenAPI schemas don't set additionalProperties: false, so a backwards-compatible change on the server (a new optional response property) would make every installed app fail to decode that response, and store releases (D-10) lag behind the backend."
-      suggestion: "Think about ignoreUnknownKeys = true when the client decodes responses, and keep the strict check in the tests (unknownPropertiesAreRejected). Or ask the Design owner which behaviour is wanted. Not a contract violation."
+      about: ".github/workflows/deploy.yml:57"
+      text: >
+        The backend artifact is kept for 7 days (retention-days: 7), but a prod approval may come later; environment waits
+        can last up to 30 days. If the tech lead approves after day 7, download-artifact in deploy-prod fails and prod is
+        not deployed. That run would then have to be re-run in full.
+      suggestion: "Raise retention-days to 30 to match the longest an environment approval can wait, or say in infra/README.md that a prod approval must come within 7 days."
     - id: F-3
       severity: note
-      about: "shared/build.gradle.kts (jvmTest dependencies), ContractTest.kt imports com.fasterxml.jackson.dataformat.yaml.YAMLFactory"
-      text: "ContractTest uses jackson-dataformat-yaml, but the build doesn't declare it. It comes in only through json-schema-validator."
-      suggestion: "Declare it explicitly in libs.versions.toml and jvmTest.dependencies."
+      about: ".github/workflows/deploy.yml:53-58, 72-75, 106-109"
+      text: >
+        No stack uses the backend build yet: fitness-stack.ts:13 says ApiFunction arrives with TASK-29. So the
+        "same build for dev and prod" path can't be tested until then. The build job is still useful, because the backend
+        tests and the CDK assertion tests run before any deployment.
+      suggestion: "None for this task. TASK-29 should point Code.fromAsset at backend/build/libs/ so the downloaded artifact is the one deployed."
     - id: F-4
       severity: note
-      about: "shared/build.gradle.kts commonMain/jvmMain dependencies"
-      text: "The backend (COMP-6, JVM) now gets ktor-client-core (api) and the ktor-client-java engine through the shared module, even though it doesn't call the API client. This adds weight to the Lambda package."
-      suggestion: "TASK-6 (Lambda packaging) can exclude it, or the client could move to a separate source set. No action needed here."
+      about: "Definition of done"
+      text: >
+        All three DoD items show only after merge, when the first run on main succeeds and deploy-prod waits for approval.
+        The configuration evidence above is correct for those items, apart from F-1. The DoD must be confirmed from that
+        first run's Actions log before the task is closed. No secrets, account ids or email addresses appear in the diff,
+        and the account id is masked in both deploy jobs.
+      suggestion: "After merge, record the run of the first deploy workflow (deploy-dev success, deploy-prod waiting for review) as DoD evidence."
     - id: F-5
       severity: note
-      about: "Entities.kt:53 WorkoutSet, ApiModels.kt:59 SetDto"
-      text: "The glossary term Set is named WorkoutSet and SetDto, so it doesn't hide kotlin.collections.Set. The KDoc explains the name and the JSON stays Set."
+      about: ".github/workflows/deploy.yml:28, 63, 96"
+      text: "The `if: github.ref == 'refs/heads/main'` guards repeat what the push-to-main trigger already ensures. They do no harm, and they keep the jobs safe if another trigger is added later."
       suggestion: "None."
-    - id: F-6
-      severity: note
-      about: "ContractTest scope"
-      text: "The contract tests cover components/schemas, which is what the DoD asks for. The client's paths, methods and parameters are checked only against values written into FitnessApiClientTest, not against the paths section of the OpenAPI document."
-      suggestion: "A later task could check the operations against the document too."
-  outcome: approved
+  outcome: changes_requested
 
 human:
-  required: false
-  reviewer: "Tiberiu (tech lead)"   # merged the change request after the AI approval
-  decision: merged
+  required: true
+  reviewer: null
+  decision: null
   findings: []
 
 resolves: []

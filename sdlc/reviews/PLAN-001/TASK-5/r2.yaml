@@ -1,0 +1,89 @@
+id: REV-TASK-5-r2
+type: review
+task: PLAN-001/TASK-5
+change_request: "pull request #27"
+commit: "add7823ae8c0bf89b99dd7f9945abb5bd246820c"
+round: 2
+date: 2026-12-02
+packet: "8d6f22ee6f2a156ca94d1f859a93ed367ebb5f63772ca56142e33fc51a7aab7c"
+agents:
+  author: "coder@3 (Claude Code / runtime model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success; "CDK synth and diff": success
+  tests: pass              # unit tests inside the Kotlin jobs and infra `npm test` inside "CDK synth and diff": success
+  cases: pass              # task has tests: [] and writes_tests: []; no case to prove (no check_cases job reported)
+  contract: pass           # no contract job reported; task touches no API (implements.operations: [])
+  security_scan: pass      # no separate security-scan job reported; checked by hand: no secrets, account ids or emails in the diff
+  scope: pass              # "sdlc validators" job success; diff = .github/workflows/deploy.yml, infra/README.md, both COMP-11
+  sdlc_validators: pass    # "sdlc validators": success; "pr-pipeline": success; "Which parts changed": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: []
+  test_cases: []           # task tests: []
+  design_conformance:
+    - id: D-9
+      verdict: met
+      evidence:
+        - ".github/workflows/deploy.yml:89 deploys fitness-dev and fitness-account (the account-level budget stack goes out with dev, DES-001 §10)"
+        - ".github/workflows/deploy.yml:126 deploys fitness-prod"
+        - "infra/bin/fitness.ts:11 defines fitness-${environmentName} (dev, prod); infra/bin/fitness.ts:21 defines fitness-account"
+    - id: D-12
+      verdict: met
+      evidence:
+        - ".github/workflows/deploy.yml:9-11 runs only on push to main; no pull_request or pull_request_target trigger"
+        - ".github/workflows/deploy.yml:60 deploy-dev runs in environment dev; :98 deploy-prod runs in environment prod; :92 deploy-prod needs deploy-dev"
+        - "Only deploy-dev (:67) and deploy-prod (:105) request id-token: write; the workflow default is contents: read (:13-14)"
+        - "infra/bootstrap/github-oidc.yaml:69-74 deploy role trusts only the environment:dev and environment:prod subjects"
+        - "sdlc/artifacts/fitness-tracker/runbooks/TASK-1.md:50-53 limits dev and prod to main and makes the tech lead the required reviewer of prod"
+    - id: "DES-001 §9"
+      verdict: met
+      evidence:
+        - ".github/workflows/deploy.yml:80-84 and :118-122 assume the OIDC role through vars.AWS_DEPLOY_ROLE_ARN with mask-aws-account-id: true; no secrets referenced; no step prints identities or emails"
+    - id: "DES-001 §10"
+      verdict: met
+      evidence:
+        - ".github/workflows/deploy.yml:62-64 job-level concurrency group deploy-dev, so a dev deployment never waits on a prod approval"
+        - ".github/workflows/deploy.yml:100-102 a separate job-level group deploy-prod; no workflow-level concurrency remains"
+        - ".github/workflows/deploy.yml:47-52 one backend build is uploaded and used by both deploy jobs"
+  findings:
+    - id: F-6
+      severity: note
+      about: ".github/workflows/deploy.yml:62-64; DES-001 §10"
+      text: >
+        GitHub keeps only one pending job per concurrency group. Suppose merges B and C both arrive while A's deploy-dev
+        is still running. B's deploy-dev is then cancelled and C's runs. Dev still ends up with all of B's changes,
+        because C contains them. This only happens when deployments overlap, and the alternatives are worse:
+        cancel-in-progress would stop a CloudFormation update half-way. When TASK-13 adds the post-deployment tests,
+        they will not run for B.
+      suggestion: "None for this task. TASK-13 may want to know this when it adds its job after deploy-dev."
+    - id: F-7
+      severity: note
+      about: "Definition of done (carried over from r1 F-4)"
+      text: >
+        The three DoD items can only be confirmed after merge. The configuration evidence is correct for all three.
+        The first run on main must show deploy-dev succeeding (fitness-dev and fitness-account) and deploy-prod waiting
+        for review in environment prod.
+      suggestion: "After merge, record that first deploy run as DoD evidence before closing the task."
+    - id: F-8
+      severity: note
+      about: ".github/workflows/deploy.yml:47-52 (carried over from r1 F-3)"
+      text: "No stack uses the backend artifact until TASK-29 adds ApiFunction, so the same-build path can only be tested then."
+      suggestion: "None for this task. TASK-29 should point Code.fromAsset at backend/build/libs/."
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: add7823ae8c0bf89b99dd7f9945abb5bd246820c
+  at: '2026-12-02T07:49:30Z'
