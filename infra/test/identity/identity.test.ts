@@ -1,0 +1,222 @@
+import { App } from 'aws-cdk-lib';
+import { Match, Template } from 'aws-cdk-lib/assertions';
+import { HttpUrlIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import { buildApp } from '../../bin/fitness';
+import { FitnessStack } from '../../lib/fitness-stack';
+
+// PLAN-001/TASK-9: the Cognito user pool and app clients (COMP-4, COMP-9, DES-001 D-7, §3.1), the HTTP API in both stacks
+// (Q-TASK-3-1, Q-TASK-3-2) and the dev code catcher, dev stack only (DES-001 §9, §10).
+const ENVIRONMENTS = ['dev', 'prod'] as const;
+
+function stack(env: string, app: App = buildApp(new App())): FitnessStack {
+  return app.node.findChild(`fitness-${env}`) as FitnessStack;
+}
+
+function logicalId(s: FitnessStack, construct: { node: { defaultChild?: unknown } }): string {
+  return s.getLogicalId(construct.node.defaultChild as never);
+}
+
+function ref(s: FitnessStack, construct: { node: { defaultChild?: unknown } }): { Ref: string } {
+  return { Ref: logicalId(s, construct) };
+}
+
+function arn(s: FitnessStack, construct: { node: { defaultChild?: unknown } }): { 'Fn::GetAtt': string[] } {
+  return { 'Fn::GetAtt': [logicalId(s, construct), 'Arn'] };
+}
+
+describe.each(ENVIRONMENTS)('%s user pool (D-7)', (env) => {
+  const s = stack(env);
+  const template = Template.fromStack(s);
+
+  test('one user pool, email as username, self sign-up, email verified by code, Cognito built-in email', () => {
+    template.resourceCountIs('AWS::Cognito::UserPool', 1);
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      UserPoolName: `fitness-${env}`,
+      UsernameAttributes: ['email'],
+      AliasAttributes: Match.absent(),
+      AutoVerifiedAttributes: ['email'],
+      AdminCreateUserConfig: { AllowAdminCreateUserOnly: false },
+      VerificationMessageTemplate: { DefaultEmailOption: 'CONFIRM_WITH_CODE' },
+      EmailConfiguration: { EmailSendingAccount: 'COGNITO_DEFAULT' },
+      UsernameConfiguration: { CaseSensitive: false },
+    });
+  });
+
+  test('password policy: at least 8 characters with a digit (SPEC-001/US-1.AC-4)', () => {
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      Policies: {
+        PasswordPolicy: {
+          MinimumLength: 8,
+          RequireNumbers: true,
+          RequireLowercase: false,
+          RequireUppercase: false,
+          RequireSymbols: false,
+        },
+      },
+    });
+  });
+
+  test('custom attribute for the accepted privacy-notice version', () => {
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      Schema: Match.arrayWith([
+        Match.objectLike({ Name: 'email', Required: true }),
+        Match.objectLike({ Name: 'privacy_version', AttributeDataType: 'String', Mutable: true }),
+      ]),
+    });
+  });
+
+  test('password reset by email code only', () => {
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      AccountRecoverySetting: { RecoveryMechanisms: [{ Name: 'verified_email', Priority: 1 }] },
+    });
+  });
+
+  test('two public app clients, mobile and web: SRP, prevent user existence errors, token revocation, no OAuth', () => {
+    template.resourceCountIs('AWS::Cognito::UserPoolClient', 2);
+    for (const client of ['mobile', 'web']) {
+      template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+        ClientName: `fitness-${env}-${client}`,
+        UserPoolId: ref(s, s.identity.userPool),
+        GenerateSecret: false,
+        ExplicitAuthFlows: ['ALLOW_USER_SRP_AUTH', 'ALLOW_REFRESH_TOKEN_AUTH'],
+        PreventUserExistenceErrors: 'ENABLED',
+        EnableTokenRevocation: true,
+        AllowedOAuthFlows: Match.absent(),
+        CallbackURLs: Match.absent(),
+      });
+    }
+  });
+
+  test('the pool id and the client ids are stack outputs', () => {
+    template.hasOutput('UserPoolId', { Value: ref(s, s.identity.userPool) });
+    template.hasOutput('MobileAppClientId', { Value: ref(s, s.identity.mobileClient) });
+    template.hasOutput('WebAppClientId', { Value: ref(s, s.identity.webClient) });
+  });
+});
+
+describe.each(ENVIRONMENTS)('%s HTTP API', (env) => {
+  test('FitnessHttpApi with a JWT authorizer whose issuer is this pool and whose audiences are the mobile and web app clients', () => {
+    const s = stack(env);
+    // The authorizer resource is created with the first route (TASK-29 adds the real ones); add one to see it.
+    s.httpApi.api.addRoutes({ path: '/probe', integration: new HttpUrlIntegration('Probe', 'https://example.com') });
+    const template = Template.fromStack(s);
+
+    template.resourceCountIs('AWS::ApiGatewayV2::Api', 1);
+    template.resourceCountIs('AWS::ApiGatewayV2::Authorizer', 1);
+    template.hasResourceProperties('AWS::ApiGatewayV2::Authorizer', {
+      AuthorizerType: 'JWT',
+      IdentitySource: ['$request.header.Authorization'],
+      JwtConfiguration: {
+        Audience: [ref(s, s.identity.mobileClient), ref(s, s.identity.webClient)],
+        Issuer: { 'Fn::Join': ['', ['https://cognito-idp.eu-central-1.amazonaws.com/', ref(s, s.identity.userPool)]] },
+      },
+    });
+    template.hasResourceProperties('AWS::ApiGatewayV2::Route', { AuthorizationType: 'JWT' });
+  });
+});
+
+describe('dev code catcher (DES-001 §9, §10)', () => {
+  const dev = stack('dev');
+  const prod = stack('prod');
+  const devTemplate = Template.fromStack(dev);
+  const prodTemplate = Template.fromStack(prod);
+  const catcher = dev.codeCatcher!;
+
+  test('the prod stack has no custom email-sender trigger, no code table and no code KMS key', () => {
+    expect(prod.codeCatcher).toBeUndefined();
+    prodTemplate.resourceCountIs('AWS::Lambda::Function', 0);
+    prodTemplate.resourceCountIs('AWS::KMS::Key', 0);
+    prodTemplate.resourceCountIs('AWS::DynamoDB::Table', 0);
+    prodTemplate.resourceCountIs('AWS::DynamoDB::GlobalTable', 1);
+    prodTemplate.hasResourceProperties('AWS::DynamoDB::GlobalTable', { TableName: 'fitness-prod' });
+    prodTemplate.hasResourceProperties('AWS::Cognito::UserPool', { LambdaConfig: Match.absent() });
+  });
+
+  test('the dev stack has all three: the trigger, the code table and the code KMS key', () => {
+    devTemplate.resourceCountIs('AWS::Lambda::Function', 1);
+    devTemplate.resourceCountIs('AWS::KMS::Key', 1);
+    devTemplate.resourceCountIs('AWS::DynamoDB::Table', 1);
+    devTemplate.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'fitness-test-codes-dev' });
+  });
+
+  test('the dev pool calls the trigger instead of sending emails, with the code KMS key', () => {
+    devTemplate.hasResourceProperties('AWS::Cognito::UserPool', {
+      LambdaConfig: {
+        CustomEmailSender: { LambdaArn: arn(dev, catcher.function), LambdaVersion: 'V1_0' },
+        KMSKeyID: arn(dev, catcher.key),
+      },
+    });
+    devTemplate.hasResourceProperties('AWS::Lambda::Permission', {
+      Action: 'lambda:InvokeFunction',
+      Principal: 'cognito-idp.amazonaws.com',
+      SourceArn: arn(dev, dev.identity.userPool),
+    });
+  });
+
+  test('the trigger is a Java 21 Lambda from the backend module, package codecatcher, with its own log group', () => {
+    devTemplate.hasResourceProperties('AWS::Lambda::Function', {
+      Runtime: 'java21',
+      Handler: 'io.github.tbgardner.fitness.backend.codecatcher.CodeCatcherHandler::handleRequest',
+      Role: arn(dev, catcher.role),
+      Environment: { Variables: { CODE_TABLE_NAME: ref(dev, catcher.table), CODE_KEY_ARN: arn(dev, catcher.key) } },
+      LoggingConfig: { LogGroup: ref(dev, catcher.logGroup) },
+    });
+    devTemplate.hasResourceProperties('AWS::Logs::LogGroup', { RetentionInDays: 14 });
+  });
+
+  test('a symmetric customer managed KMS key that Cognito may encrypt with', () => {
+    devTemplate.hasResourceProperties('AWS::KMS::Key', {
+      KeySpec: Match.absent(), // SYMMETRIC_DEFAULT
+      KeyUsage: Match.absent(), // ENCRYPT_DECRYPT
+      KeyPolicy: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Effect: 'Allow',
+            Principal: { Service: 'cognito-idp.amazonaws.com' },
+            Action: 'kms:Encrypt',
+            Condition: Match.objectLike({ StringEquals: { 'aws:SourceAccount': { Ref: 'AWS::AccountId' } } }),
+          }),
+        ]),
+      },
+    });
+  });
+
+  test('the table fitness-test-codes-dev: on-demand, PK/SK, TTL on expiresAt, removal policy DESTROY', () => {
+    devTemplate.hasResource('AWS::DynamoDB::Table', {
+      DeletionPolicy: 'Delete',
+      UpdateReplacePolicy: 'Delete',
+      Properties: {
+        TableName: 'fitness-test-codes-dev',
+        BillingMode: 'PAY_PER_REQUEST',
+        KeySchema: [
+          { AttributeName: 'PK', KeyType: 'HASH' },
+          { AttributeName: 'SK', KeyType: 'RANGE' },
+        ],
+        TimeToLiveSpecification: { AttributeName: 'expiresAt', Enabled: true },
+      },
+    });
+  });
+
+  test("the trigger's role may only write to the table (PutItem), decrypt with the code key and write its own logs", () => {
+    const roleId = logicalId(dev, catcher.role);
+    const role = devTemplate.findResources('AWS::IAM::Role')[roleId];
+    expect(role.Properties.AssumeRolePolicyDocument.Statement).toEqual([
+      { Action: 'sts:AssumeRole', Effect: 'Allow', Principal: { Service: 'lambda.amazonaws.com' } },
+    ]);
+    expect(role.Properties.ManagedPolicyArns).toBeUndefined();
+    expect(role.Properties.Policies).toBeUndefined();
+
+    const policies = Object.values(devTemplate.findResources('AWS::IAM::Policy')).filter((p) =>
+      JSON.stringify(p.Properties.Roles).includes(roleId),
+    );
+    expect(policies).toHaveLength(1);
+    expect(policies[0].Properties.Roles).toEqual([{ Ref: roleId }]);
+
+    type Statement = { Action: string | string[]; Effect: string; Resource: unknown };
+    const statements: Statement[] = policies[0].Properties.PolicyDocument.Statement;
+    const actions = (s: Statement) => [s.Action].flat().sort();
+    expect(statements.map(actions)).toEqual([['dynamodb:PutItem'], ['kms:Decrypt'], ['logs:CreateLogStream', 'logs:PutLogEvents']]);
+    expect(statements.map((s) => s.Effect)).toEqual(['Allow', 'Allow', 'Allow']);
+    expect(statements.map((s) => s.Resource)).toEqual([[arn(dev, catcher.table)], arn(dev, catcher.key), arn(dev, catcher.logGroup)]);
+  });
+});
