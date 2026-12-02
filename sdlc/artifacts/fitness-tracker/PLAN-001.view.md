@@ -1,6 +1,6 @@
 # PLAN-001 v6 — Fitness tracker — workout logging, history, calendar and PRs
 
-> Generated from `PLAN-001.yaml` — do not edit. Status: **draft**. Parent: DES-001 v7, TST-001 v4.
+> Generated from `PLAN-001.yaml` — do not edit. Status: **approved**. Parent: DES-001 v7, TST-001 v4.
 
 **55 tasks** — 51 agent, 4 human — in 17 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
 
