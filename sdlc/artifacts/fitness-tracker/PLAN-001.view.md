@@ -1,4 +1,4 @@
-# PLAN-001 v5 — Fitness tracker — workout logging, history, calendar and PRs
+# PLAN-001 v6 — Fitness tracker — workout logging, history, calendar and PRs
 
 > Generated from `PLAN-001.yaml` — do not edit. Status: **approved**. Parent: DES-001 v7, TST-001 v4.
 
