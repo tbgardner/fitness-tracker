@@ -51,13 +51,16 @@ export class FitnessUserPool extends Construct {
       selfSignUpEnabled: true,
       // Email only: Cognito makes the email the username (UsernameAttributes), not an alias (DES-001 §3.1).
       signInAliases: { email: true },
+      // One account per mailbox: `A@example.com` and `a@example.com` are the same user (SPEC-001/US-1.AC-5, Q-TASK-9-2).
+      // Can't be changed without replacing the pool.
       signInCaseSensitive: false,
       autoVerify: { email: true },
       standardAttributes: { email: { required: true, mutable: true } },
       customAttributes: { [PRIVACY_NOTICE_VERSION_ATTRIBUTE]: new StringAttribute({ mutable: true }) },
       // Cognito's verification code has 6 digits.
       userVerification: { emailStyle: VerificationEmailStyle.CODE },
-      // Cognito can require a digit but not "any letter" (only lower case or upper case); see Q-TASK-9-1.
+      // Cognito can require a digit but not "any letter" (only lower case or upper case). The letter rule is enforced by the
+      // COMP-1 validators before Cognito is called; this policy is the safety net of DES-001 §3.1 (PasswordRule, Q-TASK-9-1).
       passwordPolicy: {
         minLength: PASSWORD_MIN_LENGTH,
         requireDigits: true,
