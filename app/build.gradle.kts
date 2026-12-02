@@ -43,6 +43,12 @@ kotlin {
             // PLAN-001/TASK-6: the auth message resources of DES-001 §3.1 in composeResources/values/strings.xml.
             implementation(libs.compose.components.resources)
         }
+        // PLAN-001/TASK-6 (Q-TASK-6-2): ui tests start App() with a faked Cognito client and an API client on a mock engine.
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.compose.ui.test)
+            implementation(libs.ktor.client.mock)
+        }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
         }
