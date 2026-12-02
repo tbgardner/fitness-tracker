@@ -68,11 +68,14 @@ describe('log retention in the stacks', () => {
   test.each(['dev', 'prod'] as const)('%s: every log group added to the stack keeps logs 14 days', (environmentName) => {
     const app = new App();
     const s = new FitnessStack(app, `fitness-${environmentName}`, { environmentName, env: { region: 'eu-central-1' } });
-    new LogGroup(s, 'AddedLater');
-    new LogGroup(s, 'AddedLaterWithOtherRetention', { retention: 365 });
+    const added = [new LogGroup(s, 'AddedLater'), new LogGroup(s, 'AddedLaterWithOtherRetention', { retention: 365 })];
     const template = Template.fromStack(s);
     const groups = template.findResources('AWS::Logs::LogGroup');
-    expect(Object.keys(groups)).toHaveLength(2);
+    // The stack's own log groups (e.g. the dev code catcher's, PLAN-001/TASK-9) are checked too (Q-TASK-9-3).
+    for (const group of added) {
+      expect(groups[s.getLogicalId(group.node.defaultChild as never)]?.Properties.RetentionInDays).toBe(14);
+    }
+    expect(Object.keys(groups).length).toBeGreaterThanOrEqual(2);
     for (const group of Object.values(groups)) {
       expect(group.Properties.RetentionInDays).toBe(14);
     }

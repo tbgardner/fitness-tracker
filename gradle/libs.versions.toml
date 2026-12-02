@@ -16,6 +16,10 @@ kotlinx-coroutines = "1.11.0"
 json-schema-validator = "1.5.9"
 # PLAN-001/TASK-11 (COMP-1): coverage check of the validators (DES-001 §10: COMP-1 at 100% of business rules)
 kover = "0.9.11"
+# PLAN-001/TASK-9 (COMP-4, DES-001 §10): the dev code catcher, a Lambda custom email-sender trigger in the backend module
+aws-lambda-java-core = "1.4.1"
+aws-encryption-sdk = "3.0.2"
+awssdk = "2.59.15"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -41,6 +45,12 @@ ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "kto
 ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
+# PLAN-001/TASK-9: the dev code catcher decrypts codes with the AWS Encryption SDK and stores them in DynamoDB (DES-001 §10).
+aws-lambda-java-core = { module = "com.amazonaws:aws-lambda-java-core", version.ref = "aws-lambda-java-core" }
+aws-encryption-sdk = { module = "com.amazonaws:aws-encryption-sdk-java", version.ref = "aws-encryption-sdk" }
+awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
+awssdk-kms = { module = "software.amazon.awssdk:kms" }
+awssdk-dynamodb = { module = "software.amazon.awssdk:dynamodb" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
