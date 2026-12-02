@@ -1,22 +1,16 @@
 package io.github.tbgardner.fitness.app
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.AccessToken
 import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
-import io.github.tbgardner.fitness.shared.auth.CodeSent
+import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
-import io.github.tbgardner.fitness.shared.auth.PasswordChanged
-import io.github.tbgardner.fitness.shared.auth.PendingVerification
 import io.github.tbgardner.fitness.shared.auth.SessionState
-import io.github.tbgardner.fitness.shared.auth.SignUpConfirmation
-import io.github.tbgardner.fitness.shared.auth.SignedIn
-import io.github.tbgardner.fitness.shared.auth.SignedOut
-import io.github.tbgardner.fitness.shared.auth.Verified
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -42,7 +36,8 @@ class AppStartTest {
             )
         setContent { App(cognitoClient = FakeCognitoClient(), apiClient = apiClient) }
 
-        onRoot().assertExists()
+        // The root screen of App() is shown (placeholder text until the first UI task replaces it).
+        onNodeWithText("Fitness tracker", substring = true).assertExists()
         apiClient.close()
     }
 
@@ -50,7 +45,8 @@ class AppStartTest {
     fun appStartsWithTheRealClientsByDefault() = runComposeUiTest {
         setContent { App() }
 
-        onRoot().assertExists()
+        // The root screen of App() is shown (placeholder text until the first UI task replaces it).
+        onNodeWithText("Fitness tracker", substring = true).assertExists()
     }
 }
 
@@ -58,22 +54,25 @@ class AppStartTest {
 private class FakeCognitoClient : CognitoClient {
     override val session: StateFlow<SessionState> = MutableStateFlow(SessionState.SignedOut)
 
-    override suspend fun signUp(email: String, password: String, privacyNoticeVersion: String) = AuthResult.Success(PendingVerification)
+    override suspend fun signUp(email: String, password: String, privacyNoticeVersion: String) =
+        AuthResult.Success(AuthSuccess.PendingVerification)
 
-    override suspend fun confirmSignUpAndSignIn(email: String, code: String, password: String): AuthResult<SignUpConfirmation> =
-        AuthResult.Success(SignedIn)
+    override suspend fun confirmSignUpAndSignIn(email: String, code: String, password: String): AuthResult<AuthSuccess.SignUpConfirmation> =
+        AuthResult.Success(AuthSuccess.SignedIn)
 
-    override suspend fun confirmSignUp(email: String, code: String): AuthResult<Verified> = AuthResult.Failure(AuthError.InvalidCode)
+    override suspend fun confirmSignUp(email: String, code: String): AuthResult<AuthSuccess.Verified> =
+        AuthResult.Failure(AuthError.InvalidCode)
 
-    override suspend fun resendCode(email: String) = AuthResult.Success(CodeSent)
+    override suspend fun resendCode(email: String) = AuthResult.Success(AuthSuccess.CodeSent)
 
-    override suspend fun signIn(email: String, password: String) = AuthResult.Success(SignedIn)
+    override suspend fun signIn(email: String, password: String) = AuthResult.Success(AuthSuccess.SignedIn)
 
-    override suspend fun signOut() = AuthResult.Success(SignedOut)
+    override suspend fun signOut() = AuthResult.Success(AuthSuccess.SignedOut)
 
-    override suspend fun startPasswordReset(email: String) = AuthResult.Success(CodeSent)
+    override suspend fun startPasswordReset(email: String) = AuthResult.Success(AuthSuccess.CodeSent)
 
-    override suspend fun confirmPasswordReset(email: String, code: String, newPassword: String) = AuthResult.Success(PasswordChanged)
+    override suspend fun confirmPasswordReset(email: String, code: String, newPassword: String) =
+        AuthResult.Success(AuthSuccess.PasswordChanged)
 
     override suspend fun accessToken() = AuthResult.Success(AccessToken("fake-access-token"))
 }

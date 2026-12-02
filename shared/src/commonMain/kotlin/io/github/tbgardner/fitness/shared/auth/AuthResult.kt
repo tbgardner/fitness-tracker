@@ -37,28 +37,32 @@ enum class AuthError {
     Unexpected,
 }
 
-// Success values of the operations (DES-001 §3.1 "Operations"). They carry no tokens.
+/**
+ * The success values of the operations (DES-001 §3.1 "Operations"). They carry no tokens. They are nested, so that
+ * [AuthSuccess.SignedIn] and [AuthSuccess.SignedOut] are never mixed up with [SessionState.SignedIn] and [SessionState.SignedOut].
+ */
+object AuthSuccess {
+    /** signUp: the account is created and waits for its code. */
+    data object PendingVerification
 
-/** signUp: the account is created and waits for its code. */
-data object PendingVerification
+    /** The success values of confirmSignUpAndSignIn: [SignedIn], or [Verified] when the sign-in step after the confirmation fails. */
+    sealed interface SignUpConfirmation
 
-/** The success values of confirmSignUpAndSignIn: [SignedIn], or [Verified] when the sign-in step after the confirmation fails. */
-sealed interface SignUpConfirmation
+    /** signIn and confirmSignUpAndSignIn: the user is logged in. */
+    data object SignedIn : SignUpConfirmation
 
-/** signIn and confirmSignUpAndSignIn: the user is logged in. */
-data object SignedIn : SignUpConfirmation
+    /** confirmSignUp, and confirmSignUpAndSignIn when its sign-in step fails: the account is verified and nobody is signed in. */
+    data object Verified : SignUpConfirmation
 
-/** confirmSignUp, and confirmSignUpAndSignIn when its sign-in step fails: the account is verified and nobody is signed in. */
-data object Verified : SignUpConfirmation
+    /** resendCode and startPasswordReset: a code was asked for. */
+    data object CodeSent
 
-/** resendCode and startPasswordReset: a code was asked for. */
-data object CodeSent
+    /** signOut: the session is signed out. */
+    data object SignedOut
 
-/** signOut: the session is signed out. */
-data object SignedOut
-
-/** confirmPasswordReset: the new password is set. */
-data object PasswordChanged
+    /** confirmPasswordReset: the new password is set. */
+    data object PasswordChanged
+}
 
 /** accessToken: a valid access token for the `Authorization` header. Its [toString] never shows the token (SPEC-001/NFR-8). */
 class AccessToken(val value: String) {

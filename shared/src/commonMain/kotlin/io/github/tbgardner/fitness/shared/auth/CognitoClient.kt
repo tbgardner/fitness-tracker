@@ -21,31 +21,31 @@ interface CognitoClient {
     val session: StateFlow<SessionState>
 
     /** Creates the Cognito user with the accepted privacy-notice version (D-7); Cognito emails the 6-digit code. */
-    suspend fun signUp(email: String, password: String, privacyNoticeVersion: String): AuthResult<PendingVerification>
+    suspend fun signUp(email: String, password: String, privacyNoticeVersion: String): AuthResult<AuthSuccess.PendingVerification>
 
     /**
      * Confirms the code, then signs in with SRP, for the code entry shown right after sign-up while the password is still in
-     * memory. If the code is confirmed but the sign-in step fails, the result is [Verified], never a sign-in error.
+     * memory. If the code is confirmed but the sign-in step fails, the result is [AuthSuccess.Verified], never a sign-in error.
      */
-    suspend fun confirmSignUpAndSignIn(email: String, code: String, password: String): AuthResult<SignUpConfirmation>
+    suspend fun confirmSignUpAndSignIn(email: String, code: String, password: String): AuthResult<AuthSuccess.SignUpConfirmation>
 
     /** Confirms the code without any sign-in attempt ("Verify your email"); the user is not logged in. */
-    suspend fun confirmSignUp(email: String, code: String): AuthResult<Verified>
+    suspend fun confirmSignUp(email: String, code: String): AuthResult<AuthSuccess.Verified>
 
-    /** Asks Cognito to send a new sign-up code; [CodeSent] whether the email has a pending account, a verified account or none. */
-    suspend fun resendCode(email: String): AuthResult<CodeSent>
+    /** Asks Cognito to send a new sign-up code; [AuthSuccess.CodeSent] whether the email has a pending account, a verified account or none. */
+    suspend fun resendCode(email: String): AuthResult<AuthSuccess.CodeSent>
 
     /** SRP sign-in (D-11); stores the tokens. */
-    suspend fun signIn(email: String, password: String): AuthResult<SignedIn>
+    suspend fun signIn(email: String, password: String): AuthResult<AuthSuccess.SignedIn>
 
     /** Revokes the refresh token, deletes the stored tokens and sets the session to signed out; succeeds even if revocation fails. */
-    suspend fun signOut(): AuthResult<SignedOut>
+    suspend fun signOut(): AuthResult<AuthSuccess.SignedOut>
 
     /** Cognito emails a reset code; the result never reveals whether the email has an account. */
-    suspend fun startPasswordReset(email: String): AuthResult<CodeSent>
+    suspend fun startPasswordReset(email: String): AuthResult<AuthSuccess.CodeSent>
 
     /** Sets the new password; the user then signs in with [signIn]. */
-    suspend fun confirmPasswordReset(email: String, code: String, newPassword: String): AuthResult<PasswordChanged>
+    suspend fun confirmPasswordReset(email: String, code: String, newPassword: String): AuthResult<AuthSuccess.PasswordChanged>
 
     /**
      * Returns the stored access token, refreshing it first when it has expired or expires within 60 seconds. If the refresh is
@@ -68,21 +68,24 @@ internal class PendingCognitoClient(
     private val state = MutableStateFlow<SessionState>(SessionState.SignedOut)
     override val session: StateFlow<SessionState> = state.asStateFlow()
 
-    override suspend fun signUp(email: String, password: String, privacyNoticeVersion: String) = notImplemented<PendingVerification>()
+    override suspend fun signUp(email: String, password: String, privacyNoticeVersion: String) =
+        notImplemented<AuthSuccess.PendingVerification>()
 
-    override suspend fun confirmSignUpAndSignIn(email: String, code: String, password: String) = notImplemented<SignUpConfirmation>()
+    override suspend fun confirmSignUpAndSignIn(email: String, code: String, password: String) =
+        notImplemented<AuthSuccess.SignUpConfirmation>()
 
-    override suspend fun confirmSignUp(email: String, code: String) = notImplemented<Verified>()
+    override suspend fun confirmSignUp(email: String, code: String) = notImplemented<AuthSuccess.Verified>()
 
-    override suspend fun resendCode(email: String) = notImplemented<CodeSent>()
+    override suspend fun resendCode(email: String) = notImplemented<AuthSuccess.CodeSent>()
 
-    override suspend fun signIn(email: String, password: String) = notImplemented<SignedIn>()
+    override suspend fun signIn(email: String, password: String) = notImplemented<AuthSuccess.SignedIn>()
 
-    override suspend fun signOut() = notImplemented<SignedOut>()
+    override suspend fun signOut() = notImplemented<AuthSuccess.SignedOut>()
 
-    override suspend fun startPasswordReset(email: String) = notImplemented<CodeSent>()
+    override suspend fun startPasswordReset(email: String) = notImplemented<AuthSuccess.CodeSent>()
 
-    override suspend fun confirmPasswordReset(email: String, code: String, newPassword: String) = notImplemented<PasswordChanged>()
+    override suspend fun confirmPasswordReset(email: String, code: String, newPassword: String) =
+        notImplemented<AuthSuccess.PasswordChanged>()
 
     override suspend fun accessToken() = notImplemented<AccessToken>()
 
