@@ -124,7 +124,12 @@ describe('dev code catcher (DES-001 §9, §10)', () => {
 
   test('the prod stack has no custom email-sender trigger, no code table and no code KMS key', () => {
     expect(prod.codeCatcher).toBeUndefined();
-    prodTemplate.resourceCountIs('AWS::Lambda::Function', 0);
+    // No code catcher function (other functions, e.g. TASK-29's ApiFunction, may exist).
+    expect(
+      Object.values(prodTemplate.findResources('AWS::Lambda::Function')).filter((f) =>
+        String(f.Properties.Handler).includes('.codecatcher.'),
+      ),
+    ).toEqual([]);
     prodTemplate.resourceCountIs('AWS::KMS::Key', 0);
     prodTemplate.resourceCountIs('AWS::DynamoDB::Table', 0);
     prodTemplate.resourceCountIs('AWS::DynamoDB::GlobalTable', 1);
