@@ -5,17 +5,17 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 5
-status: approved
+version: 6
+status: draft
 parents:
 - {id: DES-001, version: 7}
 - {id: TST-001, version: 4}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
-updated: '2026-12-01'
-approved_by: "Tiberiu (PM)"
-approved_at: 2026-12-01
+updated: '2026-12-02'
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -182,7 +182,8 @@ tasks:
     decisions: [D-11]
   verifies_nfr: []
   components: [COMP-1]
-  may_change: [app/build.gradle.kts, app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt, app/src/commonMain/composeResources/**]
+  may_change: [app/build.gradle.kts, app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt, app/src/commonMain/composeResources/**,
+    app/src/commonTest/**]
   tests: []
   writes_tests: []
   depends_on: [TASK-4]
@@ -1619,6 +1620,16 @@ open_questions:
     Option (2) (Tiberiu, tech lead), done in this v5 round: sdlc/scope.yaml `acceptance_tests` is `tests/acceptance/src/**` and
     tests/acceptance/build.gradle.kts is a COMP-11 path; the implementation-test, coder and context-packet cards name the acceptance-test
     path from sdlc/scope.yaml instead of tests/acceptance/**.
+- id: Q-TASK-6-2
+  question: >
+    The ui test for TASK-6's DoD item 3 (App() starts with fakes and with the real clients) needs app/src/commonTest/**, which is
+    outside TASK-6's may_change. Add the path to TASK-6, or accept TASK-16's ui tests as the evidence?
+  raised_by: Coding agent (PLAN-001/TASK-6)
+  affects: [TASK-6, TASK-16]
+  status: answered
+  answer: >
+    Option (a): app/src/commonTest/** is added to TASK-6's may_change in PLAN-001 v6, and TASK-6 commits its ui test AppStartTest
+    (Tiberiu, tech lead).
 changelog:
 - {version: 1, date: 2026-11-20, author: AI (planning agent), change: Initial plan from DES-001 v3}
 - {version: 2, date: 2026-11-20, author: AI (planning agent), change: 'Q-1 answered (DES-001 v4, D-11); added TASK-38 shared Cognito
@@ -1653,3 +1664,6 @@ changelog:
     no task depends on a higher number): old to new in `renumbered`, references in tasks and open-question `affects` use the new
     numbers, answered questions keep their text with "(now TASK-n)" added; merged TASK-1, TASK-2, TASK-5 and TASK-11 are now TASK-2,
     TASK-1, TASK-4 and TASK-7; runbook TASK-2.md renamed TASK-1.md. v4 was approved on 2026-11-21 by Tiberiu (tech lead)'}
+- {version: 6, date: '2026-12-02', author: AI (orchestrator), change: 'Answer to Q-TASK-6-2, option (a): TASK-6 may change
+    app/src/commonTest/** so it can commit the ui test for its DoD item 3. No other change to scope, coverage or dependencies; v5 was
+    approved on 2026-12-01 by Tiberiu (PM)'}
