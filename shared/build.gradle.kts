@@ -36,6 +36,8 @@ kotlin {
             api(libs.kotlinx.datetime)
             api(libs.kotlinx.serialization.json)
             api(libs.ktor.client.core)
+            // PLAN-001/TASK-6: the Cognito client's session state is a StateFlow (DES-001 §3.1).
+            api(libs.kotlinx.coroutines.core)
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
         }
