@@ -21,7 +21,7 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 | 3a / 3c | [test-design](test-design.md) | extracted v1 | check_test |
 | 3b | [design](design.md) | extracted v1 | check_design, checklinks |
 | 4 | [planning](planning.md) | extracted v2 | check_plan, build_context (all tasks) |
-| 5–7 | [orchestrator](orchestrator.md) | **ready v4** | merge rules, run log, usage ledger |
+| 5–7 | [orchestrator](orchestrator.md) | **ready v5** | merge rules, run log, usage ledger |
 | 5 | [implementation-test](implementation-test.md) | **ready v2** | check_change, the suite compiles and runs |
 | 5 | [coder](coder.md) | **ready v2** | pipeline, check_change, check_cases |
 | 6 | [reviewer](reviewer.md) | **ready v3** | review.yaml fields, merge rules |

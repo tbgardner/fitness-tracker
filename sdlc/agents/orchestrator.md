@@ -1,6 +1,6 @@
 ---
 card: orchestrator
-version: 4
+version: 5
 step: 5–7 (implementation, review, hand-off to acceptance)
 status: ready
 ---
@@ -38,7 +38,7 @@ A task goes through these steps. With `checkpoints: per_step`, you stop after ea
 | S6 | **Merge** | `sdlc/run merge TASK-n [--approve]` | The change request is merged, or waits for the human's approval (Merge, below) |
 | S7 | **Records** | `sdlc/run records TASK-n` | The closed review rounds and usage entries are on the protected branch (After merge, below) |
 
-`sdlc/run status` shows the task state. `sdlc/run adopt TASK-n --round N` takes over a change request that was opened without `sdlc/run`; it is not part of the normal path.
+`sdlc/run task TASK-n` runs these steps for one task in a single command, after the human's start signal: it logs each step's start and finish, and stops at the gates of this card. For open questions it gives the agent one round to decide them itself (recorded in the change request as "Decided by the agent (to confirm)") and stops if any is still blocking. `sdlc/run status` shows the task state. `sdlc/run adopt TASK-n --round N` takes over a change request that was opened without `sdlc/run`; it is not part of the normal path.
 
 ## Loop
 1. **Wait for the start signal.** With `start: on_signal`, don't pick up any task until the human says so ("start TASK-n", or "next" for the next ready task in plan order). Report the ready tasks when asked. Don't start one.

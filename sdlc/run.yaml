@@ -13,6 +13,9 @@ adapters:
   agent: adapters/claude-code/run_agent.py
   platform: adapters/github/platform.py
 
+# Checks that only summarise other jobs (ignored when telling a runner problem from a real failure).
+aggregate_checks: [pr-pipeline]
+
 # Model per role; leave a role out to use the CLI's default model.
 models: {}
 #  coder: <model id or alias>
