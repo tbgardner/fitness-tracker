@@ -1,0 +1,123 @@
+# Deployment workflow (PLAN-001/TASK-5, DES-001 D-9, D-12, §9, §10).
+# On every merge to main: build the backend and check the CDK app once, then deploy to dev (the dev stack and the
+# account-level budget stack), then to prod after the tech lead approves the run in the GitHub environment `prod`.
+# Only jobs in the environments `dev` and `prod` can assume the deploy role; both environments accept main only.
+# Later tasks add to this file: TASK-12 the web app upload, TASK-13 the post-deployment test job after deploy-dev.
+# Public repository (D-12, §9): never use pull_request_target, never print secrets, account ids or emails.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One deployment at a time, in merge order. A running deployment is never cancelled half-way.
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  JAVA_VERSION: '21'
+  NODE_VERSION: '22'
+
+jobs:
+  build:
+    name: Build the backend and check the CDK app
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build and test the backend (COMP-6)
+        run: ./gradlew :backend:build
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - name: CDK type check and assertion tests
+        working-directory: infra
+        run: |
+          npm ci
+          npm run build
+          npm test
+      # dev and prod deploy the same backend build.
+      - uses: actions/upload-artifact@v6
+        with:
+          name: backend
+          path: backend/build/libs/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy-dev:
+    name: Deploy to dev
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write   # OIDC token for the deploy role (DES-001 §9)
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: backend
+          path: backend/build/libs/
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+        working-directory: infra
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+      # The dev stack and the account-level budget stack (DES-001 §10, D-9).
+      - name: Deploy fitness-dev and fitness-account
+        working-directory: infra
+        run: npx cdk deploy fitness-dev fitness-account --ci --require-approval never --progress events
+
+  deploy-prod:
+    name: Deploy to prod
+    needs: deploy-dev
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Waits until the tech lead, the environment's required reviewer, approves the run; accepts main only (D-12).
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write   # OIDC token for the deploy role (DES-001 §9)
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: backend
+          path: backend/build/libs/
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+        working-directory: infra
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Deploy fitness-prod
+        working-directory: infra
+        run: npx cdk deploy fitness-prod --ci --require-approval never --progress events
