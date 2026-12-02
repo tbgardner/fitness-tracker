@@ -1,0 +1,121 @@
+id: REV-TASK-3-r1
+type: review
+task: PLAN-001/TASK-3
+change_request: "pull request #24"
+commit: "9c612d0573dd203704930de69735adb3a53df710"
+round: 1
+date: 2026-12-02
+packet: "d1f1a1e39035ad5b0c0af8d09685798271b993fea0a34279cd0085a0f4372f2e"
+agents:
+  author: "coder@3 (packet 5e120749ea257c376fb6c703868c944cd54913e38aa276692110adb5f7c67595)"
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success; local `tsc --noEmit`: no errors
+  tests: pass              # pr-pipeline: success; local `npx jest`: 5 suites, 20 tests passed
+  cases: pass              # the task's `tests` is empty; pr-pipeline success (no separate check_cases job was reported)
+  contract: pass           # no contract change in the diff; pr-pipeline success (no separate contract job was reported)
+  security_scan: pass      # no separate job was reported; pr-pipeline success
+  scope: pass              # "Which parts changed": success. Every path is in COMP-5/6/7/10 (sdlc/scope.yaml) or may_change; no acceptance tests touched
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-3.AC-3
+      verdict: met
+      evidence:
+        - "infra/lib/database/fitness-table.ts:28-31 (PITR enabled, recoveryPeriodInDays 28); synthesized fitness-dev: Replicas[0].PointInTimeRecoverySpecification {PointInTimeRecoveryEnabled: true, RecoveryPeriodInDays: 28}"
+        - "infra/lib/observability/log-retention.ts:12-17 and infra/lib/fitness-stack.ts:23 (14 days on every CfnLogGroup in dev and prod)"
+        - "infra/lib/service/api-function.ts:31 (the function's own log group, 14 days)"
+        - "test: 'dev and prod stacks › %s: one on-demand table fitness-%s with PK/SK and GSI1, PITR 28 days' (infra/test/database/fitness-table.test.ts:24)"
+        - "test: 'log retention in the stacks › %s: every log group added to the stack keeps logs 14 days' (infra/test/database/fitness-table.test.ts:68)"
+        - "test: 'ApiFunction › logs to its own log group with 14-day retention' (infra/test/service/api-function.test.ts:30)"
+        - "This task delivers the retention settings (DES-001 §8 Data retention). The end-to-end check is PLAN-001/TASK-40."
+  test_cases: []           # the task's `tests` is empty
+  design_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "infra/lib/service/api-function.ts:33-40 (Runtime.JAVA_21, SnapStartConf.ON_PUBLISHED_VERSIONS, memory 1024, timeout Duration.seconds(10)); :41 alias 'live' on currentVersion"
+        - "test: 'ApiFunction › is one Java 21 function with SnapStart, 1,024 MB and a 10-second timeout' (infra/test/service/api-function.test.ts:13)"
+        - "test: 'ApiFunction › has an alias on a published version, so SnapStart applies' (infra/test/service/api-function.test.ts:24)"
+    - id: D-4
+      verdict: met
+      evidence:
+        - "infra/lib/service/api-function.ts:12-18, 25-42: one function, one router handler. The account-deletion function is outside this task. TASK-29 adds it to the stacks (Q-TASK-3-3)"
+    - id: D-5
+      verdict: met
+      evidence:
+        - "infra/lib/database/fitness-table.ts:22-38: table fitness-<env>, PK/SK, GSI1 (GSI1PK/GSI1SK), Billing.onDemand(), RETAIN in prod and DESTROY in dev (§5.2)"
+        - "tests: infra/test/database/fitness-table.test.ts:24 (keys, GSI1, PAY_PER_REQUEST), :52 (prod Retain), :59 (dev Delete)"
+    - id: D-9
+      verdict: met
+      evidence:
+        - "infra/bin/fitness.ts:9-17 (fitness-dev and fitness-prod), :20-25 (account-level fitness-account stack), :28 (entry point synthesizes all three)"
+        - "test: 'dev and prod stacks › every stack of the CDK app, the account-level stack included, is in eu-central-1 (SPEC-001/NFR-3)' (infra/test/database/fitness-table.test.ts:15)"
+    - id: SPEC-001/NFR-3
+      verdict: met
+      evidence:
+        - "infra/bin/fitness.ts:13,22 region REGION (infra/lib/config.ts:2 'eu-central-1'); table replica region eu-central-1 (synthesized)"
+        - "tests: infra/test/database/fitness-table.test.ts:15, infra/test/observability/budget-stack.test.ts:12"
+    - id: SPEC-001/NFR-4
+      verdict: met
+      evidence:
+        - "infra/lib/observability/budget-stack.ts:34-50: one COST/MONTHLY budget, $10, ACTUAL > 80 PERCENTAGE, one SNS subscriber; :24-32 topic policy for budgets.amazonaws.com limited to aws:SourceAccount; :53 dependency (synthesized DependsOn: topic and topic policy)"
+        - "tests: infra/test/observability/budget-stack.test.ts:16, :28, :43, :58 (no AWS::SNS::Subscription, no email-like string in the template)"
+    - id: "DES-001 §9 throttling (COMP-5)"
+      verdict: met
+      evidence:
+        - "infra/lib/api/fitness-http-api.ts:27-38: HttpUserPoolAuthorizer as defaultAuthorizer; $default stage with burstLimit 50 and rateLimit 20"
+        - "tests: infra/test/api/fitness-http-api.test.ts:20 (DefaultRouteSettings ThrottlingBurstLimit 50, ThrottlingRateLimit 20), :29 (JWT authorizer, route AuthorizationType JWT)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "infra/lib/observability/log-retention.ts:12-17 (SPEC-001/US-3.AC-3, DES-001 §8)"
+      text: >
+        The aspect sets 14 days only on CfnLogGroup resources. A Lambda function that a later task adds without an explicit logGroup
+        writes to a log group that Lambda creates at runtime. That log group never expires, and the aspect cannot reach it. The same
+        applies to log groups made through the legacy `logRetention` custom resource. So the code comment and the change request
+        claim "every log group" too broadly. Nothing in this commit is affected: ApiFunction uses an explicit log group.
+      suggestion: >
+        State the limit in the aspect's doc comment: every function needs an explicit LogGroup, as ApiFunction has. Optionally, add a
+        check in the aspect that reports an error for any lambda.Function in the stack with no LoggingConfig.LogGroup.
+    - id: F-2
+      severity: minor
+      about: "infra/test/api/fitness-http-api.test.ts:41-47"
+      text: >
+        The authorizer test matches Issuer with Match.anyValue(). It does not prove that the JWT authorizer trusts the given user pool's
+        issuer (cognito-idp.eu-central-1.amazonaws.com/<pool id>). Only the audience is pinned.
+      suggestion: "Assert that the Issuer references the pool's logical id, the same way the Audience is asserted."
+    - id: F-3
+      severity: note
+      about: "infra/lib/database/fitness-table.ts:22 (D-5)"
+      text: >
+        TableV2 synthesizes AWS::DynamoDB::GlobalTable with one replica in eu-central-1, not AWS::DynamoDB::Table. This conforms to
+        D-5 and §5.2. Two consequences: changing to the Table construct later would replace the table, and RecoveryPeriodInDays on a
+        GlobalTable replica is proven by synth only. The first deploy (TASK-5) will confirm it.
+      suggestion: "None needed. Keep TableV2."
+    - id: F-4
+      severity: note
+      about: "infra/bin/fitness.ts:9-28"
+      text: >
+        buildApp() still builds only fitness-dev and fitness-prod, because infra/test/app.test.ts (COMP-11, outside this task)
+        requires exactly those. The full app is buildAccountStacks(buildApp()), which the cdk entry point uses. This meets the task
+        ("added to the CDK app in infra/bin/fitness.ts"). Code that calls buildApp() alone will miss the budget stack.
+      suggestion: "A later COMP-11 task may merge the two and update app.test.ts. The coder already reported this under Noticed."
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 9c612d0573dd203704930de69735adb3a53df710
+  at: '2026-12-02T07:10:32Z'
