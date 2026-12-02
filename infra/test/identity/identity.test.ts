@@ -138,7 +138,12 @@ describe('dev code catcher (DES-001 §9, §10)', () => {
   });
 
   test('the dev stack has all three: the trigger, the code table and the code KMS key', () => {
-    devTemplate.resourceCountIs('AWS::Lambda::Function', 1);
+    // Exactly one code catcher function (other functions, e.g. TASK-29's ApiFunction, may exist).
+    expect(
+      Object.values(devTemplate.findResources('AWS::Lambda::Function')).filter((f) =>
+        String(f.Properties.Handler).includes('.codecatcher.'),
+      ),
+    ).toHaveLength(1);
     devTemplate.resourceCountIs('AWS::KMS::Key', 1);
     devTemplate.resourceCountIs('AWS::DynamoDB::Table', 1);
     devTemplate.hasResourceProperties('AWS::DynamoDB::Table', { TableName: 'fitness-test-codes-dev' });
