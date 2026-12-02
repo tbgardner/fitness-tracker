@@ -48,11 +48,24 @@ data class PersonalRecord(
     val setScore: Double get() = setScore(set)
 }
 
-/** SPEC-001/BR-2 order: highest set score first; ties by earliest workout date/time (UTC instant, D-8), then lowest set number. */
+/**
+ * SPEC-001/BR-2 order: highest set score first; ties by earliest workout date/time (UTC instant, D-8), then lowest set number.
+ * Two workouts at the same instant are not ordered by BR-2; the lowest workout id goes first, so the result never depends on
+ * the order of the input (Q-TASK-8-1, decided by the agent, to confirm).
+ */
 private val prOrder: Comparator<PersonalRecord> =
     compareByDescending<PersonalRecord> { scoreInHundredths(it.set) }
         .thenBy { it.performedAt.instant }
         .thenBy { it.setNumber }
+        .thenBy { it.workoutId }
+
+/**
+ * SPEC-001/BR-3 order: latest workout date/time first (UTC instant, D-8). Two workouts at the same instant are not ordered by
+ * BR-3; the lowest workout id goes first (Q-TASK-8-1, decided by the agent, to confirm).
+ */
+private val previousOrder: Comparator<PerformanceItem> =
+    compareByDescending<PerformanceItem> { it.performedAt.instant }
+        .thenBy { it.workoutId }
 
 /**
  * SPEC-001/BR-2: the PR of one exercise over all the user's [items] for it (one performance item per workout, D-6):
@@ -92,7 +105,7 @@ fun previousPerformance(
     excludeWorkoutId: String? = null,
 ): PerformanceItem? = items
     .filter { it.exerciseId == exerciseId && it.workoutId != excludeWorkoutId && it.performedAt.instant < before.instant }
-    .maxByOrNull { it.performedAt.instant }
+    .minWithOrNull(previousOrder)
 
 /**
  * SPEC-001/BR-5 for one workout: the distinct main muscle groups of its [exercises], in the fixed dot order
