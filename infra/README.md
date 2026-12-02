@@ -15,3 +15,7 @@ npm run build    # type check
 npm test         # assertion tests
 npm run synth    # cdk synth
 ```
+
+Deployment runs only in CI, from `main` (`.github/workflows/deploy.yml`, PLAN-001/TASK-5): every merge deploys `fitness-dev` and the
+account-level `fitness-account` stack to dev, then `fitness-prod` after the tech lead approves the run in the GitHub environment `prod`
+(DES-001 D-12, §10).
