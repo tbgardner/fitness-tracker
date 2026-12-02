@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Auth messages of DES-001 §3.1 "Message resources": one key per user-facing auth message. Screens show the value as the text
+  and the accessibility label; tests compare against the value, whatever its wording. The texts below are interim
+  (PLAN-001/TASK-6); the screen tasks replace them with the final UI strings (DES-001 Q-6).
+-->
+<resources>
+    <string name="auth_error_invalid_credentials">The email or password is not correct.</string>
+    <string name="auth_error_invalid_code">The code is not correct.</string>
+    <string name="auth_error_expired_code">The code has expired.</string>
+    <string name="auth_action_send_new_code">Send a new code</string>
+    <string name="auth_info_code_sent">If this email needs a code, we have sent one.</string>
+    <string name="auth_error_too_many_attempts">Too many attempts. Please try again later.</string>
+    <string name="auth_info_verified_log_in">Your email is verified. Please log in.</string>
+    <string name="auth_error_account_exists">An account with this email already exists.</string>
+    <string name="auth_error_password_rule">The password does not meet the password rule.</string>
+    <string name="auth_info_password_changed">Your password has been changed.</string>
+    <string name="auth_info_session_expired">Your session has expired. Please log in again.</string>
+    <string name="auth_error_network">Cannot connect. Please check your connection and try again.</string>
+    <string name="auth_error_unexpected">Something went wrong. Please try again.</string>
+</resources>

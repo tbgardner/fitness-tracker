@@ -40,10 +40,25 @@ kotlin {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
+            // PLAN-001/TASK-6: the auth message resources of DES-001 §3.1 in composeResources/values/strings.xml.
+            implementation(libs.compose.components.resources)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
         }
+    }
+}
+
+// The generated `Res` is public and in a fixed package, so ui tests can check a shown message against its resource (DES-001 §3.1).
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "io.github.tbgardner.fitness.app.resources"
+}
+
+// The resource accessors generated into build/generated are not our code; ktlint checks only the sources.
+ktlint {
+    filter {
+        exclude { it.file.invariantSeparatorsPath.contains("/build/generated/") }
     }
 }
 
