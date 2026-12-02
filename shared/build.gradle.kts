@@ -88,18 +88,23 @@ tasks.named<Test>("jvmTest") {
     systemProperty("fitness.openapi", openApiDocument.asFile.relativeTo(projectDir).invariantSeparatorsPath)
 }
 
-// PLAN-001/TASK-11: the validators (SPEC-001/BR-4, BR-6, BR-7, BR-8, BR-10, BR-11) must keep 100% line and branch coverage
-// (DES-001 §10). Measured on the JVM tests; the pipeline runs :shared:jvmTest, which is followed by the check.
+// PLAN-001/TASK-11: the validators (SPEC-001/BR-4, BR-6, BR-7, BR-8, BR-10, BR-11) and PLAN-001/TASK-8: the calculations
+// (SPEC-001/BR-1, BR-2, BR-3, BR-5) must keep 100% line and branch coverage (DES-001 §10). Measured on the JVM tests; the
+// pipeline runs :shared:jvmTest, which is followed by the check.
 kover {
     reports {
         filters {
             includes {
-                classes("io.github.tbgardner.fitness.shared.validation.ValidatorsKt")
+                classes(
+                    "io.github.tbgardner.fitness.shared.validation.ValidatorsKt",
+                    "io.github.tbgardner.fitness.shared.calculation.CalculationsKt",
+                    "io.github.tbgardner.fitness.shared.calculation.PersonalRecord",
+                )
             }
         }
         variant("jvm") {
             verify {
-                rule("Validators are fully covered") {
+                rule("Validators and calculations are fully covered") {
                     minBound(100, CoverageUnit.LINE)
                     minBound(100, CoverageUnit.BRANCH)
                 }
