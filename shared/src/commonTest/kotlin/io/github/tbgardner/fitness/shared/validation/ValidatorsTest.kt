@@ -23,7 +23,7 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /**
- * Validators of DES-001 §7 (PLAN-001/TASK-11). Tests named `tc_…` are the unit-level cases of TST-001 with their exact data:
+ * Validators of DES-001 §7 (PLAN-001/TASK-11; BR-6 whitespace: PLAN-001/TASK-10). Tests named `tc_…` are the unit-level cases of TST-001 with their exact data:
  * `tc_4_4_1_…` is TC-4.4.1 (dots, hyphens and spaces are not valid in a method name on every target). The others cover
  * every remaining branch.
  */
@@ -302,6 +302,115 @@ class ValidatorsTest {
         assertEquals(emptyList(), validateNewExercise("Hip Thrust", MuscleGroup.LEGS, null, catalogueAndOwn))
     }
 
+    // ── SPEC-001/BR-6 (v5): whitespace in exercise names (PLAN-001/TASK-10) ──
+
+    /** TC-7.6.3 (SPEC-001/US-7.AC-6): the name with other whitespace characters before and after is a duplicate. */
+    @Test
+    fun tc_7_6_3_aNameWithOtherWhitespaceBeforeAndAfterIsADuplicate() {
+        val catalogue = listOf("Barbell Bench Press")
+        val examples = listOf("\u3000Barbell Bench Press\u3000", "\u2003barbell bench press\n", " \t\u00A0Barbell Bench Press")
+        for (name in examples) {
+            val violations = validateNewExercise(name, MuscleGroup.CHEST, null, catalogue)
+            assertEquals(listOf(Violation(ViolationType.DUPLICATE_NAME, "$.name")), violations, name)
+            assertEquals("An exercise with this name already exists", violations.single().message)
+        }
+    }
+
+    /** TC-7.6.4 (SPEC-001/US-7.AC-6): a zero-width space U+200B is not whitespace, so the name is not a duplicate. */
+    @Test
+    fun tc_7_6_4_aZeroWidthSpaceIsNotWhitespace() {
+        val name = "\u200BBarbell Bench Press"
+        assertEquals(emptyList(), validateNewExercise(name, MuscleGroup.CHEST, null, listOf("Barbell Bench Press")))
+        assertEquals(name, exerciseNameToSave(name))
+    }
+
+    /** TC-7.9.1 (SPEC-001/US-7.AC-9): an empty name, or one of only whitespace, is blocked as a missing name. */
+    @Test
+    fun tc_7_9_1_anEmptyOrWhitespaceOnlyNameIsMissing() {
+        for (name in listOf("", "   ", "\t", "\u00A0", " \t\u00A0\u3000")) {
+            val violations = validateNewExercise(name, MuscleGroup.LEGS, null, listOf("Back Squat"))
+            assertEquals(listOf(Violation(ViolationType.NAME_MISSING, "$.name")), violations, "name ${name.map { it.code }}")
+            assertEquals(ErrorCode.VALIDATION_ERROR, violations.single().code)
+        }
+    }
+
+    @Test
+    fun theWhiteSpaceSetIsExactlyTheUnicodeWhiteSpaceProperty() {
+        // Unicode PropList.txt, White_Space: 25 code points.
+        val expected = listOf(0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0x85, 0xA0, 0x1680) + (0x2000..0x200A) +
+            listOf(0x2028, 0x2029, 0x202F, 0x205F, 0x3000)
+        assertEquals(expected.map { it.toChar() }.toSet(), UNICODE_WHITE_SPACE)
+        assertEquals(25, UNICODE_WHITE_SPACE.size)
+        for (code in 0..0xFFFF) {
+            val char = code.toChar()
+            assertEquals(code in expected, isUnicodeWhiteSpace(char), "U+${code.toString(16).padStart(4, '0')}")
+        }
+    }
+
+    @Test
+    fun everyWhiteSpaceCharacterIsTrimmedBeforeAndAfter() {
+        for (ws in UNICODE_WHITE_SPACE) {
+            val label = "U+${ws.code.toString(16).padStart(4, '0')}"
+            assertEquals("Landmine Press", exerciseNameToSave("${ws}Landmine Press$ws"), label)
+            assertEquals("landmine press", normaliseExerciseName("${ws}${ws}LANDMINE PRESS$ws"), label)
+            assertEquals("", exerciseNameToSave("$ws"), label)
+            val missing = validateNewExercise("$ws", MuscleGroup.LEGS, null, emptyList())
+            assertEquals(listOf(Violation(ViolationType.NAME_MISSING, "$.name")), missing, label)
+            assertEquals(
+                listOf(Violation(ViolationType.DUPLICATE_NAME, "$.name")),
+                validateNewExercise("${ws}barbell bench press$ws", MuscleGroup.CHEST, null, listOf("Barbell Bench Press")),
+                label,
+            )
+        }
+    }
+
+    @Test
+    fun charactersOutsideTheWhiteSpaceSetAreNotTrimmed() {
+        // Kotlin's isWhitespace may count U+001C to U+001F; U+180E, U+200B and U+FEFF are format characters, not White_Space.
+        for (code in listOf(0x1C, 0x1D, 0x1E, 0x1F, 0x180E, 0x200B, 0xFEFF)) {
+            val other = code.toChar()
+            assertEquals("${other}Landmine Press$other", exerciseNameToSave("${other}Landmine Press$other"), "U+${code.toString(16)}")
+        }
+    }
+
+    @Test
+    fun whitespaceInsideTheNameIsKeptAsItIs() {
+        for (name in listOf("Barbell  Bench Press", "Barbell\tBench Press", "Barbell\u00A0Bench Press", "Barbell\u3000Bench Press")) {
+            assertEquals(name, exerciseNameToSave(" $name\u3000"))
+            assertEquals(name.lowercase(), normaliseExerciseName("\t$name "))
+            assertEquals(emptyList(), validateNewExercise(name, MuscleGroup.CHEST, null, listOf("Barbell Bench Press")), name)
+        }
+        assertEquals(listOf("Bench Press", " bench press ", "BENCH PRESS").map(::normaliseExerciseName).toSet(), setOf("bench press"))
+        assertFalse(normaliseExerciseName("Bench  Press") == normaliseExerciseName("Bench Press"))
+    }
+
+    @Test
+    fun theNameToSaveKeepsLetterCaseAndTheExistingNamesAreTrimmedToo() {
+        assertEquals("Landmine Press", exerciseNameToSave(" Landmine Press "))
+        assertEquals("iSO Lateral Row", exerciseNameToSave("\u00A0iSO Lateral Row\n"))
+        assertEquals(
+            listOf(Violation(ViolationType.DUPLICATE_NAME, "$.name")),
+            validateNewExercise("Landmine Press", MuscleGroup.SHOULDERS, null, listOf("\u3000landmine press ")),
+        )
+    }
+
+    @Test
+    fun theNameKeyIsLowerCasedWithLocaleIndependentRules() {
+        // Locale-independent: "I" lower-cases to "i" (not the Turkish dotless ı), whatever the device's locale.
+        assertEquals("incline press", normaliseExerciseName("INCLINE PRESS"))
+    }
+
+    @Test
+    fun aMissingNameIsReportedWithOtherViolationsButNotAsADuplicate() {
+        assertEquals(
+            listOf(
+                Violation(ViolationType.NAME_MISSING, "$.name"),
+                Violation(ViolationType.SECONDARY_SAME_AS_MAIN, "$.secondaryMuscleGroup"),
+            ),
+            validateNewExercise(ExerciseInputDto("\u2003 ", MuscleGroup.LEGS, MuscleGroup.LEGS), listOf("", " ")),
+        )
+    }
+
     @Test
     fun theApiExerciseInputIsValidatedTheSameWay() {
         assertEquals(
@@ -328,6 +437,7 @@ class ValidatorsTest {
                 ViolationType.TOO_MANY_SETS to ErrorCode.VALIDATION_ERROR,
                 ViolationType.DUPLICATE_EXERCISE to ErrorCode.DUPLICATE_EXERCISE,
                 ViolationType.FUTURE_DATE to ErrorCode.FUTURE_DATE,
+                ViolationType.NAME_MISSING to ErrorCode.VALIDATION_ERROR,
                 ViolationType.SECONDARY_SAME_AS_MAIN to ErrorCode.VALIDATION_ERROR,
                 ViolationType.DUPLICATE_NAME to ErrorCode.DUPLICATE_NAME,
             )

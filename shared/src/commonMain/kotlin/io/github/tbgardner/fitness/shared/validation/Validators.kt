@@ -153,15 +153,47 @@ fun validateWorkout(input: WorkoutInputDto, now: Instant, clockTolerance: Durati
 }
 
 /**
- * SPEC-001/BR-6 with DES-001 AP-7: the form of an exercise name that uniqueness is checked on (and the `EXNAME#` key is
- * built from): the name in lower case.
+ * The characters with the Unicode White_Space property (Unicode PropList.txt): SPEC-001 glossary "Whitespace", DES-001 §7.
+ * Kept as an explicit list because Kotlin's `isWhitespace` may differ slightly from this set (for example for U+001C to
+ * U+001F and U+0085). U+200B (zero-width space), U+180E and U+FEFF are not in the set.
  */
-fun normaliseExerciseName(name: String): String = name.lowercase()
+val UNICODE_WHITE_SPACE: Set<Char> =
+    setOf(
+        '\u0009', '\u000A', '\u000B', '\u000C', '\u000D', // tab, line feed, line tab, form feed, carriage return
+        '\u0020', // space
+        '\u0085', // next line
+        '\u00A0', // no-break space
+        '\u1680', // ogham space mark
+        '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005', '\u2006', '\u2007', '\u2008', '\u2009', '\u200A',
+        '\u2028', // line separator
+        '\u2029', // paragraph separator
+        '\u202F', // narrow no-break space
+        '\u205F', // medium mathematical space
+        '\u3000', // ideographic space
+    )
+
+/** True when [char] has the Unicode White_Space property ([UNICODE_WHITE_SPACE]). */
+fun isUnicodeWhiteSpace(char: Char): Boolean = char in UNICODE_WHITE_SPACE
 
 /**
- * A custom exercise about to be created: the secondary muscle group, when set, differs from the main one (SPEC-001/US-7.AC-4),
- * and no exercise in [existingNames] has the same name, ignoring case (BR-6, US-7.AC-3). [existingNames] are the
- * catalogue's names plus the user's own custom exercises' names.
+ * SPEC-001/BR-6, US-7.AC-8: the name of a custom exercise as it is saved and shown: without leading and trailing whitespace
+ * ([UNICODE_WHITE_SPACE]), letter case and whitespace inside the name kept as they are. An empty result means the name is
+ * missing (US-7.AC-9).
+ */
+fun exerciseNameToSave(name: String): String = name.trim(::isUnicodeWhiteSpace)
+
+/**
+ * SPEC-001/BR-6 with DES-001 §5.2 and AP-7: the name key, the form of an exercise name that uniqueness is checked on (and the
+ * `EXNAME#` key is built from): [exerciseNameToSave], then lower-cased with locale-independent rules. Whitespace inside the
+ * name is not collapsed, so "Bench  Press" (two spaces) has another key than "Bench Press".
+ */
+fun normaliseExerciseName(name: String): String = exerciseNameToSave(name).lowercase()
+
+/**
+ * A custom exercise about to be created: the name is not empty after trimming (SPEC-001/BR-6, US-7.AC-9), the secondary muscle
+ * group, when set, differs from the main one (US-7.AC-4), and no exercise in [existingNames] has the same name key (BR-6,
+ * US-7.AC-3, US-7.AC-6). [existingNames] are the catalogue's names plus the user's own custom exercises' names. A missing
+ * name is not also checked for duplicates.
  */
 fun validateNewExercise(
     name: String,
@@ -170,8 +202,10 @@ fun validateNewExercise(
     existingNames: Iterable<String>,
 ): List<Violation> {
     val violations = mutableListOf<Violation>()
+    val nameMissing = exerciseNameToSave(name).isEmpty()
+    if (nameMissing) violations += Violation(ViolationType.NAME_MISSING, NAME_FIELD)
     if (secondaryMuscleGroup == mainMuscleGroup) violations += Violation(ViolationType.SECONDARY_SAME_AS_MAIN, SECONDARY_MUSCLE_GROUP_FIELD)
-    if (nameExists(name, existingNames)) violations += Violation(ViolationType.DUPLICATE_NAME, NAME_FIELD)
+    if (!nameMissing && nameExists(name, existingNames)) violations += Violation(ViolationType.DUPLICATE_NAME, NAME_FIELD)
     return violations
 }
 

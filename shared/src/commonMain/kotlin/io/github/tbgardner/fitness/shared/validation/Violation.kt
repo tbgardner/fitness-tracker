@@ -42,9 +42,12 @@ enum class ViolationType(val code: ErrorCode, val message: String?) {
     /** SPEC-001/BR-10, US-4.AC-9: the workout is dated later than the current time. */
     FUTURE_DATE(ErrorCode.FUTURE_DATE, "Workouts can't be dated in the future"),
 
+    /** SPEC-001/BR-6, US-7.AC-9: the exercise name is empty, or only whitespace. SPEC-001 does not give the exact text. */
+    NAME_MISSING(ErrorCode.VALIDATION_ERROR, null),
+
     /** SPEC-001/US-7.AC-4: the secondary muscle group is the same as the main one. */
     SECONDARY_SAME_AS_MAIN(ErrorCode.VALIDATION_ERROR, "Secondary muscle group must differ from the main one"),
 
-    /** SPEC-001/BR-6, US-7.AC-3: an exercise with this name (case-insensitive) already exists for the user. */
+    /** SPEC-001/BR-6, US-7.AC-3: an exercise with this name (same name key: trimmed, case-insensitive) already exists for the user. */
     DUPLICATE_NAME(ErrorCode.DUPLICATE_NAME, "An exercise with this name already exists"),
 }
