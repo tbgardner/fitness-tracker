@@ -13,11 +13,6 @@ on:
 permissions:
   contents: read
 
-# One deployment at a time, in merge order. A running deployment is never cancelled half-way.
-concurrency:
-  group: deploy-main
-  cancel-in-progress: false
-
 env:
   JAVA_VERSION: '21'
   NODE_VERSION: '22'
@@ -54,7 +49,7 @@ jobs:
           name: backend
           path: backend/build/libs/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30   # as long as a prod approval can wait in the environment (30 days)
 
   deploy-dev:
     name: Deploy to dev
@@ -63,6 +58,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: dev
+    # One dev deployment at a time, never cancelled half-way. Job-level, so dev never waits on a prod approval (DES-001 §10).
+    concurrency:
+      group: deploy-dev
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write   # OIDC token for the deploy role (DES-001 §9)
@@ -97,6 +96,10 @@ jobs:
     timeout-minutes: 30
     # Waits until the tech lead, the environment's required reviewer, approves the run; accepts main only (D-12).
     environment: prod
+    # One prod deployment at a time. A newer prod job waiting for approval replaces an older one that is still waiting.
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write   # OIDC token for the deploy role (DES-001 §9)
