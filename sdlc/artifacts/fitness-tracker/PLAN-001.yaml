@@ -5,8 +5,8 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 7
-status: approved
+version: 8
+status: draft
 parents:
 - {id: DES-001, version: 7}
 - {id: TST-001, version: 4}
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
 updated: '2026-12-02'
-approved_by: "tibi"
-approved_at: 2026-12-02
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -1643,6 +1643,27 @@ open_questions:
     Option 1: infra/test/database/fitness-table.test.ts is added to TASK-9's may_change in PLAN-001 v7; the test checks the two log
     groups it adds plus 14-day retention on every log group in the stack (Tiberiu, tech lead). Q-TASK-9-4 (option 1) confirmed:
     approve and merge this Plan version, then TASK-9 rebases onto it.
+- id: Q-TASK-9-1
+  question: >
+    Cognito's password policy can't require "any letter", only lower case or upper case. How is SPEC-001/US-1.AC-4's letter rule
+    enforced: the pool requires at least 8 characters and a digit and the COMP-1 validators check the letter rule, a pre-sign-up
+    Lambda trigger, or the pool requires lower case?
+  raised_by: Coding agent (PLAN-001/TASK-9)
+  affects: [TASK-9]
+  status: answered
+  answer: >
+    Option 1: the pool requires at least 8 characters and a digit; the COMP-1 validators check the letter rule before calling Cognito,
+    so the pool is the safety net DES-001 §3.1 describes. A password with no letter that bypasses COMP-1 is accepted by the pool; that
+    is accepted (Tiberiu, tech lead).
+- id: Q-TASK-9-2
+  question: >
+    Should usernames (emails) in the user pool ignore letter case? The setting can't be changed later without replacing the pool.
+  raised_by: Coding agent (PLAN-001/TASK-9)
+  affects: [TASK-9]
+  status: answered
+  answer: >
+    Case-insensitive: A@example.com and a@example.com are the same account, so no second account is created for one mailbox
+    (SPEC-001/US-1.AC-5), matching DES-001 §10. Confirmed before the first prod deployment (Tiberiu, tech lead).
 changelog:
 - {version: 1, date: 2026-11-20, author: AI (planning agent), change: Initial plan from DES-001 v3}
 - {version: 2, date: 2026-11-20, author: AI (planning agent), change: 'Q-1 answered (DES-001 v4, D-11); added TASK-38 shared Cognito
@@ -1683,3 +1704,6 @@ changelog:
 - {version: 7, date: '2026-12-02', author: AI (orchestrator), change: 'Answer to Q-TASK-9-3, option 1 (confirmed by Q-TASK-9-4): TASK-9
     may change infra/test/database/fitness-table.test.ts so the log-retention test allows the code catcher''s log group. No other change
     to scope, coverage or dependencies; v6 was approved on 2026-12-02 by Tiberiu (tech lead)'}
+- {version: 8, date: '2026-12-02', author: AI (orchestrator), change: 'Answers to Q-TASK-9-1 (pool requires 8 characters and a digit;
+    COMP-1 validators check the letter rule) and Q-TASK-9-2 (case-insensitive usernames), confirming the choices TASK-9 made. No change
+    to scope, coverage or dependencies; v7 was approved on 2026-12-02 by Tiberiu (tech lead)'}
