@@ -47,7 +47,9 @@ def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=30)
     while True:
         runs = _api(f'{REPO}/commits/{sha}/check-runs?per_page=100')['check_runs']
         waited = time.time() - start
-        if runs and all(r['status'] == 'completed' for r in runs):
+        # A run with a conclusion has finished, even when GitHub still reports its status as in_progress
+        # (seen on a short job of pr-pipeline: conclusion success and completed_at set, status stuck at in_progress).
+        if runs and all(r['status'] == 'completed' or r.get('conclusion') for r in runs):
             break
         if (not runs and waited > appear_timeout_s) or waited > timeout_s:
             break
