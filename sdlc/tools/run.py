@@ -10,6 +10,8 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run pr TASK-n              S3: local checks, push, change request, pipeline result
   sdlc/run review TASK-n          S5: a fresh review agent (usage logged); posts the round's summary comment
   sdlc/run fix TASK-n             S4: the same coding agent gets the pipeline failure or the review findings
+                                  (stops first when an open blocking question needs another component's
+                                  change and no finished FLC resolves it; --force sends the agent anyway)
   sdlc/run merge TASK-n [--approve] [--minutes M]
                                   S6: merges if the merge rules allow (--approve = you reviewed and approve it)
   sdlc/run records TASK-n         S7: commits the closed review rounds and the usage entries to the protected branch
@@ -533,6 +535,8 @@ def cmd_fix(a):
     last = st['steps'][-1]
     rounds = st.get('rounds') or []
     plat = platform()
+    if not getattr(a, 'force', False):
+        stop_on_outside_blockers(a.task)
     if getattr(a, 'message', None):
         if last not in ('S2', 'S4'):
             report(f"nothing: a message to the agent fits after implement or fix, but {a.task}'s last step is {last}.", ok=False)
@@ -545,7 +549,7 @@ def cmd_fix(a):
             logs = plat.failed_check_logs(st['change_request']['number'])
             what = f"The pipeline failed on the change request: {', '.join(lf.get('checks') or [])}.\n\n```\n{logs}\n```"
         message = (f"{what}\n\nThis is a pipeline failure, not a review round. Fix it within your task's allowed paths "
-                   f"(if the only fix is outside them, raise an open question). Commit on the same branch, don't push. "
+                   f"(if the only fix is outside them, raise an open question with `needs_change_in: [COMP-n]`). Commit on the same branch, don't push. "
                    f"Reply with the new commit(s) and what you changed.")
         kind, round_ = 'pipeline fix', None
     elif last == 'S5' and rounds and rounds[-1]['outcome'] == 'changes_requested':
@@ -927,6 +931,69 @@ def _agent_status(path):
             bool(re.search(r'blocking:\s*yes', text, re.I)))
 
 
+def _outside_blockers(task):
+    """Open, blocking questions of a task whose only fix lies in another component's paths, and that no finished
+    fast-lane change (FLC) resolves yet. Another agent round can't fix those: the task's agent may only touch its own
+    components' paths, so sending it back just spends a run on the same refusal.
+    A question names the components it needs with `needs_change_in: [COMP-n]` (_shared.md §2); older reports put
+    the component in the heading above the block ("**Open question for COMP-n**"). The latest block per id counts.
+    An FLC resolves it when its `resolves_questions` lists `PLAN-NNN/Q-…` and its status is `done`.
+    Returns [(question id, [components], FLC id or None, FLC status or None)]."""
+    own = set(TASKS.get(task, {}).get('components') or [])
+    outs = sorted(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.agent-*.md')),
+                  key=lambda f: int(re.search(r'\.agent-(\d+)\.md$', f).group(1)))
+    latest = {}
+    for f in outs:
+        text = open(f, encoding='utf-8').read()
+        for m in re.finditer(r'(?:\*\*Open question for (COMP-\d+)\*\*\s*\n)?```ya?ml\n(.*?)\n```', text, re.S):
+            try:
+                data = yaml.safe_load(m.group(2))
+            except yaml.YAMLError:
+                continue
+            for q in (data if isinstance(data, list) else [data]):
+                if isinstance(q, dict) and re.match(r'Q-TASK-\d+-\d+$', str(q.get('id', ''))):
+                    comps = q.get('needs_change_in') or ([m.group(1)] if m.group(1) else [])
+                    latest[q['id']] = (str(q.get('status', '')).strip(), str(q.get('blocking', '')).strip().lower(),
+                                       [c for c in comps if c not in own])
+    flcs = {}
+    for f in sorted(glob.glob(os.path.join(ART_DIR, 'FLC-*.yaml'))):
+        try:
+            r = yaml.safe_load(open(f, encoding='utf-8')) or {}
+        except yaml.YAMLError:
+            continue
+        for ref in r.get('resolves_questions') or []:
+            flcs.setdefault(str(ref).split('/')[-1] if str(ref).startswith(PLAN_ID + '/') else str(ref),
+                            []).append((r.get('id'), r.get('status')))
+    out = []
+    for qid, (status, blocking, comps) in latest.items():
+        if status != 'open' or blocking not in ('yes', 'true') or not comps:
+            continue
+        fl = flcs.get(qid) or []
+        if any(s == 'done' for _, s in fl):
+            continue
+        fid, fst = fl[-1] if fl else (None, None)
+        out.append((qid, comps, fid, fst))
+    return out
+
+
+def stop_on_outside_blockers(task, stop_fn=None):
+    """Stop before an agent round that can't help: see _outside_blockers."""
+    bl = _outside_blockers(task)
+    if not bl:
+        return
+    found, nxt = [], []
+    for qid, comps, fid, fst in bl:
+        found.append(f"{PLAN_ID}/{qid} needs a change in {', '.join(comps)} (outside {task}'s paths)" +
+                     (f"; {fid} resolves it, status {fst}" if fid else '; no fast-lane change resolves it yet'))
+        nxt.append(f"finish {fid} (status `done`)" if fid else
+                   f"open an FLC from sdlc/templates/fastlane.yaml with `resolves_questions: [{PLAN_ID}/{qid}]`")
+    args = dict(found=found,
+                nxt='; '.join(nxt) + f"; then `sdlc/run fix {task}` (or `--force` to send the agent anyway)",
+                waiting='the other component\'s change', ok=False)
+    done = f"nothing: {task} is blocked by an open question that only another component's change can answer."
+    (stop_fn or report)(done, **args)
+
+
 def _step(task, label, args, log):
     """Run one sdlc/run step as its own process, log its start and finish, stream its output. Returns the exit code."""
     t0 = datetime.datetime.now()
@@ -987,6 +1054,9 @@ def cmd_task(a):
         if last == 'S1':
             run('S2 Implementation (agent)', ['implement', a.task])
             continue
+
+        if last in ('S2', 'S4', 'S3-failed'):   # each of these leads to another agent round: is one any use?
+            stop_on_outside_blockers(a.task, stop_fn=lambda done, **kw: stop(done.replace('nothing: ', 'task — '), **kw))
 
         if last in ('S2', 'S4'):
             status, open_q, blocking = _agent_status(st.get('last_agent_output'))
@@ -1090,6 +1160,8 @@ def main():
         if name == 'fix':
             p.add_argument('--message', help='send this file to the agent instead of the failure or the findings '
                                              '(used by `sdlc/run task` for open questions)')
+            p.add_argument('--force', action='store_true', help='run the agent even when an open blocking question needs '
+                                                                'another component\'s change (see FLC)')
         if name == 'merge':
             p.add_argument('--approve', action='store_true', help='you reviewed the change request and approve the merge')
             p.add_argument('--minutes', type=int, help='minutes you spent reviewing (logged as human usage)')

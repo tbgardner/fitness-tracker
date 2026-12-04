@@ -3,7 +3,7 @@
 Instructions for every agent role in the framework, as plain Markdown. Any agent runtime can follow them. What an agent does is fixed here, by the tools and by the artifacts, not by the runtime.
 
 ## How it fits together
-- **`_shared.md`** (v2): rules every agent follows. It comes first in every run.
+- **`_shared.md`** (v3): rules every agent follows. It comes first in every run.
 - **One role card per role:** inputs, outputs, what the role must and must never do, the checks it runs, and its hand-over.
 - **`context-packet.md`:** exactly what an agent receives for a Plan task. The packet is built by `sdlc/tools/build_context.py`, never by hand, so the same task gives the same packet on any runtime.
 - **Tools enforce what instructions only ask for:**
