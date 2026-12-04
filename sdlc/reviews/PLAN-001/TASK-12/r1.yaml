@@ -1,0 +1,121 @@
+id: REV-TASK-12-r1
+type: review
+task: PLAN-001/TASK-12
+change_request: "pull request #47"
+commit: "b05749f38e1d0db379ba48a9d83e5fefdfdfe635"
+round: 1
+date: 2026-12-04
+packet: "aacd2583ab88afa2e68299079660741fa34db1af85087a5637074b62df08a4df"
+agents:
+  author: "coder@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # pr-pipeline: success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of pr-pipeline; no separate contract job reported
+  security_scan: pass      # no separate security-scan job in the reported results; pr-pipeline success
+  scope: pass              # "Which parts changed": success; check_change.py PLAN-001 TASK-12 re-run by the reviewer: "change checks passed" (shared paths README.md, gradle/libs.versions.toml, settings.gradle.kts)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # covers: []
+  test_cases: []           # tests: [], writes_tests: []
+  design_conformance:
+    - id: D-12
+      verdict: met
+      evidence:
+        - "infra/lib/fitness-stack.ts:66 — test role created only when the code catcher exists (dev stack only)"
+        - "infra/lib/test-role.ts:66-71 — WebIdentityPrincipal on the GitHub OIDC provider, StringEquals aud=sts.amazonaws.com and sub only repo:tbgardner/fitness-tracker:environment:dev (both subject forms, matching infra/bootstrap/github-oidc.yaml:69-70)"
+        - "infra/lib/test-role.ts:79,85 — only dynamodb:Query on the code table ARN and cognito-idp:AdminGetUser/AdminDeleteUser on the user pool ARN; no managed policies"
+        - "infra/test/test-role.test.ts — 'trusts the GitHub OIDC provider only for jobs of this repository in the environment dev', 'allows only dynamodb:Query on fitness-test-codes-dev and AdminGetUser and AdminDeleteUser on the dev user pool', 'has no other policy attached', 'prod stack › has no test role and no role the GitHub OIDC provider can assume'"
+        - ".github/workflows/deploy.yml:143-149 (acceptance-dev, environment dev, main only), :183 (test role); .github/workflows/nightly-ios-e2e.yml:26,73 (environment dev, test role)"
+        - "No pull_request_target; pr-pipeline runs no tests against dev (pr-pipeline.yml acceptance steps run ui/infra only)"
+    - id: "DES-001 §9 (test role, no secrets/emails/codes in logs)"
+      verdict: not_met
+      evidence:
+        - "Met for :acceptance (tests/acceptance/build.gradle.kts:234-240 ignoreFailures, no exceptions/streams; :96 captureConsole=false), the helper (Main.kt:58 prints only the exception class), test-role-arn.sh (account masked)"
+        - "Not met for the Android e2e run: see F-1"
+    - id: "DES-001 §10 (post-deployment job, nightly iOS run)"
+      verdict: met
+      evidence:
+        - ".github/workflows/deploy.yml:143-236 — needs deploy-dev, env dev, test role, helper, integration, browser e2e (:196), Android emulator e2e (:206), gate --levels integration e2e (:236)"
+        - ".github/workflows/nightly-ios-e2e.yml — env dev, test role, helper, :acceptance:e2eIosTest, gate on e2e (:93)"
+    - id: "PLAN-001 Q-TASK-12-1 / Q-TASK-12-2 / Q-TASK-12-3 answers"
+      verdict: met
+      evidence:
+        - "tests/acceptance-android/build.gradle.kts — com.android.test, targetProjectPath ':app', sources at ../acceptance/src/e2eAndroid/kotlin"
+        - "tests/acceptance/build.gradle.kts e2eBrowser compilation + e2eBrowserTest (Playwright, acceptance.webAppUrl); DES-001 §9 CORS unchanged"
+        - "tests/acceptance-helper/server/.../Main.kt:35 — ServerSocket bound to InetAddress.getLoopbackAddress(); DefaultHost.android.kt 10.0.2.2; HelperService accepts only @example.com; Aws.kt query matches the code catcher's PK/SK/code attributes (backend CodeCatcherHandler.kt:68-70)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "DoD 'No workflow step prints codes, tokens or email addresses'; DES-001 §9; .github/scripts/run-android-e2e.sh:11"
+      text: >
+        The Android e2e level runs `:acceptance-android:connectedDebugAndroidTest` at Gradle's default log level, and nothing
+        suppresses its failure output. AGP 8.13.0 prints every failed instrumentation test to the console. Its
+        CustomTestRunListener.testFailed logs "<class> > <test>[<device>] FAILED", followed by the test's stack trace through
+        ILogger.warning (seen by disassembling com/android/build/gradle/internal/testing/CustomTestRunListener.class in
+        gradle-8.13.0.jar). An assertion message in an e2e test, for example a tagged test user's email or a stored code
+        compared to a shown value, would therefore land in the public CI log. The `:acceptance` module guards against
+        exactly this (build.gradle.kts:234-240), but that setting doesn't reach the com.android.test module, whose connected
+        test task isn't an AbstractTestTask. Nothing leaks yet, because there are no e2eAndroid tests yet. The harness fails
+        the DoD as soon as the first test task adds one.
+      suggestion: >
+        Keep failure details out of the console for the Android run. For example, run Gradle with --quiet in
+        run-android-e2e.sh (that hides warnings), or send its output to a file under build/ that the job uploads as an
+        artifact. Then check it the way you checked :acceptance, with a temporary failing test that prints an email.
+    - id: F-2
+      severity: major
+      about: "Change request #47 description / hand-over report (shared rules §7, §11; reviewer DoD check)"
+      text: >
+        The change request description describes an earlier commit, not the one under review. It names commit 38d5902 and
+        packet 1144c19…, reports status partial, says e2e on the Android emulator and in a browser are "not built", and lists
+        Q-TASK-12-1 as open. PLAN-001 v10 has answered Q-TASK-12-1 to Q-TASK-12-3, and b05749f builds all three. The
+        description gives no evidence or checks for the helper, the Android module, the browser e2e level or the two new
+        scripts. Its dependency list leaves out Playwright 1.65.2, androidx.test runner and ext-junit, compose ui-test-junit4,
+        ktor-network, kotlin-test-junit, and the kotlin-android and android-test plugins. The record that gets merged would
+        say the task is partial and unanswered.
+      suggestion: >
+        Update the description to match b05749f and packet aacd2583…: status, each DoD item with evidence, every added
+        dependency with its reason, the checks that were run (including :acceptance-helper-server:test), and which parts can
+        only be proven after merge.
+    - id: F-3
+      severity: minor
+      about: "tests/acceptance-helper/server/src/main/kotlin/.../Main.kt:35 (DoD: helper listens on loopback only)"
+      text: >
+        HelperServiceTest.theClientTalksToTheHelperOverLoopback builds its own loopback ServerSocket and passes it to serve().
+        It never exercises main()'s binding, so the "loopback only" part of the DoD rests on reading the code at Main.kt:35.
+        That code is correct.
+      suggestion: "Optional: move the socket creation into a small function (port → ServerSocket) and assert that its inetAddress is a loopback address."
+    - id: F-4
+      severity: minor
+      about: ".github/workflows/deploy.yml:206"
+      text: >
+        The new third-party action reactivecircus/android-emulator-runner@v2 is pinned to a mutable tag. It runs in a job
+        that already holds the test role's AWS credentials in its environment.
+      suggestion: "Pin it to a commit SHA, or start the emulator before configure-aws-credentials runs."
+    - id: F-5
+      severity: note
+      about: "Post-deployment job, Android and browser e2e"
+      text: >
+        acceptance-dev, the Android emulator run, the Playwright run and the nightly iOS run only execute from main, so this
+        change request can't prove they work. Pull requests only compile them: pr-pipeline.yml compiles
+        :acceptance-android:assembleDebug and compileAcceptanceTests. The first real run comes after merge.
+      suggestion: "After merge, run nightly-ios-e2e by hand (workflow_dispatch) and check the first acceptance-dev run."
+    - id: F-6
+      severity: note
+      about: "infra/lib/identity/email/code-catcher.ts:30 (COMP-9, out of scope)"
+      text: "The doc comment still says the test role is PLAN-001/TASK-13's; it is TASK-12's. The coder already noted this."
+      suggestion: "For the orchestrator; not this task."
+  outcome: changes_requested
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

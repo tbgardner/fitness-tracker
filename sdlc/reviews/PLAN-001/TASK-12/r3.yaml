@@ -1,0 +1,100 @@
+id: REV-TASK-12-r3
+type: review
+task: PLAN-001/TASK-12
+change_request: "pull request #47"
+commit: "a6ce005d1ac5380f0b4859a74266dbfea5e52e97"
+round: 3
+date: 2026-12-04
+packet: "aacd2583ab88afa2e68299079660741fa34db1af85087a5637074b62df08a4df"
+agents:
+  author: "coder@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # pr-pipeline: success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of pr-pipeline; no separate contract job reported
+  security_scan: pass      # no separate security-scan job in the reported results; pr-pipeline success
+  scope: pass              # "Which parts changed": success; reviewer re-ran check_change.py PLAN-001.yaml TASK-12 --changed (origin/main...HEAD): "37 changed paths, type infra ... change checks passed"; shared paths README.md, gradle/libs.versions.toml, settings.gradle.kts
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # covers: []
+  test_cases: []           # tests: [], writes_tests: []
+  design_conformance:
+    - id: D-12
+      verdict: met
+      evidence:
+        - "infra/lib/fitness-stack.ts:66 — test role created only with the code catcher (dev stack only)"
+        - "infra/lib/test-role.ts:66-90 — WebIdentityPrincipal, aud=sts.amazonaws.com, sub only repo:tbgardner/fitness-tracker:environment:dev (both subject forms); inline policy: dynamodb:Query on the code table, cognito-idp:AdminGetUser/AdminDeleteUser on the user pool; no managed policies"
+        - "infra/test/test-role.test.ts — trust, permissions, 'has no other policy attached', 'prod stack › has no test role and no role the GitHub OIDC provider can assume'"
+        - ".github/workflows/deploy.yml acceptance-dev (environment dev, main only, test role); .github/workflows/nightly-ios-e2e.yml (environment dev, test role)"
+        - "No pull_request_target; pr-pipeline runs only the ui and infra acceptance levels, never tests against dev"
+    - id: "DES-001 §9 (test role; no codes, tokens or emails in CI logs)"
+      verdict: met
+      evidence:
+        - "tests/acceptance/build.gradle.kts — ignoreFailures; console shows FAILED events only, with no streams, exceptions, causes or stack traces; Karma captureConsole=false"
+        - ".github/scripts/run-android-e2e.sh:19 — Gradle's output goes to build/e2e-android-gradle.log; the console prints only failed test names and totals (checked in round 2 with a fake Gradle that leaked an email and a code)"
+        - "Helper Main.kt prints only the listen address and the error's class; test-role-arn.sh masks the account id"
+    - id: "DES-001 §10 (post-deployment job, nightly iOS run)"
+      verdict: met
+      evidence:
+        - ".github/workflows/deploy.yml acceptance-dev — needs deploy-dev, environment dev, test role, helper, integration, browser e2e, Android emulator e2e, gate --levels integration e2e"
+        - ".github/workflows/nightly-ios-e2e.yml — environment dev, test role, helper, :acceptance:e2eIosTest, gate on e2e"
+    - id: "PLAN-001 Q-TASK-12-1 / Q-TASK-12-2 / Q-TASK-12-3 answers"
+      verdict: met
+      evidence:
+        - "tests/acceptance-android/build.gradle.kts — com.android.test, targetProjectPath ':app', sources in ../acceptance/src/e2eAndroid/kotlin"
+        - "tests/acceptance/build.gradle.kts — e2eBrowser compilation and e2eBrowserTest (Playwright, acceptance.webAppUrl); DES-001 §9 CORS unchanged"
+        - "tests/acceptance-helper/server/.../Main.kt loopbackServerSocket (InetAddress.getLoopbackAddress()); HelperServiceTest.theHelperListensOnTheLoopbackAddressOnly; DefaultHost.android.kt 10.0.2.2; HelperService accepts only @example.com"
+  findings:
+    - id: F-1
+      severity: major
+      about: "Round 1 F-2, still open: change request #47 description / hand-over report (shared rules §7, §11; DoD evidence)"
+      text: >
+        The commit is unchanged since round 2 (a6ce005). The change request description given for this round still describes
+        commit 38d5902 and packet 1144c19…: status partial, e2e on the Android emulator and in a browser "not built", and
+        Q-TASK-12-1 open. PLAN-001 v10 answered Q-TASK-12-1 to Q-TASK-12-3, and the branch builds all three. The description
+        gives no evidence for DoD item 4 (the helper, the Android module, browser e2e). It does not list Playwright, androidx.test
+        runner/ext-junit, compose ui-test-junit4, ktor-network, kotlin-test-junit, or the kotlin-android and android-test plugins.
+        It also doesn't say how REV-TASK-12-r1 F-1, F-3 and F-4 were fixed. The record that would be merged says the task is
+        partial and its questions are unanswered. I couldn't read the live description, because `gh` was denied again here.
+      suggestion: >
+        The human reviewer: check the live description on #47. If it has already been updated to a6ce005 and packet aacd2583…
+        (status done, evidence per DoD item, every added dependency, the round 1 fixes, what can only be proven after merge),
+        this finding is resolved and the code can be approved as reviewed. Otherwise, have the description updated before merge.
+    - id: F-2
+      severity: note
+      about: ".github/workflows/deploy.yml:207 (round 1 F-4)"
+      text: "android-emulator-runner is pinned to a421e43855164a8197daf9d8d40fe71c6996bb0d, labelled v2.38.0. I still couldn't check that commit against the upstream tag here."
+      suggestion: "Confirm the SHA matches the v2.38.0 tag upstream."
+    - id: F-3
+      severity: note
+      about: "deploy.yml artifact acceptance-dev-results"
+      text: >
+        The uploaded JUnit XML and e2e-android-gradle.log may hold failure messages with dev test emails (example.com) or short-lived
+        codes. On a public repository, any signed-in user can download them for 30 days. This follows the task ("results are
+        uploaded as pipeline outputs"), and these are not console logs.
+      suggestion: "For the human reviewer's information; the task doesn't require a change."
+    - id: F-4
+      severity: note
+      about: "Post-deployment job, Android and browser e2e, nightly iOS"
+      text: "These run only from main, so this change request can't prove they work. Pull requests compile them and test the helper."
+      suggestion: "After merge, check the first acceptance-dev run and start nightly-ios-e2e once by hand (workflow_dispatch)."
+  outcome: escalated
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []   # Same commit as round 2: REV-TASK-12-r1 F-1, F-3 and F-4 were already resolved in REV-TASK-12-r2; REV-TASK-12-r1 F-2 is still open (F-1 above).
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: a6ce005d1ac5380f0b4859a74266dbfea5e52e97
+  at: '2026-12-04T11:25:17Z'
