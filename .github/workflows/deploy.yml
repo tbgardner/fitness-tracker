@@ -2,7 +2,9 @@
 # On every merge to main: build the backend and check the CDK app once, then deploy to dev (the dev stack and the
 # account-level budget stack), then to prod after the tech lead approves the run in the GitHub environment `prod`.
 # Only jobs in the environments `dev` and `prod` can assume the deploy role; both environments accept main only.
-# Later tasks add to this file: TASK-12 the web app upload, TASK-13 the post-deployment test job after deploy-dev.
+# TASK-11 adds the web app upload (COMP-8): each deploy job deploys its stack, builds the wasmJs app with that stack's outputs
+# (DES-001 §3.1 "Construction") and deploys the stack again with the build, which uploads it to the bucket. The upload exists
+# only in that second deployment. TASK-12 adds the post-deployment test job after deploy-dev.
 # Public repository (D-12, §9): never use pull_request_target, never print secrets, account ids or emails.
 name: deploy
 
@@ -56,7 +58,7 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60   # a first deployment creates the CloudFront distribution; the upload waits for its cache invalidation
     environment: dev
     # One dev deployment at a time, never cancelled half-way. Job-level, so dev never waits on a prod approval (DES-001 §10).
     concurrency:
@@ -86,14 +88,45 @@ jobs:
       # The dev stack and the account-level budget stack (DES-001 §10, D-9).
       - name: Deploy fitness-dev and fitness-account
         working-directory: infra
-        run: npx cdk deploy fitness-dev fitness-account --ci --require-approval never --progress events
+        run: >-
+          npx cdk deploy fitness-dev fitness-account --ci --require-approval never --progress events
+          --outputs-file "$RUNNER_TEMP/cdk-outputs.json"
+      # The web app (COMP-8, D-2), built with the dev stack's outputs and the web app client id. They are not secrets
+      # (DES-001 §3.1), but no step prints them. The region is the user pool id's prefix (<region>_<id>).
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build the web app for dev
+        env:
+          OUTPUTS: ${{ runner.temp }}/cdk-outputs.json
+        run: |
+          output() {
+            value=$(jq -r --arg key "$1" '.["fitness-dev"][$key] // empty' "$OUTPUTS")
+            if [ -z "$value" ]; then echo "::error::stack output $1 is missing" >&2; exit 1; fi
+            printf '%s' "$value"
+          }
+          user_pool_id=$(output UserPoolId)
+          app_client_id=$(output WebAppClientId)
+          api_url=$(output ApiUrl)
+          ./gradlew :app:wasmJsBrowserDistribution \
+            -Pfitness.region="${user_pool_id%%_*}" \
+            -Pfitness.userPoolId="$user_pool_id" \
+            -Pfitness.appClientId="$app_client_id" \
+            -Pfitness.apiUrl="$api_url"
+      - name: Upload the web app to dev
+        working-directory: infra
+        run: >-
+          npx cdk deploy fitness-dev --exclusively --ci --require-approval never --progress events
+          -c "webAppDir:dev=$GITHUB_WORKSPACE/app/build/dist/wasmJs/productionExecutable"
 
   deploy-prod:
     name: Deploy to prod
     needs: deploy-dev
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60   # a first deployment creates the CloudFront distribution; the upload waits for its cache invalidation
     # Waits until the tech lead, the environment's required reviewer, approves the run; accepts main only (D-12).
     environment: prod
     # One prod deployment at a time. A newer prod job waiting for approval replaces an older one that is still waiting.
@@ -123,4 +156,35 @@ jobs:
           mask-aws-account-id: true
       - name: Deploy fitness-prod
         working-directory: infra
-        run: npx cdk deploy fitness-prod --ci --require-approval never --progress events
+        run: >-
+          npx cdk deploy fitness-prod --ci --require-approval never --progress events
+          --outputs-file "$RUNNER_TEMP/cdk-outputs.json"
+      # The web app (COMP-8, D-2), built with the prod stack's outputs and the web app client id. They are not secrets
+      # (DES-001 §3.1), but no step prints them. The region is the user pool id's prefix (<region>_<id>).
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build the web app for prod
+        env:
+          OUTPUTS: ${{ runner.temp }}/cdk-outputs.json
+        run: |
+          output() {
+            value=$(jq -r --arg key "$1" '.["fitness-prod"][$key] // empty' "$OUTPUTS")
+            if [ -z "$value" ]; then echo "::error::stack output $1 is missing" >&2; exit 1; fi
+            printf '%s' "$value"
+          }
+          user_pool_id=$(output UserPoolId)
+          app_client_id=$(output WebAppClientId)
+          api_url=$(output ApiUrl)
+          ./gradlew :app:wasmJsBrowserDistribution \
+            -Pfitness.region="${user_pool_id%%_*}" \
+            -Pfitness.userPoolId="$user_pool_id" \
+            -Pfitness.appClientId="$app_client_id" \
+            -Pfitness.apiUrl="$api_url"
+      - name: Upload the web app to prod
+        working-directory: infra
+        run: >-
+          npx cdk deploy fitness-prod --exclusively --ci --require-approval never --progress events
+          -c "webAppDir:prod=$GITHUB_WORKSPACE/app/build/dist/wasmJs/productionExecutable"
