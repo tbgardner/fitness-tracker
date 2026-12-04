@@ -7,7 +7,8 @@ settings:
   gate: per_milestone           # per_change_request | per_milestone
   start: on_signal              # only on_signal is implemented: every task starts with `sdlc/run start TASK-n`
                                 # (or `sdlc/run wave N`: one start signal for every ready task of a Plan wave)
-  max_parallel: 2               # tasks open at once; only `sdlc/run wave` opens more than one (test agents, below)
+  max_parallel: 3               # tasks open at once; only `sdlc/run wave` opens more than one (test agents, below).
+                                # A task parked on another component's change (FLC) holds a slot: 3 = 2 agents + 1 parked
   checkpoints: per_step         # every command does one step and stops
 
 # `sdlc/run wave N`: which agent runs may overlap. Only `implement` runs in parallel, each agent in its own worktree;

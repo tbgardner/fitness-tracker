@@ -1203,8 +1203,15 @@ def cmd_wave(a):
     par = CFG.get('parallel') or {}
     roles = set(par.get('roles') or ['implementation-test'])
     others = [t for t in opened if t not in in_wave]
-    pmax = 1 if a.no_parallel else min(int(par.get('max', 1)), int(CFG['settings'].get('max_parallel', 1)) - len(others))
-    par_cfg = {'roles': roles, 'max': pmax, 'allow_overlap': bool(par.get('allow_overlap'))}
+    # parked: open tasks of this wave waiting for another component's change (an FLC); they hold a slot, nothing more
+    parked = {t: _outside_blockers(t) for t in ready if t in opened}
+    parked = {t: b for t, b in parked.items() if b}
+    ready = [t for t in ready if t not in parked]
+    max_open = int(CFG['settings'].get('max_parallel', 1))
+    want = 1 if a.no_parallel else int(par.get('max', 1))
+    pmax = min(want, max_open - len(others) - len(parked))
+    par_cfg = {'roles': roles, 'max': pmax, 'want': want, 'max_open': max_open, 'held': len(others),
+               'allow_overlap': bool(par.get('allow_overlap'))}
     groups = _wave_groups([t for t in ready if t not in opened], par_cfg)
 
     print(f"{PLAN_ID} v{PLAN.get('version')} — wave {n}")
@@ -1216,16 +1223,24 @@ def cmd_wave(a):
         print(f"  human:   {', '.join(human)} — not started by wave; `sdlc/run start <task>` shows the runbook")
     if others:
         print(f"  open outside this wave: {', '.join(others)} (they count against max_parallel)")
+    for t, bl in parked.items():
+        print(f"  parked:  {t} — " + '; '.join(_blocker_text(q, c, f, st) for q, c, f, st in bl) +
+              " (skipped; it still holds a max_parallel slot)")
     if [t for t in ready if t in opened]:
         print(f"  already open, continued first: {', '.join(t for t in ready if t in opened)}")
+    if want > 1 and pmax < want:
+        print(f"  note: only {max(pmax, 1)} agent(s) at once: max_parallel {max_open} minus {len(others) + len(parked)} "
+              f"open task(s). For {want} at once, set settings.max_parallel to {want + len(others) + len(parked)}.")
     print(f"  test agents in parallel, up to {pmax} at once: " +
           ('; '.join(', '.join(g) for g in groups) if groups else '- (none)'))
     print(f"  then each task with `sdlc/run task`, one at a time (pr, review, merge, records never overlap)")
     if a.dry_run:
         report(f'dry run of wave {n}: nothing started.', nxt=f'`sdlc/run wave {n}` to run it', ok=True)
     if not ready:
-        report(f'nothing ready in wave {n}.', waiting=('the blocked tasks\' dependencies' if blocked else
-                                                       'the human tasks' if human else None), ok=not blocked)
+        report(f'nothing ready in wave {n}.', waiting=('the parked tasks\' blockers' if parked else
+                                                       'the blocked tasks\' dependencies' if blocked else
+                                                       'the human tasks' if human else None),
+               ok=not (blocked or parked))
 
     lock = os.path.join(ROOT, '.sdlc', 'wave.lock')
     os.makedirs(os.path.dirname(lock), exist_ok=True)
@@ -1240,7 +1255,7 @@ def cmd_wave(a):
     log = open(log_path, 'a', encoding='utf-8')
     log.write(f"\n=== sdlc/run wave {n} — {datetime.datetime.now():%Y-%m-%d %H:%M:%S} ===\n")
     try:
-        _wave_run(n, ready, par_cfg, log, log_path)
+        _wave_run(n, ready, par_cfg, log, log_path, list(parked))
     finally:
         log.close()
         os.unlink(lock)
@@ -1263,7 +1278,12 @@ def _wave_groups(unstarted, par):
     return groups
 
 
-def _wave_run(n, ready, par, log, log_path):
+def _blocker_text(qid, comps, fid, fst):
+    return (f"{PLAN_ID}/{qid} needs a change in {', '.join(comps)}" +
+            (f", {fid} is {fst} (needs `done`)" if fid else ', no FLC resolves it yet'))
+
+
+def _wave_run(n, ready, par, log, log_path, parked):
     """Open tasks first (one at a time, `sdlc/run task`); then, while two or more test tasks are waiting, start the
     next group and run its agents in parallel; every task is then finished one at a time with `sdlc/run task`.
     So at most par['max'] tasks of the wave are open at once."""
@@ -1272,8 +1292,10 @@ def _wave_run(n, ready, par, log, log_path):
         print(line, flush=True); log.write(line + '\n'); log.flush()
 
     queue = list(ready)
+    parked = list(parked)
     while queue:
         open_now = [t for t in queue if load_state(t)]
+        par['max'] = min(par['want'], par['max_open'] - par['held'] - len(parked))
         group = [] if open_now else (_wave_groups(queue, par) or [[]])[0]
         if group:
             for t in group:                      # S1 one after another: worktrees and packets come from one checkout
@@ -1299,7 +1321,16 @@ def _wave_run(n, ready, par, log, log_path):
                 print(f'\n----- {t}: implement report -----\n' + '\n'.join(lines[max(0, at - 1):]))
             continue
         t = open_now[0] if open_now else queue[0]
+        bl = _outside_blockers(t) if load_state(t) else []
+        if bl:                                   # waits for another component's change: park it, go on with the rest
+            note(f'⏸ {t} parked — ' + '; '.join(_blocker_text(*b) for b in bl))
+            parked.append(t); queue.remove(t)
+            continue
         if _step(t, 'task', ['task', t], log) != 0:
+            if _outside_blockers(t):             # it stopped for another component's change: park it, go on
+                note(f'⏸ {t} parked — ' + '; '.join(_blocker_text(*b) for b in _outside_blockers(t)))
+                parked.append(t); queue.remove(t)
+                continue
             report(f'wave {n}: stopped at {t} (see its report above). Tasks before it in this wave are done.',
                    found=[f'wave log: {os.path.relpath(log_path, ROOT)}'],
                    nxt=f'deal with {t}; then `sdlc/run wave {n}` continues with it', waiting='your decision', ok=False)
@@ -1309,7 +1340,14 @@ def _wave_run(n, ready, par, log, log_path):
             if p.returncode != 0:
                 note(f'note: `git pull --ff-only` failed; the wave goes on (worktrees start from {REMOTE}/{BASE}): '
                      + ((p.stderr or p.stdout).strip().splitlines() or ['no output'])[0])
-    report(f"wave {n}: {', '.join(ready)} merged, with their records.",
+    finished = [t for t in ready if t not in parked]
+    if parked:
+        report(f"wave {n}: {', '.join(finished) or 'no task'} merged, with their records; parked: {', '.join(parked)}.",
+               found=[f'{t}: ' + '; '.join(_blocker_text(*b) for b in _outside_blockers(t)) for t in parked] +
+                     [f'wave log: {os.path.relpath(log_path, ROOT)}'],
+               nxt=f'finish the blocking change(s); then `sdlc/run wave {n}` continues the parked task(s)',
+               waiting='the other components\' changes', ok=True)
+    report(f"wave {n}: {', '.join(finished)} merged, with their records.",
            found=[f'wave log: {os.path.relpath(log_path, ROOT)}'],
            nxt='`sdlc/run wave next --dry-run`', waiting='your start signal for the next wave', ok=True)
 
