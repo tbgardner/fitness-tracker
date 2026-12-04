@@ -1,0 +1,108 @@
+id: REV-TASK-12-r2
+type: review
+task: PLAN-001/TASK-12
+change_request: "pull request #47"
+commit: "a6ce005d1ac5380f0b4859a74266dbfea5e52e97"
+round: 2
+date: 2026-12-04
+packet: "aacd2583ab88afa2e68299079660741fa34db1af85087a5637074b62df08a4df"
+agents:
+  author: "coder@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # pr-pipeline: success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of pr-pipeline; no separate contract job reported
+  security_scan: pass      # no separate security-scan job in the reported results; pr-pipeline success
+  scope: pass              # "Which parts changed": success; reviewer re-ran check_change.py (PLAN-001.yaml TASK-12, --changed from origin/main...HEAD): "37 changed paths, type infra ... change checks passed", shared paths README.md, gradle/libs.versions.toml, settings.gradle.kts
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # covers: []
+  test_cases: []           # tests: [], writes_tests: []
+  design_conformance:
+    - id: D-12
+      verdict: met
+      evidence:
+        - "infra/lib/fitness-stack.ts:66 — test role created only with the code catcher (dev stack only)"
+        - "infra/lib/test-role.ts:66-90 — WebIdentityPrincipal, aud=sts.amazonaws.com, sub only repo:tbgardner/fitness-tracker:environment:dev (both subject forms); inline policy dynamodb:Query on the code table, cognito-idp:AdminGetUser/AdminDeleteUser on the user pool; no managed policies"
+        - "infra/test/test-role.test.ts — trust, permissions, 'has no other policy attached', 'prod stack › has no test role and no role the GitHub OIDC provider can assume'"
+        - ".github/workflows/deploy.yml:149 (acceptance-dev, environment dev, main only), :183 (test role); .github/workflows/nightly-ios-e2e.yml:26,73"
+        - "No pull_request_target; pr-pipeline runs only ui and infra acceptance levels, never tests against dev"
+    - id: "DES-001 §9 (test role; no codes, tokens or emails in CI logs)"
+      verdict: met
+      evidence:
+        - "tests/acceptance/build.gradle.kts — ignoreFailures, FAILED event only, no streams/exceptions/causes/stack traces; Karma captureConsole=false"
+        - ".github/scripts/run-android-e2e.sh:19 — Gradle output goes to build/e2e-android-gradle.log; the console prints only '<class> > <test>' of failed tests and totals"
+        - "Reviewer check: run-android-e2e.sh with GRADLE set to a fake Gradle that printed 'user+run1@example.com code 123456' and wrote a failing JUnit XML holding both. Console output: 'FAILED e2e.Auth > TC_1_1_1 sign up' and '2 Android e2e tests, 1 failed ...'; no email or code; exit 0"
+        - "Helper: Main.kt prints only the listen address and the exception class; test-role-arn.sh masks the account id"
+    - id: "DES-001 §10 (post-deployment job, nightly iOS run)"
+      verdict: met
+      evidence:
+        - ".github/workflows/deploy.yml:143-238 — needs deploy-dev, environment dev, test role, helper, integration, browser e2e, Android emulator e2e (:207-213), gate --levels integration e2e (:238)"
+        - ".github/workflows/nightly-ios-e2e.yml — environment dev, test role, helper, :acceptance:e2eIosTest, gate on e2e (:93)"
+    - id: "PLAN-001 Q-TASK-12-1 / Q-TASK-12-2 / Q-TASK-12-3 answers"
+      verdict: met
+      evidence:
+        - "tests/acceptance-android/build.gradle.kts — com.android.test, targetProjectPath ':app', sources at ../acceptance/src/e2eAndroid/kotlin"
+        - "tests/acceptance/build.gradle.kts — e2eBrowser compilation and e2eBrowserTest (Playwright, acceptance.webAppUrl); DES-001 §9 CORS unchanged"
+        - "tests/acceptance-helper/server/.../Main.kt:39 loopbackServerSocket binds InetAddress.getLoopbackAddress(); HelperServiceTest.kt:78 theHelperListensOnTheLoopbackAddressOnly; DefaultHost.android.kt 10.0.2.2; HelperService accepts only @example.com"
+  findings:
+    - id: F-1
+      severity: note
+      about: "Round 1 F-2, still open: change request #47 description / hand-over report (shared rules §7, §11)"
+      text: >
+        This is round 1's F-2, which this commit does not resolve. The change request description given for this round still
+        describes commit 38d5902 and packet 1144c19… It reports status partial, says e2e on the Android emulator and in a
+        browser are "not built", and lists Q-TASK-12-1 as open. PLAN-001 v10 answered Q-TASK-12-1 to Q-TASK-12-3, and the
+        branch builds all three. The description has no evidence or checks for the helper, the Android module, the browser
+        e2e level, run-android-e2e.sh or start-acceptance-helper.sh. It also doesn't say how round 1's findings were fixed.
+        Its dependency list leaves out Playwright 1.65.2, androidx.test runner 1.7.0, androidx.test.ext junit 1.3.0, compose
+        ui-test-junit4, ktor-network, kotlin-test-junit, and the kotlin-android and android-test plugins. The record that gets
+        merged would say the task is partial and its questions unanswered. Recorded as a note so that it isn't counted twice;
+        its severity stays major under round 1's F-2.
+      suggestion: >
+        Update the description to match a6ce005 and packet aacd2583…: status done, each DoD item with evidence, every added
+        dependency with its reason, the checks that were run (including :acceptance-helper-server:test and
+        :acceptance-helper-client:jvmTest), how REV-TASK-12-r1 F-1, F-3 and F-4 were fixed, and which parts can only be
+        proven after merge.
+    - id: F-2
+      severity: note
+      about: ".github/workflows/deploy.yml:207 (round 1 F-4)"
+      text: >
+        The emulator action is now pinned to commit a421e43855164a8197daf9d8d40fe71c6996bb0d, and the comment calls it
+        v2.38.0. I couldn't check that commit against the upstream tag here, because network access to GitHub was denied.
+      suggestion: "The human reviewer may want to confirm the SHA matches the v2.38.0 tag upstream."
+    - id: F-3
+      severity: note
+      about: "deploy.yml acceptance-dev artifact acceptance-dev-results"
+      text: >
+        The uploaded results include JUnit XML and e2e-android-gradle.log, which may hold failure messages with test emails
+        (example.com addresses) or codes. Artifacts are not console logs, and the task says results are uploaded as pipeline
+        outputs, so this follows the task. But on a public repository any signed-in GitHub user can download them for 30 days.
+        The data is only dev test data and short-lived codes.
+      suggestion: "For the human reviewer's information; no change required by the task."
+    - id: F-4
+      severity: note
+      about: "Post-deployment job, Android and browser e2e (round 1 F-5)"
+      text: >
+        acceptance-dev, the Android emulator run, the Playwright run and the nightly iOS run only execute from main, so this
+        change request can't prove they work. Pull requests compile them (:acceptance-android:assembleDebug,
+        :acceptance:compileAcceptanceTests) and test the helper.
+      suggestion: "After merge, run nightly-ios-e2e by hand (workflow_dispatch) and check the first acceptance-dev run."
+  outcome: changes_requested
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - "REV-TASK-12-r1/F-1"   # run-android-e2e.sh:19 sends Gradle's output to a file; only failed test names are printed (reviewer ran it with a fake Gradle that leaked an email and a code: none reached the console)
+  - "REV-TASK-12-r1/F-3"   # Main.kt:39 loopbackServerSocket used by main(); HelperServiceTest.kt:78 asserts isLoopbackAddress and not isAnyLocalAddress
+  - "REV-TASK-12-r1/F-4"   # deploy.yml:207 pinned to a commit SHA (tag match not checked here)
+# Still open: REV-TASK-12-r1/F-2 (major), the change request description; see F-1 above.
