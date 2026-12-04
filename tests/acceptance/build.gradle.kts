@@ -15,7 +15,8 @@ import org.jetbrains.kotlin.konan.target.HostManager
 //
 // Test tasks never fail the build on failing tests: check_cases.py gates the JUnit results (build/test-results/), where a failing
 // test of a case whose implementing task is not merged is PENDING, not an error. Compile errors do fail the build.
-// The Android emulator and browser e2e runs wait for the answer to Q-TASK-12-1.
+// The e2e runs on the Android emulator and in a browser wait for the answers to Q-TASK-12-1 and Q-TASK-12-2; e2e tests that
+// read codes or make the admin calls on a device wait for Q-TASK-12-3.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose.multiplatform)

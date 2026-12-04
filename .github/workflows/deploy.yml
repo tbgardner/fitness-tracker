@@ -177,7 +177,7 @@ jobs:
           role-duration-seconds: 3600
       - name: Integration level
         run: ./gradlew :acceptance:integrationTest $(.github/scripts/dev-stack-properties.sh dev-stack.json)
-      # The e2e level on the Android emulator and in a browser waits for the answer to Q-TASK-12-1.
+      # The e2e level on the Android emulator (Q-TASK-12-1) and in a browser (Q-TASK-12-2) waits for the answers to those questions.
       - if: always()
         uses: actions/upload-artifact@v6
         with:
