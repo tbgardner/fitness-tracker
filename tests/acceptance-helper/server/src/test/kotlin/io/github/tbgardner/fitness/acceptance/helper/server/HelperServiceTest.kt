@@ -8,8 +8,6 @@ import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
 import io.github.tbgardner.fitness.acceptance.helper.StoredCode
 import kotlinx.coroutines.runBlocking
-import java.net.InetAddress
-import java.net.ServerSocket
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,8 +75,16 @@ class HelperServiceTest {
     }
 
     @Test
+    fun theHelperListensOnTheLoopbackAddressOnly() {
+        loopbackServerSocket(0).use { socket ->
+            assertTrue(socket.inetAddress.isLoopbackAddress)
+            assertFalse(socket.inetAddress.isAnyLocalAddress)
+        }
+    }
+
+    @Test
     fun theClientTalksToTheHelperOverLoopback() {
-        val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
+        val server = loopbackServerSocket(0)
         val serving = thread { serve(service, server) }
         try {
             val helper = AcceptanceHelper("127.0.0.1", server.localPort)

@@ -32,8 +32,11 @@ fun main() {
             DynamoDbCodeStore(DynamoDbClient.create(), tableName),
             CognitoUserPoolAdmin(CognitoIdentityProviderClient.create(), userPoolId),
         )
-    serve(service, ServerSocket(port, 50, InetAddress.getLoopbackAddress()))
+    serve(service, loopbackServerSocket(port))
 }
+
+/** The helper's socket: on the loopback address only, never reachable from outside the runner (Q-TASK-12-3). */
+fun loopbackServerSocket(port: Int): ServerSocket = ServerSocket(port, 50, InetAddress.getLoopbackAddress())
 
 /** Answers each connection on [server] (bound to the loopback address only) on its own virtual thread. */
 fun serve(service: HelperService, server: ServerSocket) {

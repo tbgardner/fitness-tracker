@@ -203,7 +203,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: e2e level on the Android emulator
         if: ${{ !cancelled() }}
-        uses: reactivecircus/android-emulator-runner@v2
+        # Pinned to a commit (v2.38.0): this job holds the test role's credentials (REV-TASK-12-r1 F-4).
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 34
           arch: x86_64
@@ -223,6 +224,7 @@ jobs:
           path: |
             acceptance-results/
             tests/acceptance/build/e2e-artifacts/
+            tests/acceptance-android/build/e2e-android-gradle.log
           if-no-files-found: ignore
           retention-days: 30
       - uses: actions/setup-python@v6
