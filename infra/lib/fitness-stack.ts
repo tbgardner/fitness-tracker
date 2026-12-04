@@ -8,6 +8,7 @@ import { CodeCatcher } from './identity/email/code-catcher';
 import { FitnessUserPool } from './identity/fitness-user-pool';
 import { LogRetentionAspect } from './observability/log-retention';
 import { FitnessWebHosting } from './web-hosting/fitness-web-hosting';
+import { TestRole } from './test-role';
 
 export interface FitnessStackProps extends StackProps {
   readonly environmentName: EnvironmentName;
@@ -26,7 +27,8 @@ export function webAppDirContextKey(environmentName: EnvironmentName): string {
  * One stack per environment (DES-001 D-9, §10): the DynamoDB table (COMP-7), the Cognito user pool and its app clients (COMP-4,
  * COMP-9, PLAN-001/TASK-9), the HTTP API with a JWT authorizer for that pool (COMP-5) and 14-day retention on every log group
  * (COMP-10), and the web hosting (COMP-8, PLAN-001/TASK-11) whose CloudFront address is the API's only CORS origin (DES-001 §9).
- * The dev stack also has the dev code catcher (DES-001 §10); the prod stack never has it (§9).
+ * The dev stack also has the dev code catcher (DES-001 §10) and the test role that reads its codes (§9, PLAN-001/TASK-12);
+ * the prod stack never has either (§9).
  * ApiFunction (lib/service) is added by PLAN-001/TASK-29.
  */
 export class FitnessStack extends Stack {
@@ -37,6 +39,8 @@ export class FitnessStack extends Stack {
   readonly webHosting: FitnessWebHosting;
   /** Dev stack only. */
   readonly codeCatcher?: CodeCatcher;
+  /** Dev stack only. */
+  readonly testRole?: TestRole;
 
   constructor(scope: Construct, id: string, props: FitnessStackProps) {
     super(scope, id, props);
@@ -58,6 +62,10 @@ export class FitnessStack extends Stack {
       userPoolClients: [this.identity.mobileClient, this.identity.webClient],
       corsAllowedOrigin: this.webHosting.origin,
     });
+
+    if (this.codeCatcher) {
+      this.testRole = new TestRole(this, 'TestRole', { codeTable: this.codeCatcher.table, userPool: this.identity.userPool });
+    }
 
     // The apps' and the acceptance tests' build configuration (DES-001 §3.1 "Construction"); not secrets.
     new CfnOutput(this, 'UserPoolId', { value: this.identity.userPool.userPoolId });

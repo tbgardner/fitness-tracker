@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Prints the Gradle properties for the acceptance tests against dev, from dev-stack.json, the dev stack's configuration that the
+# deploy job uploads (PLAN-001/TASK-12). Not secrets.
+# - acceptance.<name>=<value>: the tests' DevStack (tests/acceptance/build.gradle.kts).
+# - fitness.region, fitness.userPoolId, fitness.appClientId (the mobile app client), fitness.apiUrl: the Android and iOS apps
+#   under test are built with the dev stack's values (Q-TASK-6-1, app/build.gradle.kts).
+# Usage: ./gradlew ... $(dev-stack-properties.sh dev-stack.json)
+set -euo pipefail
+
+jq -r '
+  def safe: type == "string" and test("^[A-Za-z0-9_:/.-]+$");
+  (to_entries[] | select(.value | safe) | "-Pacceptance.\(.key)=\(.value)"),
+  (select(.userPoolId | safe) | "-Pfitness.region=\(.userPoolId | split("_")[0])", "-Pfitness.userPoolId=\(.userPoolId)"),
+  (select(.mobileAppClientId | safe) | "-Pfitness.appClientId=\(.mobileAppClientId)"),
+  (select(.apiUrl | safe) | "-Pfitness.apiUrl=\(.apiUrl)")
+' "$1"

@@ -1,0 +1,106 @@
+package io.github.tbgardner.fitness.acceptance.helper.server
+
+import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
+import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelperException
+import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
+import io.github.tbgardner.fitness.acceptance.helper.CodeKind
+import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
+import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
+import io.github.tbgardner.fitness.acceptance.helper.StoredCode
+import kotlinx.coroutines.runBlocking
+import kotlin.concurrent.thread
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class HelperServiceTest {
+    private val queried = mutableListOf<Pair<String, CodeKind>>()
+    private val deleted = mutableListOf<String>()
+    private val codes =
+        CodeStore { email, kind ->
+            queried += email to kind
+            if (email == "pending@example.com" && kind == CodeKind.VERIFY) StoredCode("123456", "2026-12-04T10:00:00Z") else null
+        }
+    private val users =
+        object : UserPoolAdmin {
+            override fun status(email: String) = if (email.lowercase() ==
+                "pending@example.com"
+            ) {
+                AccountStatus.PENDING
+            } else {
+                AccountStatus.NONE
+            }
+
+            override fun delete(email: String): Boolean {
+                deleted += email
+                return email.lowercase() == "pending@example.com"
+            }
+        }
+    private val service = HelperService(codes, users)
+
+    @Test
+    fun newestCodeQueriesTheLowerCasedEmailAndKind() {
+        val response = service.handle(HelperRequest(HelperProtocol.OP_NEWEST_CODE, email = " Pending@Example.com ", kind = "VERIFY"))
+        assertTrue(response.ok)
+        assertEquals("123456", response.code)
+        assertEquals("2026-12-04T10:00:00Z", response.storedAt)
+        assertEquals(listOf("pending@example.com" to CodeKind.VERIFY), queried)
+    }
+
+    @Test
+    fun noStoredCodeIsAnEmptyAnswer() {
+        val response = service.handle(HelperRequest(HelperProtocol.OP_NEWEST_CODE, email = "pending@example.com", kind = "RESET"))
+        assertTrue(response.ok)
+        assertNull(response.code)
+    }
+
+    @Test
+    fun onlyTestUsersAreAccepted() {
+        for (op in listOf(HelperProtocol.OP_NEWEST_CODE, HelperProtocol.OP_ACCOUNT_STATUS, HelperProtocol.OP_DELETE_USER)) {
+            val response = service.handle(HelperRequest(op, email = "someone@example.org", kind = "VERIFY"))
+            assertFalse(response.ok)
+            assertFalse(response.error.orEmpty().contains("someone"))
+        }
+        assertTrue(queried.isEmpty())
+        assertTrue(deleted.isEmpty())
+    }
+
+    @Test
+    fun anUnknownKindOrOperationIsRefused() {
+        assertFalse(service.handle(HelperRequest(HelperProtocol.OP_NEWEST_CODE, email = "a@example.com", kind = "OTHER")).ok)
+        assertFalse(service.handle(HelperRequest("scan")).ok)
+    }
+
+    @Test
+    fun theHelperListensOnTheLoopbackAddressOnly() {
+        loopbackServerSocket(0).use { socket ->
+            assertTrue(socket.inetAddress.isLoopbackAddress)
+            assertFalse(socket.inetAddress.isAnyLocalAddress)
+        }
+    }
+
+    @Test
+    fun theClientTalksToTheHelperOverLoopback() {
+        val server = loopbackServerSocket(0)
+        val serving = thread { serve(service, server) }
+        try {
+            val helper = AcceptanceHelper("127.0.0.1", server.localPort)
+            runBlocking {
+                helper.ping()
+                assertEquals(StoredCode("123456", "2026-12-04T10:00:00Z"), helper.newestCode("pending@example.com", CodeKind.VERIFY))
+                assertNull(helper.newestCode("pending@example.com", CodeKind.RESET))
+                assertEquals(AccountStatus.PENDING, helper.accountStatus("pending@example.com"))
+                assertEquals(AccountStatus.NONE, helper.accountStatus("unknown@example.com"))
+                assertTrue(helper.deleteUser("pending@example.com"))
+                assertFalse(helper.deleteUser("unknown@example.com"))
+                assertFailsWith<AcceptanceHelperException> { helper.accountStatus("someone@example.org") }
+            }
+        } finally {
+            server.close()
+            serving.join(5_000)
+        }
+    }
+}
