@@ -5,17 +5,17 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 9
-status: approved
+version: 10
+status: draft
 parents:
 - {id: DES-001, version: 7}
 - {id: TST-001, version: 4}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
-updated: '2026-12-03'
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-03
+updated: '2026-12-04'
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -309,13 +309,19 @@ tasks:
   milestone: MS-1
   type: infra
   executor: agent
-  size: S
+  size: M
   description: 'Private S3 bucket and CloudFront distribution (default address), added to the dev and prod stacks in infra/lib/fitness-stack.ts.
     Adds the wasmJs build upload to the dev and prod jobs of TASK-5''s deployment workflow, .github/workflows/deploy.yml (Q-7). Owns
     the CORS setup of the HTTP API (COMP-5, DES-001 §9): the API''s CORS configuration allows only that stack''s CloudFront origin, the
     methods used by DES-001.openapi.yaml and the headers Authorization and Content-Type; API Gateway answers preflight (OPTIONS) requests
     from its CORS configuration, so they never reach the JWT authorizer, and there is no OPTIONS route. Depends on TASK-9, which adds
-    the HTTP API to the stacks, and on TASK-5, which deploys them.
+    the HTTP API to the stacks, and on TASK-5, which deploys them. App build configuration (Q-TASK-6-1, DES-001 §3.1 "Construction"):
+    the app builds take the region, user pool id, app client id and API address from Gradle properties instead of the empty values in
+    App.kt, and a build without them keeps the empty values, so local builds and ui tests are unchanged; each stack outputs its API
+    address (ApiUrl) next to UserPoolId, MobileAppClientId and WebAppClientId; the dev and prod web uploads build the wasmJs app with
+    that stack''s outputs and the web app client id. The Android and iOS builds read the same properties with the mobile app client
+    id: TASK-12''s e2e jobs pass the dev values, and the store builds (TASK-54) pass the prod values. The values are not secrets
+    (DES-001 §3.1), but no workflow step prints them beyond what GitHub already shows.
 
     '
   covers: []
@@ -326,15 +332,17 @@ tasks:
     decisions: [D-2]
   verifies_nfr: []
   components: [COMP-8, COMP-5]
-  may_change: [infra/lib/fitness-stack.ts, .github/workflows/deploy.yml]
+  may_change: [infra/lib/fitness-stack.ts, .github/workflows/deploy.yml, app/build.gradle.kts, app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt]
   tests: []
   writes_tests: []
   depends_on: [TASK-2, TASK-3, TASK-5, TASK-9]
-  context: [DES-001 §3, DES-001 §9]
+  context: [DES-001 §3, DES-001 §3.1, DES-001 §9]
   definition_of_done: [Web app reachable at the dev CloudFront address, A merge to main uploads the wasmJs build to dev, 'CDK test: bucket
       not public; CORS origin = CloudFront address; allowed headers Authorization and Content-Type',
     'CDK test: FitnessHttpApi has a CORS configuration and no OPTIONS route behind the JWT authorizer, so a preflight request from the
-      CloudFront origin gets a CORS response without a token']
+      CloudFront origin gets a CORS response without a token', 'The app builds read the region, user pool id, app client id and API
+      address from Gradle properties; without them the values stay empty and the existing ui tests pass unchanged', 'The web app deployed
+      to dev is built with the dev stack''s outputs and the web app client id; each stack outputs ApiUrl']
 - id: TASK-12
   title: Create the acceptance-test harness and the post-deployment test job
   milestone: MS-1
@@ -351,7 +359,16 @@ tasks:
     --current <task from the title> --git-log <merged titles> --levels unit contract ui infra. (4) In deploy.yml (TASK-5), after the
     dev deployment: a post-deployment test job in the environment `dev` that assumes the test role, runs the integration and e2e levels
     (Android emulator and a browser) against dev, and gates with check_cases.py --git-log --levels integration e2e; a nightly iOS e2e
-    run in the same environment with the same role (DES-001 §10). Results are uploaded as pipeline outputs; no job prints codes, tokens
+    run in the same environment with the same role (DES-001 §10). (5) How e2e runs (Q-TASK-12-1 to Q-TASK-12-3): on the Android emulator
+    through a `com.android.test` module that targets `:app`, whose build file tests/acceptance-android/build.gradle.kts is a COMP-11
+    path and whose test sources stay under tests/acceptance/src/ (an e2e Android source folder owned by test tasks); in a browser by
+    driving the web app deployed to dev at its CloudFront address (TASK-11) with a browser driver such as Playwright, so DES-001 §9''s
+    CORS rule stays as it is, and auth messages are checked by comparing the shown text and accessibility label with the value of
+    their string resource (TST-001 levels: ui); on devices and in the browser, codes and the admin calls come from a JVM helper that
+    the job starts on the runner with the test role, under tests/acceptance-helper/ (a COMP-11 path, harness code that test tasks call
+    and don''t change), listening on the runner''s loopback address only (the emulator reaches it through 10.0.2.2) and printing no codes,
+    tokens or email addresses. The Android and iOS apps under test are built with the dev stack''s outputs and the mobile app client
+    id through the build properties TASK-11 adds (Q-TASK-6-1); the browser tests use the web app TASK-11 deploys to dev. Results are uploaded as pipeline outputs; no job prints codes, tokens
     or email addresses. How a test task''s change request passes: its tests compile and are named after their cases, and a failing test
     of a case whose implementing task is not merged is PENDING (check_cases.py), not an error. An implementing task''s ui cases must
     pass on its own change request (--current); its integration and e2e cases become required when it merges and must pass in the post-deployment
@@ -366,12 +383,14 @@ tasks:
   components: [COMP-11]
   tests: []
   writes_tests: []
-  depends_on: [TASK-2, TASK-5, TASK-9]
+  depends_on: [TASK-2, TASK-5, TASK-9, TASK-11]
   context: [DES-001 §4 D-12, DES-001 §9, DES-001 §10, TST-001 strategy]
   definition_of_done: ['`tests/acceptance` is included in settings.gradle.kts and compiles in the pull-request pipeline', 'The pull-request
       pipeline runs the ui and infra levels and gates them with check_cases.py (--current, --git-log)', 'After a dev deployment from
       main, the post-deployment job in the environment dev assumes the test role, runs the integration and e2e levels and gates them
-      with check_cases.py; the nightly iOS e2e run uses the same environment and role', 'CDK test: the test role exists only in the
+      with check_cases.py; the nightly iOS e2e run uses the same environment and role', 'The e2e level runs on the Android emulator (tests/acceptance-android
+      targeting :app) and in a browser against the dev CloudFront address; e2e tests on the emulator, the iOS simulator and in the browser
+      get codes and make the admin calls only through the helper on the runner, which listens on loopback only', 'CDK test: the test role exists only in the
       dev stack, trusts only jobs in the environment dev of this repository, and allows only dynamodb:Query on fitness-test-codes-dev
       and AdminGetUser and AdminDeleteUser on the dev user pool; the prod stack has no test role', 'No workflow step prints codes, tokens
       or email addresses']
@@ -1672,6 +1691,60 @@ open_questions:
   answer: >
     Case-insensitive: A@example.com and a@example.com are the same account, so no second account is created for one mailbox
     (SPEC-001/US-1.AC-5), matching DES-001 §10. Confirmed before the first prod deployment (Tiberiu, tech lead).
+- id: Q-TASK-6-1
+  question: >
+    Which task passes the dev and prod user pool id, app client id and API address from the CDK stack outputs into the app builds
+    (DES-001 §3.1 "Construction")? Until then App.kt builds with the region eu-central-1 and empty values. Options: (a) TASK-28 or a
+    screen task adds the build configuration; (b) a new COMP-11 task does it; (c) the delivery tasks (TASK-11, TASK-12) do it for the
+    web and app builds.
+  raised_by: Coding agent (PLAN-001/TASK-6)
+  affects: [TASK-6, TASK-11, TASK-12, TASK-28, TASK-54]
+  status: answered
+  answer: >
+    Option (c) (Tiberiu, tech lead), in v10: TASK-11 makes the app builds read the values from Gradle properties (empty without
+    them), adds the ApiUrl output, and builds the dev and prod web uploads with that stack's outputs and the web app client id;
+    TASK-12's e2e jobs build the Android and iOS apps with the dev values and the mobile app client id; the store builds (TASK-54)
+    pass the prod values. App.kt and app/build.gradle.kts are added to TASK-11's may_change; TASK-11 becomes size M.
+- id: Q-TASK-12-1
+  question: >
+    How does the e2e level run on the Android emulator? `:app` is an Android application, so no other module can use its code on
+    Android. Options: (1) a `com.android.test` module that targets `:app`; tests run inside the app and can check message-resource keys;
+    it needs a new build file, for example tests/acceptance-android/build.gradle.kts, as a COMP-11 path (a scope change like Q-9);
+    (2) UiAutomator against the installed app; it fits TASK-12's paths, but elements can only be found by text. Proposal (1).
+  raised_by: Coding agent (PLAN-001/TASK-12)
+  affects: [TASK-12, TASK-14, TASK-16, TASK-19, TASK-20, TASK-22, TASK-24]
+  status: answered
+  answer: >
+    Option (1) (Tiberiu, tech lead), done in this v10 round: tests/acceptance-android/build.gradle.kts is a COMP-11 path in
+    sdlc/scope.yaml; the module's test sources stay under tests/acceptance/src/, so test tasks own them and the `acceptance_tests`
+    path doesn't change.
+- id: Q-TASK-12-2
+  question: >
+    How does the e2e level run in a browser? `App()` in headless Chrome can call Cognito, but DES-001 §9's CORS rule allows only the
+    CloudFront origin, so it can't call the dev API. Options: (1) drive the deployed dev web app with a browser driver such as Playwright;
+    this needs TASK-11 and needs Compose for Web to show its elements to the driver; (2) allow the test origin in dev's CORS, a Design
+    change.
+  raised_by: Coding agent (PLAN-001/TASK-12)
+  affects: [TASK-12, TASK-14, TASK-16, TASK-19, TASK-20, TASK-22, TASK-24]
+  status: answered
+  answer: >
+    Option (1) (Tiberiu, tech lead): TASK-12 depends on TASK-11 and drives the web app deployed to dev at its CloudFront address;
+    DES-001 §9 is unchanged. Auth messages are checked by comparing the shown text and accessibility label with their string
+    resource's value (TST-001 levels: ui). Checked on 2026-12-04 with Compose Multiplatform 1.10.3: Playwright (Chromium) run
+    against the local wasmJs app found a text by getByText and a clickable element with Role.Button by getByRole('button'),
+    and its aria snapshot listed both.
+- id: Q-TASK-12-3
+  question: >
+    How do e2e tests on a device read codes and make the admin calls? The AWS SDK for Java doesn't run on iOS or in the browser, and
+    simulators and emulators don't get the runner's AWS credentials. Options: (1) a JVM helper on the runner, using the test role,
+    that device tests call; (2) cases that read codes are tested only at the integration level, a Test design change.
+  raised_by: Coding agent (PLAN-001/TASK-12)
+  affects: [TASK-12, TASK-14, TASK-16, TASK-19, TASK-20, TASK-22, TASK-24]
+  status: answered
+  answer: >
+    Option (1) (Tiberiu, tech lead): TASK-12 builds the helper under tests/acceptance-helper/, a COMP-11 path in sdlc/scope.yaml
+    (harness code: test tasks call it and don't change it). The post-deployment job and the nightly iOS run start it with the test
+    role; it listens on the runner's loopback address only and prints no codes, tokens or email addresses.
 changelog:
 - {version: 1, date: 2026-11-20, author: AI (planning agent), change: Initial plan from DES-001 v3}
 - {version: 2, date: 2026-11-20, author: AI (planning agent), change: 'Q-1 answered (DES-001 v4, D-11); added TASK-38 shared Cognito
@@ -1722,3 +1795,12 @@ changelog:
     references in tasks and open-question `affects` use the new numbers, "(now TASK-n)" notes updated; merged TASK-1 to TASK-10 keep
     their numbers. The store task is now TASK-53, store-release automation TASK-54. No change to scope, coverage or content of any other
     task; v8 was approved on 2026-12-02 by Tiberiu (tech lead)'}
+- {version: 10, date: '2026-12-04', author: AI (orchestrator), change: 'Answers to Q-TASK-12-1, Q-TASK-12-2 and Q-TASK-12-3, option
+    (1) each: e2e on the Android emulator through a com.android.test module whose build file tests/acceptance-android/build.gradle.kts
+    is a COMP-11 path; e2e in a browser against the web app deployed to dev, so TASK-12 depends on TASK-11 (DES-001 §9 unchanged);
+    codes and admin calls for device and browser e2e through a JVM helper on the runner under tests/acceptance-helper/ (COMP-11).
+    sdlc/scope.yaml gets both paths in this round. TASK-12 description and DoD updated. No renumbering (TASK-11 is lower than TASK-12).
+    Answer to Q-TASK-6-1, option (c): TASK-11 (now size M) makes the app builds read the region, user pool id, app client id and
+    API address from Gradle properties, adds the ApiUrl stack output and builds the dev and prod web uploads with them; it may change
+    app/build.gradle.kts and App.kt; TASK-12''s e2e jobs build the apps with the dev values. No change to coverage or to any other
+    task; v9 was approved on 2026-12-03 by Tiberiu (tech lead)'}
