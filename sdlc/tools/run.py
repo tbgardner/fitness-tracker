@@ -5,6 +5,9 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run task TASK-n            the whole task: start → implement → pr → review → merge → records, with fixes; it
                                   stops for blocking questions (after one round of the agent's own picks), your
                                   review or approval, escalation and repeated failures. Re-run it to continue.
+  sdlc/run wave N|next [--dry-run] every ready agent task of Plan wave N on one start signal: test agents in parallel
+                                  (sdlc/run.yaml → parallel), then `sdlc/run task` one task at a time; stops where
+                                  `task` stops. Re-run it to continue.
   sdlc/run start TASK-n           S1: branch + worktree from the protected branch, context packet
   sdlc/run implement TASK-n       S2: the coding or test agent, headless, through the agent adapter (usage logged)
   sdlc/run pr TASK-n              S3: local checks, push, change request, pipeline result
@@ -21,11 +24,12 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run rerun TASK-n | N       re-run the failed or cancelled pipeline jobs of a task's (or #N's) change request
 `approve` and `records` resume: run again after a failed pipeline and they wait for and merge the open change request.
 
-Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/.
+Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/, .sdlc/locks/.
 Renumbered plans (Plan rule 13): merged titles map to current numbers by commit ancestry, open change requests by
 title text. Local state keeps the number it was started with: finish started tasks before a renumbered plan merges.
 Exit code 1 when the step failed or isn't allowed now."""
 import argparse, datetime, glob, importlib.util, json, os, re, shlex, subprocess, sys, tempfile, yaml
+from concurrent.futures import ThreadPoolExecutor
 from sdlc_lib import find_root, matches, map_task_id, renumberings, renumbering_commits, task_from_title
 
 ROOT = find_root(os.getcwd())
@@ -1147,6 +1151,169 @@ def cmd_task(a):
     stop(f'task — {a.task}: too many steps; stopped as a safety measure.')
 
 
+# ---------------------------------------------------------------- wave (one start signal for a Plan wave)
+def _waves():
+    """Task -> wave: 1 + the highest wave among its dependencies (as in the Plan view; render_plan.py)."""
+    w = {}
+
+    def f(n):
+        if n not in w:
+            w[n] = 1 + max((f(d) for d in TASKS[n].get('depends_on') or []), default=0)
+        return w[n]
+    for n in TASKS:
+        f(n)
+    return w
+
+
+def cmd_wave(a):
+    """Every ready agent task of one Plan wave, on one start signal. Test tasks go in groups of up to `parallel.max`:
+    `start` one after another, `implement` for the whole group at once, then `sdlc/run task` finishes each one, one at
+    a time (pr, review, merge and records never overlap). Other tasks run with `sdlc/run task`, one at a time.
+    Stops where `sdlc/run task` stops; run it again to continue."""
+    if PLAN.get('status') != 'approved':
+        report(f'nothing: {PLAN_ID} is {PLAN.get("status")}; tasks start only from an approved Plan.', ok=False)
+    waves = _waves()
+    merged = merged_tasks()
+    opened = open_tasks(merged)
+    if a.wave == 'next':
+        left = [waves[t] for t, d in TASKS.items() if d.get('executor') != 'human' and t not in merged]
+        if not left:
+            report(f'nothing: every agent task of {PLAN_ID} is merged.', ok=True)
+        n = min(left)
+    elif a.wave.isdigit():
+        n = int(a.wave)
+    else:
+        report(f'nothing: the wave is a number or `next`, not {a.wave!r}.', ok=False)
+    in_wave = [t for t in TASKS if waves[t] == n]
+    if a.tasks:
+        want = [x.strip() for x in a.tasks.split(',') if x.strip()]
+        bad = [x for x in want if x not in in_wave]
+        if bad:
+            report(f"nothing: {', '.join(bad)} not in wave {n} (wave {n}: {', '.join(in_wave)}).", ok=False)
+        in_wave = want
+    order = {t: i for i, t in enumerate(TASKS)}
+    done_ = [t for t in in_wave if t in merged]
+    human = [t for t in in_wave if t not in merged and TASKS[t].get('executor') == 'human']
+    blocked = [(t, [d for d in TASKS[t].get('depends_on') or [] if d not in merged]) for t in in_wave
+               if t not in merged and t not in human and any(d not in merged for d in TASKS[t].get('depends_on') or [])]
+    ready = [t for t in in_wave if t not in merged and t not in human and t not in dict(blocked)]
+    # open tasks first (they hold max_parallel), then test tasks, then plan order
+    ready.sort(key=lambda t: (t not in opened, role_for(TASKS[t]) != 'implementation-test', order[t]))
+
+    par = CFG.get('parallel') or {}
+    roles = set(par.get('roles') or ['implementation-test'])
+    others = [t for t in opened if t not in in_wave]
+    pmax = 1 if a.no_parallel else min(int(par.get('max', 1)), int(CFG['settings'].get('max_parallel', 1)) - len(others))
+    par_cfg = {'roles': roles, 'max': pmax, 'allow_overlap': bool(par.get('allow_overlap'))}
+    groups = _wave_groups([t for t in ready if t not in opened], par_cfg)
+
+    print(f"{PLAN_ID} v{PLAN.get('version')} — wave {n}")
+    print(f"  merged:  {', '.join(done_) or '-'}")
+    print(f"  ready:   {', '.join(ready) or '-'}")
+    for t, deps in blocked:
+        print(f"  blocked: {t} (waits for {', '.join(deps)})")
+    if human:
+        print(f"  human:   {', '.join(human)} — not started by wave; `sdlc/run start <task>` shows the runbook")
+    if others:
+        print(f"  open outside this wave: {', '.join(others)} (they count against max_parallel)")
+    if [t for t in ready if t in opened]:
+        print(f"  already open, continued first: {', '.join(t for t in ready if t in opened)}")
+    print(f"  test agents in parallel, up to {pmax} at once: " +
+          ('; '.join(', '.join(g) for g in groups) if groups else '- (none)'))
+    print(f"  then each task with `sdlc/run task`, one at a time (pr, review, merge, records never overlap)")
+    if a.dry_run:
+        report(f'dry run of wave {n}: nothing started.', nxt=f'`sdlc/run wave {n}` to run it', ok=True)
+    if not ready:
+        report(f'nothing ready in wave {n}.', waiting=('the blocked tasks\' dependencies' if blocked else
+                                                       'the human tasks' if human else None), ok=not blocked)
+
+    lock = os.path.join(ROOT, '.sdlc', 'wave.lock')
+    os.makedirs(os.path.dirname(lock), exist_ok=True)
+    try:
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        report(f'nothing: another wave is running ({open(lock).read().strip()}).',
+               found=[f'if it is not, delete {os.path.relpath(lock, ROOT)}'], ok=False)
+    os.write(fd, f'pid {os.getpid()}, wave {n}, since {datetime.datetime.now():%H:%M}\n'.encode()); os.close(fd)
+    os.makedirs(STATE_DIR, exist_ok=True)
+    log_path = os.path.join(STATE_DIR, f'{PLAN_ID}-wave-{n}.log')
+    log = open(log_path, 'a', encoding='utf-8')
+    log.write(f"\n=== sdlc/run wave {n} — {datetime.datetime.now():%Y-%m-%d %H:%M:%S} ===\n")
+    try:
+        _wave_run(n, ready, par_cfg, log, log_path)
+    finally:
+        log.close()
+        os.unlink(lock)
+
+
+def _wave_groups(unstarted, par):
+    """Groups of not-yet-started tasks whose agents run together: up to par['max'] tasks of the parallel roles,
+    with no shared components unless allow_overlap. Groups of one are left out (they run as normal tasks)."""
+    pool = [t for t in unstarted if role_for(TASKS[t]) in par['roles']]
+    groups = []
+    while pool and par['max'] > 1:
+        g = []
+        for t in list(pool):
+            if len(g) < par['max'] and (par['allow_overlap'] or not any(
+                    set(TASKS[t].get('components') or []) & set(TASKS[x].get('components') or []) for x in g)):
+                g.append(t); pool.remove(t)
+        if len(g) < 2:
+            break
+        groups.append(g)
+    return groups
+
+
+def _wave_run(n, ready, par, log, log_path):
+    """Open tasks first (one at a time, `sdlc/run task`); then, while two or more test tasks are waiting, start the
+    next group and run its agents in parallel; every task is then finished one at a time with `sdlc/run task`.
+    So at most par['max'] tasks of the wave are open at once."""
+    def note(msg):
+        line = f"━━ [{datetime.datetime.now():%H:%M:%S}] {msg}"
+        print(line, flush=True); log.write(line + '\n'); log.flush()
+
+    queue = list(ready)
+    while queue:
+        open_now = [t for t in queue if load_state(t)]
+        group = [] if open_now else (_wave_groups(queue, par) or [[]])[0]
+        if group:
+            for t in group:                      # S1 one after another: worktrees and packets come from one checkout
+                if _step(t, 'S1 Start', ['start', t], log) != 0:
+                    report(f'wave {n}: S1 Start of {t} was refused (see above).', waiting='your decision', ok=False)
+            logs = {t: os.path.join(STATE_DIR, f'{PLAN_ID}-{t}.wave-implement.log') for t in group}
+
+            def implement(t):
+                note(f'▶ S2 Implementation (agent) — {t} — started, in parallel (output: {os.path.relpath(logs[t], ROOT)})')
+                t0 = datetime.datetime.now()
+                with open(logs[t], 'w', encoding='utf-8') as f:
+                    rc = subprocess.run([sys.executable, os.path.abspath(__file__), 'implement', t], cwd=ROOT,
+                                        text=True, stdout=f, stderr=subprocess.STDOUT).returncode
+                mins, secs = divmod(int((datetime.datetime.now() - t0).total_seconds()), 60)
+                note(f"{'✓' if rc == 0 else '✗'} S2 Implementation (agent) — {t} — finished in {mins}m{secs:02d}s"
+                     f"{'' if rc == 0 else ' (step reported a problem; `sdlc/run task` handles it next)'}")
+                return rc
+            with ThreadPoolExecutor(max_workers=len(group)) as pool:
+                list(pool.map(implement, group))
+            for t in group:
+                lines = open(logs[t], encoding='utf-8').read().rstrip().splitlines()
+                at = max((i for i, l in enumerate(lines) if l.startswith('=' * 72)), default=len(lines))
+                print(f'\n----- {t}: implement report -----\n' + '\n'.join(lines[max(0, at - 1):]))
+            continue
+        t = open_now[0] if open_now else queue[0]
+        if _step(t, 'task', ['task', t], log) != 0:
+            report(f'wave {n}: stopped at {t} (see its report above). Tasks before it in this wave are done.',
+                   found=[f'wave log: {os.path.relpath(log_path, ROOT)}'],
+                   nxt=f'deal with {t}; then `sdlc/run wave {n}` continues with it', waiting='your decision', ok=False)
+        queue.remove(t)
+        if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
+            p = sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
+            if p.returncode != 0:
+                note(f'note: `git pull --ff-only` failed; the wave goes on (worktrees start from {REMOTE}/{BASE}): '
+                     + ((p.stderr or p.stdout).strip().splitlines() or ['no output'])[0])
+    report(f"wave {n}: {', '.join(ready)} merged, with their records.",
+           found=[f'wave log: {os.path.relpath(log_path, ROOT)}'],
+           nxt='`sdlc/run wave next --dry-run`', waiting='your start signal for the next wave', ok=True)
+
+
 def main():
     ap = argparse.ArgumentParser(prog='sdlc/run', description=__doc__.split('\n\n')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split('\n\n', 1)[1])
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -1169,6 +1336,12 @@ def main():
     p = sub.add_parser('task', help='run one task end to end: implement, pr, review, merge, records (with fixes)')
     p.add_argument('task')
     p.set_defaults(fn=cmd_task)
+    p = sub.add_parser('wave', help='every ready agent task of a Plan wave: test agents in parallel, then one task at a time')
+    p.add_argument('wave', help='wave number (Wave column of the Plan view), or `next`')
+    p.add_argument('--tasks', help='comma-separated task ids: only these tasks of the wave')
+    p.add_argument('--dry-run', action='store_true', help='show what would run; start nothing')
+    p.add_argument('--no-parallel', action='store_true', help='no parallel agent runs')
+    p.set_defaults(fn=cmd_wave)
     p = sub.add_parser('rerun', help='re-run failed or cancelled pipeline jobs (runner problems)')
     p.add_argument('target', help='TASK-n, or a change request number')
     p.set_defaults(fn=cmd_rerun)

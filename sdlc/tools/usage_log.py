@@ -10,8 +10,11 @@ Human time at a gate:
   usage_log.py human --subject "DES-001 v6" --phase design --who "Tiberiu (tech lead)" --activity approval --minutes 10
 Mark phases done before logging started (never estimate them):
   usage_log.py not-measured --brief BRF-001 --phases intake spec test_design design planning
-Options: --root <repository root> (default: found from the current folder). Exit code 1 on invalid input."""
-import argparse, datetime, json, os, sys, yaml
+Options: --root <repository root> (default: found from the current folder). Exit code 1 on invalid input.
+
+Agents can run in parallel (`sdlc/run wave`), so every read-append-write of a ledger holds an exclusive lock
+(.sdlc/locks/usage-<ledger>.lock, outside git) and the file is replaced atomically: no entry is lost."""
+import argparse, contextlib, datetime, json, os, sys, tempfile, yaml
 from sdlc_lib import brief_of, find_root, PHASES
 
 AGENT_KEYS = ('kind', 'at', 'phase', 'subject', 'round', 'role', 'runtime', 'packet', 'duration_s', 'models', 'cost',
@@ -23,6 +26,32 @@ OUTCOMES = ('done', 'blocked', 'failed')
 
 def ledger_path(root, brief):
     return os.path.join(root, 'sdlc', 'usage', f'{brief or "product"}.yaml')
+
+
+@contextlib.contextmanager
+def ledger_lock(root, brief):
+    """Exclusive lock for one ledger, across processes (POSIX flock; msvcrt on Windows)."""
+    d = os.path.join(root, '.sdlc', 'locks')
+    os.makedirs(d, exist_ok=True)
+    try:
+        import fcntl
+    except ImportError:
+        fcntl = None
+    with open(os.path.join(d, f'usage-{brief or "product"}.lock'), 'a+') as f:
+        if fcntl:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        else:
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            yield
+        finally:
+            if fcntl:
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+            else:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
 
 
 def load_ledger(root, brief):
@@ -41,8 +70,10 @@ def save_ledger(root, brief, led):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     head = ('# Usage ledger — generated and appended by sdlc/tools/usage_log.py; do not edit by hand.\n'
             '# Format: sdlc/templates/usage.yaml. Report: sdlc/tools/usage_report.py ' + (brief or 'product') + '\n')
-    with open(p, 'w', encoding='utf-8') as f:
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(p), prefix='.usage-', suffix='.tmp')
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
         f.write(head + yaml.safe_dump(led, sort_keys=False, allow_unicode=True, width=120))
+    os.replace(tmp, p)
     return p
 
 
@@ -108,9 +139,11 @@ def main():
         bad = [p for p in o.phases if p not in PHASES]
         if bad:
             sys.exit(f'error: unknown phases {bad}')
-        led = load_ledger(root, o.brief)
-        led['not_measured'] = sorted(set(led.get('not_measured') or []) | set(o.phases), key=PHASES.index)
-        print(save_ledger(root, o.brief, led)); return
+        with ledger_lock(root, o.brief):
+            led = load_ledger(root, o.brief)
+            led['not_measured'] = sorted(set(led.get('not_measured') or []) | set(o.phases), key=PHASES.index)
+            print(save_ledger(root, o.brief, led))
+        return
 
     if o.cmd == 'agent':
         if o.from_json:
@@ -143,9 +176,10 @@ def main():
         brief = brief_of(root, e['subject'])
     except LookupError as ex:
         sys.exit(f'error: {ex}')
-    led = load_ledger(root, brief)
-    led.setdefault('entries', []).append(e)
-    p = save_ledger(root, brief, led)
+    with ledger_lock(root, brief):
+        led = load_ledger(root, brief)
+        led.setdefault('entries', []).append(e)
+        p = save_ledger(root, brief, led)
     print(f"{os.path.relpath(p, root)}: +1 {e['kind']} entry ({e['phase']}, {e['subject']}); {len(led['entries'])} entries")
 
 
