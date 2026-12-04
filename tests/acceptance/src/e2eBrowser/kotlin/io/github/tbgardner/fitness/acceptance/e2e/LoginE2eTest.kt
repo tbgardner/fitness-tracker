@@ -13,8 +13,8 @@ class LoginE2eTest {
         // Given a verified user with one logged workout
         val email = accounts.email("verified.user@example.com")
         newVisitor("TC-2.1.1-given").signUpAndVerify(accounts, email, "Lift2026")
-        // Q-TASK-14-2: no public way to log a workout is defined yet (no workout-logging screens in the Spec's texts, and the e2e
-        // level has no API client). Until it is answered, this part of the Given stops the test.
+        // Q-TASK-14-2 (answered, option a): the acceptance helper will get a way to log a workout through the API, in a separate
+        // change planned before TASK-29. Until then this step stops the test, and check_cases.py reports the case pending.
         fail("not implemented: logging one workout for the Given needs an answer to PLAN-001/TASK-14 Q-TASK-14-2")
 
         @Suppress("UNREACHABLE_CODE")
