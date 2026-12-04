@@ -249,6 +249,13 @@ val integrationTest by tasks.registering {
     description = "Runs the integration level against dev (needs the test role's credentials and the acceptance.* properties)."
     dependsOn("jvmTest")
 }
+// The ui tests' captured browser console (FLC-001) stays out of every uploaded artifact too (DES-001 §9): not in the
+// JUnit XML that the pipelines upload, and no HTML report, which would show it under each test's standard output.
+tasks.named<AbstractTestTask>("wasmJsBrowserTest") {
+    reports.junitXml.includeSystemOutLog.set(false)
+    reports.junitXml.includeSystemErrLog.set(false)
+    reports.html.required.set(false)
+}
 val uiTest by tasks.registering {
     group = "verification"
     description = "Runs the ui level in headless Chrome."
