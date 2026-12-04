@@ -266,6 +266,7 @@ def cmd_implement(a):
         report(f'S2 Implementation failed — the agent adapter gave no result for {a.task}.',
                found=(p.stderr.strip().splitlines() or ['no output'])[-5:], ok=False)
     s = json.load(open(summary, encoding='utf-8'))
+    stop_on_agent_error(s, a.task, 'S2 Implementation', summary, f'sdlc/run implement {a.task}')
     handover = os.path.join(ROOT, '.sdlc', 'tasks', f'{PLAN_ID}-{a.task}.handover-1.md')
     with open(handover, 'w', encoding='utf-8') as f:
         f.write(s['result'])
@@ -361,8 +362,23 @@ def role_for(t):
     return 'implementation-test' if t.get('type') == 'test' and t.get('writes_tests') else 'coder'
 
 
+def stop_on_agent_error(s, task, step, summary, rerun):
+    """An agent run that ended in an error (a usage limit such as "You've hit your 5-hour limit", max turns, an API error)
+    is not an answer: stop before the step records anything (no step, round, hand-over or change request comment), so the
+    same command can simply be run again. The adapter has already logged the run's usage."""
+    if not s or not s.get('is_error'):
+        return
+    report(f"{step} — {task}: the agent ended with an error; nothing was recorded.\n"
+           f"             agent: {(s.get('result') or '').strip()[:500] or '(no message)'}\n"
+           f"             cost {s.get('cost_usd')} USD (estimate); raw result {os.path.relpath(summary, ROOT)}",
+           found=[] if s.get('usage_logged') else ['usage was NOT logged'] ,
+           nxt=f'once the cause is gone (for a usage limit: after the reset time above), run `{rerun}` again, '
+               f'or `sdlc/run task {task}`; commits the agent made before the error stay on the branch',
+           waiting='the limit to reset, or your decision', ok=False)
+
+
 def run_agent(st, task, phase, role_at, out_name, packet=None, packet_hash=None, extra=None, resume=None,
-              message=None, round_=None):
+              message=None, round_=None, step=None, rerun=None):
     """Run one agent through the agent adapter; returns its summary dict (or None if the adapter gave none)."""
     role = role_at.split('@')[0]
     summary = os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.{out_name}.json')
@@ -384,7 +400,9 @@ def run_agent(st, task, phase, role_at, out_name, packet=None, packet_hash=None,
     print(f'Running the {role} agent for {task} (this can take a while)…', flush=True)
     p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
     sys.stderr.write(p.stderr)
-    return json.load(open(summary, encoding='utf-8')) if os.path.isfile(summary) else None
+    s = json.load(open(summary, encoding='utf-8')) if os.path.isfile(summary) else None
+    stop_on_agent_error(s, task, step or f'{phase} ({role})', summary, rerun or f'sdlc/run task {task}')
+    return s
 
 
 def write_tmp(text, suffix='.md'):
@@ -469,9 +487,12 @@ def cmd_review(a):
               f"## Output\nReply with the review record REV-{a.task}-r{n} as your role card requires, including its outcome. "
               f"Put the summary comment for the change request between the lines <!-- summary --> and <!-- /summary -->.")
     extra = write_tmp(inputs)
-    s = run_agent(st, a.task, 'review', f"reviewer@{card_version('reviewer')}", f'review-r{n}', packet=packet,
-                  packet_hash=phash, extra=extra, round_=n)
-    os.unlink(extra)
+    try:
+        s = run_agent(st, a.task, 'review', f"reviewer@{card_version('reviewer')}", f'review-r{n}', packet=packet,
+                      packet_hash=phash, extra=extra, round_=n, step=f'S5 Review round {n}',
+                      rerun=f'sdlc/run review {a.task}')
+    finally:
+        os.unlink(extra)
     if not s:
         report(f'S5 Review failed — the agent adapter gave no result for {a.task} round {n}.', ok=False)
     record = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.REV-r{n}.md')
@@ -539,10 +560,11 @@ def cmd_fix(a):
         report(f"nothing: {a.task}'s last step is {last}; there is no failure or changes_requested review to fix.", ok=False)
     msg_file = write_tmp(message)
     if st.get('agent_session'):
-        s = run_agent(st, a.task, 'implementation', st['role'], 'fix', resume=st['agent_session'], message=msg_file, round_=round_)
+        s = run_agent(st, a.task, 'implementation', st['role'], 'fix', resume=st['agent_session'], message=msg_file, round_=round_,
+                      step=f'S4 Fix ({kind})', rerun=f'sdlc/run fix {a.task}' + (f' --message {a.message}' if getattr(a, 'message', None) else ''))
     else:   # adopted: the original session is unknown, start a fresh agent with the packet and the message
         s = run_agent(st, a.task, 'implementation', st['role'], 'fix', packet=st['packet'], packet_hash=st['packet_hash'],
-                      extra=msg_file, round_=round_)
+                      extra=msg_file, round_=round_, step=f'S4 Fix ({kind})', rerun=f'sdlc/run fix {a.task}' + (f' --message {a.message}' if getattr(a, 'message', None) else ''))
     os.unlink(msg_file)
     if not s:
         report(f'S4 Fix failed — the agent adapter gave no result for {a.task}.', ok=False)
@@ -936,12 +958,17 @@ def cmd_task(a):
     log.write(f"\n=== sdlc/run task {a.task} — {datetime.datetime.now():%Y-%m-%d %H:%M:%S} ===\n")
     limits = {'picks': 1, 'pipeline_fixes': 2, 'reruns': 1}
 
-    def run(label, args):
+    def run(label, args, refund=None):
         before = len((load_state(a.task) or {}).get('steps') or [])
         rc = _step(a.task, label, args, log)
         after = len((load_state(a.task) or {}).get('steps') or [])
+        if rc != 0 and after == before and refund:   # the step recorded nothing (e.g. an agent error): give the try back
+            st_r = load_state(a.task)
+            st_r['auto'][refund] = max(0, st_r['auto'].get(refund, 0) - 1)
+            save_state(a.task, st_r)
         if rc != 0 and after == before and args[0] not in ('rerun', 'merge', 'pr', 'review'):
-            stop(f'task — {a.task}: {label} failed and changed nothing (see above).')
+            stop(f'task — {a.task}: {label} failed and changed nothing (see above).',
+                 nxt=f'once the cause is gone, `sdlc/run task {a.task}` again: it resumes from the same step')
         return rc
 
     def stop(done, found=None, nxt=None, waiting='your decision', ok=False):
@@ -969,7 +996,7 @@ def cmd_task(a):
                 save_state(a.task, st)
                 msg = write_tmp(PICKS)
                 run('S4 Fix — the agent decides its open questions (one round)',
-                      ['fix', a.task, '--message', msg])
+                      ['fix', a.task, '--message', msg], refund='picks')
                 os.unlink(msg)
                 continue
             if needs and (status in ('partial', 'blocked') or blocking):
@@ -1000,7 +1027,8 @@ def cmd_task(a):
             if auto['pipeline_fixes'] < limits['pipeline_fixes']:
                 auto['pipeline_fixes'] += 1
                 save_state(a.task, st)
-                run(f"S4 Fix — {'local check' if local else 'pipeline'} failure (agent)", ['fix', a.task])
+                run(f"S4 Fix — {'local check' if local else 'pipeline'} failure (agent)", ['fix', a.task],
+                    refund='pipeline_fixes')
                 continue
             stop(f"task — {a.task}: the {'local checks' if local else 'pipeline'} still fail after "
                  f"{limits['pipeline_fixes']} fixes.", nxt=f'look at the failure; `sdlc/run fix {a.task}` or decide')
