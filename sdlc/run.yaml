@@ -16,11 +16,12 @@ adapters:
 # Checks that only summarise other jobs (ignored when telling a runner problem from a real failure).
 aggregate_checks: [pr-pipeline]
 
-# Model per role; leave a role out to use the CLI's default model.
-models: {}
-#  coder: <model id or alias>
-#  implementation-test: <model id or alias>
-#  reviewer: <model id or alias>
+# Model per role; leave a role out to use the CLI's default model. Full model ids, not aliases: an alias moves to a
+# new model on release. The reviewer runs on a different model from the coder, so they don't share blind spots.
+models:
+  coder: claude-sonnet-5-5
+  implementation-test: claude-sonnet-5-5
+  reviewer: claude-opus-5-5
 
 # Checks `sdlc/run pr` runs in the task's worktree before pushing. A check runs only if a changed path matches
 # one of its `when` globs (no `when` = always). Placeholders: {plan} {task} {changed} (file listing changed paths).
