@@ -5,7 +5,7 @@ id: FLC-001
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # tooling only: no product behaviour changes
 title: "Report failing ui acceptance cases instead of crashing the Karma reporter, keeping the browser console out of the CI log"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: "PLAN-001/TASK-14 open question Q-TASK-14-4 (raised by implementation-test), answered with option (a) on 2026-12-04"
 created: 2026-12-04
 drafted_by: "Claude (chat), for the tech lead"
@@ -60,7 +60,7 @@ task:
     - "Q-TASK-14-4 is closed on PLAN-001/TASK-14's change request, citing this record"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-04 }   # always
   # pm: not needed for maintenance
 
 links:
