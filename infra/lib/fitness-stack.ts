@@ -7,15 +7,26 @@ import { backendLambdaCode } from './identity/email/backend-code';
 import { CodeCatcher } from './identity/email/code-catcher';
 import { FitnessUserPool } from './identity/fitness-user-pool';
 import { LogRetentionAspect } from './observability/log-retention';
+import { FitnessWebHosting } from './web-hosting/fitness-web-hosting';
 
 export interface FitnessStackProps extends StackProps {
   readonly environmentName: EnvironmentName;
 }
 
 /**
+ * CDK context key with the folder of the built web app for this environment, e.g. `-c webAppDir:dev=<folder>` (PLAN-001/TASK-11).
+ * The deployment workflow sets it only after it has built the web app with the stack's outputs; one key per environment, so a
+ * build for dev can never be uploaded by the prod stack.
+ */
+export function webAppDirContextKey(environmentName: EnvironmentName): string {
+  return `webAppDir:${environmentName}`;
+}
+
+/**
  * One stack per environment (DES-001 D-9, §10): the DynamoDB table (COMP-7), the Cognito user pool and its app clients (COMP-4,
  * COMP-9, PLAN-001/TASK-9), the HTTP API with a JWT authorizer for that pool (COMP-5) and 14-day retention on every log group
- * (COMP-10). The dev stack also has the dev code catcher (DES-001 §10); the prod stack never has it (§9).
+ * (COMP-10), and the web hosting (COMP-8, PLAN-001/TASK-11) whose CloudFront address is the API's only CORS origin (DES-001 §9).
+ * The dev stack also has the dev code catcher (DES-001 §10); the prod stack never has it (§9).
  * ApiFunction (lib/service) is added by PLAN-001/TASK-29.
  */
 export class FitnessStack extends Stack {
@@ -23,6 +34,7 @@ export class FitnessStack extends Stack {
   readonly table: FitnessTable;
   readonly identity: FitnessUserPool;
   readonly httpApi: FitnessHttpApi;
+  readonly webHosting: FitnessWebHosting;
   /** Dev stack only. */
   readonly codeCatcher?: CodeCatcher;
 
@@ -38,15 +50,22 @@ export class FitnessStack extends Stack {
       environmentName: props.environmentName,
       customEmailSender: this.codeCatcher && { function: this.codeCatcher.function, key: this.codeCatcher.key },
     });
+    this.webHosting = new FitnessWebHosting(this, 'WebHosting', {
+      webAppDir: this.node.tryGetContext(webAppDirContextKey(props.environmentName)),
+    });
     this.httpApi = new FitnessHttpApi(this, 'Api', {
       userPool: this.identity.userPool,
       userPoolClients: [this.identity.mobileClient, this.identity.webClient],
+      corsAllowedOrigin: this.webHosting.origin,
     });
 
-    // The apps' and the acceptance tests' Cognito configuration (DES-001 §3.1 "Construction"); not secrets.
+    // The apps' and the acceptance tests' build configuration (DES-001 §3.1 "Construction"); not secrets.
     new CfnOutput(this, 'UserPoolId', { value: this.identity.userPool.userPoolId });
     new CfnOutput(this, 'MobileAppClientId', { value: this.identity.mobileClient.userPoolClientId });
     new CfnOutput(this, 'WebAppClientId', { value: this.identity.webClient.userPoolClientId });
+    new CfnOutput(this, 'ApiUrl', { value: this.httpApi.api.apiEndpoint });
+    // The web app's address (COMP-8), where the browser e2e tests open it.
+    new CfnOutput(this, 'WebAppUrl', { value: this.webHosting.origin });
 
     Aspects.of(this).add(new LogRetentionAspect());
   }

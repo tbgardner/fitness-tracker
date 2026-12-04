@@ -33,13 +33,19 @@ fun App(
 }
 
 /**
- * Interim build configuration. The dev and prod values (user pool id, app client id, API address from the CDK stack outputs)
- * are not passed into the app builds yet (open question Q-TASK-6-1); until then the values are empty. The region is the
- * Design's (DES-001 §1: eu-central-1).
+ * The build configuration (DES-001 §3.1 "Construction", PLAN-001/TASK-11): the region, user pool id, app client id and API
+ * address come from the fitness.* Gradle properties of the build (the dev or prod CDK stack outputs; the web build uses the web
+ * app client, the Android and iOS builds the mobile app client). A build without them has the region eu-central-1
+ * (DES-001 §1) and empty values.
  */
 private object BuildConfiguration {
-    val cognito = CognitoConfig(region = "eu-central-1", userPoolId = "", appClientId = "")
-    const val API_BASE_URL = ""
+    val cognito =
+        CognitoConfig(
+            region = BuildConfigurationValues.REGION,
+            userPoolId = BuildConfigurationValues.USER_POOL_ID,
+            appClientId = BuildConfigurationValues.APP_CLIENT_ID,
+        )
+    const val API_BASE_URL = BuildConfigurationValues.API_BASE_URL
 }
 
 /**

@@ -1,4 +1,4 @@
-import { HttpApi, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2';
+import { CorsHttpMethod, HttpApi, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpUserPoolAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
 import { IUserPool, IUserPoolClient } from 'aws-cdk-lib/aws-cognito';
 import { Construct } from 'constructs';
@@ -7,16 +7,26 @@ import { Construct } from 'constructs';
 export const THROTTLE_BURST_LIMIT = 50;
 export const THROTTLE_RATE_LIMIT = 20;
 
+/** CORS (DES-001 §9): the methods DES-001.openapi.yaml uses and the two request headers the apps send. */
+export const CORS_ALLOWED_METHODS = [CorsHttpMethod.GET, CorsHttpMethod.POST, CorsHttpMethod.PUT, CorsHttpMethod.DELETE];
+export const CORS_ALLOWED_HEADERS = ['Authorization', 'Content-Type'];
+
 export interface FitnessHttpApiProps {
   /** The Cognito user pool whose tokens the JWT authorizer accepts (COMP-4). */
   readonly userPool: IUserPool;
   /** The app clients whose tokens the JWT authorizer accepts (the token audience). */
   readonly userPoolClients: IUserPoolClient[];
+  /** The web app's origin in the same stack (its CloudFront address, COMP-8): the only origin CORS allows (DES-001 §9). */
+  readonly corsAllowedOrigin: string;
 }
 
 /**
  * COMP-5: the HTTP API (API Gateway HTTP API) with a Cognito JWT authorizer as the default authorizer of every route
- * (DES-001 §3, §8 NFR-2) and throttling on its `$default` stage (DES-001 §9). Routes and CORS are added by later tasks.
+ * (DES-001 §3, §8 NFR-2), throttling on its `$default` stage and CORS (DES-001 §9). Routes are added by later tasks.
+ *
+ * CORS (PLAN-001/TASK-11): only the web app's origin, the OpenAPI methods and the headers Authorization and Content-Type. API
+ * Gateway answers preflight (OPTIONS) requests from this configuration, so they never reach the JWT authorizer; no OPTIONS route
+ * is ever added.
  */
 export class FitnessHttpApi extends Construct {
   readonly api: HttpApi;
@@ -30,6 +40,11 @@ export class FitnessHttpApi extends Construct {
     this.api = new HttpApi(this, 'HttpApi', {
       defaultAuthorizer: authorizer,
       createDefaultStage: false,
+      corsPreflight: {
+        allowOrigins: [props.corsAllowedOrigin],
+        allowMethods: CORS_ALLOWED_METHODS,
+        allowHeaders: CORS_ALLOWED_HEADERS,
+      },
     });
     this.stage = this.api.addStage('DefaultStage', {
       stageName: '$default',
