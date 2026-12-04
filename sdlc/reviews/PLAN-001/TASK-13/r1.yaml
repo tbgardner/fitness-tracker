@@ -1,0 +1,161 @@
+id: REV-TASK-13-r1
+type: review
+task: PLAN-001/TASK-13
+change_request: "pull request #50"
+commit: "60ac35821f9384d329b581b7e19cf24eda859982"
+round: 1
+date: 2026-12-04
+packet: "1801f06a92cfd0a08995632defbad7923f5b6ef7a23f4b067ebd4b10e6cfe26a"
+agents:
+  author: "implementation-test@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success; "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success (integration runs only after the dev deployment, DES-001 §10)
+  cases: pass              # check_cases.py inside the acceptance gate; integration cases PENDING on TASK-26
+  contract: pass           # in "Acceptance gate (unit, contract, ui, infra)"
+  security_scan: pass      # no separate security-scan job is reported; "pr-pipeline": success is the overall result
+  scope: pass              # "Which parts changed": success; diff only adds 11 files under tests/acceptance/src/integration/**
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # TASK-13 covers no ACs (type test); the ACs are delivered by TASK-26
+  test_cases:              # the task's writes_tests: each checked for name, data, the parts of `then`, and level. "Proven" means the test encodes the case faithfully; they run against dev after TASK-26 merges
+    - id: TC-1.3.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/signup/CodeEntryAfterSignUpTest.kt:28 tc_1_3_2_wrongVerificationCodeLeavesTheAccountUnverified"
+        - "data: wrong.code@example.com, Lift2026, 000000 (:30, :35); same client instance that ran signUp = no restart (:35)"
+        - "then: rejected :38, stays PENDING :39, no tokens + signed out :40 (SessionAssertions.kt:18)"
+    - id: TC-1.6.1
+      verdict: proven
+      evidence:
+        - "signup/VerifyYourEmailTest.kt:21 tc_1_6_1_codeInVerifyYourEmailAfterAnAppRestartVerifiesWithoutLogin"
+        - "data: restart.user@example.com, Lift2026; restart = new client instance (SignUpFixture.kt:43); confirmSignUp with the sign-up code (:28)"
+        - "then: Verified :31, VERIFIED :32, no tokens + signed out :33"
+    - id: TC-1.8.1
+      verdict: proven
+      evidence:
+        - "signup/NewCodeSameConfirmationTest.kt:25 tc_1_8_1_newCodeRequestGivesTheSameConfirmationForEveryEmail, 3 rows :41-46 (pending, verified, none)"
+        - "then: Success(CodeSent) for every row :35"
+    - id: TC-1.8.2
+      verdict: proven
+      evidence:
+        - "signup/VerifyYourEmailTest.kt:37 tc_1_8_2_newCodeInVerifyYourEmailIsEmailedAndVerifies"
+        - "then: new code stored after the sign-up code (DevPool.kt:100), 6 digits :47, confirmSignUp with it gives Verified :49, VERIFIED :54"
+    - id: TC-1.8.3
+      verdict: proven
+      evidence:
+        - "signup/NewCodeOnlyForPendingTest.kt:28 tc_1_8_3_noNewCodeIsEmailedToAVerifiedOrUnknownEmail, rows verified/none :52-55"
+        - "then: no new code stored for the row's email :46, checked after a pending marker account's new code arrived :40-45 (TST-001 test_data: Codes)"
+    - id: TC-1.9.1
+      verdict: proven
+      evidence:
+        - "signup/WrongCodeSameErrorTest.kt:27 tc_1_9_1_wrongCodeInVerifyYourEmailGivesTheSameErrorForEveryEmail, all 5 rows :47-53, including 'the code that verified it' (RowCode.kt:19)"
+        - "then: InvalidCode for every row :39, status unchanged :40, no tokens + signed out :41; 000000 is guarded as not sent for the pending row :31"
+    - id: TC-1.11.1
+      verdict: proven
+      evidence:
+        - "signup/CodeEntryAfterSignUpTest.kt:44 tc_1_11_1_correctCodeAfterTooManyAttemptsOnTheCodeEntryAfterSignUp"
+        - "given: busy.user@example.com, Lift2026; wrong codes on confirmSignUpAndSignIn on the same instance until TooManyAttempts, with a 100-attempt bound (SignUpFixture.kt:166)"
+        - "then: TooManyAttempts :59, PENDING :60, no tokens + signed out :61"
+    - id: TC-1.11.2
+      verdict: proven
+      evidence:
+        - "signup/TooManyCodeAttemptsTest.kt:29 tc_1_11_2_codeAfterTooManyAttemptsInVerifyYourEmailGivesTheSameErrorForEveryEmail, 3 rows :50-54 with the case's codes"
+        - "then: TooManyAttempts :42, status unchanged :43, no tokens + signed out :44"
+    - id: TC-1.11.3
+      verdict: proven
+      evidence:
+        - "signup/TooManyNewCodeRequestsTest.kt:28 tc_1_11_3_newCodeAfterTooManyRequestsInVerifyYourEmailGivesTheSameErrorForEveryEmail, 3 rows :47-51"
+        - "then: TooManyAttempts :39, status unchanged :40, no tokens + signed out :41"
+    - id: TC-1.12.1
+      verdict: proven
+      evidence:
+        - "signup/CodeEntryAfterSignUpTest.kt:65 tc_1_12_1_newCodeOnTheCodeEntryAfterSignUpIsEmailed (again.user@example.com, Lift2026, same instance)"
+        - "then: Success(CodeSent) :74, new code stored :75, 6 digits :76"
+    - id: TC-1.13.1
+      verdict: proven
+      evidence:
+        - "signup/CodeEntryAfterSignUpTest.kt:80 tc_1_13_1_newestCodeOnTheCodeEntryAfterSignUpVerifiesAndLogsIn"
+        - "given: resendCode on the sign-up instance :85, newest code awaited :86"
+        - "then: SignedIn :93, VERIFIED :94, tokens stored + session signed in as the account (SessionAssertions.kt:24-27) :95"
+  design_conformance:
+    - id: "DES-001 §3.1 (Construction, public interface)"
+      verdict: met
+      evidence:
+        - "support/SignUpFixture.kt:36-43: CognitoClient(DevPool.cognitoConfig, InMemoryTokenStorage); only public operations and session are used"
+        - "'Verify your email' tests use only resendCode/confirmSignUp (VerifyYourEmailTest.kt, WrongCodeSameErrorTest.kt, TooMany*Test.kt); code entry after sign-up uses confirmSignUpAndSignIn/resendCode on the sign-up instance"
+    - id: "DES-001 §10 (dev code catcher, test role)"
+      verdict: met
+      evidence:
+        - "support/DevPool.kt:80-97: one descending, consistent query on fitness-test-codes-dev, PK = lower-cased email, SK begins_with VERIFY#"
+        - "support/DevPool.kt:42-61: only AdminGetUser/AdminDeleteUser, within the test role's permissions"
+    - id: "TST-001 test_data (users, codes, removal, not logged in, too many attempts)"
+      verdict: met
+      evidence:
+        - "tagged unique example.com emails SignUpFixture.kt:76-79; unknown emails checked with AdminGetUser :82-84; pending accounts via signUp only :87-97; verified via signUp + confirmSignUp with the newest code :100-110"
+        - "every user removed in close() :122-134, run via use{} :145-147"
+        - "codes never printed: StoredCode.toString DevPool.kt:69, RowCode.toString RowCode.kt:15/22/29"
+        - "100-attempt safety bound SignUpFixture.kt:30, :166-171"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "Q-TASK-13-1; support/SignUpFixture.kt:19-24; commit 60ac358"
+      text: >-
+        Q-TASK-13-1 is still open in the change request (status: open). But the head commit is titled "Decide Q-TASK-13-1",
+        and the code comment says "decided by the agent". Under _shared §2, an agent may only propose an answer; the human
+        decides. The value 2026-11-01 is kept in one constant, and no case checks it, so no case verdict depends on it.
+      suggestion: >-
+        The human reviewer answers Q-TASK-13-1 before merge. If the answer is not (a), the constant changes in a follow-up
+        test-task commit. Next time, word the comment as "proposal, pending Q-TASK-13-1".
+    - id: F-2
+      severity: minor
+      about: "TST-001 test_data ('Tests read each account's status ... before and after the action'); TC-1.8.1, TC-1.8.3, TC-1.12.1"
+      text: >-
+        NewCodeSameConfirmationTest.kt:25, NewCodeOnlyForPendingTest.kt:28 and CodeEntryAfterSignUpTest.kt:65 never read the
+        account's status after the action. In TC-1.12.1 the status is read only inside the Given (SignUpFixture.kt:95). None of
+        these cases' `then` needs the status, so each case is still proven. The tests just don't follow the general data rule.
+      suggestion: "Add assertStatus(given.status, ...) after the When in these three tests in a later test-task change."
+    - id: F-3
+      severity: note
+      about: "TC-1.11.2, TC-1.11.3 (verified and none rows)"
+      text: >-
+        TooManyRequestsException maps to TooManyAttempts (DES-001 §3.1). Cognito throttling that is account-wide or API-wide
+        could therefore make a verified or unknown row pass for a reason other than a per-email limit. Then the result would
+        not show the account-enumeration difference that DES-001 Q-9 is about. This comes from the Design and the Test design,
+        not from this test.
+      suggestion: "TASK-26's pinning tests (DES-001 §13) should record which Cognito exception each row got."
+    - id: F-4
+      severity: note
+      about: "support/DevPool.kt:31-35; change request 'AWS calls during my local run'"
+      text: >-
+        The AWS clients use the default credentials chain. The only guard is a non-empty acceptance.userPoolId. During the
+        author's local run, calls went to AWS with the developer's own credentials, against a pool that doesn't exist. This
+        matches DES-001 §9/§10, which say the job supplies the test role, so it is not a defect.
+      suggestion: "None for this task."
+    - id: F-5
+      severity: note
+      about: "TST-001 v4 TC-1.8.1 examples; passwords in TC-1.8.x, TC-1.9.1, TC-1.11.2, TC-1.11.3"
+      text: >-
+        The YAML of TC-1.8.1's first example row is broken (an unquoted comma). The tests read it as "pending, signed up with
+        Lift2026, never verified", which matches the intent. Where a case gives no password, the tests use Lift2026
+        (CASE_PASSWORD). No case checks the password. These are Test design issues for the test-design owner.
+      suggestion: "Fix the row in the next TST-001 version."
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 60ac35821f9384d329b581b7e19cf24eda859982
+  at: '2026-12-04T11:52:19Z'
