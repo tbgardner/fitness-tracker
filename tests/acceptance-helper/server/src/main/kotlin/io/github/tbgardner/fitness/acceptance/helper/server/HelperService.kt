@@ -1,0 +1,56 @@
+package io.github.tbgardner.fitness.acceptance.helper.server
+
+import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
+import io.github.tbgardner.fitness.acceptance.helper.CodeKind
+import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
+import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
+import io.github.tbgardner.fitness.acceptance.helper.HelperResponse
+import io.github.tbgardner.fitness.acceptance.helper.StoredCode
+
+/** The dev code catcher's table (DES-001 §10), read with dynamodb:Query only. */
+fun interface CodeStore {
+    /** The newest code of [lowerCasedEmail] and [kind], or null. */
+    fun newestCode(lowerCasedEmail: String, kind: CodeKind): StoredCode?
+}
+
+/** The dev user pool, through AdminGetUser and AdminDeleteUser only. */
+interface UserPoolAdmin {
+    fun status(email: String): AccountStatus
+
+    /** False when there was no account. */
+    fun delete(email: String): Boolean
+}
+
+/**
+ * Answers the helper's requests (tests/acceptance-helper/client, HelperProtocol). Only test users are accepted: an email that
+ * does not end in `@example.com`, letter case ignored (DES-001 §10), is refused. Error messages never hold an email or a code.
+ */
+class HelperService(private val codes: CodeStore, private val users: UserPoolAdmin) {
+    fun handle(request: HelperRequest): HelperResponse = when (request.op) {
+        HelperProtocol.OP_PING -> HelperResponse(ok = true)
+        HelperProtocol.OP_NEWEST_CODE ->
+            withTestUser(request) { email ->
+                val kind = CodeKind.entries.firstOrNull { it.name == request.kind }
+                    ?: return@withTestUser HelperResponse(ok = false, error = "kind must be VERIFY or RESET")
+                val code = codes.newestCode(email.lowercase(), kind)
+                HelperResponse(ok = true, code = code?.code, storedAt = code?.storedAt)
+            }
+        HelperProtocol.OP_ACCOUNT_STATUS -> withTestUser(request) { email ->
+            HelperResponse(ok = true, status = users.status(email).name)
+        }
+        HelperProtocol.OP_DELETE_USER -> withTestUser(request) { email -> HelperResponse(ok = true, deleted = users.delete(email)) }
+        else -> HelperResponse(ok = false, error = "unknown operation")
+    }
+
+    private inline fun withTestUser(request: HelperRequest, action: (String) -> HelperResponse): HelperResponse {
+        val email = request.email?.trim()
+        if (email.isNullOrEmpty()) return HelperResponse(ok = false, error = "email is missing")
+        if (!isTestUser(email)) return HelperResponse(ok = false, error = "not a test user: only @example.com addresses are accepted")
+        return action(email)
+    }
+
+    companion object {
+        /** DES-001 §10: a test user's email ends in `@example.com`, letter case ignored. */
+        fun isTestUser(email: String): Boolean = email.lowercase().endsWith("@example.com")
+    }
+}

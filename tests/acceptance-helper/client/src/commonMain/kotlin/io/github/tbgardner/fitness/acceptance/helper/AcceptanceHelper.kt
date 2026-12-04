@@ -1,0 +1,93 @@
+package io.github.tbgardner.fitness.acceptance.helper
+
+import io.ktor.network.selector.SelectorManager
+import io.ktor.network.sockets.aSocket
+import io.ktor.network.sockets.openReadChannel
+import io.ktor.network.sockets.openWriteChannel
+import io.ktor.utils.io.readLine
+import io.ktor.utils.io.writeStringUtf8
+import kotlinx.coroutines.Dispatchers
+
+/** The kind of a stored code (DES-001 §10): a verification code (`VERIFY#`) or a password-reset code (`RESET#`). */
+enum class CodeKind { VERIFY, RESET }
+
+/** An account's status in the dev user pool, read with AdminGetUser (TST-001 test_data). */
+enum class AccountStatus {
+    /** Signed up, not verified (Cognito UNCONFIRMED). */
+    PENDING,
+
+    /** Verified (Cognito CONFIRMED). */
+    VERIFIED,
+
+    /** No account for the email. */
+    NONE,
+
+    /** Any other Cognito status. TST-001 has no case for it; a test that gets it should fail. */
+    OTHER,
+}
+
+/**
+ * A code the dev code catcher stored. [storedAt] is the UTC instant of its sort key, so "a new code was stored after the action"
+ * is "the newest code's [storedAt] changed". [toString] never shows the code: CI logs are public (DES-001 §9).
+ */
+class StoredCode(val code: String, val storedAt: String) {
+    override fun toString(): String = "StoredCode(storedAt=$storedAt, code=******)"
+
+    override fun equals(other: Any?): Boolean = other is StoredCode && other.code == code && other.storedAt == storedAt
+
+    override fun hashCode(): Int = 31 * code.hashCode() + storedAt.hashCode()
+}
+
+/** The helper answered with an error; the message never holds an email address or a code. */
+class AcceptanceHelperException(message: String) : Exception(message)
+
+/** The helper's host as seen from this platform: the runner's loopback address (on the Android emulator, 10.0.2.2). */
+expect val defaultHelperHost: String
+
+/**
+ * The acceptance helper (tests/acceptance-helper/server), which runs on the CI runner with the test role (DES-001 §9, Q-10). Only
+ * test users (emails ending in `@example.com`, DES-001 §10) are accepted. Every call opens one connection.
+ */
+class AcceptanceHelper(private val host: String = defaultHelperHost, private val port: Int = HelperProtocol.DEFAULT_PORT) {
+    /** Fails if the helper is not reachable. */
+    suspend fun ping() {
+        call(HelperRequest(HelperProtocol.OP_PING))
+    }
+
+    /** The newest stored code of [email] and [kind], or null when none is stored. */
+    suspend fun newestCode(email: String, kind: CodeKind): StoredCode? {
+        val response = call(HelperRequest(HelperProtocol.OP_NEWEST_CODE, email = email, kind = kind.name))
+        val code = response.code ?: return null
+        return StoredCode(code, response.storedAt.orEmpty())
+    }
+
+    /** The status of [email]'s account in the dev user pool (AdminGetUser). */
+    suspend fun accountStatus(email: String): AccountStatus {
+        val response = call(HelperRequest(HelperProtocol.OP_ACCOUNT_STATUS, email = email))
+        return AccountStatus.valueOf(response.status ?: throw AcceptanceHelperException("no status in the response"))
+    }
+
+    /** Removes [email]'s account from the dev user pool (AdminDeleteUser); false when there was none. */
+    suspend fun deleteUser(email: String): Boolean {
+        val response = call(HelperRequest(HelperProtocol.OP_DELETE_USER, email = email))
+        return response.deleted ?: throw AcceptanceHelperException("no result in the response")
+    }
+
+    private suspend fun call(request: HelperRequest): HelperResponse {
+        val line = exchange(HelperProtocol.json.encodeToString(HelperRequest.serializer(), request))
+        val response = HelperProtocol.json.decodeFromString(HelperResponse.serializer(), line)
+        if (!response.ok) throw AcceptanceHelperException(response.error ?: "the helper refused the request")
+        return response
+    }
+
+    private suspend fun exchange(requestLine: String): String {
+        SelectorManager(Dispatchers.Default).use { selector ->
+            aSocket(selector).tcp().connect(host, port).use { socket ->
+                val output = socket.openWriteChannel(autoFlush = true)
+                output.writeStringUtf8(requestLine + "\n")
+                return socket.openReadChannel().readLine()
+                    ?: throw AcceptanceHelperException("the helper closed the connection without an answer")
+            }
+        }
+    }
+}

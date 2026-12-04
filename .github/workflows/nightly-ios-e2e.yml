@@ -1,6 +1,8 @@
 # Nightly iOS end-to-end run (DES-001 §10, TST-001 levels: e2e; PLAN-001/TASK-12): the e2e level of the acceptance tests on the
 # iOS simulator against dev, in the GitHub environment dev with the test role, like the post-deployment test job in deploy.yml.
-# Gated with check_cases.py. Uses the dev stack's configuration from the newest dev deployment (artifact dev-stack).
+# Gated with check_cases.py. Uses the dev stack's configuration from the newest dev deployment (artifact dev-stack): the app under
+# test is built with it and the mobile app client id (Q-TASK-6-1); codes and the admin calls come from the acceptance helper on
+# the runner's loopback address, which the simulator shares (Q-TASK-12-3).
 # Public repository (DES-001 D-12, §9): never use pull_request_target, never print codes, tokens or email addresses.
 name: nightly-ios-e2e
 
@@ -57,6 +59,11 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - uses: gradle/actions/setup-gradle@v5
+      - name: Dev stack properties
+        run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
+      # Build before the test role's session starts, so the session covers only the test run.
+      - name: Build the tests and the app under test
+        run: ./gradlew :acceptance-helper-server:installDist :acceptance:linkDebugTestIosSimulatorArm64 $DEV_STACK_PROPERTIES
       - name: Test role
         env:
           DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -67,8 +74,10 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
           mask-aws-account-id: true
           role-duration-seconds: 3600
+      - name: Start the acceptance helper
+        run: .github/scripts/start-acceptance-helper.sh dev-stack.json
       - name: e2e level (iOS simulator)
-        run: ./gradlew :acceptance:e2eIosTest $(.github/scripts/dev-stack-properties.sh dev-stack.json)
+        run: ./gradlew :acceptance:e2eIosTest $DEV_STACK_PROPERTIES
       - if: always()
         uses: actions/upload-artifact@v6
         with:

@@ -93,10 +93,12 @@ jobs:
         run: ./gradlew :shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest :backend:test
       - name: Build the Android and web apps
         run: ./gradlew :app:assembleDebug :app:wasmJsBrowserDistribution
-      # PLAN-001/TASK-12: compile the integration, ui and e2e levels (the e2e level for iOS in job `ios`); run the ui level in
-      # headless Chrome.
-      - name: Acceptance tests (compile all levels, run ui)
-        run: ./gradlew :acceptance:compileAcceptanceTests :acceptance:uiTest
+      # PLAN-001/TASK-12: compile the integration, ui and e2e levels (browser and Android here, iOS in job `ios`), test the
+      # acceptance helper, run the ui level in headless Chrome.
+      - name: Acceptance tests (compile all levels, test the helper, run ui)
+        run: >-
+          ./gradlew :acceptance:compileAcceptanceTests :acceptance-android:assembleDebug
+          :acceptance-helper-server:test :acceptance-helper-client:jvmTest :acceptance:uiTest
       - if: always()
         uses: actions/upload-artifact@v6
         with:

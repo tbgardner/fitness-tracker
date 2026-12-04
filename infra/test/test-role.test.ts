@@ -30,11 +30,11 @@ describe('dev stack test role', () => {
   const template = Template.fromStack(s);
   const roles = oidcRoles(template);
 
-  test('is the only role the GitHub OIDC provider can assume, with a fixed name and one-hour sessions', () => {
+  test('is the only role the GitHub OIDC provider can assume, with a fixed name and two-hour sessions', () => {
     expect(Object.keys(roles)).toEqual([logicalId(s, s.testRole!.role)]);
     template.hasResourceProperties('AWS::IAM::Role', {
       RoleName: TEST_ROLE_NAME,
-      MaxSessionDuration: 3600,
+      MaxSessionDuration: 7200,
     });
   });
 

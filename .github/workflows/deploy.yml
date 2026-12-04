@@ -5,8 +5,9 @@
 # TASK-11 adds the web app upload (COMP-8): each deploy job deploys its stack, builds the wasmJs app with that stack's outputs
 # (DES-001 §3.1 "Construction") and deploys the stack again with the build, which uploads it to the bucket. The upload exists
 # only in that second deployment.
-# PLAN-001/TASK-12: after the dev deployment, the post-deployment test job (acceptance-dev) runs the integration and e2e levels of
-# the acceptance tests against dev with the test role, and gates them with check_cases.py (DES-001 §10, Q-10).
+# PLAN-001/TASK-12: after the dev deployment, the post-deployment test job (acceptance-dev) runs the integration level and the e2e
+# level in a browser (Playwright, the web app in dev) and on the Android emulator against dev with the test role and the
+# acceptance helper, and gates them with check_cases.py (DES-001 §10, Q-10, Q-TASK-12-1 to Q-TASK-12-3).
 # Public repository (D-12, §9): never use pull_request_target, never print secrets, account ids or emails.
 name: deploy
 
@@ -144,7 +145,7 @@ jobs:
     needs: deploy-dev
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     environment: dev
     # One post-deployment test run at a time; a run still waiting is replaced by a newer one, which tests the newer deployment.
     concurrency:
@@ -165,6 +166,14 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: dev-stack
+      # The dev stack's values for the tests and the apps under test (built with the mobile app client id, Q-TASK-6-1).
+      - name: Dev stack properties
+        run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
+      # Build everything before the test role's session starts, so the session covers only the test runs.
+      - name: Build the tests and the Android app under test
+        run: >-
+          ./gradlew :acceptance-helper-server:installDist :acceptance:compileAcceptanceTests
+          :acceptance-android:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
       - name: Test role
         env:
           DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -174,23 +183,57 @@ jobs:
           role-to-assume: ${{ env.TEST_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
           mask-aws-account-id: true
-          role-duration-seconds: 3600
+          role-duration-seconds: 7200
+      # Codes and the admin calls for the e2e tests, on the runner's loopback address only (Q-TASK-12-3).
+      - name: Start the acceptance helper
+        run: .github/scripts/start-acceptance-helper.sh dev-stack.json
       - name: Integration level
-        run: ./gradlew :acceptance:integrationTest $(.github/scripts/dev-stack-properties.sh dev-stack.json)
-      # The e2e level on the Android emulator (Q-TASK-12-1) and in a browser (Q-TASK-12-2) waits for the answers to those questions.
-      - if: always()
+        if: ${{ !cancelled() }}
+        run: ./gradlew :acceptance:integrationTest $DEV_STACK_PROPERTIES
+      # e2e in a browser: Playwright drives the web app deployed to dev at its CloudFront address (Q-TASK-12-2).
+      - name: e2e level in a browser
+        if: ${{ !cancelled() }}
+        run: ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eBrowserTest $DEV_STACK_PROPERTIES
+      # e2e on the Android emulator: tests/acceptance-android targets :app (Q-TASK-12-1); the helper is 10.0.2.2 from there.
+      - name: Allow the emulator to use KVM
+        if: ${{ !cancelled() }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: e2e level on the Android emulator
+        if: ${{ !cancelled() }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: .github/scripts/run-android-e2e.sh $DEV_STACK_PROPERTIES
+      - name: Collect the results
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p acceptance-results/acceptance acceptance-results/android
+          cp -R tests/acceptance/build/test-results/. acceptance-results/acceptance/ 2>/dev/null || true
+          cp -R tests/acceptance-android/build/outputs/androidTest-results/. acceptance-results/android/ 2>/dev/null || true
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
           name: acceptance-dev-results
-          path: tests/acceptance/build/test-results/
+          path: |
+            acceptance-results/
+            tests/acceptance/build/e2e-artifacts/
           if-no-files-found: ignore
           retention-days: 30
       - uses: actions/setup-python@v6
+        if: ${{ !cancelled() }}
         with:
           python-version: '3.12'
-      - run: pip install pyyaml==6.0.3
+      - if: ${{ !cancelled() }}
+        run: pip install pyyaml==6.0.3
       - name: check_cases.py (integration, e2e)
-        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results integration e2e
+        if: ${{ !cancelled() }}
+        run: .github/scripts/acceptance-gate.sh acceptance-results integration e2e
 
   deploy-prod:
     name: Deploy to prod

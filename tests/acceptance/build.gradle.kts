@@ -7,16 +7,23 @@ import org.jetbrains.kotlin.konan.target.HostManager
 // (sdlc/scope.yaml `acceptance_tests`); this build file is COMP-11's (PLAN-001 Q-9). One source set per level, each compiled
 // for the platform its level runs on:
 //
-//   level        sources                Gradle task                          where it runs
-//   integration  src/integration/kotlin :acceptance:integrationTest (JVM)    post-deployment test job, against dev
-//   ui           src/ui/kotlin          :acceptance:uiTest (headless Chrome) pull-request pipeline, fakes only
-//   e2e          src/e2e/kotlin         :acceptance:e2eIosTest (simulator)   nightly iOS run, against dev
-//   infra        src/infra (TypeScript) infra: npm run test:acceptance       pull-request pipeline
+//   level        sources                   Gradle task                                     where it runs
+//   integration  src/integration/kotlin    :acceptance:integrationTest (JVM)               post-deployment test job, against dev
+//   ui           src/ui/kotlin             :acceptance:uiTest (headless Chrome)            pull-request pipeline, fakes only
+//   e2e          src/e2eBrowser/kotlin     :acceptance:e2eBrowserTest (JVM, Playwright)    post-deployment test job, the web app in dev
+//   e2e          src/e2eAndroid/kotlin     :acceptance-android:connectedDebugAndroidTest   post-deployment test job, emulator
+//   e2e          src/e2e/kotlin            :acceptance:e2eIosTest (simulator)              nightly iOS run, against dev
+//   infra        src/infra (TypeScript)    infra: npm run test:acceptance                  pull-request pipeline
 //
+// e2e in a browser drives the web app deployed to dev at its CloudFront address (DevStack.WEB_APP_URL) with Playwright
+// (Q-TASK-12-2); on the Android emulator, tests/acceptance-android targets :app (Q-TASK-12-1). e2e tests get codes and make the
+// admin calls only through the acceptance helper (io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper), which the jobs
+// start on the runner with the test role (tests/acceptance-helper, Q-TASK-12-3). The apps under test are built with the dev
+// stack's values (fitness.* properties, Q-TASK-6-1).
 // Test tasks never fail the build on failing tests: check_cases.py gates the JUnit results (build/test-results/), where a failing
 // test of a case whose implementing task is not merged is PENDING, not an error. Compile errors do fail the build.
-// The e2e runs on the Android emulator and in a browser wait for the answers to Q-TASK-12-1 and Q-TASK-12-2; e2e tests that
-// read codes or make the admin calls on a device wait for Q-TASK-12-3.
+// Browser e2e tests save screenshots and recordings in the folder of the system property acceptance.artifactsDir
+// (build/e2e-artifacts/), which the post-deployment job uploads.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose.multiplatform)
@@ -36,6 +43,7 @@ val devStackProperties =
         "MOBILE_APP_CLIENT_ID" to "acceptance.mobileAppClientId",
         "WEB_APP_CLIENT_ID" to "acceptance.webAppClientId",
         "API_URL" to "acceptance.apiUrl",
+        "WEB_APP_URL" to "acceptance.webAppUrl",
     )
 val devStackValues = devStackProperties.map { (constant, property) -> constant to providers.gradleProperty(property).orElse("") }
 
@@ -115,6 +123,24 @@ kotlin {
     // e2e: the full app against dev on the iOS simulator, nightly (DES-001 §10).
     iosSimulatorArm64()
 
+    // e2e in a browser: Playwright (JVM) drives the web app deployed to dev (Q-TASK-12-2). Its own JVM compilation, next to the
+    // integration level's, so each level keeps its own sources and test task.
+    jvm {
+        compilations.create("e2eBrowser") {
+            defaultSourceSet {
+                kotlin.setSrcDirs(listOf("src/e2eBrowser/kotlin", generateDevStack))
+                resources.setSrcDirs(listOf("src/e2eBrowser/resources"))
+                dependencies {
+                    implementation(projects.acceptanceHelperClient)
+                    implementation(libs.kotlin.test)
+                    implementation(libs.kotlin.test.junit)
+                    implementation(libs.kotlinx.coroutines.test)
+                    implementation(libs.playwright)
+                }
+            }
+        }
+    }
+
     sourceSets {
         // No shared test code across levels: each level is its own source set.
         commonTest { kotlin.setSrcDirs(emptyList<Any>()) }
@@ -124,6 +150,7 @@ kotlin {
             resources.setSrcDirs(listOf("src/integration/resources"))
             dependencies {
                 implementation(projects.shared)
+                implementation(projects.acceptanceHelperClient)
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)
                 // The dev code catcher's table and the Cognito admin calls, through the test role (TST-001 test_data).
@@ -163,6 +190,7 @@ kotlin {
             dependencies {
                 implementation(projects.app)
                 implementation(projects.shared)
+                implementation(projects.acceptanceHelperClient)
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.compose.runtime)
@@ -173,6 +201,30 @@ kotlin {
             }
         }
     }
+}
+
+// Where e2e tests save screenshots and recordings per case (TASK-14); the jobs upload it.
+val e2eArtifactsDir = layout.buildDirectory.dir("e2e-artifacts")
+
+val e2eBrowserCompilation = kotlin.jvm().compilations.getByName("e2eBrowser")
+val e2eBrowserTest by tasks.registering(Test::class) {
+    group = "verification"
+    description = "Runs the browser e2e level with Playwright against the web app in dev (needs acceptance.webAppUrl and the helper)."
+    testClassesDirs = e2eBrowserCompilation.output.classesDirs
+    classpath = files(e2eBrowserCompilation.output.allOutputs, e2eBrowserCompilation.runtimeDependencyFiles)
+    useJUnit()
+    systemProperty("acceptance.artifactsDir", e2eArtifactsDir.get().asFile.absolutePath)
+    // A failing run must not be served from the cache: dev changes between runs.
+    outputs.upToDateWhen { false }
+}
+
+// Playwright's Chromium and the system libraries it needs (CI: before e2eBrowserTest).
+val installPlaywrightBrowsers by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Installs Playwright's Chromium (with its system dependencies on Linux)."
+    classpath = files(e2eBrowserCompilation.runtimeDependencyFiles)
+    mainClass.set("com.microsoft.playwright.CLI")
+    args = if (HostManager.hostIsLinux) listOf("install", "--with-deps", "chromium") else listOf("install", "chromium")
 }
 
 // check_cases.py is the gate, not the test task (PLAN-001/TASK-12). CI logs are public (DES-001 D-12, §9): the console shows only
@@ -200,6 +252,13 @@ val uiTest by tasks.registering {
     description = "Runs the ui level in headless Chrome."
     dependsOn("wasmJsBrowserTest")
 }
+tasks.named<Test>("jvmTest") {
+    // Tests against dev: never from the cache.
+    outputs.upToDateWhen { false }
+}
+tasks.matching { it.name == "iosSimulatorArm64Test" }.configureEach {
+    outputs.upToDateWhen { false }
+}
 val e2eIosTest by tasks.registering {
     group = "verification"
     description = "Runs the e2e level on the iOS simulator against dev (needs the test role's credentials and acceptance.*)."
@@ -208,7 +267,7 @@ val e2eIosTest by tasks.registering {
 val compileAcceptanceTests by tasks.registering {
     group = "build"
     description = "Compiles every Kotlin acceptance level this host can build (iOS only on macOS)."
-    dependsOn("compileTestKotlinJvm", "compileTestKotlinWasmJs")
+    dependsOn("compileTestKotlinJvm", "compileTestKotlinWasmJs", "compileE2eBrowserKotlinJvm")
     if (HostManager.hostIsMac) dependsOn("compileTestKotlinIosSimulatorArm64")
 }
 

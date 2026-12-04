@@ -62,7 +62,8 @@ export class TestRole extends Construct {
     this.role = new Role(this, 'Role', {
       roleName: TEST_ROLE_NAME,
       description: 'Acceptance tests in the GitHub environment dev: query fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool',
-      maxSessionDuration: Duration.hours(1),
+      // The post-deployment job runs the integration level, the browser and the Android emulator in one session.
+      maxSessionDuration: Duration.hours(2),
       assumedBy: new WebIdentityPrincipal(providerArn, {
         StringEquals: {
           [`${GITHUB_OIDC_HOST}:aud`]: 'sts.amazonaws.com',
