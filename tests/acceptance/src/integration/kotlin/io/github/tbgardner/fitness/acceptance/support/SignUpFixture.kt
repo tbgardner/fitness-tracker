@@ -18,7 +18,8 @@ const val CASE_PASSWORD = "Lift2026"
 
 /**
  * The privacy-notice version the test users accept at sign-up (TST-001 test_data: "the current privacy-notice version"). No
- * artifact or code defines the current version yet; this value is a stand-in (open question Q-TASK-13-1). No case asserts it.
+ * artifact or code defines the current version yet; Q-TASK-13-1 (decided by the agent, to confirm): this test constant, the value
+ * the shared unit tests and the code catcher test already use. No case asserts it; replace it if COMP-1 later defines one.
  */
 const val PRIVACY_NOTICE_VERSION = "2026-11-01"
 
