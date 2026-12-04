@@ -1,0 +1,145 @@
+id: REV-TASK-11-r1
+type: review
+task: PLAN-001/TASK-11
+change_request: "pull request #45"
+commit: "1f65d1fd315beab8d3f699b0006da07928a8e269"
+round: 1
+date: 2026-12-04
+packet: "889441b8e34323f041e3cc106cfe7d84ad6a9950ef914ceb0b09dafac5b3a85d"
+agents:
+  author: "coder@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success; "CDK synth and diff": success
+  tests: pass              # pr-pipeline: success (includes infra jest and :app:wasmJsBrowserTest)
+  cases: pass              # task has tests: [], so no cases are required
+  contract: pass           # no operations in implements; nothing in DES-001.openapi.yaml changed
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success. All 8 paths are COMP-8 (infra/lib/web-hosting/**, infra/test/web-hosting/**), COMP-5 (infra/lib/api/**, infra/test/api/**) or files in the task's may_change (.github/workflows/deploy.yml, infra/lib/fitness-stack.ts, app/build.gradle.kts, App.kt). No change under tests/acceptance/src/**.
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # covers: []
+  test_cases: []           # tests: []
+  design_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - ".github/workflows/deploy.yml:101-122 (dev) and :169-190 (prod): ./gradlew :app:wasmJsBrowserDistribution, then upload of app/build/dist/wasmJs/productionExecutable"
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:46 BucketDeployment of the wasmJs distribution"
+    - id: COMP-8 (DES-001 §3: private S3 + CloudFront, default *.cloudfront.net address)
+      verdict: met
+      evidence:
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:31 BlockPublicAccess.BLOCK_ALL; :34 enforceSSL; :38 S3BucketOrigin.withOriginAccessControl; :39 REDIRECT_TO_HTTPS; no domainNames/certificate"
+        - "infra/test/web-hosting/fitness-web-hosting.test.ts:33 'the bucket is not public: all public access is blocked and objects are owned by the bucket owner'"
+        - "infra/test/web-hosting/fitness-web-hosting.test.ts:47 'the bucket policy lets only the CloudFront distribution read, and denies non-HTTPS requests'"
+        - "infra/test/web-hosting/fitness-web-hosting.test.ts:61 'CloudFront reads the bucket with origin access control, serves HTTPS only, at its default address' (Aliases and ViewerCertificate absent)"
+    - id: COMP-5 / DES-001 §9 CORS (only this stack's CloudFront origin, the OpenAPI methods, headers Authorization and Content-Type)
+      verdict: met
+      evidence:
+        - "infra/lib/api/fitness-http-api.ts:11-12, :43-46 corsPreflight. Methods GET/POST/PUT/DELETE match the 6 get, 3 post, 1 put and 1 delete operations in DES-001.openapi.yaml. The OpenAPI defines no other request headers."
+        - "infra/lib/fitness-stack.ts:53-59 the stack's own webHosting.origin is passed as corsAllowedOrigin"
+        - "infra/test/web-hosting/fitness-web-hosting.test.ts:102 for fitness-dev and fitness-prod: AllowOrigins equals exactly [https:// + GetAtt <distribution>.DomainName]"
+        - "infra/test/api/fitness-http-api.test.ts:55 'CORS allows only the given origin, the OpenAPI methods and the headers Authorization and Content-Type'"
+    - id: DES-001 §9 preflight never reaches the JWT authorizer; no OPTIONS route
+      verdict: met
+      evidence:
+        - "infra/test/api/fitness-http-api.test.ts:66 'a preflight request never reaches the JWT authorizer: CORS is configured and there is no OPTIONS route' (also excludes ANY routes)"
+        - "infra/test/web-hosting/fitness-web-hosting.test.ts:113 'FitnessHttpApi has no OPTIONS route, so preflight requests are answered from CORS without a token' (dev and prod)"
+    - id: DES-001 §3.1 "Construction" (region, user pool id, app client id from build configuration; values from CDK stack outputs)
+      verdict: met
+      evidence:
+        - "app/build.gradle.kts:18-21 fitness.region/userPoolId/appClientId/apiUrl Gradle properties; defaults eu-central-1 and empty strings, as before; :76 generated source added to commonMain, so all targets read it"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:44-48"
+        - "infra/lib/fitness-stack.ts:63-66 outputs UserPoolId, MobileAppClientId, WebAppClientId, ApiUrl; test fitness-web-hosting.test.ts:118"
+        - ".github/workflows/deploy.yml:101-117 reads UserPoolId, WebAppClientId (the web client) and ApiUrl from the fitness-dev outputs; :169-185 the same for fitness-prod"
+        - "ApiUrl is apiEndpoint with no trailing slash. shared/.../FitnessApiClient.kt:48 adds the slash itself, so the format fits."
+    - id: DES-001 §9 / D-12 (no secrets; values not printed by workflow steps)
+      verdict: met
+      evidence:
+        - ".github/workflows/deploy.yml:101-117: values pass through shell variables and are never echoed; a missing output fails the step by name only (set -e covers the failing command substitution)"
+        - "See F-1 for cdk deploy's own Outputs listing"
+  definition_of_done:
+    - item: "Web app reachable at the dev CloudFront address"
+      evidence: "Not provable before merge. The mechanism is in place: deploy.yml:118-122 plus WebAppUrl output fitness-stack.ts:68. The human reviewer checks it after the first deploy-dev run (F-4)."
+    - item: "A merge to main uploads the wasmJs build to dev"
+      evidence: "deploy.yml:101-122 (statically checked). The post-merge run is pending (F-4)."
+    - item: "CDK test: bucket not public; CORS origin = CloudFront address; allowed headers Authorization and Content-Type"
+      evidence: "fitness-web-hosting.test.ts:33, :47, :102; fitness-http-api.test.ts:55"
+    - item: "CDK test: FitnessHttpApi has a CORS configuration and no OPTIONS route behind the JWT authorizer"
+      evidence: "fitness-http-api.test.ts:66; fitness-web-hosting.test.ts:102, :113"
+    - item: "App builds read the four values from Gradle properties; without them values stay empty and existing ui tests pass unchanged"
+      evidence: "app/build.gradle.kts:18-21; App.kt:44-48; pipeline 'Kotlin (JVM, Android, wasmJs) and lint' and 'Kotlin (iOS)' success; AppStartTest is unchanged in the diff"
+    - item: "Dev web app built with dev stack's outputs and web app client id; each stack outputs ApiUrl"
+      evidence: "ApiUrl: fitness-stack.ts:66, test fitness-web-hosting.test.ts:118 (dev and prod). Build inputs: deploy.yml:104-117. Deployed result pending (F-4)."
+  findings:
+    - id: F-1
+      severity: minor
+      about: ".github/workflows/deploy.yml:91-93, :159-161 (task description: 'no workflow step prints them beyond what GitHub already shows')"
+      text: >-
+        The new workflow comments say "no step prints them". But `cdk deploy` always prints an "Outputs:" section at the end, so
+        the deploy steps print UserPoolId, MobileAppClientId and WebAppClientId (already true since TASK-9). They now also print the new ApiUrl
+        and WebAppUrl in the public CI log. None of these is a secret, token, account id or personal data (DES-001 §3.1, §9),
+        so this is not a security problem. The comment overstates what the workflow guarantees.
+      suggestion: >-
+        Reword the comment to say the build step prints nothing. Or, if the tech lead reads the task's sentence strictly, keep
+        cdk's output out of the log (for example, send its stdout somewhere else and keep only --outputs-file).
+    - id: F-2
+      severity: minor
+      about: ".github/workflows/deploy.yml:86-122 (two deployments per job)"
+      text: >-
+        The upload exists only in the second deployment. So every run's first deployment deletes Custom::CDKBucketDeployment
+        and its handler function, and the second one creates them again. retainOnDelete defaults to true
+        (aws-s3-deployment bucket-deployment.d.ts), so the files in the bucket are kept and nothing breaks. But every run
+        churns resources, and a PR `cdk diff` always shows the upload as removed, which hides real changes. The change request
+        describes this openly.
+      suggestion: >-
+        Accept it for now, or have a follow-up COMP-11 task read the existing outputs before the first deployment (this needs
+        a decision on the deploy role's permissions, DES-001 §9).
+    - id: F-3
+      severity: note
+      about: "infra/lib/fitness-stack.ts:67-68 (WebAppUrl output)"
+      text: >-
+        The task asks for ApiUrl only. WebAppUrl is an extra output. It holds no behaviour and makes the first DoD item
+        checkable (and serves TASK-12's browser e2e), so I don't count it as scope creep. The tech lead may still confirm it.
+      suggestion: ""
+    - id: F-4
+      severity: note
+      about: "Definition of done items 1, 2 and 6 (deployed parts)"
+      text: >-
+        These can only be shown after a merge to main runs deploy-dev. At human review, or right after merge, check that:
+        deploy-dev succeeds; the fitness-dev WebAppUrl serves the app; .wasm is served as application/wasm; and the app
+        signs in against the dev pool, which proves the dev outputs and the web client id were built in.
+      suggestion: ""
+    - id: F-5
+      severity: note
+      about: "infra/lib/web-hosting/fitness-web-hosting.ts (cacheControl no-cache on every file)"
+      text: >-
+        Every file, including the large hashed .wasm files, gets no-cache, so browsers revalidate on every visit. This is
+        correct and simple. Long caching for the hashed files would be a later optimisation, not a defect.
+      suggestion: ""
+    - id: F-6
+      severity: note
+      about: "infra/test/web-hosting/fitness-web-hosting.test.ts:113"
+      text: >-
+        The stack-level test excludes OPTIONS routes but not ANY routes. An ANY route behind the JWT authorizer could also
+        catch preflight requests. The construct test (fitness-http-api.test.ts:66) does exclude ANY. Today the stacks have no
+        routes; TASK-29's routes should keep to explicit methods.
+      suggestion: ""
+  outcome: approved
+
+human:
+  required: true           # review_mode: human (type infra)
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 1f65d1fd315beab8d3f699b0006da07928a8e269
+  at: '2026-12-04T07:03:08Z'
