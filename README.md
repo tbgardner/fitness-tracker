@@ -10,7 +10,9 @@ Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved arti
 | `app/` | COMP-2, COMP-3 | Compose Multiplatform app for Android, iOS and web (Wasm) |
 | `backend/` | COMP-6 | API service, Kotlin/JVM 21 on AWS Lambda |
 | `infra/` | COMP-11 and the AWS components | AWS CDK (TypeScript); `infra/bootstrap/` holds the one-time GitHub OIDC template |
+| `tests/acceptance/` | COMP-11 (build file); test tasks (`src/`) | Acceptance tests, one source set per level: `src/integration`, `src/ui`, `src/e2e`, `src/infra` |
 | `.github/workflows/pr-pipeline.yml` | COMP-11 | Pull-request pipeline |
+| `.github/workflows/deploy.yml`, `nightly-ios-e2e.yml` | COMP-11 | Deployments, the post-deployment acceptance tests against dev and the nightly iOS e2e run |
 
 ## Build
 ```bash
@@ -19,3 +21,13 @@ Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved arti
 ./gradlew :app:wasmJsBrowserDevelopmentRun    # web app in the browser
 cd infra && npm ci && npm test && npx cdk synth
 ```
+
+## Acceptance tests
+Failing acceptance tests never fail these commands: `check_cases.py` gates the results (`tests/acceptance/build/test-results/`).
+```bash
+./gradlew :acceptance:compileAcceptanceTests  # compile every level (e2e for iOS only on macOS)
+./gradlew :acceptance:uiTest                  # ui level in headless Chrome (set CHROME_BIN if Chrome is elsewhere)
+cd infra && npm run test:acceptance           # infra level
+.github/scripts/acceptance-gate.sh tests/acceptance/build/test-results ui infra   # the gate
+```
+The integration and e2e levels run against dev only in CI, in the GitHub environment `dev` with the test role (DES-001 §9, §10).

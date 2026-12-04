@@ -10,7 +10,8 @@
     "build": "tsc --noEmit",
     "test": "jest",
     "synth": "cdk synth --quiet",
-    "cdk": "cdk"
+    "cdk": "cdk",
+    "test:acceptance": "./test-acceptance.sh"
   },
   "engines": {
     "node": ">=22"
@@ -24,6 +25,7 @@
     "@types/node": "22.20.7",
     "aws-cdk": "2.1149.0",
     "jest": "30.5.2",
+    "jest-junit": "17.0.0",
     "ts-jest": "29.4.15",
     "ts-node": "10.9.2",
     "typescript": "5.9.3"

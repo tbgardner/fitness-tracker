@@ -33,3 +33,7 @@ dependencyResolutionManagement {
 include(":shared")
 include(":app")
 include(":backend")
+
+// PLAN-001/TASK-12: the acceptance-test harness (TST-001 strategy). Its build file is COMP-11's, its test sources the test tasks'.
+include(":acceptance")
+project(":acceptance").projectDir = file("tests/acceptance")

@@ -18,6 +18,7 @@ infra/cdk.out/
 infra/**/*.js
 infra/**/*.d.ts
 !infra/jest.config.js
+!infra/jest.acceptance.config.js
 
 # Xcode
 xcuserdata/

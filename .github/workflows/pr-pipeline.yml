@@ -1,5 +1,9 @@
 # Pull-request pipeline (DES-001 §10, PLAN-001/TASK-1): build all Kotlin targets, unit tests, lint,
 # CDK synth and diff with the read-only check role, and the sdlc artifact validators.
+# PLAN-001/TASK-12: the acceptance tests. Every acceptance level compiles; the ui and infra levels run (pull requests never run
+# tests against dev, DES-001 §10, Q-10); the job `acceptance-gate` gates the unit, contract, ui and infra cases with check_cases.py.
+# Test jobs don't fail on failing tests: a failing test of a case whose implementing task is not merged (and is not this change
+# request's task) is PENDING, not an error.
 # The `pr-pipeline` job at the end is the single required status check on main.
 # A pull request that changes only sdlc artifacts, framework tools, adapters or Markdown (for example approval and
 # records change requests) runs only the sdlc validators: the build jobs are skipped (job `changes`).
@@ -89,6 +93,17 @@ jobs:
         run: ./gradlew :shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest :backend:test
       - name: Build the Android and web apps
         run: ./gradlew :app:assembleDebug :app:wasmJsBrowserDistribution
+      # PLAN-001/TASK-12: compile the integration, ui and e2e levels (the e2e level for iOS in job `ios`); run the ui level in
+      # headless Chrome.
+      - name: Acceptance tests (compile all levels, run ui)
+        run: ./gradlew :acceptance:compileAcceptanceTests :acceptance:uiTest
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results-kotlin
+          path: '**/build/test-results/**/*.xml'
+          if-no-files-found: ignore
+          retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@v6
         with:
@@ -117,6 +132,16 @@ jobs:
         run: ./gradlew :shared:iosSimulatorArm64Test
       - name: Build the iOS app framework
         run: ./gradlew :app:linkDebugFrameworkIosSimulatorArm64 :app:compileKotlinIosArm64
+      # PLAN-001/TASK-12: the e2e level compiles for the iOS simulator (it runs nightly against dev).
+      - name: Acceptance tests (compile all levels, including e2e for iOS)
+        run: ./gradlew :acceptance:compileAcceptanceTests
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results-ios
+          path: '**/build/test-results/**/*.xml'
+          if-no-files-found: ignore
+          retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@v6
         with:
@@ -146,6 +171,16 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      # PLAN-001/TASK-12: the infra level of the acceptance tests (tests/acceptance/src/infra), compiled and run; results for the gate.
+      - name: Acceptance tests (infra level)
+        run: npm run test:acceptance
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results-infra
+          path: tests/acceptance/build/test-results/infra/
+          if-no-files-found: ignore
+          retention-days: 7
       - run: npx cdk synth --quiet
       # Pull requests from forks get no OIDC token (D-12), so the diff runs only for branches of this repository.
       - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -157,10 +192,36 @@ jobs:
       - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         run: npx cdk diff
 
+  # PLAN-001/TASK-12: gate on the test results per case (Test design rules 8, 9, 13). A case is required when its implementing task
+  # is merged (a title in main's history) or is this change request's task (--current, from the title).
+  acceptance-gate:
+    name: Acceptance gate (unit, contract, ui, infra)
+    needs: [changes, kotlin, ios, infra]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml==6.0.3
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: test-results-*
+          path: test-results
+      - name: check_cases.py
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          LOG_REF: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: .github/scripts/acceptance-gate.sh test-results unit contract ui infra
+
   pr-pipeline:
     name: pr-pipeline
     if: always()
-    needs: [changes, sdlc, kotlin, ios, infra]
+    needs: [changes, sdlc, kotlin, ios, infra, acceptance-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -4,7 +4,9 @@
 # Only jobs in the environments `dev` and `prod` can assume the deploy role; both environments accept main only.
 # TASK-11 adds the web app upload (COMP-8): each deploy job deploys its stack, builds the wasmJs app with that stack's outputs
 # (DES-001 §3.1 "Construction") and deploys the stack again with the build, which uploads it to the bucket. The upload exists
-# only in that second deployment. TASK-12 adds the post-deployment test job after deploy-dev.
+# only in that second deployment.
+# PLAN-001/TASK-12: after the dev deployment, the post-deployment test job (acceptance-dev) runs the integration and e2e levels of
+# the acceptance tests against dev with the test role, and gates them with check_cases.py (DES-001 §10, Q-10).
 # Public repository (D-12, §9): never use pull_request_target, never print secrets, account ids or emails.
 name: deploy
 
@@ -120,6 +122,75 @@ jobs:
         run: >-
           npx cdk deploy fitness-dev --exclusively --ci --require-approval never --progress events
           -c "webAppDir:dev=$GITHUB_WORKSPACE/app/build/dist/wasmJs/productionExecutable"
+      # The dev stack's configuration for the acceptance tests (PLAN-001/TASK-12): the user pool, its app clients, the API
+      # address and the web app address. Not secrets (the apps ship them); no account id. Kept 90 days for the nightly iOS run.
+      - name: Dev stack configuration for the acceptance tests
+        run: |
+          jq '."fitness-dev" | {userPoolId: .UserPoolId, mobileAppClientId: .MobileAppClientId, webAppClientId: .WebAppClientId, apiUrl: .ApiUrl, webAppUrl: .WebAppUrl}' \
+            "$RUNNER_TEMP/cdk-outputs.json" > infra/dev-stack.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dev-stack
+          path: infra/dev-stack.json
+          if-no-files-found: error
+          retention-days: 90
+
+  # The post-deployment test job (DES-001 §10, Q-10; PLAN-001/TASK-12). Runs in the GitHub environment dev, the only one whose jobs
+  # may assume the test role (D-12, §9); never blocks the prod deployment. A failure of a required case here is a bug for the fast
+  # lane (DES-001 §13). CI logs are public: no step prints codes, tokens or email addresses (the test tasks print only failed test
+  # names, check_cases.py only case ids and test names); the full results are uploaded as an artifact.
+  acceptance-dev:
+    name: Acceptance tests against dev (integration, e2e)
+    needs: deploy-dev
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: dev
+    # One post-deployment test run at a time; a run still waiting is replaced by a newer one, which tests the newer deployment.
+    concurrency:
+      group: acceptance-dev
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write   # OIDC token for the test role (DES-001 §9)
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # check_cases.py reads the merged titles from main's history
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: dev-stack
+      - name: Test role
+        env:
+          DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: .github/scripts/test-role-arn.sh "$DEPLOY_ROLE_ARN"
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ env.TEST_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+      - name: Integration level
+        run: ./gradlew :acceptance:integrationTest $(.github/scripts/dev-stack-properties.sh dev-stack.json)
+      # The e2e level on the Android emulator and in a browser waits for the answer to Q-TASK-12-1.
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: acceptance-dev-results
+          path: tests/acceptance/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml==6.0.3
+      - name: check_cases.py (integration, e2e)
+        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results integration e2e
 
   deploy-prod:
     name: Deploy to prod

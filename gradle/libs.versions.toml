@@ -51,6 +51,8 @@ aws-encryption-sdk = { module = "com.amazonaws:aws-encryption-sdk-java", version
 awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
 awssdk-kms = { module = "software.amazon.awssdk:kms" }
 awssdk-dynamodb = { module = "software.amazon.awssdk:dynamodb" }
+# PLAN-001/TASK-12: the acceptance tests read an account's status and remove test users with the Cognito admin calls (TST-001 test_data).
+awssdk-cognitoidentityprovider = { module = "software.amazon.awssdk:cognitoidentityprovider" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
