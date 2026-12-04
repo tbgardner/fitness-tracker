@@ -34,18 +34,20 @@ class SignUpUiTest {
         api.close()
     }
 
+    // TC-1.4.1 has four example rows: one test per row, each named after the case (a row is a fresh app).
     @Test
-    fun `tc_1_4_1 password rule boundary`() {
-        // The examples of TC-1.4.1: each password in a fresh app.
-        listOf(
-            Triple("Lift202", false, "7 characters"),
-            Triple("Lift2026", true, "8 characters, letter and digit"),
-            Triple("liftingg", false, "no digit"),
-            Triple("12345678", false, "no letter"),
-        ).forEach { (password, accepted, why) -> passwordRow(password, accepted, why) }
-    }
+    fun `tc_1_4_1 password Lift202 is blocked (7 characters)`() = passwordRow("Lift202", accepted = false)
 
-    private fun passwordRow(password: String, accepted: Boolean, why: String) = runComposeUiTest {
+    @Test
+    fun `tc_1_4_1 password Lift2026 is accepted (8 characters, letter and digit)`() = passwordRow("Lift2026", accepted = true)
+
+    @Test
+    fun `tc_1_4_1 password liftingg is blocked (no digit)`() = passwordRow("liftingg", accepted = false)
+
+    @Test
+    fun `tc_1_4_1 password 12345678 is blocked (no letter)`() = passwordRow("12345678", accepted = false)
+
+    private fun passwordRow(password: String, accepted: Boolean) = runComposeUiTest {
         // Given the sign-up form
         val cognito = FakeCognitoClient()
         val api = startApp(cognito)
@@ -56,11 +58,11 @@ class SignUpUiTest {
 
         // Then the outcome matches the table; when blocked, the text and accessibility label of auth_error_password_rule are shown
         if (accepted) {
-            assertEquals(1, cognito.callsOf("signUp").size, "accepted ($why)")
-            assertEquals(password, cognito.callsOf("signUp").single().password, "accepted ($why)")
+            assertEquals(1, cognito.callsOf("signUp").size, "accepted")
+            assertEquals(password, cognito.callsOf("signUp").single().password, "accepted")
             assertMessageNotShown(Res.string.auth_error_password_rule)
         } else {
-            assertEquals(0, cognito.callsOf("signUp").size, "blocked ($why)")
+            assertEquals(0, cognito.callsOf("signUp").size, "blocked")
             assertMessageShown(Res.string.auth_error_password_rule)
         }
         api.close()

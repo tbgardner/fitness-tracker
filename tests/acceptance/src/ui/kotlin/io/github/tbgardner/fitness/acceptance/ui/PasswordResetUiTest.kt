@@ -19,12 +19,12 @@ import kotlin.test.assertEquals
 /** The password-reset screens refused for too many attempts (SPEC-001/US-2.AC-8), with faked clients (TST-001 levels: ui). */
 @OptIn(ExperimentalTestApi::class)
 class PasswordResetUiTest {
+    // TC-2.8.3 has two example rows: one test per row, each named after the case (a row is a fresh app).
     @Test
-    fun `tc_2_8_3 password reset refused for too many attempts`() {
-        // The examples of TC-2.8.3, each in a fresh app.
-        resetRow(askForCode = true)
-        resetRow(askForCode = false)
-    }
+    fun `tc_2_8_3 asking for a reset code is refused for too many attempts`() = resetRow(askForCode = true)
+
+    @Test
+    fun `tc_2_8_3 entering a reset code with the new password is refused for too many attempts`() = resetRow(askForCode = false)
 
     private fun resetRow(askForCode: Boolean) = runComposeUiTest {
         // Given the password-reset screens with verified.user@example.com
