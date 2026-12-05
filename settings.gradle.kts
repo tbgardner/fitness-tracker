@@ -40,6 +40,10 @@ project(":acceptance").projectDir = file("tests/acceptance")
 // PLAN-001/TASK-12 (Q-TASK-12-1): e2e on the Android emulator, a com.android.test module targeting :app; sources in tests/acceptance/src.
 include(":acceptance-android")
 project(":acceptance-android").projectDir = file("tests/acceptance-android")
+// FLC-002 (Q-TASK-16-3): e2e on the Android emulator from its own process (self-instrumenting, UiAutomator), so a test can end
+// the app's process and open it again; sources in tests/acceptance/src/e2eAndroidBlackbox.
+include(":acceptance-android-blackbox")
+project(":acceptance-android-blackbox").projectDir = file("tests/acceptance-android-blackbox")
 // PLAN-001/TASK-12 (Q-TASK-12-3): the helper that gives device and browser e2e tests codes and the admin calls, and its client.
 include(":acceptance-helper-client")
 project(":acceptance-helper-client").projectDir = file("tests/acceptance-helper/client")

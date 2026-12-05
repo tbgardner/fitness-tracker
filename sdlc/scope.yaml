@@ -35,6 +35,7 @@ components:
             'oidc-check.yml',   # stray copy from the runbook task (PLAN-001/TASK-1) at the root, removed by TASK-2
             'tests/acceptance/build.gradle.kts',   # the acceptance module's build file (PLAN-001 Q-9, TASK-12)
             'tests/acceptance-android/build.gradle.kts',   # Android e2e module targeting :app; its sources stay under tests/acceptance/src (PLAN-001 Q-TASK-12-1)
+            'tests/acceptance-android-blackbox/build.gradle.kts',   # self-instrumenting Android e2e module; sources under tests/acceptance/src (FLC-002)
             'tests/acceptance-helper/**']   # JVM helper for codes and admin calls in device and browser e2e (PLAN-001 Q-TASK-12-3)
 
 shared_paths:                # any task may change these, but must list them in its change request

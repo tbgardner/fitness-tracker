@@ -97,7 +97,7 @@ jobs:
       # acceptance helper, run the ui level in headless Chrome.
       - name: Acceptance tests (compile all levels, test the helper, run ui)
         run: >-
-          ./gradlew :acceptance:compileAcceptanceTests :acceptance-android:assembleDebug
+          ./gradlew :acceptance:compileAcceptanceTests :acceptance-android:assembleDebug :acceptance-android-blackbox:assembleDebug
           :acceptance-helper-server:test :acceptance-helper-client:jvmTest :acceptance:uiTest
       - if: always()
         uses: actions/upload-artifact@v6
