@@ -1,0 +1,114 @@
+id: REV-TASK-16-r3
+type: review
+task: PLAN-001/TASK-16
+change_request: "pull request #65"
+commit: "0ebc88a76642afb574798f5da653901eb93b651a"
+round: 3
+date: 2026-12-05
+packet: "f700f4939a5486f3a822bf12f2da35becb289f14fdf3ab439d326b01acf956d5"
+agents:
+  author: "implementation-test@3 (change request packet 7e248b4c…)"
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass            # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success
+  tests: pass            # "Acceptance gate (unit, contract, ui, infra)": success (this task's ui cases are PENDING)
+  cases: pass            # check_cases.py in the acceptance gate: the failing cases are PENDING (TASK-28 and TASK-34 not merged)
+  contract: pass         # in the acceptance gate
+  security_scan: pass    # no separate security-scan job reported for 0ebc88a; pr-pipeline: success (as in r1 F-8)
+  scope: pass            # "Which parts changed": success; the diff touches only tests/acceptance/src/**
+  sdlc_validators: pass  # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # TASK-16 covers: [] (test task)
+  test_cases: []            # TASK-16 tests: []; the cases it writes (writes_tests) are judged below
+  written_test_cases:
+    - id: TC-1.7.1
+      verdict: proven
+      evidence: ["ui/…/verify/VerifyYourEmailFormTest.kt tc_1_7_1_verifyYourEmailAsksForEmailAndCodeAndOffersANewCode (unchanged since r2)"]
+    - id: TC-1.8.4
+      verdict: proven
+      evidence: ["VerifyYourEmailFormTest.kt tc_1_8_4_everyNewCodeRequestShowsTheSameConfirmation (unchanged since r2)"]
+    - id: TC-1.9.2
+      verdict: proven
+      evidence: ["VerifyYourEmailFormTest.kt tc_1_9_2_wrongCodeShowsTheWrongCodeErrorAndKeepsTheFormOpen (unchanged since r2)"]
+    - id: TC-1.10.2
+      verdict: proven
+      evidence: ["VerifyYourEmailFormTest.kt tc_1_10_2_expiredCodeShowsTheExpiredErrorWithTheOfferAndANewCodeIsConfirmed (unchanged since r2)"]
+    - id: TC-1.11.4
+      verdict: proven
+      evidence: ["ui/…/verify/TooManyAttemptsUiTest.kt tc_1_11_4_tooManyAttemptsShowsTheTooManyAttemptsError, all four rows (unchanged since r2)"]
+    - id: TC-1.12.2
+      verdict: proven
+      evidence: ["ui/…/verify/CodeEntryNewCodeUiTest.kt tc_1_12_2_newCodeOnTheCodeEntryAfterSignUpIsConfirmedAndTheEntryStaysOpen (unchanged since r2)"]
+    - id: TC-1.13.2
+      verdict: proven
+      evidence:
+        - "e2e/…/ios/VerifyYourEmailE2eTest.kt tc_1_13_2_newestCodeAfterANewCodeVerifiesAndLogsTheUserIn; e2eAndroid/…/VerifyYourEmailE2eTest.kt and e2eBrowser/…/VerifyYourEmailE2eTest.kt tests of the same name"
+        - "again.user@example.com (tagged) and Lift2026; the first code is read before auth_action_send_new_code is pressed, then awaitNewestCode(first) waits for a different stored code. StoredCode compares code and storedAt (tests/acceptance-helper/client/src/commonMain/…/AcceptanceHelper.kt:33-38), so the newest code is the one entered"
+        - "Then: assertLoggedIn waits for 'Log out' (IosApp.kt, AndroidApp.kt, WebApp.kt assertLoggedIn) before assertStatus(VERIFIED). Resolves r2 F-10 for this case"
+    - id: TC-1.6.2
+      verdict: not_proven
+      evidence:
+        - "Web Reload and NewTab (e2eBrowser/…/VerifyYourEmailE2eTest.kt), Android CloseAndOpen (e2eAndroid/…/VerifyYourEmailE2eTest.kt) and iOS (e2e/…/ios/VerifyYourEmailE2eTest.kt): assertMessage(auth_info_verified_log_in) now comes before assertStatus(VERIFIED), 'not logged in' is checked as 'Log in' shown and 'Log out' absent, and logging in afterwards waits for 'Log out'. Resolves r2 F-10 and F-11"
+        - "The Android row 'the OS ends the app in the background and the user opens it again' still has no executable test. Q-TASK-16-3 (blocking, needs_change_in COMP-11) is still open (F-9)"
+  design_conformance:
+    - id: DES-001 §3.1 "Message resources"
+      verdict: met
+      evidence: ["ui: getString(Res.string.<key>) + waitForMessage (text and content description), AppScreens.kt", "Android: Messages from the .cvr asset, AndroidApp.kt", "web: Messages from strings.xml, WebApp.kt", "iOS: Res.string, ios/VerifyYourEmailE2eTest.kt"]
+    - id: DES-001 §3.1 "Verify your email" uses only resendCode and confirmSignUp; the form never signs in
+      verdict: met
+      evidence: ["ScriptedCognitoClient records every call; assertNotLoggedIn (AppScreens.kt) checks a signed-out session and that signIn was never called"]
+    - id: TST-001 strategy ui (Cognito client faked by its public results; API faked from the contract)
+      verdict: met
+      evidence: ["ScriptedCognitoClient.kt", "AppScreens.kt fakeApiClient (MockEngine) passed to App"]
+    - id: TST-001 test_data (tagged emails, codes from the catcher and never printed, status read before and after, users removed)
+      verdict: met
+      evidence: ["TestAccount (Android, web) and Support.kt (iOS): a tag per run, assertStatus through helper.accountStatus after the screen has changed, deleteUser in close/finally; StoredCode.toString masks the code"]
+  findings:
+    - id: F-9
+      severity: major
+      about: "TC-1.6.2, Android row 'the OS ends the app in the background and the user opens it again', e2eAndroid/…/VerifyYourEmailE2eTest.kt:13-18"
+      text: >
+        Still open from r2. TC-1.6.2 has executable tests for four of its five example rows. The DoD item "Executable tests
+        exist for every case in writes_tests" is not fully met. The author can't fix this inside this task's paths: it waits
+        on Q-TASK-16-3 (blocking, needs_change_in COMP-11), which has no answer on the change request. Either a COMP-11 FLC
+        lets the Android e2e job kill the process from the runner and a test task adds the row, or TST-001 marks the row
+        manual in a new version.
+      suggestion: "A human answers Q-TASK-16-3. Then a test task adds the row, or the case points to the new TST-001 version."
+    - id: F-14
+      severity: note
+      about: "Q-TASK-16-1"
+      text: >
+        Q-TASK-16-1 now says "logged in" means "Log out" is shown, the label confirmed in Q-TASK-14-1. The only label in it
+        that no one has confirmed is the "Verify" button. The human still has to confirm it. If the screen tasks pick another
+        label, TASK-28 and TASK-34 fail these tests.
+      suggestion: "The human confirms 'Verify' when answering the open questions."
+    - id: F-15
+      severity: note
+      about: "Android e2e compile at 0ebc88a"
+      text: >
+        The author couldn't compile the Android e2e sources locally. The job "Kotlin (JVM, Android, wasmJs) and lint" is
+        green at 0ebc88a. I take that as the confirmation they asked for, as in r2 F-13.
+      suggestion: ""
+    - id: F-12
+      severity: note
+      about: "Duplicate helpers (carried over from r2)"
+      text: "ScriptedCognitoClient still duplicates FakeCognitoClient, and e2eBrowser WebApp/ScreenText/Messages duplicate TASK-14's Journey/Texts. This is optional."
+      suggestion: ""
+  outcome: escalated
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-10, F-11]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 0ebc88a76642afb574798f5da653901eb93b651a
+  at: '2026-12-05T15:49:04Z'

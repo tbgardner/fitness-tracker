@@ -1,0 +1,150 @@
+id: REV-TASK-16-r1
+type: review
+task: PLAN-001/TASK-16
+change_request: "pull request #65"
+commit: "f8fb28b4e8859e0ffd6022f0b1cd0336b6ca1405"
+round: 1
+date: 2026-12-05
+packet: "f700f4939a5486f3a822bf12f2da35becb289f14fdf3ab439d326b01acf956d5"
+agents:
+  author: "implementation-test@3 (Claude Code / see change request packet 7e248b4c…)"
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass            # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success
+  tests: pass            # "Acceptance gate (unit, contract, ui, infra)": success (the ui cases of this task are PENDING)
+  cases: pass            # check_cases.py inside the acceptance gate: the failing cases are PENDING (implementing tasks TASK-28, TASK-34 not merged)
+  contract: pass         # in the acceptance gate
+  security_scan: pass    # no separate security-scan job was reported for head f8fb28b; pr-pipeline: success (see F-8)
+  scope: pass            # "Which parts changed": success; the diff touches only tests/acceptance/src/**
+  sdlc_validators: pass  # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # TASK-16 covers: [] (test task)
+  test_cases: []            # TASK-16 tests: [] — the cases it writes (writes_tests) are judged below as written tests
+  written_test_cases:       # writes_tests, judged for the name, data, `then` and level of each executable test
+    - id: TC-1.7.1
+      verdict: proven
+      evidence: ["tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/verify/VerifyYourEmailFormTest.kt:36 tc_1_7_1_verifyYourEmailAsksForEmailAndCodeAndOffersANewCode (ui; Email and Code fields; auth_action_send_new_code text + content description)"]
+    - id: TC-1.8.4
+      verdict: proven
+      evidence: ["VerifyYourEmailFormTest.kt:52 tc_1_8_4_everyNewCodeRequestShowsTheSameConfirmation (the three emails of the case, one resendCode each, auth_info_code_sent); see F-6"]
+    - id: TC-1.9.2
+      verdict: proven
+      evidence: ["VerifyYourEmailFormTest.kt:74 tc_1_9_2_wrongCodeShowsTheWrongCodeErrorAndKeepsTheFormOpen (pending.user@example.com, 000000, auth_error_invalid_code, form open, not logged in)"]
+    - id: TC-1.10.2
+      verdict: proven
+      evidence: ["VerifyYourEmailFormTest.kt:92 tc_1_10_2_expiredCodeShowsTheExpiredErrorWithTheOfferAndANewCodeIsConfirmed (expired.user@example.com, auth_error_expired_code + offer, not logged in, then auth_info_code_sent)"]
+    - id: TC-1.11.4
+      verdict: not_proven
+      evidence: ["TooManyAttemptsUiTest.kt:39 tc_1_11_4_tooManyAttemptsShowsTheTooManyAttemptsError — the two code-entry rows reach the code entry through AppScreens.kt:93 signUpAndOpenCodeEntry, which never opens the sign-up form (F-1)"]
+    - id: TC-1.12.2
+      verdict: not_proven
+      evidence: ["CodeEntryNewCodeUiTest.kt:26 tc_1_12_2_… — reaches the code entry through signUpAndOpenCodeEntry (F-1)"]
+    - id: TC-1.6.2
+      verdict: not_proven
+      evidence:
+        - "e2e/…/ios/VerifyYourEmailE2eTest.kt:16, e2eAndroid/…/VerifyYourEmailE2eTest.kt:17, e2eBrowser/…/VerifyYourEmailE2eTest.kt:12 — all five rows are present, but sign-up never opens the sign-up form (F-1)"
+        - "Android row 'the OS ends the app in the background' isn't modelled as the case states (F-2)"
+    - id: TC-1.13.2
+      verdict: not_proven
+      evidence: ["e2e/…/ios/VerifyYourEmailE2eTest.kt:44, e2eAndroid/…/VerifyYourEmailE2eTest.kt:51, e2eBrowser/…/VerifyYourEmailE2eTest.kt:46 — sign-up never opens the sign-up form (F-1)"]
+  design_conformance:
+    - id: DES-001 §3.1 "Message resources"
+      verdict: met
+      evidence: ["ui: getString(Res.string.<key>) + waitForMessage, AppScreens.kt:101-104", "Android: Messages from the .cvr asset, AndroidApp.kt:46-63", "web: Messages from strings.xml, WebApp.kt:31-47", "iOS: Res.string, ios/VerifyYourEmailE2eTest.kt:31"]
+    - id: DES-001 §3.1 "Verify your email" uses only resendCode and confirmSignUp; the form never signs in
+      verdict: met
+      evidence: ["ScriptedCognitoClient.kt:52-63 records the calls; assertNotLoggedIn AppScreens.kt:119-122 checks that no signIn was made"]
+    - id: TST-001 strategy ui (Cognito client faked by its public results; API faked from the contract)
+      verdict: met
+      evidence: ["ScriptedCognitoClient.kt:17", "the API client isn't faked: see F-5"]
+    - id: TST-001 test_data (tagged emails, codes from the catcher, never printed, users removed)
+      verdict: met
+      evidence: ["e2eAndroid/…/TestAccount.kt:11-27", "e2eBrowser/…/TestAccount.kt:11-27", "e2e/…/ios/Support.kt:25-52; StoredCode.toString hides the code (AcceptanceHelper.kt:34)", "account status isn't read: see F-4"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-1.11.4 (code-entry rows), TC-1.12.2, TC-1.6.2, TC-1.13.2 — AppScreens.kt:93, ios/IosApp.kt:68, AndroidApp.kt:105, WebApp.kt:89"
+      text: >
+        Every sign-up helper of this task types Email and Password right after the app starts, ticks the privacy notice and
+        presses "Sign up". It never opens the sign-up form first. TC-1.7.1 in this same task takes the app's first screen to be
+        the login screen. The merged TASK-14 suite, whose labels the tech lead confirmed (Q-TASK-14-1), reaches the form with
+        click("Sign up") and only then fills it in (AuthScreens.kt:99-107 fillSignUp; SignUpUiTest.kt:25-28). Against screens
+        that pass TASK-14's tests, this task's helpers fill in the login form, find no privacy-notice node and fail. Six
+        cases would then fail against a correct implementation: the two code-entry rows of TC-1.11.4, TC-1.12.2, and TC-1.6.2
+        and TC-1.13.2 on every platform.
+      suggestion: >
+        Open the sign-up form with "Sign up" first, as fillSignUp does, then submit. At ui level, reuse
+        fillSignUp/click/privacyCheckbox from AuthScreens.kt. Make the e2e helpers do the same.
+    - id: F-2
+      severity: major
+      about: "TC-1.6.2, Android row 'the OS ends the app in the background and the user opens it again' — AndroidApp.kt:84-89"
+      text: >
+        The row is modelled as moveToState(CREATED) → moveToState(DESTROYED) → a fresh launch, all in the same process.
+        This doesn't match the case's example. A real kill by the OS ends the process. Android then restores the task with
+        its saved instance state (rememberSaveable), and process-level objects are lost. The test does the reverse: it
+        launches without saved state and keeps process memory. The risk in this row is that saved state brings back the
+        code entry or the sign-up password, and the test can't see that. The author raises this only under "Noticed", not as
+        an open question, so the row has no real proof.
+      suggestion: >
+        Raise an open question (needs_change_in the owner of the Android e2e job, if a runner-side `adb shell am kill` or a
+        test orchestrator is needed). Options: (1) kill the process from the job and run the rest of the row in a second
+        instrumentation; (2) mark the row manual in TST-001 through its owning step. Don't keep the activity-destroy
+        model as proof of the row.
+    - id: F-3
+      severity: minor
+      about: "TC-1.6.2 'the login screen is shown' / 'not logged in' — ios/IosApp.kt:102, AndroidApp.kt:139, WebApp.kt:122"
+      text: >
+        assertLoginScreenShown only looks for the text "Verify your email". That text may also be the heading of the
+        "Verify your email" form, so it doesn't tell the login screen apart from the open form. The following logIn step
+        catches most wrong screens, but the case's own claim is weakly asserted. TASK-14 checks the login screen with the
+        "Log in" button (LoginUiTest.kt:42).
+      suggestion: "Assert the login screen through the 'Log in' button, as TASK-14 does."
+    - id: F-4
+      severity: minor
+      about: "TC-1.6.2, TC-1.13.2 — TST-001 test_data"
+      text: >
+        TST-001 test_data says tests read each account's status (AdminGetUser) before and after the action. The helper
+        offers this (AcceptanceHelper.accountStatus), but the e2e tests never call it. TC-1.13.2's "the account is verified"
+        is only implied by the user being logged in.
+      suggestion: "Assert pending before and verified after with helper.accountStatus in TC-1.6.2 and TC-1.13.2."
+    - id: F-5
+      severity: minor
+      about: "AppScreens.kt:52-59 AppHost"
+      text: >
+        AppHost starts App(cognitoClient = fake) without an apiClient. The app's default real API client (empty base URL)
+        is then used. The TST-001 ui level fakes the API from the contract, as TASK-14's startApp does with a MockEngine.
+      suggestion: "Pass the contract-faked API client, as in AuthScreens.kt startApp."
+    - id: F-6
+      severity: minor
+      about: "TC-1.8.4 — VerifyYourEmailFormTest.kt:63-70"
+      text: >
+        After the first request, auth_info_code_sent is already on screen. So the waits for the second and third emails pass
+        even if the screen doesn't show the confirmation again. The per-email resendCode count lowers the risk but doesn't
+        show that "each time" a confirmation is shown.
+      suggestion: "Check that the earlier confirmation is gone or replaced (e.g. after the email changes) before each wait, or start each email on a fresh form."
+    - id: F-7
+      severity: note
+      about: "ScreenText (AppScreens.kt:31, IosApp.kt:30, AndroidApp.kt:30, WebApp.kt:20) and ScriptedCognitoClient vs TASK-14's AuthTexts and FakeCognitoClient"
+      text: >
+        The labels and the fake client duplicate TASK-14's in the same package. ui assertions mix TASK-14's tolerant field
+        finder with exact hasText (VerifyYourEmailFormTest.kt:47-48, AppScreens.kt:115). The e2e helpers match fields by
+        text only, not by content description. The in-process "close and open" on iOS and Android keeps process memory.
+        Q-TASK-16-1 (the "Verify" button, "logged in" = the login screen is gone) still waits for the human to confirm.
+      suggestion: "Reuse AuthTexts and FakeCognitoClient, or point ScreenText at AuthTexts."
+    - id: F-8
+      severity: note
+      about: "checks.security_scan"
+      text: "No separate security-scan result was reported for head f8fb28b. Recorded as pass on pr-pipeline: success."
+      suggestion: ""
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
