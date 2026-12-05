@@ -1,0 +1,127 @@
+id: REV-TASK-16-r2
+type: review
+task: PLAN-001/TASK-16
+change_request: "pull request #65"
+commit: "9157352b9e1befebe74c0ff7f713b411a5e4936f"
+round: 2
+date: 2026-12-05
+packet: "f700f4939a5486f3a822bf12f2da35becb289f14fdf3ab439d326b01acf956d5"
+agents:
+  author: "implementation-test@3 (change request packet 7e248b4c…)"
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass            # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success
+  tests: pass            # "Acceptance gate (unit, contract, ui, infra)": success (this task's ui cases are PENDING)
+  cases: pass            # check_cases.py in the acceptance gate: the failing cases are PENDING (TASK-28 and TASK-34 not merged)
+  contract: pass         # in the acceptance gate
+  security_scan: pass    # no separate security-scan job reported for 9157352; pr-pipeline: success (as in r1 F-8)
+  scope: pass            # "Which parts changed": success; the diff touches only tests/acceptance/src/**
+  sdlc_validators: pass  # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # TASK-16 covers: [] (test task)
+  test_cases: []            # TASK-16 tests: []; the cases it writes (writes_tests) are judged below
+  written_test_cases:
+    - id: TC-1.7.1
+      verdict: proven
+      evidence: ["ui/…/verify/VerifyYourEmailFormTest.kt tc_1_7_1_verifyYourEmailAsksForEmailAndCodeAndOffersANewCode (ui; login screen → 'Verify your email'; Email and Code fields; auth_action_send_new_code as text and content description through waitForMessage)"]
+    - id: TC-1.8.4
+      verdict: proven
+      evidence: ["VerifyYourEmailFormTest.kt tc_1_8_4_everyNewCodeRequestShowsTheSameConfirmation: a fresh form per email (AppHost.start with a new client), assertNoMessage(codeSent) before each request, resendCode made with the email that was typed, then auth_info_code_sent. Resolves r1 F-6"]
+    - id: TC-1.9.2
+      verdict: proven
+      evidence: ["VerifyYourEmailFormTest.kt tc_1_9_2_… (pending.user@example.com, 000000, InvalidCode → auth_error_invalid_code; form open; assertNotLoggedIn)"]
+    - id: TC-1.10.2
+      verdict: proven
+      evidence: ["VerifyYourEmailFormTest.kt tc_1_10_2_… (expired.user@example.com; ExpiredCode → auth_error_expired_code + offer; not logged in; code_sent not yet shown; then offer → resendCode(expired.user) → auth_info_code_sent)"]
+    - id: TC-1.11.4
+      verdict: proven
+      evidence: ["ui/…/verify/TooManyAttemptsUiTest.kt tc_1_11_4_tooManyAttemptsShowsTheTooManyAttemptsError: all four rows with busy.user@example.com; the code-entry rows now go through AppScreens.kt:110-114 signUpAndOpenCodeEntry → TASK-14 fillSignUp (AuthScreens.kt:99-107, which clicks 'Sign up' first) and then submit with 'Sign up', as SignUpUiTest.kt:26-29 does; auth_error_too_many_attempts + assertNotLoggedIn. Resolves r1 F-1 for this case"]
+    - id: TC-1.12.2
+      verdict: proven
+      evidence: ["ui/…/verify/CodeEntryNewCodeUiTest.kt tc_1_12_2_… (again.user@example.com; sign-up through fillSignUp; offer → resendCode(again.user) → auth_info_code_sent; Code field still there)"]
+    - id: TC-1.6.2
+      verdict: not_proven
+      evidence:
+        - "e2eBrowser/…/VerifyYourEmailE2eTest.kt:14 (Reload, NewTab), e2eAndroid/…/VerifyYourEmailE2eTest.kt:21 (CloseAndOpen), e2e/…/ios/VerifyYourEmailE2eTest.kt:17. The sign-up form is now opened first (r1 F-1 resolved), the login screen is found by its 'Log in' button (r1 F-3 resolved) and status is read pending before and verified after (r1 F-4 resolved)"
+        - "The Android row 'the OS ends the app in the background' is missing, waiting on Q-TASK-16-3 (F-9)"
+        - "The status is checked before anything waits for the verify call to finish (F-10)"
+    - id: TC-1.13.2
+      verdict: not_proven
+      evidence: ["e2e/…/ios/VerifyYourEmailE2eTest.kt:62-66, e2eAndroid/…/VerifyYourEmailE2eTest.kt:70-74, e2eBrowser/…/VerifyYourEmailE2eTest.kt:64-68: 'logged in' is the absence of 'Log in', which is already true on the code entry, and the VERIFIED check races the confirm call (F-10)"]
+  design_conformance:
+    - id: DES-001 §3.1 "Message resources"
+      verdict: met
+      evidence: ["ui: getString(Res.string.<key>) + waitForMessage (text and content description), AppScreens.kt", "Android: Messages from the .cvr asset, AndroidApp.kt:47-67", "web: Messages from strings.xml, WebApp.kt:33-50", "iOS: Res.string, ios/VerifyYourEmailE2eTest.kt:37"]
+    - id: DES-001 §3.1 "Verify your email" uses only resendCode and confirmSignUp; the form never signs in
+      verdict: met
+      evidence: ["ScriptedCognitoClient records every call; assertNotLoggedIn (AppScreens.kt) checks a signed-out session and that signIn was never called"]
+    - id: TST-001 strategy ui (Cognito client faked by its public results; API faked from the contract)
+      verdict: met
+      evidence: ["ScriptedCognitoClient.kt:17", "AppScreens.kt fakeApiClient (MockEngine) passed to App in AppHost.start. Resolves r1 F-5"]
+    - id: TST-001 test_data (tagged emails, codes from the catcher and never printed, status read before and after, users removed)
+      verdict: met
+      evidence: ["e2eAndroid/…/TestAccount.kt, e2eBrowser/…/TestAccount.kt, e2e/…/ios/Support.kt: a tag per run, assertStatus through helper.accountStatus, deleteUser in close/finally"]
+  findings:
+    - id: F-9
+      severity: major
+      about: "TC-1.6.2, Android row 'the OS ends the app in the background and the user opens it again', e2eAndroid/…/VerifyYourEmailE2eTest.kt:13-18"
+      text: >
+        The same-process model from r1 F-2 is gone, and the author raised Q-TASK-16-3 (blocking, needs_change_in COMP-11), as
+        r1 asked. So r1 F-2 is resolved. But TC-1.6.2 still has no executable test for one of its five example rows, and the
+        DoD item "Executable tests exist for every case in writes_tests" is not fully met. The case stays not_proven until
+        Q-TASK-16-3 is answered (a COMP-11 FLC plus a test task adds the row, or TST-001 marks the row manual).
+      suggestion: "Nothing to change in code now. Once Q-TASK-16-3 is answered, add the row or point to the new TST-001 version."
+    - id: F-10
+      severity: major
+      about: "TC-1.13.2 and TC-1.6.2, e2e: IosApp.kt:109, AndroidApp.kt:143, WebApp.kt:133 assertLoggedIn; ios/VerifyYourEmailE2eTest.kt:36,65; e2eAndroid/…:42,73; e2eBrowser/…:36,67"
+      text: >
+        (a) assertLoggedIn only checks that the "Log in" button is gone. The code entry shown after sign-up has no "Log in"
+        button, so in TC-1.13.2 the check passes at once, before the confirm and sign-in finish, and it also passes if the
+        app stays on the code entry. "The user is logged in" is then not proven. The merged TASK-14 suite, using the labels
+        confirmed in Q-TASK-14-1, asserts logged in as a positive signal: "Log out" is shown (AuthTexts.LOG_OUT,
+        AuthScreens.kt:42; e2eBrowser SignUpE2eTest.kt:43 visitor.see(Texts.LOG_OUT)). Q-TASK-16-1's "the 'Log in' button
+        is gone" is still waiting for the human's confirmation and is weaker than the label that was already confirmed.
+        (b) Right after pressing Verify, both tests call assertStatus(VERIFIED) (AdminGetUser) before anything waits for the
+        result on screen. Playwright's click and Compose's waitForIdle don't wait for the app's Cognito network call. So the
+        admin read can still see PENDING, and the test fails against a correct app from time to time. TASK-14 waits for
+        the screen first ("Log out" visible) and reads the status after (SignUpE2eTest.kt:43-45).
+      suggestion: >
+        Assert logged in with "Log out" shown (wait until it exists), as TASK-14 does, and update Q-TASK-16-1. In TC-1.6.2,
+        call assertMessage(auth_info_verified_log_in) before assertStatus(VERIFIED). In TC-1.13.2, wait for "Log out" before
+        assertStatus(VERIFIED). Do this on all three platforms.
+    - id: F-11
+      severity: minor
+      about: "TC-1.6.2, e2e assertLoginScreenShown, 'the user is not logged in'"
+      text: >
+        After verification, "not logged in" is shown only by the "Log in" button being present. Also asserting that "Log out"
+        is absent (TASK-14's assertNoSignedInScreen, AuthScreens.kt:139-141) would make the claim direct.
+      suggestion: "Add a 'Log out' absent check next to assertLoginScreenShown in the Then step."
+    - id: F-12
+      severity: note
+      about: "Duplicate helpers"
+      text: >
+        In ui, ScreenText now points at AuthTexts (r1 F-7, partly resolved). ScriptedCognitoClient still duplicates TASK-14's
+        FakeCognitoClient. e2eBrowser WebApp/ScreenText/Messages duplicate TASK-14's Journey/Texts in the same source set
+        (e2eBrowser/…/e2e/support/Journey.kt), so the author's note that e2e copies "can't share code" holds only across
+        source sets, not inside e2eBrowser.
+      suggestion: "Optional: reuse Journey/Texts in e2eBrowser."
+    - id: F-13
+      severity: note
+      about: "Android e2e compile"
+      text: >
+        The author couldn't compile the Android e2e edits locally. The pipeline job "Kotlin (JVM, Android, wasmJs) and lint"
+        is green at 9157352. I take that as the confirmation the author asked for, assuming that job compiles the
+        e2eAndroid sources, as it did at f8fb28b.
+      suggestion: ""
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4, F-5, F-6]
