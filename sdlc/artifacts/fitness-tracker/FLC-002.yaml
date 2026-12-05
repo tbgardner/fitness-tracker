@@ -5,7 +5,7 @@ id: FLC-002
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # tooling only: no product behaviour changes, no artifact changes
 title: "Let the Android e2e level end the app's process from outside it, so TC-1.6.2's \"OS ends the app\" row can be automated"
-status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-05
+status: done               # draft | in_review | approved | done | rejected — approved 2026-12-05; done 2026-12-05: #69 merged (97cd040)
 origin: >
   PLAN-001/TASK-16 open question Q-TASK-16-3 (raised by implementation-test; REV-TASK-16-r1 F-2, r2/r3 F-9), answered with
   option (1) on 2026-12-05: COMP-11 ends the app's process from outside it, then a test task adds the row. TASK-16 was
@@ -101,5 +101,5 @@ approvals:
   # pm: not needed for maintenance
 
 links:
-  reviews: []
+  reviews: []              # review: human, on the change request #69; definition-of-done checks on the throwaway #68 (closed, not merged)
   release: null
