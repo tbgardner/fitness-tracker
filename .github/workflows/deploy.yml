@@ -173,7 +173,7 @@ jobs:
       - name: Build the tests and the Android app under test
         run: >-
           ./gradlew :acceptance-helper-server:installDist :acceptance:compileAcceptanceTests
-          :acceptance-android:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
+          :acceptance-android:assembleDebug :acceptance-android-blackbox:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
       - name: Test role
         env:
           DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -195,6 +195,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eBrowserTest $DEV_STACK_PROPERTIES
       # e2e on the Android emulator: tests/acceptance-android targets :app (Q-TASK-12-1); the helper is 10.0.2.2 from there.
+      # tests/acceptance-android-blackbox drives the app from its own process, so it can end the app's process (FLC-002).
       - name: Allow the emulator to use KVM
         if: ${{ !cancelled() }}
         run: |
@@ -217,6 +218,8 @@ jobs:
           mkdir -p acceptance-results/acceptance acceptance-results/android
           cp -R tests/acceptance/build/test-results/. acceptance-results/acceptance/ 2>/dev/null || true
           cp -R tests/acceptance-android/build/outputs/androidTest-results/. acceptance-results/android/ 2>/dev/null || true
+          mkdir -p acceptance-results/android/blackbox
+          cp -R tests/acceptance-android-blackbox/build/outputs/androidTest-results/. acceptance-results/android/blackbox/ 2>/dev/null || true
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
@@ -225,6 +228,7 @@ jobs:
             acceptance-results/
             tests/acceptance/build/e2e-artifacts/
             tests/acceptance-android/build/e2e-android-gradle.log
+            tests/acceptance-android-blackbox/build/e2e-android-gradle.log
           if-no-files-found: ignore
           retention-days: 30
       - uses: actions/setup-python@v6
