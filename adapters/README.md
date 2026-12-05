@@ -9,6 +9,6 @@ an adapter.
 | `claude-code/run_agent.py` | Runs one agent headless (`claude -p`) in its task worktree with fixed permissions, and always logs its usage through `log_usage.py` | ready (test on the Mac) |
 | `claude-code/log_usage.py` | Converts a `claude -p --output-format json` result into a usage entry (`sdlc/tools/usage_log.py`) | ready |
 | `claude-code/` agent pointer files, pipeline wiring | Start agents from `sdlc/agents/` cards with their context packet; post review summaries | to build in PLAN-001/TASK-2 |
-| `github/platform.py` | Change requests, comments and pipeline checks for `sdlc/run`, through `gh api` (REST) as the human | ready (S1–S3) |
+| `github/platform.py` | Change requests (open, update the description, merge), comments and pipeline checks for `sdlc/run`, through `gh api` (REST) as the human | ready (S1–S7) |
 | `github/` (rest) | Pipeline definitions, review-record and usage-ledger commits after merge | to build in PLAN-001/TASK-2 / TASK-5 |
 | `gitlab/`, `copilot/` | Second adapter set, to prove portability | later |
