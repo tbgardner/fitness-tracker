@@ -22,7 +22,7 @@ object ScreenText {
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val EMAIL_FIELD = "Email"
     const val PASSWORD_FIELD = "Password"
-    const val CODE_FIELD = "Verification code"
+    const val CODE_FIELD = "Code"
     const val VERIFY_BUTTON = "Verify"
     const val SIGN_UP_BUTTON = "Sign up"
     const val PRIVACY_NOTICE_CHECKBOX = "privacy notice"

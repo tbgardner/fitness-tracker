@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -27,7 +26,7 @@ import kotlin.test.assertTrue
 
 /**
  * The texts of the screens that SPEC-001 gives, and the labels of the form fields and buttons that it does not give
- * (PLAN-001/TASK-16 Q-TASK-16-1: proposals until the screen tasks answer). Auth messages are never written here: tests compare
+ * (the field labels are those of PLAN-001/TASK-14 Q-TASK-14-1, AuthTexts; the verify button is PLAN-001/TASK-16 Q-TASK-16-1). Auth messages are never written here: tests compare
  * them with the value of their string resource (DES-001 §3.1 "Message resources").
  */
 object ScreenText {
@@ -38,7 +37,7 @@ object ScreenText {
     // Proposals (Q-TASK-16-1)
     const val EMAIL_FIELD = "Email"
     const val PASSWORD_FIELD = "Password"
-    const val CODE_FIELD = "Verification code"
+    const val CODE_FIELD = "Code"
     const val VERIFY_BUTTON = "Verify"
     const val SIGN_UP_BUTTON = "Sign up"
     const val PRIVACY_NOTICE_CHECKBOX = "privacy notice"
@@ -61,8 +60,6 @@ class AppHost(private val test: ComposeUiTest) {
         test.waitForIdle()
     }
 }
-
-fun ComposeUiTest.field(label: String): SemanticsNodeInteraction = onNode(hasSetTextAction() and hasText(label))
 
 fun ComposeUiTest.type(label: String, value: String) {
     field(label).performTextClearance()
