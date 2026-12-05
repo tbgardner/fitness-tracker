@@ -2,7 +2,10 @@
 
 package io.github.tbgardner.fitness.acceptance.e2e.android
 
+import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
+import android.util.Base64
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,13 +21,6 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.tbgardner.fitness.app.MainActivity
-import io.github.tbgardner.fitness.app.resources.Res
-import io.github.tbgardner.fitness.app.resources.auth_action_send_new_code
-import io.github.tbgardner.fitness.app.resources.auth_info_verified_log_in
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 import java.io.File
 import kotlin.test.assertTrue
 
@@ -43,19 +39,41 @@ object ScreenText {
     const val PRIVACY_NOTICE_CHECKBOX = "privacy notice"
 }
 
+/**
+ * The value of an auth message's string resource (DES-001 §3.1), read from the app's own assets: Compose resources keep
+ * values/strings.xml as composeResources/<package>/values/strings.commonMain.cvr, lines `string|<key>|<base64 of the value>`.
+ * The test module has neither the app's `Res` nor the Compose resources library on its classpath.
+ */
 object Messages {
-    val verifiedLogIn: String get() = value(Res.string.auth_info_verified_log_in)
-    val sendNewCode: String get() = value(Res.string.auth_action_send_new_code)
+    private const val CVR = "composeResources/io.github.tbgardner.fitness.app.resources/values/strings.commonMain.cvr"
 
-    private fun value(resource: StringResource): String = runBlocking { getString(resource) }
+    private val values: Map<String, String> by lazy {
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        assets.open(CVR).bufferedReader().readLines().mapNotNull { line ->
+            val parts = line.split('|')
+            if (parts.size == 3 && parts[0] == "string") {
+                parts[1] to String(Base64.decode(parts[2], Base64.DEFAULT), Charsets.UTF_8)
+            } else {
+                null
+            }
+        }.toMap()
+    }
+
+    val verifiedLogIn: String get() = value("auth_info_verified_log_in")
+    val sendNewCode: String get() = value("auth_action_send_new_code")
+
+    private fun value(key: String): String = checkNotNull(values[key]) { "no string resource $key" }
 }
 
 /** The app on the Android emulator, driven through its Compose semantics by what a user sees. */
 class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
-    private var scenario: ActivityScenario<MainActivity>? = null
+    private var scenario: ActivityScenario<Activity>? = null
 
     fun open() {
-        scenario = ActivityScenario.launch(MainActivity::class.java)
+        // The app's launcher activity, found by the package under test: the test module does not see the app's classes.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val launch = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)) { "the app has no launcher" }
+        scenario = ActivityScenario.launch<Activity>(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         rule.waitForIdle()
     }
 
