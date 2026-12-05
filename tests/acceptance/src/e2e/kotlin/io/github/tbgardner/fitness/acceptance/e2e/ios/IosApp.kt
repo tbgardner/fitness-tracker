@@ -1,0 +1,121 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalForeignApi::class, BetaInteropApi::class)
+
+package io.github.tbgardner.fitness.acceptance.e2e.ios
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import io.github.tbgardner.fitness.app.App
+import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlin.test.assertTrue
+
+/**
+ * The texts of the screens that SPEC-001 gives, and the labels of the form fields and buttons that it does not give
+ * (PLAN-001/TASK-16 Q-TASK-16-1: proposals until the screen tasks answer). Auth messages are the value of their string resource.
+ */
+object ScreenText {
+    const val LOG_IN = "Log in"
+    const val LOG_OUT = "Log out"
+    const val VERIFY_YOUR_EMAIL = "Verify your email"
+    const val EMAIL_FIELD = "Email"
+    const val PASSWORD_FIELD = "Password"
+    const val CODE_FIELD = "Code"
+    const val VERIFY_BUTTON = "Verify"
+    const val SIGN_UP_BUTTON = "Sign up"
+    const val PRIVACY_NOTICE_CHECKBOX = "privacy notice"
+}
+
+/** The full app on the iOS simulator (real Cognito client and API client, built with the dev stack's values), driven by what a user sees. */
+class IosApp(private val test: ComposeUiTest) {
+    private var generation by mutableStateOf(-1)
+
+    /** Starts the app; a second call is "the user closes the app and opens it again": a new app, with its in-memory state lost. */
+    fun open() {
+        if (generation < 0) test.setContent { key(generation) { App() } }
+        generation += 1
+        test.waitForIdle()
+    }
+
+    private fun field(label: String) = test.onNode(hasSetTextAction() and hasText(label))
+
+    fun type(label: String, value: String) {
+        field(label).performTextClearance()
+        field(label).performTextInput(value)
+    }
+
+    fun press(text: String) {
+        test.onNode(hasText(text) and hasClickAction()).performClick()
+        test.waitForIdle()
+    }
+
+    private fun waitFor(matcher: SemanticsMatcher) {
+        test.waitUntil("a node matching $matcher is shown", 10_000) { test.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    fun signUp(email: String, password: String) {
+        press(ScreenText.SIGN_UP_BUTTON) // from the login screen to the sign-up form
+        type(ScreenText.EMAIL_FIELD, email)
+        type(ScreenText.PASSWORD_FIELD, password)
+        test.onNode(hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()).performClick()
+        press(ScreenText.SIGN_UP_BUTTON)
+        waitFor(hasSetTextAction() and hasText(ScreenText.CODE_FIELD))
+    }
+
+    fun chooseVerifyYourEmail() {
+        test.onNode(hasText(ScreenText.VERIFY_YOUR_EMAIL)).performClick()
+        test.waitForIdle()
+    }
+
+    fun enterEmailAndCode(email: String, code: String) {
+        type(ScreenText.EMAIL_FIELD, email)
+        type(ScreenText.CODE_FIELD, code)
+        press(ScreenText.VERIFY_BUTTON)
+    }
+
+    fun enterCode(code: String) {
+        type(ScreenText.CODE_FIELD, code)
+        press(ScreenText.VERIFY_BUTTON)
+    }
+
+    fun logIn(email: String, password: String) {
+        type(ScreenText.EMAIL_FIELD, email)
+        type(ScreenText.PASSWORD_FIELD, password)
+        press(ScreenText.LOG_IN)
+    }
+
+    /** The text and the accessibility label of the message are shown. */
+    fun assertMessage(value: String) {
+        waitFor(hasText(value))
+        waitFor(hasContentDescription(value))
+    }
+
+    /** The login screen: its "Log in" button is shown. */
+    fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
+
+    /** Logged in: the signed-in screen offers "Log out" (the label confirmed in Q-TASK-14-1); waits for it to appear. */
+    fun assertLoggedIn() = waitFor(hasText(ScreenText.LOG_OUT))
+
+    /** Not logged in: no screen offers "Log out". */
+    fun assertNotLoggedIn() {
+        assertTrue(test.onAllNodes(hasText(ScreenText.LOG_OUT)).fetchSemanticsNodes().isEmpty(), "no signed-in screen is shown")
+    }
+
+    /** A screenshot per case in build/evidence/<case-id>/ of the simulator's working folder. */
+    fun screenshot(caseId: String, name: String) {
+        saveScreenshot(test.onRoot().captureToImage(), caseId, name)
+    }
+}
