@@ -1,0 +1,105 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand: the fast-lane agent is still a stub
+# (sdlc/agents/fastlane.md) and check_fastlane.py doesn't exist yet.
+
+id: FLC-002
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # tooling only: no product behaviour changes, no artifact changes
+title: "Let the Android e2e level end the app's process from outside it, so TC-1.6.2's \"OS ends the app\" row can be automated"
+status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-05
+origin: >
+  PLAN-001/TASK-16 open question Q-TASK-16-3 (raised by implementation-test; REV-TASK-16-r1 F-2, r2/r3 F-9), answered with
+  option (1) on 2026-12-05: COMP-11 ends the app's process from outside it, then a test task adds the row. TASK-16 was
+  merged on escalation (#65) without that row.
+created: 2026-12-05
+drafted_by: "Claude (chat), for the tech lead"
+
+resolves_questions:        # not in the template; `sdlc/run` keeps waiting tasks stopped until this record is done
+  - PLAN-001/Q-TASK-16-3
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2]   # only its row { client: Android, app_restart: "the OS ends the app in the background ..." }
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # a second Android test module inside COMP-11, like Q-TASK-12-1's; DES-001 §9 and D-12 still hold
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size M
+
+artifact_changes: []       # maintenance: TST-001 already has the row; nothing in SPEC, TST or DES changes
+
+# Why not "kill the process from the runner and run the rest of the row in a second instrumentation run"
+# (Q-TASK-16-3 option (1) as worded): :acceptance-android is a com.android.test module targeting :app, so its tests run
+# in the app's own process. Starting an instrumentation run force-stops the target package, and a force-stop clears its
+# tasks and saved state. A second run would therefore start the app cold: it would not be "the OS ends the app in the
+# background and the user opens it again". The process has to end while the driver keeps running, so the driver has to
+# live in another process. The task below confirms this first (DoD item 1) before building anything.
+
+task:
+  id: FLC-002/TASK-1
+  title: "Add a self-instrumenting Android e2e module that drives the installed app with UiAutomator from its own process"
+  type: infra
+  executor: human          # `sdlc/run` runs Plan tasks only so far; a human (or an agent session you start) makes this change
+  size: M
+  review: human            # COMP-11 delivery tooling that holds the test role's credentials, reviewed by a human like PLAN-001/TASK-12
+  covers: []
+  tests: []                # maintenance: no case fails before; the DoD checks below show the harness works
+  writes_tests: []         # the row itself is written by a test task (see follow_up): check_change.py lets no infra task touch tests/acceptance/src/**
+  components: [COMP-11]
+  context:
+    - "DES-001 §9"
+    - "DES-001 §4 D-12"
+    - "PLAN-001 Q-TASK-12-1, Q-TASK-12-3"
+    - "PLAN-001/TASK-16 Q-TASK-16-3"
+    - "TST-001 TC-1.6.2"
+    - "tests/acceptance-android/build.gradle.kts"
+    - ".github/scripts/run-android-e2e.sh"
+    - ".github/workflows/deploy.yml (job acceptance-dev, step \"e2e level on the Android emulator\")"
+    - ".github/workflows/pr-pipeline.yml (compile of the e2e levels)"
+  change: >
+    (1) New module tests/acceptance-android-blackbox (project :acceptance-android-blackbox): a com.android.test module
+    targeting :app with `experimentalProperties["android.experimental.self-instrumenting"] = true`, so its tests run in
+    their own process and the app under test runs as a normal app. It drives the app only through UiAutomator and the
+    accessibility tree (androidx.test.uiautomator, added to gradle/libs.versions.toml), reaches the acceptance helper
+    through 10.0.2.2 with :acceptance-helper-client like :acceptance-android, and takes its sources from
+    tests/acceptance/src/e2eAndroidBlackbox/kotlin (owned by the test tasks; the folder may be empty until the follow-up
+    test task). The tests end the process themselves: press Home, then `am kill <app package>` through
+    UiDevice.executeShellCommand, then open the app again from the launcher.
+    (2) sdlc/scope.yaml: add 'tests/acceptance-android-blackbox/build.gradle.kts' to COMP-11. settings.gradle.kts: include
+    the module (shared path: list it in the change request).
+    (3) .github/scripts/run-android-e2e.sh: run :acceptance-android-blackbox:connectedDebugAndroidTest after
+    :acceptance-android, same rules (Gradle output to a log under build/, only test names on the console, check_cases.py
+    is the gate); a module with no tests yet is not an error. deploy.yml: build the new module before the test role's
+    session, collect its JUnit XML into acceptance-results/android/ and upload its Gradle log. pr-pipeline.yml: assemble
+    it with the other e2e levels.
+    (4) tests/acceptance-android/build.gradle.kts: correct the header comment. The module has no dependency on :app's
+    code, so its tests can't use MainActivity or Res (reported in REV-TASK-16-r1..r3 `noticed` and TASK-16's hand-over).
+  definition_of_done:
+    - "First, on the emulator image CI uses (API 34, google_apis, x86_64), the premise is checked and the result written on the change request: an instrumentation run started after Home leaves the app's previous task without saved state (force-stopped), while `am kill` after Home ends the process and opening the app again restores its task"
+    - "On a throwaway branch, a probe test in tests/acceptance/src/e2eAndroidBlackbox opens the app, presses Home, ends the process with `am kill`, and opens the app again: the app's pid (`pidof`) differs before and after, the probe itself keeps running, and the acceptance-dev job reports the probe in its JUnit XML"
+    - "On the same branch, the probe fails on purpose once: the job reports it as a failed test by name only, and neither the CI log nor any uploaded artifact other than the Gradle log holds its failure message (DES-001 §9, D-12)"
+    - "With no test sources in the new module, run-android-e2e.sh and the acceptance-dev job still pass"
+    - "check_change.py, run on a change that adds a file under tests/acceptance/src/e2eAndroidBlackbox/ for a test task, accepts it as an acceptance-test path (sdlc/scope.yaml `acceptance_tests` still covers it)"
+    - All existing tests pass
+    - sdlc validators pass
+    - "Q-TASK-16-3 is closed on PLAN-001/TASK-16's change request (#65), citing this record"
+
+follow_up:                 # not in the template; not part of this record's task
+  - >
+    A new PLAN-001 version adds a test task that writes TC-1.6.2's row "Android: the OS ends the app in the background
+    and the user opens it again" under tests/acceptance/src/e2eAndroidBlackbox (writes_tests: [TC-1.6.2], depends on this
+    record being done; implemented by PLAN-001/TASK-34 like the other rows), and removes the comment pointing to
+    Q-TASK-16-3 in e2eAndroid/VerifyYourEmailE2eTest.kt.
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-05 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
