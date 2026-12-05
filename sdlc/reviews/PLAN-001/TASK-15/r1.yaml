@@ -1,0 +1,132 @@
+id: REV-TASK-15-r1
+type: review
+task: PLAN-001/TASK-15
+change_request: "pull request #58"
+commit: "716b83a818263ff88674db2c99061306ea62fbab"
+round: 1
+date: 2026-12-04
+packet: "cd3464ccc2058f3a667f336d03f65cd28619b42a44065075298ea946853843a4"
+agents:
+  author: "implementation-test@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success; "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the integration level runs only after the dev deployment (DES-001 §10)
+  cases: pass              # check_cases.py in the acceptance gate; the six integration cases are PENDING on PLAN-001/TASK-26
+  contract: pass           # in "Acceptance gate (unit, contract, ui, infra)"
+  security_scan: pass      # no separate security-scan job is reported; "pr-pipeline": success is the overall result
+  scope: pass              # "Which parts changed": success; the diff only adds 5 files under tests/acceptance/src/integration/**
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # TASK-15 is type test and covers no AC; PLAN-001/TASK-26 delivers SPEC-001/US-2.AC-2, AC-6, AC-7, AC-8
+  test_cases:              # the task's writes_tests. "proven" = the test encodes the case faithfully (name, data, every part of `then`, level). The tests run against dev after TASK-26 merges
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "login/WrongLoginSameErrorTest.kt:17 tc_2_2_1_wrongPasswordAndUnknownEmailGiveTheSameGenericLoginError (integration source set)"
+        - "data: verified user@example.com, created by signUp + confirmSignUp (:19, SignUpFixture.kt:100-110); the unknown email is checked as NONE before use (:20, SignUpFixture.kt:82-84)"
+        - "then: (a) and (b) both Failure(InvalidCredentials) :28-29; no tokens and signed out :30; statuses unchanged :31-32"
+    - id: TC-2.6.1
+      verdict: proven
+      evidence:
+        - "login/WrongLoginSameErrorTest.kt:36 tc_2_6_1_loginToAnUnverifiedAccountGivesTheSameGenericLoginError"
+        - "data: unverified@example.com with Lift2026 (default CASE_PASSWORD), created by signUp only (:38)"
+        - "then: InvalidCredentials, the same case as TC-2.2.1 :45; no tokens and signed out :46; stays PENDING :47"
+    - id: TC-2.7.1
+      verdict: proven
+      evidence:
+        - "login/TooManyLoginAttemptsTest.kt:31 tc_2_7_1_loginAfterTooManyAttemptsGivesTheSameErrorForEveryEmail, 3 rows :50-52 (verified, pending, none; Lift2026)"
+        - "given: wrong passwords in a row, at least 6, until TooManyAttempts, with a 100-attempt bound (support/LoginAttempts.kt:18-24); then the row's attempt at once :38"
+        - "then: Failure(TooManyAttempts) :41; no tokens and signed out :42; status unchanged :43"
+    - id: TC-2.7.2
+      verdict: proven
+      evidence:
+        - "login/TooManyLoginAttemptsTest.kt:60 tc_2_7_2_fiveWrongPasswordsGiveTheGenericLoginErrorNotTheTooManyAttemptsError"
+        - "data: verified.user@example.com, Lift2026, no failed logins before (:62); Wrong001..Wrong005 (:67, LoginAttempts.kt:9)"
+        - "then: each of the 5 gives InvalidCredentials, not TooManyAttempts :70-72; no tokens and signed out :73; VERIFIED :74"
+    - id: TC-2.8.1
+      verdict: proven
+      evidence:
+        - "login/TooManyResetAttemptsTest.kt:35 tc_2_8_1_resetCodeRequestAfterTooManyAttemptsGivesTheSameErrorForEveryEmail, 3 rows :62-64"
+        - "given: startPasswordReset repeated without pause until TooManyAttempts, with a 100-attempt bound :39 (SignUpFixture.kt:166-171)"
+        - "then: TooManyAttempts :45; not logged in :46-47; 'no password is changed' for the verified row: Lift2026 still signs in on another instance :48-55"
+    - id: TC-2.8.2
+      verdict: proven
+      evidence:
+        - "login/TooManyResetAttemptsTest.kt:81 tc_2_8_2_resetCodeAfterTooManyAttemptsGivesTheSameErrorForEveryEmail, 3 rows :121-123 (correct sent code / 000000 / 000000)"
+        - "given: reset code asked for :86, the verified row's code read from RESET# (:89, support/ResetCodeCatcher.kt:15-40); wrong codes with Squat2027 until TooManyAttempts :93-95"
+        - "then: TooManyAttempts :102; not logged in :103-104; verified row: Squat2027 fails :108 and Lift2026 signs in :109-113"
+  design_conformance:
+    - id: "DES-001 §3.1 (public interface, construction, auth error cases, session)"
+      verdict: met
+      evidence:
+        - "only the public signIn, startPasswordReset, confirmPasswordReset and session are used, on CognitoClient(DevPool.cognitoConfig, InMemoryTokenStorage) (SignUpFixture.kt:36-43)"
+        - "'the same error' is asserted as the same AuthError case (InvalidCredentials, TooManyAttempts), not as text"
+    - id: "DES-001 §10 (dev code catcher, test role)"
+      verdict: met
+      evidence:
+        - "support/ResetCodeCatcher.kt:15-28: one descending, consistent query on fitness-test-codes-dev, PK = lower-cased email, SK begins_with RESET#; within the test role's query permission"
+        - "codes are never printed: StoredCode.toString (DevPool.kt:69); Row.toString shows a placeholder for the sent code (TooManyResetAttemptsTest.kt:77)"
+    - id: "TST-001 test_data (users, too many attempts, not logged in, removal)"
+      verdict: met
+      evidence:
+        - "tagged example.com emails and removal by admin delete through the TASK-13 fixture (SignUpFixture.kt:76-79, :122-147)"
+        - "sign-in series of at least 6 (LoginAttempts.kt:12, :22); 100-attempt safety bound only, no product count asserted except TC-2.7.2's 5"
+        - "not logged in = rejected result + no tokens/signed out + status read with AdminGetUser, in every test"
+  findings:
+    - id: F-1
+      severity: major
+      about: "Definition of done item 3; change request description, handover.noticed[0]"
+      text: >-
+        The DoD asks the change request to list each failing case with its implementing task. The description names
+        TASK-6 as the implementing task for all six cases. TASK-6 only provides the client interface, and TASK-15 depends
+        on it. In PLAN-001 v10 the task with TC-2.2.1, TC-2.6.1, TC-2.7.1, TC-2.7.2, TC-2.8.1 and TC-2.8.2 in its `tests`
+        is TASK-26 ("Implement the shared Cognito client…", PLAN-001.yaml:731, :759-760). So this DoD item has no correct
+        evidence.
+      suggestion: >-
+        Correct the change request description so that each of the six cases lists PLAN-001/TASK-26. No code change is
+        needed; the human reviewer can confirm the edited description.
+    - id: F-2
+      severity: minor
+      about: "support/ResetCodeCatcher.kt:15-40"
+      text: >-
+        ResetCodeCatcher copies CodeCatcher.newestVerifyCode and awaitNewVerifyCode (DevPool.kt:80-108), and only the
+        sort-key prefix differs. Two copies of the table query can drift apart.
+      suggestion: "In a later test-task change, use one query parameterised by kind (VERIFY#/RESET#)."
+    - id: F-3
+      severity: note
+      about: "TC-2.8.2 pending and none rows; TooManyResetAttemptsTest.kt:86-92"
+      text: >-
+        For the pending and none rows the result of the Given's startPasswordReset is not asserted. The case's `then` does
+        not depend on it, and asserting it would go beyond the case, so the choice is sound. If Cognito rejects the reset
+        request for a pending account (for example InvalidParameterException), that answer will not show up here; it
+        belongs to TASK-26's pinning (DES-001 §13).
+      suggestion: "None for this task."
+    - id: F-4
+      severity: note
+      about: "TC-2.6.1; WrongLoginSameErrorTest.kt:39"
+      text: >-
+        The login runs on a restarted instance (same storage, new client). The case doesn't call for an app restart. This
+        is harmless: the case's Given is satisfied either way.
+      suggestion: "None."
+    - id: F-5
+      severity: note
+      about: "TC-2.7.1, TC-2.8.1, TC-2.8.2 (pending and none rows)"
+      text: >-
+        If Cognito limits only existing accounts, these rows fail at the 100-attempt bound. Per DES-001 Q-9 that failure
+        goes to the Spec as an open question, and the test must not be loosened, as the author also notes. As in
+        REV-TASK-13-r1 F-3, account-wide or API-wide TooManyRequestsException throttling could make a row pass for another
+        reason.
+      suggestion: "TASK-26's pinning should record which Cognito exception each row got."
+  outcome: changes_requested
+
+human:
+  required: true           # review_mode: human (touches COMP-4)
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
