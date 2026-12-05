@@ -33,11 +33,12 @@ class VerifyYourEmailE2eTest {
             app.enterEmailAndCode(account.email, code.code)
 
             // Then the login screen is shown with the text and accessibility label of auth_info_verified_log_in,
-            account.assertStatus(AccountStatus.VERIFIED, "the account is verified")
             app.assertMessage(getString(Res.string.auth_info_verified_log_in))
             app.screenshot("TC-1.6.2", "ios-close-and-open")
             // the user is not logged in,
             app.assertLoginScreenShown()
+            app.assertNotLoggedIn()
+            account.assertStatus(AccountStatus.VERIFIED, "the account is verified")
             // and logging in with restart.user@example.com and Lift2026 then works
             app.logIn(account.email, account.password)
             app.assertLoggedIn()
@@ -62,8 +63,8 @@ class VerifyYourEmailE2eTest {
             app.enterCode(newest.code)
 
             // Then the account is verified and the user is logged in
-            account.assertStatus(AccountStatus.VERIFIED, "the account is verified")
             app.assertLoggedIn()
+            account.assertStatus(AccountStatus.VERIFIED, "the account is verified")
             app.screenshot("TC-1.13.2", "ios")
         }
     }

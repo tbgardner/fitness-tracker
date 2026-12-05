@@ -30,6 +30,7 @@ import kotlin.test.assertTrue
  */
 object ScreenText {
     const val LOG_IN = "Log in"
+    const val LOG_OUT = "Log out"
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val EMAIL_FIELD = "Email"
     const val PASSWORD_FIELD = "Password"
@@ -139,11 +140,12 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     /** The login screen: its "Log in" button is shown. */
     fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
-    /** Logged in: the login screen's "Log in" button is gone (Q-TASK-16-1). */
-    fun assertLoggedIn() {
-        val loginButton = hasText(ScreenText.LOG_IN) and hasClickAction()
-        rule.waitUntil("the login screen is gone", 10_000) { rule.onAllNodes(loginButton).fetchSemanticsNodes().isEmpty() }
-        assertTrue(rule.onAllNodes(loginButton).fetchSemanticsNodes().isEmpty())
+    /** Logged in: the signed-in screen offers "Log out" (the label confirmed in Q-TASK-14-1); waits for it to appear. */
+    fun assertLoggedIn() = waitFor(hasText(ScreenText.LOG_OUT))
+
+    /** Not logged in: no screen offers "Log out". */
+    fun assertNotLoggedIn() {
+        assertTrue(rule.onAllNodes(hasText(ScreenText.LOG_OUT)).fetchSemanticsNodes().isEmpty(), "no signed-in screen is shown")
     }
 
     /** A screenshot per case, in the app's external files folder evidence/<case-id>/ (pulled by the job with the results). */

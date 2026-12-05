@@ -6,7 +6,6 @@ import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
 import com.microsoft.playwright.options.AriaRole
-import com.microsoft.playwright.options.WaitForSelectorState
 import io.github.tbgardner.fitness.acceptance.DevStack
 import java.io.File
 import java.nio.file.Paths
@@ -20,6 +19,7 @@ import kotlin.test.assertTrue
  */
 object ScreenText {
     const val LOG_IN = "Log in"
+    const val LOG_OUT = "Log out"
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val EMAIL_FIELD = "Email"
     const val PASSWORD_FIELD = "Password"
@@ -129,10 +129,16 @@ class WebApp : AutoCloseable {
         loginButton().first().waitFor()
     }
 
-    /** Logged in: the login screen's "Log in" button is gone (Q-TASK-16-1). */
+    private fun logOut(): Locator = page.getByText(ScreenText.LOG_OUT, Page.GetByTextOptions().setExact(true))
+
+    /** Logged in: the signed-in screen offers "Log out" (the label confirmed in Q-TASK-14-1); waits for it to appear. */
     fun assertLoggedIn() {
-        loginButton().first().waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED))
-        assertTrue(loginButton().count() == 0, "the login screen is gone")
+        logOut().first().waitFor()
+    }
+
+    /** Not logged in: no screen offers "Log out". */
+    fun assertNotLoggedIn() {
+        assertTrue(logOut().count() == 0, "no signed-in screen is shown")
     }
 
     fun screenshot(caseId: String, name: String) {
