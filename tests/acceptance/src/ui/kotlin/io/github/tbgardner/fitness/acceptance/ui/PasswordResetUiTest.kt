@@ -5,6 +5,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.ui.support.AuthTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeCognitoClient
 import io.github.tbgardner.fitness.acceptance.ui.support.assertMessageShown
+import io.github.tbgardner.fitness.acceptance.ui.support.assertNoSignedInScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.click
 import io.github.tbgardner.fitness.acceptance.ui.support.enter
 import io.github.tbgardner.fitness.acceptance.ui.support.startApp
@@ -51,6 +52,7 @@ class PasswordResetUiTest {
         // Then auth_error_too_many_attempts is shown as text and accessibility label, and the visitor is not logged in
         assertMessageShown(Res.string.auth_error_too_many_attempts)
         assertEquals(SessionState.SignedOut, cognito.session.value, "the visitor is not logged in")
+        assertNoSignedInScreen()
         api.close()
     }
 }

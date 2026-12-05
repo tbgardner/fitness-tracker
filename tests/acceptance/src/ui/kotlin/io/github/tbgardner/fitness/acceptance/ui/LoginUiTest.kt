@@ -6,6 +6,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.AuthTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeCognitoClient
 import io.github.tbgardner.fitness.acceptance.ui.support.assertMessageNotShown
 import io.github.tbgardner.fitness.acceptance.ui.support.assertMessageShown
+import io.github.tbgardner.fitness.acceptance.ui.support.assertNoSignedInScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.button
 import io.github.tbgardner.fitness.acceptance.ui.support.click
 import io.github.tbgardner.fitness.acceptance.ui.support.enter
@@ -39,6 +40,7 @@ class LoginUiTest {
         assertMessageShown(Res.string.auth_error_invalid_credentials)
         assertEquals(SessionState.SignedOut, cognito.session.value, "the user is not logged in")
         button(AuthTexts.LOG_IN).assertExists("the login screen is still shown")
+        assertNoSignedInScreen()
         api.close()
     }
 
@@ -60,6 +62,7 @@ class LoginUiTest {
         assertMessageNotShown(Res.string.auth_error_invalid_credentials)
         assertEquals(SessionState.SignedOut, cognito.session.value, "the visitor is not logged in")
         button(AuthTexts.LOG_IN).assertExists("the login screen is still shown")
+        assertNoSignedInScreen()
         api.close()
     }
 }

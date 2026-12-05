@@ -131,6 +131,13 @@ class Visitor(private val caseId: String, browser: Browser) : AutoCloseable {
 
     fun click(text: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).first().click()
 
+    /** An offer: a button or a link with this text (not any text on the page). */
+    fun seeOffer(text: String) {
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text))
+            .or(page.getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName(text)))
+            .first().waitFor()
+    }
+
     fun see(text: String) = page.getByText(text).first().waitFor()
 
     /** The text and the accessibility label of the message are both shown (DES-001 §3.1). */

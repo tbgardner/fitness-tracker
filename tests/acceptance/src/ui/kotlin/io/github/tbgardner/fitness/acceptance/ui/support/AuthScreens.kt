@@ -133,3 +133,9 @@ suspend fun ComposeUiTest.assertMessageNotShown(key: StringResource) {
     onAllNodes(hasText(value), useUnmergedTree = true).assertCountEquals(0)
     onAllNodes(hasContentDescription(value), useUnmergedTree = true).assertCountEquals(0)
 }
+
+/** No signed-in screen is shown: nothing offers "Log out" (the user is not logged in). */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.assertNoSignedInScreen() {
+    onAllNodes(hasText(AuthTexts.LOG_OUT)).assertCountEquals(0)
+}

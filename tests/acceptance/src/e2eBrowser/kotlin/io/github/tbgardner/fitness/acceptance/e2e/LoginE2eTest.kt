@@ -1,5 +1,6 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
+import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.helper.CodeKind
@@ -13,8 +14,10 @@ class LoginE2eTest {
         // Given a verified user with one logged workout
         val email = accounts.email("verified.user@example.com")
         newVisitor("TC-2.1.1-given").signUpAndVerify(accounts, email, "Lift2026")
-        // Q-TASK-14-2 (answered, option a): the acceptance helper will get a way to log a workout through the API, in a separate
-        // change planned before TASK-29. Until then this step stops the test, and check_cases.py reports the case pending.
+        // Q-TASK-14-2 is answered (tech lead, option a): the acceptance helper gets a way to log a workout through the API, in a
+        // separate change planned before TASK-29. That change adds the Given step here (log one workout) and the Then must also assert
+        // that this workout is on the calendar. Until it exists, this step stops the test with "not implemented"; check_cases.py
+        // reports the case pending (its implementing task is TASK-29).
         fail("not implemented: logging one workout for the Given needs an answer to PLAN-001/TASK-14 Q-TASK-14-2")
 
         @Suppress("UNREACHABLE_CODE")
@@ -41,10 +44,16 @@ class LoginE2eTest {
 
         // When they log out and then open the calendar again (including via back navigation)
         visitor.click(Texts.LOG_OUT)
+        visitor.seeLoginScreen()
         visitor.page.goBack()
-        visitor.page.navigate(visitor.page.url())
+        // Back navigation may leave the app when it pushed no history entry; the visitor then opens the app again.
+        if (!visitor.page.url().startsWith(DevStack.WEB_APP_URL)) visitor.page.navigate(DevStack.WEB_APP_URL)
 
-        // Then the login screen is shown instead of user data
+        // Then the login screen is shown instead of user data (after going back, and after opening the calendar directly:
+        // the calendar is the signed-in home of the app at its address, Q-TASK-14-3)
+        visitor.seeLoginScreen()
+        check(visitor.page.getByText(Texts.CALENDAR).count() == 0) { "user data is shown after back navigation" }
+        visitor.page.navigate(DevStack.WEB_APP_URL)
         visitor.seeLoginScreen()
         visitor.screenshot("login-screen")
         check(visitor.page.getByText(Texts.CALENDAR).count() == 0) { "user data is still shown after logout" }

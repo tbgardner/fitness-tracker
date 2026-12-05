@@ -59,8 +59,8 @@ class SignUpE2eTest {
 
         // Then no second account is created, and auth_error_account_exists is shown with the offers "Log in" and "Forgot password"
         visitor.seeMessage("auth_error_account_exists")
-        visitor.see(Texts.LOG_IN)
-        visitor.see(Texts.FORGOT_PASSWORD)
+        visitor.seeOffer(Texts.LOG_IN)
+        visitor.seeOffer(Texts.FORGOT_PASSWORD)
         visitor.screenshot("account-exists")
         accounts.assertStatus(AccountStatus.VERIFIED, email, "no second account: the account is unchanged")
         assertEquals(before, accounts.helper.newestCode(email, CodeKind.VERIFY), "no new verification code was stored")
