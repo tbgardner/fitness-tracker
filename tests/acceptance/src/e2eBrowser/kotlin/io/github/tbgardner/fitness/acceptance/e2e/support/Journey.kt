@@ -35,7 +35,7 @@ object Texts {
     const val FORGOT_PASSWORD = "Forgot password"
     const val LOG_OUT = "Log out"
 
-    // Q-TASK-14-1: not given by the Spec or the Design.
+    // Q-TASK-14-1 (answered, tech lead: confirmed): not given by the Spec or the Design; the implementing screens use these words.
     const val EMAIL = "Email"
     const val PASSWORD = "Password"
     const val NEW_PASSWORD = "New password"
@@ -45,7 +45,7 @@ object Texts {
     const val SEND_RESET_CODE = "Send reset code"
     const val CHANGE_PASSWORD = "Change password"
 
-    // Q-TASK-14-3: the signed-in screens' names; the Spec says "calendar", "PRs" and "profile".
+    // Q-TASK-14-3 (answered, tech lead: confirmed): the signed-in screens' names; the Spec says "calendar", "PRs" and "profile".
     const val CALENDAR = "Calendar"
     const val PRS = "PRs"
     const val PROFILE = "Profile"

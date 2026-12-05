@@ -41,7 +41,7 @@ object AuthTexts {
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val LOG_OUT = "Log out"
 
-    // Q-TASK-14-1: not given by the Spec or the Design.
+    // Q-TASK-14-1 (answered, tech lead: confirmed): not given by the Spec or the Design; the implementing screens use these words.
     const val EMAIL = "Email"
     const val PASSWORD = "Password"
     const val NEW_PASSWORD = "New password"

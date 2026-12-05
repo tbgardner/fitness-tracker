@@ -18,7 +18,9 @@ class LoginE2eTest {
         // separate change planned before TASK-29. That change adds the Given step here (log one workout) and the Then must also assert
         // that this workout is on the calendar. Until it exists, this step stops the test with "not implemented"; check_cases.py
         // reports the case pending (its implementing task is TASK-29).
-        fail("not implemented: logging one workout for the Given needs an answer to PLAN-001/TASK-14 Q-TASK-14-2")
+        fail(
+            "not implemented: logging one workout for the Given needs the acceptance helper change that answers PLAN-001/TASK-14 Q-TASK-14-2 (planned before TASK-29)",
+        )
 
         @Suppress("UNREACHABLE_CODE")
         run {
@@ -50,7 +52,7 @@ class LoginE2eTest {
         if (!visitor.page.url().startsWith(DevStack.WEB_APP_URL)) visitor.page.navigate(DevStack.WEB_APP_URL)
 
         // Then the login screen is shown instead of user data (after going back, and after opening the calendar directly:
-        // the calendar is the signed-in home of the app at its address, Q-TASK-14-3)
+        // the calendar is the signed-in home of the app at its address: my choice under Q-TASK-14-3, to confirm)
         visitor.seeLoginScreen()
         check(visitor.page.getByText(Texts.CALENDAR).count() == 0) { "user data is shown after back navigation" }
         visitor.page.navigate(DevStack.WEB_APP_URL)
