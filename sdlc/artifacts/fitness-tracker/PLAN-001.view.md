@@ -1,8 +1,8 @@
-# PLAN-001 v10 — Fitness tracker — workout logging, history, calendar and PRs
+# PLAN-001 v11 — Fitness tracker — workout logging, history, calendar and PRs
 
-> Generated from `PLAN-001.yaml` — do not edit. Status: **approved**. Parent: DES-001 v7, TST-001 v4.
+> Generated from `PLAN-001.yaml` — do not edit. Status: **draft**. Parent: DES-001 v7, TST-001 v4.
 
-**55 tasks** — 51 agent, 4 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
+**56 tasks** — 52 agent, 4 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
 
 ## MS-1: Walking skeleton
 
@@ -23,11 +23,12 @@ A user can sign up, log in and see their profile on Android, iOS and web, agains
 | TASK-14 | Write UI and end-to-end acceptance tests for Walking skeleton | agent | M | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
 | TASK-15 | Write Cognito client acceptance tests for login and password reset | agent | S | ai | 8 | TASK-6, TASK-9, TASK-12 | 0 |
 | TASK-16 | Write UI and end-to-end acceptance tests for "Verify your email" and new codes | agent | M | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
-| TASK-26 | Implement the shared Cognito client with SRP sign-in and secure token storage | agent | M | human | 9 | TASK-4, TASK-6, TASK-9, TASK-13, TASK-15 | 15 |
-| TASK-27 | Implement the API service skeleton and getProfile | agent | M | ai | 10 | TASK-3, TASK-4, TASK-5, TASK-9, TASK-26 | 1 |
-| TASK-28 | Build the sign-up and email verification screens | agent | M | human | 10 | TASK-9, TASK-14, TASK-16, TASK-26 | 8 |
-| TASK-29 | Build login, logout, password reset and the profile screen | agent | M | human | 11 | TASK-14, TASK-26, TASK-27, TASK-28 | 6 |
-| TASK-34 | Build the "Verify your email" form | agent | M | human | 12 | TASK-16, TASK-26, TASK-28, TASK-29 | 6 |
+| TASK-17 | Write the end-to-end acceptance test for TC-1.6.2's Android row "the OS ends the app in the background" | agent | S | ai | 9 | TASK-2, TASK-6, TASK-9, TASK-12, TASK-16 | 0 |
+| TASK-27 | Implement the shared Cognito client with SRP sign-in and secure token storage | agent | M | human | 9 | TASK-4, TASK-6, TASK-9, TASK-13, TASK-15 | 15 |
+| TASK-28 | Implement the API service skeleton and getProfile | agent | M | ai | 10 | TASK-3, TASK-4, TASK-5, TASK-9, TASK-27 | 1 |
+| TASK-29 | Build the sign-up and email verification screens | agent | M | human | 10 | TASK-9, TASK-14, TASK-16, TASK-27 | 8 |
+| TASK-30 | Build login, logout, password reset and the profile screen | agent | M | human | 11 | TASK-14, TASK-27, TASK-28, TASK-29 | 6 |
+| TASK-35 | Build the "Verify your email" form | agent | M | human | 12 | TASK-16, TASK-17, TASK-27, TASK-29, TASK-30 | 6 |
 
 ## MS-2: Logging workouts
 
@@ -38,16 +39,16 @@ Users log workouts with exercises from the catalogue or their own, and see previ
 | TASK-7 | Implement the validation rules in the shared module | agent | M | human | 4 | TASK-4 | 8 |
 | TASK-8 | Implement the calculations in the shared module | agent | S | ai | 4 | TASK-4 | 5 |
 | TASK-10 | Trim exercise names of Unicode whitespace in the shared module | agent | S | ai | 5 | TASK-7 | 2 |
-| TASK-17 | Write API and infrastructure acceptance tests for Logging workouts (part 1) | agent | M | ai | 8 | TASK-6, TASK-9, TASK-12 | 0 |
-| TASK-18 | Write API and infrastructure acceptance tests for Logging workouts (part 2) | agent | M | ai | 8 | TASK-6, TASK-9, TASK-12 | 0 |
-| TASK-19 | Write UI and end-to-end acceptance tests for Logging workouts (part 1) | agent | M | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
-| TASK-20 | Write UI and end-to-end acceptance tests for Logging workouts (part 2) | agent | S | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
-| TASK-30 | Implement the exercise endpoints and load the catalogue | agent | M | ai | 11 | TASK-7, TASK-10, TASK-18, TASK-27 | 11 |
-| TASK-35 | Implement createWorkout and getWorkout with the performance index | agent | M | ai | 12 | TASK-7, TASK-17, TASK-30 | 10 |
-| TASK-36 | Build the exercise picker and custom-exercise screens | agent | M | ai | 12 | TASK-20, TASK-29, TASK-30 | 3 |
-| TASK-39 | Implement getPreviousPerformance | agent | S | ai | 13 | TASK-8, TASK-17, TASK-18, TASK-35 | 4 |
-| TASK-40 | Build the log-workout screen | agent | M | ai | 13 | TASK-19, TASK-35, TASK-36 | 7 |
-| TASK-44 | Show previous performance side by side while logging | agent | S | ai | 14 | TASK-20, TASK-39, TASK-40 | 2 |
+| TASK-18 | Write API and infrastructure acceptance tests for Logging workouts (part 1) | agent | M | ai | 8 | TASK-6, TASK-9, TASK-12 | 0 |
+| TASK-19 | Write API and infrastructure acceptance tests for Logging workouts (part 2) | agent | M | ai | 8 | TASK-6, TASK-9, TASK-12 | 0 |
+| TASK-20 | Write UI and end-to-end acceptance tests for Logging workouts (part 1) | agent | M | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
+| TASK-21 | Write UI and end-to-end acceptance tests for Logging workouts (part 2) | agent | S | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
+| TASK-31 | Implement the exercise endpoints and load the catalogue | agent | M | ai | 11 | TASK-7, TASK-10, TASK-19, TASK-28 | 11 |
+| TASK-36 | Implement createWorkout and getWorkout with the performance index | agent | M | ai | 12 | TASK-7, TASK-18, TASK-31 | 10 |
+| TASK-37 | Build the exercise picker and custom-exercise screens | agent | M | ai | 12 | TASK-21, TASK-30, TASK-31 | 3 |
+| TASK-40 | Implement getPreviousPerformance | agent | S | ai | 13 | TASK-8, TASK-18, TASK-19, TASK-36 | 4 |
+| TASK-41 | Build the log-workout screen | agent | M | ai | 13 | TASK-20, TASK-36, TASK-37 | 7 |
+| TASK-45 | Show previous performance side by side while logging | agent | S | ai | 14 | TASK-21, TASK-40, TASK-41 | 2 |
 
 ## MS-3: History and PRs
 
@@ -55,14 +56,14 @@ Calendar, PR dashboard, editing and deleting workouts.
 
 | Task | Title | Who | Size | Review | Wave | Depends on | ACs |
 |---|---|---|---|---|---|---|---|
-| TASK-21 | Write API and infrastructure acceptance tests for History and PRs | agent | M | ai | 8 | TASK-6, TASK-9, TASK-12 | 0 |
-| TASK-22 | Write UI and end-to-end acceptance tests for History and PRs | agent | M | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
-| TASK-41 | Implement listWorkouts for the calendar | agent | S | human | 13 | TASK-21, TASK-35 | 1 |
-| TASK-42 | Implement listPersonalRecords | agent | S | ai | 13 | TASK-8, TASK-21, TASK-35 | 2 |
-| TASK-43 | Implement updateWorkout and deleteWorkout | agent | M | ai | 13 | TASK-21, TASK-35 | 7 |
-| TASK-45 | Build the calendar screen | agent | M | ai | 14 | TASK-8, TASK-22, TASK-29, TASK-41 | 3 |
-| TASK-46 | Build the PR dashboard screen | agent | S | ai | 14 | TASK-22, TASK-29, TASK-42 | 1 |
-| TASK-49 | Build editing and deleting of past workouts | agent | M | ai | 15 | TASK-22, TASK-40, TASK-43, TASK-45 | 4 |
+| TASK-22 | Write API and infrastructure acceptance tests for History and PRs | agent | M | ai | 8 | TASK-6, TASK-9, TASK-12 | 0 |
+| TASK-23 | Write UI and end-to-end acceptance tests for History and PRs | agent | M | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
+| TASK-42 | Implement listWorkouts for the calendar | agent | S | human | 13 | TASK-22, TASK-36 | 1 |
+| TASK-43 | Implement listPersonalRecords | agent | S | ai | 13 | TASK-8, TASK-22, TASK-36 | 2 |
+| TASK-44 | Implement updateWorkout and deleteWorkout | agent | M | ai | 13 | TASK-22, TASK-36 | 7 |
+| TASK-46 | Build the calendar screen | agent | M | ai | 14 | TASK-8, TASK-23, TASK-30, TASK-42 | 3 |
+| TASK-47 | Build the PR dashboard screen | agent | S | ai | 14 | TASK-23, TASK-30, TASK-43 | 1 |
+| TASK-50 | Build editing and deleting of past workouts | agent | M | ai | 15 | TASK-23, TASK-41, TASK-44, TASK-46 | 4 |
 
 ## MS-4: Account and privacy
 
@@ -70,12 +71,12 @@ Account deletion, privacy notice and data retention complete (GDPR).
 
 | Task | Title | Who | Size | Review | Wave | Depends on | ACs |
 |---|---|---|---|---|---|---|---|
-| TASK-23 | Write infrastructure acceptance tests for Account and privacy | agent | S | ai | 8 | TASK-12 | 0 |
-| TASK-24 | Write UI and end-to-end acceptance tests for Account and privacy | agent | S | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
-| TASK-31 | Implement account deletion | agent | M | human | 11 | TASK-27 | 2 |
-| TASK-32 | Publish the privacy notice and record its acceptance | agent | S | ai | 11 | TASK-11, TASK-28 | 0 |
-| TASK-37 | Build the delete-account screen | agent | S | human | 12 | TASK-24, TASK-29, TASK-31 | 2 |
-| TASK-38 | Verify data retention end to end | agent | S | ai | 12 | TASK-3, TASK-23, TASK-31 | 1 |
+| TASK-24 | Write infrastructure acceptance tests for Account and privacy | agent | S | ai | 8 | TASK-12 | 0 |
+| TASK-25 | Write UI and end-to-end acceptance tests for Account and privacy | agent | S | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
+| TASK-32 | Implement account deletion | agent | M | human | 11 | TASK-28 | 2 |
+| TASK-33 | Publish the privacy notice and record its acceptance | agent | S | ai | 11 | TASK-11, TASK-29 | 0 |
+| TASK-38 | Build the delete-account screen | agent | S | human | 12 | TASK-25, TASK-30, TASK-32 | 2 |
+| TASK-39 | Verify data retention end to end | agent | S | ai | 12 | TASK-3, TASK-24, TASK-32 | 1 |
 
 ## MS-5: Hardening
 
@@ -83,13 +84,13 @@ Every NFR measured and met.
 
 | Task | Title | Who | Size | Review | Wave | Depends on | ACs |
 |---|---|---|---|---|---|---|---|
-| TASK-25 | Write API and infrastructure acceptance tests for Hardening | agent | S | ai | 8 | TASK-6, TASK-9, TASK-12 | 0 |
-| TASK-33 | Add alarms and the availability dashboard | agent | S | human | 11 | TASK-3, TASK-27 | 0 |
-| TASK-47 | Verify cross-user isolation for every operation | agent | M | human | 14 | TASK-25, TASK-30, TASK-31, TASK-39, TASK-41, TASK-42, TASK-43 | 2 |
-| TASK-48 | Load test the API and project the monthly cost | agent | M | ai | 14 | TASK-39, TASK-41, TASK-42, TASK-43 | 0 |
-| TASK-50 | Run automated accessibility checks and fix findings | agent | M | ai | 16 | TASK-37, TASK-46, TASK-49 | 0 |
-| TASK-51 | Test on the supported devices, browsers and time zones | agent | S | ai | 16 | TASK-37, TASK-46, TASK-49 | 0 |
-| TASK-52 | Review the apps with screen readers | human | S | none | 17 | TASK-50 | 0 |
+| TASK-26 | Write API and infrastructure acceptance tests for Hardening | agent | S | ai | 8 | TASK-6, TASK-9, TASK-12 | 0 |
+| TASK-34 | Add alarms and the availability dashboard | agent | S | human | 11 | TASK-3, TASK-28 | 0 |
+| TASK-48 | Verify cross-user isolation for every operation | agent | M | human | 14 | TASK-26, TASK-31, TASK-32, TASK-40, TASK-42, TASK-43, TASK-44 | 2 |
+| TASK-49 | Load test the API and project the monthly cost | agent | M | ai | 14 | TASK-40, TASK-42, TASK-43, TASK-44 | 0 |
+| TASK-51 | Run automated accessibility checks and fix findings | agent | M | ai | 16 | TASK-38, TASK-47, TASK-50 | 0 |
+| TASK-52 | Test on the supported devices, browsers and time zones | agent | S | ai | 16 | TASK-38, TASK-47, TASK-50 | 0 |
+| TASK-53 | Review the apps with screen readers | human | S | none | 17 | TASK-51 | 0 |
 
 ## MS-6: Store release
 
@@ -97,6 +98,6 @@ The apps are live on Google Play and the App Store; the web app is live.
 
 | Task | Title | Who | Size | Review | Wave | Depends on | ACs |
 |---|---|---|---|---|---|---|---|
-| TASK-53 | Create the store accounts and signing credentials | human | S | none | 18 | TASK-33, TASK-47, TASK-48, TASK-51, TASK-52 | 0 |
-| TASK-54 | Automate store releases with fastlane | agent | M | human | 19 | TASK-53 | 0 |
-| TASK-55 | Submit the apps to the stores and launch | human | S | none | 20 | TASK-54, TASK-32, TASK-33, TASK-47, TASK-48, TASK-51, TASK-52 | 0 |
+| TASK-54 | Create the store accounts and signing credentials | human | S | none | 18 | TASK-34, TASK-48, TASK-49, TASK-52, TASK-53 | 0 |
+| TASK-55 | Automate store releases with fastlane | agent | M | human | 19 | TASK-54 | 0 |
+| TASK-56 | Submit the apps to the stores and launch | human | S | none | 20 | TASK-55, TASK-33, TASK-34, TASK-48, TASK-49, TASK-52, TASK-53 | 0 |
