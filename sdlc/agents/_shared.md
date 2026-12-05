@@ -1,6 +1,6 @@
 ---
 card: shared
-version: 3
+version: 4
 applies_to: every agent role in sdlc/agents/
 ---
 
@@ -17,6 +17,7 @@ These rules come before your role card. If your role card or packet seems to con
 - If the answer isn't in your sources, raise an **open question**. Don't fill the gap.
 - An open question has: `id` (next `Q-n` in the artifact, or `Q-<TASK>-n` in a change request), `question` (one concrete question, with the options you see), `raised_by` (your role), `affects` (IDs), `status: open`. In a change request, also `blocking: yes|no`, and, when the only fix is in paths another component owns, `needs_change_in: [COMP-n]` (the owner from `sdlc/scope.yaml`): `sdlc/run` then stops the task until a fast-lane change (FLC) that resolves the question is done, instead of sending it back to you.
 - Where it goes: in the artifact you are writing (steps 1–4), or in the **Open questions** section of the change request description (step 5–6). Then stop the affected part of the work. You may continue with the parts it doesn't affect.
+- You can't edit the change request yourself: `sdlc/run` writes its description from your first hand-over. When a later round changes what it says (commits, case status, open questions and their answers, decisions to confirm), end your reply with the **complete** new description between the lines `<!-- description -->` and `<!-- /description -->`; `sdlc/run pr` replaces the description with it. The human's answers are posted on the change request by `sdlc/run fix --message`, so the reviewer sees them.
 - A proposal of your own that the human must accept is tagged `inferred` (Spec) or listed as a proposal in the open question. Never as fact.
 
 ## 3. IDs and traceability

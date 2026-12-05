@@ -1,0 +1,112 @@
+id: REV-TASK-15-r3
+type: review
+task: PLAN-001/TASK-15
+change_request: "pull request #58"
+commit: "716b83a818263ff88674db2c99061306ea62fbab"
+round: 3
+date: 2026-12-04
+packet: "cd3464ccc2058f3a667f336d03f65cd28619b42a44065075298ea946853843a4"
+agents:
+  author: "implementation-test@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success; "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the integration level runs only after the dev deployment (DES-001 §10)
+  cases: pass              # check_cases.py in the acceptance gate; the six integration cases are PENDING on PLAN-001/TASK-26
+  contract: pass           # in "Acceptance gate (unit, contract, ui, infra)"
+  security_scan: pass      # no separate security-scan job is reported; "pr-pipeline": success is the overall result
+  scope: pass              # "Which parts changed": success; git diff --stat origin/main...HEAD: 5 files added under tests/acceptance/src/integration/**, 316 insertions, nothing else
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # TASK-15 is type test and covers no AC; PLAN-001/TASK-26 delivers SPEC-001/US-2.AC-2, AC-6, AC-7, AC-8
+  test_cases:              # HEAD is still 716b83a (checked with git rev-parse), so the evidence from rounds 1 and 2 still holds line for line
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "login/WrongLoginSameErrorTest.kt:17 tc_2_2_1_wrongPasswordAndUnknownEmailGiveTheSameGenericLoginError"
+        - "then: (a) and (b) both Failure(InvalidCredentials) :28-29; no tokens and signed out :30; statuses VERIFIED / NONE unchanged :31-32"
+    - id: TC-2.6.1
+      verdict: proven
+      evidence:
+        - "login/WrongLoginSameErrorTest.kt:36 tc_2_6_1_loginToAnUnverifiedAccountGivesTheSameGenericLoginError"
+        - "then: InvalidCredentials :45; no tokens and signed out :46; stays PENDING :47"
+    - id: TC-2.7.1
+      verdict: proven
+      evidence:
+        - "login/TooManyLoginAttemptsTest.kt:31 tc_2_7_1_loginAfterTooManyAttemptsGivesTheSameErrorForEveryEmail, rows :50-52"
+        - "given: at least 6 wrong logins until TooManyAttempts, with the 100-attempt bound (support/LoginAttempts.kt:18-24); then TooManyAttempts :41, not logged in :42-43"
+    - id: TC-2.7.2
+      verdict: proven
+      evidence:
+        - "login/TooManyLoginAttemptsTest.kt:60 tc_2_7_2_fiveWrongPasswordsGiveTheGenericLoginErrorNotTheTooManyAttemptsError"
+        - "Wrong001..Wrong005 (:67, LoginAttempts.kt:9); each gives InvalidCredentials :70-72; not logged in :73-74"
+    - id: TC-2.8.1
+      verdict: proven
+      evidence:
+        - "login/TooManyResetAttemptsTest.kt:35 tc_2_8_1_resetCodeRequestAfterTooManyAttemptsGivesTheSameErrorForEveryEmail, rows :62-64"
+        - "then: TooManyAttempts :45; not logged in :46-47; password unchanged for the verified row :48-55"
+    - id: TC-2.8.2
+      verdict: proven
+      evidence:
+        - "login/TooManyResetAttemptsTest.kt:81 tc_2_8_2_resetCodeAfterTooManyAttemptsGivesTheSameErrorForEveryEmail, rows :121-123"
+        - "then: TooManyAttempts :102; not logged in :103-104; verified row: Squat2027 fails :108 and Lift2026 signs in :109-113"
+  design_conformance:
+    - id: "DES-001 §3.1 (public interface, auth error cases, session)"
+      verdict: met
+      evidence:
+        - "only the public signIn, startPasswordReset, confirmPasswordReset and session are used; 'the same error' is asserted as the same AuthError case"
+    - id: "DES-001 §10 (dev code catcher, test role)"
+      verdict: met
+      evidence:
+        - "support/ResetCodeCatcher.kt:15-28: one descending, consistent query; PK = lower-cased email; SK begins_with RESET#"
+        - "codes are never printed: Row.toString shows a placeholder (TooManyResetAttemptsTest.kt:77)"
+    - id: "TST-001 test_data (users, too many attempts, not logged in, removal)"
+      verdict: met
+      evidence:
+        - "unchanged since round 1"
+  findings:
+    - id: F-1
+      severity: major
+      about: "Definition of done item 3; change request description, handover.noticed[0]"
+      text: >-
+        Still not resolved after three rounds. The head commit is still 716b83a. The description given for this round
+        still says "Implementing task for each case: TASK-6". In PLAN-001 v10, TASK-26 (PLAN-001.yaml:731) is the task
+        with TC-2.2.1, TC-2.6.1, TC-2.7.1, TC-2.7.2, TC-2.8.1 and TC-2.8.2 in its `tests` (:760, :767). TASK-6 has none
+        of them, and TASK-15 is the task that writes them (:473). So DoD item 3 ("the change request lists each failing
+        case with its implementing task") still has no correct evidence.
+      suggestion: >-
+        The human reviewer edits the change request description so that each of the six cases names PLAN-001/TASK-26 as
+        its implementing task, then approves. No code change is needed.
+    - id: F-2
+      severity: minor
+      about: "support/ResetCodeCatcher.kt:15-40"
+      text: "Carried over: this copies the CodeCatcher query, and only the sort-key prefix differs. Unchanged."
+      suggestion: "In a later test-task change, use one query with the kind (VERIFY#/RESET#) as a parameter."
+    - id: F-3
+      severity: note
+      about: "TC-2.8.2 pending and none rows; TooManyResetAttemptsTest.kt:86-92"
+      text: "Carried over: leaving the Given's reset-request result unasserted for these rows is sound."
+      suggestion: "None for this task."
+    - id: F-5
+      severity: note
+      about: "TC-2.7.1, TC-2.8.1, TC-2.8.2 (pending and none rows)"
+      text: "Carried over: the DES-001 Q-9 risk remains. If it shows up, it goes to the Spec and the tests stay as they are."
+      suggestion: "TASK-26's pinning should record which Cognito exception each row got."
+  outcome: escalated       # round 3 with an open major finding (F-1); otherwise the outcome would be changes_requested
+
+human:
+  required: true           # review_mode: human (touches COMP-4); the human also takes over because of the escalation
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []               # F-1 not resolved (same commit and same description); F-2 not addressed (minor); F-3 and F-5 are notes
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 716b83a818263ff88674db2c99061306ea62fbab
+  at: '2026-12-05T07:24:05Z'

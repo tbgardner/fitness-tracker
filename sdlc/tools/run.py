@@ -301,6 +301,28 @@ def cmd_implement(a):
 
 
 # ---------------------------------------------------------------- S3 change request
+DESCRIPTION_RE = re.compile(r'<!-- description -->(.*?)<!-- /description -->', re.S)
+ANSWERS_MARK = '<!-- sdlc:answers -->'
+DESCRIPTION_ASK = ("\n\nThe change request description is written by sdlc/run from your reports. If anything in it changed "
+                   "(commits, case status, open questions and their answers, decisions to confirm), end your reply with the "
+                   "complete new description between the lines <!-- description --> and <!-- /description -->: "
+                   "sdlc/run replaces the description with it at the next `sdlc/run pr`.")
+
+
+def _description(st, task):
+    """(text, source) of the change request description: the newest agent report that holds a full description
+    between <!-- description --> markers, else the first hand-over."""
+    outs = sorted(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.agent-*.md')),
+                  key=lambda f: int(re.search(r'\.agent-(\d+)\.md$', f).group(1)))
+    first = os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.handover-1.md')
+    for f in reversed(outs + [first]):
+        if os.path.isfile(f):
+            m = DESCRIPTION_RE.search(open(f, encoding='utf-8').read())
+            if m:
+                return m.group(1).strip(), f
+    return open(first, encoding='utf-8').read(), first
+
+
 def cmd_pr(a):
     t = need_task(a.task)
     st = need_state(a.task, 'S2')
@@ -337,14 +359,20 @@ def cmd_pr(a):
     sh(['git', 'push', '--quiet', '-u', REMOTE, st['branch']], cwd=wt)
     plat = platform()
     cr = plat.find_change_request(st['branch'])
-    if not cr:
-        body = open(os.path.join(ROOT, '.sdlc', 'tasks', f'{PLAN_ID}-{a.task}.handover-1.md'), encoding='utf-8').read()
+    body, source = _description(st, a.task)
+    first = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.handover-1.md')
+    if not cr or (source != first and st.get('description_from') != source):   # never re-applies the first hand-over
         with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False) as f:
             f.write(f"{body[:60000]}\n\n---\nPacket: {st['packet_hash']} · role {st['role']} · "
-                    f"review mode {st['review_mode']} · opened by sdlc/run\n")
+                    f"review mode {st['review_mode']} · written by sdlc/run from {os.path.basename(source)}\n")
             body_file = f.name
-        cr = plat.open_change_request(st['branch'], BASE, f"{PLAN_ID}/{a.task}: {t['title']}", body_file)
+        if not cr:
+            cr = plat.open_change_request(st['branch'], BASE, f"{PLAN_ID}/{a.task}: {t['title']}", body_file)
+        else:   # a later round: the agent sent a new description
+            plat.update_change_request(cr['number'], body_file)
+            print(f"Change request description updated from {os.path.relpath(source, ROOT)}", flush=True)
         os.unlink(body_file)
+        st['description_from'] = source
     st['change_request'] = cr
     save_state(a.task, st)
     print(f"Change request {cr['url']} — waiting for the pipeline…", flush=True)
@@ -483,11 +511,15 @@ def cmd_review(a):
         for c in plat.list_comments(cr['number']):
             if re.match(r'\**REV-', c['body'].lstrip()):
                 earlier.append('## Earlier round (summary comment on the change request)\n\n' + c['body'])
+    answers = [c for c in plat.list_comments(cr['number']) if c['body'].lstrip().startswith(ANSWERS_MARK)]
+    answered = '\n\n'.join(f"### {c['author']}, {c['at']}\n\n{c['body'].replace(ANSWERS_MARK, '').strip()}"
+                             for c in answers) or 'none'
     pipe = '\n'.join(f"- {c['name']}: {c['result']}" for c in st['pipeline']['checks'])
     inputs = (f"This is review round {n} of change request #{cr['number']} ({cr['url']}), head commit {cr['sha']}.\n"
               f"The branch is checked out read-only in the current directory: don't modify, commit or push anything.\n\n"
               f"## Pipeline results (head {cr['sha'][:7]})\n{pipe}\n\n"
               f"## Change request description\n\n{cr['body']}\n\n"
+              f"## Answers recorded on the change request (by the human; they count as recorded answers)\n\n{answered}\n\n"
               f"## Earlier rounds\n\n" + ('\n\n'.join(earlier) or 'none (this is round 1)') + "\n\n"
               f"## Diff ({REMOTE}/{BASE}...{cr['sha'][:7]})\n\n```diff\n{diff}\n```\n\n"
               f"## Output\nReply with the review record REV-{a.task}-r{n} as your role card requires, including its outcome. "
@@ -545,6 +577,13 @@ def cmd_fix(a):
         if last not in ('S2', 'S4'):
             report(f"nothing: a message to the agent fits after implement or fix, but {a.task}'s last step is {last}.", ok=False)
         message, kind, round_ = open(a.message, encoding='utf-8').read(), 'answers to open questions', None
+        if st.get('change_request') and not getattr(a, 'no_post', False):   # on record where the reviewer looks
+            f = write_tmp(f"{ANSWERS_MARK}\n**Answers to {a.task}'s open questions**, sent to the agent with "
+                          f"`sdlc/run fix --message` by {sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'the human')} on "
+                          f"{datetime.date.today().isoformat()}:\n\n{message}")
+            plat.comment(st['change_request']['number'], f)
+            os.unlink(f)
+            print(f"Recorded the message on {st['change_request']['url']}", flush=True)
     elif last == 'S3-failed':
         lf = st.get('last_failure') or {}
         if lf.get('kind') == 'local check':
@@ -566,6 +605,7 @@ def cmd_fix(a):
         kind, round_ = f"review round {r['n']} findings", r['n'] + 1
     else:
         report(f"nothing: {a.task}'s last step is {last}; there is no failure or changes_requested review to fix.", ok=False)
+    message += DESCRIPTION_ASK
     msg_file = write_tmp(message)
     if st.get('agent_session'):
         s = run_agent(st, a.task, 'implementation', st['role'], 'fix', resume=st['agent_session'], message=msg_file, round_=round_,
@@ -1070,7 +1110,7 @@ def cmd_task(a):
                 save_state(a.task, st)
                 msg = write_tmp(PICKS)
                 run('S4 Fix — the agent decides its open questions (one round)',
-                      ['fix', a.task, '--message', msg], refund='picks')
+                      ['fix', a.task, '--message', msg, '--no-post'], refund='picks')
                 os.unlink(msg)
                 continue
             if needs and (status in ('partial', 'blocked') or blocking):
@@ -1364,7 +1404,9 @@ def main():
             p.add_argument('--round', type=int, default=0, help='review rounds already done on this change request')
         if name == 'fix':
             p.add_argument('--message', help='send this file to the agent instead of the failure or the findings '
-                                             '(used by `sdlc/run task` for open questions)')
+                                             '(used by `sdlc/run task` for open questions). It is also posted as a comment '
+                                             'on the change request (public repository: no secrets or emails)')
+            p.add_argument('--no-post', action='store_true', help='send --message to the agent without posting it')
             p.add_argument('--force', action='store_true', help='run the agent even when an open blocking question needs '
                                                                 'another component\'s change (see FLC)')
         if name == 'merge':

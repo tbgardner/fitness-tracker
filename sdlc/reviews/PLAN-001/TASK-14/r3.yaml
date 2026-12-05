@@ -1,0 +1,118 @@
+id: REV-TASK-14-r3
+type: review
+task: PLAN-001/TASK-14
+change_request: "pull request #53"
+commit: "538e7954fb102a3d8a1409ea8b7221816e39ddd9"
+round: 3
+date: 2026-12-05
+packet: "ff2b101e8297ce56d84c03ae31e170558f3db979ddfe792995e9ffe454d59248"
+agents:
+  author: "implementation-test@3 (Claude Agent SDK / claude-sonnet-5-5, from the commit trailer)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success on 538e795
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # within the acceptance gate; this task's cases are PENDING until TASK-28 / TASK-29 merge
+  contract: pass           # within the acceptance gate
+  security_scan: pass      # no separate security-scan job reported; pr-pipeline: success
+  scope: pass              # "Which parts changed": success; git diff --stat origin/main...HEAD: 8 files, 780 insertions, all tests/acceptance/src/**
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (type test)
+  test_cases:              # the task's tests is empty; these verdicts are for its writes_tests
+    - { id: TC-1.1.1, verdict: proven, evidence: ["SignUpE2eTest.tc_1_1_1 sign-up creates a pending account and sends a verification email (SignUpE2eTest.kt:14)", "Given: NONE and no stored code (:17-18). Then: a new VERIFY code and PENDING (:26-27). Data new.user@example.com / Lift2026; e2e"] }
+    - { id: TC-1.2.1, verdict: not_proven, evidence: ["SignUpUiTest.tc_1_2_1 ... (SignUpUiTest.kt:22): the 'no signUp call' check is correct", "'highlighted' is still read as SemanticsProperties.Error (AuthScreens.kt assertPrivacyCheckboxHighlighted). No recorded answer to Q-TASK-14-3 (F-4)"] }
+    - { id: TC-1.3.1, verdict: proven, evidence: ["SignUpE2eTest.tc_1_3_1 ... (SignUpE2eTest.kt:31)", "newest VERIFY code entered on the code entry in the same browser session; 'Log out' shown; status VERIFIED (:43-45)"] }
+    - { id: TC-1.4.1, verdict: proven, evidence: ["SignUpUiTest tc_1_4_1 x4 (SignUpUiTest.kt:39-48), one test per example row with the case's exact passwords", "blocked rows: no signUp call and auth_error_password_rule shown as text and label. Accepted row: signUp called with Lift2026 and the rule not shown"] }
+    - { id: TC-1.5.1, verdict: proven, evidence: ["SignUpE2eTest.tc_1_5_1 ... (SignUpE2eTest.kt:49)", "seeMessage(auth_error_account_exists); offers found by role (seeOffer, Journey.kt); still VERIFIED and no new VERIFY code (:65-66)"] }
+    - { id: TC-2.1.1, verdict: not_proven, evidence: ["LoginE2eTest.tc_2_1_1 ... (LoginE2eTest.kt:13) still always fails at :21, before its When step. The When and Then sit in unreachable code (:25-36)", "the Then (:32-34) still never checks the user's own workout (F-1)"] }
+    - { id: TC-2.2.2, verdict: proven, evidence: ["LoginUiTest.tc_2_2_2 refused login shows the one generic error (LoginUiTest.kt:26)", "user@example.com with InvalidCredentials faked; message shown as text and label; 'Log in' still shown and no 'Log out'"] }
+    - { id: TC-2.3.1, verdict: proven, evidence: ["LoginE2eTest.tc_2_3_1 ... (LoginE2eTest.kt:40)", "login screen and no Calendar after goBack (:56-57) and after opening the app address (:58-61)", "the calendar route rests on Q-TASK-14-3; :55 still calls it 'my choice under Q-TASK-14-3, to confirm' (F-4)"] }
+    - { id: TC-2.5.1, verdict: proven, evidence: ["LoginE2eTest.tc_2_5_1 password reset changes the password (LoginE2eTest.kt:65)", "newest RESET code with Squat2027; log-in with Squat2027 works; Lift2026 refused with auth_error_invalid_credentials"] }
+    - { id: TC-2.7.3, verdict: proven, evidence: ["LoginUiTest.tc_2_7_3 ... (LoginUiTest.kt:48)", "verified.user@example.com with TooManyAttempts faked; too-many-attempts shown, invalid-credentials not shown; no 'Log out'"] }
+    - { id: TC-2.8.3, verdict: proven, evidence: ["PasswordResetUiTest tc_2_8_3 x2 (PasswordResetUiTest.kt:24-27), one test per example row", "startPasswordReset / confirmPasswordReset with Squat2027 refused with TooManyAttempts; message shown as text and label; assertNoSignedInScreen"] }
+  design_conformance:
+    - { id: "DES-001 §3.1 Message resources (context)", verdict: met, evidence: ["AuthScreens.kt assertMessageShown: getString(key) checked as text and as contentDescription", "Journey.kt Visitor.seeMessage: the strings.xml value checked with getByText and getByLabel"] }
+    - { id: "DES-001 §3.1 Cognito client faked by its public results (TST-001 levels: ui)", verdict: met, evidence: ["FakeCognitoClient.kt implements CognitoClient and returns only AuthResult success values and AuthError cases", "AuthScreens.kt startApp: App(cognitoClient, apiClient) with a MockEngine API client"] }
+  findings:
+    - id: F-1
+      severity: major
+      about: TC-2.1.1 (carried over from r1 and r2, not resolved)
+      text: >
+        The comment (LoginE2eTest.kt:17) and the failure message (:22) now agree that Q-TASK-14-2 is answered with option (a).
+        That inconsistency is fixed. But the test still always fails at :21, so its When and Then never run. The Then (:32-34)
+        still doesn't check that the user's own workout is on the calendar. The change request description still lists
+        Q-TASK-14-2 as open, and the repository has no record of an answer. The case is missing, not pending.
+      suggestion: >
+        Record the answer to Q-TASK-14-2 on the change request. Then either write the Given step (log one workout) and check that
+        this workout is on the calendar, or report TC-2.1.1 as blocked on the helper change instead of done.
+    - id: F-3
+      severity: major
+      about: Definition of done item 3; change request description (carried over from r1 and r2, not resolved)
+      text: >
+        The description in the inputs hasn't changed since round 1:
+        - it still names commit 696718b;
+        - it still says "I did not check which task implements which case";
+        - it still reports "pending: fails as expected" for tests that never ran;
+        - it still says TC-1.4.1 and TC-2.8.3 are one looping test each, but the code has one test per row.
+        DoD item 3 still has no evidence.
+      suggestion: >
+        Update the description. List each failing case with its implementing task: TASK-28 for TC-1.1.1, 1.2.1, 1.3.1, 1.4.1 and
+        1.5.1; TASK-29 for TC-2.1.1, 2.2.2, 2.3.1, 2.5.1, 2.7.3 and 2.8.3. Quote the real PENDING results, and describe the
+        per-row tests correctly.
+    - id: F-4
+      severity: major
+      about: TC-1.2.1, TC-2.3.1, Q-TASK-14-1, Q-TASK-14-3 (carried over from r1 and r2, not resolved)
+      text: >
+        Commit 538e795 only adds comments that say "Q-TASK-14-1 (answered, tech lead: confirmed)" (Journey.kt:38, AuthScreens.kt:44)
+        and "Q-TASK-14-3 (answered, tech lead: confirmed)" (Journey.kt:48). Neither answer is recorded anywhere I can check: not in
+        sdlc/** (grep finds only Q-TASK-14-4 in FLC-001.yaml) and not in the change request description, which still lists both as
+        open. The code also contradicts itself:
+        - LoginE2eTest.kt:55 still says the calendar route is "my choice under Q-TASK-14-3, to confirm";
+        - the header comment in AuthScreens.kt (:33-35) still calls Q-TASK-14-1 an open question.
+        Saying a question is answered, inside the code under review, isn't evidence that it was. TC-1.2.1's "highlighted" check
+        (SemanticsProperties.Error) is still a reading the test chose.
+      suggestion: >
+        Record the tech lead's answers to Q-TASK-14-1 and Q-TASK-14-3 on the change request (who answered, when, and the wording,
+        including how "highlighted" is observed and the calendar's address). Make every code comment match.
+    - id: F-6
+      severity: minor
+      about: FLC-001, Q-TASK-14-4 (carried over from r1 and r2, not resolved)
+      text: FLC-001's definition of done (FLC-001.yaml:60) needs Q-TASK-14-4 closed on this change request, citing FLC-001. The description still doesn't mention it.
+      suggestion: Close Q-TASK-14-4 in the change request's open questions, citing FLC-001 (#60, 7f3db04).
+    - id: F-11
+      severity: note
+      about: Review process
+      text: >
+        In round 3 the author changed only comments and one failure message. The description, which three of the four open
+        findings depend on, was never updated. The remaining blockers need decisions (Q-TASK-14-1, -2, -3) and description
+        edits, not more test code.
+      suggestion: A human resolves the open questions and the description, or decides to merge TC-2.1.1 as blocked.
+    - id: F-8
+      severity: note
+      about: e2e platforms (carried over)
+      text: The e2e tests are still browser only. TST-001 levels.e2e calls for an Android emulator on every merge and iOS nightly.
+      suggestion: The orchestrator decides which task owns this.
+    - id: F-9
+      severity: note
+      about: Evidence per case (carried over)
+      text: The ui tests still save no screenshots. The task text doesn't say whether "screenshots or recordings per case" applies at ui level.
+      suggestion: Clarify with the orchestrator.
+  outcome: escalated
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 538e7954fb102a3d8a1409ea8b7221816e39ddd9
+  at: '2026-12-05T07:20:34Z'

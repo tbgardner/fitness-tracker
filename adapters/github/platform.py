@@ -35,6 +35,11 @@ def open_change_request(branch, base, title, body_file):
                     '-F', f'body=@{body_file}', method='POST'))
 
 
+def update_change_request(number, body_file):
+    """Replace the change request's description with the file's text."""
+    _api(f'{REPO}/pulls/{number}', '-F', f'body=@{body_file}', method='PATCH')
+
+
 def comment(number, body_file):
     _api(f'{REPO}/issues/{number}/comments', '-F', f'body=@{body_file}', method='POST')
 
