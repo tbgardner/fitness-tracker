@@ -5,6 +5,7 @@ package io.github.tbgardner.fitness.acceptance.ui.support
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -19,7 +20,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.app.App
+import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
+import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.headersOf
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -30,23 +38,29 @@ import kotlin.test.assertTrue
  * them with the value of their string resource (DES-001 §3.1 "Message resources").
  */
 object ScreenText {
-    // Given by SPEC-001
-    const val LOG_IN = "Log in"
-    const val VERIFY_YOUR_EMAIL = "Verify your email"
+    // The labels of TASK-14's AuthTexts (Q-TASK-14-1, confirmed)
+    const val LOG_IN = AuthTexts.LOG_IN
+    const val VERIFY_YOUR_EMAIL = AuthTexts.VERIFY_YOUR_EMAIL
+    const val EMAIL_FIELD = AuthTexts.EMAIL
+    const val PASSWORD_FIELD = AuthTexts.PASSWORD
+    const val CODE_FIELD = AuthTexts.CODE
+    const val SIGN_UP_BUTTON = AuthTexts.SIGN_UP
 
-    // Proposals (Q-TASK-16-1)
-    const val EMAIL_FIELD = "Email"
-    const val PASSWORD_FIELD = "Password"
-    const val CODE_FIELD = "Code"
+    // Proposal (Q-TASK-16-1)
     const val VERIFY_BUTTON = "Verify"
-    const val SIGN_UP_BUTTON = "Sign up"
-    const val PRIVACY_NOTICE_CHECKBOX = "privacy notice"
 }
 
 /**
  * Starts the app root with a faked Cognito client. Calling [start] again replaces the app by a new one with another client, as
  * the table rows of a case need (the old composition and its in-memory state are dropped).
  */
+/** The API client answering from a mock engine, as TASK-14's startApp does (TST-001 ui level: the API is faked). */
+private fun fakeApiClient(): FitnessApiClient = FitnessApiClient(
+    baseUrl = "https://api.example.com",
+    tokenProvider = AccessTokenProvider { "fake-access-token" },
+    engine = MockEngine { respond("[]", headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())) },
+)
+
 class AppHost(private val test: ComposeUiTest) {
     private var client by mutableStateOf<ScriptedCognitoClient?>(null)
     private var composed = false
@@ -55,7 +69,9 @@ class AppHost(private val test: ComposeUiTest) {
         client = fake
         if (!composed) {
             composed = true
-            test.setContent { client?.let { current -> key(current) { App(cognitoClient = current) } } }
+            test.setContent {
+                client?.let { current -> key(current) { App(cognitoClient = current, apiClient = remember { fakeApiClient() }) } }
+            }
         }
         test.waitForIdle()
     }
@@ -92,9 +108,8 @@ fun ComposeUiTest.enterCode(code: String) {
 
 /** Signs up on the sign-up form, which leads to the code entry shown after sign-up (SPEC-001/US-1.AC-1, AC-3). */
 fun ComposeUiTest.signUpAndOpenCodeEntry(email: String, password: String) {
-    type(ScreenText.EMAIL_FIELD, email)
-    type(ScreenText.PASSWORD_FIELD, password)
-    onNode(hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()).performClick()
+    // Open the sign-up form from the login screen, fill it (TASK-14's fillSignUp), and submit it
+    fillSignUp(email, password, acceptPrivacyNotice = true)
     press(ScreenText.SIGN_UP_BUTTON)
     waitUntilExists(hasSetTextAction() and hasText(ScreenText.CODE_FIELD))
 }

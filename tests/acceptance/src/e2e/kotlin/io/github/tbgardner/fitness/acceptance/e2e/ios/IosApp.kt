@@ -66,6 +66,7 @@ class IosApp(private val test: ComposeUiTest) {
     }
 
     fun signUp(email: String, password: String) {
+        press(ScreenText.SIGN_UP_BUTTON) // from the login screen to the sign-up form
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
         test.onNode(hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()).performClick()
@@ -101,14 +102,14 @@ class IosApp(private val test: ComposeUiTest) {
         waitFor(hasContentDescription(value))
     }
 
-    fun assertLoginScreenShown() = waitFor(hasText(ScreenText.VERIFY_YOUR_EMAIL))
+    /** The login screen: its "Log in" button is shown. */
+    fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
-    /** Logged in: the login screen is gone (Q-TASK-16-1). */
+    /** Logged in: the login screen's "Log in" button is gone (Q-TASK-16-1). */
     fun assertLoggedIn() {
-        test.waitUntil("the login screen is gone", 10_000) {
-            test.onAllNodes(hasText(ScreenText.VERIFY_YOUR_EMAIL)).fetchSemanticsNodes().isEmpty()
-        }
-        assertTrue(test.onAllNodes(hasText(ScreenText.VERIFY_YOUR_EMAIL)).fetchSemanticsNodes().isEmpty())
+        val loginButton = hasText(ScreenText.LOG_IN) and hasClickAction()
+        test.waitUntil("the login screen is gone", 10_000) { test.onAllNodes(loginButton).fetchSemanticsNodes().isEmpty() }
+        assertTrue(test.onAllNodes(loginButton).fetchSemanticsNodes().isEmpty())
     }
 
     /** A screenshot per case in build/evidence/<case-id>/ of the simulator's working folder. */

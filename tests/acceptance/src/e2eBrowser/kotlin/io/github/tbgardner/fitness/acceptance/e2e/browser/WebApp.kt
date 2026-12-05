@@ -6,6 +6,7 @@ import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
 import com.microsoft.playwright.options.AriaRole
+import com.microsoft.playwright.options.WaitForSelectorState
 import io.github.tbgardner.fitness.acceptance.DevStack
 import java.io.File
 import java.nio.file.Paths
@@ -87,6 +88,7 @@ class WebApp : AutoCloseable {
     }
 
     fun signUp(email: String, password: String) {
+        press(ScreenText.SIGN_UP_BUTTON) // from the login screen to the sign-up form
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
         page.getByText(ScreenText.PRIVACY_NOTICE_CHECKBOX).first().click()
@@ -120,19 +122,17 @@ class WebApp : AutoCloseable {
         page.getByLabel(value, Page.GetByLabelOptions().setExact(true)).first().waitFor()
     }
 
-    private fun loginScreenShown(): Boolean =
-        page.getByText(ScreenText.VERIFY_YOUR_EMAIL, Page.GetByTextOptions().setExact(true)).count() > 0
+    private fun loginButton(): Locator = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(ScreenText.LOG_IN))
 
-    /** The login screen is shown, so nobody is logged in. */
+    /** The login screen: its "Log in" button is shown. */
     fun assertLoginScreenShown() {
-        page.getByText(ScreenText.VERIFY_YOUR_EMAIL, Page.GetByTextOptions().setExact(true)).first().waitFor()
+        loginButton().first().waitFor()
     }
 
-    /** Logged in: the login screen is gone (Q-TASK-16-1: what the signed-in screen shows is for the screen tasks to say). */
+    /** Logged in: the login screen's "Log in" button is gone (Q-TASK-16-1). */
     fun assertLoggedIn() {
-        page.getByText(ScreenText.VERIFY_YOUR_EMAIL, Page.GetByTextOptions().setExact(true))
-            .waitFor(Locator.WaitForOptions().setState(com.microsoft.playwright.options.WaitForSelectorState.DETACHED))
-        assertTrue(!loginScreenShown(), "the login screen is gone")
+        loginButton().first().waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED))
+        assertTrue(loginButton().count() == 0, "the login screen is gone")
     }
 
     fun screenshot(caseId: String, name: String) {

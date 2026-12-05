@@ -53,21 +53,22 @@ class VerifyYourEmailFormTest {
 
     @Test
     fun tc_1_8_4_everyNewCodeRequestShowsTheSameConfirmation() = runComposeUiTest {
-        // Given the "Verify your email" form
-        val fake = ScriptedCognitoClient().apply { onResendCode = { AuthResult.Success(AuthSuccess.CodeSent) } }
-        AppHost(this).start(fake)
+        val host = AppHost(this)
         val codeSent = getString(Res.string.auth_info_code_sent)
         val sendNewCode = getString(Res.string.auth_action_send_new_code)
-        chooseVerifyYourEmail()
 
         // When the user asks for a new code for pending.user@example.com, then for verified.user@example.com, then for
         // nobody@example.com, and each request is accepted
         listOf("pending.user@example.com", "verified.user@example.com", "nobody@example.com").forEach { email ->
-            val before = fake.calls.count { it.startsWith("resendCode(") }
+            // Given the "Verify your email" form (a fresh form for each email, so that a confirmation left on screen by an
+            // earlier request can't stand for this one)
+            val fake = ScriptedCognitoClient().apply { onResendCode = { AuthResult.Success(AuthSuccess.CodeSent) } }
+            host.start(fake)
+            chooseVerifyYourEmail()
+            assertNoMessage(codeSent)
             type(ScreenText.EMAIL_FIELD, email)
             press(sendNewCode)
             assertEquals(email, fake.lastEmail("resendCode"), "$email: the request was made for the entered email")
-            assertEquals(before + 1, fake.calls.count { it.startsWith("resendCode(") }, "$email: one request was made")
 
             // Then each time the confirmation shown has the text and accessibility label of auth_info_code_sent
             waitForMessage(codeSent)

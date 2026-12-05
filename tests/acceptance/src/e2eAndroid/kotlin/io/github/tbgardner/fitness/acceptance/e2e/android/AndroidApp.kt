@@ -83,14 +83,6 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         open()
     }
 
-    /** "The OS ends the app in the background and the user opens it again": the activity is stopped, destroyed, then created anew. */
-    fun endInBackgroundAndOpen() {
-        val current = checkNotNull(scenario)
-        current.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
-        current.moveToState(androidx.lifecycle.Lifecycle.State.DESTROYED)
-        open()
-    }
-
     private fun field(label: String) = rule.onNode(hasSetTextAction() and hasText(label))
 
     fun type(label: String, value: String) {
@@ -104,6 +96,7 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     }
 
     fun signUp(email: String, password: String) {
+        press(ScreenText.SIGN_UP_BUTTON) // from the login screen to the sign-up form
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
         rule.onNode(hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()).performClick()
@@ -143,14 +136,14 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         waitFor(hasContentDescription(value))
     }
 
-    fun assertLoginScreenShown() = waitFor(hasText(ScreenText.VERIFY_YOUR_EMAIL))
+    /** The login screen: its "Log in" button is shown. */
+    fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
-    /** Logged in: the login screen is gone (Q-TASK-16-1). */
+    /** Logged in: the login screen's "Log in" button is gone (Q-TASK-16-1). */
     fun assertLoggedIn() {
-        rule.waitUntil("the login screen is gone", 10_000) {
-            rule.onAllNodes(hasText(ScreenText.VERIFY_YOUR_EMAIL)).fetchSemanticsNodes().isEmpty()
-        }
-        assertTrue(rule.onAllNodes(hasText(ScreenText.VERIFY_YOUR_EMAIL)).fetchSemanticsNodes().isEmpty())
+        val loginButton = hasText(ScreenText.LOG_IN) and hasClickAction()
+        rule.waitUntil("the login screen is gone", 10_000) { rule.onAllNodes(loginButton).fetchSemanticsNodes().isEmpty() }
+        assertTrue(rule.onAllNodes(loginButton).fetchSemanticsNodes().isEmpty())
     }
 
     /** A screenshot per case, in the app's external files folder evidence/<case-id>/ (pulled by the job with the results). */
