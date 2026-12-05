@@ -6,8 +6,18 @@ remote: origin
 settings:
   gate: per_milestone           # per_change_request | per_milestone
   start: on_signal              # only on_signal is implemented: every task starts with `sdlc/run start TASK-n`
-  max_parallel: 1
+                                # (or `sdlc/run wave N`: one start signal for every ready task of a Plan wave)
+  max_parallel: 3               # tasks open at once; only `sdlc/run wave` opens more than one (test agents, below).
+                                # A task parked on another component's change (FLC) holds a slot: 3 = 2 agents + 1 parked
   checkpoints: per_step         # every command does one step and stops
+
+# `sdlc/run wave N`: which agent runs may overlap. Only `implement` runs in parallel, each agent in its own worktree;
+# change requests, pipelines, reviews, merges and records stay one task at a time.
+parallel:
+  max: 2                        # agent runs at once (also capped by max_parallel minus the tasks already open)
+  roles: [implementation-test]  # test tasks only: they add test files and change no implementation code
+  allow_overlap: true           # a wave's test tasks share components (API tests COMP-6, UI tests COMP-2/3); a
+                                # conflict shows up at the later task's `pr`. false = no shared components at all
 
 adapters:
   agent: adapters/claude-code/run_agent.py

@@ -1,0 +1,68 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand: the fast-lane agent is still a stub
+# (sdlc/agents/fastlane.md) and check_fastlane.py doesn't exist yet.
+
+id: FLC-001
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # tooling only: no product behaviour changes
+title: "Report failing ui acceptance cases instead of crashing the Karma reporter, keeping the browser console out of the CI log"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-05: #60 merged (7f3db04)
+origin: "PLAN-001/TASK-14 open question Q-TASK-14-4 (raised by implementation-test), answered with option (a) on 2026-12-04"
+created: 2026-12-04
+drafted_by: "Claude (chat), for the tech lead"
+
+resolves_questions:        # not in the template; `sdlc/run` keeps PLAN-001/TASK-14 stopped until this record is done
+  - PLAN-001/Q-TASK-14-4
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.2.1, TC-1.4.1, TC-2.2.2, TC-2.7.3, TC-2.8.3]   # the pending ui cases of PLAN-001/TASK-14 (Q-TASK-14-4)
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # COMP-11's own build file; DES-001 §9 (public CI logs, D-12) still holds
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []       # maintenance: no artifact changes
+
+task:
+  id: FLC-001/TASK-1
+  title: "Capture the browser console in the ui tests without printing it to the CI log"
+  type: infra
+  executor: human          # `sdlc/run` runs Plan tasks only so far; a human (or an agent session you start) makes this change
+  size: S
+  review: human            # COMP-11 delivery tooling, reviewed by a human like PLAN-001/TASK-12
+  covers: []
+  tests: []                # maintenance: no case fails before; the DoD checks below show it works
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "DES-001 §9"
+    - "DES-001 §4 D-12"
+    - "PLAN-001 Q-TASK-14-4"
+    - "tests/acceptance/build.gradle.kts (generateKarmaConfig)"
+  change: >
+    In generateKarmaConfig (tests/acceptance/build.gradle.kts), set `config.client.captureConsole = true` and add
+    `config.browserConsoleLogOptions = { terminal: false }`, so Karma captures the browser console (which the Kotlin
+    Karma reporter needs to report a failing case) without writing it to the job's output. Update the comment
+    that cites DES-001 §9.
+  definition_of_done:
+    - "Before the change, the cause is confirmed from the failing ui job's log on PLAN-001/TASK-14's change request: a Karma reporter crash, not another failing step"
+    - "On a throwaway branch with one ui case made to fail, the ui job reports that case as a failed test, and the job's other cases still report"
+    - "On the same branch, a ui test that writes a marker string with console.log / println: the marker appears in neither the ui job's CI log nor any uploaded artifact (DES-001 §9)"
+    - All existing tests pass
+    - sdlc validators pass
+    - "Q-TASK-14-4 is closed on PLAN-001/TASK-14's change request, citing this record"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-04 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []              # review: human, on the change request #60; definition-of-done check on the throwaway #59 (closed, not merged)
+  release: null

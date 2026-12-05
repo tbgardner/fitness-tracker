@@ -77,6 +77,12 @@ sdlc/run records TASK-n          # S7 review rounds + usage entries merged to ma
 
 Run the same command again to continue from where it stopped. Every agent run is logged in the usage ledger as usual.
 
+**Hands-off: one command per wave.** `sdlc/run wave N` (or `sdlc/run wave next`) is one start signal for every ready agent task of a Plan wave (the Wave column of the Plan view). Try it first with `--dry-run`.
+- **Test tasks in groups:** up to `parallel.max` test tasks at a time (`sdlc/run.yaml → parallel`; also capped by `max_parallel` minus the tasks open outside the wave) get `start` one after another, then `implement` for the whole group at once. Each agent works in its own worktree; the usage ledger is locked, so every run keeps its entry. Output per agent: `.sdlc/tasks/<plan>-<task>.wave-implement.log`.
+- **Then one task at a time:** `sdlc/run task` finishes each started task, then the next group starts; other tasks run with `sdlc/run task` alone. Change requests, pipelines, reviews, merges and records never overlap. Open tasks go first. After each task it runs `git pull --ff-only` when the checkout is on the protected branch.
+- **Parks** a task whose open blocking question needs another component's change (an FLC not yet `done`): it is skipped and the wave goes on with the others; it still holds a `max_parallel` slot. The next `sdlc/run wave N` continues it once the FLC is done.
+- **Stops** where `sdlc/run task` stops for anything else; run the same command again to continue. Human tasks are listed, never started; tasks with unmerged dependencies are listed as blocked. Options: `--tasks TASK-a,TASK-b`, `--no-parallel`. Log: `.sdlc/tasks/<plan>-wave-<N>.log`.
+
 **Loops:** a failed local check, a failed pipeline or `changes_requested` → `sdlc/run fix TASK-n` (the same agent gets the failure or the findings) → `sdlc/run pr` → `sdlc/run review` again. If round 3 isn't approved, it's `escalated`, and you decide and merge with `--approve`.
 
 **Stops for you:** the agent's open questions (listed under *Found*), human review mode, escalation, human tasks (`start` shows the runbook and definition of done).
@@ -94,6 +100,6 @@ Run the same command again to continue from where it stopped. Every agent run is
 - Steps 0–4: templates and checkers done; tried end to end on the fitness tracker (BRF-001 → PLAN-001, all approved).
 - Steps 5–6: agent role cards (orchestrator, implementation test agent, coding agent, review agent), the context-packet builder and the change and case checkers done; to be validated on PLAN-001 MS-1.
 - Steps 7–9 and the fast lane: templates done, agent cards are stubs; written in full when each step first runs.
-- Usage per Brief: ledger template, `usage_log.py`, `usage_report.py` and the Claude Code adapter (`adapters/claude-code/log_usage.py`) done; BRF-001 steps 1–4 are recorded as not measured.
-- Orchestrator: `sdlc/run` (S1–S7, adopt) with the Claude Code agent adapter (`adapters/claude-code/run_agent.py`) and the GitHub platform adapter (`adapters/github/platform.py`); every agent run logs its usage.
+- Usage per Brief: ledger template, `usage_log.py` (locked: safe for parallel agent runs), `usage_report.py` and the Claude Code adapter (`adapters/claude-code/log_usage.py`) done; BRF-001 steps 1–4 are recorded as not measured.
+- Orchestrator: `sdlc/run` (S1–S7, task, wave, adopt) with the Claude Code agent adapter (`adapters/claude-code/run_agent.py`) and the GitHub platform adapter (`adapters/github/platform.py`); every agent run logs its usage.
 - To build: the shared `sdlc validate` command, GitLab + Copilot adapters to prove portability, tracker sync.
