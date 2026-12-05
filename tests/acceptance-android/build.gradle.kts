@@ -1,6 +1,9 @@
 // The e2e level on the Android emulator (PLAN-001/TASK-12, Q-TASK-12-1): a com.android.test module that targets :app, so the
-// tests run inside the app under test and can use its code, such as MainActivity and the message resources (Res, DES-001
-// §3.1). This build file is COMP-11's; the test sources belong to the test tasks and stay under the acceptance-test path,
+// tests run inside the app's process and drive it with a Compose test rule. They don't see the app's code: the module has no
+// dependency on :app's classes, so MainActivity, Res and the Compose resources library are not on its classpath. Tests launch
+// the app by its launcher intent and read message values from the app's assets (FLC-002, PLAN-001/TASK-16). A test here can't
+// end the app's process; :acceptance-android-blackbox does that from its own process (FLC-002).
+// This build file is COMP-11's; the test sources belong to the test tasks and stay under the acceptance-test path,
 // tests/acceptance/src/e2eAndroid/kotlin (sdlc/scope.yaml `acceptance_tests`).
 // The app under test is built with the dev stack's values and the mobile app client id (-Pfitness.* properties, Q-TASK-6-1).
 // Codes and the admin calls come only from the acceptance helper on the runner (AcceptanceHelper, reached through 10.0.2.2,
