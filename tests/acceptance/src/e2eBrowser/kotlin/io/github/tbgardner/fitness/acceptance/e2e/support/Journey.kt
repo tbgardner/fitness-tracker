@@ -1,0 +1,193 @@
+package io.github.tbgardner.fitness.acceptance.e2e.support
+
+import com.microsoft.playwright.Browser
+import com.microsoft.playwright.BrowserContext
+import com.microsoft.playwright.Page
+import com.microsoft.playwright.Playwright
+import com.microsoft.playwright.options.AriaRole
+import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
+import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
+import io.github.tbgardner.fitness.acceptance.helper.CodeKind
+import io.github.tbgardner.fitness.acceptance.helper.StoredCode
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import java.io.File
+import java.nio.file.Paths
+import java.util.Collections
+import kotlin.random.Random
+import kotlin.test.assertEquals
+import kotlin.test.fail
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+/*
+ * Browser e2e (TST-001 levels: e2e): Playwright drives the web app deployed to dev (DevStack.WEB_APP_URL). Codes and the admin
+ * calls come only from the acceptance helper (Q-TASK-12-3). Elements are found by the visible text and accessibility labels:
+ * the texts the Spec gives, and the values of the message resources of DES-001 §3.1, read from the app's string resources, so
+ * the tests hold whatever the wording. Neither the Spec nor the Design names the field labels, the privacy-notice checkbox or
+ * the password-reset buttons; they are the words in [Texts] (PLAN-001/TASK-14 Q-TASK-14-1). Codes and passwords are never printed.
+ */
+object Texts {
+    const val SIGN_UP = "Sign up"
+    const val LOG_IN = "Log in"
+    const val FORGOT_PASSWORD = "Forgot password"
+    const val LOG_OUT = "Log out"
+
+    // Q-TASK-14-1 (answered, tech lead: confirmed): not given by the Spec or the Design; the implementing screens use these words.
+    const val EMAIL = "Email"
+    const val PASSWORD = "Password"
+    const val NEW_PASSWORD = "New password"
+    const val CODE = "Code"
+    const val PRIVACY_NOTICE = "privacy notice"
+    const val VERIFY = "Verify"
+    const val SEND_RESET_CODE = "Send reset code"
+    const val CHANGE_PASSWORD = "Change password"
+
+    // Q-TASK-14-3 (answered, tech lead: confirmed): the signed-in screens' names; the Spec says "calendar", "PRs" and "profile".
+    const val CALENDAR = "Calendar"
+    const val PRS = "PRs"
+    const val PROFILE = "Profile"
+}
+
+/** The values of the auth message resources (DES-001 §3.1), read from the app's `strings.xml`. */
+object Messages {
+    private val values: Map<String, String> by lazy {
+        val file = generateSequence(Paths.get("").toAbsolutePath()) { it.parent }
+            .map { it.resolve("app/src/commonMain/composeResources/values/strings.xml").toFile() }
+            .firstOrNull { it.exists() } ?: fail("the app's string resources were not found")
+        Regex("""<string name="([a-z_]+)">(.*?)</string>""").findAll(file.readText()).associate {
+            it.groupValues[1] to
+                unescape(it.groupValues[2])
+        }
+    }
+
+    private fun unescape(value: String) = value.replace("\\'", "'").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+
+    operator fun get(key: String): String = values[key] ?: fail("no message resource $key")
+}
+
+/** One account's code and status, through the helper (TST-001 test_data). */
+class Accounts : AutoCloseable {
+    val helper = AcceptanceHelper()
+    private val emails = Collections.synchronizedList(mutableListOf<String>())
+
+    /** A fresh tagged example.com email, registered for removal (TST-001 test_data). */
+    fun email(caseEmail: String): String {
+        val (local, domain) = caseEmail.split("@")
+        return "$local+$RUN_ID-${Random.nextLong(0, 36L * 36 * 36 * 36 * 36 * 36).toString(36).padStart(6, '0')}@$domain".lowercase()
+            .also { emails += it }
+    }
+
+    /** Waits for a code newer than [previous] and returns it. */
+    suspend fun awaitCode(email: String, kind: CodeKind, previous: StoredCode?): StoredCode = withTimeout(60.seconds) {
+        var found: StoredCode? = null
+        while (found == null) {
+            val newest = helper.newestCode(email, kind)
+            if (newest != null && newest.storedAt != previous?.storedAt) found = newest else delay(1.seconds)
+        }
+        found
+    }
+
+    suspend fun assertStatus(expected: AccountStatus, email: String, what: String) =
+        assertEquals(expected, helper.accountStatus(email), what)
+
+    override fun close() = runBlocking {
+        val failures = mutableListOf<Exception>()
+        synchronized(emails) { emails.toList() }.forEach {
+            try {
+                helper.deleteUser(it)
+            } catch (e: Exception) {
+                failures += e
+            }
+        }
+        if (failures.isNotEmpty()) {
+            throw IllegalStateException("removal of ${failures.size} test user(s) failed").apply {
+                failures.forEach(::addSuppressed)
+            }
+        }
+    }
+
+    companion object {
+        private val RUN_ID: String = System.getenv("GITHUB_RUN_ID")?.let { "r$it" } ?: "local"
+    }
+}
+
+/** One browser session of a visitor on the web app in dev, with screenshots saved per case (build/evidence/<case-id>/). */
+class Visitor(private val caseId: String, browser: Browser) : AutoCloseable {
+    private val context: BrowserContext = browser.newContext()
+    val page: Page = context.newPage().also { it.navigate(DevStack.WEB_APP_URL) }
+    private var shots = 0
+
+    fun screenshot(what: String) {
+        val dir = File(System.getProperty("acceptance.artifactsDir") ?: "build/evidence", caseId).also { it.mkdirs() }
+        page.screenshot(Page.ScreenshotOptions().setPath(File(dir, "${++shots}-$what.png").toPath()))
+    }
+
+    fun field(label: String) = page.getByLabel(label, Page.GetByLabelOptions().setExact(false)).first()
+
+    fun fill(label: String, value: String) = field(label).fill(value)
+
+    fun click(text: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).first().click()
+
+    /** An offer: a button or a link with this text (not any text on the page). */
+    fun seeOffer(text: String) {
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text))
+            .or(page.getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName(text)))
+            .first().waitFor()
+    }
+
+    fun see(text: String) = page.getByText(text).first().waitFor()
+
+    /** The text and the accessibility label of the message are both shown (DES-001 §3.1). */
+    fun seeMessage(key: String) {
+        val value = Messages[key]
+        page.getByText(value).first().waitFor()
+        page.getByLabel(value).first().waitFor()
+    }
+
+    fun tickPrivacyNotice() = page.getByLabel(Texts.PRIVACY_NOTICE, Page.GetByLabelOptions().setExact(false)).first().check()
+
+    /** Signs up through the sign-up form (the privacy notice accepted) and enters [email]'s newest code on the code entry. */
+    suspend fun signUpAndVerify(accounts: Accounts, email: String, password: String) {
+        signUp(email, password)
+        val code = accounts.awaitCode(email, CodeKind.VERIFY, previous = null)
+        fill(Texts.CODE, code.code)
+        click(Texts.VERIFY)
+    }
+
+    fun signUp(email: String, password: String) {
+        click(Texts.SIGN_UP)
+        fill(Texts.EMAIL, email)
+        fill(Texts.PASSWORD, password)
+        tickPrivacyNotice()
+        click(Texts.SIGN_UP)
+    }
+
+    fun logIn(email: String, password: String) {
+        fill(Texts.EMAIL, email)
+        fill(Texts.PASSWORD, password)
+        click(Texts.LOG_IN)
+    }
+
+    fun seeLoginScreen() = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN)).first().waitFor()
+
+    override fun close() = context.close()
+}
+
+/** Runs an e2e test with its own accounts and browser; every test user is removed at the end (TST-001 test_data). */
+fun e2eTest(caseId: String, block: suspend (Accounts, (String) -> Visitor) -> Unit): Unit = runBlocking {
+    if (DevStack.WEB_APP_URL.isEmpty()) fail("the dev stack is not configured (acceptance.webAppUrl); the e2e level runs only against dev")
+    Playwright.create().use { playwright ->
+        val browser = playwright.chromium().launch()
+        val visitors = mutableListOf<Visitor>()
+        Accounts().use { accounts ->
+            try {
+                withTimeout(10.minutes) { block(accounts) { id -> Visitor(id, browser).also { visitors += it } } }
+            } finally {
+                visitors.forEach { it.close() }
+            }
+        }
+    }
+}
