@@ -1,0 +1,109 @@
+id: REV-TASK-23-r1
+type: review
+task: PLAN-001/TASK-23
+change_request: "pull request #103"
+commit: "78b518fe036638bf57bfb32692d79e0caea4b113"
+round: 1
+date: 2026-12-06
+packet: "ab3cc94c99836a8428a47b1a8c3089142a2dfe25c4b4324bdc5a3f1acab86f40"
+agents:
+  author: "implementation-test@3 (Claude Code / unknown model)"
+  reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success (the cases are allowed to be PENDING, per the DoD)
+  cases: pass              # check_cases.py runs inside the acceptance gate
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # check_change.py passes; the diff only touches tests/acceptance/src/**
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no ACs (covers: [])
+  test_cases:              # writes_tests, checked against TST-001 (test task: the tests are judged, not the implementation)
+    - { id: TC-8.1.3, verdict: proven, evidence: ["e2eBrowser/.../HistoryE2eTest.kt:26 `tc_8_1_3 a workout logged on 1 March at 23_30 local time has its dot on 1 March` (CDP time zone Etc/GMT-2, 2026-03-01 23:30, chest dot on 03-01, none on 03-02)", "e2eAndroid/.../HistoryE2eTest.kt:95 tc_8_1_3_… (TimeZone.setDefault Etc/GMT-2 at :101)", "level e2e; no iOS test, see F-6"] }
+    - { id: TC-8.3.1, verdict: proven, evidence: ["ui/.../history/CalendarUiTest.kt:39 `tc_8_3_1 …`: clock fixed at 2027-03-10, 'March 2027', Mon..Sun left to right, Previous/Next month buttons, legend entries (:57)"] }
+    - { id: TC-8.4.1, verdict: proven, evidence: ["ui/.../history/CalendarUiTest.kt:65 `tc_8_4_1 …`: two workouts on 2027-03-03 (08:00 bench+row, 18:00 squat); both listed with their exercises; the 18:00 workout opens with its saved set 5 × 100"] }
+    - { id: TC-9.5.1, verdict: proven, evidence: ["ui/.../history/PrDashboardUiTest.kt:24 `tc_9_5_1 …`: Back Squat, Leg Press, Overhead Press top to bottom; after 'Legs filter', Back Squat then Leg Press, Overhead Press absent"] }
+    - { id: TC-10.1.2, verdict: proven, evidence: ["ui/.../history/EditWorkoutUiTest.kt:68 `tc_10_1_2 …`: 101 reps leads to a field error, no PUT, and the same new messages as logging (:104); tomorrow 2027-03-11 18:00 leads to US-4.AC-9 text and no PUT, the same on the log screen"] }
+    - { id: TC-10.2.1, verdict: proven, evidence: ["e2eBrowser/.../HistoryE2eTest.kt:46, e2eAndroid/.../HistoryE2eTest.kt:125, e2e/.../ios/HistoryE2eTest.kt:76 tc_10_2_1_…: squat 5 × 100 edited to 8 reps and 2026-03-05; after log out/in: no legs dot today, legs dot 2026-03-05, PR 8 × 100 / 800, previous performance set 1 shows 8 × 100"] }
+    - { id: TC-10.3.1, verdict: not_proven, evidence: ["ui/.../history/EditWorkoutUiTest.kt:112; the 'offered to delete instead' part is not proven, see F-1"] }
+    - { id: TC-11.2.1, verdict: proven, evidence: ["ui/.../history/EditWorkoutUiTest.kt:132 `tc_11_2_1 …`: after Delete workout, '3 March 2027' and Cancel are shown with no DELETE; after Cancel, still no DELETE request and the workout is still open"] }
+  design_conformance:      # implements is empty; DES-001 §3.2 labels are the only Design contract involved
+    - { id: DES-001 §3.2, verdict: met, evidence: ["'Calendar', 'PRs', 'Calendar day <yyyy-MM-dd>', '<Muscle group> dot', the log-workout labels: ui/.../support/HistoryScreens.kt HistoryTexts; words §3.2 doesn't give are proposals in one HistoryTexts object per level (Q-TASK-23-1)"] }
+  findings:
+    - id: F-1
+      severity: major
+      about: TC-10.3.1
+      text: >-
+        The check "the user is offered to delete the workout instead" (EditWorkoutUiTest.kt:127) only asserts that a
+        "Delete workout" control is shown. The same suite expects that control to be on the edit screen all the time:
+        TC-11.2.1 (EditWorkoutUiTest.kt:139) presses it right after opening the workout. So the assertion passes even if the
+        blocked save offers nothing. The author says so too (CR "Noticed"). This part of the case's `then` has no real proof.
+      suggestion: >-
+        Assert that an offer appears as a result of the blocked save, for example a "Delete workout" control or a prompt that
+        wasn't there before saveWorkout(). Compare before and after, as messageCount does. Propose the offer's words with the
+        other proposed labels in Q-TASK-23-1, so the screen task (PLAN-001/TASK-50) gets the same contract.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "Definition of done item 3 (change request description)"
+      text: >-
+        The DoD asks the change request to list each failing case with its implementing task. The case table names
+        "calendar screen task", "PR dashboard task", "edit workout task" and "delete workout task". PLAN-001 v13 gives
+        PLAN-001/TASK-46 (TC-8.1.3, TC-8.3.1, TC-8.4.1), TASK-47 (TC-9.5.1) and TASK-50 (TC-10.1.2, TC-10.2.1, TC-10.3.1,
+        TC-11.2.1). TC-11.2.1 is TASK-50, not a separate delete task.
+      suggestion: Replace the placeholders with the task IDs in the new description.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: TC-10.3.1
+      text: >-
+        The test also requires a new message containing the word "exercise" (EditWorkoutUiTest.kt:120,124). The case's
+        `then` doesn't state a message. TST-001 also checks messages by string-resource key, not by their wording.
+      suggestion: Drop this assertion, or check the message by its resource key if it is kept.
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: TC-11.2.1
+      text: >-
+        After Cancel, assertNotShownText("3 March 2027") (EditWorkoutUiTest.kt:151) fails wrongly if the edit screen itself
+        shows the workout's date in that format. "The workout is still open" (:154) is an expectation the case doesn't
+        state. The real proof of "still exists" is deleteCalls == 0. api.workouts.size is always 1, because the fake never
+        removes anything.
+      suggestion: Look for the date only inside the confirmation (a dialog node), and drop the extra checks.
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: TC-8.3.1
+      text: The comment at CalendarUiTest.kt:56 says the legend follows the order of BR-5, but order isn't asserted. That is fine, since the case doesn't state it; only the comment is misleading.
+      suggestion: Fix the comment.
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: TC-8.1.3 / SPEC-001/NFR-10
+      text: >-
+        There is no iOS test (a simulator's time zone can't be set), and Android runs only UTC+2. The case only asks for
+        UTC+2, and NFR-10 isn't in verifies_nfr. Running UTC−5 depends on the pipeline setting acceptance.timeZone for the
+        browser.
+      suggestion: Confirm with the tech lead whether NFR-10's UTC−5 run belongs to the pipeline setup.
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: TC-10.1.2
+      text: >-
+        The comparison with logging (:104) also passes when both sides show no new message. That matches US-4.AC-4, which
+        only asks for a field error, so it is acceptable.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
