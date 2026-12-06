@@ -1,0 +1,66 @@
+id: REV-TASK-22-r2
+type: review
+task: PLAN-001/TASK-22
+change_request: "pull request #101"
+commit: "4c5f4316aec6d855a9b9733ed1a99a09df0a2948"
+round: 2
+date: 2026-12-06
+packet: "73f3f2278675e1dd12fc5a3f27d83ab631ea8141ac2df32eb4a49d58144d6d8d"
+agents:
+  author: "implementation-test@3 (author packet b5e0fe53e6885c5477e49fb6a02772f371765d0e9bc36a5773d5be02fe49ac5c)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; integration level runs post-deployment in dev
+  cases: pass              # check_cases.py in the acceptance gate: success
+  contract: pass           # acceptance gate: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # check_change.py PLAN-001 TASK-22: pass (round 1 re-run; head unchanged)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: []
+  test_cases:              # task tests: [] — writes_tests verdicts carried from round 1; commit unchanged (git rev-parse HEAD = 4c5f431)
+    - { id: TC-4.9.3, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:31 tc_4_9_3_aWorkoutDatedOneDayInTheFutureIsRejectedAndNotStored"] }
+    - { id: TC-8.1.2, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:46 tc_8_1_2_aDayShowsOneDotPerDistinctMainMuscleGroup"] }
+    - { id: TC-8.5.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:60 tc_8_5_1_editingTheOnlyWorkoutChangesTheDots"] }
+    - { id: TC-8.5.2, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:74 tc_8_5_2_deletingTheOnlyWorkoutRemovesTheDots"] }
+    - { id: TC-9.1.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:87 tc_9_1_1_theDashboardListsLoggedExercisesOnly"] }
+    - { id: TC-9.2.2, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:105 tc_9_2_2_theHigherSetScoreIsThePr"] }
+    - { id: TC-9.4.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:121 tc_9_4_1_editingThePrSetRecalculatesThePr"] }
+    - { id: TC-9.4.2, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:139 tc_9_4_2_deletingTheOnlyWorkoutOfAnExerciseUnlistsIt"] }
+    - { id: TC-10.1.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:152 tc_10_1_1_editedWorkoutShowsExactlyTheChanges"] }
+    - { id: TC-11.1.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:172 tc_11_1_1_aDeletedWorkoutIsGoneEverywhere"] }
+  design_conformance:
+    - { id: DES-001.openapi.yaml, verdict: met, evidence: ["only contract operations through COMP-1 FitnessApiClient; 422/404 are contract statuses (unchanged since round 1)"] }
+    - { id: TST-001 test_data, verdict: met, evidence: ["own verified user per test, removed through account deletion with admin-delete fallback; fixed past dates (March 2025); real clock for TC-4.9.3 (unchanged since round 1)"] }
+  definition_of_done:
+    - { item: "Executable tests for every case, named after case ID", verdict: met, evidence: ["10 tests tc_<case>_…; check_change.py pass"] }
+    - { item: "Acceptance sources compile in the PR pipeline", verdict: met, evidence: ["Acceptance gate and Kotlin jobs: success"] }
+    - { item: "Failing cases listed with implementing task", verdict: met, evidence: ["CR description table: TC-8.1.2 → TASK-42; TC-9.1.1, TC-9.2.2 → TASK-43; TC-4.9.3, TC-8.5.1, TC-8.5.2, TC-9.4.1, TC-9.4.2, TC-10.1.1, TC-11.1.1 → TASK-44", "checked against the PLAN-001 v13 tasks' tests lists: matches", "the Status section says the tests were compiled but not run against dev"] }
+    - { item: "No implementation code changed", verdict: met, evidence: ["diff touches only tests/acceptance/src/integration/** (2 files)"] }
+  findings:
+    - id: F-2
+      severity: note
+      about: "support/WorkoutSupport.kt:21, HistoryAndPersonalRecordsTest.kt:55"
+      text: "Carried from round 1, information only. The tests work out dots from summaries themselves, the same way the shared calendarDots() does."
+      suggestion: "Optional."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "HistoryAndPersonalRecordsTest.kt:166, :185"
+      text: "Carried from round 1, information only. Two extra checks (exercise order, 404 for the deleted workout) that the contract allows."
+      suggestion: "None needed."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # CR description now lists each case with its implementing task, matching PLAN-001 v13, and states the tests were not run against dev
