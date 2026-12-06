@@ -605,6 +605,10 @@ def cmd_fix(a):
             what = f"A local check failed before pushing: {lf['name']}.\n\n```\n{lf['output']}\n```"
         else:
             logs = plat.failed_check_logs(st['change_request']['number'])
+            if not logs.strip():   # the head has no failed check (a newer commit's pipeline is running or passed)
+                report(f"nothing: no failed check on {a.task}'s change request head; its pipeline may still be running "
+                       f"or have passed since. Nothing for the agent to fix.",
+                       nxt=f'sdlc/run pr {a.task} (reads the pipeline again)', waiting='your go', ok=False)
             what = f"The pipeline failed on the change request: {', '.join(lf.get('checks') or [])}.\n\n```\n{logs}\n```"
         message = (f"{what}\n\nThis is a pipeline failure, not a review round. Fix it within your task's allowed paths "
                    f"(if the only fix is outside them, raise an open question with `needs_change_in: [COMP-n]`). Commit on the same branch, don't push. "
@@ -1119,7 +1123,10 @@ def cmd_task(a):
 
         if last in ('S2', 'S4'):
             status, open_q, blocking = _agent_status(st.get('last_agent_output'))
-            needs = status in ('partial', 'blocked') or open_q
+            # A question the agent may still decide itself gets one picks round. `partial` with no open question is
+            # not one: agents reported it for checks they can't run locally (no Android SDK, tests against dev), and
+            # the pipeline and the review judge the rest (PLAN-001/TASK-19, TASK-20).
+            needs = status == 'blocked' or open_q
             if needs and auto['picks'] < limits['picks']:
                 auto['picks'] += 1
                 save_state(a.task, st)
@@ -1128,13 +1135,16 @@ def cmd_task(a):
                       ['fix', a.task, '--message', msg, '--no-post'], refund='picks')
                 os.unlink(msg)
                 continue
-            if needs and (status in ('partial', 'blocked') or blocking):
+            if status == 'blocked' or (open_q and (blocking or status == 'partial')):
                 stop(f'task — {a.task}: the agent still has blocking open questions after its own picks.',
                      found=[f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}",
                             f'hand-over status: {status or "not stated"}'],
                      nxt=f'answer them; then `sdlc/run fix {a.task} --answer "Q-…: option …"` (one --answer per question, '
                          f'or --message <file>) and '
                          f'`sdlc/run task {a.task}` to continue')
+            if status == 'partial':
+                print(f'{a.task}: the hand-over says partial with no open question; the pipeline and the review '
+                      f'decide whether anything is missing.', flush=True)
             if run('S3 Change request (local checks, push, pipeline)', ['pr', a.task]) != 0:
                 st2 = load_state(a.task)
                 if st2['steps'][-1] not in ('S3', 'S3-failed'):
