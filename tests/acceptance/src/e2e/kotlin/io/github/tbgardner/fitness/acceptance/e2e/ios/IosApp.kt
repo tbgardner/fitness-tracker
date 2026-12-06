@@ -103,6 +103,16 @@ class IosApp(private val test: ComposeUiTest) {
         waitFor(hasContentDescription(value))
     }
 
+    /** A text or an accessibility label, shown (waits for it). */
+    fun see(text: String) = waitFor(hasText(text) or hasContentDescription(text))
+
+    /** Types into the field with this label (its text or its accessibility label). */
+    fun typeInto(label: String, value: String) {
+        val field = test.onNode(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))
+        field.performTextClearance()
+        field.performTextInput(value)
+    }
+
     /** The login screen: its "Log in" button is shown. */
     fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 

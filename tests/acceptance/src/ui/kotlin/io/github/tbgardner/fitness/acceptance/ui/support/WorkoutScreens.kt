@@ -1,0 +1,238 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalTime::class)
+
+package io.github.tbgardner.fitness.acceptance.ui.support
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import io.github.tbgardner.fitness.app.App
+import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
+import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.ExerciseDto
+import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.api.WorkoutDto
+import io.github.tbgardner.fitness.shared.api.WorkoutExerciseDto
+import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.model.ExerciseSource
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.serialization.encodeToString
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+/*
+ * How the ui tests of "Log a workout" (SPEC-001/US-4) find things on the log-workout screen.
+ *
+ * The Spec gives the two limit messages and the words "calendar" and "workout", and nothing else about this screen. Every other
+ * label below is a proposal (PLAN-001/TASK-20 Q-TASK-20-1); they are all in this one object so that one answer settles every
+ * test. Labels that name an exercise or a set are written as the accessibility label of the control, so that two entries on the
+ * screen never share a label.
+ */
+object WorkoutTexts {
+    const val LOG_WORKOUT = "Log workout"
+    const val ADD_EXERCISE = "Add exercise"
+    const val SEARCH_EXERCISES = "Search exercises"
+    const val SAVE_WORKOUT = "Save workout"
+    const val DATE_TIME = "Date and time"
+
+    // Given by SPEC-001/US-4.AC-10 and AC-11, tested as written
+    const val TOO_MANY_EXERCISES = "A workout can have at most 40 exercises"
+    const val TOO_MANY_SETS = "An exercise can have at most 50 sets"
+
+    fun addSet(exercise: String) = "Add set to $exercise"
+
+    fun reps(exercise: String, set: Int) = "$exercise set $set reps"
+
+    fun weight(exercise: String, set: Int) = "$exercise set $set weight (kg)"
+}
+
+/** The exercises of the faked API: three catalogue exercises (DES-001-catalogue.yaml) and 45 numbered ones for the limit cases. */
+object FakeExercises {
+    const val BENCH_PRESS = "Barbell Bench Press"
+    const val BARBELL_ROW = "Barbell Row"
+    const val BACK_SQUAT = "Back Squat"
+
+    fun numbered(n: Int) = "Exercise ${n.toString().padStart(2, '0')}"
+
+    val all: List<ExerciseDto> =
+        listOf(
+            exercise("barbell-bench-press", BENCH_PRESS, MuscleGroup.CHEST),
+            exercise("barbell-row", BARBELL_ROW, MuscleGroup.BACK),
+            exercise("back-squat", BACK_SQUAT, MuscleGroup.LEGS),
+        ) + (1..45).map { exercise("exercise-${numbered(it).takeLast(2)}", numbered(it), MuscleGroup.CORE) }
+
+    private fun exercise(id: String, name: String, main: MuscleGroup) =
+        ExerciseDto(id = id, name = name, mainMuscleGroup = main, secondaryMuscleGroup = null, source = ExerciseSource.CATALOGUE)
+}
+
+/**
+ * The API faked from the contract (TST-001 ui level): listExercises answers [FakeExercises], createWorkout echoes the workout it
+ * got (201, DES-001.openapi.yaml#/paths/~1workouts), and every other call answers an empty list. With [offline] set every call
+ * fails as a call without a connection does. Every request is recorded.
+ */
+class FakeWorkoutApi {
+    var offline = false
+    val requests = mutableListOf<Pair<HttpMethod, String>>()
+    val createdWorkouts = mutableListOf<WorkoutInputDto>()
+
+    fun client(): FitnessApiClient = FitnessApiClient(
+        baseUrl = "https://api.example.com",
+        tokenProvider = AccessTokenProvider { "fake-access-token" },
+        engine =
+        MockEngine { request ->
+            requests += request.method to request.url.encodedPath
+            if (offline) throw kotlinx.io.IOException("no connection")
+            val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            when {
+                request.method == HttpMethod.Get && request.url.encodedPath == "/exercises" ->
+                    respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
+                request.method == HttpMethod.Post && request.url.encodedPath == "/workouts" -> {
+                    val input = ApiJson.decodeFromString<WorkoutInputDto>(request.body.toByteArray().decodeToString())
+                    createdWorkouts += input
+                    respond(ApiJson.encodeToString(created(input)), HttpStatusCode.Created, json)
+                }
+                else -> respond("[]", headers = json)
+            }
+        },
+    )
+
+    private fun created(input: WorkoutInputDto) = WorkoutDto(
+        id = "7c1f0c5e-0b8e-4c52-9a3f-2f6b1f0c5e01",
+        performedAt = input.performedAt,
+        localDate = input.performedAt.localDate,
+        exercises =
+        input.exercises.map { entry ->
+            val exercise = FakeExercises.all.first { it.id == entry.exerciseId }
+            WorkoutExerciseDto(entry.exerciseId, entry.sets, exercise.name, exercise.mainMuscleGroup)
+        },
+        createdAt = input.performedAt.instant,
+        updatedAt = input.performedAt.instant,
+    )
+
+    /** The number of workouts the app asked the API to store. */
+    val createCalls: Int get() = requests.count { it.first == HttpMethod.Post && it.second == "/workouts" }
+}
+
+/**
+ * Starts the app root with the faked clients and logs in, so that the signed-in app is shown ("a logged-in user"). A fixed
+ * [clock] (the instant now, the time zone's UTC offset in seconds) is handed to the app; this is Q-TASK-20-2.
+ */
+fun ComposeUiTest.startLoggedInApp(api: FakeWorkoutApi, clock: FixedClock? = null): FakeCognitoClient {
+    val cognito = FakeCognitoClient()
+    if (clock != null) {
+        throw AssertionError(
+            "not implemented: App takes no injectable clock and time zone (PLAN-001/TASK-20 Q-TASK-20-2); " +
+                "the implementing task PLAN-001/TASK-41 adds them. Fixed clock wanted: ${clock.now} at UTC offset ${clock.offsetSeconds}s",
+        )
+    }
+    val client = api.client()
+    setContent { App(cognitoClient = cognito, apiClient = client) }
+    enter(AuthTexts.EMAIL, "user@example.com")
+    enter(AuthTexts.PASSWORD, "Lift2026")
+    click(AuthTexts.LOG_IN)
+    return cognito
+}
+
+/** The clock of a case: the moment now and the device's UTC offset. */
+class FixedClock(val now: Instant, val offsetSeconds: Int)
+
+private fun ComposeUiTest.waitUntilShown(matcher: SemanticsMatcher, what: String) {
+    waitUntil("$what is shown", 5_000) { onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+}
+
+private fun labelled(label: String) = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
+
+/** On the signed-in screen: starts a new workout. */
+fun ComposeUiTest.startNewWorkout() {
+    waitUntilShown(hasText(WorkoutTexts.LOG_WORKOUT) and hasClickAction(), "the \"${WorkoutTexts.LOG_WORKOUT}\" button")
+    click(WorkoutTexts.LOG_WORKOUT)
+}
+
+/**
+ * Adds [name]: presses "Add exercise", and, when the exercise picker opens, searches for the name and chooses it. A refused
+ * addition (the limit message) never opens the picker, or leaves it open; the caller asserts on the result.
+ */
+fun ComposeUiTest.addExercise(name: String) {
+    click(WorkoutTexts.ADD_EXERCISE)
+    if (onAllNodes(labelled(WorkoutTexts.SEARCH_EXERCISES)).fetchSemanticsNodes().isNotEmpty()) {
+        onNode(labelled(WorkoutTexts.SEARCH_EXERCISES)).performTextClearance()
+        onNode(labelled(WorkoutTexts.SEARCH_EXERCISES)).performTextInput(name)
+        waitForIdle()
+        onNode(hasText(name) and hasClickAction()).performClick()
+        waitForIdle()
+    }
+}
+
+/** Presses the "Add set" button of [exercise]. */
+fun ComposeUiTest.addSet(exercise: String) {
+    click(WorkoutTexts.addSet(exercise))
+}
+
+/** Enters reps and weight of set [n] of [exercise]. */
+fun ComposeUiTest.enterSet(exercise: String, n: Int, reps: Int, weightKg: String) {
+    onNode(labelled(WorkoutTexts.reps(exercise, n))).performTextInput(reps.toString())
+    onNode(labelled(WorkoutTexts.weight(exercise, n))).performTextInput(weightKg)
+    waitForIdle()
+}
+
+/** What the entry field with [label] holds. */
+fun ComposeUiTest.valueOf(label: String): String =
+    onNode(labelled(label)).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
+
+fun ComposeUiTest.saveWorkout() {
+    click(WorkoutTexts.SAVE_WORKOUT)
+}
+
+/** A text of the screen that is not a button or a field: a message. The number of nodes whose text contains [part]. */
+fun ComposeUiTest.messageCount(part: String): Int = onAllNodes(
+    hasText(part, substring = true, ignoreCase = true) and !hasClickAction() and !hasSetTextAction(),
+    useUnmergedTree = true,
+).fetchSemanticsNodes().size
+
+/** The text of a message is shown as written (the limit messages of SPEC-001/US-4.AC-10 and AC-11). */
+fun ComposeUiTest.assertMessageShownAs(text: String) {
+    waitUntilShown(hasText(text), "the message \"$text\"")
+}
+
+/** The number of exercise entries on the screen: each one has its "Add set to <name>" button. */
+fun ComposeUiTest.entryCount(): Int = onAllNodes(hasText("Add set to ", substring = true) and hasClickAction()).fetchSemanticsNodes().size
+
+fun ComposeUiTest.assertEntryCountOf(exercise: String, expected: Int) {
+    val shown = onAllNodes(hasText(WorkoutTexts.addSet(exercise)) and hasClickAction()).fetchSemanticsNodes().size
+    assertEquals(expected, shown, "the number of entries of $exercise")
+}
+
+fun ComposeUiTest.assertShown(text: String) {
+    assertTrue(onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(), "\"$text\" is shown")
+}
+
+fun ComposeUiTest.assertFieldShown(label: String, shown: Boolean = true) {
+    assertEquals(
+        shown,
+        onAllNodes(labelled(label)).fetchSemanticsNodes().isNotEmpty(),
+        "the field \"$label\" is ${if (shown) "" else "not "}shown",
+    )
+}
+
+fun ComposeUiTest.assertOnWorkoutScreen() {
+    onNodeWithText(WorkoutTexts.SAVE_WORKOUT).assertExists("the log-workout screen is still shown")
+}
