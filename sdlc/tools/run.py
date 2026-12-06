@@ -311,6 +311,13 @@ DESCRIPTION_ASK = ("\n\nThe change request description is written by sdlc/run fr
                    "complete new description between the lines <!-- description --> and <!-- /description -->: "
                    "sdlc/run replaces the description with it at the next `sdlc/run pr`.")
 
+# Repeated in every fix message: a resumed agent session keeps the role cards it started with, so a rule added to
+# _shared.md later (v6 §7a) doesn't reach it otherwise. PLAN-001/TASK-21 rebased twice to pick up new main commits.
+BRANCH_RULE = ("\n\nYour branch: add commits on top of it. Don't rebase, amend or squash commits you already handed over; "
+               "sdlc/run has pushed them, and rewritten history can't be pushed. If you need something merged to "
+               f"the protected branch since your branch started, run `git merge {REMOTE}/{BASE}` (a new commit) "
+               "and say so in your reply.")
+
 
 def _description(st, task):
     """(text, source) of the change request description: the newest agent report that holds a full description
@@ -689,7 +696,7 @@ def cmd_fix(a):
         kind, round_ = f"review round {r['n']} findings", r['n'] + 1
     else:
         report(f"nothing: {a.task}'s last step is {last}; there is no failure or changes_requested review to fix.", ok=False)
-    message += DESCRIPTION_ASK
+    message += DESCRIPTION_ASK + BRANCH_RULE
     msg_file = write_tmp(message)
     if st.get('agent_session'):
         s = run_agent(st, a.task, 'implementation', st['role'], 'fix', resume=st['agent_session'], message=msg_file, round_=round_,
