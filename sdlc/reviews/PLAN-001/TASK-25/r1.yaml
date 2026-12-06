@@ -1,0 +1,124 @@
+id: REV-TASK-25-r1
+type: review
+task: PLAN-001/TASK-25
+change_request: "pull request #107"
+commit: "f8efd3da61aeeaad379c43dda4813d27f7503d76"
+round: 1
+date: 2026-12-06
+packet: "3ea0545e95e9c4d89795ddf7d2b9edf7b191190815846098c442965d265f2d98"
+agents:
+  author: "implementation-test@3 (author packet ade82efcdb395195be7e6a76b8092f23a1722e30e7cb6e53a61b47bc1b25d8d0)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint; Kotlin (iOS); CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra): success. The new ui cases are PENDING until TASK-38
+  cases: pass              # check_cases.py inside the acceptance gate
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # only tests/acceptance/src/** changed (6 new files); check_change.py passed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases: []           # the task's tests is empty. Its writes_tests are judged as findings and DoD below:
+                           #   TC-3.1.1: not proven (F-1); TC-3.2.1: not proven (F-2); TC-3.2.2: proven
+  design_conformance:
+    - id: DES-001 §3.2
+      verdict: met
+      evidence:
+        - "Uses the listed labels \"Profile\", \"Log out\", \"Log in\", \"Log workout\", \"Add exercise\", \"Search exercises\", \"Save workout\", \"Calendar day <date>\", \"Chest dot\""
+        - "The new words \"Delete account\", \"Confirm your email\" and \"Confirm deletion\" are proposals under Q-TASK-25-1, which the human answered on 2026-12-06 ('keep your proposal. adjust DES-001'): ui/support/AccountScreens.kt:30-37, e2eBrowser/.../support/AccountJourney.kt:11-15, e2eAndroid/.../AccountE2eTest.kt:25-30, e2e/.../ios/AccountE2eTest.kt:28-33"
+    - id: TST-001 strategy (ui level, API faked from the contract)
+      verdict: not_met
+      evidence:
+        - "ui/support/AccountScreens.kt:68-70 answers 202 to every POST /profile/deletion. Under DES-001 (line 294: 'the email in the request body must match the token's email') and the contract's 422 for that operation, a mismatched email gets 422. See F-2"
+    - id: TST-001 strategy (test data: example.com users tagged per run, removal)
+      verdict: met
+      evidence:
+        - "e2eBrowser AccountE2eTest.kt:24 accounts.email(\"user@example.com\"); e2eAndroid AccountE2eTest.kt:82 TestAccount(...).use; e2e/ios AccountE2eTest.kt:82 withAccount(...)"
+        - "No codes are printed: codes are only passed to enterCode/signUpAndVerify"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-3.1.1 — e2eBrowser/.../e2e/AccountE2eTest.kt:46-60, e2eAndroid/.../AccountE2eTest.kt:112-131, e2e/.../ios/AccountE2eTest.kt:112-131"
+      text: >
+        The third part of the case's then ("their workouts and custom exercise can't be retrieved") is not really proven.
+        The tests sign up again with the same email and check that the new account is empty. But DES-001 keys all data by
+        userId, which is the Cognito `sub` (DES-001 data model, PK `USER#<userId>`), and a new sign-up gets a new `sub`. So
+        the new account would be empty even if AP-8 never deleted a single item. The check passes whatever the deletion does.
+        US-3.AC-1 says the data is "no longer retrievable by anyone". The real risk is retrieval under the deleted user's own
+        identity, for example with the access token issued before deletion while it is still within its lifetime. The tests
+        never try that.
+      suggestion: >
+        Before deleting, capture the deleted user's means of retrieval. In the browser, the Authorization header of an API
+        request (page.onRequest) or the user id. After deletion, call the retrieval operations (listWorkouts and listExercises,
+        per the contract) with it. Poll within a bound, since AP-8 is asynchronous, until the user's workouts and custom
+        exercise are no longer returned (401, or no user items). Keep the re-sign-up check only as extra evidence, if at all.
+        If no means at e2e level fits TST-001's strategy (for example, reading the data table through the test role is not
+        listed), raise an open question for TST-001 instead of keeping a check that can't fail.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-3.2.1 — ui/account/AccountDeletionUiTest.kt:35-37; ui/support/AccountScreens.kt:68-70"
+      text: >
+        The case's then is "deletion does not proceed". The test asserts more than that: no request to POST /profile/deletion
+        was sent at all (lines 35-36), and the dialog is still open (line 37). DES-001 puts the email-match check on the server
+        (line 294), and the contract answers 422 for this operation. An implementation that sends the typed email and handles
+        the server's 422 meets SPEC-001/US-3.AC-2 but fails this test. The fake API also isn't faked from the contract: it
+        answers 202 to a mismatched email, which the deployed API never does.
+      suggestion: >
+        Make FakeAccountApi answer 422 (ValidationError, per the contract) when confirmEmail differs from the account's email.
+        Assert "does not proceed" by what both designs share: no deletion was accepted (no 202 answered), the user is not
+        logged out (the session stays signed in, "Log out" can still be reached), and no other part of the deletion flow ran.
+        Drop the assertions that no request was sent and that the dialog stays open, unless an open question settles that
+        the UI must block before sending.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "TC-3.1.1 absence checks — e2eBrowser AccountE2eTest.kt:54; e2eAndroid AccountE2eTest.kt:126; e2e/ios AccountE2eTest.kt:126"
+      text: >
+        "The custom exercise is not in the picker" is checked after a fixed 2 s wait (browser) or after waitForIdle
+        (Android, iOS). A list that is still loading or filtering would pass. The author points this out under Noticed.
+      suggestion: >
+        Wait for a positive sign that the filtered result has loaded (an empty-result message or the list's settled state)
+        before counting. This matters less once F-1 is fixed with a direct retrieval check.
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "Task description: 'screenshots or recordings are saved per case' — ui/account/AccountDeletionUiTest.kt"
+      text: "The e2e tests save screenshots per case. TC-3.2.1 and TC-3.2.2 save none. The existing ui suite doesn't either."
+      suggestion: "Save an image of the dialog state per ui case, or record why ui level is exempt."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Implementing task"
+      text: >
+        The author asked for confirmation. The implementing task is PLAN-001/TASK-38 "Build the delete-account screen"
+        (PLAN-001.yaml:1057), with tests: [TC-3.1.1, TC-3.2.1, TC-3.2.2]. Please name it in the change request's case table.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Q-TASK-25-1 follow-up"
+      text: >
+        The human answered "adjust DES-001". The three words must reach DES-001 §3.2 through the design step before
+        TASK-38 is built, so that the screens and the tests agree. That is outside this task.
+      suggestion: ""
+      waits_on: DES-001
+    - id: F-7
+      severity: note
+      about: "ui/support/AccountScreens.kt:63"
+      text: "The fake profile's privacyAcceptedAt is 2027-03-01, after today's date. It's harmless here, but a past date would be more natural."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
