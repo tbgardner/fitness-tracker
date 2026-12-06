@@ -359,7 +359,20 @@ def cmd_pr(a):
                nxt=f'sdlc/run fix {a.task} — the same agent gets this output',
                waiting='your decision', ok=False)
 
-    sh(['git', 'push', '--quiet', '-u', REMOTE, st['branch']], cwd=wt)
+    p = sh(['git', 'push', '--quiet', '-u', REMOTE, st['branch']], cwd=wt, check=False)
+    if p.returncode != 0:
+        remote = sh(['git', 'rev-parse', '--verify', '--quiet', f"{REMOTE}/{st['branch']}"], cwd=wt, check=False).stdout.strip()
+        if 'non-fast-forward' in (p.stderr or '') or 'fetch first' in (p.stderr or ''):
+            report(f"S3 Change request — {a.task}: the push was refused because the branch's history changed (the agent "
+                   f"rebased or amended commits it had handed over); nothing was pushed.",
+                   found=[f"remote {st['branch']}: {remote[:7] or 'unknown'}; local: "
+                          f"{sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()[:7]}",
+                          'if the local branch is what should be reviewed (check `git log` in the worktree), replace '
+                          'the remote branch with it'],
+                   nxt=f"git -C {os.path.relpath(wt, ROOT)} push --force-with-lease={st['branch']}:{remote or '<remote sha>'} "
+                       f"{REMOTE} {st['branch']}; then `sdlc/run pr {a.task}`",
+                   waiting='your decision', ok=False)
+        raise SystemExit(f"error: git push --quiet -u {REMOTE} {st['branch']}\n{(p.stderr or p.stdout or '').strip()}")
     plat = platform()
     cr = plat.find_change_request(st['branch'])
     body, source = _description(st, a.task)
@@ -484,6 +497,27 @@ def cmd_adopt(a):
 
 
 # ---------------------------------------------------------------- S5 review
+def _changes_since(wt, prev, head):
+    """What the author changed since the round that reviewed `prev`. A plain diff prev..HEAD when the branch only got
+    commits on top; when it was rebased or the protected branch was merged in, that diff would also hold everything new
+    on the protected branch, so the diff is limited to the files the task itself changes."""
+    p, n = prev['commit'], prev['n']
+    linear = sh(['git', 'merge-base', '--is-ancestor', p, 'HEAD'], cwd=wt, check=False).returncode == 0 and \
+        not sh(['git', 'rev-list', '--merges', f'{p}..HEAD'], cwd=wt, check=False).stdout.strip()
+    note = "New findings in later rounds are limited to these changes (role card: Later rounds)."
+    if linear:
+        d = sh(['git', 'diff', f'{p}..HEAD'], cwd=wt, check=False).stdout
+        return f"## Changes since round {n} ({p[:7]}..{head[:7]})\n\n{note}\n\n```diff\n{d}\n```\n\n"
+    base_then = sh(['git', 'merge-base', p, f'{REMOTE}/{BASE}'], cwd=wt, check=False).stdout.strip()
+    base_now = sh(['git', 'merge-base', 'HEAD', f'{REMOTE}/{BASE}'], cwd=wt, check=False).stdout.strip()
+    files = sorted(set(sh(['git', 'diff', '--name-only', f'{base_then}..{p}'], cwd=wt, check=False).stdout.split()) |
+                   set(sh(['git', 'diff', '--name-only', f'{base_now}..HEAD'], cwd=wt, check=False).stdout.split()))
+    d = sh(['git', 'diff', p, 'HEAD', '--', *files], cwd=wt, check=False).stdout if files else ''
+    return (f"## Changes since round {n} ({p[:7]} → {head[:7]}, branch rebased or updated from {BASE})\n\n{note} "
+            f"Only the files this task changes are shown, so what came from {BASE} in other files is left out.\n\n"
+            f"```diff\n{d}\n```\n\n")
+
+
 def cmd_review(a):
     t = need_task(a.task)
     st = need_state(a.task, 'S1')
@@ -511,9 +545,7 @@ def cmd_review(a):
     if prev and prev['commit'] == head:
         since = f"## Changes since round {prev['n']}\n\nNone: the head is the commit round {prev['n']} reviewed ({head[:7]}).\n\n"
     elif prev:
-        d = sh(['git', 'diff', f"{prev['commit']}..HEAD"], cwd=wt, check=False).stdout
-        since = (f"## Changes since round {prev['n']} ({prev['commit'][:7]}..{head[:7]})\n\n"
-                 f"New findings in later rounds are limited to these lines (role card: Later rounds).\n\n```diff\n{d}\n```\n\n")
+        since = _changes_since(wt, prev, head)
     else:
         since = ''
     earlier = []
