@@ -1,0 +1,80 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand: the fast-lane agent is still a stub
+# (sdlc/agents/fastlane.md) and check_fastlane.py doesn't exist yet.
+
+id: FLC-004
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # test harness only: no product behaviour changes
+title: "Let the acceptance helper log a workout through the API, so e2e tests can set up logged workouts"
+status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-06
+origin: >
+  PLAN-001/TASK-21 open question Q-TASK-21-2 (TC-5.1.1's Given: squat logged on 1 and 8 March) and the earlier answer to
+  PLAN-001/TASK-14 Q-TASK-14-2 (option (a): the acceptance helper gets a way to log a workout through the API, "planned in a new
+  PLAN-001 version before TASK-29"), which no plan version took up. Answered on 2026-12-06: do it as this fast-lane change.
+created: 2026-12-06
+drafted_by: "Claude (chat), for the tech lead"
+
+resolves_questions:        # not in the template; `sdlc/run` keeps waiting tasks stopped until this record is done
+  - PLAN-001/Q-TASK-21-2
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-5.1.1, TC-2.1.1]   # their Givens need logged workouts; their tests stop at the Given until the helper can log them
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # the helper calls the existing createWorkout as the user
+  no_data_model_change: true
+  no_new_component_or_decision: true        # COMP-11 harness (tests/acceptance-helper/**, Q-TASK-12-3); DES-001 §9 still holds
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []       # maintenance: no artifact changes
+
+task:
+  id: FLC-004/TASK-1
+  title: "Add logWorkout to the acceptance helper: sign in as the test user and call createWorkout"
+  type: infra
+  executor: human          # `sdlc/run` runs Plan tasks only so far; a human (or an agent session you start) makes this change
+  size: S
+  review: human            # COMP-11 harness that runs with the test role in the post-deployment job, like PLAN-001/TASK-12
+  covers: []
+  tests: []                # maintenance; the helper's own unit tests show it works
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "DES-001 §3.1 (Cognito client), §9, §10"
+    - "DES-001.openapi.yaml createWorkout"
+    - "PLAN-001 Q-TASK-12-3, PLAN-001/TASK-14 Q-TASK-14-2, PLAN-001/TASK-21 Q-TASK-21-2"
+    - "tests/acceptance-helper/**, .github/scripts/start-acceptance-helper.sh"
+  change: >
+    New helper operation `logWorkout` (HelperProtocol.OP_LOG_WORKOUT): the client sends a test user's email and password and a
+    workout (local date-time, UTC offset, exercises with sets); the helper signs in as that user with the COMP-1 Cognito client
+    (SRP, in-memory token storage) and calls createWorkout through the COMP-1 API client, and answers the new workout's id. Only
+    test users (@example.com) are accepted, as for the other operations; the password is never printed or echoed, and errors name
+    only an error class or an auth error case. The helper reads the mobile app client id and the API address from
+    ACCEPTANCE_APP_CLIENT_ID and ACCEPTANCE_API_URL, which start-acceptance-helper.sh takes from dev-stack.json
+    (mobileAppClientId, apiUrl); without them logWorkout answers "not configured" and the other operations work as before.
+    It needs no new AWS permission: createWorkout is called with the user's own token.
+  definition_of_done:
+    - "AcceptanceHelper.logWorkout(email, password, workout) returns the new workout's id"
+    - "The helper refuses logWorkout for a non-test user, a missing password or workout, and when it isn't configured, with an error that holds no email or password"
+    - "HelperRequest's toString never shows the password"
+    - "Unit tests of the above pass in the pull-request pipeline (:acceptance-helper-server:test, :acceptance-helper-client:jvmTest)"
+    - "start-acceptance-helper.sh passes the two values from dev-stack.json; the post-deployment job still starts the helper"
+    - "Q-TASK-21-2 is closed on PLAN-001/TASK-21's change request (#93), citing this record"
+
+follow_up:                 # not in the template; not part of this record's task
+  - "logWorkout works against dev once the real Cognito client (PLAN-001/TASK-27) and createWorkout (TASK-36) are merged; TC-5.1.1 stays pending until TASK-45 anyway."
+  - "PLAN-001/TASK-21 writes TC-5.1.1's Given with logWorkout (1 and 8 March 2026, Back Squat)."
+  - "TC-2.1.1 (TASK-14, merged) still stops at its Given; a test task in a later PLAN-001 version writes it with logWorkout. That version also checks which task implements TC-2.1.1: it needs the calendar and PR screens, not only TASK-30."
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-06 }   # always; given by merging this record's change request
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
