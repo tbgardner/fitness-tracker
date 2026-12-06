@@ -605,6 +605,10 @@ def cmd_fix(a):
             what = f"A local check failed before pushing: {lf['name']}.\n\n```\n{lf['output']}\n```"
         else:
             logs = plat.failed_check_logs(st['change_request']['number'])
+            if not logs.strip():   # the head has no failed check (a newer commit's pipeline is running or passed)
+                report(f"nothing: no failed check on {a.task}'s change request head; its pipeline may still be running "
+                       f"or have passed since. Nothing for the agent to fix.",
+                       nxt=f'sdlc/run pr {a.task} (reads the pipeline again)', waiting='your go', ok=False)
             what = f"The pipeline failed on the change request: {', '.join(lf.get('checks') or [])}.\n\n```\n{logs}\n```"
         message = (f"{what}\n\nThis is a pipeline failure, not a review round. Fix it within your task's allowed paths "
                    f"(if the only fix is outside them, raise an open question with `needs_change_in: [COMP-n]`). Commit on the same branch, don't push. "
