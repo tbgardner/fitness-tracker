@@ -57,6 +57,26 @@ describe('Account and privacy: infra', () => {
         expect([stackName, id, days <= MAX_DAYS]).toEqual([stackName, id, true]);
       }
 
+      // A Lambda function without an explicit log group writes to an implicit group that never expires and is not in the
+      // template. So every function names a log group of this template, which the check above covers.
+      const logGroupIds = new Set(resourcesOf(template, 'AWS::Logs::LogGroup').map(([id]) => id));
+      const refId = (value: any): string | undefined => value?.Ref ?? value?.['Fn::GetAtt']?.[0];
+      for (const [id, fn] of resourcesOf(template, 'AWS::Lambda::Function')) {
+        const target = refId(fn.Properties?.LoggingConfig?.LogGroup);
+        expect([stackName, id, target !== undefined && logGroupIds.has(target)]).toEqual([stackName, id, true]);
+      }
+
+      // Any API stage access log goes to a log group of this template.
+      for (const [id, stage] of [
+        ...resourcesOf(template, 'AWS::ApiGatewayV2::Stage'),
+        ...resourcesOf(template, 'AWS::ApiGateway::Stage'),
+      ]) {
+        const destination = stage.Properties?.AccessLogSettings?.DestinationArn;
+        if (destination === undefined) continue;
+        const target = refId(destination);
+        expect([stackName, id, target !== undefined && logGroupIds.has(target)]).toEqual([stackName, id, true]);
+      }
+
       // Versioned buckets expire old versions within 30 days.
       for (const [id, bucket] of resourcesOf(template, 'AWS::S3::Bucket')) {
         if (bucket.Properties?.VersioningConfiguration?.Status !== 'Enabled') continue;
