@@ -33,21 +33,13 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
 
 /*
- * How the ui tests find things on the workout, exercise-picker and exercise-details screens.
- *
- * SPEC-001 names what these screens show (US-5, US-6, US-7) but not their buttons, fields or labels. Everything below that the
- * Spec does not give is a PROPOSAL (PLAN-001/TASK-21 Q-TASK-21-1), kept in this one object so that one answer settles every test.
- * The same words are used by the e2e tests.
+ * How the ui tests find things on the exercise-picker and exercise-details screens. The words DES-001 §3.2 gives ("Log workout",
+ * "Add exercise", "Search exercises", "Add set to <exercise>", "<exercise> set <n> reps", "<exercise> set <n> weight (kg)") are
+ * WorkoutTexts (WorkoutScreens.kt). What §3.2 does not give is a PROPOSAL (PLAN-001/TASK-21 Q-TASK-21-1), kept in this one object.
+ * The e2e levels have their own copies (browser: ExerciseJourney.kt; Android and iOS: ExerciseE2eTest.kt); one answer to
+ * Q-TASK-21-1 is applied to all four.
  */
 object ExerciseTexts {
-    // Proposal: the signed-in screen offers these to reach the exercise picker (Q-TASK-21-1)
-    const val NEW_WORKOUT = "New workout"
-    const val ADD_EXERCISE = "Add exercise"
-    const val ADD_SET = "Add set"
-
-    // Proposal: the picker's search field, and one filter button per muscle group named by the group (title case)
-    const val SEARCH = "Search exercises"
-
     // Proposal: the create-exercise form (US-7)
     const val CREATE_EXERCISE = "Create exercise"
     const val NAME_FIELD = "Name"
@@ -55,13 +47,15 @@ object ExerciseTexts {
     const val SECONDARY_GROUP_FIELD = "Secondary muscle group"
     const val SAVE = "Save"
 
-    // Proposal: the exercise details (US-6.AC-3): a button "Details of <name>" on each row, then "<label>: <group>" lines
+    // Proposal: the picker's filter: one control per muscle group, with the accessibility label "<Group> filter"
+    fun filter(group: MuscleGroup) = "${group(group)} filter"
+
+    // Proposal: the exercise details (US-6.AC-3): a button "Details of <name>" on each row, then "<label>: <group>" lines;
+    // the secondary line is left out when no secondary group is set
     fun detailsOf(name: String) = "Details of $name"
     const val BACK = "Back"
 
-    // Proposal: the workout form's rows (US-5.AC-1, AC-2)
-    fun repsOfSet(number: Int) = "Reps set $number"
-    fun weightOfSet(number: Int) = "Weight set $number"
+    // Proposal: the previous-performance cell of a set row (US-5.AC-1, AC-2)
     fun previousOfSet(number: Int) = "Previous performance set $number"
 
     /** The display name of a muscle group (title case of the Spec's glossary word). */
@@ -122,15 +116,18 @@ fun ComposeUiTest.logInAs(email: String, password: String) {
     click(AuthTexts.LOG_IN)
 }
 
-/** From the signed-in screen to the exercise picker: starts a new workout and chooses to add an exercise. */
+/** From the signed-in screen to the exercise picker: "Log workout", then "Add exercise" (DES-001 §3.2). */
 fun ComposeUiTest.openExercisePicker() {
-    click(ExerciseTexts.NEW_WORKOUT)
-    click(ExerciseTexts.ADD_EXERCISE)
+    startNewWorkout()
+    click(WorkoutTexts.ADD_EXERCISE)
 }
 
 private fun ComposeUiTest.searchField() = onNode(
     hasSetTextAction() and
-        (hasText(ExerciseTexts.SEARCH, ignoreCase = true) or hasContentDescription(ExerciseTexts.SEARCH, ignoreCase = true)),
+        (
+            hasText(WorkoutTexts.SEARCH_EXERCISES, ignoreCase = true) or
+                hasContentDescription(WorkoutTexts.SEARCH_EXERCISES, ignoreCase = true)
+            ),
 )
 
 /** Types [text] in the picker's search field, replacing what was there. */
@@ -142,7 +139,9 @@ fun ComposeUiTest.search(text: String) {
 
 /** Selects the muscle group filter. */
 fun ComposeUiTest.selectFilter(group: MuscleGroup) {
-    click(ExerciseTexts.group(group))
+    // By its own label: a picker row that shows "Arms" as its main muscle group is not the filter
+    onNode(hasContentDescription(ExerciseTexts.filter(group)) and hasClickAction()).performClick()
+    waitForIdle()
 }
 
 /** The names of the catalogue and [extra] exercises that the picker lists now: a node whose text is exactly the name. */
@@ -179,13 +178,11 @@ fun ComposeUiTest.textOfLabelled(label: String): String {
     return texts.map { annotated -> annotated.text }.joinToString(" ").trim()
 }
 
-/** Enters sets (weight, reps) in the workout form: "Add set" for each, then reps and weight of its row. */
-fun ComposeUiTest.enterSets(sets: List<Pair<Int, Int>>) {
+/** Enters sets (weight in kg, reps) of [exercise]: "Add set to <exercise>" for each, then reps and weight of its row. */
+fun ComposeUiTest.enterSets(exercise: String, sets: List<Pair<Int, Int>>) {
     sets.forEachIndexed { index, (weight, reps) ->
-        val number = index + 1
-        click(ExerciseTexts.ADD_SET)
-        enter(ExerciseTexts.repsOfSet(number), reps.toString())
-        enter(ExerciseTexts.weightOfSet(number), weight.toString())
+        addSet(exercise)
+        enterSet(exercise, index + 1, reps, weight.toString())
     }
 }
 

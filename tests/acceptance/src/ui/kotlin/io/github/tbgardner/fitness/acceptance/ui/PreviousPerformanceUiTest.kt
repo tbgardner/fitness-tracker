@@ -4,10 +4,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.ui.support.ExerciseTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeApi
-import io.github.tbgardner.fitness.acceptance.ui.support.click
+import io.github.tbgardner.fitness.acceptance.ui.support.addExercise
 import io.github.tbgardner.fitness.acceptance.ui.support.enterSets
-import io.github.tbgardner.fitness.acceptance.ui.support.openExercisePicker
 import io.github.tbgardner.fitness.acceptance.ui.support.startLoggedIn
+import io.github.tbgardner.fitness.acceptance.ui.support.startNewWorkout
 import io.github.tbgardner.fitness.acceptance.ui.support.textOfLabelled
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
 import io.github.tbgardner.fitness.shared.api.SetDto
@@ -33,11 +33,11 @@ class PreviousPerformanceUiTest {
                 ),
             )
         startLoggedIn(api)
-        openExercisePicker()
-        click("Back Squat")
+        startNewWorkout()
+        addExercise("Back Squat")
 
         // When the user enters 4 sets
-        enterSets(listOf(100 to 5, 105 to 5, 110 to 3, 110 to 2))
+        enterSets("Back Squat", listOf(100 to 5, 105 to 5, 110 to 3, 110 to 2))
 
         // Then rows are aligned by set number
         previousSets.forEachIndexed { index, set ->
