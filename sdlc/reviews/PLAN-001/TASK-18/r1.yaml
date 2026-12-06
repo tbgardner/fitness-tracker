@@ -1,0 +1,91 @@
+id: REV-TASK-18-r1
+type: review
+task: PLAN-001/TASK-18
+change_request: "pull request #73"
+commit: "9045cef0ce9de2be7cb7b7baab0951c8efeafdd4"
+round: 1
+date: 2026-12-06
+packet: "77c15ed81f939a2938182b777c6c4c4abbe2171b786d9268c42c874f1b8c8875"
+agents:
+  author: "implementation-test@3 (agent runtime / model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; integration tests don't run in pull requests (TST-001 environments)
+  cases: pass              # pr-pipeline success; the 8 integration cases are PENDING until they run on dev
+  contract: pass           # "Acceptance gate (unit, contract, ui, infra)": success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; the diff only adds 2 files under tests/acceptance/src/integration (COMP-6)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # TASK-18 covers: [] (test task)
+  test_cases:              # TASK-18 tests: []; these are the cases in writes_tests, checked against TST-001
+    - { id: TC-4.3.1, verdict: proven, evidence: ["LogWorkoutTest.tc_4_3_1_setsAreShownInTheOrderTheyWereEntered (LogWorkoutTest.kt:29-46): sets 100×5, 105×5, 110×3 created, then getWorkout; asserts the 3 sets in order (lines 41-45)"] }
+    - { id: TC-4.4.3, verdict: proven, evidence: ["LogWorkoutTest.tc_4_4_3_aSetOf101RepsIsRejectedAndNotStored (LogWorkoutTest.kt:48-60): SetDto has no client-side checks (ApiModels.kt:59), so the request reaches the API; asserts 422 (the contract's ValidationError) and an empty listWorkouts for the day"] }
+    - { id: TC-4.6.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_6_2_aWorkoutListingTheSameExerciseTwiceIsRejectedAndNotStored (LogWorkoutTest.kt:62-80): barbell-bench-press twice (DES-001-catalogue.yaml:13); asserts 422 and nothing stored"] }
+    - { id: TC-4.8.1, verdict: not_proven, evidence: ["LogWorkoutTest.tc_4_8_1_aWorkoutInThePastIsStoredAndOnTheCalendarOnThatDate (LogWorkoutTest.kt:82-93): the given 'current date 10 March 2027' is not set; see F-1"] }
+    - { id: TC-4.10.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_10_2_aWorkoutWithExactly40ExercisesIsStored (LogWorkoutTest.kt:95-109): 40 catalogue exercises (the catalogue has 59), one set each; asserts all 40 are stored, in order (DES-001 §5: exercises is ordered), one set each"] }
+    - { id: TC-4.11.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_11_2_anExerciseWithExactly50SetsIsStored (LogWorkoutTest.kt:111-122): one exercise with 50 sets; asserts all 50 are stored"] }
+    - { id: TC-5.3.1, verdict: proven, evidence: ["LogWorkoutTest.tc_5_3_1_hipThrustNeverLoggedHasNoPreviousPerformance (LogWorkoutTest.kt:124-134): fresh user, getPreviousPerformance(hip-thrust); asserts previous == null (the contract's 'previous null if none (US-5.AC-3)'); the text is checked at ui level (TST-001 levels: ui)"] }
+    - { id: TC-5.3.2, verdict: proven, evidence: ["LogWorkoutTest.tc_5_3_2_hipThrustLoggedOnlyLaterHasNoPreviousPerformance (LogWorkoutTest.kt:136-148): Hip Thrust logged on 1 March, workout on 1 February; getPreviousPerformance(before = 1 Feb performedAt, excludeWorkoutId = Feb workout); asserts previous == null"] }
+  design_conformance:      # implements: all empty (test task); checked against TST-001 test_data and the contract
+    - { id: "TST-001 test_data: Users", verdict: met, evidence: ["ApiUser.kt:39 SignUpFixture.verifiedAccount(\"user@example.com\") → tagged example.com email, public signUp + confirmSignUp (SignUpFixture.kt)"] }
+    - { id: "TST-001 test_data: Removal", verdict: met, evidence: ["ApiUser.kt:53-58 account deletion (AP-8) first; ApiUser.kt:38 SignUpFixture.close() does the admin delete as fallback, and UserNotFound is tolerated (DevPool.kt:55-60)"] }
+    - { id: "TST-001 test_data: Other data (clock)", verdict: not_met, evidence: ["LogWorkoutTest.kt:84; see F-1"] }
+    - { id: "TST-001 test_data: catalogue from DES-001-catalogue.yaml", verdict: met, evidence: ["LogWorkoutTest.kt:16-18 back-squat, barbell-bench-press, hip-thrust exist at DES-001-catalogue.yaml:38,13,46"] }
+    - { id: "DES-001.openapi.yaml (createWorkout, getWorkout, listWorkouts, listExercises, getPreviousPerformance, requestAccountDeletion)", verdict: met, evidence: ["Calls go through the shared FitnessApiClient; the token comes from the Cognito client (ApiUser.kt:47-50); no error codes asserted beyond the contract's 422"] }
+  findings:
+    - id: F-1
+      severity: major
+      about: TC-4.8.1
+      text: >-
+        The case's given is "current date 10 March 2027", and TST-001 test_data says "Time-dependent cases set the clock
+        explicitly". The test doesn't set any clock. It runs against the dev API's real clock, which today (2026-12-06) is
+        before 10 March 2027. The handover's `noticed` entry says a test can't set the dev API's clock, then picks a reading
+        on its own ("holds on any real date after it"). It raises no open question. So the case's exact data isn't used, and
+        a gap in TST-001 was settled by the test agent instead of being asked.
+      suggestion: >-
+        Raise an open question (affects TC-4.8.1, TST-001 test_data "Other data"). Possible answers: (a) at integration level
+        the case runs on the dev stack's real clock, and its given becomes "a current date after 15 January 2025"; (b) the
+        API gets a test-only clock setting in dev (a Design change); (c) the given is proven at a lower level only. Keep or
+        change the test according to the recorded answer.
+    - id: F-2
+      severity: major
+      about: "Definition of done, item 3"
+      text: >-
+        The DoD requires that "the change request lists each failing case with its implementing task". The description says
+        the implementing tasks "are not named in this packet" and lists none. PLAN-001 v11 names them. The tests also depend
+        on more than the operation under test: login (TASK-6), listWorkouts in TC-4.4.3, TC-4.6.2 and TC-4.8.1, and
+        listExercises in TC-4.10.2.
+      suggestion: >-
+        Add to the description, for each case, the tasks it waits on. From PLAN-001 v11: TC-4.3.1, TC-4.4.3, TC-4.6.2,
+        TC-4.8.1, TC-4.10.2 and TC-4.11.2 → TASK-36 (their `tests`; createWorkout also TASK-41). TC-5.3.1 and TC-5.3.2 →
+        TASK-40 (also TASK-45). Shared needs: TASK-6 (Cognito client, every case), listWorkouts TASK-42/TASK-46 (TC-4.4.3,
+        TC-4.6.2, TC-4.8.1), listExercises TASK-31/TASK-37 (TC-4.10.2).
+    - id: F-3
+      severity: note
+      about: TC-4.3.1
+      text: >-
+        The case says "squat", but the catalogue has no plain "Squat". The test uses back-squat, the first squat entry
+        (DES-001-catalogue.yaml:38). Any squat satisfies the case, so this is acceptable. The test also checks the exercise
+        id (LogWorkoutTest.kt:40), which follows from "the workout is reopened".
+      suggestion: ""
+    - id: F-4
+      severity: note
+      about: TC-4.10.2
+      text: >-
+        The test compares the stored exercise ids in order (LogWorkoutTest.kt:107). The case says only "it is stored", but
+        DES-001 §5 says `exercises` is ordered, so the stricter check follows the Design. Not a finding.
+      suggestion: ""
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
