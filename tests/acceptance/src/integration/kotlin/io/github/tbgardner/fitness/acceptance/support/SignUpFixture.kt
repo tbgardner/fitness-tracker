@@ -68,6 +68,12 @@ class RowAccount(val email: String, val status: AccountStatus, val newestCode: S
  */
 class SignUpFixture : AutoCloseable {
     private val emails = Collections.synchronizedList(mutableListOf<String>())
+    private val onClose = Collections.synchronizedList(mutableListOf<suspend () -> Unit>())
+
+    /** Registers work to run when the test ends, before the users are removed (e.g. account deletion through the API). */
+    fun onClose(action: suspend () -> Unit) {
+        onClose += action
+    }
 
     /**
      * The case's [caseEmail], made unique for this test (TST-001 test_data: user@example.com becomes user+<run id>@example.com),
@@ -121,6 +127,13 @@ class SignUpFixture : AutoCloseable {
     /** Removes every user of this test with the Cognito admin delete (TST-001 test_data: Removal). */
     override fun close() {
         val failures = mutableListOf<Exception>()
+        synchronized(onClose) { onClose.toList() }.forEach {
+            try {
+                runBlocking { it() }
+            } catch (e: Exception) {
+                failures += e
+            }
+        }
         synchronized(emails) { emails.toList() }.forEach {
             try {
                 UserPoolAdmin.delete(it)
