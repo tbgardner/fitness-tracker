@@ -1,0 +1,108 @@
+id: REV-TASK-17-r1
+type: review
+task: PLAN-001/TASK-17
+change_request: "pull request #116"
+commit: "4d2dd04d7c3dc6077189877dbd99e88871b9a6a5"
+round: 1
+date: 2026-12-06
+packet: "7f7367adc634b77195d17f8c90ca91fc99be67a70180be37fda392974b1d5bc5"
+agents:
+  author: "implementation-test@3 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success; pr-pipeline.yml:101 assembles :acceptance-android-blackbox:assembleDebug
+  tests: pass              # pr-pipeline: success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; TC-1.6.2 is PENDING until TASK-35
+  contract: pass           # part of the acceptance gate: success
+  security_scan: pass      # not listed separately in the pipeline results; pr-pipeline as a whole: success
+  scope: pass              # "Which parts changed": success; the diff touches only tests/acceptance/src/** (4 paths)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (type: test)
+  test_cases:
+    - id: TC-1.6.2
+      verdict: not_proven
+      evidence:
+        - "Reviewed as the case this task writes (writes_tests). Its tests list is empty."
+        - "VerifyYourEmailBlackboxE2eTest.tc_1_6_2_verifyYourEmailAfterTheOsEndsTheAppInTheBackgroundVerifiesAndTheUserLogsIn: the name starts with tc_1_6_2_ (OK). It runs at e2e level on the emulator against dev (OK)."
+        - "Case data: restart.user@example.com with a run tag, and password Lift2026. Both are in VerifyYourEmailBlackboxE2eTest.kt:15 and TestAccount.kt:14 (OK)."
+        - "Given: it signs up in the app and waits for the code. It records the pid, presses Home, runs `am kill`, waits until pidof is empty, opens the app with the LAUNCHER intent (monkey) and asserts the pid differs (VerifyYourEmailBlackboxE2eTest.kt:19-25; BlackboxApp.kt:39-55) (OK)."
+        - "When: it checks the login screen, then 'Verify your email', the email and the newest stored code (VerifyYourEmailBlackboxE2eTest.kt:30-32) (OK)."
+        - "Then: the not-logged-in check (Log in shown, Log out absent), verified status, log-in and Log out shown are asserted (VerifyYourEmailBlackboxE2eTest.kt:38-43) (OK)."
+        - "Then: 'the text and accessibility label of auth_info_verified_log_in' is not fully asserted. The accessibility label is never compared with the value (F-1, BlackboxApp.kt:117-123)."
+  design_conformance:
+    - id: DES-001 §3.2
+      verdict: met
+      evidence: ["BlackboxApp.kt:17-27 ScreenText: Email, Password, Code, Sign up, Log in, Log out, Verify your email, Verify, 'privacy notice' substring", "assertNotLoggedIn / assertLoginScreenShown follow the 'not logged in' row (Log in shown, Log out absent)"]
+    - id: DES-001 §3.1 Message resources
+      verdict: not_met
+      evidence: ["BlackboxApp.kt:135-150 reads the auth_info_verified_log_in value from the installed APK's strings.commonMain.cvr (the same cvr path as TASK-16's Messages). It needs no app classes on the classpath and no COMP-11 change (OK).", "The shown text is checked; the accessibility label is not checked for equality (F-1)"]
+    - id: TST-001 test_data
+      verdict: met
+      evidence: ["TestAccount.kt:14 adds a unique tag to the local part", "TestAccount.kt:18 checks the status with the helper before (pending) and after (verified)", "TestAccount.kt:21-28 enters the newest stored VERIFY code, never prints it", "TestAccount.kt:30-32 removes the user with deleteUser in close(), called through use{}"]
+    - id: FLC-002 (harness use)
+      verdict: met
+      evidence: ["UiAutomator and shell only; no Compose test rule, no app classes (BlackboxApp.kt imports)", "Home, then `am kill` through UiDevice.executeShellCommand, then the launcher intent (BlackboxApp.kt:42-55)"]
+  definition_of_done:
+    - { item: "Test under tests/acceptance/src/e2eAndroidBlackbox named after its case", verdict: met, evidence: ["VerifyYourEmailBlackboxE2eTest.kt:14"] }
+    - { item: "Process ended from its own process (pid differs), reopened from the launcher, not a new instrumentation run", verdict: met, evidence: ["VerifyYourEmailBlackboxE2eTest.kt:22-25", "BlackboxApp.kt:42-55"] }
+    - { item: "Acceptance sources compile in the PR pipeline, including :acceptance-android-blackbox", verdict: met, evidence: ["pr-pipeline.yml:101", "pipeline job 'Kotlin (JVM, Android, wasmJs) and lint': success"] }
+    - { item: "PENDING until TASK-35; change request lists it with TASK-35", verdict: met, evidence: ["PLAN-001 TASK-35 tests includes TC-1.6.2", "change request description: 'pending: fails as expected until TASK-35 merges'"] }
+    - { item: "Q-TASK-16-3 comment removed from e2eAndroid/VerifyYourEmailE2eTest.kt", verdict: met, evidence: ["diff removes lines 13-15 of VerifyYourEmailE2eTest.kt"] }
+    - { item: "No implementation code changed", verdict: met, evidence: ["diff touches only tests/acceptance/src/**"] }
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-1.6.2 then: accessibility label of auth_info_verified_log_in. tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/BlackboxApp.kt:117-123"
+      text: >
+        assertMessage checks only that the text node's contentDescription is not null. It never checks that the description
+        equals the value. If the node has any other content description, the check passes, so the case's 'accessibility label
+        of auth_info_verified_log_in' is not proven. This is a looser assertion than the case and than TASK-16's rows for the
+        same case (AndroidApp.assertMessage waits for hasText(value) and hasContentDescription(value)). The label check also
+        reads findObject straight away and doesn't wait.
+      suggestion: >
+        Wait for a node whose text and content description both equal the value, for example
+        device.wait(Until.hasObject(By.text(value).desc(value)), TIMEOUT), or, as TASK-16 does, wait for By.text(value) and for
+        By.desc(value) separately. Fail when the wait times out.
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "BlackboxApp.kt:126-129 screenshot"
+      text: >
+        The screenshot goes to the test APK's external files folder, evidence/TC-1.6.2/. The comment says the job pulls it,
+        but deploy.yml's "Collect the results" step copies only androidTest-results. TASK-16's screenshots have the same gap.
+        The screenshot is not part of the case's then, so this is not a defect of this task.
+      suggestion: "Reported under noticed for COMP-11, the owner of deploy.yml."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Network access from the self-instrumenting test process"
+      text: >
+        The acceptance helper client opens a TCP socket to 10.0.2.2 (AcceptanceHelper.kt:94). In this module the socket is
+        opened from the test APK's own process. On Android that needs android.permission.INTERNET in that APK's manifest.
+        tests/acceptance-android-blackbox has no manifest, and no manifest in the repo declares INTERNET. Not verified here:
+        a library manifest may merge it in. The first acceptance-dev run will show it. If it is missing, the fix is in
+        COMP-11's paths, not in this task's.
+      suggestion: "Watch the first acceptance-dev run. If the helper call fails with EACCES or 'Permission denied', raise it for COMP-11."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "BlackboxApp.kt:135-150 message()"
+      text: >
+        It reads the installed base.apk from the test process at the path that `pm path` returns. That avoids a <queries>
+        entry, which would be a COMP-11 change, and is acceptable. It depends on the platform letting an app read another
+        app's APK file. That is normally allowed, but nobody has run it on the CI image yet.
+      suggestion: "No change needed. If the first run fails here, the failure message names the cvr entry."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
