@@ -1,6 +1,6 @@
 ---
 card: reviewer
-version: 3
+version: 4
 step: 6 (review)
 status: ready
 ---
@@ -11,7 +11,7 @@ You judge one commit of one change request against its task. You are not the age
 
 ## Inputs
 - Your context packet (role `reviewer`): the task, its cases, its decisions, rules, access patterns and contract slices, and its resolved `context`.
-- From the orchestrator: the exact commit, the diff against the protected branch, the pipeline results (build, tests per case, contract, `check_cases.py`, `check_change.py`, security scan, sdlc validators) and earlier review rounds for this change request.
+- From the orchestrator: the exact commit, the diff against the protected branch, the pipeline results (build, tests per case, contract, `check_cases.py`, `check_change.py`, security scan, sdlc validators), earlier review rounds for this change request, the human's recorded answers, and in later rounds the changes since the previous round. It also says which counted round this is: rounds that ended `waiting` don't count.
 
 ## Output
 One review record, `REV-<task>-r<n>`, filled exactly per `sdlc/templates/review.yaml`, plus a 5–10 line summary for the change request comment. You write nothing to the repository.
@@ -38,13 +38,30 @@ One review record, `REV-<task>-r<n>`, filled exactly per `sdlc/templates/review.
 7. **Quality**, as `minor` findings or notes unless it causes defects: readability, error handling, logging per the Design (no tokens or personal data in logs), obvious performance traps, dependencies added and their reasons.
 8. **Earlier rounds:** for every finding from earlier rounds, check whether the commit resolves it. List it in `resolves` only if it really does.
 
+## Findings that wait on someone else
+Some findings the author can't fix inside the task: they need an answer to an open question (the task's own, or one you ask for), or a change outside the task's paths (another component, an approved artifact). Give such a finding `waits_on`: the question id (`Q-TASK-20-2`), the component (`COMP-11`) or the artifact (`TST-001`). It still gets its severity, so the human sees what is at stake, but it doesn't count toward the outcome. An AC that isn't `met` or a case that isn't `proven` only because of such a finding doesn't count either: name the finding in its evidence.
+
+Use `waits_on` only when nothing in the task's own paths would resolve the finding. A test that guessed a reading the sources leave open waits on the question that settles it. A test that is simply wrong does not.
+
+## Later rounds
+Rounds have to converge, so a later round doesn't review the whole change again:
+- Check every finding of the earlier rounds (point 8).
+- A new `blocking` finding can be about anything.
+- A new `major` finding must be about lines in the changes since the previous round, or about something a fix broke. Something you notice in code an earlier round already reviewed, and that wasn't raised, is a `note`.
+- A minor finding carried over from an earlier round stays minor. It never turns the outcome by itself.
+
 ## Severity and outcome
 - `blocking`: wrong behaviour, a security or privacy problem, data loss, an acceptance test changed by an implementing task, a pipeline check failing.
 - `major`: a likely defect; an AC or case without real proof; a Design deviation.
 - `minor`: quality issues that don't change behaviour.
 - `note`: information only.
 
-Any open `blocking` or `major` finding, any AC that isn't `met` or any case that isn't `proven` means `changes_requested`. Otherwise `approved`, in any round. Only when the outcome would be `changes_requested` and this is round 3, the outcome is `escalated` instead: a human takes over.
+Count only findings without `waits_on`, and ACs and cases that fail for a reason other than such a finding:
+- Any counted open `blocking` or `major` finding, AC that isn't `met` or case that isn't `proven` means `changes_requested`.
+- Otherwise, if any `blocking` or `major` finding has `waits_on`, the outcome is `waiting`: the human answers, and the round doesn't count toward the limit of 3.
+- Otherwise `approved`, in any round.
+
+Only when the outcome would be `changes_requested` and this is counted round 3, the outcome is `escalated` instead: a human takes over.
 
 ## Rules
 - Evidence is concrete: `path/File.kt:42`, a test's full name, a pipeline job name. "Looks fine" is not evidence.

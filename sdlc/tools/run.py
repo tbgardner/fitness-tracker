@@ -491,7 +491,8 @@ def cmd_review(a):
         report(f"nothing: {a.task}'s last step is {st['steps'][-1]}; a review needs a passing pipeline (S3) first.", ok=False)
     rounds = st.setdefault('rounds', [])
     n = len(rounds) + 1
-    if n > 3:
+    counted = _counted_rounds(rounds) + 1   # rounds that ended `waiting` (on a human answer) don't count toward 3
+    if counted > 3:
         report(f'nothing: {a.task} already had 3 review rounds; it is escalated to you.', ok=False)
     plat = platform()
     cr = plat.get_change_request(st['change_request']['number'])
@@ -506,6 +507,15 @@ def cmd_review(a):
               '--role', 'reviewer', '-o', packet])
     phash = re.search(r'packet_hash (\w+)', out.stdout).group(1)
     diff = sh(['git', 'diff', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout
+    prev = next((r for r in reversed(rounds) if r.get('commit')), None)
+    if prev and prev['commit'] == head:
+        since = f"## Changes since round {prev['n']}\n\nNone: the head is the commit round {prev['n']} reviewed ({head[:7]}).\n\n"
+    elif prev:
+        d = sh(['git', 'diff', f"{prev['commit']}..HEAD"], cwd=wt, check=False).stdout
+        since = (f"## Changes since round {prev['n']} ({prev['commit'][:7]}..{head[:7]})\n\n"
+                 f"New findings in later rounds are limited to these lines (role card: Later rounds).\n\n```diff\n{d}\n```\n\n")
+    else:
+        since = ''
     earlier = []
     for r in rounds:
         if r.get('file') and os.path.isfile(r['file']):
@@ -518,12 +528,14 @@ def cmd_review(a):
     answered = '\n\n'.join(f"### {c['author']}, {c['at']}\n\n{c['body'].replace(ANSWERS_MARK, '').strip()}"
                              for c in answers) or 'none'
     pipe = '\n'.join(f"- {c['name']}: {c['result']}" for c in st['pipeline']['checks'])
-    inputs = (f"This is review round {n} of change request #{cr['number']} ({cr['url']}), head commit {cr['sha']}.\n"
+    inputs = (f"This is review round {n} of change request #{cr['number']} ({cr['url']}), head commit {cr['sha']}. "
+              f"It is counted round {counted} of 3 (rounds that ended `waiting` don't count).\n"
               f"The branch is checked out read-only in the current directory: don't modify, commit or push anything.\n\n"
               f"## Pipeline results (head {cr['sha'][:7]})\n{pipe}\n\n"
               f"## Change request description\n\n{cr['body']}\n\n"
               f"## Answers recorded on the change request (by the human; they count as recorded answers)\n\n{answered}\n\n"
               f"## Earlier rounds\n\n" + ('\n\n'.join(earlier) or 'none (this is round 1)') + "\n\n"
+              f"{since}"
               f"## Diff ({REMOTE}/{BASE}...{cr['sha'][:7]})\n\n```diff\n{diff}\n```\n\n"
               f"## Output\nReply with the review record REV-{a.task}-r{n} as your role card requires, including its outcome. "
               f"Put the summary comment for the change request between the lines <!-- summary --> and <!-- /summary -->.")
@@ -539,10 +551,12 @@ def cmd_review(a):
     record = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.REV-r{n}.md')
     with open(record, 'w', encoding='utf-8') as f:
         f.write(s['result'])
-    m = re.findall(r'^\s*outcome:\s*(approved|changes_requested|escalated)', s['result'], re.M)
+    m = re.findall(r'^\s*outcome:\s*(approved|changes_requested|escalated|waiting)', s['result'], re.M)
     outcome = m[-1] if m else 'unknown'
-    if outcome == 'changes_requested' and n == 3:
+    if outcome == 'changes_requested' and counted == 3:
         outcome = 'escalated'
+    if outcome == 'escalated' and counted < 3:   # only the third counted round escalates
+        outcome = 'changes_requested'
     summ = re.search(r'<!-- summary -->(.*?)<!-- /summary -->', s['result'], re.S)
     body = (summ.group(1).strip() if summ else s['result']) + \
         f"\n\n---\nReview round {n} by sdlc/run · reviewer packet {phash[:12]}… · cost {s['cost_usd']} USD (estimate)"
@@ -559,6 +573,10 @@ def cmd_review(a):
         waiting = 'your review and approval on the change request' if mode == 'human' else 'your go'
     elif outcome == 'escalated':
         nxt, waiting = 'you decide: the task is escalated after 3 rounds', 'your decision'
+    elif outcome == 'waiting':
+        nxt = (f'answer the questions the review waits on (its findings with `waits_on`): `sdlc/run fix {a.task} --answer '
+               f'"Q-…: …"`, then `sdlc/run task {a.task}`. This round does not count toward the 3.')
+        waiting = 'your answers'
     else:
         nxt, waiting = f'sdlc/run fix {a.task} — the same agent gets these findings', 'your go'
     report(f"S5 Review — {a.task} round {n}: outcome {outcome.upper()}; summary posted on {cr['url']}\n"
@@ -568,6 +586,12 @@ def cmd_review(a):
 
 
 # ---------------------------------------------------------------- S4 fix
+def _counted_rounds(rounds):
+    """Review rounds that count toward the limit of 3: a round that ended `waiting` was blocked on a human answer or
+    another component's change, which the author could not fix (reviewer card v4)."""
+    return sum(1 for r in rounds if r.get('outcome') != 'waiting')
+
+
 def _fix_rerun(a):
     """The `sdlc/run fix` command line to repeat this fix, with the same answers and message file."""
     answers = [x.strip() for x in getattr(a, 'answer', None) or [] if x.strip()]
@@ -584,9 +608,11 @@ def cmd_fix(a):
     if not getattr(a, 'force', False):
         stop_on_outside_blockers(a.task)
     answers = [x.strip() for x in getattr(a, 'answer', None) or [] if x.strip()]
+    review_wait = last == 'S5' and rounds and rounds[-1]['outcome'] in ('waiting', 'changes_requested')
     if getattr(a, 'message', None) or answers:
-        if last not in ('S2', 'S4'):
-            report(f"nothing: a message to the agent fits after implement or fix, but {a.task}'s last step is {last}.", ok=False)
+        if last not in ('S2', 'S3', 'S4') and not review_wait:   # S3: stopped before the review for open questions
+            report(f"nothing: a message to the agent fits after implement, fix or a review that waits on answers, but "
+                   f"{a.task}'s last step is {last}.", ok=False)
         message = '\n'.join(f'- {x}' for x in answers)
         if getattr(a, 'message', None):
             message += ('\n\n' if message else '') + open(a.message, encoding='utf-8').read()
@@ -599,6 +625,13 @@ def cmd_fix(a):
             plat.comment(st['change_request']['number'], f)
             os.unlink(f)
             print(f"Recorded the message on {st['change_request']['url']}", flush=True)
+        if review_wait:   # the answers resolve findings of the last review round: send its record along
+            r = rounds[-1]
+            message += (f"\n\nReview round {r['n']} (REV-{a.task}-r{r['n']}, on {(r['commit'] or '')[:7]}) came back as "
+                        f"{r['outcome']}. Apply the answers above to its findings that wait on them, and address any other "
+                        f"open finding. Commit on the same branch, don't push. Reply with the new commit(s) and a `resolves:` "
+                        f"list mapping each finding to what you did.\n\n" + open(r['file'], encoding='utf-8').read())
+            kind, round_ = f"answers to review round {r['n']}", r['n'] + 1
     elif last == 'S3-failed':
         lf = st.get('last_failure') or {}
         if lf.get('kind') == 'local check':
@@ -1176,6 +1209,14 @@ def cmd_task(a):
         if last == 'S3':
             auto['pipeline_fixes'] = 0
             save_state(a.task, st)
+            # Questions first: a review of work that waits on an answer only repeats the question as a finding until
+            # round 3 escalates (PLAN-001/TASK-14, TASK-16, TASK-20).
+            _, open_q, _ = _agent_status(st.get('last_agent_output'))
+            if open_q:
+                stop(f'task — {a.task}: the agent\'s last report has open questions; answer them before the review.',
+                     found=[f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}"],
+                     nxt=f'`sdlc/run fix {a.task} --answer "Q-…: option …"` (one per question), then `sdlc/run task {a.task}`; '
+                         f'or `sdlc/run review {a.task}` to review anyway')
             n = len(st.get('rounds') or []) + 1
             if run(f'S5 Review — round {n} (fresh agent)', ['review', a.task]) != 0 and \
                     load_state(a.task)['steps'][-1] != 'S5':
@@ -1187,6 +1228,11 @@ def cmd_task(a):
             if outcome == 'changes_requested':
                 run('S4 Fix — review findings (agent)', ['fix', a.task])
                 continue
+            if outcome == 'waiting':
+                stop(f'task — {a.task}: the review waits on answers only a human can give (findings with `waits_on`).',
+                     found=[f"review record: {os.path.relpath((st.get('rounds') or [{}])[-1].get('file') or '', ROOT)}"],
+                     nxt=f'`sdlc/run fix {a.task} --answer "Q-…: …"`, then `sdlc/run task {a.task}` '
+                         f'(this round does not count toward the 3)')
             if outcome == 'escalated':
                 stop(f'task — {a.task}: escalated after 3 review rounds.',
                      nxt=f'review {st["change_request"]["url"]}; then `sdlc/run merge {a.task} --approve` or decide')
