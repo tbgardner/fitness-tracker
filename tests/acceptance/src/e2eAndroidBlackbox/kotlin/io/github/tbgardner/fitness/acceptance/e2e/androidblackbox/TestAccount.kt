@@ -1,0 +1,33 @@
+package io.github.tbgardner.fitness.acceptance.e2e.androidblackbox
+
+import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
+import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
+import io.github.tbgardner.fitness.acceptance.helper.CodeKind
+import io.github.tbgardner.fitness.acceptance.helper.StoredCode
+import kotlinx.coroutines.runBlocking
+import kotlin.random.Random
+import kotlin.test.assertEquals
+import kotlin.test.fail
+
+/** A test user (TST-001 test_data): the case's email made unique per run by a tag, removed after the test. Codes are never printed. */
+class TestAccount(base: String, val password: String, private val helper: AcceptanceHelper = AcceptanceHelper()) : AutoCloseable {
+    val email: String = base.substringBefore('@') + "+" + Random.nextLong(Long.MAX_VALUE).toString(36) + "@" + base.substringAfter('@')
+
+    fun assertStatus(expected: AccountStatus, message: String) {
+        assertEquals(expected, runBlocking { helper.accountStatus(email) }, message)
+    }
+
+    /** The newest stored code once it is newer than [after] (null: any code), polling the dev code catcher. */
+    fun awaitNewestCode(after: StoredCode?): StoredCode {
+        repeat(60) {
+            val code = runBlocking { helper.newestCode(email, CodeKind.VERIFY) }
+            if (code != null && code != after) return code
+            Thread.sleep(1_000)
+        }
+        fail("no new code was stored for the account")
+    }
+
+    override fun close() {
+        runBlocking { helper.deleteUser(email) }
+    }
+}

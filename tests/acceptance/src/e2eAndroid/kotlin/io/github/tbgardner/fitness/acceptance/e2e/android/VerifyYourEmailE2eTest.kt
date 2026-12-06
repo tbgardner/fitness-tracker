@@ -10,9 +10,6 @@ class VerifyYourEmailE2eTest {
     @get:Rule
     val rule = createEmptyComposeRule()
 
-    // The row "Android: the OS ends the app in the background and the user opens it again" is not in this test: ending the
-    // process (with its saved state restored on the next start) can't be done from inside the instrumented process, and an
-    // activity destroyed in the same process is not that row. See PLAN-001/TASK-16 Q-TASK-16-3.
     private enum class Restart(val label: String) {
         CloseAndOpen("the user closes the app and opens it again"),
     }

@@ -1,0 +1,150 @@
+package io.github.tbgardner.fitness.acceptance.e2e.androidblackbox
+
+import android.util.Base64
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import java.io.File
+import java.util.zip.ZipFile
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+/** The texts of the screens (DES-001 §3.2; PLAN-001/TASK-14 Q-TASK-14-1). */
+object ScreenText {
+    const val LOG_IN = "Log in"
+    const val LOG_OUT = "Log out"
+    const val VERIFY_YOUR_EMAIL = "Verify your email"
+    const val EMAIL_FIELD = "Email"
+    const val PASSWORD_FIELD = "Password"
+    const val CODE_FIELD = "Code"
+    const val VERIFY_BUTTON = "Verify"
+    const val SIGN_UP_BUTTON = "Sign up"
+    const val PRIVACY_NOTICE_CHECKBOX = "privacy notice"
+}
+
+/**
+ * The app under test runs as its own app, so this module sees it only through the shell, UiAutomator and the accessibility tree.
+ */
+class BlackboxApp(private val packageName: String = APP_PACKAGE) {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device: UiDevice = UiDevice.getInstance(instrumentation)
+
+    private fun shell(command: String): String = device.executeShellCommand(command).trim()
+
+    /** The app's process id, or null while the process is not running. */
+    fun pid(): Int? = shell("pidof $packageName").split(Regex("\\s+")).firstOrNull()?.toIntOrNull()
+
+    /** Opens the app as the launcher does (its launcher activity), without a new instrumentation run. */
+    fun openFromLauncher() {
+        shell("monkey -p $packageName -c android.intent.category.LAUNCHER 1")
+        assertTrue(device.wait(Until.hasObject(By.pkg(packageName)), TIMEOUT), "the app was opened from the launcher")
+    }
+
+    /** "The OS ends the app in the background": Home, end the process, check that it ended. Returns nothing; the test compares pids. */
+    fun sendToBackgroundAndEndProcess() {
+        device.pressHome()
+        device.waitForIdle()
+        shell("am kill $packageName")
+        val deadline = System.currentTimeMillis() + TIMEOUT
+        while (pid() != null && System.currentTimeMillis() < deadline) Thread.sleep(200)
+        assertTrue(pid() == null, "the app's process ended")
+    }
+
+    private fun find(selector: BySelector): UiObject2 {
+        device.wait(Until.hasObject(selector), TIMEOUT)
+        return device.findObject(selector) ?: fail("not shown: $selector")
+    }
+
+    private fun byLabel(label: String, substring: Boolean = false): BySelector =
+        if (substring) By.text(java.util.regex.Pattern.compile("(?i).*$label.*")) else By.text(label)
+
+    private fun field(label: String): UiObject2 = device.wait(Until.findObject(By.clazz("android.widget.EditText").text(label)), TIMEOUT)
+        ?: device.wait(Until.findObject(By.clazz("android.widget.EditText").desc(label)), TIMEOUT)
+        ?: fail("no field $label")
+
+    fun type(label: String, value: String) {
+        field(label).text = value
+    }
+
+    fun press(text: String) {
+        val button = device.wait(Until.findObject(By.text(text).clickable(true)), TIMEOUT)
+            ?: device.wait(Until.findObject(By.desc(text).clickable(true)), TIMEOUT)
+            ?: fail("no button $text")
+        button.click()
+        device.waitForIdle()
+    }
+
+    fun signUp(email: String, password: String) {
+        press(ScreenText.SIGN_UP_BUTTON)
+        type(ScreenText.EMAIL_FIELD, email)
+        type(ScreenText.PASSWORD_FIELD, password)
+        find(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true)).click()
+        press(ScreenText.SIGN_UP_BUTTON)
+        field(ScreenText.CODE_FIELD)
+    }
+
+    fun chooseVerifyYourEmail() = press(ScreenText.VERIFY_YOUR_EMAIL)
+
+    fun enterEmailAndCode(email: String, code: String) {
+        type(ScreenText.EMAIL_FIELD, email)
+        type(ScreenText.CODE_FIELD, code)
+        press(ScreenText.VERIFY_BUTTON)
+    }
+
+    fun logIn(email: String, password: String) {
+        type(ScreenText.EMAIL_FIELD, email)
+        type(ScreenText.PASSWORD_FIELD, password)
+        press(ScreenText.LOG_IN)
+    }
+
+    fun assertLoginScreenShown() {
+        find(By.text(ScreenText.LOG_IN))
+    }
+
+    fun assertLoggedIn() {
+        find(By.text(ScreenText.LOG_OUT))
+    }
+
+    fun assertNotLoggedIn() {
+        assertTrue(device.findObject(By.text(ScreenText.LOG_OUT)) == null, "no signed-in screen is shown")
+    }
+
+    /** The text and the accessibility label of the message are shown: each equals [value] (waits for both). */
+    fun assertMessage(value: String) {
+        assertTrue(device.wait(Until.hasObject(By.text(value)), TIMEOUT), "the message's text is shown")
+        assertTrue(device.wait(Until.hasObject(By.desc(value)), TIMEOUT), "the message's accessibility label is shown")
+    }
+
+    /** A screenshot per case in the test APK's external files folder evidence/<case-id>/. */
+    fun screenshot(caseId: String, name: String) {
+        val folder = File(instrumentation.context.getExternalFilesDir(null), "evidence/$caseId").also { it.mkdirs() }
+        device.takeScreenshot(File(folder, "$name.png"))
+    }
+
+    /**
+     * The value of an auth message's string resource (DES-001 §3.1), read from the installed app's package: Compose resources
+     * keep values/strings.xml as composeResources/<package>/values/strings.commonMain.cvr, lines `string|<key>|<base64 value>`.
+     */
+    fun message(key: String): String {
+        val apk = shell("pm path $packageName").lineSequence().first().removePrefix("package:")
+        ZipFile(apk).use { zip ->
+            val entry = checkNotNull(zip.getEntry(CVR)) { "the installed app has no $CVR" }
+            zip.getInputStream(entry).bufferedReader().readLines().forEach { line ->
+                val parts = line.split('|')
+                if (parts.size == 3 && parts[0] == "string" && parts[1] == key) {
+                    return String(Base64.decode(parts[2], Base64.DEFAULT), Charsets.UTF_8)
+                }
+            }
+        }
+        fail("no string resource $key")
+    }
+
+    companion object {
+        const val APP_PACKAGE = "io.github.tbgardner.fitness"
+        private const val TIMEOUT = 10_000L
+        private const val CVR = "assets/composeResources/io.github.tbgardner.fitness.app.resources/values/strings.commonMain.cvr"
+    }
+}
