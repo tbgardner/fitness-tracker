@@ -1,0 +1,101 @@
+id: REV-TASK-26-r1
+type: review
+task: PLAN-001/TASK-26
+change_request: "pull request #112"
+commit: "3527b791a61df9e5bae7978deddec504798a1ae0"
+round: 1
+date: 2026-12-06
+packet: "e24d6484c69cb22ce394ff5e000db8fb6692c3c4853e5f1f4e878eb290014ea3"
+agents:
+  author: "implementation-test@3 (packet fb0609d6693c3dcd94f3c97ae8e48ebfbb4d7b525e04b53bcebf84b5f9202a62)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; integration runs post-deployment in dev
+  cases: pass              # check_cases.py inside the acceptance gate; these integration cases are PENDING until the dev run
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # check_change.py PLAN-001.yaml TASK-26 run again by the reviewer: "change checks passed"
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task; PLAN-001/TASK-48 covers SPEC-001/US-2.AC-4 and SPEC-001/US-7.AC-2)
+  test_cases:              # the task's writes_tests (its tests list is empty)
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "DataIsolationTest.tc_2_4_1_otherUsersWorkoutIsNotFound (tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/isolation/DataIsolationTest.kt:36)"
+        - "Given: B logs W through asOtherUser while A, the outer apiTest user, stays logged in (DataIsolationTest.kt:27-33)"
+        - "Then: expects 404 and code NOT_FOUND (:39-42). It also checks that the error body and the exception text name neither W's id nor B's exercise (:43-45). The exception text is only 'API answered <status>: <code>' (shared/.../FitnessApiClient.kt:38), so it cannot falsely contain W's id"
+        - "Level: integration, against the deployed dev API via FitnessApiClient(DevStack.API_URL)"
+    - id: TC-2.4.2
+      verdict: proven
+      evidence:
+        - "DataIsolationTest.tc_2_4_2_otherUsersWorkoutCannotBeChangedOrDeleted (DataIsolationTest.kt:49)"
+        - "When: A changes W, then deletes W, in the case's order (:55, :57)"
+        - "Then: each call expects 404 and code NOT_FOUND (:55-58). B reads W again and it must equal the original WorkoutDto, including updatedAt (:61-62)"
+    - id: TC-2.4.3
+      verdict: proven
+      evidence:
+        - "DataIsolationTest.tc_2_4_3_otherUsersDataIsNotListed (DataIsolationTest.kt:66)"
+        - "Given: B has two workouts, one using B's custom 'Landmine Press', and a precondition checks that B has PRs (:68-70)"
+        - "When: A lists workouts for B's day, PRs and exercises (:73-75)"
+        - "Then: no workouts and no PRs for A, and no custom exercises in A's list, by id or by name 'Landmine Press' (:78-82)"
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "DataIsolationTest.tc_7_2_1_otherUsersCustomExerciseIsNotListedOrFound (DataIsolationTest.kt:86)"
+        - "Given: A creates 'Landmine Press', the case's exact name (:88)"
+        - "When: B lists exercises, then requests previous performance for A's exercise id (:92-95)"
+        - "Then: the exercise is not listed, by id or by name (:99), and the request gets 404 with code NOT_FOUND (:94, :100)"
+  design_conformance: []   # implements is empty
+  findings:
+    - id: F-1
+      severity: minor
+      about: "Definition of done item 3 (change request description)"
+      text: >-
+        The DoD asks the change request to list each case that may fail with its implementing task. The description
+        only says "the hardening implementation (the task that implements the isolation behaviour)". It names no task
+        and doesn't list the cases one by one. PLAN-001/TASK-48 is the task with tests [TC-2.4.1, TC-2.4.2, TC-2.4.3,
+        TC-7.2.1] and covers SPEC-001/US-2.AC-4 and SPEC-001/US-7.AC-2.
+      suggestion: "Add to the description: TC-2.4.1, TC-2.4.2, TC-2.4.3 and TC-7.2.1 → PLAN-001/TASK-48."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-2.4.3"
+      text: >-
+        The test asserts that A's lists are completely empty and that A has no custom exercises. The case only says
+        none of B's data appears. Because A is a fresh user with no data of its own, this is the same claim. The extra
+        custom exercise and second workout on B are needed: the case's `then` mentions custom exercises, so B must
+        have one for the check to mean anything. The test design (TST-001) is not stretched.
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-2.4.2, DataIsolationTest.kt:62"
+      text: >-
+        "Unchanged" is checked by comparing the WorkoutDto from createWorkout with the one from getWorkout. This only
+        works if the API returns the same representation from both operations. A false failure on dev is more likely
+        to be a serialisation difference than a leak.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Test users"
+      text: >-
+        Users are created and removed by the existing apiTest/asOtherUser helpers. Both use example.com emails and
+        are removed through account deletion, with the admin delete as fallback (TST-001 test_data: Removal). No codes
+        or tokens are printed.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
