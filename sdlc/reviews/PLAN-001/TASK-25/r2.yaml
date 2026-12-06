@@ -1,0 +1,97 @@
+id: REV-TASK-25-r2
+type: review
+task: PLAN-001/TASK-25
+change_request: "pull request #107"
+commit: "c08f159f2523e0bb4c2b975f5b7d1c7e508f5335"
+round: 2
+date: 2026-12-06
+packet: "3ea0545e95e9c4d89795ddf7d2b9edf7b191190815846098c442965d265f2d98"
+agents:
+  author: "implementation-test@3 (author packet ade82efcdb395195be7e6a76b8092f23a1722e30e7cb6e53a61b47bc1b25d8d0)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint; Kotlin (iOS); CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra): success. The ui cases stay PENDING until TASK-38
+  cases: pass              # check_cases.py inside the acceptance gate
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # only tests/acceptance/src/** changed in f8efd3d..c08f159
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases: []           # the task's tests is empty. Its writes_tests are judged below:
+                           #   TC-3.1.1: not proven (F-8); TC-3.2.1: proven (F-9 is minor); TC-3.2.2: proven
+  design_conformance:
+    - id: DES-001 §3.2
+      verdict: met
+      evidence:
+        - "Same labels as round 1. The three new words follow the answer to Q-TASK-25-1 (F-6 is still waiting on DES-001)"
+    - id: TST-001 strategy (ui level, API faked from the contract)
+      verdict: met
+      evidence:
+        - "ui/support/AccountScreens.kt:74-83: 202 when confirmEmail matches, otherwise 422 VALIDATION_ERROR. This matches DES-001.md:294 and the contract's 422 for requestAccountDeletion"
+    - id: "Contract: listWorkouts (DES-001.openapi.yaml:111-135)"
+      verdict: not_met
+      evidence:
+        - "e2eBrowser/.../support/AccountJourney.kt:89 and e2eBrowser/.../AccountE2eTest.kt:47 call /workouts?from=2026-01-01&to=<today>. That is about 339 days, but the contract allows `to` at most 62 days after `from` (line 124), with 422. See F-8"
+    - id: "Contract: listExercises (Exercise.source enum [catalogue, custom], DES-001.openapi.yaml:284)"
+      verdict: met
+      evidence:
+        - "AccountJourney.kt:94 `!exercises.text().contains(\"\\\"custom\\\"\")` matches the serialised `\"source\":\"custom\"`"
+    - id: TST-001 strategy (test data, no tokens printed)
+      verdict: met
+      evidence:
+        - "AccountJourney.kt:51-78: the token is kept in memory and never printed. The failure message at :99 holds only status codes"
+  findings:
+    - id: F-8
+      severity: major
+      about: "TC-3.1.1 — e2eBrowser/.../e2e/AccountE2eTest.kt:47; e2eBrowser/.../support/AccountJourney.kt:84-100"
+      text: >
+        The new retrieval check asks listWorkouts for from=2026-01-01 and to=today (2026-12-06 today, so about 339 days).
+        The contract says `to` is "at most 62 days after `from`" and answers 422 VALIDATION_ERROR otherwise
+        (DES-001.openapi.yaml:124,135). The API Gateway JWT authorizer (DES-001.md:25) checks only the token's signature and
+        expiry. So the access token captured before deletion stays accepted for the rest of its lifetime, even after AP-8 has
+        removed the user. During the 90-second poll, a correct implementation therefore answers 422 to the workouts call
+        every time. In that case neither `denied` (401/403 on both calls) nor `gone` (200 and `[]`) is ever true, and the test
+        fails even though deletion worked. The case is not proven: the check fails for a correct implementation.
+      suggestion: >
+        Use a range within 62 days that contains the logged workouts, for example from = to = today (both workouts are dated
+        now). In the failure message, also report the 422 answer, so the cause is clear if it happens again.
+      waits_on: null
+    - id: F-9
+      severity: minor
+      about: "TC-3.2.1 — ui/account/AccountDeletionUiTest.kt:36-39"
+      text: >
+        The assertion that no deletion was accepted can never fail, because the fake never accepts a mismatched email. The real
+        proof is the two session assertions. They run right after waitForIdle(). An implementation that sends the request,
+        gets the 422 and then wrongly logs the user out could do so after these assertions, because the MockEngine answer
+        arrives on a coroutine that Compose idling may not wait for. So that fault may go unnoticed.
+      suggestion: >
+        Wait until the request has been answered (for example waitUntil { api.deletions.isNotEmpty() || <a sign the UI
+        rejected it locally> }, or a short waitUntil that fails if a signOut call appears) before asserting on the session.
+        Or keep the assertion that nothing was accepted and say in a comment that the session assertions are the proof.
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Q-TASK-25-1 follow-up (carried over)"
+      text: "DES-001 §3.2 still needs \"Delete account\", \"Confirm your email\" and \"Confirm deletion\" through the design step before TASK-38 is built."
+      suggestion: ""
+      waits_on: DES-001
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # retrieval now uses the deleted user's own captured token and polls (AccountJourney.kt:56-100). The approach is right; its range bug is the new F-8
+  - F-2   # the fake answers 422 for a mismatched email (AccountScreens.kt:74-83). TC-3.2.1 asserts only that nothing was accepted and the user is still logged in
+  - F-3   # the picker absence checks and the fixed 2 s wait were removed
+  - F-4   # the ui test's doc comment says why ui cases save no screenshots (AccountDeletionUiTest.kt:20-22)
+  - F-5   # TASK-38 is named in the change request's case table and in the test's doc comment
+  - F-7   # privacyAcceptedAt is 2026-03-01 (AccountScreens.kt:66)

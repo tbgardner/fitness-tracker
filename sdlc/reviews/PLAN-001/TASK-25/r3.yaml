@@ -1,0 +1,80 @@
+id: REV-TASK-25-r3
+type: review
+task: PLAN-001/TASK-25
+change_request: "pull request #107"
+commit: "35bb8257840f08f25fdc754b2be85bda6aaf95e2"
+round: 3
+date: 2026-12-06
+packet: "60a455b874a84c6eda4d494020037445a534de2fe9eae36e0a93a2365f6aae08"
+agents:
+  author: "implementation-test@3 (author packet ade82efcdb395195be7e6a76b8092f23a1722e30e7cb6e53a61b47bc1b25d8d0)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint; Kotlin (iOS); CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra): success. The ui cases stay PENDING until TASK-38
+  cases: pass              # check_cases.py inside the acceptance gate
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # c08f159..35bb825 touches only tests/acceptance/src/** (3 files)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases: []           # the task's tests is empty. Its writes_tests are judged here:
+                           #   TC-3.1.1: proven (browser proves "can't be retrieved", per the answer to Q-TASK-25-2;
+                           #             Android and iOS prove logout and no login)
+                           #   TC-3.2.1: proven; TC-3.2.2: proven
+  design_conformance:
+    - id: DES-001 §3.2
+      verdict: met
+      evidence:
+        - "Listed labels \"Profile\", \"Log out\", \"Log in\", \"Calendar day <date>\", \"Chest dot\" and the workout controls are used as given"
+        - "\"Delete account\", \"Confirm your email\", \"Confirm deletion\" follow the human's answer to Q-TASK-25-1 (F-6 waits on DES-001)"
+    - id: "Contract: listWorkouts (DES-001.openapi.yaml:111-135)"
+      verdict: met
+      evidence:
+        - "e2eBrowser/.../support/AccountJourney.kt:89 calls /workouts?from=<today>&to=<today>. `to` is inclusive and at most 62 days after `from` (line 124), so a one-day range is valid and holds both workouts, which are dated now"
+        - "The 200 response is a bare array (lines 131-133), so the `[]` check at AccountJourney.kt:93 matches the contract"
+        - "The failure message at AccountJourney.kt:95,99 keeps the last status codes, 422 included, and never the token"
+    - id: "Contract: listExercises (Exercise.source enum [catalogue, custom])"
+      verdict: met
+      evidence:
+        - "AccountJourney.kt:94, unchanged since round 2"
+    - id: TST-001 strategy (ui level, API faked from the contract)
+      verdict: met
+      evidence:
+        - "ui/support/AccountScreens.kt:74-83: 202 when confirmEmail matches, otherwise 422 VALIDATION_ERROR"
+    - id: TST-001 strategy (test data, removal, no tokens or codes printed)
+      verdict: met
+      evidence:
+        - "Tagged example.com users (accounts.email, TestAccount(...).use, withAccount(...)). The token is held in memory only (AccountJourney.kt:55-78)"
+  findings:
+    - id: F-6
+      severity: note
+      about: "Q-TASK-25-1 follow-up (carried over)"
+      text: "DES-001 §3.2 still needs \"Delete account\", \"Confirm your email\" and \"Confirm deletion\", added through the design step before TASK-38 is built."
+      suggestion: ""
+      waits_on: DES-001
+    - id: F-10
+      severity: note
+      about: "TC-3.2.1 — ui/account/AccountDeletionUiTest.kt:38-41"
+      text: >
+        `mainClock.advanceTimeBy(100)` moves only the Compose virtual clock. The MockEngine answer runs on Ktor's own
+        dispatcher in real time, so the ten loops are a short real-time grace period, not a guaranteed wait. In practice the
+        fake answers within milliseconds, and the comment at line 42 names the session assertions as the proof, as the
+        round 2 suggestion allowed. Information only.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-8   # the retrieval uses from = to = today (AccountJourney.kt:89; AccountE2eTest.kt:48), within the contract's 62 days. A correct implementation now reaches `denied` or `gone`
+  - F-9   # TC-3.2.1 lets the faked answer run before reading the session, and a comment says the session assertions are the proof (AccountDeletionUiTest.kt:37-42)
