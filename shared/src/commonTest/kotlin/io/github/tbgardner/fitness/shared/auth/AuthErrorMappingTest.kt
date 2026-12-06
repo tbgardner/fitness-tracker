@@ -1,0 +1,105 @@
+package io.github.tbgardner.fitness.shared.auth
+
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Every Cognito exception of the DES-001 §3.1 tables, through the client's operations, with faked answers. */
+class AuthErrorMappingTest {
+    private enum class Operation(val call: suspend CognitoClient.() -> AuthResult<*>) {
+        SignUp({ signUp(EMAIL, PASSWORD, "2026-11-01") }),
+        ConfirmSignUpAndSignIn({ confirmSignUpAndSignIn(EMAIL, "000000", PASSWORD) }),
+        ConfirmSignUp({ confirmSignUp(EMAIL, "000000") }),
+        ResendCode({ resendCode(EMAIL) }),
+        SignIn({ signIn(EMAIL, PASSWORD) }),
+        StartPasswordReset({ startPasswordReset(EMAIL) }),
+        ConfirmPasswordReset({ confirmPasswordReset(EMAIL, "000000", "Squat2027") }),
+    }
+
+    private val confirmations = listOf(Operation.ConfirmSignUp, Operation.ConfirmSignUpAndSignIn)
+
+    private suspend fun result(operation: Operation, answer: Answer): AuthResult<*> = operation.call(FakeCognito { answer }.client())
+
+    private suspend fun assertError(expected: AuthError, operations: List<Operation>, code: String, message: String = "") {
+        for (operation in operations) {
+            assertEquals(AuthResult.Failure(expected), result(operation, Answer.Error(code, message)), "$operation, $code")
+        }
+    }
+
+    @Test
+    fun exceptionsThatMeanTheSameInEveryOperation() = runTest {
+        val all = Operation.entries
+        assertError(AuthError.AccountExists, all, "UsernameExistsException")
+        assertError(AuthError.PasswordRule, all, "InvalidPasswordException")
+        assertError(AuthError.InvalidCode, all, "CodeMismatchException")
+        assertError(AuthError.ExpiredCode, all, "ExpiredCodeException")
+        assertError(AuthError.TooManyAttempts, all, "LimitExceededException")
+        assertError(AuthError.TooManyAttempts, all, "TooManyRequestsException")
+        assertError(AuthError.TooManyAttempts, all, "TooManyFailedAttemptsException")
+        assertError(AuthError.Unexpected, all, "InternalErrorException")
+        assertError(AuthError.TooManyAttempts, all, "com.amazonaws.cognito#TooManyRequestsException")
+    }
+
+    @Test
+    fun signInGivesOneGenericErrorAndTellsTheLockoutByItsMessage() = runTest {
+        val signIn = listOf(Operation.SignIn)
+        assertError(AuthError.InvalidCredentials, signIn, "NotAuthorizedException", "Incorrect username or password.")
+        assertError(AuthError.InvalidCredentials, signIn, "UserNotFoundException")
+        assertError(AuthError.InvalidCredentials, signIn, "UserNotConfirmedException")
+        assertError(AuthError.InvalidCredentials, signIn, "PasswordResetRequiredException")
+        assertError(AuthError.TooManyAttempts, signIn, "NotAuthorizedException", "Password attempts exceeded")
+        // The lockout message matters in sign-in only.
+        assertError(AuthError.InvalidCode, confirmations, "NotAuthorizedException", "Password attempts exceeded")
+    }
+
+    @Test
+    fun verifyYourEmailHidesWhetherTheEmailHasAnAccount() = runTest {
+        for (code in listOf("UserNotFoundException", "NotAuthorizedException", "InvalidParameterException")) {
+            assertError(AuthError.InvalidCode, confirmations, code)
+            assertEquals(AuthResult.Success(AuthSuccess.CodeSent), result(Operation.ResendCode, Answer.Error(code)), code)
+        }
+        assertEquals(AuthResult.Success(AuthSuccess.CodeSent), result(Operation.ResendCode, Answer.Ok()))
+    }
+
+    @Test
+    fun passwordResetHidesWhetherTheEmailHasAnAccount() = runTest {
+        for (code in listOf("UserNotFoundException", "NotAuthorizedException", "InvalidParameterException")) {
+            assertEquals(AuthResult.Success(AuthSuccess.CodeSent), result(Operation.StartPasswordReset, Answer.Error(code)), code)
+        }
+        assertError(AuthError.InvalidCode, listOf(Operation.ConfirmPasswordReset), "UserNotFoundException")
+        assertError(AuthError.InvalidCode, listOf(Operation.ConfirmPasswordReset), "NotAuthorizedException")
+        assertError(AuthError.Unexpected, listOf(Operation.ConfirmPasswordReset), "InvalidParameterException")
+    }
+
+    @Test
+    fun noAnswerIsANetworkError() = runTest {
+        for (operation in Operation.entries) {
+            assertEquals(AuthResult.Failure(AuthError.Network), result(operation, Answer.Unreachable), "$operation")
+        }
+    }
+
+    @Test
+    fun anUnexpectedErrorIsLoggedWithItsCodeOnly() = runTest {
+        val cognito = FakeCognito { Answer.Error("InternalErrorException", "something about $EMAIL and 000000") }
+        cognito.client().confirmSignUp(EMAIL, "000000")
+        assertEquals(listOf("Cognito client: unexpected error InternalErrorException"), cognito.logged)
+    }
+
+    /** TC-1.10.1: an expired code is the code-expired error, and nothing is verified, stored or signed in (US-1.AC-10). */
+    @Test
+    fun tc_1_10_1_expiredCodeInVerifyYourEmailGivesExpiredCode() = runTest {
+        val cognito = FakeCognito { Answer.Error("ExpiredCodeException", "Invalid code provided, please request a code again.") }
+        val storage = InMemoryTokenStorage()
+        val client = cognito.client(storage)
+
+        val result = client.confirmSignUp("expired.user@example.com", "123456")
+
+        assertEquals(AuthResult.Failure(AuthError.ExpiredCode), result)
+        assertEquals(listOf("ConfirmSignUp"), cognito.actions)
+        assertNull(storage.read())
+        assertEquals(SessionState.SignedOut, client.session.value)
+        assertTrue(cognito.logged.isEmpty())
+    }
+}

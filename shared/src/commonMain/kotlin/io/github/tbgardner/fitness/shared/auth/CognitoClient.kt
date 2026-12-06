@@ -1,8 +1,6 @@
 package io.github.tbgardner.fitness.shared.auth
 
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The Cognito configuration a [CognitoClient] is created with (DES-001 §3.1 "Construction"). Each app build passes the dev or
@@ -55,39 +53,4 @@ interface CognitoClient {
 }
 
 /** Creates the Cognito client with its [config] and [tokenStorage]; nothing is built into it (DES-001 §3.1 "Construction"). */
-fun CognitoClient(config: CognitoConfig, tokenStorage: TokenStorage): CognitoClient = PendingCognitoClient(config, tokenStorage)
-
-/**
- * Stand-in until PLAN-001/TASK-28 implements the client: every operation fails with [AuthError.Unexpected] and the session
- * stays signed out. It exists so the apps and the acceptance tests compile against the public interface (PLAN-001/TASK-6).
- */
-internal class PendingCognitoClient(
-    @Suppress("unused") private val config: CognitoConfig,
-    @Suppress("unused") private val tokenStorage: TokenStorage,
-) : CognitoClient {
-    private val state = MutableStateFlow<SessionState>(SessionState.SignedOut)
-    override val session: StateFlow<SessionState> = state.asStateFlow()
-
-    override suspend fun signUp(email: String, password: String, privacyNoticeVersion: String) =
-        notImplemented<AuthSuccess.PendingVerification>()
-
-    override suspend fun confirmSignUpAndSignIn(email: String, code: String, password: String) =
-        notImplemented<AuthSuccess.SignUpConfirmation>()
-
-    override suspend fun confirmSignUp(email: String, code: String) = notImplemented<AuthSuccess.Verified>()
-
-    override suspend fun resendCode(email: String) = notImplemented<AuthSuccess.CodeSent>()
-
-    override suspend fun signIn(email: String, password: String) = notImplemented<AuthSuccess.SignedIn>()
-
-    override suspend fun signOut() = notImplemented<AuthSuccess.SignedOut>()
-
-    override suspend fun startPasswordReset(email: String) = notImplemented<AuthSuccess.CodeSent>()
-
-    override suspend fun confirmPasswordReset(email: String, code: String, newPassword: String) =
-        notImplemented<AuthSuccess.PasswordChanged>()
-
-    override suspend fun accessToken() = notImplemented<AccessToken>()
-
-    private fun <T> notImplemented(): AuthResult<T> = AuthResult.Failure(AuthError.Unexpected)
-}
+fun CognitoClient(config: CognitoConfig, tokenStorage: TokenStorage): CognitoClient = DefaultCognitoClient(config, tokenStorage)
