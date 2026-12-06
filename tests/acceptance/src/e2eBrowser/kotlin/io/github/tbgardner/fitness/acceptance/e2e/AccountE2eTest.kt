@@ -45,7 +45,7 @@ class AccountE2eTest {
             visitor.screenshot("login-refused")
 
             // and their workouts and custom exercise can't be retrieved, with the identity the user had before deletion
-            visitor.assertNothingRetrievable(identity, "2026-01-01", today)
+            visitor.assertNothingRetrievable(identity, today)
             visitor.screenshot("nothing-retrievable")
         }
 }

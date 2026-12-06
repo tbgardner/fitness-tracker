@@ -77,16 +77,16 @@ class UserIdentity(visitor: Visitor) {
 }
 
 /**
- * Retrieves the user's workouts and exercises with [identity], after the user's account was deleted. Deletion completes
- * asynchronously (the contract's requestAccountDeletion), so this polls up to 90 seconds until the API answers 401 or 403, or
+ * Retrieves the user's workouts of [date] (a range within the contract's 62 days; both workouts are dated now) and exercises with
+ * [identity], after the user's account was deleted. Deletion completes asynchronously (the contract's requestAccountDeletion), so this polls up to 90 seconds until the API answers 401 or 403, or
  * returns no workouts and no custom exercise.
  */
-fun Visitor.assertNothingRetrievable(identity: Pair<String, String>, fromDate: String, toDate: String) {
+fun Visitor.assertNothingRetrievable(identity: Pair<String, String>, date: String) {
     val (base, token) = identity
     fun get(path: String) = page.request().get(base + path, RequestOptions.create().setHeader("Authorization", token))
     var last = "no answer"
     repeat(90) {
-        val workouts = get("/workouts?from=$fromDate&to=$toDate")
+        val workouts = get("/workouts?from=$date&to=$date")
         val exercises = get("/exercises")
         val denied = workouts.status() in listOf(401, 403) && exercises.status() in listOf(401, 403)
         val gone = workouts.status() == 200 &&

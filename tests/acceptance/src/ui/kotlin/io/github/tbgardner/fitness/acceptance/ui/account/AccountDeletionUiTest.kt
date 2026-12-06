@@ -34,7 +34,12 @@ class AccountDeletionUiTest {
         pressControl(AccountTexts.CONFIRM_DELETION)
 
         // Then deletion does not proceed: the API accepted no deletion and the user is still logged in
-        waitForIdle()
+        // (the faked API answers on a coroutine, so let any request and its answer run before the session is read)
+        repeat(10) {
+            mainClock.advanceTimeBy(100)
+            waitForIdle()
+        }
+        // The session assertions are the proof: the fake never accepts a wrong email, so "nothing accepted" holds by construction
         assertEquals(0, api.accepted.size, "no deletion was accepted")
         assertTrue(cognito.session.value is SessionState.SignedIn, "the user is still logged in")
         assertEquals(0, cognito.callsOf("signOut").size, "the user was not logged out")
