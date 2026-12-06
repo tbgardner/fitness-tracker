@@ -33,9 +33,8 @@ data class HelperRequest(
     /** The workout to log (logWorkout only). */
     val workout: HelperWorkout? = null,
 ) {
-    override fun toString(): String =
-        "HelperRequest(op=$op, kind=$kind, email=${if (email == null) null else "***"}, " +
-            "password=${if (password == null) null else "***"}, workout=$workout)"
+    override fun toString(): String = "HelperRequest(op=$op, kind=$kind, email=${if (email == null) null else "***"}, " +
+        "password=${if (password == null) null else "***"}, workout=$workout)"
 }
 
 /**
