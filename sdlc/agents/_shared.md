@@ -1,6 +1,6 @@
 ---
 card: shared
-version: 4
+version: 5
 applies_to: every agent role in sdlc/agents/
 ---
 
@@ -70,5 +70,10 @@ handover:
   open_questions: []    # ids raised in this run
   noticed: []           # out-of-scope problems, for the orchestrator
 ```
+
+Status:
+- `done`: every part of the task you can do is done. A check that can't run where you are (no Android SDK, tests against the deployed dev stack, a device you don't have) doesn't make the work partial: list it under `checks` as `not run here` with the reason, and report `done`. The pipeline and the post-deployment job run those checks.
+- `partial`: part of the task itself is unfinished, for example a case without a test or a DoD item not met. Say which part in `evidence`.
+- `blocked`: you can't continue without an answer to an open question marked `blocking: yes`.
 
 Don't report your own token usage or cost, here or anywhere else. The runtime measures it and an adapter logs it per Brief (conventions: Usage).

@@ -1119,7 +1119,10 @@ def cmd_task(a):
 
         if last in ('S2', 'S4'):
             status, open_q, blocking = _agent_status(st.get('last_agent_output'))
-            needs = status in ('partial', 'blocked') or open_q
+            # A question the agent may still decide itself gets one picks round. `partial` with no open question is
+            # not one: agents reported it for checks they can't run locally (no Android SDK, tests against dev), and
+            # the pipeline and the review judge the rest (PLAN-001/TASK-19, TASK-20).
+            needs = status == 'blocked' or open_q
             if needs and auto['picks'] < limits['picks']:
                 auto['picks'] += 1
                 save_state(a.task, st)
@@ -1128,13 +1131,16 @@ def cmd_task(a):
                       ['fix', a.task, '--message', msg, '--no-post'], refund='picks')
                 os.unlink(msg)
                 continue
-            if needs and (status in ('partial', 'blocked') or blocking):
+            if status == 'blocked' or (open_q and (blocking or status == 'partial')):
                 stop(f'task — {a.task}: the agent still has blocking open questions after its own picks.',
                      found=[f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}",
                             f'hand-over status: {status or "not stated"}'],
                      nxt=f'answer them; then `sdlc/run fix {a.task} --answer "Q-…: option …"` (one --answer per question, '
                          f'or --message <file>) and '
                          f'`sdlc/run task {a.task}` to continue')
+            if status == 'partial':
+                print(f'{a.task}: the hand-over says partial with no open question; the pipeline and the review '
+                      f'decide whether anything is missing.', flush=True)
             if run('S3 Change request (local checks, push, pipeline)', ['pr', a.task]) != 0:
                 st2 = load_state(a.task)
                 if st2['steps'][-1] not in ('S3', 'S3-failed'):
