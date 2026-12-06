@@ -9,7 +9,6 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
 import java.util.zip.ZipFile
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -113,16 +112,13 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         assertTrue(device.findObject(By.text(ScreenText.LOG_OUT)) == null, "no signed-in screen is shown")
     }
 
-    /** The text and the accessibility label of the message are shown (the label is the node's content description or its text). */
+    /** The text and the accessibility label of the message are shown: each equals [value] (waits for both). */
     fun assertMessage(value: String) {
-        find(By.text(value))
-        assertNotNull(
-            device.findObject(By.text(value)).contentDescription ?: device.findObject(By.desc(value))?.contentDescription,
-            "the message has an accessibility label",
-        )
+        assertTrue(device.wait(Until.hasObject(By.text(value)), TIMEOUT), "the message's text is shown")
+        assertTrue(device.wait(Until.hasObject(By.desc(value)), TIMEOUT), "the message's accessibility label is shown")
     }
 
-    /** A screenshot per case in the test APK's external files folder evidence/<case-id>/ (pulled by the job with the results). */
+    /** A screenshot per case in the test APK's external files folder evidence/<case-id>/. */
     fun screenshot(caseId: String, name: String) {
         val folder = File(instrumentation.context.getExternalFilesDir(null), "evidence/$caseId").also { it.mkdirs() }
         device.takeScreenshot(File(folder, "$name.png"))
