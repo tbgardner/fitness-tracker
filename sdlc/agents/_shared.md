@@ -1,6 +1,6 @@
 ---
 card: shared
-version: 5
+version: 6
 applies_to: every agent role in sdlc/agents/
 ---
 
@@ -41,6 +41,11 @@ These rules come before your role card. If your role card or packet seems to con
 ## 7. Checks before hand-over
 - Run every checker your role card lists. Hand over only when they pass, or report the failure verbatim with what you tried.
 - Never weaken a check to make it pass: no disabled tests, no skipped validators, no `@Ignore`, no loosened assertions.
+
+## 7a. Your branch
+- Add commits on top of your branch. Never rebase, amend or squash commits you already handed over: `sdlc/run` has pushed them, so rewritten history can't be pushed (PLAN-001/TASK-21).
+- The pipeline tests your change request merged into the current protected branch, so you don't need to update your branch to get a green pipeline.
+- If you need something that was merged to the protected branch after your branch started (another task's support code, for example), merge it in with `git merge origin/<protected branch>` and say so in your reply. Merging adds a commit; rebasing rewrites the ones already pushed.
 
 ## 8. Platform-neutral core
 - Framework files (`sdlc/conventions.md`, `sdlc/templates/`, `sdlc/tools/`, `sdlc/agents/`) never name a specific agent runtime or git platform. Use the neutral terms in conventions §0: change request, pipeline, approval, protected branch.
