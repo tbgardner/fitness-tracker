@@ -6,6 +6,9 @@ import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import io.github.tbgardner.fitness.acceptance.helper.CodeKind
 import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
+import io.github.tbgardner.fitness.acceptance.helper.HelperSet
+import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
+import io.github.tbgardner.fitness.acceptance.helper.HelperWorkoutExercise
 import io.github.tbgardner.fitness.acceptance.helper.StoredCode
 import kotlinx.coroutines.runBlocking
 import kotlin.concurrent.thread
@@ -39,7 +42,61 @@ class HelperServiceTest {
                 return email.lowercase() == "pending@example.com"
             }
         }
-    private val service = HelperService(codes, users)
+    private val logged = mutableListOf<Triple<String, String, HelperWorkout>>()
+    private val workouts =
+        WorkoutLogger { email, password, workout ->
+            logged += Triple(email, password, workout)
+            "workout-1"
+        }
+    private val service = HelperService(codes, users, workouts)
+    private val squat =
+        HelperWorkout("2026-03-01T10:00", "+01:00", listOf(HelperWorkoutExercise("back-squat", listOf(HelperSet(5, 105.0)))))
+
+    private fun logRequest(email: String? = "lifter@example.com", password: String? = "Lift2026", workout: HelperWorkout? = squat) =
+        HelperRequest(HelperProtocol.OP_LOG_WORKOUT, email = email, password = password, workout = workout)
+
+    @Test
+    fun logWorkoutLogsThroughTheLoggerAndAnswersTheWorkoutId() {
+        val response = service.handle(logRequest())
+        assertTrue(response.ok)
+        assertEquals("workout-1", response.workoutId)
+        assertEquals(listOf(Triple("lifter@example.com", "Lift2026", squat)), logged)
+    }
+
+    @Test
+    fun logWorkoutRefusesWhatItCannotDoWithoutNamingTheUser() {
+        val refused =
+            listOf(
+                service.handle(logRequest(email = "lifter@example.org")),
+                service.handle(logRequest(password = null)),
+                service.handle(logRequest(password = "")),
+                service.handle(logRequest(workout = null)),
+                HelperService(codes, users).handle(logRequest()),
+            )
+        refused.forEach { response ->
+            assertFalse(response.ok)
+            assertFalse(response.error.orEmpty().contains("lifter"), response.error)
+            assertFalse(response.error.orEmpty().contains("Lift2026"), response.error)
+        }
+        assertTrue(logged.isEmpty())
+    }
+
+    @Test
+    fun aRequestNeverShowsThePasswordOrTheEmail() {
+        val text = logRequest().toString()
+        assertFalse(text.contains("Lift2026"), text)
+        assertFalse(text.contains("lifter"), text)
+    }
+
+    @Test
+    fun theHelperWorkoutBecomesCreateWorkoutsInput() {
+        val input = squat.toInput()
+        assertEquals("2026-03-01T10:00", input.performedAt.dateTime.toString())
+        assertEquals("+01:00", input.performedAt.offset.toString())
+        assertEquals("back-squat", input.exercises.single().exerciseId)
+        assertEquals(5, input.exercises.single().sets.single().reps)
+        assertEquals(105.0, input.exercises.single().sets.single().weightKg)
+    }
 
     @Test
     fun newestCodeQueriesTheLowerCasedEmailAndKind() {
@@ -97,6 +154,7 @@ class HelperServiceTest {
                 assertTrue(helper.deleteUser("pending@example.com"))
                 assertFalse(helper.deleteUser("unknown@example.com"))
                 assertFailsWith<AcceptanceHelperException> { helper.accountStatus("someone@example.org") }
+                assertEquals("workout-1", helper.logWorkout("lifter@example.com", "Lift2026", squat))
             }
         } finally {
             server.close()

@@ -73,6 +73,15 @@ class AcceptanceHelper(private val host: String = defaultHelperHost, private val
         return response.deleted ?: throw AcceptanceHelperException("no result in the response")
     }
 
+    /**
+     * Logs [workout] for the test user [email] through the API (FLC-004): the helper signs in with [password] (the test data's)
+     * and calls createWorkout. Returns the new workout's id. Works against dev once the Cognito client and createWorkout exist.
+     */
+    suspend fun logWorkout(email: String, password: String, workout: HelperWorkout): String {
+        val response = call(HelperRequest(HelperProtocol.OP_LOG_WORKOUT, email = email, password = password, workout = workout))
+        return response.workoutId ?: throw AcceptanceHelperException("no workout id in the response")
+    }
+
     private suspend fun call(request: HelperRequest): HelperResponse {
         val line = exchange(HelperProtocol.json.encodeToString(HelperRequest.serializer(), request))
         val response = HelperProtocol.json.decodeFromString(HelperResponse.serializer(), line)

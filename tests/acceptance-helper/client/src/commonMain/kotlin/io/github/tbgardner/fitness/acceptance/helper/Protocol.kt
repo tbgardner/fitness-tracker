@@ -16,6 +16,9 @@ object HelperProtocol {
     const val OP_ACCOUNT_STATUS = "accountStatus"
     const val OP_DELETE_USER = "deleteUser"
 
+    /** Logs a workout through the API as the test user (FLC-004): sign-in with the COMP-1 Cognito client, then createWorkout. */
+    const val OP_LOG_WORKOUT = "logWorkout"
+
     val json = Json { ignoreUnknownKeys = true }
 }
 
@@ -25,7 +28,27 @@ data class HelperRequest(
     val email: String? = null,
     /** `VERIFY` or `RESET` (newestCode only). */
     val kind: String? = null,
-)
+    /** The test user's password (logWorkout only). Never printed: see [toString]. */
+    val password: String? = null,
+    /** The workout to log (logWorkout only). */
+    val workout: HelperWorkout? = null,
+) {
+    override fun toString(): String = "HelperRequest(op=$op, kind=$kind, email=${if (email == null) null else "***"}, " +
+        "password=${if (password == null) null else "***"}, workout=$workout)"
+}
+
+/**
+ * A workout as createWorkout takes it (DES-001.openapi.yaml, D-8): the local date-time (`2026-03-01T10:00`) and its UTC offset
+ * (`+01:00`), and the exercises by catalogue id with their sets.
+ */
+@Serializable
+data class HelperWorkout(val dateTime: String, val offset: String, val exercises: List<HelperWorkoutExercise>)
+
+@Serializable
+data class HelperWorkoutExercise(val exerciseId: String, val sets: List<HelperSet>)
+
+@Serializable
+data class HelperSet(val reps: Int, val weightKg: Double)
 
 @Serializable
 data class HelperResponse(
@@ -36,4 +59,6 @@ data class HelperResponse(
     val storedAt: String? = null,
     val status: String? = null,
     val deleted: Boolean? = null,
+    /** The logged workout's id (logWorkout only). */
+    val workoutId: String? = null,
 )

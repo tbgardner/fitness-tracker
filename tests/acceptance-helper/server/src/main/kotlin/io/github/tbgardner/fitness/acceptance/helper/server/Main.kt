@@ -3,6 +3,7 @@ package io.github.tbgardner.fitness.acceptance.helper.server
 import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
 import io.github.tbgardner.fitness.acceptance.helper.HelperResponse
+import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import java.net.InetAddress
@@ -17,6 +18,7 @@ const val DEFAULT_CODE_TABLE = "fitness-test-codes-dev"
 /**
  * Starts the helper. Environment: ACCEPTANCE_USER_POOL_ID (required), CODE_TABLE_NAME (default fitness-test-codes-dev),
  * HELPER_PORT (default [HelperProtocol.DEFAULT_PORT]); AWS credentials (the test role) and AWS_REGION as the AWS SDK reads them.
+ * ACCEPTANCE_APP_CLIENT_ID and ACCEPTANCE_API_URL (the mobile app client and the API address) turn on logWorkout (FLC-004).
  * Prints one line when it listens and, for a failed request, only the error's class: never an email address, a code or a token.
  */
 fun main() {
@@ -27,10 +29,19 @@ fun main() {
     }
     val tableName = System.getenv("CODE_TABLE_NAME")?.takeIf { it.isNotBlank() } ?: DEFAULT_CODE_TABLE
     val port = System.getenv("HELPER_PORT")?.toIntOrNull() ?: HelperProtocol.DEFAULT_PORT
+    val appClientId = System.getenv("ACCEPTANCE_APP_CLIENT_ID").orEmpty()
+    val apiUrl = System.getenv("ACCEPTANCE_API_URL").orEmpty()
+    val workouts =
+        if (appClientId.isNotBlank() && apiUrl.isNotBlank()) {
+            ApiWorkoutLogger(CognitoConfig(userPoolId.substringBefore('_'), userPoolId, appClientId), apiUrl)
+        } else {
+            null
+        }
     val service =
         HelperService(
             DynamoDbCodeStore(DynamoDbClient.create(), tableName),
             CognitoUserPoolAdmin(CognitoIdentityProviderClient.create(), userPoolId),
+            workouts,
         )
     serve(service, loopbackServerSocket(port))
 }
