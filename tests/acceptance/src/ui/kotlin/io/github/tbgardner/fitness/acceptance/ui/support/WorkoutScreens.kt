@@ -9,10 +9,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.app.App
@@ -168,6 +170,29 @@ private fun ComposeUiTest.waitUntilShown(matcher: SemanticsMatcher, what: String
     waitUntil("$what is shown", 5_000) { onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
 }
 
+/**
+ * Whether a node matching [matcher] is on the screen, scrolling a scrollable list to it when it is not composed yet: a long list
+ * (40 entries, 50 sets) may compose only the visible rows (PLAN-001/REV-TASK-20-r2 F-12).
+ */
+fun ComposeUiTest.reachable(matcher: SemanticsMatcher): Boolean {
+    fun composed() = onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    if (composed()) return true
+    val lists = onAllNodes(hasScrollToNodeAction())
+    if (lists.fetchSemanticsNodes().isEmpty()) return false
+    return try {
+        lists[0].performScrollToNode(matcher)
+        waitForIdle()
+        composed()
+    } catch (_: AssertionError) {
+        false // the list has no such row
+    }
+}
+
+/** Scrolls to [matcher] when needed and fails with [what] when it is not there. */
+private fun ComposeUiTest.reveal(matcher: SemanticsMatcher, what: String) {
+    assertTrue(reachable(matcher), "$what is on the screen")
+}
+
 private fun labelled(label: String) = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
 
 /** On the signed-in screen: starts a new workout. */
@@ -181,6 +206,7 @@ fun ComposeUiTest.startNewWorkout() {
  * addition (the limit message) never opens the picker, or leaves it open; the caller asserts on the result.
  */
 fun ComposeUiTest.addExercise(name: String) {
+    reveal(hasText(WorkoutTexts.ADD_EXERCISE) and hasClickAction(), "the \"${WorkoutTexts.ADD_EXERCISE}\" button")
     click(WorkoutTexts.ADD_EXERCISE)
     if (onAllNodes(labelled(WorkoutTexts.SEARCH_EXERCISES)).fetchSemanticsNodes().isNotEmpty()) {
         onNode(labelled(WorkoutTexts.SEARCH_EXERCISES)).performTextClearance()
@@ -193,6 +219,7 @@ fun ComposeUiTest.addExercise(name: String) {
 
 /** Presses the "Add set" button of [exercise]. */
 fun ComposeUiTest.addSet(exercise: String) {
+    reveal(addSetMatcher(exercise), "the \"${WorkoutTexts.addSet(exercise)}\" button")
     addSetButton(exercise).performClick()
     waitForIdle()
 }
@@ -229,10 +256,8 @@ fun ComposeUiTest.assertMessageShownAs(text: String) {
     waitUntilShown(hasText(text), "the message \"$text\"")
 }
 
-/** The number of exercise entries on the screen: each one has its "Add set to <name>" button. */
-fun ComposeUiTest.entryCount(): Int = onAllNodes(
-    (hasText("Add set to ", substring = true) or hasContentDescription("Add set to ", substring = true)) and hasClickAction(),
-).fetchSemanticsNodes().size
+/** How many of [exercises] have an entry: each entry has its "Add set to <name>" button, found by scrolling when needed. */
+fun ComposeUiTest.entryCount(exercises: List<String>): Int = exercises.count { reachable(addSetMatcher(it)) }
 
 fun ComposeUiTest.assertEntryCountOf(exercise: String, expected: Int) {
     val shown = onAllNodes(addSetMatcher(exercise)).fetchSemanticsNodes().size

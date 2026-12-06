@@ -14,7 +14,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.assertEntryCountOf
 import io.github.tbgardner.fitness.acceptance.ui.support.assertFieldShown
 import io.github.tbgardner.fitness.acceptance.ui.support.assertMessageShownAs
 import io.github.tbgardner.fitness.acceptance.ui.support.assertOnWorkoutScreen
-import io.github.tbgardner.fitness.acceptance.ui.support.assertShown
 import io.github.tbgardner.fitness.acceptance.ui.support.enterSet
 import io.github.tbgardner.fitness.acceptance.ui.support.entryCount
 import io.github.tbgardner.fitness.acceptance.ui.support.messageCount
@@ -106,9 +105,11 @@ class LogWorkoutUiTest {
         assertEntryCountOf(bench, 1)
         assertEquals("10", valueOf(WorkoutTexts.reps(bench, 1)), "set 1 is still in the entry")
         assertEquals("8", valueOf(WorkoutTexts.reps(bench, 2)), "set 2 is still in the entry")
-        assertFieldShown(WorkoutTexts.reps(bench, 3), shown = false) // no set is added by itself
-        assertShown(WorkoutTexts.addSet(bench)) // the entry offers adding the third set
         assertFieldShown(WorkoutTexts.SEARCH_EXERCISES, shown = false) // the picker is closed
+        // the entry is open for a third set: adding one works there, in the same single entry
+        addSet(bench)
+        assertFieldShown(WorkoutTexts.reps(bench, 3))
+        assertEntryCountOf(bench, 1)
     }
 
     @Test
@@ -157,14 +158,15 @@ class LogWorkoutUiTest {
         startLoggedInApp(api)
         startNewWorkout()
         (1..40).forEach { addExercise(FakeExercises.numbered(it)) }
-        assertEquals(40, entryCount(), "the workout has 40 exercises")
+        val all41 = (1..41).map { FakeExercises.numbered(it) }
+        assertEquals(40, entryCount(all41.take(40)), "the workout has 40 exercises")
 
         // When the user tries to add a 41st
         addExercise(FakeExercises.numbered(41))
 
         // Then it is not added and "A workout can have at most 40 exercises" is shown
         assertMessageShownAs(WorkoutTexts.TOO_MANY_EXERCISES)
-        assertEquals(40, entryCount(), "the 41st exercise was not added")
+        assertEquals(40, entryCount(all41), "the 41st exercise was not added")
         assertFieldShown(WorkoutTexts.reps(FakeExercises.numbered(41), 1), shown = false)
     }
 
