@@ -53,7 +53,7 @@ fun Visitor.createExercise(name: String, main: String, secondary: String?) {
 fun Visitor.seePickerAfterSave() {
     // The form stays open while the save request runs (it shows the errors), so wait for it to close
     page.getByLabel(ExerciseTexts.NAME_FIELD, Page.GetByLabelOptions().setExact(true)).first()
-        .waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED))
+        .waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN))
     field(WorkoutTexts.SEARCH_EXERCISES).waitFor()
 }
 

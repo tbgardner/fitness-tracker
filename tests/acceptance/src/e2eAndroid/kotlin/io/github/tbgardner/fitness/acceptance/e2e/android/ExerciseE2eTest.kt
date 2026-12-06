@@ -14,11 +14,15 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
+import io.github.tbgardner.fitness.acceptance.helper.HelperSet
+import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
+import io.github.tbgardner.fitness.acceptance.helper.HelperWorkoutExercise
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 private fun labelledField(label: String) = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
 
@@ -39,6 +43,17 @@ private object ExerciseTexts {
     const val DATE_EXAMPLE = "2026-03-10 18:00"
 
     fun previousOfSet(number: Int) = "Previous performance set $number"
+}
+
+/** The Given of TC-5.1.1 (FLC-004): squat logged on 1 March (100 × 5, 100 × 5) and on 8 March (105 × 5, 105 × 4), 2026. */
+private suspend fun logSquatHistory(helper: AcceptanceHelper, email: String, password: String) {
+    fun squat(date: String, vararg sets: Pair<Int, Double>) = HelperWorkout(
+        dateTime = "${date}T10:00",
+        offset = "+00:00",
+        exercises = listOf(HelperWorkoutExercise("back-squat", sets.map { (reps, weight) -> HelperSet(reps, weight) })),
+    )
+    helper.logWorkout(email, password, squat("2026-03-01", 5 to 100.0, 5 to 100.0))
+    helper.logWorkout(email, password, squat("2026-03-08", 5 to 105.0, 4 to 105.0))
 }
 
 /** Custom exercises and previous performance (SPEC-001/US-5.AC-1, US-7.AC-1), the full app on the emulator against dev (TST-001 levels: e2e). */
@@ -84,8 +99,8 @@ class ExerciseE2eTest {
     private fun assertPreviousSets() {
         val set1 = previousCell(1)
         val set2 = previousCell(2)
-        assertTrue(Regex("""105(\.0+)?\s*(kg)?\s*×\s*5\b""").containsMatchIn(set1), "set 1 shows 105 × 5, but shows \"$set1\"")
-        assertTrue(Regex("""105(\.0+)?\s*(kg)?\s*×\s*4\b""").containsMatchIn(set2), "set 2 shows 105 × 4, but shows \"$set2\"")
+        assertTrue(Regex("""\b5\s*×\s*105(\.0+)?\s*(kg)?\b""").containsMatchIn(set1), "set 1 shows 5 × 105, but shows \"$set1\"")
+        assertTrue(Regex("""\b4\s*×\s*105(\.0+)?\s*(kg)?\b""").containsMatchIn(set2), "set 2 shows 4 × 105, but shows \"$set2\"")
         assertFalse(set1.contains("100") || set2.contains("100"), "the 1 March sets (100 × 5) are not shown")
     }
 
@@ -103,28 +118,19 @@ class ExerciseE2eTest {
             AndroidApp(rule).use { app ->
                 // Given squat logged on 1 March (100 × 5, 100 × 5) and on 8 March (105 × 5, 105 × 4), both of 2026
                 app.signUpVerifiedAndLoggedIn(account)
-                // The Given needs two logged workouts. The acceptance helper has no way to log a workout through the API yet
-                // (PLAN-001/TASK-14 Q-TASK-14-2, answered: a separate change adds it), so this step stops the test with "not
-                // implemented". check_cases.py reports the case pending: its implementing task is TASK-45.
-                fail(
-                    "not implemented: logging squat on 1 March and 8 March for the Given needs the acceptance helper change " +
-                        "that answers PLAN-001/TASK-14 Q-TASK-14-2",
-                )
+                runBlocking { logSquatHistory(AcceptanceHelper(), account.email, account.password) }
 
-                @Suppress("UNREACHABLE_CODE")
-                run {
-                    // When the user adds squat to a new workout dated 10 March
-                    app.press(WorkoutTexts.LOG_WORKOUT)
-                    app.typeInto(ExerciseTexts.DATE_TIME, ExerciseTexts.DATE_EXAMPLE)
-                    app.press(WorkoutTexts.ADD_EXERCISE)
-                    app.typeInto(WorkoutTexts.SEARCH_EXERCISES, "Back Squat")
-                    app.chooseResult("Back Squat")
+                // When the user adds squat to a new workout dated 10 March
+                app.press(WorkoutTexts.LOG_WORKOUT)
+                app.typeInto(ExerciseTexts.DATE_TIME, ExerciseTexts.DATE_EXAMPLE)
+                app.press(WorkoutTexts.ADD_EXERCISE)
+                app.typeInto(WorkoutTexts.SEARCH_EXERCISES, "Back Squat")
+                app.chooseResult("Back Squat")
 
-                    // Then the 8 March sets (set 1: 105 × 5, set 2: 105 × 4) and the date are shown next to the sets being entered
-                    app.see("8 March")
-                    assertPreviousSets()
-                    app.screenshot("TC-5.1.1", "android")
-                }
+                // Then the 8 March sets (set 1: 105 × 5, set 2: 105 × 4) and the date are shown next to the sets being entered
+                app.see("8 March")
+                assertPreviousSets()
+                app.screenshot("TC-5.1.1", "android")
             }
         }
     }

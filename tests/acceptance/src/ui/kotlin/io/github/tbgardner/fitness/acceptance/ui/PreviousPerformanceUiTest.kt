@@ -43,10 +43,10 @@ class PreviousPerformanceUiTest {
         previousSets.forEachIndexed { index, set ->
             val number = index + 1
             val cell = textOfLabelled(ExerciseTexts.previousOfSet(number))
-            val expected = Regex("""${set.weightKg.toInt()}(\.0+)?\s*(kg)?\s*×\s*${set.reps}\b""")
+            val expected = Regex("""\b${set.reps}\s*×\s*${set.weightKg.toInt()}(\.0+)?\s*(kg)?\b""")
             assertTrue(
                 expected.containsMatchIn(cell),
-                "the previous-performance cell of row $number shows ${set.weightKg.toInt()} × ${set.reps}, but shows \"$cell\"",
+                "the previous-performance cell of row $number shows ${set.reps} × ${set.weightKg.toInt()}, but shows \"$cell\"",
             )
         }
 
