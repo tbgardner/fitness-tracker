@@ -43,13 +43,14 @@ jobs:
         run: |
           # Paths that never affect the Kotlin, iOS or CDK builds. Anything else (including .github/workflows) is code.
           if [ "$GITHUB_EVENT_NAME" != pull_request ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          base="$(.github/scripts/pr-base.sh "$BASE_SHA")"
           code=false
           while IFS= read -r f; do
             case "$f" in
               sdlc/*|adapters/*|*.md|.gitignore) ;;
               *) code=true; echo "code change: $f" ;;
             esac
-          done < <(git diff --name-only "$BASE_SHA" HEAD)
+          done < <(git diff --name-only "$base" HEAD)
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "build jobs needed: $code"
 
@@ -72,7 +73,7 @@ jobs:
         env:
           TITLE: ${{ github.event.pull_request.title }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: .github/scripts/sdlc-change-check.sh "$TITLE" "$BASE_SHA"
+        run: .github/scripts/sdlc-change-check.sh "$TITLE" "$(.github/scripts/pr-base.sh "$BASE_SHA")"
 
   kotlin:
     name: Kotlin (JVM, Android, wasmJs) and lint
