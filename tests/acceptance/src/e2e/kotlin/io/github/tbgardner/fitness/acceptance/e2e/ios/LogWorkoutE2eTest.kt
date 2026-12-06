@@ -1,10 +1,14 @@
-@file:OptIn(ExperimentalTestApi::class)
+@file:OptIn(ExperimentalTestApi::class, ExperimentalTime::class)
 
 package io.github.tbgardner.fitness.acceptance.e2e.ios
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import kotlin.test.Test
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /** The labels of the log-workout screen: proposals until the screen task answers (PLAN-001/TASK-20 Q-TASK-20-1). */
 object WorkoutTexts {
@@ -13,6 +17,9 @@ object WorkoutTexts {
     const val SEARCH_EXERCISES = "Search exercises"
     const val SAVE_WORKOUT = "Save workout"
     const val CHEST_DOT = "Chest dot"
+
+    /** The calendar cell of a day, by its accessibility label; [isoDate] is yyyy-MM-dd (REV-TASK-20-r1 F-1, Q-TASK-20-1). */
+    fun dayCell(isoDate: String) = "Calendar day $isoDate"
 
     fun addSet(exercise: String) = "Add set to $exercise"
 
@@ -38,7 +45,7 @@ class LogWorkoutE2eTest {
             app.press(WorkoutTexts.LOG_WORKOUT)
             app.press(WorkoutTexts.ADD_EXERCISE)
             app.typeInto(WorkoutTexts.SEARCH_EXERCISES, exercise)
-            app.press(exercise)
+            app.chooseResult(exercise)
             listOf(10 to "60", 8 to "65", 6 to "70").forEachIndexed { index, (reps, weight) ->
                 app.press(WorkoutTexts.addSet(exercise))
                 app.typeInto(WorkoutTexts.reps(exercise, index + 1), reps.toString())
@@ -47,8 +54,14 @@ class LogWorkoutE2eTest {
             app.screenshot("TC-4.1.1", "ios-workout-entered")
             app.press(WorkoutTexts.SAVE_WORKOUT)
 
-            // Then the workout is stored and today shows a chest dot on the calendar
-            app.see(WorkoutTexts.CHEST_DOT)
+            // Then the workout is stored (the user logs out and in again, so the calendar shows only what the API holds)
+            app.see("Calendar")
+            app.press("Log out")
+            app.assertLoginScreenShown()
+            app.logIn(account.email, account.password)
+            // and today shows a chest dot on the calendar: inside today's day cell, today being the device's date
+            val today = Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()
+            app.seeInside(WorkoutTexts.dayCell(today), WorkoutTexts.CHEST_DOT)
             app.screenshot("TC-4.1.1", "ios-calendar-with-chest-dot")
         }
     }

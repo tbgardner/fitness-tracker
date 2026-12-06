@@ -10,6 +10,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -101,6 +102,23 @@ class IosApp(private val test: ComposeUiTest) {
     fun assertMessage(value: String) {
         waitFor(hasText(value))
         waitFor(hasContentDescription(value))
+    }
+
+    /** Waits for the search result row of [name] and chooses it (not the search field, which holds the same text). */
+    fun chooseResult(name: String) {
+        val row = hasText(name) and hasClickAction() and !hasSetTextAction()
+        waitFor(row)
+        test.onNode(row).performClick()
+        test.waitForIdle()
+    }
+
+    /** Waits until the element labelled [container] holds an element labelled [child] (looks in the unmerged tree). */
+    fun seeInside(container: String, child: String) {
+        val inner = hasText(child) or hasContentDescription(child)
+        val matcher = hasContentDescription(container) and hasAnyDescendant(inner)
+        test.waitUntil("\"$child\" is shown inside \"$container\"", 10_000) {
+            test.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     /** A text or an accessibility label, shown (waits for it). */

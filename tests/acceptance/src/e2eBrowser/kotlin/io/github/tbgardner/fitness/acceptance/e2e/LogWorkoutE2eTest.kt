@@ -1,5 +1,6 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
+import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import io.github.tbgardner.fitness.acceptance.e2e.support.Visitor
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
@@ -14,6 +15,9 @@ object WorkoutTexts {
 
     /** The calendar dot of a muscle group: its accessibility label (SPEC-001/US-8.AC-1, SPEC-001/NFR-7). */
     const val CHEST_DOT = "Chest dot"
+
+    /** The calendar cell of a day, by its accessibility label; [isoDate] is yyyy-MM-dd (REV-TASK-20-r1 F-1, Q-TASK-20-1). */
+    fun dayCell(isoDate: String) = "Calendar day $isoDate"
 
     fun addSet(exercise: String) = "Add set to $exercise"
 
@@ -37,6 +41,7 @@ class LogWorkoutE2eTest {
         visitor.click(WorkoutTexts.LOG_WORKOUT)
         visitor.click(WorkoutTexts.ADD_EXERCISE)
         visitor.fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
+        // locator.click() waits for the result row to appear
         visitor.page.getByText(exercise, Page.GetByTextOptions().setExact(true)).first().click()
         listOf(10 to "60", 8 to "65", 6 to "70").forEachIndexed { index, (reps, weight) ->
             visitor.click(WorkoutTexts.addSet(exercise))
@@ -46,10 +51,18 @@ class LogWorkoutE2eTest {
         visitor.screenshot("workout-entered")
         visitor.click(WorkoutTexts.SAVE_WORKOUT)
 
-        // Then the workout is stored and today shows a chest dot on the calendar
-        visitor.seeChestDot()
+        // Then the workout is stored (the user logs out and in again, so the calendar can show only what the API holds)
+        visitor.see(io.github.tbgardner.fitness.acceptance.e2e.support.Texts.CALENDAR)
+        visitor.click(io.github.tbgardner.fitness.acceptance.e2e.support.Texts.LOG_OUT)
+        visitor.seeLoginScreen()
+        visitor.logIn(email, "Lift2026")
+        // and today shows a chest dot on the calendar: the dot is inside today's day cell, today being the browser's date
+        val today = visitor.page.evaluate("new Date().toLocaleDateString('sv-SE')") as String
+        visitor.seeChestDotInside(today)
         visitor.screenshot("calendar-with-chest-dot")
     }
 }
 
-private fun Visitor.seeChestDot() = page.getByLabel(WorkoutTexts.CHEST_DOT, Page.GetByLabelOptions().setExact(false)).first().waitFor()
+private fun Visitor.seeChestDotInside(isoDate: String) =
+    page.getByLabel(WorkoutTexts.dayCell(isoDate), Page.GetByLabelOptions().setExact(true))
+        .getByLabel(WorkoutTexts.CHEST_DOT, Locator.GetByLabelOptions().setExact(false)).first().waitFor()

@@ -44,10 +44,19 @@ class LogWorkoutUiTest {
         // When the user starts a new workout
         startNewWorkout()
 
-        // Then its date/time is today, 18:30
-        val shown = valueOf(WorkoutTexts.DATE_TIME)
-        assertTrue("2026-11-19" in shown, "the date is today, 2026-11-19 (it shows \"$shown\")")
-        assertTrue("18:30" in shown, "the time is 18:30 (it shows \"$shown\")")
+        // Then its date/time is today, 18:30: what the screen offers is what is stored when the user saves it unchanged.
+        // The Spec gives no display format, so the date/time is read from the workout the API receives (performedAt,
+        // DES-001 D-8), not from the text of the field (PLAN-001/REV-TASK-20-r1 F-2).
+        val bench = FakeExercises.BENCH_PRESS
+        addExercise(bench)
+        addSet(bench)
+        enterSet(bench, 1, 10, "60")
+        saveWorkout()
+        waitUntil("the workout reached the API", 5_000) { api.createdWorkouts.isNotEmpty() }
+        val performedAt = api.createdWorkouts.single().performedAt
+        assertEquals("2026-11-19", performedAt.localDate.toString(), "the date is today")
+        assertEquals("18:30", performedAt.dateTime.time.toString().take(5), "the time is 18:30")
+        assertEquals(2 * 3600, performedAt.offset.totalSeconds, "the offset is the device's, UTC+2")
     }
 
     @Test

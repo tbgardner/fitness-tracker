@@ -177,15 +177,22 @@ fun ComposeUiTest.addExercise(name: String) {
         onNode(labelled(WorkoutTexts.SEARCH_EXERCISES)).performTextClearance()
         onNode(labelled(WorkoutTexts.SEARCH_EXERCISES)).performTextInput(name)
         waitForIdle()
-        onNode(hasText(name) and hasClickAction()).performClick()
+        onNode(hasText(name) and hasClickAction() and !hasSetTextAction()).performClick()
         waitForIdle()
     }
 }
 
 /** Presses the "Add set" button of [exercise]. */
 fun ComposeUiTest.addSet(exercise: String) {
-    click(WorkoutTexts.addSet(exercise))
+    addSetButton(exercise).performClick()
+    waitForIdle()
 }
+
+/** The "Add set" button of [exercise]: found by its text or its accessibility label (Q-TASK-20-1). */
+private fun addSetMatcher(exercise: String) =
+    (hasText(WorkoutTexts.addSet(exercise)) or hasContentDescription(WorkoutTexts.addSet(exercise))) and hasClickAction()
+
+private fun ComposeUiTest.addSetButton(exercise: String) = onNode(addSetMatcher(exercise))
 
 /** Enters reps and weight of set [n] of [exercise]. */
 fun ComposeUiTest.enterSet(exercise: String, n: Int, reps: Int, weightKg: String) {
@@ -214,15 +221,20 @@ fun ComposeUiTest.assertMessageShownAs(text: String) {
 }
 
 /** The number of exercise entries on the screen: each one has its "Add set to <name>" button. */
-fun ComposeUiTest.entryCount(): Int = onAllNodes(hasText("Add set to ", substring = true) and hasClickAction()).fetchSemanticsNodes().size
+fun ComposeUiTest.entryCount(): Int = onAllNodes(
+    (hasText("Add set to ", substring = true) or hasContentDescription("Add set to ", substring = true)) and hasClickAction(),
+).fetchSemanticsNodes().size
 
 fun ComposeUiTest.assertEntryCountOf(exercise: String, expected: Int) {
-    val shown = onAllNodes(hasText(WorkoutTexts.addSet(exercise)) and hasClickAction()).fetchSemanticsNodes().size
+    val shown = onAllNodes(addSetMatcher(exercise)).fetchSemanticsNodes().size
     assertEquals(expected, shown, "the number of entries of $exercise")
 }
 
 fun ComposeUiTest.assertShown(text: String) {
-    assertTrue(onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(), "\"$text\" is shown")
+    assertTrue(
+        onAllNodes(hasText(text) or hasContentDescription(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+        "\"$text\" is shown",
+    )
 }
 
 fun ComposeUiTest.assertFieldShown(label: String, shown: Boolean = true) {
