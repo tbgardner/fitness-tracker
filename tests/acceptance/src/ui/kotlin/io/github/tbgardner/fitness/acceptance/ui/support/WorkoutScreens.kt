@@ -33,9 +33,11 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.encodeToString
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -134,26 +136,33 @@ class FakeWorkoutApi {
 
 /**
  * Starts the app root with the faked clients and logs in, so that the signed-in app is shown ("a logged-in user"). A fixed
- * [clock] (the instant now, the time zone's UTC offset in seconds) is handed to the app; this is Q-TASK-20-2.
+ * [clock] is handed to the app as its clock and time zone (App(clock, timeZone), FLC-003); without one the app has the system's.
  */
 fun ComposeUiTest.startLoggedInApp(api: FakeWorkoutApi, clock: FixedClock? = null): FakeCognitoClient {
     val cognito = FakeCognitoClient()
-    if (clock != null) {
-        throw AssertionError(
-            "not implemented: App takes no injectable clock and time zone (PLAN-001/TASK-20 Q-TASK-20-2); " +
-                "the implementing task PLAN-001/TASK-41 adds them. Fixed clock wanted: ${clock.now} at UTC offset ${clock.offsetSeconds}s",
-        )
-    }
     val client = api.client()
-    setContent { App(cognitoClient = cognito, apiClient = client) }
+    setContent {
+        if (clock == null) {
+            App(cognitoClient = cognito, apiClient = client)
+        } else {
+            App(
+                cognitoClient = cognito,
+                apiClient = client,
+                clock = object : Clock {
+                    override fun now(): Instant = clock.now
+                },
+                timeZone = TimeZone.of("UTC+2"),
+            )
+        }
+    }
     enter(AuthTexts.EMAIL, "user@example.com")
     enter(AuthTexts.PASSWORD, "Lift2026")
     click(AuthTexts.LOG_IN)
     return cognito
 }
 
-/** The clock of a case: the moment now and the device's UTC offset. */
-class FixedClock(val now: Instant, val offsetSeconds: Int)
+/** The clock of a case: the moment now. The time zone is UTC+2, the case's device time zone. */
+class FixedClock(val now: Instant)
 
 private fun ComposeUiTest.waitUntilShown(matcher: SemanticsMatcher, what: String) {
     waitUntil("$what is shown", 5_000) { onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }

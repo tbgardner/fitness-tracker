@@ -38,7 +38,7 @@ class LogWorkoutUiTest {
     fun `tc_4_2_1 a new workout is dated now in the user's time zone`() = runComposeUiTest {
         // Given device time zone UTC+2 and current time 18:30 local (16:30 UTC on 2026-11-19)
         val api = FakeWorkoutApi()
-        val clock = FixedClock(now = Instant.parse("2026-11-19T16:30:00Z"), offsetSeconds = 2 * 3600)
+        val clock = FixedClock(now = Instant.parse("2026-11-19T16:30:00Z"))
         startLoggedInApp(api, clock)
 
         // When the user starts a new workout
