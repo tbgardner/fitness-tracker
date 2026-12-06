@@ -1,0 +1,73 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand: the fast-lane agent is still a stub
+# (sdlc/agents/fastlane.md) and check_fastlane.py doesn't exist yet.
+
+id: FLC-003
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # no behaviour change: new parameters whose defaults are what the apps use today
+title: "Let the app root take an injectable clock and time zone, so ui tests can fix the current time"
+status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-06
+origin: >
+  PLAN-001/TASK-20 open question Q-TASK-20-2 (raised by implementation-test; blocking, needs_change_in COMP-2, COMP-3).
+  TC-4.2.1 (ui) needs the app started at "18:30 local in UTC+2", and App(cognitoClient, apiClient) takes no clock or time
+  zone. The earlier answer (keep a "not implemented" placeholder; TASK-41 adds the parameters) can't work: TASK-41 may not
+  change acceptance tests, so the test would never pass the clock in. Answered on 2026-12-06: add the parameters first.
+created: 2026-12-06
+drafted_by: "Claude (chat), for the tech lead"
+
+resolves_questions:        # not in the template; `sdlc/run` keeps waiting tasks stopped until this record is done
+  - PLAN-001/Q-TASK-20-2
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-4.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # a test seam on COMP-2/COMP-3's root composable, like its injectable clients (TASK-6)
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []       # maintenance: TST-001's ui level already says time comes from an injectable clock
+
+task:
+  id: FLC-003/TASK-1
+  title: "Add clock and timeZone parameters to App and provide them to every screen"
+  type: mobile
+  executor: human          # `sdlc/run` runs Plan tasks only so far; a human (or an agent session you start) makes this change
+  size: S
+  review: human
+  covers: []
+  tests: []                # maintenance: TASK-20's TC-4.2.1 uses the seam; TASK-41 makes it pass
+  writes_tests: []
+  components: [COMP-2, COMP-3]
+  context:
+    - "TST-001 strategy (ui level), TC-4.2.1"
+    - "PLAN-001/TASK-20 Q-TASK-20-2"
+    - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt"
+  change: >
+    App gets `clock: Clock = Clock.System` (kotlin.time) and `timeZone: TimeZone = TimeZone.currentSystemDefault()`
+    (kotlinx-datetime, already an api dependency of :shared). It provides them to the whole UI as `LocalClock` and
+    `LocalTimeZone` (new file AppTime.kt), so a screen reads the current time and zone from there and never calls the
+    system clock itself. The apps keep calling App() with the defaults: nothing changes for users.
+  definition_of_done:
+    - "App takes clock and timeZone with the system defaults, and provides them as LocalClock and LocalTimeZone"
+    - "The Android, iOS and web apps still start App() without arguments"
+    - "The pull-request pipeline passes (Kotlin JVM/Android/wasmJs and lint, iOS, the ui acceptance level)"
+    - "Q-TASK-20-2 is closed on PLAN-001/TASK-20's change request, citing this record"
+
+follow_up:                 # not in the template; not part of this record's task
+  - "PLAN-001/TASK-20 writes TC-4.2.1 with App(clock = a fixed clock at 18:30 UTC+2, timeZone = UTC+2)."
+  - "PLAN-001/TASK-41 (log-workout screen) takes a new workout's default date and time from LocalClock and LocalTimeZone."
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-06 }   # always; given by merging this record's change request
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
