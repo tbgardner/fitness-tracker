@@ -1,0 +1,80 @@
+id: REV-TASK-22-r1
+type: review
+task: PLAN-001/TASK-22
+change_request: "pull request #101"
+commit: "4c5f4316aec6d855a9b9733ed1a99a09df0a2948"
+round: 1
+date: 2026-12-06
+packet: "73f3f2278675e1dd12fc5a3f27d83ab631ea8141ac2df32eb4a49d58144d6d8d"
+agents:
+  author: "implementation-test@3 (author packet b5e0fe53e6885c5477e49fb6a02772f371765d0e9bc36a5773d5be02fe49ac5c)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; integration level runs post-deployment (deploy.yml acceptance-dev)
+  cases: pass              # check_cases.py in the acceptance gate: success
+  contract: pass           # acceptance gate: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # check_change.py PLAN-001 TASK-22, re-run by reviewer: "2 changed paths, type test / change checks passed"
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: []
+  test_cases:              # task tests: [] — verdicts below are for writes_tests, checked against TST-001 v5
+    - { id: TC-4.9.3, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:31 tc_4_9_3_aWorkoutDatedOneDayInTheFutureIsRejectedAndNotStored", "real clock, UTC now + 1 day (TST-001 test_data, Q-5); rejected = 422 from the contract (:37); not stored = listWorkouts on that local date is empty"] }
+    - { id: TC-8.1.2, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:46 tc_8_1_2_aDayShowsOneDotPerDistinctMainMuscleGroup", "08:00 Bench / 19:00 Bench + Row on 2025-03-03; asserts exactly [CHEST, BACK] (:55)"] }
+    - { id: TC-8.5.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:60 tc_8_5_1_editingTheOnlyWorkoutChangesTheDots", "Bench replaced by back-squat via updateWorkout; asserts LEGS in and CHEST not in the dots"] }
+    - { id: TC-8.5.2, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:74 tc_8_5_2_deletingTheOnlyWorkoutRemovesTheDots", "checks the given dot first, then empty dots after deleteWorkout"] }
+    - { id: TC-9.1.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:87 tc_9_1_1_theDashboardListsLoggedExercisesOnly", "asserts weightKg 100, reps 5, setScore 500, performedAt 2025-03-01; deadlift absent"] }
+    - { id: TC-9.2.2, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:105 tc_9_2_2_theHigherSetScoreIsThePr", "120×5 on 1 March, 110×5 on 8 March; PR = 120×5 from the 1 March workout"] }
+    - { id: TC-9.4.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:121 tc_9_4_1_editingThePrSetRecalculatesThePr", "80×8 → 80×6; PR becomes 100×5, score 500"] }
+    - { id: TC-9.4.2, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:139 tc_9_4_2_deletingTheOnlyWorkoutOfAnExerciseUnlistsIt"] }
+    - { id: TC-10.1.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:152 tc_10_1_1_editedWorkoutShowsExactlyTheChanges", "8 Mar squat 100×5 → 7 Mar squat 102.5×5 + leg-press 150×10; getWorkout asserts date, localDate, exercises and sets exactly (:163-168)"] }
+    - { id: TC-11.1.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:172 tc_11_1_1_aDeletedWorkoutIsGoneEverywhere", "given made true with an earlier 1 March workout (PR and latest checked); asserts calendar, listWorkouts, PR and previous performance no longer use the deleted workout"] }
+  design_conformance:
+    - { id: DES-001.openapi.yaml, verdict: met, evidence: ["only contract operations through COMP-1 FitnessApiClient; statuses 422/404 are contract statuses; listWorkouts range 31 days ≤ 62"] }
+    - { id: TST-001 test_data, verdict: met, evidence: ["apiTest (support/ApiUser.kt): own verified user per test; removed through account deletion with admin-delete fallback; dates fixed in the past (March 2025); catalogue ids match DES-001-catalogue.yaml:13,25,27,38,42"] }
+  findings:
+    - id: F-1
+      severity: major
+      about: "Definition of done item 3; change request description"
+      text: >-
+        DoD item 3 requires the change request to list each failing case with its implementing task. The description doesn't:
+        every evidence line says "pending: fails as expected", and the author notes the implementing tasks "should be named"
+        but doesn't name them. The wording is also wrong. The tests have never run against dev. Locally all 76 failed on the
+        harness guard ("the dev stack is not configured"), so no case has been seen failing because behaviour is missing.
+        PLAN-001 v13 (read-only under sdlc/artifacts) names the tasks.
+      suggestion: >-
+        Send a complete new description that lists, per case: TC-8.1.2 → TASK-42; TC-9.1.1, TC-9.2.2 → TASK-43;
+        TC-4.9.3, TC-8.5.1, TC-8.5.2, TC-9.4.1, TC-9.4.2, TC-10.1.1, TC-11.1.1 → TASK-44. Say they are expected to stay PENDING
+        until that task merges, and that they were compiled but not run here (the post-deployment job runs them).
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "support/WorkoutSupport.kt:21, HistoryAndPersonalRecordsTest.kt:55"
+      text: >-
+        The tests turn workout summaries into dots themselves (distinct, then sorted by MuscleGroup.ordinal). The shared
+        calendarDots() (Calculations.kt:109) does the same, but it takes domain Workouts, not WorkoutSummaryDto. The two match
+        today and the Design puts dots on the client (DES-001 §BR-5 row). A shared helper would keep them in step.
+      suggestion: "Optional."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "HistoryAndPersonalRecordsTest.kt:166, :185"
+      text: >-
+        TC-10.1.1 also checks the order of the exercises (squat, then leg press), and TC-11.1.1 also checks that getWorkout
+        returns 404 for the deleted workout. Neither is stated in the case. The contract supports both (input order; NotFound
+        "Does not exist"), and they can't fail a correct implementation, so this is not a finding.
+      suggestion: "None needed."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
