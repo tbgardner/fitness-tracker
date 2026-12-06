@@ -5,6 +5,7 @@ import io.github.tbgardner.fitness.acceptance.helper.CodeKind
 import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
 import io.github.tbgardner.fitness.acceptance.helper.HelperResponse
+import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
 import io.github.tbgardner.fitness.acceptance.helper.StoredCode
 
 /** The dev code catcher's table (DES-001 §10), read with dynamodb:Query only. */
@@ -21,11 +22,16 @@ interface UserPoolAdmin {
     fun delete(email: String): Boolean
 }
 
+/** Logs a workout through the HTTP API as the test user (FLC-004). Returns the new workout's id. */
+fun interface WorkoutLogger {
+    fun log(email: String, password: String, workout: HelperWorkout): String
+}
+
 /**
  * Answers the helper's requests (tests/acceptance-helper/client, HelperProtocol). Only test users are accepted: an email that
  * does not end in `@example.com`, letter case ignored (DES-001 §10), is refused. Error messages never hold an email or a code.
  */
-class HelperService(private val codes: CodeStore, private val users: UserPoolAdmin) {
+class HelperService(private val codes: CodeStore, private val users: UserPoolAdmin, private val workouts: WorkoutLogger? = null) {
     fun handle(request: HelperRequest): HelperResponse = when (request.op) {
         HelperProtocol.OP_PING -> HelperResponse(ok = true)
         HelperProtocol.OP_NEWEST_CODE ->
@@ -39,6 +45,17 @@ class HelperService(private val codes: CodeStore, private val users: UserPoolAdm
             HelperResponse(ok = true, status = users.status(email).name)
         }
         HelperProtocol.OP_DELETE_USER -> withTestUser(request) { email -> HelperResponse(ok = true, deleted = users.delete(email)) }
+        HelperProtocol.OP_LOG_WORKOUT -> withTestUser(request) { email ->
+            val logger = workouts
+                ?: return@withTestUser HelperResponse(
+                    ok = false,
+                    error = "logWorkout is not configured (ACCEPTANCE_APP_CLIENT_ID, ACCEPTANCE_API_URL)",
+                )
+            val password = request.password
+            if (password.isNullOrEmpty()) return@withTestUser HelperResponse(ok = false, error = "password is missing")
+            val workout = request.workout ?: return@withTestUser HelperResponse(ok = false, error = "workout is missing")
+            HelperResponse(ok = true, workoutId = logger.log(email, password, workout))
+        }
         else -> HelperResponse(ok = false, error = "unknown operation")
     }
 
