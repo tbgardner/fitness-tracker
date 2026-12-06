@@ -15,6 +15,9 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run fix TASK-n             S4: the same coding agent gets the pipeline failure or the review findings
                                   (stops first when an open blocking question needs another component's
                                   change and no finished FLC resolves it; --force sends the agent anyway)
+  sdlc/run fix TASK-n --answer "Q-TASK-n-1: option a" [--answer ...]
+                                  S4: answers to the agent's open questions, typed inline (repeat --answer, one
+                                  per question; with --message FILE too, the file follows the answers)
   sdlc/run merge TASK-n [--approve] [--minutes M]
                                   S6: merges if the merge rules allow (--approve = you reviewed and approve it)
   sdlc/run records TASK-n         S7: commits the closed review rounds and the usage entries to the protected branch
@@ -565,6 +568,13 @@ def cmd_review(a):
 
 
 # ---------------------------------------------------------------- S4 fix
+def _fix_rerun(a):
+    """The `sdlc/run fix` command line to repeat this fix, with the same answers and message file."""
+    answers = [x.strip() for x in getattr(a, 'answer', None) or [] if x.strip()]
+    cmd = f'sdlc/run fix {a.task}' + ''.join(f' --answer {shlex.quote(x)}' for x in answers)
+    return cmd + (f' --message {shlex.quote(a.message)}' if getattr(a, 'message', None) else '')
+
+
 def cmd_fix(a):
     t = need_task(a.task)
     st = need_state(a.task, 'S1')
@@ -573,13 +583,18 @@ def cmd_fix(a):
     plat = platform()
     if not getattr(a, 'force', False):
         stop_on_outside_blockers(a.task)
-    if getattr(a, 'message', None):
+    answers = [x.strip() for x in getattr(a, 'answer', None) or [] if x.strip()]
+    if getattr(a, 'message', None) or answers:
         if last not in ('S2', 'S4'):
             report(f"nothing: a message to the agent fits after implement or fix, but {a.task}'s last step is {last}.", ok=False)
-        message, kind, round_ = open(a.message, encoding='utf-8').read(), 'answers to open questions', None
+        message = '\n'.join(f'- {x}' for x in answers)
+        if getattr(a, 'message', None):
+            message += ('\n\n' if message else '') + open(a.message, encoding='utf-8').read()
+        kind, round_ = 'answers to open questions', None
         if st.get('change_request') and not getattr(a, 'no_post', False):   # on record where the reviewer looks
+            how = ' and '.join(f for f, on in (('--answer', answers), ('--message', getattr(a, 'message', None))) if on)
             f = write_tmp(f"{ANSWERS_MARK}\n**Answers to {a.task}'s open questions**, sent to the agent with "
-                          f"`sdlc/run fix --message` by {sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'the human')} on "
+                          f"`sdlc/run fix {how}` by {sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'the human')} on "
                           f"{datetime.date.today().isoformat()}:\n\n{message}")
             plat.comment(st['change_request']['number'], f)
             os.unlink(f)
@@ -609,10 +624,10 @@ def cmd_fix(a):
     msg_file = write_tmp(message)
     if st.get('agent_session'):
         s = run_agent(st, a.task, 'implementation', st['role'], 'fix', resume=st['agent_session'], message=msg_file, round_=round_,
-                      step=f'S4 Fix ({kind})', rerun=f'sdlc/run fix {a.task}' + (f' --message {a.message}' if getattr(a, 'message', None) else ''))
+                      step=f'S4 Fix ({kind})', rerun=_fix_rerun(a))
     else:   # adopted: the original session is unknown, start a fresh agent with the packet and the message
         s = run_agent(st, a.task, 'implementation', st['role'], 'fix', packet=st['packet'], packet_hash=st['packet_hash'],
-                      extra=msg_file, round_=round_, step=f'S4 Fix ({kind})', rerun=f'sdlc/run fix {a.task}' + (f' --message {a.message}' if getattr(a, 'message', None) else ''))
+                      extra=msg_file, round_=round_, step=f'S4 Fix ({kind})', rerun=_fix_rerun(a))
     os.unlink(msg_file)
     if not s:
         report(f'S4 Fix failed — the agent adapter gave no result for {a.task}.', ok=False)
@@ -1117,7 +1132,8 @@ def cmd_task(a):
                 stop(f'task — {a.task}: the agent still has blocking open questions after its own picks.',
                      found=[f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}",
                             f'hand-over status: {status or "not stated"}'],
-                     nxt=f'answer them; then `sdlc/run fix {a.task} --message <your answers file>` and '
+                     nxt=f'answer them; then `sdlc/run fix {a.task} --answer "Q-…: option …"` (one --answer per question, '
+                         f'or --message <file>) and '
                          f'`sdlc/run task {a.task}` to continue')
             if run('S3 Change request (local checks, push, pipeline)', ['pr', a.task]) != 0:
                 st2 = load_state(a.task)
@@ -1406,7 +1422,10 @@ def main():
             p.add_argument('--message', help='send this file to the agent instead of the failure or the findings '
                                              '(used by `sdlc/run task` for open questions). It is also posted as a comment '
                                              'on the change request (public repository: no secrets or emails)')
-            p.add_argument('--no-post', action='store_true', help='send --message to the agent without posting it')
+            p.add_argument('--answer', action='append', metavar='TEXT',
+                           help='an answer to one of the agent\'s open questions, e.g. "Q-TASK-18-1: option a"; repeat for '
+                                'each question. Sent like --message (and posted on the change request unless --no-post)')
+            p.add_argument('--no-post', action='store_true', help='send --message or --answer to the agent without posting it')
             p.add_argument('--force', action='store_true', help='run the agent even when an open blocking question needs '
                                                                 'another component\'s change (see FLC)')
         if name == 'merge':
