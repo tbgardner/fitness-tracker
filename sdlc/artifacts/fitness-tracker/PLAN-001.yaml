@@ -5,17 +5,17 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 11
-status: approved
+version: 12
+status: draft
 parents:
 - {id: DES-001, version: 7}
-- {id: TST-001, version: 4}
+- {id: TST-001, version: 5}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
-updated: '2026-12-05'
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-06
+updated: '2026-12-06'
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -1869,3 +1869,7 @@ changelog:
     depends on TASK-17. The new task, created as TASK-56, takes TASK-17 and the tasks from TASK-17 on move up by one in run order (Plan rule 13); old to new in `renumbered`, references in
     tasks and open-question `affects` use the new numbers, "(now TASK-n)" notes updated; merged TASK-1 to TASK-16 keep their numbers.
     No change to coverage or to the content of any other task; v10 was approved on 2026-12-04 by Tiberiu (tech lead)'}
+- {version: 12, date: '2026-12-06', author: 'Claude (chat), for the tech lead', change: 'Parent TST-001 v4 → v5 (answer to
+    PLAN-001/TASK-18 Q-TASK-18-1, TST-001 Q-5): TC-4.8.1 and TC-4.1.1 run on the real clock, test_data "Other data" says which
+    levels set the clock. No change to tasks, coverage, dependencies or numbering; TASK-18 still writes TC-4.8.1 and TASK-20
+    writes TC-4.1.1. v11 was approved on 2026-12-06 by Tiberiu (tech lead)'}
