@@ -13,7 +13,9 @@
 #   case's data from the Test design.
 # - Check every decision the task implements (D-n) and every rule (BR-n) is respected.
 # - Severity: blocking (wrong behaviour, security, data loss) | major (likely defect, missing proof) |
-#   minor (quality) | note. Blocking or major ⇒ outcome changes_requested.
+#   minor (quality) | note. Blocking or major ⇒ outcome changes_requested, unless the finding has `waits_on`
+#   (only a human answer or a change outside the task's paths resolves it): then it doesn't count, and with no
+#   counted blocking or major finding left the outcome is `waiting` (reviewer card v4).
 
 id: REV-TASK-0-r1          # REV-<task>-r<round>; full reference PLAN-000/TASK-0/r1
 type: review
@@ -50,7 +52,8 @@ ai_review:
       about: "<AC, case, decision or file>"
       text: ""
       suggestion: ""
-  outcome: approved        # approved | changes_requested | escalated (after 3 rounds without approval)
+      waits_on: null       # a question id, component or artifact, when only that resolves the finding
+  outcome: approved        # approved | changes_requested | waiting (on a human answer; doesn't count) | escalated (counted round 3 without approval)
 
 human:                     # only when the task's review is human; filled from the platform's approval by an adapter
   required: false

@@ -1,6 +1,6 @@
 ---
 card: orchestrator
-version: 5
+version: 6
 step: 5–7 (implementation, review, hand-off to acceptance)
 status: ready
 ---
@@ -51,7 +51,7 @@ A task goes through these steps. With `checkpoints: per_step`, you stop after ea
    4. The agent pushes commits and opens one change request titled `PLAN-NNN/TASK-n: <task title>`. If the runtime can't push, the agent commits and you push and open it.
 5. **Pipeline:** build, tests, contract tests, `check_cases.py`, `check_change.py`, the sdlc validators and a security scan. A failing pipeline goes back to the same coding agent. That doesn't count as a review round.
 6. **Review:** when the pipeline passes, start a **fresh** review agent with the `--role reviewer` packet, the diff, the pipeline results and earlier rounds. Its record (`REV-<task>-r<n>`) is a pipeline output plus a summary comment on the change request. It is never committed to the branch.
-7. **Rounds:** with `changes_requested`, send the findings to the coding agent; it may keep its own context across rounds. The next round uses a new review agent. After 3 rounds without approval, set the outcome to `escalated` and hand the task to the human.
+7. **Rounds:** before the first review, the agent's open questions are answered: a review of work that waits on an answer only repeats the question as a finding. With `changes_requested`, send the findings to the coding agent; it may keep its own context across rounds. With `waiting`, the human answers the questions the findings wait on (`sdlc/run fix --answer`), and the answers go to the coding agent with the review record; that round doesn't count. The next round uses a new review agent, which checks the earlier findings and raises new major findings only on the changes since the previous round (reviewer card: Later rounds). After 3 counted rounds without approval, set the outcome to `escalated` and hand the task to the human.
 8. **Merge** only when every merge rule in conventions (Review rule 3) holds:
    - The effective review mode is `human`, or the outcome is `escalated`: wait for the human's approval on the reviewed commit, whatever the gate mode (`sdlc/run merge --approve`).
    - The effective review mode is `ai` and the gate is `per_milestone`: merge.
