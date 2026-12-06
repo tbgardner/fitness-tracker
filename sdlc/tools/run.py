@@ -1051,11 +1051,51 @@ Then continue the task as far as you can. Commit on the same branch, don't push.
 list any question that is still open with `status: open` and `blocking: yes` or `blocking: no`."""
 
 
+QID = r'Q-[A-Z]*-?\d+(?:-\d+)?'
+
+
+def _says_closed(line):
+    """True when a line states that its question is answered or resolved (a status), not that it waits for that."""
+    if re.search(r'status:\s*open', line, re.I) or \
+            re.search(r'\b(until|once|when|if|after|before|waits?|wait for|needs?)\b[^.;]*\b(answered|resolved)\b', line, re.I):
+        return False
+    return bool(re.search(r'status:\s*(answered|resolved|closed)|\((answered|resolved)\b|'
+                          r'\b(answered|resolved|closed)\s*(\.|:|\(|,|by\b|with\b|in\b|—)', line, re.I))
+
+
+def _open_question_ids(text):
+    """Open questions in an agent report. Agents list them in up to three forms, not always all: the hand-over's
+    `open_questions: [Q-…]`, entries `- id: Q-…` with `status: open`, and an "Open questions" section of the change
+    request description. A question is open unless a line says it is answered, resolved or closed. `status: open` alone
+    missed questions written as "(blocking: no; …)" (PLAN-001/TASK-21), and the whole report's text matched old ones."""
+    ids, closed = set(), set()
+    blocks = [b for b in re.findall(r'```ya?ml\n(.*?)\n```', text, re.S) if 'handover:' in b]
+    if blocks:
+        m = re.search(r'^\s*open_questions:\s*\[([^\]]*)\]', blocks[-1], re.M)
+        if m:
+            ids |= set(re.findall(QID, m.group(1)))
+    desc = re.findall(r'<!-- description -->(.*?)<!-- /description -->', text, re.S)
+    body = desc[-1] if desc else text
+    sec = re.search(r'^(?:#+\s*|\*\*)Open questions\b.*?$(.*?)(?=^#+\s|^\*\*[A-Z][^\n]*\*\*\s*$|\Z)', body, re.M | re.S)
+    if sec:
+        for line in sec.group(1).splitlines():
+            m = re.match(r'\s*[-*]\s*(?:id:\s*)?\**(' + QID + r')', line)
+            if m:
+                ids.add(m.group(1))
+    for m in re.finditer(r'id:\s*(' + QID + r')(.*?)(?=\n\s*-?\s*id:|\Z)', body, re.S):
+        if re.search(r'status:\s*open', m.group(2)):
+            ids.add(m.group(1))
+    for line in text.splitlines():
+        if _says_closed(line):
+            closed |= set(re.findall(QID, line))
+    return ids - closed
+
+
 def _agent_status(path):
     """(handover status, open question?, blocking question?) from an agent's last report."""
     text = open(path, encoding='utf-8').read() if path and os.path.isfile(path) else ''
     m = re.findall(r'^\s*status:\s*(done|partial|blocked)\b', text, re.M)
-    return (m[-1] if m else None, bool(re.search(r'status:\s*open', text)),
+    return (m[-1] if m else None, bool(_open_question_ids(text)),
             bool(re.search(r'blocking:\s*yes', text, re.I)))
 
 
