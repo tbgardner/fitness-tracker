@@ -1,0 +1,57 @@
+id: REV-TASK-24-r2
+type: review
+task: PLAN-001/TASK-24
+change_request: "pull request #105"
+commit: "11b6ccfd308ccde621535f56a3075e990da0d5fb"
+round: 2
+date: 2026-12-06
+packet: "86e1611fc66b1b7030c43bf74831f2fb49e103fcd80fcde171ec657d0732ce23"
+agents:
+  author: "implementation-test@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; local re-run: infra/test-acceptance.sh → 1 passed
+  cases: pass              # Acceptance gate: success (TC-3.3.1 passes, not PENDING)
+  contract: pass           # Acceptance gate: success
+  security_scan: pass      # no separate job is listed in the pipeline results; pr-pipeline: success
+  scope: pass              # "Which parts changed" and "sdlc validators": success; origin/main...11b6ccf touches only tests/acceptance/src/infra/account-privacy.test.ts
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    # The task's `tests` is empty. TC-3.3.1 is the case it writes (writes_tests), so it is judged here.
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-privacy.test.ts:26 'TC-3.3.1 no store keeps user data for more than 30 days after deletion': the name starts with the case ID. It runs at infra level (CDK assertions on the synthesised fitness-dev and fitness-prod templates) and adds no expectation the case doesn't state"
+        - "Backups: DynamoDB PITR ≤ 30 days (lines 30-44), AWS Backup DeleteAfterDays ≤ 30 (46-52), versioned S3 noncurrent expiry ≤ 30 days (80-91)"
+        - "Logs: every AWS::Logs::LogGroup has RetentionInDays ≤ 30 (54-58). Every AWS::Lambda::Function must have LoggingConfig.LogGroup as a Ref or GetAtt to a log group in the same template (60-66). A missing LoggingConfig gives target undefined, so the test fails. Every API stage with AccessLogSettings must send its logs to a log group in the template (68-78)"
+        - "Synthesised templates at 11b6ccf: fitness-dev CodeCatcherFunction LoggingConfig.LogGroup → Ref CodeCatcherLogGroup (14 days). The ApiHttpApiDefaultStage in dev and prod has no AccessLogSettings. Both stacks pass"
+  design_conformance:
+    - { id: "DES-001 §8 Data retention", verdict: met, evidence: ["account-privacy.test.ts:36-43 checks the 28-day PITR window against the 30-day limit", "account-privacy.test.ts:54-66 checks the 14-day log retention, including the log groups that Lambda functions use"] }
+  findings:
+    - id: F-3
+      severity: note
+      about: "TC-3.3.1 — tests/acceptance/src/infra/account-privacy.test.ts:63"
+      text: >
+        The Lambda check is strict on purpose. A future function will fail it if it names its log group by a literal
+        name string, an imported value or a log group in another stack. CDK-generated helper Lambdas will fail it too
+        (custom-resource providers, BucketDeployment, log-retention singletons) unless they get an explicit log group.
+        This is the behaviour REV-TASK-24-r1 F-1 asked for. The implementing infra tasks must give such functions a
+        log group with ≤ 30-day retention in the same stack.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # account-privacy.test.ts:60-78 checks Lambda log groups and API access-log destinations
