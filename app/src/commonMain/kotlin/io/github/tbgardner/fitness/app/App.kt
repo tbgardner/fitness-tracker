@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTime::class)
+
 package io.github.tbgardner.fitness.app
 
 import androidx.compose.foundation.layout.Box
@@ -15,20 +17,29 @@ import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.InMemoryTokenStorage
 import io.github.tbgardner.fitness.shared.platform
+import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /**
  * Root composable shared by Android, iOS and web. Placeholder screen until the first UI task.
  *
  * The apps start it with the real clients (the defaults). ui tests start it with a faked [cognitoClient] (DES-001 §3.1: faked
  * by its public results) and an [apiClient] whose HTTP engine answers from DES-001.openapi.yaml (PLAN-001/TASK-6).
+ * [clock] and [timeZone] are the current time and zone for every screen, provided as [LocalClock] and [LocalTimeZone]:
+ * the system's in the apps, fixed ones in ui tests (FLC-003, TC-4.2.1).
  */
 @Composable
 fun App(
     cognitoClient: CognitoClient = rememberDefaultCognitoClient(),
     apiClient: FitnessApiClient = rememberDefaultApiClient(cognitoClient),
+    clock: Clock = Clock.System,
+    timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        BasicText("Fitness tracker (${platform.name})")
+    ProvideAppTime(clock, timeZone) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            BasicText("Fitness tracker (${platform.name})")
+        }
     }
 }
 
