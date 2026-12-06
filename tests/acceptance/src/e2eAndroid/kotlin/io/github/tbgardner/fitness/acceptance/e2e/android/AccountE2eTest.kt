@@ -118,7 +118,10 @@ class AccountE2eTest {
                 app.press(WorkoutTexts.LOG_WORKOUT)
                 app.press(WorkoutTexts.ADD_EXERCISE)
                 app.typeInto(WorkoutTexts.SEARCH_EXERCISES, "Barbell Bench Press")
-                waitForNode("the picker has loaded: the catalogue exercise is listed", hasText("Barbell Bench Press") and !hasSetTextAction())
+                waitForNode(
+                    "the picker has loaded: the catalogue exercise is listed",
+                    hasText("Barbell Bench Press") and !hasSetTextAction(),
+                )
                 app.typeInto(WorkoutTexts.SEARCH_EXERCISES, "Landmine Press")
                 rule.waitForIdle()
                 assertEquals(
