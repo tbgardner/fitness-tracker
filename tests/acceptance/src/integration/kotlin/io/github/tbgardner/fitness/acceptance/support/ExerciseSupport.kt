@@ -1,0 +1,71 @@
+package io.github.tbgardner.fitness.acceptance.support
+
+import io.github.tbgardner.fitness.shared.api.ApiException
+import io.github.tbgardner.fitness.shared.api.ErrorCode
+import io.github.tbgardner.fitness.shared.api.ExerciseDto
+import io.github.tbgardner.fitness.shared.api.ExerciseInputDto
+import io.github.tbgardner.fitness.shared.model.ExerciseSource
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.fail
+
+/** The message of a 409 DUPLICATE_NAME answer (DES-001.openapi.yaml createExercise; SPEC-001/US-7.AC-3). */
+const val DUPLICATE_NAME_MESSAGE = "An exercise with this name already exists"
+
+/** One catalogue exercise of DES-001-catalogue.yaml. */
+data class CatalogueExercise(val id: String, val name: String, val main: String)
+
+/** The approved catalogue, read from DES-001-catalogue.yaml (TST-001 test_data: "The catalogue comes from DES-001-catalogue.yaml"). */
+object Catalogue {
+    val exercises: List<CatalogueExercise> by lazy {
+        val file =
+            generateSequence(File("").absoluteFile) { it.parentFile }
+                .map { File(it, "sdlc/artifacts/fitness-tracker/DES-001-catalogue.yaml") }
+                .firstOrNull { it.isFile } ?: fail("DES-001-catalogue.yaml not found above ${File("").absoluteFile}")
+        val line = Regex("""^\s*-\s*\{\s*id:\s*([^,]+?),\s*name:\s*([^,]+?),\s*main:\s*(\w+)""")
+        file.readLines().mapNotNull { line.find(it) }.map {
+            CatalogueExercise(it.groupValues[1], it.groupValues[2], it.groupValues[3])
+        }
+    }
+}
+
+/** The wire name of a muscle group, as the catalogue file writes it. */
+val MuscleGroup.wire: String get() = name.lowercase()
+
+/** Creates a custom exercise; the main muscle group is given by its wire name, such as "shoulders". */
+suspend fun ApiUser.create(name: String, main: String, secondary: String? = null): ExerciseDto = api.createExercise(
+    ExerciseInputDto(
+        name,
+        MuscleGroup.valueOf(main.uppercase()),
+        secondary?.let {
+            MuscleGroup.valueOf(it.uppercase())
+        },
+    ),
+)
+
+/** The user's own custom exercises, from listExercises. */
+suspend fun ApiUser.customExercises(): List<ExerciseDto> = api.listExercises().filter { it.source == ExerciseSource.CUSTOM }
+
+/** Fails unless creating the exercise is blocked as a duplicate: 409, DUPLICATE_NAME and its message (SPEC-001/US-7.AC-3). */
+suspend fun ApiUser.expectDuplicate(name: String, main: String) {
+    val e = expectRejected(409, "creating \"$name\"") { create(name, main) }
+    assertEquals(ErrorCode.DUPLICATE_NAME, e.error?.code)
+    assertEquals(DUPLICATE_NAME_MESSAGE, e.error?.message)
+}
+
+/** The error of a rejected call, never null for a 4xx answer of the API. */
+fun ApiException.errorOrFail() = assertNotNull(error, "the API's error body")
+
+/**
+ * Runs [block] as a second verified, logged-in user, while the calling test's own user still exists. The second user is
+ * removed at the end of [block], as the first one is at the end of its test.
+ */
+suspend fun <T> asOtherUser(caseEmail: String, block: suspend ApiUser.() -> T): T {
+    var result: Result<T>? = null
+    withContext(Dispatchers.IO) { apiTest(caseEmail) { result = runCatching { block() } } }
+    return result!!.getOrThrow()
+}
