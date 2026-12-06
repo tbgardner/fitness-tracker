@@ -70,6 +70,9 @@ object HistoryTexts {
     /** The weekday headers, in the order of the week, Monday first. */
     val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
+    /** The offer, shown when saving is blocked because the last exercise was removed, to delete the workout instead (US-10.AC-3). */
+    const val DELETE_INSTEAD = "Delete workout instead"
+
     /** The control that removes an exercise from the workout being edited. */
     fun removeExercise(exercise: String) = "Remove $exercise"
 

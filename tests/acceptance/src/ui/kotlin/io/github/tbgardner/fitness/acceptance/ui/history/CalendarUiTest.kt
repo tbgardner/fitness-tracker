@@ -53,7 +53,7 @@ class CalendarUiTest {
         // with previous/next month controls
         assertButtonShown(HistoryTexts.PREVIOUS_MONTH)
         assertButtonShown(HistoryTexts.NEXT_MONTH)
-        // and a colour legend naming every muscle group, in the order of SPEC-001/BR-5
+        // and a colour legend naming every muscle group (the order is not asserted)
         val inLegend = hasAnyAncestor(hasContentDescription(HistoryTexts.LEGEND) or hasText(HistoryTexts.LEGEND))
         MuscleGroup.entries.forEach { group ->
             val entries = onAllNodes(hasText(HistoryTexts.group(group)) and inLegend, useUnmergedTree = true).fetchSemanticsNodes()

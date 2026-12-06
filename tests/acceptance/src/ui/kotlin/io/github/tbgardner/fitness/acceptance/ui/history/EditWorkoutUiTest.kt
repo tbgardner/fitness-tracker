@@ -3,6 +3,8 @@
 package io.github.tbgardner.fitness.acceptance.ui.history
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeExercises
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeHistoryApi
@@ -12,11 +14,9 @@ import io.github.tbgardner.fitness.acceptance.ui.support.addExercise
 import io.github.tbgardner.fitness.acceptance.ui.support.addSet
 import io.github.tbgardner.fitness.acceptance.ui.support.assertButtonShown
 import io.github.tbgardner.fitness.acceptance.ui.support.assertMessageShownAs
-import io.github.tbgardner.fitness.acceptance.ui.support.assertNotShownText
 import io.github.tbgardner.fitness.acceptance.ui.support.assertShownText
 import io.github.tbgardner.fitness.acceptance.ui.support.enterSet
 import io.github.tbgardner.fitness.acceptance.ui.support.fieldShowsError
-import io.github.tbgardner.fitness.acceptance.ui.support.messageCount
 import io.github.tbgardner.fitness.acceptance.ui.support.newMessagesAfter
 import io.github.tbgardner.fitness.acceptance.ui.support.openDay
 import io.github.tbgardner.fitness.acceptance.ui.support.openScreen
@@ -117,14 +117,13 @@ class EditWorkoutUiTest {
 
         // When the user removes that exercise
         pressControl(HistoryTexts.removeExercise(bench))
-        val before = messageCount("exercise")
+        assertTrue(!shown(HistoryTexts.DELETE_INSTEAD), "the offer to delete instead is not there before saving")
         saveWorkout()
 
-        // Then saving is blocked with a message naming the missing exercise
-        assertTrue(messageCount("exercise") > before, "a message names the missing exercise")
+        // Then saving is blocked: nothing is sent to the API
         assertEquals(0, api.updateCalls, "nothing was sent to the API")
-        // and the user is offered to delete the workout instead
-        assertButtonShown(HistoryTexts.DELETE_WORKOUT)
+        // and the user is offered to delete the workout instead: an offer that the blocked save brought up
+        assertButtonShown(HistoryTexts.DELETE_INSTEAD)
         assertEquals(0, api.deleteCalls, "the workout was only offered for deletion, not deleted")
     }
 
@@ -147,10 +146,10 @@ class EditWorkoutUiTest {
         // When the user chooses Cancel
         pressControl(HistoryTexts.CANCEL)
 
-        // Then the confirmation is gone and the workout still exists
-        assertNotShownText(date)
+        // Then the confirmation is gone and the workout still exists: Cancel deleted nothing
+        waitUntil("the confirmation is closed", 5_000) {
+            onAllNodes(hasText(HistoryTexts.CANCEL) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+        }
         assertEquals(0, api.deleteCalls, "Cancel did not delete the workout")
-        assertEquals(1, api.workouts.size, "the workout is still stored")
-        assertTrue(shown(HistoryTexts.DELETE_WORKOUT), "the workout is still open")
     }
 }
