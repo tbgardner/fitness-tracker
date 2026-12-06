@@ -1,0 +1,115 @@
+id: REV-TASK-20-r3
+type: review
+task: PLAN-001/TASK-20
+change_request: "pull request #84"
+commit: "e53b9ab117a46dbdd1750bd88a235444da514caa"
+round: 3
+date: 2026-12-06
+packet: "6a70e5e355ab9c47f18d3a2e26a8bd9d0511bdf06a0f7b8ee81a755819edc91b"
+agents:
+  author: "implementation-test@3 (as stated in the change request description)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass            # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass            # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass            # check_cases.py in the acceptance gate; the TASK-20 cases are PENDING until PLAN-001/TASK-41 merges
+  contract: pass         # in "Acceptance gate": success
+  security_scan: pass    # no separate job was reported; taken from the overall "pr-pipeline" success (F-11)
+  scope: pass            # "Which parts changed": success; git diff --stat origin/main...e53b9ab: 7 files, all under tests/acceptance/src/**
+  sdlc_validators: pass  # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # task covers: [] (test task)
+  test_cases:               # task tests: []. Each writes_tests case is judged as a written test: name, data, then, level
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "The three e2e tests are unchanged since round 2: e2eBrowser/.../e2e/LogWorkoutE2eTest.kt, e2eAndroid/.../android/LogWorkoutE2eTest.kt and e2e/.../ios/LogWorkoutE2eTest.kt. Each uses the real clock and the case's data. The user logs out and back in, then the test looks for the chest dot inside the cell for today's date on that device or browser"
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "ui/.../workouts/LogWorkoutUiTest.kt:37. The app is started as App(clock fixed at 2026-11-19T16:30Z, timeZone UTC+2) (support/WorkoutScreens.kt startLoggedInApp), as the recorded answer to Q-TASK-20-2 says. The test checks performedAt: 2026-11-19, 18:30, offset +2h"
+    - id: TC-4.5.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutUiTest.kt:62. Both (a) and (b) are covered. The test proves the save is blocked: createCalls == 0 and the screen stays open. It checks that a message names what is missing with substrings (F-6, minor)"
+    - id: TC-4.6.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutUiTest.kt:89. Given: 2 sets (10/60 and 8/65). Then: one entry (:105), and both sets are still there (:106-107)"
+        - "'Opened for adding a third set' is now checked without picking one reading. Set 3 can be added in that same single entry (:110-112). The round-2 assertion that no third row may appear is gone. A screen that opens a ready third row, or one that expands or focuses the entry, both pass. A collapsed entry that stays collapsed fails"
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutUiTest.kt:116. 3 exercises × 2 sets. MockEngine throws an IOException to fake a missing connection. After the save, the test checks the error (substring, F-6) and every reps and weight value (:145-151)"
+    - id: TC-4.10.1
+      verdict: not_proven
+      evidence:
+        - "LogWorkoutUiTest.kt:155. The data, the message as written (:168) and the count with scrolling (entryCount, WorkoutScreens.kt:260) are correct"
+        - "reachable() (WorkoutScreens.kt:177-178) returns at once when the node is composed, even if it lies outside the visible area. In a verticalScroll column, or one tall lazy item, 'Add exercise' sits below 40 entries and is not scrolled into view, so click() at :210 misses it. addExercise then quietly skips the picker, and :162 fails against a correct screen. See F-12"
+    - id: TC-4.11.1
+      verdict: not_proven
+      evidence:
+        - "LogWorkoutUiTest.kt:174. The data and the message as written are correct"
+        - "addSet (WorkoutScreens.kt:221-223) clicks an add-set button that is composed but may be off screen, without scrolling to it (same cause as above)"
+        - "assertFieldShown (WorkoutScreens.kt:274) never scrolls. In a lazy list, :182 (the set-50 field) can fail against a correct screen. :189-190 (no set 51) pass even when a 51st row was added off screen, so 'it is not added' is not reliably asserted. See F-12"
+  design_conformance:
+    - id: DES-001.openapi.yaml
+      verdict: met
+      evidence: ["FakeWorkoutApi (support/WorkoutScreens.kt) answers listExercises and createWorkout (201, a WorkoutDto) with the shared DTOs"]
+    - id: "TST-001 levels.ui / test_data (injectable clock)"
+      verdict: met
+      evidence: ["The ui time case uses App(clock, timeZone). The e2e test uses the real clock and 'today'. Test accounts use example.com addresses and are removed after the test. The e2e tests save screenshots per case"]
+  findings:
+    - id: F-12
+      severity: major
+      about: "TC-4.10.1, TC-4.11.1; WorkoutScreens.kt:177-190 reachable, :210, :221-223, :274 assertFieldShown; LogWorkoutUiTest.kt:162, :182, :189-190"
+      text: "Only partly resolved. reachable() now scrolls to rows that are not composed, which fixes the lazy-list case from round 2. Two gaps remain. (1) When a node is composed but outside the visible area, reachable() returns true without scrolling. performClick then clicks outside the scroll container's clip, and nothing happens. Two ordinary screens hit this: a verticalScroll column, and a LazyColumn with one item per exercise holding its sets. 'Add exercise' after 40 entries, or 'Add set' after about ten sets, is not pressed. addExercise even skips the picker silently. (2) assertFieldShown never scrolls. The positive check at :182 can fail on a lazy list. The negative checks at :170 and :189-190 pass even when a row was added off screen, so they don't prove 'it is not added'."
+      suggestion: "Always bring the node into view before acting or asserting. If it is composed, call onNode(matcher).performScrollTo(). Otherwise use performScrollToNode as now. Use reachable(...) for the field checks in the limit cases: assertTrue for set 50, and assertFalse for set 51 and for exercise 41."
+    - id: F-6
+      severity: minor
+      about: "LogWorkoutUiTest.kt TC-4.5.1 and TC-4.7.1; WorkoutScreens.kt messageCount"
+      text: "Not resolved. It waits on Q-TASK-20-1. The message checks count substrings ('exercise', 'set', 'not saved')."
+      suggestion: "Assert the agreed wording or resource key once Q-TASK-20-1 is answered."
+    - id: F-8
+      severity: minor
+      about: "WorkoutTexts in support/WorkoutScreens.kt and the three e2e LogWorkoutE2eTest.kt files"
+      text: "Not resolved. The proposed labels are still copied in four objects."
+      suggestion: "Share one object, or list the four places in Q-TASK-20-1."
+    - id: F-9
+      severity: minor
+      about: "task description: 'screenshots or recordings are saved per case'"
+      text: "Not resolved. The ui tests save no capture."
+      suggestion: "Save one capture per ui case, or confirm that the rule means e2e only."
+    - id: F-15
+      severity: note
+      about: "TC-4.6.1, LogWorkoutUiTest.kt:110-112"
+      text: "The test accepts any screen where set 3 can be added in the single existing entry. If the answer to Q-TASK-20-1 makes 'opened' more specific (focus, a ready row), the test should then assert that."
+      suggestion: "Revisit when Q-TASK-20-1 is answered."
+    - id: F-10
+      severity: note
+      about: "TST-001 nfr_approach SPEC-001/NFR-10"
+      text: "TC-4.2.1 still covers only UTC+2. TST-001 also asks for UTC−5, but the task's verifies_nfr is empty."
+      suggestion: "Leave it to the NFR task."
+    - id: F-11
+      severity: note
+      about: "checks.security_scan; Android e2e compile"
+      text: "Still no separate security-scan result. It is still not reported whether a pipeline job compiles e2eAndroid."
+      suggestion: "The orchestrator could report both as their own results."
+  outcome: escalated
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-3, F-13]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: e53b9ab117a46dbdd1750bd88a235444da514caa
+  at: '2026-12-06T16:08:44Z'

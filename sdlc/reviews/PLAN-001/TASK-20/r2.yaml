@@ -1,0 +1,121 @@
+id: REV-TASK-20-r2
+type: review
+task: PLAN-001/TASK-20
+change_request: "pull request #84"
+commit: "fbac13b90442d68872ed1c09dd06132c5fcab330"
+round: 2
+date: 2026-12-06
+packet: "6a70e5e355ab9c47f18d3a2e26a8bd9d0511bdf06a0f7b8ee81a755819edc91b"
+agents:
+  author: "implementation-test@3 (as stated in the change request description)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass            # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass            # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass            # check_cases.py in the acceptance gate; the TASK-20 cases are PENDING until PLAN-001/TASK-41 merges
+  contract: pass         # in "Acceptance gate": success
+  security_scan: pass    # no separate job was reported; taken from the overall "pr-pipeline" success (F-11)
+  scope: pass            # "Which parts changed": success; git diff --stat origin/main...fbac13b shows only 7 files under tests/acceptance/src/**
+  sdlc_validators: pass  # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # task covers: [] (test task)
+  test_cases:               # task tests: []. Each writes_tests case is judged as a written test: name, data, then, level
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "e2eBrowser/.../e2e/LogWorkoutE2eTest.kt `tc_4_1_1 a saved workout shows a chest dot on today in the calendar`; e2eAndroid/.../android/LogWorkoutE2eTest.kt and e2e/.../ios/LogWorkoutE2eTest.kt tc_4_1_1_aSavedWorkoutShowsAChestDotOnTodayInTheCalendar: e2e level, real clock, the case's data (60x10, 65x8, 70x6)"
+        - "'stored': the user logs out and back in before the check (browser :56, Android :56, iOS :59), so the calendar can only show what the API holds"
+        - "'today shows a chest dot': the dot is looked up inside today's day cell, using the device's or browser's own date (browser :60-61 with toLocaleDateString('sv-SE'); Android :60 LocalDate.now(); iOS todayIn(currentSystemDefault()) then seeInside at :64)"
+        - "Picking the exercise waits for the result row and leaves out the search field (IosApp/AndroidApp chooseResult; browser :45 locator.click waits)"
+        - "The day-cell label 'Calendar day <yyyy-MM-dd>' is a proposal under Q-TASK-20-1, like the other labels"
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "ui/.../workouts/LogWorkoutUiTest.kt:38 `tc_4_2_1 a new workout is dated now in the user's time zone`"
+        - "The app gets a fixed clock at 2026-11-19T16:30Z and TimeZone.of(\"UTC+2\") through App(clock, timeZone) (support/WorkoutScreens.kt:141-158), as the recorded answer to Q-TASK-20-2 says"
+        - "The date and time are read from performedAt in the createWorkout request, not from a display format: localDate 2026-11-19, time 18:30, offset +2h (:56-59)"
+    - id: TC-4.5.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutUiTest.kt:63: (a) no exercises, (b) Barbell Bench Press with no sets"
+        - "Blocking is proven by createCalls == 0 and the screen staying open (:75-76, :85-86). A message naming the missing part is proven by more matching messages after the save (:74, :84). This relies on substrings (F-6, minor)"
+    - id: TC-4.6.1
+      verdict: not_proven
+      evidence:
+        - "LogWorkoutUiTest.kt:90: the 2 sets and the single entry are asserted correctly (:106-108)"
+        - "'opened for adding a third set' is still not asserted. :110 only checks for an 'Add set' button the entry already had. :109 still fixes one reading (no third set row) that Q-TASK-20-1 leaves open and nobody has answered. See F-3"
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutUiTest.kt:115: 3 exercises with 2 sets each; no connection is faked by an IOException from MockEngine (WorkoutScreens.kt FakeWorkoutApi.offline)"
+        - "The error is asserted (:141). The entry and every reps and weight value of every set are asserted after the save (:143-149). The 'not saved' check relies on a substring (F-6, minor)"
+    - id: TC-4.10.1
+      verdict: not_proven
+      evidence:
+        - "LogWorkoutUiTest.kt:154: 40 exercises, a 41st, the Spec's exact message (:166), the count stays 40 (:167)"
+        - "entryCount (WorkoutScreens.kt:233) counts only the nodes that are composed. A correct screen with a lazy list of 40 entries composes only the visible ones, so :160 fails. 'Add exercise' may also be scrolled out of the tree. See F-12"
+    - id: TC-4.11.1
+      verdict: not_proven
+      evidence:
+        - "LogWorkoutUiTest.kt:172: 50 sets, a 51st, the Spec's exact message, no set-51 fields (:187-188)"
+        - "repeat(50) { addSet(bench) } (:179) and assertFieldShown(reps(bench, 50)) (:180) need the add-set button and set 50 to be composed. A lazy list drops them once they scroll off screen. See F-12"
+  design_conformance:       # implements is empty; checked how the tests use the contract and TST-001
+    - id: DES-001.openapi.yaml
+      verdict: met
+      evidence: ["FakeWorkoutApi (support/WorkoutScreens.kt) answers listExercises and createWorkout (201, a WorkoutDto) with the shared DTOs"]
+    - id: "TST-001 levels.ui / test_data (injectable clock)"
+      verdict: met
+      evidence: ["App(clock, timeZone) is used for the time-dependent ui case (WorkoutScreens.kt:141-158); e2e runs on the real clock with 'today'; e2e accounts use example.com addresses and are removed through withAccount / TestAccount / e2eTest; screenshots are saved per case at e2e level"]
+  findings:
+    - id: F-3
+      severity: major
+      about: "TC-4.6.1, LogWorkoutUiTest.kt:109-110"
+      text: "Not resolved from round 1. 'Opened for adding a third set' is still not asserted: :110 checks a button the entry already had. :109 still requires that no third set row appears, which is one reading of an ambiguous case. Q-TASK-20-1 lists this ambiguity, but no answer is recorded on the change request."
+      suggestion: "Get Q-TASK-20-1 answered on what 'opened' means (focus, expansion, a ready third row, …) before merge. Then assert that state, and drop :109 unless the answer requires it."
+    - id: F-12
+      severity: major
+      about: "TC-4.10.1, TC-4.11.1; WorkoutScreens.kt:233 entryCount, :195-204 addSet, :249 assertFieldShown, :183 addExercise"
+      text: "The limit cases assume every one of 40 entries, or 50 set rows, is in the semantics tree. A correct screen with this many rows will very likely use a lazy list, which only composes the visible items. Against it, entryCount returns fewer than 40 (:160 fails), and the add-set button and the set-50 fields go out of the tree (:179-180 fail). The change request mentions this inside Q-TASK-20-1, but that question is non-blocking and unanswered. As written, the tests quietly forbid an ordinary implementation that the Spec doesn't forbid."
+      suggestion: "Scroll before every lookup: onNode(hasScrollToNodeAction()).performScrollToNode(matcher) before addSet, addExercise and the field checks. Count the entries by scrolling to each 'Add set to Exercise NN' (1..40) and checking that 41 is absent. Or get an explicit answer to Q-TASK-20-1 that all entries must stay in the tree, and record it as a requirement on PLAN-001/TASK-41."
+    - id: F-6
+      severity: minor
+      about: "LogWorkoutUiTest.kt:70-84, :136-141; WorkoutScreens.kt:222"
+      text: "Not resolved (it waits on Q-TASK-20-1). The message checks count nodes containing 'exercise', 'set' or 'not saved', so 'couldn't be saved' fails and 'set' matches other words."
+      suggestion: "Assert the agreed wording or resource key once Q-TASK-20-1 is answered."
+    - id: F-8
+      severity: minor
+      about: "WorkoutTexts in support/WorkoutScreens.kt and the three e2e LogWorkoutE2eTest.kt files"
+      text: "Not resolved. The proposed labels are still copied in four objects, and the new dayCell label in three of them."
+      suggestion: "Share one object, or list the four places in Q-TASK-20-1 so that an answer is applied everywhere."
+    - id: F-9
+      severity: minor
+      about: "task description: 'screenshots or recordings are saved per case'"
+      text: "Not resolved. The ui tests still save no capture."
+      suggestion: "Save one capture per ui case, or confirm that the rule means e2e only."
+    - id: F-13
+      severity: note
+      about: "branch base; WorkoutScreens.kt:148-155"
+      text: "The branch is based on bbf40d9. There, App has no clock or timeZone parameters (app/.../App.kt:26-29). They came with FLC-003 (6faf345 on main). The pipeline passed because it builds the change request merged with main. The head commit doesn't compile on its own."
+      suggestion: "Merge main into the branch, or rebase it onto main, before the next round."
+    - id: F-10
+      severity: note
+      about: "TST-001 nfr_approach SPEC-001/NFR-10"
+      text: "TC-4.2.1 still covers only UTC+2. TST-001 also asks for a UTC−5 run, but the task's verifies_nfr is empty."
+      suggestion: "Leave it to the NFR task, or add a UTC−5 run now that the clock can be injected."
+    - id: F-11
+      severity: note
+      about: "checks.security_scan; Android e2e compile"
+      text: "Still no separate security-scan result. It is not reported whether a pipeline job compiles e2eAndroid."
+      suggestion: "The orchestrator could report both as their own results."
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-4, F-5, F-7]
