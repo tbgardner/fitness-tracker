@@ -5,7 +5,7 @@ id: FLC-003
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # no behaviour change: new parameters whose defaults are what the apps use today
 title: "Let the app root take an injectable clock and time zone, so ui tests can fix the current time"
-status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-06
+status: done               # draft | in_review | approved | done | rejected — approved 2026-12-06; done when its change request (FLC-003/TASK-1) merges
 origin: >
   PLAN-001/TASK-20 open question Q-TASK-20-2 (raised by implementation-test; blocking, needs_change_in COMP-2, COMP-3).
   TC-4.2.1 (ui) needs the app started at "18:30 local in UTC+2", and App(cognitoClient, apiClient) takes no clock or time
@@ -69,5 +69,5 @@ approvals:
   # pm: not needed for maintenance
 
 links:
-  reviews: []
+  reviews: []              # review: human, on the change request of FLC-003/TASK-1 (record approved in #86)
   release: null
