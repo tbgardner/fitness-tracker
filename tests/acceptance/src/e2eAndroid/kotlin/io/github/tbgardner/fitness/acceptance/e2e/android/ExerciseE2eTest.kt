@@ -67,9 +67,10 @@ class ExerciseE2eTest {
 
     /** The picker is shown again after saving: its search field exists and the create form's Name field is gone. */
     private fun assertPickerShown() {
-        waitForNode(labelledField(WorkoutTexts.SEARCH_EXERCISES))
+        // The form stays open while the save request runs (it shows the errors), so wait for it to close
         val nameField = labelledField(ExerciseTexts.NAME_FIELD)
-        assertTrue(rule.onAllNodes(nameField).fetchSemanticsNodes().isEmpty(), "the create form is closed")
+        rule.waitUntil("the create form is closed", 10_000) { rule.onAllNodes(nameField).fetchSemanticsNodes().isEmpty() }
+        waitForNode(labelledField(WorkoutTexts.SEARCH_EXERCISES))
     }
 
     /** Searches the picker for [name] and waits for its list row: a node with that text that is not a text field. */
