@@ -5,8 +5,8 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 14
-status: approved
+version: 15
+status: draft
 parents:
 - {id: DES-001, version: 9}
 - {id: TST-001, version: 5}
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
 updated: '2026-12-06'
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-06
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -531,7 +531,7 @@ tasks:
   tests: []
   writes_tests: [TC-1.6.2]
   depends_on: [TASK-2, TASK-6, TASK-9, TASK-12, TASK-16]
-  context: [DES-001 §3.2, TST-001 strategy, TST-001 TC-1.6.2, SPEC-001/US-1, DES-001 §3.1, FLC-002, PLAN-001 Q-TASK-16-3, tests/acceptance-android-blackbox/build.gradle.kts]
+  context: [DES-001 §3.2, TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-1, DES-001 §3.1, FLC-002.yaml]
   definition_of_done: ['An executable test of TC-1.6.2''s Android row "the OS ends the app in the background and the user opens it
       again" exists under tests/acceptance/src/e2eAndroidBlackbox, named after its case ID (check_change.py checks the names)', 'The
       test ends the app''s process from its own process (the app''s process id differs before and after) and opens the app from the
@@ -1882,3 +1882,8 @@ changelog:
     labels" extended with the words confirmed for TASK-21, TASK-23 and TASK-25, before the screen tasks TASK-37, TASK-38, TASK-41,
     TASK-46 and TASK-47 are built). No change to tasks, coverage, dependencies or numbering; the tasks that build or test screens already
     have DES-001 §3.2 in their context (v13). v13 was approved on 2026-12-06 by Tiberiu (tech lead)'}
+- {version: 15, date: '2026-12-06', author: 'Claude (chat), for the tech lead', change: 'TASK-17''s context uses forms
+    build_context.py resolves: "TST-001 cases in writes_tests" (brings TC-1.6.2) instead of "TST-001 TC-1.6.2", "FLC-002.yaml" (its
+    origin explains Q-TASK-16-3) instead of "FLC-002" and "PLAN-001 Q-TASK-16-3", and no repository path (the agent reads the module''s
+    build file directly; the description names it). The four entries written in v11 stopped TASK-17 at S1. No other change; v14 was
+    approved on 2026-12-06 by Tiberiu (tech lead)'}

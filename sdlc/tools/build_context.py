@@ -81,7 +81,8 @@ def main():
         raise LookupError(f'operation {op_id} not in {contract_file}')
 
     def resolve(entry):
-        """One context entry -> (key, label, content). Raises LookupError if unresolvable."""
+        """One context entry -> (key, label, content). Raises LookupError if unresolvable.
+        The forms below are listed in sdlc_lib.CONTEXT_FORMS, which check_plan.py uses: change both together."""
         e = entry.strip()
         m = re.fullmatch(r'(\S+\.ya?ml)#(/.*)', e)
         if m:
