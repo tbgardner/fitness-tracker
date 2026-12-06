@@ -1,0 +1,112 @@
+id: REV-TASK-21-r4
+type: review
+task: PLAN-001/TASK-21
+change_request: "pull request #93"
+commit: "557cb69997f550e801e87f884c65f2823c60dc7f"
+round: 4                   # counted round 3 of 3 (round 3 ended waiting)
+date: 2026-12-06
+packet: "6fd100d385e63e728b89ac62af3194d49ed28d1a14e4e20b0141b37ad8e306e9"
+agents:
+  author: "implementation-test@3 (runtime and model not reported in the change request)"
+  reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the six cases are pending until TASK-37 / TASK-45
+  cases: pass              # check_cases.py inside the acceptance gate
+  contract: pass           # the acceptance gate includes contract
+  security_scan: pass      # the pipeline results list no separate security-scan job; pr-pipeline: success
+  scope: pass              # "Which parts changed": success; origin/main...557cb69 touches only files under tests/acceptance/src/**
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "The fail(\"not implemented\") is gone on the browser, Android and iOS (ExerciseE2eTest tc_5_1_1)."
+        - "Given: logSquatHistory sends two workouts through AcceptanceHelper.logWorkout (FLC-004; tests/acceptance-helper/client/.../AcceptanceHelper.kt:80). The workouts are 2026-03-01T10:00 back-squat with 5 × 100 and 5 × 100, and 2026-03-08T10:00 with 5 × 105 and 4 × 105. Each set is HelperSet(reps, weightKg) (Protocol.kt:51), and the date-time format is what the helper server parses (Api.kt:36). This follows the answer to Q-TASK-21-2: 1 and 8 March 2026, Back Squat."
+        - "When: the date is set through \"Date and time\" to 2026-03-10 18:00, then Back Squat is added."
+        - "Then: the test checks that \"8 March\" is shown (answer to Q-TASK-21-3: 'date as 8 March'). It checks set 1 with \\b5\\s*×\\s*105 and set 2 with \\b4\\s*×\\s*105, which is reps × weight as the answer says. It also checks that no 100 kg set is shown. The \\b anchor stops '105 × 5' from matching."
+        - "A screenshot is saved for the case on each platform."
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "PreviousPerformanceUiTest `tc_5_2_1 rows are aligned by set number and set 4 has an empty previous cell`: the cell check at :46 is now \\b<reps>\\s*×\\s*<weight>, which is reps × weight per Q-TASK-21-3. The rest is unchanged from round 2: 3 previous sets, 4 sets entered, rows 1-3 checked by set number, row 4 asserted empty (:55)."
+    - id: TC-6.2.1
+      verdict: proven
+      evidence: ["ExercisePickerUiTest `tc_6_2_1 typing a name part lists matching exercises whatever the letter case` is unchanged since round 2 (proven then)."]
+    - id: TC-6.2.2
+      verdict: proven
+      evidence: ["ExercisePickerUiTest `tc_6_2_2 the arms filter and the text press list only Close-Grip Bench Press` is unchanged since round 2 (proven then). Its \"<Group> filter\" label is among the proposals accepted in Q-TASK-21-1."]
+    - id: TC-6.3.1
+      verdict: proven
+      evidence: ["ExercisePickerUiTest `tc_6_3_1 details show the main muscle group and the secondary one only if set` is unchanged since round 2 (proven then). The details-layout proposal is accepted (Q-TASK-21-1)."]
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "Android and iOS are unchanged since round 3 (proven then)."
+        - "Browser: seePickerAfterSave now waits for WaitForSelectorState.HIDDEN (ExerciseJourney.kt:56). HIDDEN accepts a Name field that is hidden and one that is removed from the page, and it still waits for the form to close before it checks the search field and the row."
+  design_conformance:
+    - id: DES-001 §3.2
+      verdict: met
+      evidence: ["Unchanged since round 2: \"Log workout\", \"Add exercise\", \"Search exercises\", \"Date and time\" and the per-set labels come from WorkoutTexts. The words §3.2 doesn't give were accepted by the human (Q-TASK-21-1)."]
+    - id: TST-001 test_data (catalogue; e2e dates well in the past; squat = Back Squat)
+      verdict: met
+      evidence: ["CatalogueData.kt is unchanged. TC-5.1.1 uses March 2026, nine months ago. The \"back-squat\" id matches the catalogue (CatalogueData.kt:34)."]
+    - id: TST-001 levels (ui fakes; e2e full app against dev)
+      verdict: met
+      evidence: ["ExerciseScreens.kt FakeApi and startLoggedIn are unchanged. The e2e Given uses the dev helper (FLC-004)."]
+  findings:
+    - id: F-13
+      severity: minor
+      about: "Change request description"
+      text: >
+        Carried over from round 2, and the human has now answered the questions. The description still says that TC-5.1.1 stops at
+        the Given with "not implemented". It still lists Q-TASK-21-1 to Q-TASK-21-3 as open, and it doesn't record the answers:
+        the proposals are accepted; FLC-004 logWorkout with 1 and 8 March 2026 and Back Squat; reps × weight; the date shown as
+        8 March.
+      suggestion: The author or orchestrator replaces the description with a complete, current one before the merge.
+    - id: F-16
+      severity: note
+      about: "TC-5.1.1 (new Given) and TC-7.1.1: removal of test users who stored data"
+      text: >
+        TST-001 test_data (Removal) says a user who stored data through the API is removed through account deletion (AP-8), with
+        the admin delete as the fallback. TC-5.1.1 now logs two workouts through the helper, and TC-7.1.1 saves a custom exercise.
+        The e2e support removes users only with helper.deleteUser: browser Journey.kt:100, Android TestAccount.kt:34, iOS
+        Support.kt:48. So the workout and exercise items stay in dev. The merged TASK-20 e2e tests (TC-4.1.1, which saves workouts)
+        use the same support and were approved. The gap is in the shared e2e support, not in this task's cases.
+      suggestion: "Orchestrator: plan a change to the e2e support that removes users through account deletion first, as ApiUser.kt does at integration level."
+    - id: F-9
+      severity: note
+      about: "Evidence per case at ui level"
+      text: "Unchanged from round 1: the ui tests save no screenshots. The orchestrator decides (precedent: TASK-14)."
+      suggestion: none
+    - id: F-14
+      severity: note
+      about: "Android and iOS previousCell; ui textOfLabelled"
+      text: "Unchanged: the cell's text is read from the node that carries the \"Previous performance set <n>\" label. The label proposal is accepted (Q-TASK-21-1)."
+      suggestion: none
+    - id: F-11
+      severity: note
+      about: "Definition of done"
+      text: >
+        DoD 1: every case has a test named after it in underscore form, and check_change.py passes.
+        DoD 2: the ui, e2eBrowser, Android and iOS sources compile in the pipeline, and the ui tests run in the acceptance gate.
+        DoD 3: all six cases are pending, listed with TASK-37 (TC-6.2.1, 6.2.2, 6.3.1, 7.1.1) and TASK-45 (TC-5.1.1, 5.2.1).
+        DoD 4: only tests/acceptance/src/** changed.
+      suggestion: none
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-5    # every level checks reps × weight (\b<reps>\s*×\s*<weight>) and the date "8 March", per the answer to Q-TASK-21-3
+  - F-6    # the Given logs 1 and 8 March 2026 Back Squat through AcceptanceHelper.logWorkout (FLC-004); the fail() is removed on all three platforms
+  - F-15   # the browser waits for HIDDEN instead of DETACHED
