@@ -1,0 +1,71 @@
+id: REV-TASK-18-r2
+type: review
+task: PLAN-001/TASK-18
+change_request: "pull request #73"
+commit: "71e714bdad736a1975b8cec8a75b00b5a4a3b81b"
+round: 2
+date: 2026-12-06
+packet: "e9fd0ec03cea6688c8fab5fbe242d6b3ab494903b9d897dd3e55afbf4d6af06f"
+agents:
+  author: "implementation-test@3 (agent runtime / model not stated in the change request)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; integration tests don't run in pull requests (TST-001 environments)
+  cases: pass              # pr-pipeline success; the 8 integration cases are PENDING until they run on dev
+  contract: pass           # "Acceptance gate (unit, contract, ui, infra)": success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; diff adds only 2 files under tests/acceptance/src/integration (COMP-6)
+  sdlc_validators: pass    # "sdlc validators": success (the round-1 failure was a pipeline bug fixed in #78, Q-TASK-18-2)
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # TASK-18 covers: [] (test task)
+  test_cases:              # cases in writes_tests, checked against TST-001 v5 (origin/main, SHA-256 b171aaf3…, matches the packet)
+    - { id: TC-4.3.1, verdict: proven, evidence: ["LogWorkoutTest.tc_4_3_1_setsAreShownInTheOrderTheyWereEntered (LogWorkoutTest.kt:29-46): sets 100×5, 105×5, 110×3, then getWorkout; asserts the 3 sets in order (lines 41-45). Unchanged since round 1."] }
+    - { id: TC-4.4.3, verdict: proven, evidence: ["LogWorkoutTest.tc_4_4_3_aSetOf101RepsIsRejectedAndNotStored (LogWorkoutTest.kt:48-60): asserts 422 and an empty listWorkouts for the day. Unchanged."] }
+    - { id: TC-4.6.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_6_2_aWorkoutListingTheSameExerciseTwiceIsRejectedAndNotStored (LogWorkoutTest.kt:62-80): barbell-bench-press twice; asserts 422 and nothing stored. Unchanged."] }
+    - { id: TC-4.8.1, verdict: proven, evidence: ["LogWorkoutTest.tc_4_8_1_aWorkoutInThePastIsStoredAndOnTheCalendarOnThatDate (LogWorkoutTest.kt:82-94): runs on the dev stack's real clock, as TST-001 v5 TC-4.8.1 now says ('the dev stack's real clock (any current date after 15 January 2025)'). Saves 2025-01-15T10:00:00Z; asserts localDate 2025-01-15 on the create response and on getWorkout, and that listWorkouts(15 Jan, 15 Jan) returns exactly that workout (lines 91-93). The given comment (line 84) cites the answer to Q-TASK-18-1."] }
+    - { id: TC-4.10.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_10_2_aWorkoutWithExactly40ExercisesIsStored (LogWorkoutTest.kt:96-110): 40 catalogue exercises, one set each; asserts all 40 are stored with one set each. Unchanged."] }
+    - { id: TC-4.11.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_11_2_anExerciseWithExactly50SetsIsStored (LogWorkoutTest.kt:112-123): one exercise, 50 sets; asserts all 50 are stored. Unchanged."] }
+    - { id: TC-5.3.1, verdict: proven, evidence: ["LogWorkoutTest.tc_5_3_1_hipThrustNeverLoggedHasNoPreviousPerformance (LogWorkoutTest.kt:125-135): fresh user; asserts previous == null (contract: 'previous null if none (US-5.AC-3)'). The text is checked at ui level. Unchanged."] }
+    - { id: TC-5.3.2, verdict: proven, evidence: ["LogWorkoutTest.tc_5_3_2_hipThrustLoggedOnlyLaterHasNoPreviousPerformance (LogWorkoutTest.kt:137-149): Hip Thrust on 1 March, edited workout on 1 February; getPreviousPerformance(before = Feb performedAt, excludeWorkoutId = Feb id); asserts previous == null. Unchanged."] }
+  design_conformance:      # implements: all empty (test task); checked against TST-001 v5 test_data and the contract
+    - { id: "TST-001 test_data: Users", verdict: met, evidence: ["ApiUser.kt:40 SignUpFixture.verifiedAccount(caseEmail) — tagged example.com email, public signUp + confirmSignUp"] }
+    - { id: "TST-001 test_data: Removal", verdict: met, evidence: ["ApiUser.kt:53-58 account deletion (AP-8) first; ApiUser.kt:39 SignUpFixture.use → admin delete as fallback"] }
+    - { id: "TST-001 test_data: Other data (clock)", verdict: met, evidence: ["TST-001 v5: integration cases run on the real clock with dates well in the past; LogWorkoutTest.kt:84-88 uses 15 January 2025 on the real clock"] }
+    - { id: "TST-001 test_data: catalogue from DES-001-catalogue.yaml", verdict: met, evidence: ["LogWorkoutTest.kt:16-18 back-squat, barbell-bench-press, hip-thrust are catalogue ids"] }
+    - { id: "DES-001.openapi.yaml (createWorkout, getWorkout, listWorkouts, listExercises, getPreviousPerformance, requestAccountDeletion)", verdict: met, evidence: ["All calls go through the shared FitnessApiClient; the token comes from the Cognito client (ApiUser.kt:47-50); the only status asserted is the contract's 422, with no error codes"] }
+  findings:
+    - id: F-5
+      severity: minor
+      about: "Definition of done, item 3 (change request description)"
+      text: >-
+        The case table says every case waits on "TASK-6, the Cognito client, which is still a stub". In PLAN-001 v12,
+        TASK-6 only defines the Cognito client interface the tests compile against, and it is already a dependency of this
+        task. The real client is implemented by TASK-27 ("Implement the shared Cognito client with SRP sign-in and secure
+        token storage"). My round-1 suggestion named TASK-6 too, so the mistake started with me. The table also lists UI
+        tasks (TASK-41, TASK-45, TASK-46, TASK-37) next to the API tasks. The API tests don't need them, but listing them
+        does no harm. The case's own implementing tasks are right: TASK-36 for the six US-4 cases and TASK-40 for TC-5.3.1
+        and TC-5.3.2. This doesn't change any behaviour.
+      suggestion: "In the description's 'Waits on' column, replace TASK-6 with TASK-27 if the description is edited again. Not required for merge."
+    - id: F-6
+      severity: note
+      about: "Branch base"
+      text: >-
+        The branch's checked-in TST-001 is still v4 (TC-4.8.1 given "current date 10 March 2027"), and its PLAN-001 is v11.
+        origin/main has TST-001 v5 and PLAN-001 v12, which match the packet. The test follows v5. The diff touches neither
+        artifact, so merging brings in v5 with no conflict.
+      suggestion: ""
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # TC-4.8.1 now follows TST-001 v5 (answer to Q-TASK-18-1, option a); LogWorkoutTest.kt:84
+  - F-2   # description lists each case with its implementing tasks (TASK-36, TASK-40) and the shared needs

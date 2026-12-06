@@ -44,13 +44,25 @@ def comment(number, body_file):
     _api(f'{REPO}/issues/{number}/comments', '-F', f'body=@{body_file}', method='POST')
 
 
+def _latest_check_runs(sha):
+    """The newest check run of each check name on a commit. A commit keeps the check runs of every pipeline run on it:
+    when a fix adds no commit (the agent changed nothing) and the pipeline runs again, for example after the change
+    request is reopened, the earlier, failed runs stay listed next to the new ones (PLAN-001/TASK-18)."""
+    latest = {}
+    for r in _api(f'{REPO}/commits/{sha}/check-runs?per_page=100')['check_runs']:
+        key = r['name']
+        if key not in latest or r['id'] > latest[key]['id']:
+            latest[key] = r
+    return list(latest.values())
+
+
 def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=30):
     """Wait until every check run on the change request's head commit has finished.
     Returns (passed, [(name, result, link)]); result is success, failure, skipped, ... or pending on timeout."""
     sha = _cr(_api(f'{REPO}/pulls/{number}'))['sha']
     start = time.time()
     while True:
-        runs = _api(f'{REPO}/commits/{sha}/check-runs?per_page=100')['check_runs']
+        runs = _latest_check_runs(sha)
         waited = time.time() - start
         # A run with a conclusion has finished, even when GitHub still reports its status as in_progress
         # (seen on a short job of pr-pipeline: conclusion success and completed_at set, status stuck at in_progress).
@@ -75,15 +87,30 @@ def list_comments(number):
             for c in _api(f'{REPO}/issues/{number}/comments?per_page=100')]
 
 
+ANSI = re.compile(r'\x1b\[[0-9;?]*[ -/]*[@-~]')
+
+
+def _job_log(job_id):
+    """A job's log as plain text. GitHub's job logs carry ANSI colour codes, and newer gh versions refuse to print a
+    response with escape sequences unless given --allow-escape-sequences (older ones don't know that flag). Colour codes
+    are stripped either way, so the agents and the comments get plain text."""
+    url = f"{REPO}/actions/jobs/{job_id}/logs"
+    p = subprocess.run(['gh', 'api', '--allow-escape-sequences', url], capture_output=True, text=True)
+    if p.returncode != 0 and 'allow-escape-sequences' in (p.stderr or '') and 'unknown flag' in (p.stderr or ''):
+        p = subprocess.run(['gh', 'api', url], capture_output=True, text=True)
+    if p.returncode != 0:
+        return f"(could not fetch the log of job {job_id}: {(p.stderr or '').strip()[:300]})"
+    return ANSI.sub('', p.stdout)
+
+
 def failed_check_logs(number, max_lines=150):
     """Log tails of the failed checks on the change request's head commit (GitHub Actions jobs)."""
     sha = _cr(_api(f'{REPO}/pulls/{number}'))['sha']
     out = []
-    for r in _api(f'{REPO}/commits/{sha}/check-runs?per_page=100')['check_runs']:
+    for r in _latest_check_runs(sha):
         if r.get('conclusion') not in ('failure', 'timed_out', 'cancelled'):
             continue
-        p = subprocess.run(['gh', 'api', f"{REPO}/actions/jobs/{r['id']}/logs"], capture_output=True, text=True)
-        lines = [l.split(' ', 1)[-1] for l in (p.stdout or p.stderr).splitlines()]
+        lines = [l.split(' ', 1)[-1] for l in _job_log(r['id']).splitlines()]
         out.append(f"### {r['name']} ({r['conclusion']})\n" + '\n'.join(lines[-max_lines:]))
     return '\n\n'.join(out)
 
@@ -99,7 +126,7 @@ def rerun_failed_jobs(number):
     re-run (0 if nothing had failed)."""
     sha = _cr(_api(f'{REPO}/pulls/{number}'))['sha']
     runs = set()
-    for r in _api(f'{REPO}/commits/{sha}/check-runs?per_page=100')['check_runs']:
+    for r in _latest_check_runs(sha):
         if r.get('conclusion') in ('failure', 'cancelled', 'timed_out', 'startup_failure', 'stale'):
             m = re.search(r'/actions/runs/(\d+)', r.get('details_url') or '')
             if m:

@@ -1,11 +1,12 @@
 # TST-001 — acceptance test design for the fitness tracker
 # Test cases written from the Spec only (black-box): SPEC-001 v3, cases for v4 and v5 added and checked against SPEC-001 v5.
 # Strategy and levels based on DES-001 v7 (§3.1 Cognito client).
+# v5: integration and e2e cases run on the dev stack's real clock (PLAN-001/TASK-18 Q-TASK-18-1).
 
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 4
+version: 5
 status: approved
 parents:
   - id: SPEC-001
@@ -15,10 +16,10 @@ parents:
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test agent)"
 created: 2026-11-20
-updated: 2026-11-30
+updated: 2026-12-06
 approvals:
-  cases: { by: "Tiberiu (PM)", at: 2026-12-01 }
-  strategy: { by: "Tiberiu (PM)", at: 2026-12-01 }
+  cases: { by: "Tiberiu Gradinariu", at: 2026-12-06 }
+  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-06 }
 
 strategy:
   levels:
@@ -89,7 +90,10 @@ strategy:
     removed through account deletion instead (AP-8), which ends with the same admin delete and also deletes the data; the
     admin delete is the fallback if that fails.
 
-    Other data. Time-dependent cases set the clock explicitly. The catalogue comes from DES-001-catalogue.yaml.
+    Other data. Time-dependent cases at unit and ui level set the clock explicitly (an injectable clock). Integration
+    and e2e cases run against the deployed dev stack and on a real device or browser, whose clocks a test can't set:
+    they run on the real clock, use dates well in the past where a fixed date matters, and use "today" otherwise
+    (Q-5). The catalogue comes from DES-001-catalogue.yaml.
     Whitespace in exercise names is written as YAML escapes: "\t" is a tab (U+0009) and "\u00A0" a non-breaking space.
   ownership: >
     Cases at contract, integration, ui, e2e and infra level are turned into executable tests by a test agent in
@@ -384,9 +388,9 @@ test_cases:
 
   # ── US-4 Log a workout ──
   - { id: TC-4.1.1, verifies: [SPEC-001/US-4.AC-1], kind: positive, level: e2e,
-      given: "a logged-in user on 10 March 2027 at 18:00",
+      given: "a logged-in user, on the device's real clock",
       when: "they log Barbell Bench Press with sets 60 kg × 10, 65 kg × 8, 70 kg × 6 and save",
-      then: "the workout is stored and 10 March shows a chest dot on the calendar" }
+      then: "the workout is stored and today shows a chest dot on the calendar" }
   - { id: TC-4.2.1, verifies: [SPEC-001/US-4.AC-2], kind: positive, level: ui,
       given: "device time zone UTC+2 and current time 18:30 local",
       when: "the user starts a new workout",
@@ -426,7 +430,7 @@ test_cases:
       when: "the user saves",
       then: "an error says it was not saved and all 3 exercises and their sets are still on screen" }
   - { id: TC-4.8.1, verifies: [SPEC-001/US-4.AC-8], kind: positive, level: integration,
-      given: "current date 10 March 2027",
+      given: "the dev stack's real clock (any current date after 15 January 2025)",
       when: "the user saves a workout dated 15 January 2025, 10:00",
       then: "it is stored and appears on the calendar on 15 January 2025" }
   - { id: TC-4.9.1, verifies: [SPEC-001/US-4.AC-9], kind: negative, level: unit,
@@ -782,6 +786,21 @@ open_questions:
       Option (1) (Tiberiu, PM and tech lead): DES-001 v7 §3.1 "Message resources" names one string-resource key per auth
       message; UI and e2e cases check that the shown text and accessibility label equal that resource's value (for
       example auth_error_too_many_attempts), whatever its wording.
+  - id: Q-5
+    question: >
+      TC-4.8.1's given is "current date 10 March 2027", and a test can't set the dev API's clock. Options: (a) the case
+      runs on the dev stack's real clock and its given becomes "a current date after 15 January 2025"; (b) the API gets a
+      test-only clock setting in dev; (c) the given is proven at a lower level only. The same holds for TC-4.1.1 (e2e,
+      "a logged-in user on 10 March 2027 at 18:00"): a real device can't be set to that date, and a new workout is dated now.
+    raised_by: Test agent (PLAN-001/TASK-18, Q-TASK-18-1); TC-4.1.1 added when answering
+    affects: [TC-4.1.1, TC-4.8.1, test_data]
+    status: answered
+    answer: >
+      Option (a) (Tiberiu, PM and tech lead). US-4.AC-8 needs any past date, and 15 January 2025 is in the past on the real
+      clock; the future-date rule keeps its fixed clock at unit level (TC-4.9.1, TC-4.9.2). TC-4.8.1 runs on the dev stack's
+      real clock; TC-4.1.1 runs on the device's real clock and checks today on the calendar; test_data "Other data" says
+      which levels set the clock and which use the real one. No test-only clock in the API (option (b) would need a Design
+      change and a dev-only backdoor).
 
 changelog:
   - version: 1
@@ -826,3 +845,13 @@ changelog:
       moves to unit level with a faked Cognito answer. TC-1.4.1, TC-1.5.1, TC-1.6.2, TC-1.7.1, TC-1.8.4, TC-1.9.2,
       TC-1.10.2, TC-1.11.4, TC-2.2.2, TC-2.7.3 and TC-2.8.3 name the message keys; TC-1.11.4 adds asking for a new code on
       the code entry shown after sign-up. New cases TC-1.12.1, TC-1.12.2 (US-1.AC-12), TC-1.13.1 and TC-1.13.2 (US-1.AC-13).
+  - version: 5
+    date: 2026-12-06
+    author: "Claude (chat), for the PM and tech lead"
+    change: >
+      Answer to PLAN-001/TASK-18 Q-TASK-18-1 (recorded here as Q-5), option (a): integration and e2e cases run on the real
+      clock. TC-4.8.1's given becomes "the dev stack's real clock (any current date after 15 January 2025)". TC-4.1.1's given
+      becomes "a logged-in user, on the device's real clock" and its then checks today on the calendar instead of 10 March.
+      test_data "Other data": unit and ui cases set the clock explicitly; integration and e2e cases use the real clock, dates
+      well in the past where a fixed date matters, and "today" otherwise. No other case changes. Both approvals cleared; v4
+      was approved on 2026-12-01 (cases and strategy, Tiberiu).
