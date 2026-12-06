@@ -1,0 +1,74 @@
+id: REV-TASK-24-r1
+type: review
+task: PLAN-001/TASK-24
+change_request: "pull request #105"
+commit: "ac037eadcefd16cfabcdaeae084880fd28b3ae7c"
+round: 1
+date: 2026-12-06
+packet: "86e1611fc66b1b7030c43bf74831f2fb49e103fcd80fcde171ec657d0732ce23"
+agents:
+  author: "implementation-test@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; re-run locally: infra/test-acceptance.sh → 1 passed
+  cases: pass              # Acceptance gate: success (TC-3.3.1 passes, not PENDING)
+  contract: pass           # Acceptance gate: success
+  security_scan: pass      # no separate job is listed in the pipeline results; pr-pipeline: success
+  scope: pass              # "Which parts changed" and "sdlc validators": success; the diff adds only tests/acceptance/src/infra/account-privacy.test.ts
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    # The task's `tests` is empty. TC-3.3.1 is the case it writes (writes_tests), so it is judged here.
+    - id: TC-3.3.1
+      verdict: not_proven
+      evidence:
+        - "tests/acceptance/src/infra/account-privacy.test.ts:26 'TC-3.3.1 no store keeps user data for more than 30 days after deletion': the name starts with the case ID, the test runs at infra level (CDK assertions on the synthesised fitness-dev and fitness-prod templates), and it adds no expectation the case doesn't state"
+        - "DynamoDB PITR (lines 30-44): correct. An enabled spec without a window counts as AWS's default 35 days. It matches DES-001 §8 (28-day window, infra/lib/database/fitness-table.ts:7)"
+        - "AWS Backup (46-52) and versioned S3 buckets (60-72): correct"
+        - "Logs (54-58): incomplete, see F-1"
+  design_conformance:
+    - { id: "DES-001 §8 Data retention", verdict: met, evidence: ["account-privacy.test.ts:36-43 asserts PITR ≤ 30 days; the synthesised DatabaseTable has RecoveryPeriodInDays 28 in dev and prod", "account-privacy.test.ts:55-57 asserts RetentionInDays ≤ 30; CodeCatcherLogGroup has 14"] }
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-3.3.1 — tests/acceptance/src/infra/account-privacy.test.ts:54"
+      text: >
+        The log check only looks at AWS::Logs::LogGroup resources in the template. A Lambda function without an
+        explicit log group writes to an implicit /aws/lambda/<name> group. CloudFormation never creates that group,
+        so it is not in the template, and its retention is "never expire". Lambda logs are the most likely store of
+        user data in logs (DES-001 §8: they contain user ids). So a later task could add an API function without
+        `logGroup`, or the BucketDeployment / custom-resource Lambdas could appear, and data would be kept forever
+        while this test still passes. The test comment says "every log group", but it doesn't prove the case's
+        `then` for logs. Right now every Lambda has an explicit group (CodeCatcherFunction → CodeCatcherLogGroup,
+        and ApiFunction at infra/lib/service/api-function.ts:31), so the gap is in the proof, not in today's infra.
+      suggestion: >
+        Also assert that every AWS::Lambda::Function in each template has Properties.LoggingConfig.LogGroup, and that
+        it refers to an AWS::Logs::LogGroup in the same template (and so is covered by the ≤ 30-day check). Do the same
+        for any log destination that refers to a log group, such as API Gateway stage AccessLogSettings.DestinationArn.
+        Tell the person reviewing the infra tasks if a construct (e.g. BucketDeployment) needs an explicit logGroup to
+        pass. That change belongs to the implementing task, not this one.
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-3.3.1 — Cognito"
+      text: >
+        The test leaves out Cognito, as the change request description says. That is reasonable: Cognito has no
+        backup or retention setting in the template, and DES-001 §8 says the user is removed at once by AP-8, which
+        happens at runtime. The fitness-test-codes-dev table (dev only) has no PITR, so it counts as 0 days and passes.
+        It uses TTL.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
