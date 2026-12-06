@@ -1,0 +1,69 @@
+id: REV-TASK-19-r1
+type: review
+task: PLAN-001/TASK-19
+change_request: "pull request #81"
+commit: "4f6ee112727976d66a79580a9d1b7b70254a5543"
+round: 1
+date: 2026-12-06
+packet: "262bfc307dcd4e5b5937f76d8bbde91961eb8449158f320d3e7e993dcf7bc885"
+agents:
+  author: "implementation-test@3 (as stated in the change request description)"
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass            # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass            # "Acceptance gate (unit, contract, ui, infra)": success; integration level runs post-deployment only (TST-001 environments)
+  cases: pass            # check_cases.py inside the acceptance gate; the TASK-19 cases are integration level, so PENDING until TASK-31 / TASK-40 merge
+  contract: pass         # contract level inside "Acceptance gate": success
+  security_scan: pass    # no separate job was reported; "pr-pipeline" (overall) succeeded. See F-4
+  scope: pass            # "Which parts changed": success; diff touches only tests/acceptance/src/integration/** (COMP-6)
+  sdlc_validators: pass  # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # task covers: [] (test task)
+  test_cases:              # task tests: [] — the writes_tests cases are judged as written tests (name, data, then, level); they have not run yet
+    - { id: TC-5.4.1, verdict: proven, evidence: ["workouts/PreviousPerformanceWhenEditingTest.kt:17 tc_5_4_1_editingEarlierWorkoutShowsTheOneBeforeIt", "squat logged on 1, 8 and 10 March (2026, in the past, per TST-001 test_data 'dates well in the past'); asserts previous.workoutId == 1 March workout and sets == 1 March sets (:33-34), which excludes 10 March and 8 March; getPreviousPerformance with before + excludeWorkoutId per contract"] }
+    - { id: TC-6.1.1, verdict: proven, evidence: ["exercises/ExercisePickerTest.kt:16 tc_6_1_1_pickerListsCatalogueAndOwnExercisesWithMainMuscleGroup", "asserts the 59 catalogue (id, name, main) triples from DES-001-catalogue.yaml, custom == [Landmine Press] with mainMuscleGroup, total 60 (:24-35)"] }
+    - { id: TC-6.4.1, verdict: proven, evidence: ["exercises/ExercisePickerTest.kt:39 tc_6_4_1_newUserSeesExactlyTheApprovedCatalogue", "fresh user from apiTest; exact list equality with the catalogue file (59 lines verified with grep) and one exercise per MuscleGroup entry (:49-55)"] }
+    - { id: TC-7.3.1, verdict: proven, evidence: ["exercises/CustomExerciseTest.kt:18 tc_7_3_1_catalogueNameInOtherCaseIsBlocked", "given asserted (:20-23); expectDuplicate('barbell bench press') checks 409, DUPLICATE_NAME, exact message (support/ExerciseSupport.kt:54-58)"] }
+    - { id: TC-7.3.2, verdict: proven, evidence: ["exercises/CustomExerciseTest.kt:31 tc_7_3_2_ownNameInOtherCaseIsBlocked", "creates Landmine Press, then 'LANDMINE PRESS' is blocked with the message"] }
+    - { id: TC-7.3.3, verdict: proven, evidence: ["exercises/CustomExerciseTest.kt:41 tc_7_3_3_sameNameForAnotherUserIsCreated", "user A (user.a@example.com) creates Landmine Press; user B (user.b@example.com, asOtherUser) creates it with 201, and B's custom list == [Landmine Press]"] }
+    - { id: TC-7.5.1, verdict: proven, evidence: ["exercises/CustomExerciseTest.kt:56 tc_7_5_1_exerciseWithoutSecondaryGroupIsSavedAndListed", "Sled Push, main legs, secondary null; listed once with LEGS, null secondary, source custom"] }
+    - { id: TC-7.6.1, verdict: proven, evidence: ["exercises/ExerciseNameWhitespaceTest.kt:19 tc_7_6_1_catalogueNameWithOuterWhitespaceIsBlockedAndNothingStored", "rows :38-40 match the case examples (NBSP const is U+00A0, exercises/NameRow.kt:9, checked as bytes c2 a0); main chest; duplicate asserted; nothing stored = no custom exercises"] }
+    - { id: TC-7.6.2, verdict: proven, evidence: ["exercises/ExerciseNameWhitespaceTest.kt:49 tc_7_6_2_ownNameWithOuterWhitespaceIsBlockedAndStillOneLandminePress", "rows :63-65 match the case; main shoulders; duplicate asserted; custom names == [Landmine Press]"] }
+    - { id: TC-7.7.1, verdict: proven, evidence: ["exercises/ExerciseNameWhitespaceTest.kt:74 tc_7_7_1_nameWithOtherInnerWhitespaceIsSavedNextToTheExistingOne", "rows :105-108 match the case; all three parts of the given asserted; listed once with exactly row.name, next to Landmine Press (custom) and Barbell Bench Press (catalogue)"] }
+    - { id: TC-7.8.1, verdict: proven, evidence: ["exercises/ExerciseNameWhitespaceTest.kt:117 tc_7_8_1_nameIsSavedWithoutOuterWhitespace", "rows :132-134 match the case; a new apiTest user per parameterised run; main shoulders; custom names == [Landmine Press]"] }
+    - { id: TC-7.9.2, verdict: proven, evidence: ["exercises/ExerciseNameWhitespaceTest.kt:143 tc_7_9_2_emptyOrWhitespaceNameIsRejectedAndNothingStored", "rows :157-160 match the case; main legs; API called directly (FitnessApiClient.createExercise has no client-side validation, shared/.../FitnessApiClient.kt:72); 422 per contract; no custom exercises stored"] }
+  design_conformance:      # implements is empty; the tests' use of the contract was checked
+    - { id: DES-001.openapi.yaml, verdict: met, evidence: ["statuses asserted (409 DUPLICATE_NAME, 422) are the createExercise responses in the contract", "getPreviousPerformance called with before and excludeWorkoutId as specified", "test users: apiTest (support/ApiUser.kt) creates verified users with tagged example.com emails and removes them through account deletion with the admin delete as fallback (TST-001 test_data: Removal)"] }
+  findings:
+    - id: F-1
+      severity: note
+      about: "change request description, 'Decided by the agent (confirmed)'"
+      text: "The heading says 'confirmed', but no human answers are recorded on the change request. The choices are test data the cases leave open: back-squat for 'squat', year 2026, shoulders for Landmine Press, chest for TC-7.7.1. None of them changes what a case asserts."
+      suggestion: "Call these 'decided by the agent' unless a human confirmed them."
+    - id: F-2
+      severity: note
+      about: "support/ExerciseSupport.kt:57 (duplicate message)"
+      text: "The tests assert the API's error message text exactly. The source is the contract's 409 description and the case's 'then'. The Design's message-resource rule (DES-001 §3.1) covers only auth messages, so this reading is consistent. TASK-31 must return exactly this text in Error.message."
+      suggestion: "None."
+    - id: F-3
+      severity: minor
+      about: "support/ExerciseSupport.kt:61"
+      text: "ApiException.errorOrFail() is not used anywhere."
+      suggestion: "Remove it in a later test task, or use it in expectDuplicate."
+    - id: F-4
+      severity: note
+      about: "checks.security_scan"
+      text: "The pipeline results list no separate security-scan job. The value is taken from the overall pr-pipeline success."
+      suggestion: "The orchestrator could report the security scan as its own result."
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
