@@ -88,7 +88,10 @@ object HistoryTexts {
  * The API faked from the contract (TST-001 ui level) for history: listWorkouts, getWorkout, updateWorkout, deleteWorkout,
  * listPersonalRecords, listExercises and getPreviousPerformance. Every request is recorded.
  */
-class FakeHistoryApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val records: MutableList<PersonalRecordDto> = mutableListOf()) {
+class FakeHistoryApi(
+    val workouts: MutableList<WorkoutDto> = mutableListOf(),
+    val records: MutableList<PersonalRecordDto> = mutableListOf(),
+) {
     val requests = mutableListOf<Pair<HttpMethod, String>>()
     val updated = mutableListOf<Pair<String, WorkoutInputDto>>()
 
@@ -114,7 +117,10 @@ class FakeHistoryApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), va
                     val inRange = workouts.filter { it.localDate in from..to }.sortedBy { it.performedAt.instant }
                     respond(ApiJson.encodeToString(ListSerializer(WorkoutSummaryDto.serializer()), inRange.map(::summary)), headers = json)
                 }
-                path == "/personal-records" -> respond(ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records), headers = json)
+                path == "/personal-records" -> respond(
+                    ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records),
+                    headers = json,
+                )
                 id != null && request.method == HttpMethod.Get ->
                     workouts.firstOrNull { it.id == id }?.let { respond(ApiJson.encodeToString(it), headers = json) }
                         ?: respond("""{"code":"NOT_FOUND","message":"no such workout"}""", HttpStatusCode.NotFound, json)

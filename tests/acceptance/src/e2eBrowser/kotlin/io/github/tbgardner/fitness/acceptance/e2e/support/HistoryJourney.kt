@@ -1,8 +1,8 @@
 package io.github.tbgardner.fitness.acceptance.e2e.support
 
+import com.google.gson.JsonObject
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
-import com.google.gson.JsonObject
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
 import java.time.LocalDate
 import kotlin.test.assertEquals

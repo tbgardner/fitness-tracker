@@ -1,9 +1,9 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
 import com.microsoft.playwright.Page
+import io.github.tbgardner.fitness.acceptance.e2e.support.ExerciseTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.HistoryTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
-import io.github.tbgardner.fitness.acceptance.e2e.support.ExerciseTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.deviceTimeZone
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.e2e.support.logOutAndIn

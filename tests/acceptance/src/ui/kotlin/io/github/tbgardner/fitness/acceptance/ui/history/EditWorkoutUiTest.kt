@@ -65,47 +65,48 @@ class EditWorkoutUiTest {
     }
 
     @Test
-    fun `tc_10_1_2 editing a set to 101 reps or moving the date to tomorrow blocks saving with the messages of logging`() = runComposeUiTest {
-        // Given a saved workout
-        val api = api()
-        startHistoryApp(api, now)
-        openSavedWorkout()
+    fun `tc_10_1_2 editing a set to 101 reps or moving the date to tomorrow blocks saving with the messages of logging`() =
+        runComposeUiTest {
+            // Given a saved workout
+            val api = api()
+            startHistoryApp(api, now)
+            openSavedWorkout()
 
-        // When a set is edited to 101 reps
-        val repsField = WorkoutTexts.reps(bench, 1)
-        val editRepsMessages = newMessagesAfter {
-            replaceValue(repsField, "101")
+            // When a set is edited to 101 reps
+            val repsField = WorkoutTexts.reps(bench, 1)
+            val editRepsMessages = newMessagesAfter {
+                replaceValue(repsField, "101")
+                saveWorkout()
+            }
+            // Then saving is blocked: the field shows an error and nothing is sent
+            assertTrue(fieldShowsError(repsField), "the reps field shows an error")
+            assertEquals(0, api.updateCalls, "nothing was sent to the API for 101 reps")
+
+            // When the reps are put right and the date is moved to tomorrow (11 March 2027, 18:00)
+            replaceValue(repsField, "10")
+            replaceValue(WorkoutTexts.DATE_TIME, "2027-03-11 18:00")
             saveWorkout()
-        }
-        // Then saving is blocked: the field shows an error and nothing is sent
-        assertTrue(fieldShowsError(repsField), "the reps field shows an error")
-        assertEquals(0, api.updateCalls, "nothing was sent to the API for 101 reps")
 
-        // When the reps are put right and the date is moved to tomorrow (11 March 2027, 18:00)
-        replaceValue(repsField, "10")
-        replaceValue(WorkoutTexts.DATE_TIME, "2027-03-11 18:00")
-        saveWorkout()
+            // Then saving is blocked with "Workouts can't be dated in the future" and nothing is sent
+            assertMessageShownAs(HistoryTexts.FUTURE_DATE)
+            assertEquals(0, api.updateCalls, "nothing was sent to the API for a date in the future")
 
-        // Then saving is blocked with "Workouts can't be dated in the future" and nothing is sent
-        assertMessageShownAs(HistoryTexts.FUTURE_DATE)
-        assertEquals(0, api.updateCalls, "nothing was sent to the API for a date in the future")
-
-        // And the messages are the same as when logging: the new-workout screen shows the same for the same input
-        openScreen(HistoryTexts.CALENDAR)
-        startNewWorkout()
-        addExercise(bench)
-        addSet(bench)
-        val logRepsMessages = newMessagesAfter {
-            enterSet(bench, 1, 101, "60")
+            // And the messages are the same as when logging: the new-workout screen shows the same for the same input
+            openScreen(HistoryTexts.CALENDAR)
+            startNewWorkout()
+            addExercise(bench)
+            addSet(bench)
+            val logRepsMessages = newMessagesAfter {
+                enterSet(bench, 1, 101, "60")
+                saveWorkout()
+            }
+            assertTrue(fieldShowsError(repsField), "the reps field shows an error when logging")
+            assertEquals(logRepsMessages, editRepsMessages, "101 reps gives the same messages when logging and when editing")
+            replaceValue(WorkoutTexts.DATE_TIME, "2027-03-11 18:00")
+            replaceValue(repsField, "10")
             saveWorkout()
+            assertMessageShownAs(HistoryTexts.FUTURE_DATE)
         }
-        assertTrue(fieldShowsError(repsField), "the reps field shows an error when logging")
-        assertEquals(logRepsMessages, editRepsMessages, "101 reps gives the same messages when logging and when editing")
-        replaceValue(WorkoutTexts.DATE_TIME, "2027-03-11 18:00")
-        replaceValue(repsField, "10")
-        saveWorkout()
-        assertMessageShownAs(HistoryTexts.FUTURE_DATE)
-    }
 
     @Test
     fun `tc_10_3_1 removing the only exercise blocks saving and offers to delete the workout`() = runComposeUiTest {

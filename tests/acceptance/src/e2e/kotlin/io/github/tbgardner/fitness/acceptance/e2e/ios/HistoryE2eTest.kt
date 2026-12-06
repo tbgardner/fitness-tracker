@@ -46,7 +46,8 @@ private fun ComposeUiTest.tap(label: String) {
 }
 
 private fun ComposeUiTest.dotsInside(isoDate: String, dot: String) = onAllNodes(
-    hasContentDescription(WorkoutTexts.dayCell(isoDate)) and androidx.compose.ui.test.hasAnyDescendant(hasText(dot) or hasContentDescription(dot)),
+    hasContentDescription(WorkoutTexts.dayCell(isoDate)) and
+        androidx.compose.ui.test.hasAnyDescendant(hasText(dot) or hasContentDescription(dot)),
     useUnmergedTree = true,
 ).fetchSemanticsNodes().size
 
@@ -119,7 +120,10 @@ class HistoryE2eTest {
             app.press(WorkoutTexts.addSet(squat))
             val cell = hasContentDescription(HistoryTexts.previousOfSet(1))
             waitUntil("the previous-performance cell shows 8 × 100", 10_000) {
-                onAllNodes(cell and textMatching(HistoryTexts.setPattern(8, 100)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                onAllNodes(
+                    cell and textMatching(HistoryTexts.setPattern(8, 100)),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes().isNotEmpty()
             }
             app.screenshot("TC-10.2.1", "ios-previous-performance-with-edited-set")
         }

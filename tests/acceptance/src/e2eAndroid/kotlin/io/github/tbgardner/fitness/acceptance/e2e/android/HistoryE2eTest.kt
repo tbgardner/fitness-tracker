@@ -34,7 +34,10 @@ object HistoryTexts {
     fun setPattern(reps: Int, weightKg: Int) = Regex("""\b$reps\s*×\s*$weightKg(\.0+)?\b""")
 }
 
-/** The calendar, the PR dashboard and editing (SPEC-001/US-8.AC-1, US-10.AC-2), the full app on the Android emulator against dev (TST-001 levels: e2e). */
+/**
+ * The calendar, the PR dashboard and editing (SPEC-001/US-8.AC-1, US-10.AC-2), the full app on the Android emulator against dev
+ * (TST-001 levels: e2e).
+ */
 class HistoryE2eTest {
     @get:Rule
     val rule = createEmptyComposeRule()
@@ -79,6 +82,10 @@ class HistoryE2eTest {
         hasContentDescription(WorkoutTexts.dayCell(isoDate)) and hasAnyDescendant(hasText(dot) or hasContentDescription(dot)),
         useUnmergedTree = true,
     ).fetchSemanticsNodes().size
+
+    private fun waitForNode(what: String, matcher: SemanticsMatcher) {
+        rule.waitUntil(what, 10_000) { rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    }
 
     private fun textMatching(regex: Regex) = SemanticsMatcher("shows text matching $regex") { node ->
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { regex.containsMatchIn(it.text) }
@@ -145,7 +152,7 @@ class HistoryE2eTest {
                 // and the PR dashboard shows the squat PR of the edited set: 8 × 100, score 800
                 tap(HistoryTexts.PRS)
                 val pr = textMatching(HistoryTexts.setPattern(8, 100))
-                rule.waitUntil("the squat PR shows 8 × 100", 10_000) { rule.onAllNodes(pr, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+                waitForNode("the squat PR shows 8 × 100", pr)
                 app.see("800")
                 app.screenshot("TC-10.2.1", "android-pr-dashboard-with-edited-pr")
                 // and previous performance shows the edited set
@@ -156,9 +163,7 @@ class HistoryE2eTest {
                 app.chooseResult(squat)
                 app.press(WorkoutTexts.addSet(squat))
                 val cell = hasContentDescription(HistoryTexts.previousOfSet(1))
-                rule.waitUntil("the previous-performance cell shows 8 × 100", 10_000) {
-                    rule.onAllNodes(cell and textMatching(HistoryTexts.setPattern(8, 100)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-                }
+                waitForNode("the previous-performance cell shows 8 × 100", cell and textMatching(HistoryTexts.setPattern(8, 100)))
                 app.screenshot("TC-10.2.1", "android-previous-performance-with-edited-set")
             }
         }
