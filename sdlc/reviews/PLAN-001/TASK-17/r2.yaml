@@ -1,0 +1,83 @@
+id: REV-TASK-17-r2
+type: review
+task: PLAN-001/TASK-17
+change_request: "pull request #116"
+commit: "ea8c3a5a94acda6cf9ceabe8c87046d8bd46ce58"
+round: 2
+date: 2026-12-06
+packet: "7f7367adc634b77195d17f8c90ca91fc99be67a70180be37fda392974b1d5bc5"
+agents:
+  author: "implementation-test@3 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success; pr-pipeline assembles :acceptance-android-blackbox
+  tests: pass              # pr-pipeline: success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; TC-1.6.2 is PENDING until TASK-35
+  contract: pass           # part of the acceptance gate: success
+  security_scan: pass      # not listed separately; pr-pipeline as a whole: success
+  scope: pass              # "Which parts changed": success; the diff touches only tests/acceptance/src/** (4 paths); 4d2dd04..ea8c3a5 touches only BlackboxApp.kt
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (type: test)
+  test_cases:
+    - id: TC-1.6.2
+      verdict: proven
+      evidence:
+        - "Reviewed as the case this task writes (writes_tests); the task's tests list is empty."
+        - "Name: VerifyYourEmailBlackboxE2eTest.tc_1_6_2_verifyYourEmailAfterTheOsEndsTheAppInTheBackgroundVerifiesAndTheUserLogsIn starts with tc_1_6_2_. Level: e2e, on the emulator against dev."
+        - "Data: restart.user@example.com with a per-run tag and Lift2026 (VerifyYourEmailBlackboxE2eTest.kt:15, TestAccount.kt:14)."
+        - "Given: sign-up in the app, pid recorded, Home, `am kill`, waits until pidof is empty, launcher intent, pid differs (VerifyYourEmailBlackboxE2eTest.kt:19-25; BlackboxApp.kt:41-54)."
+        - "When: login screen, 'Verify your email', email and newest stored code (VerifyYourEmailBlackboxE2eTest.kt:30-32)."
+        - "Then: text and accessibility label of auth_info_verified_log_in: BlackboxApp.kt:116-119 now waits for By.text(value) and By.desc(value), both exact matches with the value read from the installed APK, and fails on timeout. This matches TASK-16's AndroidApp.assertMessage (AndroidApp.kt:136-139: hasText + hasContentDescription)."
+        - "Then: not logged in (Log in shown, Log out absent), account verified, log-in works and Log out is shown (VerifyYourEmailBlackboxE2eTest.kt:38-43). No expectation beyond the case."
+  design_conformance:
+    - id: DES-001 §3.2
+      verdict: met
+      evidence: ["BlackboxApp.kt:15-26 ScreenText uses the listed labels", "assertNotLoggedIn / assertLoginScreenShown follow the 'not logged in' row"]
+    - id: DES-001 §3.1 Message resources
+      verdict: met
+      evidence: ["BlackboxApp.kt:131-145 reads the value of auth_info_verified_log_in from the installed APK's cvr", "BlackboxApp.kt:116-119 checks that the shown text and the accessibility label each equal the value"]
+    - id: TST-001 test_data
+      verdict: met
+      evidence: ["TestAccount.kt:14 unique tag", "TestAccount.kt:16-18 status checked before (pending) and after (verified)", "TestAccount.kt:21-28 newest VERIFY code, never printed", "TestAccount.kt:30-32 deleteUser in close(), called through use{}"]
+    - id: FLC-002 (harness use)
+      verdict: met
+      evidence: ["Uses only UiAutomator and the shell; no Compose test rule, no app classes", "Home, `am kill` through UiDevice.executeShellCommand, launcher intent (BlackboxApp.kt:41-54)"]
+  definition_of_done:
+    - { item: "Test under tests/acceptance/src/e2eAndroidBlackbox named after its case", verdict: met, evidence: ["VerifyYourEmailBlackboxE2eTest.kt:14"] }
+    - { item: "Process ended from its own process (pid differs), reopened from the launcher, not a new instrumentation run", verdict: met, evidence: ["VerifyYourEmailBlackboxE2eTest.kt:22-25", "BlackboxApp.kt:41-54"] }
+    - { item: "Acceptance sources compile in the PR pipeline, including :acceptance-android-blackbox", verdict: met, evidence: ["pipeline job 'Kotlin (JVM, Android, wasmJs) and lint': success at ea8c3a5"] }
+    - { item: "PENDING until TASK-35; change request lists it with TASK-35", verdict: met, evidence: ["change request description, Case status table: pending, TASK-35"] }
+    - { item: "Q-TASK-16-3 comment removed from e2eAndroid/VerifyYourEmailE2eTest.kt", verdict: met, evidence: ["the diff removes the three comment lines"] }
+    - { item: "No implementation code changed", verdict: met, evidence: ["the diff touches only tests/acceptance/src/**"] }
+  findings:
+    - id: F-2
+      severity: note
+      about: "BlackboxApp.kt:121-125 screenshot"
+      text: "Carried over from r1. deploy.yml doesn't collect evidence/<case-id>/. ea8c3a5 removed the misleading 'pulled by the job' comment. The fix belongs to COMP-11."
+      suggestion: "Reported under noticed for COMP-11."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "INTERNET permission for the self-instrumenting test process"
+      text: "Carried over from r1, unverified. If the permission is missing, the fix is in COMP-11's paths. The first acceptance-dev run will show it."
+      suggestion: "Watch the first acceptance-dev run."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "BlackboxApp.kt:131-145 message()"
+      text: "Carried over from r1. Reading the installed base.apk from the test process hasn't run on the CI image yet."
+      suggestion: "No change needed."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1]
