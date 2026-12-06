@@ -81,8 +81,7 @@ class LogWorkoutTest {
 
     @Test
     fun tc_4_8_1_aWorkoutInThePastIsStoredAndOnTheCalendarOnThatDate() = apiTest {
-        // Given current date 10 March 2027: the dev API's clock can't be set by a test. Open question Q-TASK-18-1 asks how this given is met;
-        // until it is answered the test runs on the real clock, with a workout date in the past.
+        // Given a current date after 15 January 2025 (the dev stack's real clock; TST-001 v5, answer to Q-TASK-18-1, option a)
         val day = LocalDate(2025, 1, 15)
 
         // When the user saves a workout dated 15 January 2025, 10:00
