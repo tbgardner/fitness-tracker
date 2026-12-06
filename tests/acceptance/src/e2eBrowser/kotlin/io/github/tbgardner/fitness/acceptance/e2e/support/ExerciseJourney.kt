@@ -1,8 +1,9 @@
 package io.github.tbgardner.fitness.acceptance.e2e.support
 
+import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
+import com.microsoft.playwright.options.WaitForSelectorState
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /*
@@ -50,8 +51,10 @@ fun Visitor.createExercise(name: String, main: String, secondary: String?) {
 
 /** The picker is shown again: its search field is there and the create form's Name field is gone. */
 fun Visitor.seePickerAfterSave() {
+    // The form stays open while the save request runs (it shows the errors), so wait for it to close
+    page.getByLabel(ExerciseTexts.NAME_FIELD, Page.GetByLabelOptions().setExact(true)).first()
+        .waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED))
     field(WorkoutTexts.SEARCH_EXERCISES).waitFor()
-    assertEquals(0, page.getByLabel(ExerciseTexts.NAME_FIELD, Page.GetByLabelOptions().setExact(true)).count(), "the create form is closed")
 }
 
 /** Searches the picker for [name] and waits for its list row (page text, which never matches a field's value). */
