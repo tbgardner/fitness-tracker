@@ -44,6 +44,9 @@ class FakeAccountApi(private val email: String) {
     val requests = mutableListOf<Pair<HttpMethod, String>>()
     val deletions = mutableListOf<AccountDeletionRequestDto>()
 
+    /** The deletions the API accepted (answered 202). The contract answers 422 when confirmEmail differs from the account's email. */
+    val accepted = mutableListOf<AccountDeletionRequestDto>()
+
     private val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
 
     fun client(): FitnessApiClient = FitnessApiClient(
@@ -60,14 +63,24 @@ class FakeAccountApi(private val email: String) {
                             userId = "00000000-0000-4000-8000-000000000001",
                             email = email,
                             privacyNoticeVersion = "1",
-                            privacyAcceptedAt = Instant.parse("2027-03-01T10:00:00Z"),
+                            privacyAcceptedAt = Instant.parse("2026-03-01T10:00:00Z"),
                         ),
                     ),
                     headers = json,
                 )
                 path == "/profile/deletion" && request.method == HttpMethod.Post -> {
-                    deletions += ApiJson.decodeFromString<AccountDeletionRequestDto>(request.body.toByteArray().decodeToString())
-                    respond("", HttpStatusCode.Accepted)
+                    val body = ApiJson.decodeFromString<AccountDeletionRequestDto>(request.body.toByteArray().decodeToString())
+                    deletions += body
+                    if (body.confirmEmail == email) {
+                        accepted += body
+                        respond("", HttpStatusCode.Accepted)
+                    } else {
+                        respond(
+                            """{"code":"VALIDATION_ERROR","message":"confirmEmail does not match"}""",
+                            HttpStatusCode.UnprocessableEntity,
+                            json,
+                        )
+                    }
                 }
                 else -> respond("[]", headers = json)
             }

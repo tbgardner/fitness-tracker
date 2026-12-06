@@ -109,26 +109,13 @@ class AccountE2eTest {
             app.assertNotLoggedIn()
             account.assertStatus(AccountStatus.NONE, "the account no longer exists")
 
-            // and their workouts and custom exercise can't be retrieved: signing up again with the same email gives an empty account
+            // and their workouts can't be retrieved: signing up again with the same email shows an empty calendar. This is extra
+            // evidence only, since a new account has a new id; the retrieval with the deleted user's own identity is proven by the browser test
             app.signUp(account.email, account.password)
             app.enterCode(account.awaitNewestCode(firstCode).code)
             app.assertLoggedIn()
             app.see(WorkoutTexts.dayCell(today))
             assertEquals(0, dotsInside(today, WorkoutTexts.CHEST_DOT), "today shows no chest dot")
-            app.press(WorkoutTexts.LOG_WORKOUT)
-            app.press(WorkoutTexts.ADD_EXERCISE)
-            app.typeInto(WorkoutTexts.SEARCH_EXERCISES, "Barbell Bench Press")
-            waitForNode(
-                "the picker has loaded: the catalogue exercise is listed",
-                hasText("Barbell Bench Press") and !hasSetTextAction(),
-            )
-            app.typeInto(WorkoutTexts.SEARCH_EXERCISES, "Landmine Press")
-            waitForIdle()
-            assertEquals(
-                0,
-                onAllNodes(hasText("Landmine Press") and !hasSetTextAction()).fetchSemanticsNodes().size,
-                "the custom exercise is not in the picker",
-            )
             app.screenshot("TC-3.1.1", "ios-account-empty-after-deletion")
         }
     }
