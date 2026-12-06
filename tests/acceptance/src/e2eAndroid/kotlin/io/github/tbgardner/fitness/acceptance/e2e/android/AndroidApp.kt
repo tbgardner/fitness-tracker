@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -135,6 +136,33 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     fun assertMessage(value: String) {
         waitFor(hasText(value))
         waitFor(hasContentDescription(value))
+    }
+
+    /** Waits for the search result row of [name] and chooses it (not the search field, which holds the same text). */
+    fun chooseResult(name: String) {
+        val row = hasText(name) and hasClickAction() and !hasSetTextAction()
+        waitFor(row)
+        rule.onNode(row).performClick()
+        rule.waitForIdle()
+    }
+
+    /** Waits until the element labelled [container] holds an element labelled [child] (looks in the unmerged tree). */
+    fun seeInside(container: String, child: String) {
+        val inner = hasText(child) or hasContentDescription(child)
+        val matcher = hasContentDescription(container) and hasAnyDescendant(inner)
+        rule.waitUntil("\"$child\" is shown inside \"$container\"", 10_000) {
+            rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    /** A text or an accessibility label, shown (waits for it). */
+    fun see(text: String) = waitFor(hasText(text) or hasContentDescription(text))
+
+    /** Types into the field with this label (its text or its accessibility label). */
+    fun typeInto(label: String, value: String) {
+        val field = rule.onNode(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))
+        field.performTextClearance()
+        field.performTextInput(value)
     }
 
     /** The login screen: its "Log in" button is shown. */
