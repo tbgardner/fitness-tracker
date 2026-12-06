@@ -5,7 +5,7 @@ id: FLC-004
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # test harness only: no product behaviour changes
 title: "Let the acceptance helper log a workout through the API, so e2e tests can set up logged workouts"
-status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-06
+status: done               # draft | in_review | approved | done | rejected — approved 2026-12-06; done 2026-12-06: #97 merged (0cfd8cc)
 origin: >
   PLAN-001/TASK-21 open question Q-TASK-21-2 (TC-5.1.1's Given: squat logged on 1 and 8 March) and the earlier answer to
   PLAN-001/TASK-14 Q-TASK-14-2 (option (a): the acceptance helper gets a way to log a workout through the API, "planned in a new
@@ -76,5 +76,5 @@ approvals:
   # pm: not needed for maintenance
 
 links:
-  reviews: []
+  reviews: []              # review: human, on the change request #97 (record approved in #96)
   release: null
