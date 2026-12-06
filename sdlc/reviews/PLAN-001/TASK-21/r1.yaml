@@ -1,0 +1,191 @@
+id: REV-TASK-21-r1
+type: review
+task: PLAN-001/TASK-21
+change_request: "pull request #93"
+commit: "d78aa59e3dbc1a119cdb93e20a18429fe9d2d9ed"
+round: 1
+date: 2026-12-06
+packet: "f7cf5a334930b1955a1ba95add06049029fa54d5fab086e2930e52e630eb60a2"
+agents:
+  author: "implementation-test@3 (runtime and model not reported in the change request)"
+  reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the six cases are reported pending
+  cases: pass              # check_cases.py inside the acceptance gate: TC-5.1.1, 5.2.1, 6.2.1, 6.2.2, 6.3.1 and 7.1.1 pending
+  contract: pass           # the acceptance gate includes contract
+  security_scan: pass      # no separate security-scan job is listed in the pipeline results; pr-pipeline: success
+  scope: pass              # "Which parts changed": success; the diff touches only tests/acceptance/src/**
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:              # the cases in writes_tests: does each executable test prove its case once the screens exist?
+    - id: TC-5.1.1
+      verdict: not_proven
+      evidence:
+        - "ExerciseE2eTest.tc_5_1_1 (browser, Android, iOS): stops at the Given with fail(\"not implemented\") (F-6, waits_on)"
+        - "Counted: wrong labels (F-1); no 10 March date and weak set checks on Android/iOS (F-4)"
+        - "Waiting: cell format and date format (F-5)"
+    - id: TC-5.2.1
+      verdict: not_proven
+      evidence:
+        - "PreviousPerformanceUiTest.`tc_5_2_1 rows are aligned by set number and set 4 has an empty previous cell`"
+        - "Counted: it uses \"New workout\", \"Add set\", \"Reps set n\" and \"Weight set n\", not the DES-001 §3.2 labels (F-1)"
+        - "Waiting: the weight × reps regex at PreviousPerformanceUiTest.kt:46 (F-5)"
+        - "Otherwise correct: 3 previous sets, 4 entered, rows 1-3 checked by set number, row 4 asserted empty (:55)"
+    - id: TC-6.2.1
+      verdict: not_proven
+      evidence:
+        - "ExercisePickerUiTest.`tc_6_2_1 typing a name part lists matching exercises whatever the letter case`"
+        - "Data and assertion are right: \"curl\" and \"CURL\", exact list of 7 compared with assertEquals (ExercisePickerUiTest.kt:40-46). CatalogueData.kt matches DES-001-catalogue.yaml row for row (59 rows, checked by script)"
+        - "Not proven only because openExercisePicker presses \"New workout\", not \"Log workout\" (F-1)"
+    - id: TC-6.2.2
+      verdict: not_proven
+      evidence:
+        - "ExercisePickerUiTest.`tc_6_2_2 the arms filter and the text press list only Close-Grip Bench Press`"
+        - "Counted: \"New workout\" (F-1); the filter click matches every picker row that shows \"Arms\" (F-2)"
+    - id: TC-6.3.1
+      verdict: not_proven
+      evidence:
+        - "ExercisePickerUiTest.`tc_6_3_1 details show the main muscle group and the secondary one only if set`"
+        - "Assertions cover both parts of the then (:73-81). Not proven because of \"New workout\" (F-1); see also F-7"
+    - id: TC-7.1.1
+      verdict: not_proven
+      evidence:
+        - "ExerciseE2eTest.tc_7_1_1 (browser, Android, iOS)"
+        - "Counted: \"New workout\" (F-1); on Android/iOS the final check also matches the create form's own Name field (F-3)"
+  design_conformance:
+    - id: DES-001 §3.2
+      verdict: not_met
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/ExerciseScreens.kt:44,46,63,64"
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/ExerciseJourney.kt:11,18"
+        - "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/ExerciseE2eTest.kt:23"
+        - "tests/acceptance/src/e2e/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ios/ExerciseE2eTest.kt:22"
+    - id: TST-001 test_data (catalogue from DES-001-catalogue.yaml)
+      verdict: met
+      evidence: ["tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/CatalogueData.kt:13-73, identical to the YAML's 59 rows"]
+    - id: TST-001 levels (ui: API faked from the contract, Cognito client faked; e2e: full app against dev)
+      verdict: met
+      evidence:
+        - "ExerciseScreens.kt FakeApi: answers on /exercises (GET, POST) and /exercises/{id}/previous-performance, paths in DES-001.openapi.yaml:48,85"
+        - "ExerciseScreens.kt startLoggedIn: App(cognitoClient = FakeCognitoClient, apiClient = FakeApi.client)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "DES-001 §3.2; TC-5.1.1, TC-5.2.1, TC-6.2.1, TC-6.2.2, TC-6.3.1, TC-7.1.1"
+      text: >
+        The tests use control words that contradict the approved screen-label contract (DES-001 v8 §3.2, approved on main in #90):
+        - "New workout" instead of "Log workout": ExerciseScreens.kt:44, ExerciseJourney.kt:11, Android ExerciseE2eTest.kt:23, iOS ExerciseE2eTest.kt:22.
+        - "Add set" instead of "Add set to <exercise name>": ExerciseScreens.kt:46, ExerciseJourney.kt:18.
+        - "Reps set <n>" and "Weight set <n>" instead of "<exercise name> set <n> reps" and "<exercise name> set <n> weight (kg)": ExerciseScreens.kt:63-64.
+        Every case reaches the picker through NEW_WORKOUT. A screen built correctly to §3.2 would fail all six tests. The branch was
+        cut before DES-001 v8 was merged, but the packet sources are v8.
+      suggestion: >
+        Rebase on main and use the §3.2 words everywhere: "Log workout", "Add set to Back Squat", "Back Squat set <n> reps",
+        "Back Squat set <n> weight (kg)", and "Date and time" for the workout date. In Q-TASK-21-1, keep only the words §3.2 doesn't
+        give: Create exercise, Name, Main/Secondary muscle group, Save, Details of <name>, Back, Previous performance set <n>,
+        the filter controls and the details lines. Update the change request description to match.
+    - id: F-2
+      severity: major
+      about: "TC-6.2.2; ExerciseScreens.kt selectFilter, AuthScreens.kt:71 button()"
+      text: >
+        selectFilter(ARMS) calls click("Arms"), which is onNode(hasText("Arms") and hasClickAction()) on the merged tree.
+        US-6.AC-1 has every picker row show its main muscle group, and rows are clickable (that is how an exercise is chosen,
+        e.g. click("Back Squat")). So every arms row (Barbell Curl, Close-Grip Bench Press, …) also matches. onNode then fails with
+        "expected exactly 1 node" against a correct screen.
+      suggestion: >
+        Find the filter control in a way that rows can't match. For example, propose a distinct label under Q-TASK-21-1
+        (such as "Arms filter" as its accessibility label), or match a selectable or toggleable node that has no row semantics.
+    - id: F-3
+      severity: major
+      about: "TC-7.1.1 then (Android, iOS; browser to a lesser degree)"
+      text: >
+        The final check is waitForNode(hasText("Landmine Press")) (Android ExerciseE2eTest.kt:110, iOS ExerciseE2eTest.kt:100).
+        hasText also matches a text field's editable text. If Save fails and the create form stays open, its Name field still holds
+        "Landmine Press" and the test passes. Nothing checks that the user is back in the picker. In the browser (ExerciseE2eTest.kt:61),
+        see("Landmine Press") doesn't match input values, but it would match any other text, such as a confirmation message, and also
+        doesn't check that the picker is shown.
+      suggestion: >
+        First assert that the picker is shown (the "Search exercises" field exists and the create form's Name field is gone).
+        Then assert a list row with the exact text "Landmine Press" that has no set-text action. On all three platforms, search
+        "Landmine" in the picker and assert the row.
+    - id: F-4
+      severity: major
+      about: "TC-5.1.1 when/then (all three e2e platforms)"
+      text: >
+        The steps after the Given don't follow the case. (1) "a new workout dated 10 March": no test sets the date. They open a new
+        workout with today's date. TST-001 says e2e tests use dates well in the past, so the year is also unset. (2) Android
+        (:79-85) and iOS (:74-76) check only that each previous-performance cell contains "105". A cell showing 105 × 4 in set 1, or
+        5 × 105, passes. The case says set 1: 105 × 5, set 2: 105 × 4. Nothing checks that the 1 March sets are absent. The code
+        can't run yet, but it is the deliverable that runs once the helper exists.
+      suggestion: >
+        Set the date through "Date and time" (DES-001 §3.2) to 10 March of a fixed past year that matches the Given's workouts.
+        Assert both reps and weight per set on all platforms, as the browser does (:41-42).
+    - id: F-5
+      severity: major
+      about: "TC-5.1.1, TC-5.2.1: previous-performance cell format and date format"
+      waits_on: Q-TASK-21-3
+      text: >
+        SPEC-001/US-5.AC-1 says "reps × weight". TC-5.1.1's data ("105 × 5", "105 × 4") reads as weight × reps. The tests guessed
+        weight first: PreviousPerformanceUiTest.kt:46 and browser ExerciseE2eTest.kt:41-42. The shown date is also guessed as
+        "8 March" (browser :39, Android :79, iOS :74). Neither the Spec nor the Design gives a date format.
+      suggestion: Add the date format to Q-TASK-21-3 (or ask a new question). Once answered, make the regexes and date checks match.
+    - id: F-6
+      severity: major
+      about: "TC-5.1.1 given"
+      waits_on: Q-TASK-21-2
+      text: >
+        All three TC-5.1.1 tests stop at the Given with fail("not implemented"). No acceptance helper can log the two squat workouts
+        yet. The tech lead's answer to PLAN-001/TASK-14 Q-TASK-14-2 assigns that helper to a separate change, so nothing in this
+        task's paths resolves it. This follows the precedent of TC-2.1.1 in TASK-14.
+      suggestion: When the helper lands, write the Given with 1 March (100 × 5, 100 × 5) and 8 March (105 × 5, 105 × 4) of the same past year, and remove the fail().
+    - id: F-7
+      severity: minor
+      about: "TC-6.3.1; ExerciseScreens.kt hasAnyGroupLine, ExercisePickerUiTest.kt:81"
+      text: >
+        "No secondary group" is asserted as "no node contains the text 'Secondary muscle group'". A details screen that shows
+        "Secondary muscle group: none" would fail. The details layout is itself a proposal (Q-TASK-21-1).
+      suggestion: State in Q-TASK-21-1 that the secondary line is left out when none is set, so the screens and the test agree.
+    - id: F-8
+      severity: minor
+      about: "ExerciseTexts duplicated"
+      text: >
+        ExerciseTexts is defined four times: ui support, browser support, and private copies in the Android and iOS tests. The copies
+        already differ (ADD_SET and group() exist only in some). One answer to Q-TASK-21-1 has to be applied in four places.
+      suggestion: Share one definition per source set where the build allows it, or add a comment in each copy that names the others.
+    - id: F-9
+      severity: note
+      about: "Evidence per case at ui level"
+      text: >
+        The ui tests save no screenshots. The task says "screenshots or recordings are saved per case". The e2e tests do save them.
+        The same note was made on TASK-14 (F-9) and the human approved that task.
+      suggestion: The orchestrator clarifies whether this applies at ui level.
+    - id: F-10
+      severity: note
+      about: "TC-5.1.1, TC-5.2.1: \"squat\""
+      text: >
+        "Squat" in the case is mapped to the catalogue's "Back Squat". The catalogue also has Front, Hack, Goblet and Bulgarian Split
+        Squat. Back Squat is the natural reading.
+      suggestion: Optionally confirm it within Q-TASK-21-3.
+    - id: F-11
+      severity: note
+      about: "Definition of done"
+      text: >
+        DoD 1: every case has a test named after it in underscore form (tc_5_1_1 …), and check_change.py passes.
+        DoD 2: the ui, e2eBrowser, Android and iOS sources compile, and the ui tests run in the acceptance gate.
+        DoD 3: the change request lists all six cases as pending, with TASK-37 (TC-6.2.1, 6.2.2, 6.3.1, 7.1.1) and TASK-45 (TC-5.1.1, 5.2.1).
+        DoD 4: the diff touches only tests/acceptance/src/**, so no implementation code changed.
+      suggestion: none
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
