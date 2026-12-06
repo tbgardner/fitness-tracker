@@ -381,3 +381,21 @@ def brief_of(root, subject, _seen=None):
     if not nxt:
         raise LookupError(f'{art}: no parent to follow')
     return brief_of(root, nxt, seen)
+
+
+# The context entry forms build_context.py resolves (keep in step with its resolve()): a contract or YAML pointer, a file in
+# the artifacts folder, a Test design's strategy or cases, a Markdown section (optionally one item in it), or one item.
+CONTEXT_FORMS = (
+    r'\S+\.ya?ml#/.*',
+    r'\S+\.(ya?ml|md)',
+    r'[A-Z]+-\d+ strategy',
+    r'[A-Z]+-\d+ cases in (tests|writes_tests)',
+    r'[A-Z]+-\d+ §[\d.]+ [A-Z]+-[\d.]+(?:\.AC-\d+)?',
+    r'[A-Z]+-\d+ §[\d.]+',
+    r'[A-Z]+-\d+/[A-Z]+-\d+(?:\.AC-\d+)?',
+)
+
+
+def context_form_ok(entry):
+    """True when build_context.py can resolve a context entry of this form (it still checks that the target exists)."""
+    return any(re.fullmatch(f, entry.strip()) for f in CONTEXT_FORMS)

@@ -4,7 +4,7 @@ Plan rule 13: no task depends on a higher-numbered task (error), numbers run TAS
 and the optional `renumbered` history is well formed.
 Exit code 1 on any error."""
 import os, re, sys, yaml
-from sdlc_lib import find_root, load_scope, matches, overlaps
+from sdlc_lib import find_root, load_scope, matches, overlaps, context_form_ok
 plan_p, spec_p, des_p, api_p, tst_p = sys.argv[1:6]
 plan = yaml.safe_load(open(plan_p)); S, D = open(spec_p).read(), open(des_p).read()
 api = yaml.safe_load(open(api_p)); tst = yaml.safe_load(open(tst_p))
@@ -93,6 +93,10 @@ for t in plan['tasks']:   # rule 7: every covered AC is proven here or in a depe
         if not owners & ({t['id']} | dependents[t['id']]): err.append(f"{t['id']}: covers {ac} but no case for it is proven here or later")
 for name, pool in [('ac', acs), ('op', ops), ('ap', aps), ('br', brs), ('nfr', nfrs), ('comp', comps)]:
     err += [f'not covered: {x}' for x in sorted(pool - used[name])]
+# context entries build_context.py can't resolve stop the task at S1 (PLAN-001/TASK-17 in v11-v14)
+for t in tasks.values():
+    err += [f"{t['id']}: context {c!r} has no form build_context.py resolves (sdlc_lib.CONTEXT_FORMS)"
+            for c in t.get('context') or [] if not context_form_ok(c)]
 state = {}
 def visit(n, path):
     if state.get(n) == 1: err.append('cycle: ' + ' → '.join(path + [n])); return
