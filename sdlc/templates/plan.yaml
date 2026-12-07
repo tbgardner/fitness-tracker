@@ -12,6 +12,9 @@
 #   numbers (by wave, then milestone). Renumbering a plan with merged work: a new version with a `renumbered` entry.
 # - Every test case of the Test design goes into at least one task's `tests`; acceptance tests are
 #   written by test tasks (executor: agent, a test agent), before or alongside the implementing tasks.
+# - Harness first (Plan rule 14): one task per test level above unit with `harness_for: [<level>]`, proving the level's
+#   harness with a smoke test (and committing a local stand-in for levels that run against a deployed environment).
+#   Every test task writing cases at that level depends on it.
 # - Tasks needing a human (accounts, payments, store submissions, approvals) use executor: human.
 # - This file is approved as a whole and then never edited. Task progress (todo / in progress /
 #   done, change-request links) lives in the tracker, not here. Scope changes = new plan version.
@@ -63,6 +66,7 @@ tasks:
     may_change: []         # optional: extra paths/globs beyond the components' paths in sdlc/scope.yaml (owned, not protected)
     tests: [TC-1.1.1]      # test cases this task must make pass
     writes_tests: []       # test tasks only: cases this task turns into executable tests (before implementation)
+    harness_for: []        # optional: test levels whose harness this task builds and proves (Plan rule 14), e.g. [e2e]
     depends_on: []         # TASK ids that must be merged first
     context:               # what the implementing agent must read (the "context packet")
       - DES-000 §5.3 AP-1

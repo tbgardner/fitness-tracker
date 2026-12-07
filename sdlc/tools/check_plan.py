@@ -2,6 +2,8 @@
 Usage: check_plan.py <PLAN-NNN.yaml> <SPEC-NNN.md> <DES-NNN.md> <DES-NNN.openapi.yaml> <TST-NNN.yaml>
 Plan rule 13: no task depends on a higher-numbered task (error), numbers run TASK-1..TASK-n (warning),
 and the optional `renumbered` history is well formed.
+Plan rule 14: every test level above unit that a test task writes has a `harness_for` task, and every test task writing
+cases at that level depends on it (errors); a plan with no `harness_for` at all, from before the rule, gets a warning.
 Exit code 1 on any error."""
 import os, re, sys, yaml
 from sdlc_lib import find_root, load_scope, matches, overlaps, context_form_ok
@@ -81,6 +83,28 @@ if any('may_change' in t for t in plan['tasks']):   # extra paths a task may cha
                 err.append(f'{tid}: may_change {g} matches a protected or acceptance-test path')
             elif not matches(g, owned): err.append(f'{tid}: may_change {g} is not owned by any component or shared_path in sdlc/scope.yaml')
             elif matches(g, mine): warn.append(f'{tid}: may_change {g} is already covered by its components')
+# Plan rule 14: harness first
+levels = set((tst.get('strategy') or {}).get('levels') or {})
+harness = {t['id']: set(t.get('harness_for') or []) for t in plan['tasks'] if t.get('harness_for')}
+for tid, ls in harness.items():
+    err += [f'{tid}: harness_for {l} is not a level of {tst["id"]}' for l in sorted(ls - levels)]
+written = {}   # level -> test tasks writing cases at it
+for t in plan['tasks']:
+    for c in t.get('writes_tests', []):
+        if c in cases and cases[c]['level'] not in ('unit', 'manual'):
+            written.setdefault(cases[c]['level'], set()).add(t['id'])
+if not harness:
+    if written:
+        warn.append(f"no task has harness_for (Plan rule 14): levels {', '.join(sorted(written))} have no harness task")
+else:
+    for lvl, writers in sorted(written.items()):
+        owners = {h for h, ls in harness.items() if lvl in ls}
+        if not owners:
+            err.append(f'level {lvl}: no task has harness_for: [{lvl}] (Plan rule 14)')
+            continue
+        for w in sorted(writers, key=num):
+            if w not in owners and not owners & ancestors(w):
+                err.append(f"{w} writes {lvl} cases but doesn't depend on its harness task ({', '.join(sorted(owners, key=num))})")
 for c, cs in cases.items():
     if c not in impl_of: err.append(f'{c}: not assigned to an implementing task')
     if cs['level'] != 'unit':

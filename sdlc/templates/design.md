@@ -10,6 +10,7 @@ parents:
 contracts:
   - DES-000.openapi.yaml # API contract; add event/schema contracts if any
 data_files: []           # e.g. DES-000-catalogue.yaml (seed/reference data)
+ui_components: []        # components that show screens, e.g. [COMP-2, COMP-3]; non-empty ⇒ §3.2 Screen texts required (Design rule 7a)
 owner: "<tech lead>"     # human accountable for approval
 drafted_by: "<agent or person>"
 created: YYYY-MM-DD
@@ -42,6 +43,19 @@ AGENT INSTRUCTIONS (delete when filled)
 | ID | Component | Responsibility | Technology |
 |---|---|---|---|
 | <a id="comp-1"></a>COMP-1 | | | |
+
+### 3.1 Public interfaces between components
+<!-- Optional: interfaces other components or the acceptance tests compile against (a client library's surface, events). -->
+
+### 3.2 Screen texts
+<!-- Required when `ui_components` is not empty (Design rule 7a); otherwise write "No user interface."
+     The words the screens and their UI and end-to-end tests share. Go through every story with a screen in it. Per
+     screen: its name, and the visible text or accessibility label of every control, field, heading and fixed line.
+     Copy texts the Spec gives as written and mark them (Spec). Where text varies, give the pattern and an example.
+     Messages that explain errors and rules are string resources, not listed here. -->
+| Screen | Control | Text |
+|---|---|---|
+| | | |
 
 ## 4. Decisions
 <!-- One block per decision. Decisions with impact beyond this feature are later promoted to repository-wide ADRs. -->
@@ -118,6 +132,7 @@ AGENT INSTRUCTIONS (delete when filled)
 ## 15. Approval checklist
 - [ ] Decisions accepted (tech lead)
 - [ ] Every Spec acceptance criterion covered (§6 operations + §12)
+- [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
 - [ ] Every business rule and NFR has an implementation and verification (§7, §8)
 - [ ] Cost estimate within the Spec's cost NFR
 - [ ] Data files approved by their owner (e.g. PM for product content)

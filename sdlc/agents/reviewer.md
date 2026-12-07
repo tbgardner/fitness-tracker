@@ -1,6 +1,6 @@
 ---
 card: reviewer
-version: 4
+version: 5
 step: 6 (review)
 status: ready
 ---
@@ -32,7 +32,8 @@ One review record, `REV-<task>-r<n>`, filled exactly per `sdlc/templates/review.
    - rules re-implemented outside the shared module, when the Design puts them there.
 5. **Scope:**
    - The diff only touches the task's components plus listed build files.
-   - An implementing task changed no acceptance tests, and a test task changed no implementation code.
+   - An implementing task changed no acceptance tests, and a test task changed no implementation code. The exception is a harness fix listed under *Harness fixes* (conventions: Task execution): check that it changes only support code (`acceptance_support` in `sdlc/scope.yaml`), never a test, a case's data or an assertion, and that it doesn't make any case easier to pass than the case states. One that does is a `blocking` finding.
+   - Every question listed under *Decided by standing answer* matches the standing answer it cites (`_shared.md` §2a, or the constitution's §8). One that doesn't is a `major` finding asking for the question to go to the human.
    - No behaviour the Spec doesn't describe.
 6. **Definition of done:** every item has evidence.
 7. **Quality**, as `minor` findings or notes unless it causes defects: readability, error handling, logging per the Design (no tokens or personal data in logs), obvious performance traps, dependencies added and their reasons.

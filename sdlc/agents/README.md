@@ -19,12 +19,12 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 | 1 | [intake](intake.md) | extracted v1 | Brief rules, checklinks |
 | 2 | [spec](spec.md) | extracted v1 | Spec rules, checklinks |
 | 3a / 3c | [test-design](test-design.md) | extracted v1 | check_test |
-| 3b | [design](design.md) | extracted v1 | check_design, checklinks |
-| 4 | [planning](planning.md) | extracted v2 | check_plan, build_context (all tasks) |
+| 3b | [design](design.md) | extracted v2 | check_design, checklinks |
+| 4 | [planning](planning.md) | extracted v3 | check_plan, build_context (all tasks) |
 | 5–7 | [orchestrator](orchestrator.md) | **ready v5** | merge rules, run log, usage ledger |
-| 5 | [implementation-test](implementation-test.md) | **ready v2** | check_change, the suite compiles and runs |
-| 5 | [coder](coder.md) | **ready v2** | pipeline, check_change, check_cases |
-| 6 | [reviewer](reviewer.md) | **ready v4** | review.yaml fields, merge rules |
+| 5 | [implementation-test](implementation-test.md) | **ready v4** | check_change, the suite compiles and runs |
+| 5 | [coder](coder.md) | **ready v4** | pipeline, check_change, check_cases |
+| 6 | [reviewer](reviewer.md) | **ready v5** | review.yaml fields, merge rules |
 | 7 | [acceptance](acceptance.md) | stub | — |
 | 8 | [release](release.md) | stub | — |
 | 9 | [feedback](feedback.md) | stub | — |

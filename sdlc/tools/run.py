@@ -35,7 +35,7 @@ title text. Local state keeps the number it was started with: finish started tas
 Exit code 1 when the step failed or isn't allowed now."""
 import argparse, datetime, glob, importlib.util, json, os, re, shlex, subprocess, sys, tempfile, yaml
 from concurrent.futures import ThreadPoolExecutor
-from sdlc_lib import find_root, matches, map_task_id, renumberings, renumbering_commits, task_from_title
+from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, renumbering_commits, task_from_title
 
 ROOT = find_root(os.getcwd())
 os.chdir(ROOT)
@@ -728,6 +728,16 @@ def cmd_fix(a):
 
 
 # ---------------------------------------------------------------- S6 merge
+def _harness_fixes(st, t):
+    """Acceptance-support paths an implementing task's change request changes: harness fixes (conventions: Task
+    execution). Their review is human, whatever the task's review mode."""
+    support = (load_scope(ROOT) or {}).get('acceptance_support') or []
+    wt = st.get('worktree')
+    if role_for(t) != 'coder' or not support or not wt or not os.path.isdir(wt):
+        return []
+    return [p for p in changed_paths(wt) if matches(p, support)]
+
+
 def cmd_merge(a):
     t = need_task(a.task)
     st = need_state(a.task, 'S1')
@@ -749,10 +759,14 @@ def cmd_merge(a):
     if not (st.get('pipeline') or {}).get('passed') or st['pipeline'].get('sha') != cr['sha']:
         report(f"nothing: the pipeline hasn't passed on {cr['sha'][:7]}. Run `sdlc/run pr {a.task}`.", ok=False)
     gate = CFG['settings'].get('gate', 'per_milestone')
-    human = st.get('review_mode') == 'human' or gate == 'per_change_request' or last['outcome'] == 'escalated'
+    harness = _harness_fixes(st, t)
+    human = (st.get('review_mode') == 'human' or gate == 'per_change_request' or last['outcome'] == 'escalated'
+             or bool(harness))
     if human and not a.approve:
         why = ('the review mode is human' if st.get('review_mode') == 'human' else
-               'the outcome is escalated' if last['outcome'] == 'escalated' else 'the gate is per_change_request')
+               'the outcome is escalated' if last['outcome'] == 'escalated' else
+               f"it changes acceptance-test support code (harness fixes: {', '.join(harness)})" if harness else
+               'the gate is per_change_request')
         report(f"S6 Merge — {a.task}: waiting for you, because {why}.\n"
                f"             Review {cr['url']} (diff, pipeline, the review summaries), then run "
                f"`sdlc/run merge {a.task} --approve` (add `--minutes M` to log the minutes you spent).",
@@ -1166,7 +1180,9 @@ def cmd_rerun(a):
 
 # ---------------------------------------------------------------- task: the whole task in one command
 PICKS = """No human is available to answer open questions right now. For every open question you raised:
-- If it can be decided within your task (its allowed paths, its description, the approved artifacts), choose the
+- If a standing answer matches it (`sdlc/agents/_shared.md` §2a, or §8 of `sdlc/constitution.md`), apply it and record
+  it as `status: answered`, `blocking: no`, `answer: "SA-n: …"`, under "Decided by standing answer (to confirm)".
+- Otherwise, if it can be decided within your task (its allowed paths, its description, the approved artifacts), choose the
   option you recommend, apply it, and record it in the change request description under "Decided by the agent
   (to confirm)": the question, the options, your pick and why.
 - If it can't be decided without changing an approved artifact (Spec, Design, Test design, Plan), without money,

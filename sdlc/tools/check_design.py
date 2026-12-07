@@ -2,8 +2,10 @@
 Usage: check_design.py <DES-NNN.md> <SPEC-NNN.md> <DES-NNN.openapi.yaml> [<catalogue.yaml>]
 Checks: OpenAPI validity; every Spec AC covered by an operation's x-sdlc-covers or the
 Design's 'covered outside the API' table; every BR and NFR addressed in the Design;
-every operationId listed in the Design; catalogue ids unique, groups valid, secondary != main,
-names unique (case-insensitive), every muscle group present."""
+every operationId listed in the Design; with `ui_components` in the front matter (Design rule 7a), each one a
+component and §3.2 Screen texts a table with at least one filled row per screen; catalogue ids unique, groups valid,
+secondary != main, names unique (case-insensitive), every muscle group present.
+Exit code 1 on any error."""
 import re, sys, yaml
 from openapi_spec_validator import validate
 
@@ -45,6 +47,24 @@ for p in api['paths'].values():
             if op['operationId'] not in des_plain:
                 errors.append(f"Operation missing from design §6: {op['operationId']}")
 
+# Design rule 7a: screen texts for a product with a user interface
+front = yaml.safe_load(re.match(r'---\n(.*?)\n---\n', des, re.S).group(1)) or {}
+ui = front.get('ui_components') or []
+if ui:
+    comps = set(re.findall(r'<a id="comp-\d+"></a>(COMP-\d+)', des))
+    errors += [f'ui_components: {c} is not a component in §3' for c in ui if c not in comps]
+    sec = re.search(r'^### 3\.2 Screen (?:texts|labels)\b.*?$(.*?)(?=^##)', des_plain, re.M | re.S)
+    rows = [[c.strip() for c in l.strip().strip('|').split('|')] for l in (sec.group(1) if sec else '').splitlines()
+            if l.strip().startswith('|') and not re.match(r'^\|[-\s|:]+\|$', l.strip())][1:]
+    if not sec:
+        errors.append('ui_components is set but §3.2 Screen texts is missing (Design rule 7a)')
+    elif not any(len(r) >= 3 and r[1] and r[2] for r in rows):
+        errors.append('§3.2 Screen texts has no filled row (Design rule 7a)')
+    else:
+        errors += [f'§3.2 Screen texts: row {i} has an empty control or text: {" | ".join(r)}'
+                   for i, r in enumerate(rows, 1) if len(r) < 3 or not r[2]]
+    print(f'screen texts: {len(rows)} rows for {", ".join(ui)}')
+
 if cat_p:
     groups = {'chest', 'back', 'legs', 'shoulders', 'arms', 'core'}
     ex = yaml.safe_load(open(cat_p))['exercises']
@@ -62,3 +82,4 @@ if cat_p:
 
 print(f'{len(acs)} ACs, {len(covered_api & set(acs))} via API, {len(covered_out - covered_api)} outside API only')
 print('\n'.join(errors) if errors else 'design checks passed')
+sys.exit(1 if errors else 0)
