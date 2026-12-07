@@ -1,0 +1,81 @@
+id: REV-TASK-33-r2
+type: review
+task: PLAN-001/TASK-33
+change_request: "pull request #173"
+commit: "dfce9b4753bba4c4c3574aacce838dbcaa1e3be9"
+round: 2
+date: 2026-12-08
+packet: "865f082c7ebba065e379540d7d39dcea07c50ed96ae51b28f748476b8afcbd07"
+agents:
+  author: "coder@4 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  design_conformance:
+    - id: D-10
+      verdict: met
+      evidence:
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:24 PRIVACY_NOTICE_REWRITE maps /privacy and /privacy/ to /privacy.html"
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:65 the function runs as viewer-request on the default behaviour"
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:82 the page is uploaded in the same BucketDeployment as the web app"
+        - "infra/test/web-hosting/fitness-web-hosting.test.ts 'the CloudFront function maps /privacy to the page and leaves every other address as it is', 'the distribution runs that function on every viewer request', 'the page is uploaded together with the web app, in the one deployment'"
+        - "The real /privacy address on the deployed CloudFront distribution can be checked only after deployment (DoD 2)"
+    - id: SPEC-001/NFR-3
+      verdict: met
+      evidence:
+        - "web/privacy/privacy.html:12 and :24 version 2026-12-07 in the meta tag and in the visible text"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:34 PRIVACY_NOTICE_VERSION = \"2026-12-07\", sent at sign-up at :67 (FLC-009, D-7 custom:privacy_version)"
+        - "infra/test/web-hosting/fitness-web-hosting.test.ts 'the page states its version, the same in the meta tag, in the text and in what the app sends at sign-up' now compares the page with the app's constant"
+        - "web/privacy/privacy.html:29-31 the controller and the contact match the human's answers to Q-TASK-33-1"
+  findings:
+    - id: F-7
+      severity: note
+      about: "web/privacy/privacy.html:29"
+      text: "The controller's address is 'Camil Petrescu 10G', with no city, postcode or country. It is exactly the human's answer to Q-TASK-33-1, and the email gives a working contact. The human may still want the full postal address in the notice."
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "web/privacy/privacy.html:29-31"
+      text: "The text changed after the PM's approval (17:40Z): the contact email was added at 18:05Z. The version is still 2026-12-07. This matches what was asked: only the missing values were filled in and nothing has been published yet. The human's approval of this PR confirms it."
+      suggestion: ""
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "infra/test/web-hosting/fitness-web-hosting.test.ts:150"
+      text: "The version test reads SignUpScreen.kt (COMP-2, COMP-3) from the infra tests by a relative path and a regex. It changes nothing outside the task's paths, but if the constant moves or is renamed, this test fails with 'undefined' instead of a clear message."
+      suggestion: ""
+      waits_on: null
+    - id: F-10
+      severity: note
+      about: "web/privacy/privacy.html:31"
+      text: "The controller's name and personal email are now in a public repository and on a public page. The notice has to show them and the human gave them for that purpose. This note only makes the publication visible."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: dfce9b4753bba4c4c3574aacce838dbcaa1e3be9
+  at: '2026-12-07T22:31:47Z'
