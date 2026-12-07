@@ -5,7 +5,7 @@ id: FLC-009
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: small_change         # a link the sign-up screen didn't have, and the real version value
 title: "Send the published privacy-notice version at sign-up and link the notice from the sign-up screen"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   PLAN-001/TASK-33 open questions Q-TASK-33-3 and Q-TASK-33-4, both needing a change in COMP-2 and COMP-3, outside TASK-33's paths.
   Q-TASK-33-3: the app sends PRIVACY_NOTICE_VERSION = "unpublished" at sign-up (TASK-29's placeholder, Q-TASK-29-2); TASK-33
@@ -69,8 +69,8 @@ follow_up:                 # not in the template; not part of this record's task
   - "DES-001 §3.2's next version lists \"Read the notice\" (standing answer SA-1)."
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # small_change
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-07 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-07 }          # small_change
 
 links:
   reviews: []
