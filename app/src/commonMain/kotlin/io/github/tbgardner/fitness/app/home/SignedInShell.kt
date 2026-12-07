@@ -26,7 +26,7 @@ private enum class HomeScreen(val label: String) {
  * The app's navigation shell, shown only while the session is signed in (DES-001 §3.1 "Session"): the names of the screens,
  * "Log out" (SPEC-001/US-2.AC-3) and the chosen screen, the calendar first. It keeps no back stack, so nothing of a session
  * can be navigated back to once it has ended. The calendar and the PR dashboard are empty until PLAN-001/TASK-46 and
- * TASK-47 build them.
+ * TASK-48 build them.
  */
 @Composable
 internal fun SignedInShell(apiClient: FitnessApiClient, onSignOut: () -> Unit) {
