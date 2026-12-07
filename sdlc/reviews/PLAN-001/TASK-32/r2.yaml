@@ -1,0 +1,92 @@
+id: REV-TASK-32-r2
+type: review
+task: PLAN-001/TASK-32
+change_request: "pull request #163"
+commit: "420888b0b43f44536411ce2606c008de056ed667"
+round: 2
+date: 2026-12-07
+packet: "b94b7d9056bf330ba0e257a8301570d4115b0637426de131f5b8c4bd41391f44"
+agents:
+  author: "coder@4 (runtime not stated)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass                 # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass                 # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass                 # the task assigns no cases (tests and writes_tests are empty)
+  contract: pass              # contract level of the acceptance gate: success
+  security_scan: "not reported"   # no security-scan job appears in the pipeline results for 420888b
+  scope: pass                 # "Which parts changed": success; check_change.py warns only about the shared path gradle/libs.versions.toml
+  sdlc_validators: pass       # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-3.AC-1
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/deletion/RequestAccountDeletion.kt:49-50 (disable, then start, both before 202)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/deletion/DeleteAccount.kt:22-26 (profile, sweep, account)"
+        - "RequestAccountDeletionContractTest.theAccountsEmailIsAcceptedWith202AfterTheAccountIsDisabledAndTheDeletionStarted"
+        - "RequestAccountDeletionContractTest.afterTheDeletionStartedAStillValidTokenGets404AndStoresNothing"
+        - "DeleteAccountTest.theProfileItemIsDeletedBeforeThePartitionIsQueriedAndTheAccountIsDeletedLast"
+        - "Server side only. The proof against dev is TC-3.1.2 (TASK-58, TASK-60, PLAN-001 v21). The race fix and failure handling of DES-001 v13 §9 are TASK-60's work"
+    - id: SPEC-001/US-3.AC-2
+      verdict: met
+      evidence:
+        - "RequestAccountDeletion.kt:47-48 (email read with AdminGetUser for the token's username, exact compare, 422 EMAIL_MISMATCH), as Q-TASK-32-2 (a) confirms"
+        - "RequestAccountDeletionContractTest.anotherEmailIsEmailMismatchAndNothingHappens (other address, empty, padded and upper-case: nothing disabled or started)"
+        - "RequestAccountDeletionContractTest.anAccountThatNoLongerExistsHasNoEmailToMatch (422, as Q-TASK-32-3 (a) confirms)"
+  test_cases: []              # the task's tests and writes_tests are empty
+  design_conformance:
+    - id: requestAccountDeletion
+      verdict: met
+      evidence:
+        - "infra/lib/service/api-routes.ts:16 POST /profile/deletion, a JWT route (infra/test/service/api-stack.test.ts)"
+        - "RequestAccountDeletion.kt:43-57: 202 with an empty body; 422 EMAIL_MISMATCH or VALIDATION_ERROR, both in the contract's Error enum"
+        - "Identity from the token only: Caller(userId, username) from the claims; AccountDeletion.kt:10-12"
+        - "DES-001 v13 §9: a disabled, not yet deleted account answers 202 and starts again (anAccountThatIsAlreadyDisabledCanBeDeletedAgain); a failed start answers 500 (aDeletionThatCouldNotBeStartedIsNotAccepted). The AccountDeletionStartFailed metric belongs to TASK-60"
+    - id: AP-8
+      verdict: met
+      evidence:
+        - "RequestAccountDeletion.kt:49 AdminDisableUser before 202 (CognitoAccountAdmin.kt:13-15)"
+        - "DeleteAccount.kt:23 DeleteItem USER#u/PROFILE first (DynamoDbUserData.kt:24-26)"
+        - "DynamoDbUserData.kt:28-45 Query PK = USER#u with consistentRead(true), paged; BatchWriteItem in chunks of 25, unprocessed items retried (DynamoDbUserData.kt:48-57)"
+        - "DeleteAccount.kt:25 AdminDeleteUser last (CognitoAccountAdmin.kt:17-23)"
+        - "DeleteAccountTest (7 tests), AccountDeletionHandlerTest"
+        - "AP-8's on-failure destination (DES-001 v13) is assigned to TASK-60 in PLAN-001 v21"
+    - id: D-4
+      verdict: met
+      evidence:
+        - "infra/lib/service/account-deletion-function.ts:26-42 second function behind the live alias"
+        - "LambdaDeletionStarter.kt:10-17 InvocationType.EVENT"
+        - "infra/lib/fitness-stack.ts:75-89 API role: AdminGetUser and AdminDisableUser on its pool, plus invoke on the alias; deletion role: DeleteItem/Query/BatchWriteItem on its table and AdminDeleteUser on its pool"
+        - "infra/test/test-role.test.ts 'the API function's role may call only AdminGetUser and AdminDisableUser...' and 'the deletion function's role may call only AdminDeleteUser...' (dev and prod); infra/test/service/account-deletion.test.ts"
+  findings:
+    - id: F-9
+      severity: note
+      about: "Definition of done, PLAN-001 v21"
+      text: "Every DoD item has evidence. Item 1: RequestAccountDeletionContractTest. Item 2: DeleteAccountTest.theProfileItemIsDeletedBeforeThePartitionIsQueriedAndTheAccountIsDeletedLast and .thePartitionQueryIsAConsistentReadOfTheUsersItems. Item 3: infra/test/test-role.test.ts, the per-role Cognito tests on the stack's pool ARN in dev and prod, plus the negative cases for the deletion role and for another role."
+      suggestion: ""
+      waits_on: null
+    - id: F-10
+      severity: note
+      about: "PLAN-001 v21 TASK-60"
+      text: "TASK-60 must wire the on-failure destination, the queue and the alarm permissions. Its entry lists components COMP-6 and COMP-10 but no may_change for infra/lib/fitness-stack.ts, where this task constructs the deletion function and its grants. The coder flagged this too. It is outside this task."
+      suggestion: "Orchestrator: check TASK-60's paths before it starts."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 420888b0b43f44536411ce2606c008de056ed667
+  at: '2026-12-07T15:02:43Z'
