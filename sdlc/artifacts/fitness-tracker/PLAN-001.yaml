@@ -814,9 +814,11 @@ tasks:
   review: human
   description: 'Lambda router (using the backend module''s Lambda packaging from TASK-9), user id taken only from the token''s `sub`,
     error model from the contract, structured JSON logs with request id and user id. getProfile creates the profile item on the first
-    call after verification, from the Cognito user read with AdminGetUser on the stack''s own user pool: privacyNoticeVersion from
-    custom:privacy_version, privacyAcceptedAt = the user''s creation time (DES-001 §5.1, Q-TASK-28-2); if the attribute is missing it
-    answers 500 and stores nothing (Q-TASK-28-4, until TASK-56''s trigger is deployed). 401 answers are the JWT authorizer''s `{message}`
+    call through an ensure-profile step that later writes reuse (DES-001 §5.1, §9 "Deleted accounts"): it reads the Cognito user with
+    AdminGetUser on the stack''s own user pool and creates the profile (conditional put) only if the user exists and is enabled, with
+    privacyNoticeVersion from custom:privacy_version and privacyAcceptedAt = the user''s creation time (Q-TASK-28-2); a disabled or unknown
+    user gets 404 NOT_FOUND and nothing is stored, so a still-valid token can''t re-create a deleted user''s profile; if the attribute
+    is missing it answers 500 and stores nothing (Q-TASK-28-4, until TASK-56''s trigger is deployed). 401 answers are the JWT authorizer''s `{message}`
     body, not the function''s (DES-001 §6, Q-TASK-28-3). Adds the API function (TASK-3''s ApiFunction construct, with this handler and
     cognito-idp:AdminGetUser on the stack''s user pool only) to the dev and prod stacks in infra/lib/fitness-stack.ts as the integration
     behind FitnessHttpApi (Q-TASK-3-1, Q-TASK-3-3). Makes the permission check in infra/test/test-role.test.ts resource-based (DES-001
@@ -840,7 +842,8 @@ tasks:
   context: [DES-001 §5.1, DES-001 §5.2, DES-001 §5.3 AP-9, DES-001 §6, DES-001 §8, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile]
   definition_of_done: [Contract test for getProfile passes, Deployed to dev and callable with a real Cognito token, 'CDK test: the dev
       and prod stacks contain ApiFunction as the integration of FitnessHttpApi', 'Unit tests: the first getProfile stores privacyNoticeVersion
-      from custom:privacy_version and privacyAcceptedAt = the user''s creation time; without the attribute it answers 500 and stores nothing',
+      from custom:privacy_version and privacyAcceptedAt = the user''s creation time; for a disabled or unknown Cognito user it answers
+      404 and stores nothing; without the attribute it answers 500 and stores nothing',
     'CDK test (infra/test/test-role.test.ts, resource-based): the API function''s role may call only cognito-idp:AdminGetUser, on its
       stack''s user pool ARN; no role other than the test role can read fitness-test-codes-dev; the test fails for a role that grants
       dynamodb:GetItem on * or a Cognito admin action on *']
@@ -885,7 +888,7 @@ tasks:
   size: M
   review: human
   description: 'Shared Compose screens: login with the generic error (auth_error_invalid_credentials) and the too-many-attempts error,
-    logout, forgot-password flow with its errors, a profile screen that calls getProfile, and the app''s navigation shell; texts from
+    logout, forgot-password flow with its errors, a profile screen that calls getProfile (a 404 means the account is being deleted: the app signs out, DES-001 §9 "Deleted accounts"), and the app''s navigation shell; texts from
     the message resources of DES-001 §3.1.
 
     '
@@ -912,7 +915,9 @@ tasks:
   description: 'Bundle DES-001-catalogue.yaml with the backend; listExercises returns catalogue plus the user''s custom exercises; createExercise
     with the unique-name transaction (AP-7): it trims the name with the COMP-1 helper from TASK-10, rejects a name that is empty after
     trimming with 422 VALIDATION_ERROR on `name`, compares the name key with the catalogue''s name keys, stores the trimmed name in
-    the EX# item and locks the name key in the EXNAME# item (DES-001 §5.2).
+    the EX# item and locks the name key in the EXNAME# item (DES-001 §5.2). Every write checks in its transaction that the user''s profile item exists; when it doesn''t, it runs TASK-28''s
+    ensure-profile step, which creates the profile for an enabled user (then the write goes ahead) and otherwise answers 404 NOT_FOUND
+    with nothing stored (DES-001 §9 "Deleted accounts").
 
     '
   covers: [SPEC-001/US-6.AC-1, SPEC-001/US-6.AC-3, SPEC-001/US-6.AC-4, SPEC-001/US-7.AC-1, SPEC-001/US-7.AC-2, SPEC-001/US-7.AC-3, SPEC-001/US-7.AC-5,
@@ -928,9 +933,9 @@ tasks:
   writes_tests: []
   depends_on: [TASK-7, TASK-10, TASK-19, TASK-28]
   context: [DES-001 §5.2, DES-001 §5.3 AP-6, DES-001 §5.3 AP-7, DES-001-catalogue.yaml, DES-001.openapi.yaml#/paths/~1exercises, TST-001
-      cases in tests]
+      cases in tests, DES-001 §5.1, DES-001 §9]
   definition_of_done: ['Acceptance tests pass: TC-6.1.1, TC-6.4.1, TC-7.3.1, TC-7.3.2, TC-7.3.3, TC-7.5.1, TC-7.6.1, TC-7.6.2, TC-7.7.1,
-      TC-7.8.1, TC-7.9.2', Contract tests for listExercises and createExercise pass]
+      TC-7.8.1, TC-7.9.2', Contract tests for listExercises and createExercise pass, 'Unit test: createExercise for a user without a profile item stores nothing and answers 404 when the Cognito user is disabled or unknown, and creates the profile and goes ahead when the user is enabled']
 - id: TASK-32
   title: Implement account deletion
   milestone: MS-4
@@ -938,8 +943,12 @@ tasks:
   executor: agent
   size: M
   review: human
-  description: 'requestAccountDeletion checks the confirmation email (EMAIL_MISMATCH otherwise), disables the user, and starts the asynchronous
-    deletion function: delete every item in the user''s partition, then the Cognito user.
+  description: 'requestAccountDeletion checks the confirmation email (EMAIL_MISMATCH otherwise), disables the Cognito user (AdminDisableUser,
+    added to the API function''s role on its own pool) before answering 202, and starts the asynchronous deletion function (AP-8): delete
+    the profile item first, then query the user''s partition with a consistent read and delete every item, then delete the Cognito user
+    (AdminDeleteUser, the deletion function''s role, on its own pool). With the writes'' profile check (TASK-28, TASK-31, TASK-36, TASK-44),
+    no request with a still-valid token can store data after deletion starts (DES-001 §9 "Deleted accounts"). Updates the resource-based
+    permission test in infra/test/test-role.test.ts for the two new admin actions.
 
     '
   covers: [SPEC-001/US-3.AC-1, SPEC-001/US-3.AC-2]
@@ -950,11 +959,16 @@ tasks:
     decisions: [D-4]
   verifies_nfr: []
   components: [COMP-4, COMP-6, COMP-7]
+  may_change: [infra/lib/fitness-stack.ts, infra/test/test-role.test.ts]
   tests: []
   writes_tests: []
   depends_on: [TASK-28]
-  context: [DES-001 §5.3 AP-8, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile~1deletion, SPEC-001/US-3]
-  definition_of_done: [Contract test for requestAccountDeletion passes]
+  context: [DES-001 §5.1, DES-001 §5.3 AP-8, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile~1deletion, SPEC-001/US-3]
+  definition_of_done: [Contract test for requestAccountDeletion passes, 'Unit tests of the deletion function: the profile item is deleted
+      before the partition query, the query is a consistent read, and the Cognito user is deleted last', 'Test against dev: after requestAccountDeletion,
+      getProfile and createWorkout with the user''s still-valid token answer 404 and store nothing', 'CDK test (resource-based): the API
+      function''s role may call AdminGetUser and AdminDisableUser and the deletion function''s role AdminDeleteUser, each only on its stack''s
+      user pool ARN']
 - id: TASK-33
   title: Publish the privacy notice and record its acceptance
   milestone: MS-4
@@ -1031,7 +1045,9 @@ tasks:
   executor: agent
   size: M
   description: 'createWorkout validates with the shared module, then writes the workout and one performance item per exercise in one
-    transaction; derives mainMuscleGroups and localDate. getWorkout returns 404 for unknown or other users'' ids.
+    transaction; derives mainMuscleGroups and localDate. getWorkout returns 404 for unknown or other users'' ids. Every write checks in its transaction that the user''s profile item exists; when it doesn''t, it runs TASK-28''s
+    ensure-profile step, which creates the profile for an enabled user (then the write goes ahead) and otherwise answers 404 NOT_FOUND
+    with nothing stored (DES-001 §9 "Deleted accounts").
 
     '
   covers: [SPEC-001/US-4.AC-1, SPEC-001/US-4.AC-3, SPEC-001/US-4.AC-4, SPEC-001/US-4.AC-5, SPEC-001/US-4.AC-6, SPEC-001/US-4.AC-8, SPEC-001/US-4.AC-9,
@@ -1047,9 +1063,9 @@ tasks:
   writes_tests: []
   depends_on: [TASK-7, TASK-18, TASK-31]
   context: [DES-001 §4 D-6, DES-001 §5.2, DES-001 §5.3 AP-2, DES-001 §5.3 AP-3, DES-001.openapi.yaml#/paths/~1workouts, TST-001 cases
-      in tests]
+      in tests, DES-001 §5.1, DES-001 §9]
   definition_of_done: ['Acceptance tests pass: TC-4.3.1, TC-4.4.3, TC-4.6.2, TC-4.8.1, TC-4.10.2, TC-4.11.2', Contract tests for createWorkout
-      and getWorkout pass]
+      and getWorkout pass, 'Unit test: createWorkout for a user without a profile item stores nothing and answers 404 when the Cognito user is disabled or unknown, and creates the profile and goes ahead when the user is enabled']
 - id: TASK-37
   title: Build the exercise picker and custom-exercise screens
   milestone: MS-2
@@ -1204,7 +1220,9 @@ tasks:
   executor: agent
   size: M
   description: 'Replace or remove the workout and its performance items in one transaction so calendar, PRs and previous performance
-    reflect the change immediately; 404 for other users'' ids.
+    reflect the change immediately; 404 for other users'' ids. updateWorkout checks in its transaction that the user''s profile item exists; when it doesn''t, it runs TASK-28''s
+    ensure-profile step, which creates the profile for an enabled user (then the write goes ahead) and otherwise answers 404 NOT_FOUND
+    with nothing stored (DES-001 §9 "Deleted accounts").
 
     '
   covers: [SPEC-001/US-10.AC-1, SPEC-001/US-10.AC-2, SPEC-001/US-11.AC-1, SPEC-001/US-2.AC-4, SPEC-001/US-4.AC-9, SPEC-001/US-8.AC-5,
@@ -1220,9 +1238,9 @@ tasks:
   writes_tests: []
   depends_on: [TASK-22, TASK-36]
   context: [DES-001 §4 D-6, DES-001 §5.3 AP-2, DES-001 §5.3 AP-3, 'DES-001.openapi.yaml#/paths/~1workouts~1{workoutId}', TST-001 cases
-      in tests]
+      in tests, DES-001 §5.1, DES-001 §9]
   definition_of_done: ['Acceptance tests pass: TC-4.9.3, TC-8.5.1, TC-8.5.2, TC-9.4.1, TC-9.4.2, TC-10.1.1, TC-11.1.1', Contract tests
-      for updateWorkout and deleteWorkout pass]
+      for updateWorkout and deleteWorkout pass, 'Unit test: updateWorkout for a user without a profile item stores nothing and answers 404 when the Cognito user is disabled or unknown, and creates the profile and goes ahead when the user is enabled']
 - id: TASK-45
   title: Show previous performance side by side while logging
   milestone: MS-2
@@ -1950,4 +1968,8 @@ changelog:
     body (Q-TASK-28-3, DES-001 §6). TASK-28 gets review: human (it changes a security test), two DoD items and DES-001 §5.1 and §6 in
     its context. New TASK-56 (infra, MS-4, size S): a pre-sign-up trigger that rejects sign-ups without custom:privacy_version (Q-TASK-28-4
     (c), DES-001 D-7). Created as TASK-57 and moved to TASK-56 so the launch task, now TASK-57, can depend on it (Plan rule 13); old to
-    new in `renumbered`. No other change to tasks, coverage or dependencies. v16 was approved on 2026-12-07 by Tiberiu Gradinariu'}
+    new in `renumbered`. Tech lead''s decision for account deletion (DES-001 §9 "Deleted accounts"): TASK-28''s ensure-profile step creates a profile
+    only for an enabled Cognito user, else 404; TASK-31, TASK-36 and TASK-44''s writes check that the profile exists and use that step;
+    TASK-32 disables the user first, deletes the profile before sweeping the partition, may change infra/lib/fitness-stack.ts and
+    infra/test/test-role.test.ts, and gets three DoD items; TASK-30''s profile screen signs out on a 404. No other change to tasks,
+    coverage or dependencies. v16 was approved on 2026-12-07 by Tiberiu Gradinariu'}
