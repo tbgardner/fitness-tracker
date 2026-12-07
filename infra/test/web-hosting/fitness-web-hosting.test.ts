@@ -5,9 +5,14 @@ import { App, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { ENVIRONMENTS, REGION } from '../../lib/config';
 import { FitnessStack, webAppDirContextKey } from '../../lib/fitness-stack';
-import { FitnessWebHosting } from '../../lib/web-hosting/fitness-web-hosting';
+import {
+  FitnessWebHosting,
+  PRIVACY_NOTICE_DIR,
+  PRIVACY_NOTICE_REWRITE,
+} from '../../lib/web-hosting/fitness-web-hosting';
 
 // PLAN-001/TASK-11: web hosting (COMP-8, DES-001 §3) and the HTTP API's CORS origin (COMP-5, DES-001 §9).
+// PLAN-001/TASK-33: the privacy notice at /privacy (COMP-8, DES-001 §3, D-10).
 
 /** A folder standing in for the built wasmJs app. */
 function fakeWebAppDir(): string {
@@ -86,6 +91,67 @@ describe('FitnessWebHosting', () => {
       DistributionPaths: ['/*'],
       SystemMetadata: { 'cache-control': 'no-cache' },
     });
+  });
+});
+
+describe('privacy notice at /privacy', () => {
+  const rewrite = (uri: string): string =>
+    new Function(`${PRIVACY_NOTICE_REWRITE}; return handler;`)()({ request: { uri } }).uri;
+
+  test('the CloudFront function maps /privacy to the page and leaves every other address as it is', () => {
+    expect(rewrite('/privacy')).toBe('/privacy.html');
+    expect(rewrite('/privacy/')).toBe('/privacy.html');
+    for (const uri of ['/', '/index.html', '/app.js', '/privacy.html', '/privacy-other', '/a/privacy']) {
+      expect(rewrite(uri)).toBe(uri);
+    }
+  });
+
+  test('the distribution runs that function on every viewer request', () => {
+    const stack = new Stack(new App(), 'PrivacyTest', { env: { region: REGION } });
+    new FitnessWebHosting(stack, 'WebHosting');
+    const template = Template.fromStack(stack);
+    template.resourceCountIs('AWS::CloudFront::Function', 1);
+    template.hasResourceProperties('AWS::CloudFront::Function', {
+      FunctionCode: PRIVACY_NOTICE_REWRITE,
+      FunctionConfig: { Runtime: 'cloudfront-js-2.0' },
+    });
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: {
+        DefaultCacheBehavior: {
+          FunctionAssociations: [{ EventType: 'viewer-request', FunctionARN: Match.anyValue() }],
+        },
+      },
+    });
+  });
+
+  test('the page is uploaded together with the web app, in the one deployment', () => {
+    const app = new App();
+    const stack = new Stack(app, 'PrivacyUploadTest', { env: { region: REGION } });
+    new FitnessWebHosting(stack, 'WebHosting', { webAppDir: fakeWebAppDir() });
+    const assembly = app.synth();
+    const deployments = Object.values(Template.fromStack(stack).findResources('Custom::CDKBucketDeployment'));
+    expect(deployments).toHaveLength(1);
+    const published = (deployments[0].Properties.SourceObjectKeys as string[]).map((key) =>
+      fs.readdirSync(path.join(assembly.directory, `asset.${key.replace('.zip', '')}`)).sort(),
+    );
+    expect(published).toEqual([['index.html'], ['privacy.html']]);
+  });
+
+  test('the page has no value left to fill in', () => {
+    expect(fs.readFileSync(path.join(PRIVACY_NOTICE_DIR, 'privacy.html'), 'utf8')).not.toContain('TO BE CONFIRMED');
+  });
+
+  test('the page states its version, the same in the meta tag, in the text and in what the app sends at sign-up', () => {
+    const page = fs.readFileSync(path.join(PRIVACY_NOTICE_DIR, 'privacy.html'), 'utf8');
+    const version = /<meta name="privacy-notice-version" content="(\d{4}-\d{2}-\d{2})">/.exec(page)?.[1];
+    expect(version).toBeDefined();
+    expect(page).toContain(`<p>Version ${version}</p>`);
+    // The app (COMP-2, COMP-3) stores this value with the account (DES-001 D-7). It is only read here.
+    const signUpScreen = fs.readFileSync(
+      path.join(__dirname, '../../../app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt'),
+      'utf8',
+    );
+    expect(/const val PRIVACY_NOTICE_VERSION = "([^"]*)"/.exec(signUpScreen)?.[1]).toBe(version);
   });
 });
 
