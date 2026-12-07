@@ -18,4 +18,10 @@ object ScreenLabels {
     const val VERIFY = "Verify"
     const val BACK = "Back"
     const val PRIVACY_NOTICE_CHECKBOX = "I accept the privacy notice"
+
+    /**
+     * The link to the published notice under the checkbox (FLC-009, PLAN-001/TASK-33 Q-TASK-33-4; standing answer SA-1, for
+     * DES-001 §3.2's next version). It must not contain "privacy notice": every test level finds the checkbox by that text.
+     */
+    const val READ_THE_NOTICE = "Read the notice"
 }
