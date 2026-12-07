@@ -25,7 +25,7 @@ fun Visitor.logWorkoutWithNewCustomExercise(name: String, reps: Int, weightKg: S
     createExercise(name, main = "shoulders", secondary = null)
     seePickerAfterSave()
     seeRowInPicker(name)
-    page.getByText(name, Page.GetByTextOptions().setExact(true)).first().click()
+    page.getByText(name, Page.GetByTextOptions().setExact(true)).clickByMouse()
     click(WorkoutTexts.addSet(name))
     fill(WorkoutTexts.reps(name, 1), reps.toString())
     fill(WorkoutTexts.weight(name, 1), weightKg)

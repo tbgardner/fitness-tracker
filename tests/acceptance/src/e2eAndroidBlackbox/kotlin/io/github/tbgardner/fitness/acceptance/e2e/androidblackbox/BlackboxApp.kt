@@ -34,6 +34,13 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
 
     private fun shell(command: String): String = device.executeShellCommand(command).trim()
 
+    init {
+        // Each test starts as on a fresh install (FLC-006, PLAN-001/TASK-29 Q-TASK-29-6): since TASK-29 the app keeps its session
+        // in a private file, so a test that ends signed in would open the next one on the signed-in screen. These tests run in
+        // their own process, so `pm clear` can end the app and empty its data.
+        assertTrue(shell("pm clear $packageName") == "Success", "the app's data was cleared")
+    }
+
     /** The app's process id, or null while the process is not running. */
     fun pid(): Int? = shell("pidof $packageName").split(Regex("\\s+")).firstOrNull()?.toIntOrNull()
 
