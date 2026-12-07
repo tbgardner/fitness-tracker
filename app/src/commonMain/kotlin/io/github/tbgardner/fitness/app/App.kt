@@ -7,8 +7,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import io.github.tbgardner.fitness.app.auth.AuthFlow
-import io.github.tbgardner.fitness.app.auth.SignedInScreen
+import io.github.tbgardner.fitness.app.home.SignedInShell
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -16,13 +19,15 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 /**
  * Root composable shared by Android, iOS and web. While the session is signed out it shows the auth screens ([AuthFlow]);
- * the signed-in screen is shown only while the session is signed in (DES-001 §3.1 "Session").
+ * the signed-in screens ([SignedInShell]) are shown only while the session is signed in (DES-001 §3.1 "Session").
  *
  * The apps start it with the real clients (the defaults). ui tests start it with a faked [cognitoClient] (DES-001 §3.1: faked
  * by its public results) and an [apiClient] whose HTTP engine answers from DES-001.openapi.yaml (PLAN-001/TASK-6).
@@ -38,14 +43,48 @@ fun App(
 ) {
     ProvideAppTime(clock, timeZone) {
         val session by cognitoClient.session.collectAsState()
+        val sessionEnd = remember(cognitoClient) { SessionEnd() }
+        // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
+        val scope = rememberCoroutineScope()
         ScreenFrame {
             // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
             when (session) {
-                SessionState.SignedOut -> AuthFlow(cognitoClient)
-                is SessionState.SignedIn -> SignedInScreen(cognitoClient)
+                SessionState.SignedOut -> AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() })
+                is SessionState.SignedIn -> {
+                    DisposableEffect(sessionEnd) {
+                        sessionEnd.started()
+                        onDispose {}
+                    }
+                    SignedInShell(
+                        apiClient = apiClient,
+                        onSignOut = {
+                            sessionEnd.askedByApp()
+                            scope.launch { cognitoClient.signOut() }
+                        },
+                    )
+                }
             }
         }
     }
+}
+
+/**
+ * How the last signed-in session ended. A session that ends without the app asking for it has expired: the refresh was
+ * rejected, and the login screen says so (DES-001 §3.1, SessionExpired).
+ */
+private class SessionEnd {
+    private var expired = false
+
+    fun started() {
+        expired = true
+    }
+
+    fun askedByApp() {
+        expired = false
+    }
+
+    /** The message of the login screen that follows. */
+    fun notice(): StringResource? = Res.string.auth_info_session_expired.takeIf { expired }
 }
 
 /**

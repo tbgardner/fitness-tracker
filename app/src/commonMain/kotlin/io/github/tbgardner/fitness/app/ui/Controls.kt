@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +74,12 @@ fun ScreenFrame(content: @Composable () -> Unit) {
 @Composable
 fun Title(text: String) {
     BasicText(text, modifier = Modifier.semantics { heading() }, style = Body.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold))
+}
+
+/** A line of plain text, such as a value the user's data holds. */
+@Composable
+fun Line(text: String) {
+    BasicText(text, style = Body)
 }
 
 /** A short explanation next to a control. */
@@ -173,5 +180,24 @@ fun TextButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text, style = Body.copy(color = if (enabled) AccentColour else MutedColour))
+    }
+}
+
+/**
+ * The name of a signed-in screen in the navigation shell: a button, so that tests and screen readers find it as one, with
+ * the shown screen's one selected.
+ */
+@Composable
+fun ScreenTab(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .heightIn(min = MinTouchTarget)
+            .background(if (selected) AccentColour else Color.White, Corner)
+            .border(1.dp, AccentColour, Corner)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.selected = selected },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(text, style = Body.copy(color = if (selected) Color.White else AccentColour))
     }
 }
