@@ -20,9 +20,17 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     // PLAN-001/TASK-28: getProfile reads the account's email, privacy-notice version and sign-up time from the user pool.
     implementation(libs.awssdk.cognitoidentityprovider)
+    // PLAN-001/TASK-31: reads the bundled exercise catalogue.
+    implementation(libs.snakeyaml.engine)
     testImplementation(libs.kotlin.test)
     // PLAN-001/TASK-28: contract tests validate the API's answers against the OpenAPI document.
     testImplementation(libs.json.schema.validator)
+}
+
+// PLAN-001/TASK-31: the approved exercise catalogue is bundled with the backend, copied from the artifacts folder so that there
+// is one copy of it in the repository.
+tasks.processResources {
+    from(rootProject.layout.projectDirectory.file("sdlc/artifacts/fitness-tracker/DES-001-catalogue.yaml"))
 }
 
 // The contract tests read the approved OpenAPI document straight from the artifacts folder (read-only).

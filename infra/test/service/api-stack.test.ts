@@ -39,7 +39,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     });
     const integrationId = Object.keys(template.findResources('AWS::ApiGatewayV2::Integration'))[0];
     const routes = Object.values(template.findResources('AWS::ApiGatewayV2::Route'));
-    expect(routes.map((r) => r.Properties.RouteKey)).toEqual(['GET /profile']);
+    expect(routes.map((r) => r.Properties.RouteKey).sort()).toEqual(['GET /exercises', 'GET /profile', 'POST /exercises']);
     for (const route of routes) {
       expect(route.Properties.AuthorizationType).toBe('JWT');
       // Only access tokens carry this scope (DES-001 §6).
@@ -53,7 +53,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     });
   });
 
-  test("the function's own policy allows only the profile item and reading an account of this user pool", () => {
+  test("the function's own policy allows only its own table and reading an account of this user pool", () => {
     const roleId = (template.findResources('AWS::Lambda::Function')[functionId].Properties.Role['Fn::GetAtt'] as string[])[0];
     const policies = Object.values(template.findResources('AWS::IAM::Policy')).filter((p) =>
       JSON.stringify(p.Properties.Roles).includes(roleId),
@@ -63,8 +63,10 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     );
     expect(statements.flatMap((s) => [s.Action].flat()).sort()).toEqual([
       'cognito-idp:AdminGetUser',
+      'dynamodb:ConditionCheckItem',
       'dynamodb:GetItem',
       'dynamodb:PutItem',
+      'dynamodb:Query',
     ]);
     // The reads name this environment's table only, so they never reach the dev code table (DES-001 §9, §10).
     const reads = JSON.stringify(statements.filter((s) => JSON.stringify(s.Action).includes('dynamodb:')).map((s) => s.Resource));

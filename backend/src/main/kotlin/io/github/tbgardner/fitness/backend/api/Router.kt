@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.util.Base64
 
 /** The body of an unexpected failure, the same as API Gateway's own: the contract has no error code for it. */
 private const val INTERNAL_ERROR_BODY = """{"message":"Internal Server Error"}"""
@@ -28,7 +29,7 @@ class Router(operations: List<Operation>) {
                 val caller = callerOf(context?.obj("authorizer")?.obj("jwt")?.obj("claims"))
                 userId = caller.userId
                 operation = routes[request.string("routeKey")] ?: throw ApiError.notFound()
-                operation.handle(caller)
+                operation.handle(ApiRequest(caller, bodyOf(request)))
             } catch (e: ApiError) {
                 e.toResponse()
             } catch (e: Exception) {
@@ -50,6 +51,12 @@ class Router(operations: List<Operation>) {
         val username = claims.string("username")
         check(!userId.isNullOrEmpty() && !username.isNullOrEmpty()) { "the access token names no user" }
         return Caller(userId, username)
+    }
+
+    /** The request body; API Gateway sends it in Base64 when it doesn't take it for text. */
+    private fun bodyOf(request: JsonObject): String? {
+        val body = request.string("body") ?: return null
+        return if (request.string("isBase64Encoded") == "true") Base64.getDecoder().decode(body).decodeToString() else body
     }
 
     private fun JsonObject.obj(name: String): JsonObject? = this[name] as? JsonObject

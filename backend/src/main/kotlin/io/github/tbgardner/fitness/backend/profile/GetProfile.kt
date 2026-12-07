@@ -6,8 +6,8 @@ import io.github.tbgardner.fitness.shared.api.ProfileDto
 
 /** `getProfile` — GET /profile (DES-001.openapi.yaml): the profile of the [EnsureProfile] step. */
 class GetProfile(private val ensureProfile: EnsureProfile) {
-    fun operation() = Operation("getProfile", "GET /profile") { caller ->
-        val profile = ensureProfile(caller)
+    fun operation() = Operation("getProfile", "GET /profile") { request ->
+        val profile = ensureProfile(request.caller)
         jsonResponse(
             200,
             ProfileDto.serializer(),
