@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Fitness tracker API
-  version: 2.2.0
+  version: 2.2.1
   description: |
-    Contract for DES-001 v11 (parent SPEC-001 v5). 2.0.0: /me renamed to /profile (breaking). 2.1.0: exercise names are trimmed of whitespace (SPEC-001 v5 BR-6). 2.1.1: the 401 response has API Gateway's `{message}` body (DES-001 §6). 2.2.0: getProfile, createExercise and createWorkout answer 404 for an account whose deletion has started (DES-001 §9 "Deleted accounts"). Every operation lists the acceptance
+    Contract for DES-001 v12 (parent SPEC-001 v5). 2.0.0: /me renamed to /profile (breaking). 2.1.0: exercise names are trimmed of whitespace (SPEC-001 v5 BR-6). 2.1.1: the 401 response has API Gateway's `{message}` body (DES-001 §6). 2.2.0: getProfile, createExercise and createWorkout answer 404 for an account whose deletion has started (DES-001 §9 "Deleted accounts"). 2.2.1: the 401 body's schema is inline, not a component schema; a token without the scope aws.cognito.signin.user.admin gets 403 (DES-001 §6). Every operation lists the acceptance
     criteria it serves in `x-sdlc-covers`. The user is always identified by the
     token's `sub` claim; ids belonging to other users return 404.
   x-sdlc-artifact: DES-001
@@ -237,10 +237,17 @@ components:
       description: >-
         Missing or invalid token. Answered by the API gateway's JWT authorizer before the API
         function is called, with API Gateway's fixed body `{"message":"Unauthorized"}`, which an
-        HTTP API can't customise (DES-001 §6). The API function never answers 401.
+        HTTP API can't customise (DES-001 §6). The API function never answers 401. Every route
+        requires the scope aws.cognito.signin.user.admin: a valid token without it, such as an id
+        token, gets API Gateway's 403 with the body {"message":"Forbidden"} (not listed per operation).
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/GatewayUnauthorized' }
+          schema:
+            type: object
+            description: API Gateway's body for a request its JWT authorizer rejects (DES-001 §6)
+            required: [message]
+            properties:
+              message: { type: string, examples: [Unauthorized] }
     NotFound:
       description: >-
         Does not exist or belongs to another user; for getProfile and the writes, also an account
@@ -420,13 +427,6 @@ components:
         workoutId: { type: string, format: uuid }
         performedAt: { type: string, format: date-time }
         setNumber: { type: integer, minimum: 1 }
-
-    GatewayUnauthorized:
-      type: object
-      description: API Gateway's body for a request its JWT authorizer rejects (DES-001 §6)
-      required: [message]
-      properties:
-        message: { type: string, examples: [Unauthorized] }
 
     Error:
       type: object
