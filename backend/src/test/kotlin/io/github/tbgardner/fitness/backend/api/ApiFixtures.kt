@@ -4,6 +4,9 @@ import com.amazonaws.services.lambda.runtime.ClientContext
 import com.amazonaws.services.lambda.runtime.CognitoIdentity
 import com.amazonaws.services.lambda.runtime.Context
 import com.amazonaws.services.lambda.runtime.LambdaLogger
+import io.github.tbgardner.fitness.backend.deletion.AccountDisabler
+import io.github.tbgardner.fitness.backend.deletion.DeletionStarter
+import io.github.tbgardner.fitness.backend.deletion.RequestAccountDeletion
 import io.github.tbgardner.fitness.backend.exercise.Catalogue
 import io.github.tbgardner.fitness.backend.exercise.CreateExercise
 import io.github.tbgardner.fitness.backend.exercise.CreateResult
@@ -62,11 +65,18 @@ fun handler(
     store: ProfileStore = InMemoryProfileStore(),
     accounts: AccountDirectory = FakeAccounts(),
     exercises: ExerciseStore = InMemoryExerciseStore(store),
+    disabler: AccountDisabler = AccountDisabler {},
+    starter: DeletionStarter = DeletionStarter {},
 ): ApiHandler {
     val ensureProfile = EnsureProfile(store, accounts, fixedClock)
     val catalogue = Catalogue.bundled()
     return ApiHandler(
-        apiRouter(GetProfile(ensureProfile), ListExercises(catalogue, exercises), CreateExercise(catalogue, exercises, ensureProfile)),
+        apiRouter(
+            GetProfile(ensureProfile),
+            ListExercises(catalogue, exercises),
+            CreateExercise(catalogue, exercises, ensureProfile),
+            RequestAccountDeletion(accounts, disabler, starter),
+        ),
     )
 }
 

@@ -63,6 +63,8 @@ snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "s
 awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
 awssdk-kms = { module = "software.amazon.awssdk:kms" }
 awssdk-dynamodb = { module = "software.amazon.awssdk:dynamodb" }
+# PLAN-001/TASK-32: requestAccountDeletion starts the asynchronous account-deletion function (DES-001 D-4, AP-8).
+awssdk-lambda = { module = "software.amazon.awssdk:lambda" }
 # PLAN-001/TASK-12: the acceptance tests read an account's status and remove test users with the Cognito admin calls (TST-001 test_data).
 awssdk-cognitoidentityprovider = { module = "software.amazon.awssdk:cognitoidentityprovider" }
 # PLAN-001/TASK-12: the acceptance helper's client talks to the helper over a plain TCP socket (Q-TASK-12-3).

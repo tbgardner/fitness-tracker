@@ -2,6 +2,9 @@ package io.github.tbgardner.fitness.backend.api
 
 import com.amazonaws.services.lambda.runtime.Context
 import com.amazonaws.services.lambda.runtime.RequestStreamHandler
+import io.github.tbgardner.fitness.backend.deletion.CognitoAccountAdmin
+import io.github.tbgardner.fitness.backend.deletion.LambdaDeletionStarter
+import io.github.tbgardner.fitness.backend.deletion.RequestAccountDeletion
 import io.github.tbgardner.fitness.backend.exercise.Catalogue
 import io.github.tbgardner.fitness.backend.exercise.CreateExercise
 import io.github.tbgardner.fitness.backend.exercise.DynamoDbExerciseStore
@@ -15,6 +18,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
+import software.amazon.awssdk.services.lambda.LambdaClient
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -23,6 +27,9 @@ const val ENV_TABLE_NAME = "TABLE_NAME"
 
 /** Environment variable with the id of the user pool of the same stack (set by the CDK stack). */
 const val ENV_USER_POOL_ID = "USER_POOL_ID"
+
+/** Environment variable with the ARN of the account-deletion function of the same stack (set by the CDK stack). */
+const val ENV_DELETION_FUNCTION_NAME = "DELETION_FUNCTION_NAME"
 
 /**
  * Lambda entry point of the API service (COMP-6, DES-001 D-3, D-4):
@@ -46,20 +53,36 @@ class ApiHandler(private val router: Router) : RequestStreamHandler {
 }
 
 /** Every operation the function serves. */
-fun apiRouter(getProfile: GetProfile, listExercises: ListExercises, createExercise: CreateExercise): Router =
-    Router(listOf(getProfile.operation(), listExercises.operation(), createExercise.operation()))
+fun apiRouter(
+    getProfile: GetProfile,
+    listExercises: ListExercises,
+    createExercise: CreateExercise,
+    requestAccountDeletion: RequestAccountDeletion,
+): Router = Router(
+    listOf(getProfile.operation(), listExercises.operation(), createExercise.operation(), requestAccountDeletion.operation()),
+)
 
 private fun productionRouter(): Router {
     val dynamoDb = DynamoDbClient.create()
     val tableName = requireEnv(ENV_TABLE_NAME)
-    val ensureProfile =
-        EnsureProfile(
-            profiles = DynamoDbProfileStore(dynamoDb, tableName),
-            accounts = CognitoAccountDirectory(CognitoIdentityProviderClient.create(), requireEnv(ENV_USER_POOL_ID)),
+    val cognito = CognitoIdentityProviderClient.create()
+    val userPoolId = requireEnv(ENV_USER_POOL_ID)
+    val accounts = CognitoAccountDirectory(cognito, userPoolId)
+    val ensureProfile = EnsureProfile(profiles = DynamoDbProfileStore(dynamoDb, tableName), accounts = accounts)
+    val requestAccountDeletion =
+        RequestAccountDeletion(
+            accounts = accounts,
+            disabler = CognitoAccountAdmin(cognito, userPoolId),
+            starter = LambdaDeletionStarter(LambdaClient.create(), requireEnv(ENV_DELETION_FUNCTION_NAME)),
         )
     val exercises = DynamoDbExerciseStore(dynamoDb, tableName)
     val catalogue = Catalogue.bundled()
-    return apiRouter(GetProfile(ensureProfile), ListExercises(catalogue, exercises), CreateExercise(catalogue, exercises, ensureProfile))
+    return apiRouter(
+        GetProfile(ensureProfile),
+        ListExercises(catalogue, exercises),
+        CreateExercise(catalogue, exercises, ensureProfile),
+        requestAccountDeletion,
+    )
 }
 
 private fun requireEnv(name: String): String = checkNotNull(System.getenv(name)) { "environment variable $name is not set" }
