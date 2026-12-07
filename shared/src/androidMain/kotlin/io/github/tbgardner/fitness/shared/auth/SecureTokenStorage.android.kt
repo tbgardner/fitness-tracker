@@ -8,6 +8,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -44,21 +45,25 @@ private class KeystoreValue(file: File) : SecureValue {
             } catch (e: FileNotFoundException) {
                 return null
             }
-        val key = existingKey()
-        if (stored.size <= IV_BYTES || key == null) return null
+        if (stored.size <= IV_BYTES) return null
         return try {
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, stored, 0, IV_BYTES))
-            cipher.doFinal(stored, IV_BYTES, stored.size - IV_BYTES)
+            existingKey()?.let { decrypt(stored, it) }
         } catch (e: GeneralSecurityException) {
+            null
+        } catch (e: ProviderException) {
             null
         }
     }
 
     override fun write(value: ByteArray) {
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, existingKey() ?: newKey())
-        val encrypted = cipher.iv + cipher.doFinal(value)
+        val encrypted =
+            try {
+                encrypt(value, existingKey() ?: newKey())
+            } catch (e: GeneralSecurityException) {
+                encryptWithAFreshKey(value)
+            } catch (e: ProviderException) {
+                encryptWithAFreshKey(value)
+            }
         val stream = file.startWrite()
         try {
             stream.write(encrypted)
@@ -71,7 +76,27 @@ private class KeystoreValue(file: File) : SecureValue {
 
     override fun delete() = file.delete()
 
-    private fun existingKey(): SecretKey? = KeyStore.getInstance(KEYSTORE).apply { load(null) }.getKey(KEY_ALIAS, null) as? SecretKey
+    private fun keyStore(): KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+
+    private fun existingKey(): SecretKey? = keyStore().getKey(KEY_ALIAS, null) as? SecretKey
+
+    private fun decrypt(stored: ByteArray, key: SecretKey): ByteArray {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, stored, 0, IV_BYTES))
+        return cipher.doFinal(stored, IV_BYTES, stored.size - IV_BYTES)
+    }
+
+    private fun encrypt(value: ByteArray, key: SecretKey): ByteArray {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, key)
+        return cipher.iv + cipher.doFinal(value)
+    }
+
+    /** For a key that can't be used any more: it is replaced, once. What it encrypted is about to be overwritten. */
+    private fun encryptWithAFreshKey(value: ByteArray): ByteArray {
+        keyStore().deleteEntry(KEY_ALIAS)
+        return encrypt(value, newKey())
+    }
 
     private fun newKey(): SecretKey {
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)

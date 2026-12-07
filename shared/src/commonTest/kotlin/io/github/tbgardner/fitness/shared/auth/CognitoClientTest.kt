@@ -136,6 +136,38 @@ class CognitoClientTest {
         }
     }
 
+    /** A storage that can't delete, and with [writable] false can't be written either. */
+    private class StuckStorage(private val kept: InMemoryTokenStorage, val writable: Boolean) : TokenStorage by kept {
+        override suspend fun write(tokens: StoredTokens) {
+            check(writable) { "cannot write" }
+            kept.write(tokens)
+        }
+
+        override suspend fun clear(): Unit = error("cannot delete")
+    }
+
+    /** US-2.AC-3: a later start-up must not bring back a session the user ended. */
+    @Test
+    fun tokensThatCannotBeDeletedAreOverwritten() = runTest {
+        val cognito = FakeCognito { Answer.Unreachable }
+        val storage = StuckStorage(storage(), writable = true)
+
+        assertEquals(AuthResult.Success(AuthSuccess.SignedOut), cognito.client(storage).signOut())
+
+        assertEquals("", storage.read()?.refreshToken)
+        val restarted = cognito.client(storage)
+        assertEquals(SessionState.SignedOut, restarted.session.value)
+        assertEquals(AuthResult.Failure(AuthError.SessionExpired), restarted.accessToken())
+        assertEquals(listOf("RevokeToken"), cognito.actions)
+    }
+
+    @Test
+    fun signOutFailsWhenTheTokensCanNeitherBeDeletedNorOverwritten() = runTest {
+        val client = FakeCognito().client(StuckStorage(storage(), writable = false))
+        assertEquals(AuthResult.Failure(AuthError.Unexpected), client.signOut())
+        assertEquals(SessionState.SignedOut, client.session.value)
+    }
+
     @Test
     fun aTokenValidForMoreThanAMinuteIsReturnedAsItIs() = runTest {
         val cognito = FakeCognito()

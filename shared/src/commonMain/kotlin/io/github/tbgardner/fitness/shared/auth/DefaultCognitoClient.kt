@@ -27,6 +27,9 @@ private const val REFRESH_MARGIN_SECONDS = 60L
 
 private const val PRIVACY_NOTICE_ATTRIBUTE = "custom:privacy_version"
 
+/** What is written over tokens that can't be deleted: without a refresh token nobody is signed in. */
+private val NO_TOKENS = StoredTokens(accessToken = "", idToken = "", refreshToken = "")
+
 /** The [CognitoClient] of DES-001 §3.1. The HTTP [engine], the [clock] and the [log] are replaced in unit tests. */
 internal class DefaultCognitoClient(
     private val config: CognitoConfig,
@@ -130,22 +133,32 @@ internal class DefaultCognitoClient(
     override suspend fun signOut(): AuthResult<AuthSuccess.SignedOut> = tokens.withLock {
         revokeStoredToken()
         try {
-            tokenStorage.clear()
-            AuthResult.Success(AuthSuccess.SignedOut)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logUnexpected("TokenStorage")
-            AuthResult.Failure(AuthError.Unexpected)
+            if (discardTokens()) AuthResult.Success(AuthSuccess.SignedOut) else AuthResult.Failure(AuthError.Unexpected)
         } finally {
             state.value = SessionState.SignedOut
         }
     }
 
+    /**
+     * Deletes the stored tokens. A storage that can't delete them gets empty ones written over them, so that a later start-up
+     * can't bring back a session that has ended. False when neither works.
+     */
+    private suspend fun discardTokens(): Boolean = tryStorage { tokenStorage.clear() } || tryStorage { tokenStorage.write(NO_TOKENS) }
+
+    private suspend fun tryStorage(block: suspend () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logUnexpected("TokenStorage")
+        false
+    }
+
     /** Revokes the stored refresh token if it can: the local sign-out happens anyway (DES-001 §3.1, signOut). */
     private suspend fun revokeStoredToken() {
         try {
-            val refreshToken = tokenStorage.read()?.refreshToken ?: return
+            val refreshToken = tokenStorage.read()?.refreshToken?.takeIf { it.isNotEmpty() } ?: return
             api.call("RevokeToken", request { put("Token", refreshToken) })
         } catch (e: CancellationException) {
             throw e
@@ -180,7 +193,7 @@ internal class DefaultCognitoClient(
             val stored = tokenStorage.read()
             when {
                 // Nobody is signed in: there is no token to give or to refresh.
-                stored == null -> {
+                stored == null || stored.refreshToken.isEmpty() -> {
                     state.value = SessionState.SignedOut
                     AuthResult.Failure(AuthError.SessionExpired)
                 }
@@ -227,7 +240,7 @@ internal class DefaultCognitoClient(
         // The refresh token is rejected: revoked, expired, or its user is gone.
         if (e.code == "NotAuthorizedException" || e.code == "UserNotFoundException") {
             state.value = SessionState.SignedOut
-            tokenStorage.clear()
+            discardTokens()
             return AuthResult.Failure(AuthError.SessionExpired)
         }
         val error = authErrorOf(CognitoOperation.TokenRefresh, e.code)
