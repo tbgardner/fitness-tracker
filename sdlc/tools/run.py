@@ -35,7 +35,7 @@ title text. Local state keeps the number it was started with: finish started tas
 Exit code 1 when the step failed or isn't allowed now."""
 import argparse, datetime, glob, importlib.util, json, os, re, shlex, subprocess, sys, tempfile, yaml
 from concurrent.futures import ThreadPoolExecutor
-from sdlc_lib import find_root, matches, map_task_id, renumberings, renumbering_commits, task_from_title
+from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, renumbering_commits, task_from_title
 
 ROOT = find_root(os.getcwd())
 os.chdir(ROOT)
@@ -50,10 +50,26 @@ TITLE_RE = re.compile(r'^(PLAN-\d{3})/(TASK-\d+):')
 
 
 # ---------------------------------------------------------------- helpers
+GIT_AUTH_RE = re.compile(r'Authentication failed|could not read Username|No anonymous write access|-25308|'
+                         r'terminal prompts disabled|Permission to .* denied|The requested URL returned error: 40[13]')
+
+
+def git_hint(cmd, out):
+    """A plain reason for a git failure that isn't about the change itself: sign-in (PLAN-001/TASK-18's push failed
+    with macOS keychain error -25308 while the screen was locked)."""
+    words = cmd if isinstance(cmd, list) else str(cmd).split()
+    if words[:1] == ['git'] and GIT_AUTH_RE.search(out or ''):
+        return (f"\nhint: git could not sign in to {REMOTE}. Nothing is wrong with the change. "
+                f"On macOS, -25308 means the keychain refused (the screen or the keychain is locked): unlock it and "
+                f"run the same command again. Otherwise check `gh auth status` and the remote's credentials.")
+    return ''
+
+
 def sh(cmd, cwd=ROOT, check=True, capture=True):
     p = subprocess.run(cmd, cwd=cwd, shell=isinstance(cmd, str), capture_output=capture, text=True)
     if check and p.returncode != 0:
-        raise SystemExit(f"error: {cmd if isinstance(cmd, str) else ' '.join(cmd)}\n{(p.stderr or p.stdout or '').strip()}")
+        out = (p.stderr or p.stdout or '').strip()
+        raise SystemExit(f"error: {cmd if isinstance(cmd, str) else ' '.join(cmd)}\n{out}{git_hint(cmd, out)}")
     return p
 
 
@@ -381,7 +397,8 @@ def cmd_pr(a):
                    nxt=f"git -C {os.path.relpath(wt, ROOT)} push --force-with-lease={st['branch']}:{remote or '<remote sha>'} "
                        f"{REMOTE} {st['branch']}; then `sdlc/run pr {a.task}`",
                    waiting='your decision', ok=False)
-        raise SystemExit(f"error: git push --quiet -u {REMOTE} {st['branch']}\n{(p.stderr or p.stdout or '').strip()}")
+        out = (p.stderr or p.stdout or '').strip()
+        raise SystemExit(f"error: git push --quiet -u {REMOTE} {st['branch']}\n{out}{git_hint(['git', 'push'], out)}")
     plat = platform()
     cr = plat.find_change_request(st['branch'])
     body, source = _description(st, a.task)
@@ -593,18 +610,37 @@ def cmd_review(a):
     with open(record, 'w', encoding='utf-8') as f:
         f.write(s['result'])
     m = re.findall(r'^\s*outcome:\s*(approved|changes_requested|escalated|waiting)', s['result'], re.M)
-    outcome = m[-1] if m else 'unknown'
+    claimed = m[-1] if m else 'unknown'
+    # Outcome check: the reviewer card's rule, applied to the record itself; the stricter outcome wins. A record that
+    # can't be checked goes to the human (escalated), whatever the round.
+    supported, reasons = check_outcome(s['result'], t)
+    outcome, notes = claimed, []
+    if claimed == 'escalated' and counted < 3:   # only the third counted round escalates (the check may, below)
+        outcome, notes = 'changes_requested', [f'only counted round 3 escalates; this is counted round {counted}']
+    if claimed not in STRICTNESS:
+        outcome, notes = supported or 'escalated', ['the record states no outcome']
+    elif supported is None:
+        if outcome != 'changes_requested':   # an unchecked record never leads to a merge
+            outcome = 'escalated'
+    elif STRICTNESS.index(supported) > STRICTNESS.index(outcome):
+        outcome = supported
     if outcome == 'changes_requested' and counted == 3:
         outcome = 'escalated'
-    if outcome == 'escalated' and counted < 3:   # only the third counted round escalates
-        outcome = 'changes_requested'
+    check = None
+    if outcome != claimed:
+        check = {'claimed': claimed, 'outcome': outcome, 'reasons': notes + reasons}
+        with open(record, 'a', encoding='utf-8') as f:
+            f.write(f"\n\n## Outcome check by sdlc/run\n\nThe record says `{claimed}`; the reviewer card's rule gives "
+                    f"`{outcome}`:\n" + ''.join(f'- {x}\n' for x in check['reasons']))
     summ = re.search(r'<!-- summary -->(.*?)<!-- /summary -->', s['result'], re.S)
     body = (summ.group(1).strip() if summ else s['result']) + \
+        (f"\n\n**Outcome check:** the record says `{check['claimed']}`; sdlc/run made it `{check['outcome']}`: "
+         + '; '.join(check['reasons']) + '.' if check else '') + \
         f"\n\n---\nReview round {n} by sdlc/run · reviewer packet {phash[:12]}… · cost {s['cost_usd']} USD (estimate)"
     f = write_tmp(body)
     plat.comment(cr['number'], f)
     os.unlink(f)
-    rounds.append({'n': n, 'commit': cr['sha'], 'outcome': outcome, 'file': record})
+    rounds.append({'n': n, 'commit': cr['sha'], 'outcome': outcome, 'file': record, **({'check': check} if check else {})})
     st['steps'].append('S5')
     save_state(a.task, st)
     print('\n----- review record -----\n' + s['result'] + '\n-------------------------')
@@ -613,7 +649,9 @@ def cmd_review(a):
         nxt = (f'sdlc/run merge {a.task} (piece 3b)' + (' — review mode is human: your review and approval on the change request first' if mode == 'human' else ''))
         waiting = 'your review and approval on the change request' if mode == 'human' else 'your go'
     elif outcome == 'escalated':
-        nxt, waiting = 'you decide: the task is escalated after 3 rounds', 'your decision'
+        nxt, waiting = ('you decide: the record could not be checked (see Found); read it, then `sdlc/run merge '
+                        f'{a.task} --approve` or `sdlc/run fix {a.task}`' if supported is None else
+                        'you decide: the task is escalated after 3 rounds'), 'your decision'
     elif outcome == 'waiting':
         waited, nxt, waiting = _waiting_report(a.task, record)
     else:
@@ -621,6 +659,8 @@ def cmd_review(a):
     report(f"S5 Review — {a.task} round {n}: outcome {outcome.upper()}; summary posted on {cr['url']}\n"
            f"             record saved to {os.path.relpath(record, ROOT)}; cost {s['cost_usd']} USD (estimate)",
            found=([] if s['usage_logged'] else ['usage was NOT logged: the step counts as failed']) +
+                 ([f"outcome check: the record says {check['claimed']}, sdlc/run made it {check['outcome']}: "
+                   + '; '.join(check['reasons'])] if check else []) +
                  (waited[:-1] if outcome == 'waiting' else []),
            nxt=nxt, waiting=waiting, ok=s['usage_logged'] and outcome != 'unknown')
 
@@ -728,6 +768,16 @@ def cmd_fix(a):
 
 
 # ---------------------------------------------------------------- S6 merge
+def _harness_fixes(st, t):
+    """Acceptance-support paths an implementing task's change request changes: harness fixes (conventions: Task
+    execution). Their review is human, whatever the task's review mode."""
+    support = (load_scope(ROOT) or {}).get('acceptance_support') or []
+    wt = st.get('worktree')
+    if role_for(t) != 'coder' or not support or not wt or not os.path.isdir(wt):
+        return []
+    return [p for p in changed_paths(wt) if matches(p, support)]
+
+
 def cmd_merge(a):
     t = need_task(a.task)
     st = need_state(a.task, 'S1')
@@ -749,10 +799,14 @@ def cmd_merge(a):
     if not (st.get('pipeline') or {}).get('passed') or st['pipeline'].get('sha') != cr['sha']:
         report(f"nothing: the pipeline hasn't passed on {cr['sha'][:7]}. Run `sdlc/run pr {a.task}`.", ok=False)
     gate = CFG['settings'].get('gate', 'per_milestone')
-    human = st.get('review_mode') == 'human' or gate == 'per_change_request' or last['outcome'] == 'escalated'
+    harness = _harness_fixes(st, t)
+    human = (st.get('review_mode') == 'human' or gate == 'per_change_request' or last['outcome'] == 'escalated'
+             or bool(harness))
     if human and not a.approve:
         why = ('the review mode is human' if st.get('review_mode') == 'human' else
-               'the outcome is escalated' if last['outcome'] == 'escalated' else 'the gate is per_change_request')
+               'the outcome is escalated' if last['outcome'] == 'escalated' else
+               f"it changes acceptance-test support code (harness fixes: {', '.join(harness)})" if harness else
+               'the gate is per_change_request')
         report(f"S6 Merge — {a.task}: waiting for you, because {why}.\n"
                f"             Review {cr['url']} (diff, pipeline, the review summaries), then run "
                f"`sdlc/run merge {a.task} --approve` (add `--minutes M` to log the minutes you spent).",
@@ -798,6 +852,60 @@ def _review_yaml(text):
     return text, 'md'
 
 
+STRICTNESS = ('approved', 'waiting', 'changes_requested', 'escalated')
+
+
+def check_outcome(record_text, task):
+    """Apply the reviewer card's outcome rule to a review record (reviewer card: Severity and outcome).
+    Returns (outcome the record supports, [reasons]); the outcome is None when the record can't be checked
+    (no REV YAML block, YAML that doesn't parse, a covered AC or an assigned case without a verdict).
+    Not counted: findings with `waits_on` or listed in `resolves`, and negative verdicts whose evidence names a
+    finding with `waits_on`."""
+    body, ext = _review_yaml(record_text or '')
+    if ext != 'yaml':
+        return None, ['the record has no YAML block with `id: REV-…`']
+    try:
+        doc = yaml.safe_load(body) or {}
+    except yaml.YAMLError as e:
+        return None, [f"the record's YAML doesn't parse: {str(e).splitlines()[0]}"]
+    if not isinstance(doc, dict):
+        return None, ["the record's YAML is not a mapping"]
+    ai = doc.get('ai_review') or {}
+    findings = [f for f in ai.get('findings') or [] if isinstance(f, dict)]
+    waiting = {str(f.get('id')) for f in findings if f.get('waits_on')}
+    cites_waiting = lambda v: bool(waiting) and any(re.search(rf'\b{re.escape(w)}\b', json.dumps(v.get('evidence') or ''))
+                                                    for w in waiting)
+    why, unverifiable = [], []
+    for name, result in (doc.get('checks') or {}).items():
+        if str(result).strip().lower() == 'fail':
+            why.append(f'check {name} failed')
+    for key, required, good in (('acceptance_criteria', task.get('covers') or [], ('met',)),
+                                ('test_cases', (task.get('tests') or []) + (task.get('writes_tests') or []), ('proven',)),
+                                ('design_conformance', [], ('met',))):
+        verdicts = {}
+        for v in ai.get(key) or []:
+            if isinstance(v, dict) and v.get('id'):
+                verdicts[str(v['id'])] = v
+        unverifiable += [f'{x} has no verdict' for x in required
+                         if x not in verdicts and not any(k.endswith('/' + x) or x.endswith('/' + k) for k in verdicts)]
+        for vid, v in verdicts.items():
+            if str(v.get('verdict')) not in good and not cites_waiting(v):
+                why.append(f"{vid}: {v.get('verdict')}")
+    resolved = {str(x) for x in doc.get('resolves') or []}   # a finding listed again but resolved by this commit
+    counted = [f for f in findings if str(f.get('severity')) in ('blocking', 'major') and not f.get('waits_on')
+               and str(f.get('id')) not in resolved]
+    why += [f"{f.get('id')} ({f.get('severity')}) is open" for f in counted]
+    if unverifiable:
+        return None, unverifiable
+    if why:
+        return 'changes_requested', why
+    held = sorted(str(f.get('id')) for f in findings if str(f.get('severity')) in ('blocking', 'major')
+                  and f.get('waits_on') and str(f.get('id')) not in resolved)
+    if held:
+        return 'waiting', [f"{', '.join(held)} wait{'s' if len(held) == 1 else ''} on an answer or another change"]
+    return 'approved', []
+
+
 def _entry_key(e):
     return (e.get('kind'), e.get('at'), e.get('subject'), e.get('phase'), e.get('role'), e.get('round'))
 
@@ -826,6 +934,9 @@ def cmd_records(a):
     for r in st.get('rounds') or []:
         if r.get('file') and os.path.isfile(r['file']):
             body, ext = _review_yaml(open(r['file'], encoding='utf-8').read())
+            if r.get('check') and ext == 'yaml':
+                body = body.rstrip() + '\n# outcome check by sdlc/run (the reviewer card\'s rule, applied to this record)\n' + \
+                    yaml.safe_dump({'outcome_check': r['check']}, sort_keys=False, allow_unicode=True)
             if r.get('human') and ext == 'yaml':
                 body = body.rstrip() + '\n# human decision recorded by sdlc/run\n' + yaml.safe_dump(
                     {'human_decision': r['human']}, sort_keys=False)
@@ -1166,7 +1277,9 @@ def cmd_rerun(a):
 
 # ---------------------------------------------------------------- task: the whole task in one command
 PICKS = """No human is available to answer open questions right now. For every open question you raised:
-- If it can be decided within your task (its allowed paths, its description, the approved artifacts), choose the
+- If a standing answer matches it (`sdlc/agents/_shared.md` §2a, or §8 of `sdlc/constitution.md`), apply it and record
+  it as `status: answered`, `blocking: no`, `answer: "SA-n: …"`, under "Decided by standing answer (to confirm)".
+- Otherwise, if it can be decided within your task (its allowed paths, its description, the approved artifacts), choose the
   option you recommend, apply it, and record it in the change request description under "Decided by the agent
   (to confirm)": the question, the options, your pick and why.
 - If it can't be decided without changing an approved artifact (Spec, Design, Test design, Plan), without money,
@@ -1435,6 +1548,18 @@ def cmd_task(a):
         return rc
 
     def stop(done, found=None, nxt=None, waiting='your decision', ok=False):
+        # The same stop again, with nothing new since (PLAN-001/TASK-20 stopped 7 times on one report): say so, so
+        # the next command is the answer, not another `sdlc/run task`.
+        s = load_state(a.task) or {}
+        out = s.get('last_agent_output')
+        sig = [done, out, os.path.getmtime(out) if out and os.path.isfile(out) else None, len(s.get('steps') or [])]
+        prev = s.get('last_stop') or {}
+        if s and prev.get('sig') == sig:
+            found = [f"the same stop as at {prev.get('at')}: nothing changed since. Running `sdlc/run task {a.task}` "
+                     f"again won't move it; do what Next says first"] + (found or [])
+        elif s:
+            s['last_stop'] = {'sig': sig, 'at': datetime.datetime.now().strftime('%H:%M')}
+            save_state(a.task, s)
         log.write(f'STOP: {done}\n'); log.close()
         report(done, found=found, nxt=nxt, waiting=waiting, ok=ok)
 

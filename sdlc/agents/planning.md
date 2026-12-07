@@ -1,6 +1,6 @@
 ---
 card: planning
-version: 2
+version: 3
 step: 4 (planning)
 status: extracted   # from templates/plan.yaml and conventions; used informally on PLAN-001
 ---
@@ -19,6 +19,7 @@ The approved Design and Test design in `parents` and, through them, the Spec. No
 - Cover every Spec AC, operation, access pattern, business rule, NFR and component with at least one task. A task that covers nothing upstream is not allowed.
 - One task = one change request, size S or M. Split anything bigger.
 - Order: walking skeleton first, then features, then hardening (NFR verification), then release.
+- **Harness first** (Plan rule 14): for every test level above unit that the cases use, one task with `harness_for: [<level>]` builds the level's driver and support code and proves it with a smoke test that runs the way the level's cases will run. Every test task writing cases at that level depends on it. For a level that runs only against a deployed environment, the same task commits a local stand-in so cases can run before review. Put these tasks right after the walking skeleton: every broken harness found later costs a question, a fast-lane change and a review round in the task that finds it.
 - Number tasks in the order they can run: TASK-1 first, and no task depends on a task with a higher number. Tasks that can run in parallel get consecutive numbers (by wave, then milestone, then the current order).
 - Renumbering an existing plan is a new plan version: renumber every reference in the plan (`depends_on`, `affects`, text), rename runbooks named after a task, and append `{plan_version, map: {old: new}}` to `renumbered` for every task whose number changed. Never edit earlier entries.
 - Assign every test case to exactly one implementing task (`tests`). Every case above unit level also goes to a test task (`writes_tests`), and the implementing task depends on that test task.

@@ -65,6 +65,13 @@ or Design. One constitution per product (repository). Each rule has an ID (P-n) 
 - **P-14 Environments:** <e.g. dev and prod; how deployments are approved>
 - **P-15 Definition of done:** <applies to every task, on top of its own definition of done>
 
+## 8. Standing answers
+<!-- Answers to questions that come back in every task, so agents apply them instead of stopping (conventions §4).
+     They add to or override the framework's list in sdlc/agents/_shared.md §2a: give the framework's id (SA-n) to
+     override one, a new id (P-SA-n) to add one. Each says when it applies and what the agent does. Never behaviour,
+     limits or messages the Spec doesn't state, contract or data-model changes, money, accounts or platform settings. -->
+- **P-SA-1:** <when … → the agent …>
+
 ## Changelog
 | Version | Date | Author | Change |
 |---|---|---|---|

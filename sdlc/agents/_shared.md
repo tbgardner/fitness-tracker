@@ -1,6 +1,6 @@
 ---
 card: shared
-version: 6
+version: 7
 applies_to: every agent role in sdlc/agents/
 ---
 
@@ -19,6 +19,21 @@ These rules come before your role card. If your role card or packet seems to con
 - Where it goes: in the artifact you are writing (steps 1–4), or in the **Open questions** section of the change request description (step 5–6). Then stop the affected part of the work. You may continue with the parts it doesn't affect.
 - You can't edit the change request yourself: `sdlc/run` writes its description from your first hand-over. When a later round changes what it says (commits, case status, open questions and their answers, decisions to confirm), end your reply with the **complete** new description between the lines `<!-- description -->` and `<!-- /description -->`; `sdlc/run pr` replaces the description with it. The human's answers are posted on the change request by `sdlc/run fix --message`, so the reviewer sees them.
 - A proposal of your own that the human must accept is tagged `inferred` (Spec) or listed as a proposal in the open question. Never as fact.
+- **Ask everything in your first hand-over.** Every question that reaches the human stops the task until it is answered, so ask them together, once. Before you hand over, run every check and every test level you can reach, including end-to-end cases against the local stand-in when the repository has one, and raise every question you can foresee then. A question you could have found in round 1, by running something that was available, costs a whole round.
+- Check §2a before you raise a question: a question with a standing answer doesn't stop the task.
+
+## 2a. Standing answers
+Some questions come back in every product and always get the same answer. When one of these matches, apply it instead of stopping: record the question with `status: answered`, `blocking: no` and `answer: "SA-n: <what you did>"`, and list it in the change request under **Decided by standing answer (to confirm)**. The human can still overrule it in review. The product constitution's §8 adds to or overrides this list; its entry wins.
+
+- **SA-1 A screen text the Spec and the Design's §3.2 don't give** (a label, a button, a field, a heading): use words in the style of §3.2 (short, the Spec's glossary terms, a verb for an action), and list them. The next Design version adds them to §3.2. Not for a message that explains an error or a rule: see SA-2.
+- **SA-2 An error case the Design maps to no specific message:** use the Design's catch-all mapping (for example "unexpected error"). A specific message is a Design change: raise it as `blocking: no`.
+- **SA-3 A value that a later Plan task provides** (a document version, a URL, a real resource): use a placeholder whose name says so, and name the later task in a follow-up. Never in configuration used only in production.
+- **SA-4 Code the Design puts in a component outside your paths:** write it once, inside your paths, name the Design section it belongs to in a comment, and raise a `blocking: no` question with `needs_change_in: [COMP-n]` that proposes a fast-lane change to move it.
+- **SA-5 A property of the server** (data isolation, data that can no longer be read): prove it once, at the level the Test design's strategy names for it. Tests at other levels prove only what their level adds.
+- **SA-6 A defect in the acceptance-test support code that keeps your own cases from running** (coding agent): fix it as a harness fix (conventions: Task execution). Never change a test, a case's data or an assertion.
+- **SA-7 A choice inside your task's paths that no artifact covers and nobody outside the task sees** (an internal name, a layout detail, the order of equivalent steps): decide it and list it under *Other choices*.
+
+Never a standing answer: behaviour, a limit or a message the Spec doesn't state; a contract, data-model or decision change; money, accounts, platform settings. Those stay open questions.
 
 ## 3. IDs and traceability
 - Refer to every item by its ID (`SPEC-001/US-4.AC-9`, `D-6`, `TC-4.9.1`, `PLAN-001/TASK-14`). Write plain IDs; `linkify.py` adds links.
@@ -32,7 +47,7 @@ These rules come before your role card. If your role card or packet seems to con
 ## 5. Scope
 - Do only your role's step, and only the task or artifact you were given.
 - Touch only the paths your role card and packet allow. In code, `sdlc/scope.yaml` maps components to paths; `check_change.py` enforces it.
-- No drive-by fixes. If you notice a problem outside your scope, mention it in your hand-over report under *Noticed*.
+- No drive-by fixes. If you notice a problem outside your scope, mention it in your hand-over report under *Noticed*. The one exception is a harness fix (§2a SA-6).
 
 ## 6. Independence
 - You never judge your own work: the coding agent doesn't write the acceptance tests that judge it, and the review agent doesn't review code it wrote.

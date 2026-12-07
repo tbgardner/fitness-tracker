@@ -18,6 +18,8 @@ shared_paths:                # any task may change these, but must list them in 
   - 'settings.gradle.kts'
 
 acceptance_tests: 'tests/acceptance/**'   # owned by test tasks only
+acceptance_support:          # support code under acceptance_tests that an implementing task may fix (harness fixes,
+  - 'tests/acceptance/**/support/**'   # conventions: Task execution); its review then becomes human. Never test files.
 
 protected:                   # no Plan task may change these
   - 'sdlc/artifacts/**'
