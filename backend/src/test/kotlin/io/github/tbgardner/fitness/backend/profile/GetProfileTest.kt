@@ -56,12 +56,12 @@ class GetProfileTest {
     }
 
     @Test
-    fun aTokenWhoseAccountIsGoneIsUnauthorizedAndCreatesNothing() {
+    fun aTokenWhoseAccountIsGoneCreatesNothing() {
         val store = InMemoryProfileStore()
 
         val answer = handler(store, FakeAccounts(mutableMapOf())).call()
 
-        assertEquals(401, answer.status)
+        assertEquals(500, answer.status)
         assertTrue(store.items.isEmpty())
     }
 

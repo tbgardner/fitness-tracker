@@ -37,8 +37,8 @@ class GetProfileContractTest {
     }
 
     @Test
-    fun aRequestWithoutAValidAccessTokenMatchesTheUnauthorizedResponse() {
-        val invalid =
+    fun theFunctionNeverAnswers401AndRunsNothingWithoutAnAccessToken() {
+        val notAccessTokens =
             listOf(
                 null,
                 emptyMap(),
@@ -47,12 +47,15 @@ class GetProfileContractTest {
                 ACCESS_CLAIMS + ("token_use" to "id"),
             )
 
-        for (claims in invalid) {
-            val answer = handler().call(event(claims))
+        for (claims in notAccessTokens) {
+            val store = InMemoryProfileStore()
+            val accounts = FakeAccounts()
 
-            assertEquals(401, answer.status, "claims $claims")
-            assertMatchesResponse("401", answer)
-            assertEquals("UNAUTHORIZED", ObjectMapper().readTree(answer.body).path("code").asText())
+            val answer = handler(store, accounts).call(event(claims))
+
+            // 401 is the gateway's alone (DES-001 §6).
+            assertEquals(500, answer.status, "claims $claims")
+            assertTrue(accounts.asked.isEmpty() && store.items.isEmpty(), "claims $claims")
         }
     }
 

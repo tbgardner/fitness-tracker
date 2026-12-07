@@ -40,14 +40,15 @@ class Router(operations: List<Operation>) {
     }
 
     /**
-     * The API takes access tokens only (security scheme `cognitoJwt`). The gateway's authorizer also lets an id token of the
-     * same app client through, so the token's use is checked here.
+     * The API takes access tokens only (security scheme `cognitoJwt`). Missing and invalid tokens never get here: the gateway's
+     * authorizer answers them with 401, and the function never does (DES-001 §6). The authorizer also lets an id token of the
+     * same app client through; no operation runs for one, and it is answered as an unexpected failure.
      */
     private fun callerOf(claims: JsonObject?): Caller {
-        if (claims?.string("token_use") != "access") throw ApiError.unauthorized()
+        check(claims?.string("token_use") == "access") { "not an access token" }
         val userId = claims.string("sub")
         val username = claims.string("username")
-        if (userId.isNullOrEmpty() || username.isNullOrEmpty()) throw ApiError.unauthorized()
+        check(!userId.isNullOrEmpty() && !username.isNullOrEmpty()) { "the access token names no user" }
         return Caller(userId, username)
     }
 

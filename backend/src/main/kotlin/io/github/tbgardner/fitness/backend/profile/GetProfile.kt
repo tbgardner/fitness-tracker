@@ -1,6 +1,5 @@
 package io.github.tbgardner.fitness.backend.profile
 
-import io.github.tbgardner.fitness.backend.api.ApiError
 import io.github.tbgardner.fitness.backend.api.Caller
 import io.github.tbgardner.fitness.backend.api.Operation
 import io.github.tbgardner.fitness.backend.api.jsonResponse
@@ -42,8 +41,8 @@ class GetProfile(private val profiles: ProfileStore, private val accounts: Accou
 
     private fun profileOf(caller: Caller): Profile {
         profiles.find(caller.userId)?.let { return it }
-        // The token outlived its account: nothing is created for a user that no longer exists.
-        val account = accounts.find(caller.username) ?: throw ApiError.unauthorized()
+        // A token can outlive its account: nothing is created for a user that no longer exists.
+        val account = checkNotNull(accounts.find(caller.username)) { "the token's account does not exist" }
         val profile =
             Profile(
                 userId = caller.userId,

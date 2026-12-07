@@ -221,6 +221,29 @@ describe('dev stack test role', () => {
   });
 });
 
+// PLAN-001/TASK-28 (DES-001 §9): the API function's Cognito calls, in both stacks.
+describe.each(['dev', 'prod'])('%s stack Cognito calls', (env) => {
+  const s = stack(env);
+  const template = Template.fromStack(s);
+  const apiRole = logicalId(s, s.apiFunction.function.role!);
+  const pool = { 'Fn::GetAtt': [logicalId(s, s.identity.userPool), 'Arn'] };
+
+  test("the API function's role may call only AdminGetUser, on this stack's user pool", () => {
+    const cognito = grants(template)
+      .filter((g) => g.roles.includes(apiRole))
+      .map((g) => g.statement)
+      .filter((statement) => JSON.stringify(statement.Action).includes('cognito'));
+    expect(cognito).toEqual([{ Effect: 'Allow', Action: 'cognito-idp:AdminGetUser', Resource: pool }]);
+  });
+
+  test('no other product role makes a Cognito admin call', () => {
+    const others = grants(template).filter(
+      (g) => allows(g.statement, ADMIN_CALLS, /^cognito-idp:Admin/i) && !g.roles.includes(apiRole),
+    );
+    expect(others.flatMap((g) => g.roles)).toEqual(s.testRole ? [logicalId(s, s.testRole.role)] : []);
+  });
+});
+
 describe('prod stack', () => {
   const s = stack('prod');
   const template = Template.fromStack(s);

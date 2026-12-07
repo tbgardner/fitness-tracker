@@ -25,9 +25,6 @@ class ApiError(val status: Int, val code: ErrorCode, override val message: Strin
     fun toResponse(): ApiResponse = jsonResponse(status, ErrorDto.serializer(), ErrorDto(code, message, field))
 
     companion object {
-        /** `components/responses/Unauthorized`: missing or invalid token. */
-        fun unauthorized() = ApiError(401, ErrorCode.UNAUTHORIZED, "Missing or invalid token")
-
         fun notFound() = ApiError(404, ErrorCode.NOT_FOUND, "Not found")
     }
 }
