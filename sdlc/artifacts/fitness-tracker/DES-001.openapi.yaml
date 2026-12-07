@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Fitness tracker API
-  version: 2.1.1
+  version: 2.2.0
   description: |
-    Contract for DES-001 v11 (parent SPEC-001 v5). 2.0.0: /me renamed to /profile (breaking). 2.1.0: exercise names are trimmed of whitespace (SPEC-001 v5 BR-6). 2.1.1: the 401 response has API Gateway's `{message}` body (DES-001 §6). Every operation lists the acceptance
+    Contract for DES-001 v11 (parent SPEC-001 v5). 2.0.0: /me renamed to /profile (breaking). 2.1.0: exercise names are trimmed of whitespace (SPEC-001 v5 BR-6). 2.1.1: the 401 response has API Gateway's `{message}` body (DES-001 §6). 2.2.0: getProfile, createExercise and createWorkout answer 404 for an account whose deletion has started (DES-001 §9 "Deleted accounts"). Every operation lists the acceptance
     criteria it serves in `x-sdlc-covers`. The user is always identified by the
     token's `sub` claim; ids belonging to other users return 404.
   x-sdlc-artifact: DES-001
@@ -28,6 +28,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Profile' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /profile/deletion:
     post:
@@ -75,6 +76,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Exercise' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409':
           description: An exercise with this name already exists (code DUPLICATE_NAME)
           content:
@@ -149,6 +151,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Workout' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /workouts/{workoutId}:
@@ -239,7 +242,9 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/GatewayUnauthorized' }
     NotFound:
-      description: Does not exist or belongs to another user
+      description: >-
+        Does not exist or belongs to another user; for getProfile and the writes, also an account
+        whose deletion has started (DES-001 §9 "Deleted accounts")
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
