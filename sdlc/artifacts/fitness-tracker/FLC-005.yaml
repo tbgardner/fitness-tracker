@@ -1,0 +1,71 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand: the fast-lane agent is still a stub
+# (sdlc/agents/fastlane.md) and check_fastlane.py doesn't exist yet.
+
+id: FLC-005
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # delivery tooling only: no product behaviour changes
+title: "Run the dev user pool pins (DES-001 §13) in CI, started by hand, with the test role"
+status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-07
+origin: >
+  PLAN-001/TASK-27 Q-TASK-27-1 (who runs the pinning tests :shared:devPoolPins) and review finding REV-TASK-27-r1 F-1. The
+  answer was that the tech lead runs them once by hand, which needs local AWS credentials for the dev account. Changed on
+  2026-12-07: a manually started workflow runs them in the GitHub environment dev with the test role, whose permissions (query
+  the dev code table, delete dev users) are what the pins need, so no local credentials are needed, now or for later pins.
+created: 2026-12-07
+drafted_by: "Claude (chat), for the tech lead"
+
+resolves_questions:        # not in the template; for traceability
+  - PLAN-001/Q-TASK-27-1
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # COMP-11 pipeline, like the nightly iOS run; DES-001 §9 and D-12 still hold
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []       # maintenance: no artifact changes
+
+task:
+  id: FLC-005/TASK-1
+  title: "Add the manually started dev-pool-pins workflow"
+  type: infra
+  executor: human          # `sdlc/run` runs Plan tasks only so far; a human (or an agent session you start) makes this change
+  size: S
+  review: human            # COMP-11 pipeline that assumes the test role, like PLAN-001/TASK-12
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "DES-001 §9, §10, §13, D-12"
+    - "PLAN-001/TASK-27 Q-TASK-27-1; shared/build.gradle.kts task devPoolPins"
+    - ".github/workflows/nightly-ios-e2e.yml (dev-stack artifact, test role)"
+  change: >
+    New .github/workflows/dev-pool-pins.yml, started only by hand (workflow_dispatch) from main, with one input `ref`: the branch
+    whose pinning tests run, `main` or `task/PLAN-NNN-TASK-n` (anything else is refused). In the GitHub environment dev it takes
+    the user pool id and the mobile app client id from the newest dev-stack artifact, builds the pinning tests, then assumes the
+    test role and runs `:shared:devPoolPins`. Gradle's output goes to a log file; the console shows only test names and results
+    (D-12: public logs). The three reports, the JUnit XML and the log are uploaded as the run's artifact dev-pool-pins.
+  definition_of_done:
+    - "The workflow runs from main only, in the environment dev, with the test role; a `ref` that isn't main or a task branch is refused"
+    - "A run on task/PLAN-001-TASK-27 uploads the three reports of DES-001 §13 as the artifact dev-pool-pins"
+    - "The console log shows no email, code, password, token or account id"
+    - "The pull-request pipeline passes"
+    - "The reports are sent to PLAN-001/TASK-27's agent and recorded on its change request (#118)"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-07 }   # always; given by merging this record's change request
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
