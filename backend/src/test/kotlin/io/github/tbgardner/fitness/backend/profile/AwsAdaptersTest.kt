@@ -98,6 +98,7 @@ class AwsAdaptersTest {
         val pool =
             FakeUserPool(
                 AdminGetUserResponse.builder()
+                    .enabled(true)
                     .userCreateDate(SIGNED_UP_AT.toJavaInstant())
                     .userAttributes(
                         AttributeType.builder().name("email").value(EMAIL).build(),
@@ -107,9 +108,16 @@ class AwsAdaptersTest {
 
         val account = CognitoAccountDirectory(pool, "eu-central-1_example").find(USER_ID)
 
-        assertEquals(Account(EMAIL, "2026-11-01", SIGNED_UP_AT), account)
+        assertEquals(Account(true, EMAIL, "2026-11-01", SIGNED_UP_AT), account)
         assertEquals("eu-central-1_example", pool.requests.single().userPoolId())
         assertEquals(USER_ID, pool.requests.single().username())
+    }
+
+    @Test
+    fun aDisabledAccountIsReadAsDisabled() {
+        val pool = FakeUserPool(AdminGetUserResponse.builder().enabled(false).userCreateDate(SIGNED_UP_AT.toJavaInstant()).build())
+
+        assertEquals(false, CognitoAccountDirectory(pool, "eu-central-1_example").find(USER_ID)?.enabled)
     }
 
     @Test

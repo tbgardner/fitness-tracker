@@ -37,6 +37,14 @@ class GetProfileContractTest {
     }
 
     @Test
+    fun anUnknownAccountMatchesTheSchemaOfStatus404() {
+        val answer = handler(accounts = FakeAccounts(mutableMapOf())).call()
+
+        assertEquals(404, answer.status)
+        assertMatchesResponse("404", answer)
+    }
+
+    @Test
     fun theFunctionNeverAnswers401AndRunsNothingWithoutAnAccessToken() {
         val notAccessTokens =
             listOf(

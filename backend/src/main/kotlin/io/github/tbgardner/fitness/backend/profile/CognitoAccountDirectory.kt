@@ -20,6 +20,6 @@ class CognitoAccountDirectory(private val client: CognitoIdentityProviderClient,
                 return null
             }
         val attributes = user.userAttributes().associate { it.name() to it.value() }
-        return Account(attributes["email"], attributes[PRIVACY_NOTICE_ATTRIBUTE], user.userCreateDate().toKotlinInstant())
+        return Account(user.enabled(), attributes["email"], attributes[PRIVACY_NOTICE_ATTRIBUTE], user.userCreateDate().toKotlinInstant())
     }
 }

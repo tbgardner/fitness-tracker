@@ -45,7 +45,7 @@ class GetProfileTest {
 
     @Test
     fun theUserIdIsTheTokensSubAndTheAccountIsFoundByTheTokensUsername() {
-        val accounts = FakeAccounts(mutableMapOf("name-1" to Account(EMAIL, "2026-11-01", SIGNED_UP_AT)))
+        val accounts = FakeAccounts(mutableMapOf("name-1" to Account(true, EMAIL, "2026-11-01", SIGNED_UP_AT)))
         val store = InMemoryProfileStore()
 
         val answer = handler(store, accounts).call(event(ACCESS_CLAIMS + ("username" to "name-1")))
@@ -56,18 +56,23 @@ class GetProfileTest {
     }
 
     @Test
-    fun aTokenWhoseAccountIsGoneCreatesNothing() {
-        val store = InMemoryProfileStore()
+    fun aDisabledOrUnknownUserIsNotFoundAndNothingIsStored() {
+        val disabled = Account(false, EMAIL, "2026-11-01", SIGNED_UP_AT)
 
-        val answer = handler(store, FakeAccounts(mutableMapOf())).call()
+        for (accounts in listOf(mutableMapOf(USER_ID to disabled), mutableMapOf())) {
+            val store = InMemoryProfileStore()
 
-        assertEquals(500, answer.status)
-        assertTrue(store.items.isEmpty())
+            val answer = handler(store, FakeAccounts(accounts)).call()
+
+            assertEquals(404, answer.status)
+            assertEquals("""{"code":"NOT_FOUND","message":"Not found"}""", answer.body)
+            assertTrue(store.items.isEmpty())
+        }
     }
 
     @Test
     fun anAccountWithoutAPrivacyNoticeVersionOrEmailCreatesNoProfile() {
-        for (account in listOf(Account(EMAIL, null, SIGNED_UP_AT), Account(null, "2026-11-01", SIGNED_UP_AT))) {
+        for (account in listOf(Account(true, EMAIL, null, SIGNED_UP_AT), Account(true, null, "2026-11-01", SIGNED_UP_AT))) {
             val store = InMemoryProfileStore()
 
             val answer = handler(store, FakeAccounts(mutableMapOf(USER_ID to account))).call()

@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.Context
 import com.amazonaws.services.lambda.runtime.RequestStreamHandler
 import io.github.tbgardner.fitness.backend.profile.CognitoAccountDirectory
 import io.github.tbgardner.fitness.backend.profile.DynamoDbProfileStore
+import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -45,8 +46,10 @@ fun apiRouter(getProfile: GetProfile): Router = Router(listOf(getProfile.operati
 
 private fun productionRouter(): Router = apiRouter(
     GetProfile(
-        profiles = DynamoDbProfileStore(DynamoDbClient.create(), requireEnv(ENV_TABLE_NAME)),
-        accounts = CognitoAccountDirectory(CognitoIdentityProviderClient.create(), requireEnv(ENV_USER_POOL_ID)),
+        EnsureProfile(
+            profiles = DynamoDbProfileStore(DynamoDbClient.create(), requireEnv(ENV_TABLE_NAME)),
+            accounts = CognitoAccountDirectory(CognitoIdentityProviderClient.create(), requireEnv(ENV_USER_POOL_ID)),
+        ),
     ),
 )
 

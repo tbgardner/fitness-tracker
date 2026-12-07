@@ -6,6 +6,7 @@ import com.amazonaws.services.lambda.runtime.Context
 import com.amazonaws.services.lambda.runtime.LambdaLogger
 import io.github.tbgardner.fitness.backend.profile.Account
 import io.github.tbgardner.fitness.backend.profile.AccountDirectory
+import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
 import io.github.tbgardner.fitness.backend.profile.ProfileStore
 import io.github.tbgardner.fitness.shared.model.Profile
@@ -37,7 +38,7 @@ class InMemoryProfileStore : ProfileStore {
 }
 
 class FakeAccounts(
-    private val accounts: MutableMap<String, Account> = mutableMapOf(USER_ID to Account(EMAIL, "2026-11-01", SIGNED_UP_AT)),
+    private val accounts: MutableMap<String, Account> = mutableMapOf(USER_ID to Account(true, EMAIL, "2026-11-01", SIGNED_UP_AT)),
 ) : AccountDirectory {
     val asked = mutableListOf<String>()
 
@@ -52,7 +53,7 @@ val fixedClock = object : Clock {
 }
 
 fun handler(store: ProfileStore = InMemoryProfileStore(), accounts: AccountDirectory = FakeAccounts()) =
-    ApiHandler(apiRouter(GetProfile(store, accounts, fixedClock)))
+    ApiHandler(apiRouter(GetProfile(EnsureProfile(store, accounts, fixedClock))))
 
 /** An API Gateway HTTP API event, payload format 2.0, as far as the router reads it. */
 fun event(claims: Map<String, String>? = ACCESS_CLAIMS, routeKey: String = "GET /profile"): String = buildJsonObject {
