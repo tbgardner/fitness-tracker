@@ -92,7 +92,7 @@ The coding agent gets the reasons with the findings. A record it can't check, be
 
 **Loops:** a failed local check, a failed pipeline or `changes_requested` → `sdlc/run fix TASK-n` (the same agent gets the failure or the findings) → `sdlc/run pr` → `sdlc/run review` again. If round 3 isn't approved, it's `escalated`, and you decide and merge with `--approve`.
 
-**Stops for you:** the agent's open questions (listed under *Found*; answer them inline with `sdlc/run fix TASK-n --answer "Q-TASK-n-1: option a"`, one `--answer` per question, then `sdlc/run task TASK-n`), human review mode, escalation, human tasks (`start` shows the runbook and definition of done).
+**Stops for you:** the agent's open questions (listed under *Found*; answer them with `sdlc/run task TASK-n --answer "Q-TASK-n-1: option a"`, one `--answer` per question: it sends the answers to the agent, then goes on through pr, review and merge; `sdlc/run fix TASK-n --answer …` alone does only the fix step), human review mode, escalation, human tasks (`start` shows the runbook and definition of done).
 
 **Only `implement`, `fix` and `review` start agents and cost tokens.** Every agent goes through `adapters/<runtime>/run_agent`, which writes the usage entry; a run without one counts as a failed step. `sdlc/run.yaml → models` picks a model per role.
 
