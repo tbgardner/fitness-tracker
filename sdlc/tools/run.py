@@ -610,18 +610,37 @@ def cmd_review(a):
     with open(record, 'w', encoding='utf-8') as f:
         f.write(s['result'])
     m = re.findall(r'^\s*outcome:\s*(approved|changes_requested|escalated|waiting)', s['result'], re.M)
-    outcome = m[-1] if m else 'unknown'
+    claimed = m[-1] if m else 'unknown'
+    # Outcome check: the reviewer card's rule, applied to the record itself; the stricter outcome wins. A record that
+    # can't be checked goes to the human (escalated), whatever the round.
+    supported, reasons = check_outcome(s['result'], t)
+    outcome, notes = claimed, []
+    if claimed == 'escalated' and counted < 3:   # only the third counted round escalates (the check may, below)
+        outcome, notes = 'changes_requested', [f'only counted round 3 escalates; this is counted round {counted}']
+    if claimed not in STRICTNESS:
+        outcome, notes = supported or 'escalated', ['the record states no outcome']
+    elif supported is None:
+        if outcome != 'changes_requested':   # an unchecked record never leads to a merge
+            outcome = 'escalated'
+    elif STRICTNESS.index(supported) > STRICTNESS.index(outcome):
+        outcome = supported
     if outcome == 'changes_requested' and counted == 3:
         outcome = 'escalated'
-    if outcome == 'escalated' and counted < 3:   # only the third counted round escalates
-        outcome = 'changes_requested'
+    check = None
+    if outcome != claimed:
+        check = {'claimed': claimed, 'outcome': outcome, 'reasons': notes + reasons}
+        with open(record, 'a', encoding='utf-8') as f:
+            f.write(f"\n\n## Outcome check by sdlc/run\n\nThe record says `{claimed}`; the reviewer card's rule gives "
+                    f"`{outcome}`:\n" + ''.join(f'- {x}\n' for x in check['reasons']))
     summ = re.search(r'<!-- summary -->(.*?)<!-- /summary -->', s['result'], re.S)
     body = (summ.group(1).strip() if summ else s['result']) + \
+        (f"\n\n**Outcome check:** the record says `{check['claimed']}`; sdlc/run made it `{check['outcome']}`: "
+         + '; '.join(check['reasons']) + '.' if check else '') + \
         f"\n\n---\nReview round {n} by sdlc/run · reviewer packet {phash[:12]}… · cost {s['cost_usd']} USD (estimate)"
     f = write_tmp(body)
     plat.comment(cr['number'], f)
     os.unlink(f)
-    rounds.append({'n': n, 'commit': cr['sha'], 'outcome': outcome, 'file': record})
+    rounds.append({'n': n, 'commit': cr['sha'], 'outcome': outcome, 'file': record, **({'check': check} if check else {})})
     st['steps'].append('S5')
     save_state(a.task, st)
     print('\n----- review record -----\n' + s['result'] + '\n-------------------------')
@@ -630,7 +649,9 @@ def cmd_review(a):
         nxt = (f'sdlc/run merge {a.task} (piece 3b)' + (' — review mode is human: your review and approval on the change request first' if mode == 'human' else ''))
         waiting = 'your review and approval on the change request' if mode == 'human' else 'your go'
     elif outcome == 'escalated':
-        nxt, waiting = 'you decide: the task is escalated after 3 rounds', 'your decision'
+        nxt, waiting = ('you decide: the record could not be checked (see Found); read it, then `sdlc/run merge '
+                        f'{a.task} --approve` or `sdlc/run fix {a.task}`' if supported is None else
+                        'you decide: the task is escalated after 3 rounds'), 'your decision'
     elif outcome == 'waiting':
         waited, nxt, waiting = _waiting_report(a.task, record)
     else:
@@ -638,6 +659,8 @@ def cmd_review(a):
     report(f"S5 Review — {a.task} round {n}: outcome {outcome.upper()}; summary posted on {cr['url']}\n"
            f"             record saved to {os.path.relpath(record, ROOT)}; cost {s['cost_usd']} USD (estimate)",
            found=([] if s['usage_logged'] else ['usage was NOT logged: the step counts as failed']) +
+                 ([f"outcome check: the record says {check['claimed']}, sdlc/run made it {check['outcome']}: "
+                   + '; '.join(check['reasons'])] if check else []) +
                  (waited[:-1] if outcome == 'waiting' else []),
            nxt=nxt, waiting=waiting, ok=s['usage_logged'] and outcome != 'unknown')
 
@@ -829,6 +852,60 @@ def _review_yaml(text):
     return text, 'md'
 
 
+STRICTNESS = ('approved', 'waiting', 'changes_requested', 'escalated')
+
+
+def check_outcome(record_text, task):
+    """Apply the reviewer card's outcome rule to a review record (reviewer card: Severity and outcome).
+    Returns (outcome the record supports, [reasons]); the outcome is None when the record can't be checked
+    (no REV YAML block, YAML that doesn't parse, a covered AC or an assigned case without a verdict).
+    Not counted: findings with `waits_on` or listed in `resolves`, and negative verdicts whose evidence names a
+    finding with `waits_on`."""
+    body, ext = _review_yaml(record_text or '')
+    if ext != 'yaml':
+        return None, ['the record has no YAML block with `id: REV-…`']
+    try:
+        doc = yaml.safe_load(body) or {}
+    except yaml.YAMLError as e:
+        return None, [f"the record's YAML doesn't parse: {str(e).splitlines()[0]}"]
+    if not isinstance(doc, dict):
+        return None, ["the record's YAML is not a mapping"]
+    ai = doc.get('ai_review') or {}
+    findings = [f for f in ai.get('findings') or [] if isinstance(f, dict)]
+    waiting = {str(f.get('id')) for f in findings if f.get('waits_on')}
+    cites_waiting = lambda v: bool(waiting) and any(re.search(rf'\b{re.escape(w)}\b', json.dumps(v.get('evidence') or ''))
+                                                    for w in waiting)
+    why, unverifiable = [], []
+    for name, result in (doc.get('checks') or {}).items():
+        if str(result).strip().lower() == 'fail':
+            why.append(f'check {name} failed')
+    for key, required, good in (('acceptance_criteria', task.get('covers') or [], ('met',)),
+                                ('test_cases', (task.get('tests') or []) + (task.get('writes_tests') or []), ('proven',)),
+                                ('design_conformance', [], ('met',))):
+        verdicts = {}
+        for v in ai.get(key) or []:
+            if isinstance(v, dict) and v.get('id'):
+                verdicts[str(v['id'])] = v
+        unverifiable += [f'{x} has no verdict' for x in required
+                         if x not in verdicts and not any(k.endswith('/' + x) or x.endswith('/' + k) for k in verdicts)]
+        for vid, v in verdicts.items():
+            if str(v.get('verdict')) not in good and not cites_waiting(v):
+                why.append(f"{vid}: {v.get('verdict')}")
+    resolved = {str(x) for x in doc.get('resolves') or []}   # a finding listed again but resolved by this commit
+    counted = [f for f in findings if str(f.get('severity')) in ('blocking', 'major') and not f.get('waits_on')
+               and str(f.get('id')) not in resolved]
+    why += [f"{f.get('id')} ({f.get('severity')}) is open" for f in counted]
+    if unverifiable:
+        return None, unverifiable
+    if why:
+        return 'changes_requested', why
+    held = sorted(str(f.get('id')) for f in findings if str(f.get('severity')) in ('blocking', 'major')
+                  and f.get('waits_on') and str(f.get('id')) not in resolved)
+    if held:
+        return 'waiting', [f"{', '.join(held)} wait{'s' if len(held) == 1 else ''} on an answer or another change"]
+    return 'approved', []
+
+
 def _entry_key(e):
     return (e.get('kind'), e.get('at'), e.get('subject'), e.get('phase'), e.get('role'), e.get('round'))
 
@@ -857,6 +934,9 @@ def cmd_records(a):
     for r in st.get('rounds') or []:
         if r.get('file') and os.path.isfile(r['file']):
             body, ext = _review_yaml(open(r['file'], encoding='utf-8').read())
+            if r.get('check') and ext == 'yaml':
+                body = body.rstrip() + '\n# outcome check by sdlc/run (the reviewer card\'s rule, applied to this record)\n' + \
+                    yaml.safe_dump({'outcome_check': r['check']}, sort_keys=False, allow_unicode=True)
             if r.get('human') and ext == 'yaml':
                 body = body.rstrip() + '\n# human decision recorded by sdlc/run\n' + yaml.safe_dump(
                     {'human_decision': r['human']}, sort_keys=False)

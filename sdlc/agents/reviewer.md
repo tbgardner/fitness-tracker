@@ -1,6 +1,6 @@
 ---
 card: reviewer
-version: 5
+version: 6
 step: 6 (review)
 status: ready
 ---
@@ -63,6 +63,11 @@ Count only findings without `waits_on`, and ACs and cases that fail for a reason
 - Otherwise `approved`, in any round.
 
 Only when the outcome would be `changes_requested` and this is counted round 3, the outcome is `escalated` instead: a human takes over.
+
+`sdlc/run review` applies this rule to your record itself and keeps the stricter outcome. An `approved` or `waiting` record with a counted open `blocking` or `major` finding (no `waits_on`, not in `resolves`), a `fail` check, or a negative AC, case or design verdict that doesn't name a finding with `waits_on` becomes `changes_requested`. If it can't apply the rule, because the record's YAML doesn't parse or a covered AC or an assigned case has no verdict, an `approved` or `waiting` round is `escalated` to a human. So:
+- Put the record in one fenced `yaml` block. Quote any value that contains `: ` or starts with a special character (`"`, `'`, `` ` ``, `*`, `&`, `[`, `{`).
+- Give a verdict entry for every AC in `covers` and every case in `tests` and `writes_tests`, in the lists, not in comments.
+- A finding from an earlier round that this commit resolves goes in `resolves`. If you list it again, it doesn't count.
 
 ## Rules
 - Evidence is concrete: `path/File.kt:42`, a test's full name, a pipeline job name. "Looks fine" is not evidence.

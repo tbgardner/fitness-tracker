@@ -21,7 +21,7 @@ Detailed rules: [`conventions.md`](conventions.md) (v1.0). Templates: [`template
 | 3c | Test design — strategy | `TST` | `test.yaml` | Test agent | Tech lead | `check_test.py` |
 | 4 | Planning | `PLAN` (+ generated view) | `plan.yaml` | Planning agent | Tech lead | `check_plan.py`, `render_plan.py` |
 | 5 | Implementation | Code + tests per task | — | Orchestrator; test agent (acceptance tests first), coding agent | Review step | `build_context.py`, `check_change.py`, `check_cases.py`, pipeline |
-| 6 | Review | `REV` per round | `review.yaml` | Pipeline + review agent (+ human) | Merge rules | merge rules (validator to build) |
+| 6 | Review | `REV` per round | `review.yaml` | Pipeline + review agent (+ human) | Merge rules | outcome check in `sdlc/run review`, merge rules in `sdlc/run merge` |
 | 7 | Acceptance | `ACC` per milestone | `acceptance.yaml` | Generated | PM | (to build) |
 | 8 | Release | `REL` | `release.yaml` | Generated + agent | Tech lead, PM | (to build) |
 | 9 | Feedback | `FBK` | `feedback.yaml` | Generated + agent | PM, tech lead | (to build) |
@@ -82,6 +82,13 @@ Run the same command again to continue from where it stopped. Every agent run is
 - **Then one task at a time:** `sdlc/run task` finishes each started task, then the next group starts; other tasks run with `sdlc/run task` alone. Change requests, pipelines, reviews, merges and records never overlap. Open tasks go first. After each task it runs `git pull --ff-only` when the checkout is on the protected branch.
 - **Parks** a task whose open blocking question needs another component's change (an FLC not yet `done`): it is skipped and the wave goes on with the others; it still holds a `max_parallel` slot. The next `sdlc/run wave N` continues it once the FLC is done.
 - **Stops** where `sdlc/run task` stops for anything else; run the same command again to continue. Human tasks are listed, never started; tasks with unmerged dependencies are listed as blocked. Options: `--tasks TASK-a,TASK-b`, `--no-parallel`. Log: `.sdlc/tasks/<plan>-wave-<N>.log`.
+
+**Review outcome check:** `sdlc/run review` applies the reviewer card's rule to the review record and keeps the stricter outcome. An `approved` or `waiting` record becomes `changes_requested` when it has any of these:
+- an open blocking or major finding (not waiting, not resolved);
+- a failed check;
+- a negative AC, case or design verdict.
+
+The coding agent gets the reasons with the findings. A record it can't check, because the YAML doesn't parse or a verdict is missing, makes an `approved` or `waiting` round `escalated` to you. The change request comment and the committed record (`outcome_check`) show the check whenever it changed the outcome.
 
 **Loops:** a failed local check, a failed pipeline or `changes_requested` → `sdlc/run fix TASK-n` (the same agent gets the failure or the findings) → `sdlc/run pr` → `sdlc/run review` again. If round 3 isn't approved, it's `escalated`, and you decide and merge with `--approve`.
 
