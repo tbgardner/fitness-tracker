@@ -8,6 +8,7 @@ Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved arti
 |---|---|---|
 | `shared/` | COMP-1 | Kotlin Multiplatform module: domain model and business rules (JVM, Android, iOS, wasmJs) |
 | `app/` | COMP-2, COMP-3 | Compose Multiplatform app for Android, iOS and web (Wasm) |
+| `iosApp/` | COMP-2 | Xcode project of the iOS host app, which shows the shared app |
 | `backend/` | COMP-6 | API service, Kotlin/JVM 21 on AWS Lambda |
 | `infra/` | COMP-11 and the AWS components | AWS CDK (TypeScript); `infra/bootstrap/` holds the one-time GitHub OIDC template |
 | `tests/acceptance/` | COMP-11 (build file); test tasks (`src/`) | Acceptance tests, one source set per level: `src/integration`, `src/ui`, `src/e2e` (iOS), `src/e2eBrowser`, `src/e2eAndroid`, `src/infra` |
@@ -23,6 +24,10 @@ Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved arti
 ./gradlew :app:wasmJsBrowserDevelopmentRun    # web app in the browser
 cd infra && npm ci && npm test && npx cdk synth
 ```
+
+iOS app (macOS with Xcode): open `iosApp/iosApp.xcodeproj` and run the `iosApp` scheme on a simulator; the build compiles the
+Kotlin framework with Gradle. To use a deployed stack, set `fitness.userPoolId`, `fitness.appClientId` (the mobile app client)
+and `fitness.apiUrl` first, for example in `~/.gradle/gradle.properties`; the Android and web builds take the same properties.
 
 ## Acceptance tests
 Failing acceptance tests never fail these commands: `check_cases.py` gates the results (`tests/acceptance/build/test-results/`).

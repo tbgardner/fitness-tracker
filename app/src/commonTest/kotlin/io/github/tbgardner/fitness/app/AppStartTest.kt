@@ -45,7 +45,7 @@ class AppStartTest {
             )
         setContent { App(cognitoClient = FakeCognitoClient(), apiClient = apiClient) }
 
-        // The root screen of App() is shown (placeholder text until the first UI task replaces it).
+        // The first screen of App() is shown.
         onNodeWithText("Fitness tracker", substring = true).assertExists()
         apiClient.close()
     }
@@ -54,7 +54,7 @@ class AppStartTest {
     fun appStartsWithTheRealClientsByDefault() = runComposeUiTest {
         setContent { App() }
 
-        // The root screen of App() is shown (placeholder text until the first UI task replaces it).
+        // The first screen of App() is shown.
         onNodeWithText("Fitness tracker", substring = true).assertExists()
     }
 
@@ -96,7 +96,7 @@ private val fixedClock = object : Clock {
 private val utcPlus2 = TimeZone.of("UTC+02:00")
 
 /** A Cognito client faked by its public results (DES-001 §3.1), as the ui acceptance tests use it. */
-private class FakeCognitoClient : CognitoClient {
+internal class FakeCognitoClient : CognitoClient {
     override val session: StateFlow<SessionState> = MutableStateFlow(SessionState.SignedOut)
 
     override suspend fun signUp(email: String, password: String, privacyNoticeVersion: String) =

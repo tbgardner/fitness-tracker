@@ -1,0 +1,70 @@
+id: REV-TASK-29-r4
+type: review
+task: PLAN-001/TASK-29
+change_request: "pull request #136"
+commit: "869501411790bac34f4cd26847649ab8a2ffbc5b"
+round: 4                   # counted round 1 of 3
+date: 2026-12-07
+packet: "a1c8d67b5f307bd30e5bf740a2effa9bd376b0a13d678252d429107ddc702d6c"
+agents:
+  author: "coder@3 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint: success; Kotlin (iOS): success; CDK synth and diff: success
+  tests: pass              # pr-pipeline: success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success; the e2e level runs after deployment
+  contract: pass           # covered by the acceptance gate; this task changes no operation
+  security_scan: pass      # no separate job reported; pr-pipeline success
+  scope: pass              # "Which parts changed": success; origin/main...8695014 touches 30 paths, none under tests/; README.md is the only shared path
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - { id: SPEC-001/US-1.AC-1, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:62", "SignUpUiTest.tc_1_4_1 (Lift2026 accepted)", "SignUpE2eTest.tc_1_1_1"] }
+    - { id: SPEC-001/US-1.AC-2, verdict: met, evidence: ["SignUpScreen.kt:54-56", "ui/Controls.kt:131-134", "SignUpUiTest.tc_1_2_1"] }
+    - { id: SPEC-001/US-1.AC-3, verdict: met, evidence: ["auth/CodeEntryScreen.kt:56-60", "auth/AuthFlow.kt:20,31", "App.kt:40-46", "SignUpFlowTest.theCodeEntryConfirmsAndSignsInWithTheEmailAndPasswordOfSignUp", "SignUpE2eTest.tc_1_3_1"] }
+    - { id: SPEC-001/US-1.AC-4, verdict: met, evidence: ["auth/PasswordRule.kt:12 (placement accepted by Q-TASK-29-1 (a))", "SignUpScreen.kt:55,72-76", "SignUpUiTest.tc_1_4_1 (4 rows)", "PasswordRuleTest"] }
+    - { id: SPEC-001/US-1.AC-5, verdict: met, evidence: ["SignUpScreen.kt:88-93", "auth/AuthMessages.kt:20", "SignUpE2eTest.tc_1_5_1"] }
+    - { id: SPEC-001/US-1.AC-11, verdict: met, evidence: ["CodeEntryScreen.kt:58-59,65", "auth/AuthMessages.kt:24", "SignUpFlowTest.aRefusedCodeKeepsTheCodeEntryOpen"] }
+    - { id: SPEC-001/US-1.AC-12, verdict: met, evidence: ["CodeEntryScreen.kt:62-66", "CodeEntryNewCodeUiTest.tc_1_12_2_newCodeOnTheCodeEntryAfterSignUpIsConfirmedAndTheEntryStaysOpen"] }
+    - { id: SPEC-001/US-1.AC-13, verdict: met, evidence: ["CodeEntryScreen.kt:56-60", "browser VerifyYourEmailE2eTest.tc_1_13_2_newestCodeAfterANewCodeVerifiesAndLogsTheUserIn"] }
+  test_cases:
+    - { id: TC-1.1.1, verdict: proven, evidence: ["SignUpE2eTest.tc_1_1_1: e2e, new.user@example.com / Lift2026, asserts the VERIFY code and PENDING status; passes against the stand-in; the dev run happens after deployment"] }
+    - { id: TC-1.2.1, verdict: proven, evidence: ["SignUpUiTest.tc_1_2_1: ui, zero signUp calls, Error semantics on the privacy-notice node; Acceptance gate success"] }
+    - { id: TC-1.3.1, verdict: proven, evidence: ["SignUpE2eTest.tc_1_3_1: waits for 'Log out', then asserts VERIFIED; passes against the stand-in"] }
+    - { id: TC-1.4.1, verdict: proven, evidence: ["SignUpUiTest.tc_1_4_1, one test per row Lift202 / Lift2026 / liftingg / 12345678; blocked rows check the text and content description of auth_error_password_rule"] }
+    - { id: TC-1.5.1, verdict: proven, evidence: ["SignUpE2eTest.tc_1_5_1: taken@example.com; checks auth_error_account_exists (text and label), Log in, Forgot password, status still VERIFIED", "the branch now contains FLC-007: Journey.kt:158-164 ends signUpAndVerify with see(Texts.LOG_OUT)"] }
+    - { id: TC-1.12.2, verdict: proven, evidence: ["CodeEntryNewCodeUiTest.tc_1_12_2_newCodeOnTheCodeEntryAfterSignUpIsConfirmedAndTheEntryStaysOpen: again.user@example.com, text and content description of auth_info_code_sent, Code field still present"] }
+    - { id: TC-1.13.2, verdict: proven, evidence: ["browser VerifyYourEmailE2eTest.tc_1_13_2: passes against the stand-in", "Android: FLC-006 empties app data before each test", "iOS: Keychain risk accepted (Q-TASK-29-6 (b)); dev and device runs after deployment"] }
+  design_conformance:
+    - { id: D-7, verdict: met, evidence: ["SignUpScreen.kt:32,62: sends 'unpublished' only after the box is ticked (Q-TASK-29-2, F-5)"] }
+    - { id: D-11, verdict: met, evidence: ["App.kt:72-75", "TokenStorage.android.kt:9-12, TokenStorage.ios.kt:8, TokenStorage.wasmJs.kt:8", "DefaultTokenStorageTest.theTokensOfASignInThroughAppAreStoredInSecureTokenStorage"] }
+    - { id: "DES-001 §3.1 confirmSignUpAndSignIn / verified without sign-in", verdict: met, evidence: ["CodeEntryScreen.kt:58", "AuthFlow.kt:44", "SignUpFlowTest.verifiedWithoutASignInLeadsToTheLoginScreen"] }
+    - { id: "DES-001 §3.1 password in memory only", verdict: met, evidence: ["AuthFlow.kt:20,31"] }
+    - { id: "DES-001 §3.1 message resources", verdict: met, evidence: ["ui/Controls.kt:89-99", "auth/AuthMessages.kt"] }
+    - { id: "DES-001 §3.1 password rule in COMP-1 validators", verdict: met, evidence: ["Deviation accepted by the human: Q-TASK-29-1 answered (a) on 2026-12-07; recorded at auth/PasswordRule.kt:8-9; a follow-up fast-lane change moves it to COMP-1"] }
+    - { id: "DES-001 §3.2 screen labels", verdict: met, evidence: ["ui/ScreenLabels.kt"] }
+  findings:
+    - id: F-12
+      severity: note
+      about: "Q-TASK-29-1 follow-up"
+      text: "The answer (a) depends on a fast-lane change that moves meetsPasswordRule into the COMP-1 shared validators. The change request description says it is not created yet. Until it exists, the rule is only in the app."
+      suggestion: "The orchestrator or the human creates the FLC so the follow-up is not lost."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-2, F-11]   # F-2: Q-TASK-29-1 answered (a), recorded in PasswordRule.kt; F-11: main merged in 6d3a7fb, so the branch contains FLC-007
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 869501411790bac34f4cd26847649ab8a2ffbc5b
+  at: '2026-12-07T10:37:06Z'

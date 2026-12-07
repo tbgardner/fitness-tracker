@@ -1223,12 +1223,18 @@ def _open_question_ids(text):
             m = re.match(r'\s*[-*]\s*(?:id:\s*)?\**(' + QID + r')', line)
             if m:
                 ids.add(m.group(1))
+    by_status = {}   # the entry's own `status:` decides, over prose lines that mention the id (latest entry counts)
     for m in re.finditer(r'id:\s*(' + QID + r')(.*?)(?=\n\s*-?\s*id:|\Z)', body, re.S):
-        if re.search(r'status:\s*open', m.group(2)):
-            ids.add(m.group(1))
+        s = re.search(r'status:\s*(\w+)', m.group(2).split('```')[0])   # this entry only, not the hand-over below it
+        if s:
+            by_status[m.group(1)] = s.group(1).lower()
     for line in text.splitlines():
         if _says_closed(line):
             closed |= set(re.findall(QID, line))
+    # A prose line can fail _says_closed when the question's own title has a "wait for" in it ("TC-1.5.1 didn't wait for
+    # the verification): resolved by FLC-007", PLAN-001/TASK-29), so a resolved entry closes it too.
+    ids |= {q for q, s in by_status.items() if s == 'open'}
+    closed |= {q for q, s in by_status.items() if s in ('answered', 'resolved', 'closed')}
     return ids - closed
 
 
@@ -1330,10 +1336,10 @@ def _waiting_report(task, record_path):
 
 
 def _agent_status(path):
-    """(handover status, open question?, blocking question?) from an agent's last report."""
+    """(handover status, open question ids (sorted; empty when none), blocking question?) from an agent's last report."""
     text = open(path, encoding='utf-8').read() if path and os.path.isfile(path) else ''
     m = re.findall(r'^\s*status:\s*(done|partial|blocked)\b', text, re.M)
-    return (m[-1] if m else None, bool(_open_question_ids(text)),
+    return (m[-1] if m else None, sorted(_open_question_ids(text)),
             bool(re.search(r'blocking:\s*yes', text, re.I)))
 
 
@@ -1480,7 +1486,8 @@ def cmd_task(a):
                 continue
             if status == 'blocked' or (open_q and (blocking or status == 'partial')):
                 stop(f'task — {a.task}: the agent still has blocking open questions after its own picks.',
-                     found=[f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}",
+                     found=[f"open: {', '.join(open_q)}" if open_q else 'no open question listed (hand-over blocked)',
+                            f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}",
                             f'hand-over status: {status or "not stated"}'],
                      nxt=f'answer them; then `sdlc/run fix {a.task} --answer "Q-…: option …"` (one --answer per question, '
                          f'or --message <file>) and '
@@ -1524,7 +1531,8 @@ def cmd_task(a):
             _, open_q, _ = _agent_status(st.get('last_agent_output'))
             if open_q:
                 stop(f'task — {a.task}: the agent\'s last report has open questions; answer them before the review.',
-                     found=[f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}"],
+                     found=[f"open: {', '.join(open_q)}",
+                            f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}"],
                      nxt=f'`sdlc/run fix {a.task} --answer "Q-…: option …"` (one per question), then `sdlc/run task {a.task}`; '
                          f'or `sdlc/run review {a.task}` to review anyway')
             n = len(st.get('rounds') or []) + 1
