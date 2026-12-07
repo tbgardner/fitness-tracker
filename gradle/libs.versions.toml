@@ -20,6 +20,7 @@ kotlincrypto = "0.8.0"
 kover = "0.9.11"
 # PLAN-001/TASK-9 (COMP-4, DES-001 §10): the dev code catcher, a Lambda custom email-sender trigger in the backend module
 aws-lambda-java-core = "1.4.1"
+snakeyaml-engine = "2.10"
 aws-encryption-sdk = "3.0.2"
 awssdk = "2.59.15"
 # PLAN-001/TASK-12: e2e in a browser against the web app in dev (Q-TASK-12-2) and on the Android emulator (Q-TASK-12-1).
@@ -58,6 +59,7 @@ json-schema-validator = { module = "com.networknt:json-schema-validator", versio
 # PLAN-001/TASK-9: the dev code catcher decrypts codes with the AWS Encryption SDK and stores them in DynamoDB (DES-001 §10).
 aws-lambda-java-core = { module = "com.amazonaws:aws-lambda-java-core", version.ref = "aws-lambda-java-core" }
 aws-encryption-sdk = { module = "com.amazonaws:aws-encryption-sdk-java", version.ref = "aws-encryption-sdk" }
+snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "snakeyaml-engine" }
 awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
 awssdk-kms = { module = "software.amazon.awssdk:kms" }
 awssdk-dynamodb = { module = "software.amazon.awssdk:dynamodb" }

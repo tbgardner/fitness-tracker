@@ -11,6 +11,9 @@ import kotlinx.serialization.KSerializer
  */
 data class Caller(val userId: String, val username: String)
 
+/** What an operation gets: the [caller] and the request's [body] as text, or null if the request has none. */
+data class ApiRequest(val caller: Caller, val body: String? = null)
+
 /** An answer of an operation: the HTTP [status] and the JSON [body]. */
 data class ApiResponse(val status: Int, val body: String)
 
@@ -30,4 +33,4 @@ class ApiError(val status: Int, val code: ErrorCode, override val message: Strin
 }
 
 /** One operation of the contract: [id] is its `operationId`, [routeKey] the API Gateway route, e.g. `GET /profile`. */
-class Operation(val id: String, val routeKey: String, val handle: (Caller) -> ApiResponse)
+class Operation(val id: String, val routeKey: String, val handle: (ApiRequest) -> ApiResponse)

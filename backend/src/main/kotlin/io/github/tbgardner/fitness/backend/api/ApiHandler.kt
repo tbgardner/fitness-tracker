@@ -2,6 +2,10 @@ package io.github.tbgardner.fitness.backend.api
 
 import com.amazonaws.services.lambda.runtime.Context
 import com.amazonaws.services.lambda.runtime.RequestStreamHandler
+import io.github.tbgardner.fitness.backend.exercise.Catalogue
+import io.github.tbgardner.fitness.backend.exercise.CreateExercise
+import io.github.tbgardner.fitness.backend.exercise.DynamoDbExerciseStore
+import io.github.tbgardner.fitness.backend.exercise.ListExercises
 import io.github.tbgardner.fitness.backend.profile.CognitoAccountDirectory
 import io.github.tbgardner.fitness.backend.profile.DynamoDbProfileStore
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
@@ -42,15 +46,20 @@ class ApiHandler(private val router: Router) : RequestStreamHandler {
 }
 
 /** Every operation the function serves. */
-fun apiRouter(getProfile: GetProfile): Router = Router(listOf(getProfile.operation()))
+fun apiRouter(getProfile: GetProfile, listExercises: ListExercises, createExercise: CreateExercise): Router =
+    Router(listOf(getProfile.operation(), listExercises.operation(), createExercise.operation()))
 
-private fun productionRouter(): Router = apiRouter(
-    GetProfile(
+private fun productionRouter(): Router {
+    val dynamoDb = DynamoDbClient.create()
+    val tableName = requireEnv(ENV_TABLE_NAME)
+    val ensureProfile =
         EnsureProfile(
-            profiles = DynamoDbProfileStore(DynamoDbClient.create(), requireEnv(ENV_TABLE_NAME)),
+            profiles = DynamoDbProfileStore(dynamoDb, tableName),
             accounts = CognitoAccountDirectory(CognitoIdentityProviderClient.create(), requireEnv(ENV_USER_POOL_ID)),
-        ),
-    ),
-)
+        )
+    val exercises = DynamoDbExerciseStore(dynamoDb, tableName)
+    val catalogue = Catalogue.bundled()
+    return apiRouter(GetProfile(ensureProfile), ListExercises(catalogue, exercises), CreateExercise(catalogue, exercises, ensureProfile))
+}
 
 private fun requireEnv(name: String): String = checkNotNull(System.getenv(name)) { "environment variable $name is not set" }

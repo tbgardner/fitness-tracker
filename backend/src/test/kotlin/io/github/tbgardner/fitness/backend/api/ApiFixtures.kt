@@ -4,11 +4,17 @@ import com.amazonaws.services.lambda.runtime.ClientContext
 import com.amazonaws.services.lambda.runtime.CognitoIdentity
 import com.amazonaws.services.lambda.runtime.Context
 import com.amazonaws.services.lambda.runtime.LambdaLogger
+import io.github.tbgardner.fitness.backend.exercise.Catalogue
+import io.github.tbgardner.fitness.backend.exercise.CreateExercise
+import io.github.tbgardner.fitness.backend.exercise.CreateResult
+import io.github.tbgardner.fitness.backend.exercise.ExerciseStore
+import io.github.tbgardner.fitness.backend.exercise.ListExercises
 import io.github.tbgardner.fitness.backend.profile.Account
 import io.github.tbgardner.fitness.backend.profile.AccountDirectory
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
 import io.github.tbgardner.fitness.backend.profile.ProfileStore
+import io.github.tbgardner.fitness.shared.model.Exercise
 import io.github.tbgardner.fitness.shared.model.Profile
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -52,13 +58,38 @@ val fixedClock = object : Clock {
     override fun now() = NOW
 }
 
-fun handler(store: ProfileStore = InMemoryProfileStore(), accounts: AccountDirectory = FakeAccounts()) =
-    ApiHandler(apiRouter(GetProfile(EnsureProfile(store, accounts, fixedClock))))
+fun handler(
+    store: ProfileStore = InMemoryProfileStore(),
+    accounts: AccountDirectory = FakeAccounts(),
+    exercises: ExerciseStore = InMemoryExerciseStore(store),
+): ApiHandler {
+    val ensureProfile = EnsureProfile(store, accounts, fixedClock)
+    val catalogue = Catalogue.bundled()
+    return ApiHandler(
+        apiRouter(GetProfile(ensureProfile), ListExercises(catalogue, exercises), CreateExercise(catalogue, exercises, ensureProfile)),
+    )
+}
+
+/** The outcomes of the DynamoDB transaction, in memory: it looks for the profile in [profiles] and locks the name keys. */
+class InMemoryExerciseStore(private val profiles: ProfileStore) : ExerciseStore {
+    val items = mutableMapOf<String, MutableList<Exercise>>()
+    val nameKeys = mutableSetOf<Pair<String, String>>()
+
+    override fun list(userId: String): List<Exercise> = items[userId].orEmpty()
+
+    override fun create(userId: String, exercise: Exercise, nameKey: String): CreateResult {
+        if (profiles.find(userId) == null) return CreateResult.NO_PROFILE
+        if (!nameKeys.add(userId to nameKey)) return CreateResult.NAME_TAKEN
+        items.getOrPut(userId) { mutableListOf() } += exercise
+        return CreateResult.CREATED
+    }
+}
 
 /** An API Gateway HTTP API event, payload format 2.0, as far as the router reads it. */
-fun event(claims: Map<String, String>? = ACCESS_CLAIMS, routeKey: String = "GET /profile"): String = buildJsonObject {
+fun event(claims: Map<String, String>? = ACCESS_CLAIMS, routeKey: String = "GET /profile", body: String? = null): String = buildJsonObject {
     put("version", "2.0")
     put("routeKey", routeKey)
+    if (body != null) put("body", body)
     putJsonObject("headers") { put("authorization", "Bearer header.payload.signature") }
     putJsonObject("requestContext") {
         put("requestId", "request-1")
