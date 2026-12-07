@@ -151,12 +151,16 @@ class Visitor(private val caseId: String, browser: Browser) : AutoCloseable {
     /** Ticks the privacy-notice box by clicking its text with the mouse: the canvas has no DOM checkbox to check(). */
     fun tickPrivacyNotice() = page.getByText(Texts.PRIVACY_NOTICE, Page.GetByTextOptions().setExact(false)).clickByMouse()
 
-    /** Signs up through the sign-up form (the privacy notice accepted) and enters [email]'s newest code on the code entry. */
+    /**
+     * Signs up through the sign-up form (the privacy notice accepted), enters [email]'s newest code on the code entry, and waits
+     * until the signed-in screen shows, so the account is verified when it returns (FLC-007, Q-TASK-29-7).
+     */
     suspend fun signUpAndVerify(accounts: Accounts, email: String, password: String) {
         signUp(email, password)
         val code = accounts.awaitCode(email, CodeKind.VERIFY, previous = null)
         fill(Texts.CODE, code.code)
         click(Texts.VERIFY)
+        see(Texts.LOG_OUT)
     }
 
     fun signUp(email: String, password: String) {
