@@ -1,0 +1,118 @@
+# Dev user pool pins (DES-001 §13; FLC-005): the pinning tests of :shared:devPoolPins (PLAN-001/TASK-27) against the dev user pool,
+# started by hand. They need the dev pool's ids and AWS credentials that may query the dev code table and delete dev users: the
+# test role, which only jobs in the GitHub environment dev may assume (D-12, §9). `ref` names the branch whose pinning tests run:
+# a task branch before it merges, or main.
+# Public repository (DES-001 D-12, §9): never use pull_request_target, never print codes, tokens or email addresses. Gradle's
+# output goes to a log file, uploaded with the reports; the console shows only the test names and their results. The reports hold
+# no emails, codes or passwords (DevPoolPinsTest).
+name: dev-pool-pins
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch with the pinning tests: main or task/PLAN-NNN-TASK-n'
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '21'
+
+jobs:
+  pins:
+    name: Pin Cognito's answers against the dev user pool
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+    concurrency:
+      group: dev-pool-pins
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read     # the dev-stack artifact of the newest dev deployment
+      id-token: write   # OIDC token for the test role (DES-001 §9)
+    steps:
+      - name: Check the branch name
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if [[ ! "$REF" =~ ^(main|task/PLAN-[0-9]{3}-TASK-[0-9]+)$ ]]; then
+            echo "::error::ref must be main or a task branch (task/PLAN-NNN-TASK-n)."
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Newest dev deployment
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dev-stack&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')"
+          if [ -z "$run_id" ]; then echo "::error::No dev-stack artifact: deploy to dev first."; exit 1; fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          name: dev-stack
+          run-id: ${{ steps.deployment.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Dev pool ids
+        run: |
+          pool="$(jq -r '.userPoolId // empty' dev-stack.json)"
+          client="$(jq -r '.mobileAppClientId // empty' dev-stack.json)"
+          if [ -z "$pool" ] || [ -z "$client" ]; then echo "::error::dev-stack.json has no userPoolId or mobileAppClientId."; exit 1; fi
+          echo "PINS_PROPERTIES=-Pfitness.userPoolId=$pool -Pfitness.appClientId=$client" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+      # Build before the test role's session starts, so the session covers only the test run.
+      - name: Build the pinning tests
+        run: ./gradlew --quiet :shared:compileDevPoolPinsKotlinJvm
+      - name: Test role
+        env:
+          DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: .github/scripts/test-role-arn.sh "$DEPLOY_ROLE_ARN"
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ env.TEST_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Pin Cognito's answers
+        run: |
+          mkdir -p shared/build
+          status=0
+          ./gradlew :shared:devPoolPins $PINS_PROPERTIES > shared/build/dev-pool-pins-gradle.log 2>&1 || status=$?
+          # Test names and results only: no failure messages, no output.
+          python3 - shared/build/test-results/devPoolPins <<'PY'
+          import os, sys
+          import xml.etree.ElementTree as ET
+          total = failed = 0
+          for d, _, files in os.walk(sys.argv[1]):
+              for f in sorted(files):
+                  if not f.endswith('.xml'):
+                      continue
+                  for tc in ET.parse(os.path.join(d, f)).getroot().iter('testcase'):
+                      total += 1
+                      bad = tc.find('failure') is not None or tc.find('error') is not None
+                      failed += bad
+                      print(f"{'FAILED' if bad else 'passed'} {tc.get('name', '')}")
+          print(f"{total} pinning tests, {failed} failed. The reports are in the run's artifact dev-pool-pins.")
+          PY
+          echo "Gradle exit code: $status"
+          exit $status
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: dev-pool-pins
+          path: |
+            shared/build/reports/dev-pool-pins/
+            shared/build/test-results/devPoolPins/
+            shared/build/dev-pool-pins-gradle.log
+          if-no-files-found: warn
+          retention-days: 30

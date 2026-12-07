@@ -2,24 +2,25 @@
 # Test cases written from the Spec only (black-box): SPEC-001 v3, cases for v4 and v5 added and checked against SPEC-001 v5.
 # Strategy and levels based on DES-001 v7 (§3.1 Cognito client).
 # v5: integration and e2e cases run on the dev stack's real clock (PLAN-001/TASK-18 Q-TASK-18-1).
+# v6: weights carry their unit in case data; TC-5.1.1 expects reps × weight on screen (DES-001 §3.2).
 
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 5
+version: 6
 status: approved
 parents:
   - id: SPEC-001
     version: 5
   - id: DES-001
-    version: 7
+    version: 10
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test agent)"
 created: 2026-11-20
-updated: 2026-12-06
+updated: 2026-12-07
 approvals:
-  cases: { by: "Tiberiu Gradinariu", at: 2026-12-06 }
-  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-06 }
+  cases: { by: "Tiberiu Gradinariu", at: 2026-12-07 }
+  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-07 }
 
 strategy:
   levels:
@@ -65,7 +66,7 @@ strategy:
     "A code is emailed" is asserted as a new code stored for that email and kind after the action; "no code is emailed"
     as no new code stored, checked after a new code for a pending account in the same test has been stored, so no fixed
     wait is needed. Tests always enter the newest stored code and never assert whether an older code still works after a
-    new one (DES-001 §13; PLAN-001/TASK-28 pins that). Tests never print codes, because CI logs are public. "A code that
+    new one (DES-001 §13; PLAN-001/TASK-27 pins that). Tests never print codes, because CI logs are public. "A code that
     was not sent" is 000000, as in the Spec; a wrong code in a series of attempts is any 6-digit code other than the newest
     stored one. Expired codes: no acceptance test uses a real expired code (Q-3); TC-1.10.1 proves the mapping at unit
     level with a faked Cognito answer.
@@ -396,9 +397,9 @@ test_cases:
       when: "the user starts a new workout",
       then: "its date/time is today, 18:30" }
   - { id: TC-4.3.1, verifies: [SPEC-001/US-4.AC-3], kind: positive, level: integration,
-      given: "a workout saved with squat sets 100 × 5, 105 × 5, 110 × 3 in that order",
+      given: "a workout saved with squat sets 100 kg × 5, 105 kg × 5, 110 kg × 3 in that order",
       when: "the workout is reopened",
-      then: "the sets are shown as set 1: 100 × 5, set 2: 105 × 5, set 3: 110 × 3" }
+      then: "the sets are shown as set 1: 100 kg × 5, set 2: 105 kg × 5, set 3: 110 kg × 3" }
   - { id: TC-4.4.1, verifies: [SPEC-001/US-4.AC-4], kind: boundary, level: unit,
       given: "a set being entered",
       when: "these valid values are entered",
@@ -464,9 +465,9 @@ test_cases:
 
   # ── US-5 Previous performance ──
   - { id: TC-5.1.1, verifies: [SPEC-001/US-5.AC-1], kind: positive, level: e2e,
-      given: "squat logged on 1 March (100 × 5, 100 × 5) and on 8 March (105 × 5, 105 × 4)",
+      given: "squat logged on 1 March (100 kg × 5, 100 kg × 5) and on 8 March (105 kg × 5, 105 kg × 4)",
       when: "the user adds squat to a new workout dated 10 March",
-      then: "the 8 March sets (set 1: 105 × 5, set 2: 105 × 4) and the date are shown next to the sets being entered" }
+      then: "the 8 March sets, shown reps × weight (set 1: 5 × 105, set 2: 4 × 105), and the date are shown next to the sets being entered" }
   - { id: TC-5.2.1, verifies: [SPEC-001/US-5.AC-2], kind: positive, level: ui,
       given: "previous performance with 3 sets",
       when: "the user enters 4 sets",
@@ -855,3 +856,13 @@ changelog:
       test_data "Other data": unit and ui cases set the clock explicitly; integration and e2e cases use the real clock, dates
       well in the past where a fixed date matters, and "today" otherwise. No other case changes. Both approvals cleared; v4
       was approved on 2026-12-01 (cases and strategy, Tiberiu).
+  - version: 6
+    date: 2026-12-07
+    author: "Claude (chat), for the PM and tech lead"
+    change: >
+      Weights carry their unit in case data, so "100 × 5" can't be read as a display format: TC-4.3.1 (100 kg × 5, 105 kg × 5,
+      110 kg × 3; its meaning is unchanged) and TC-5.1.1's given. TC-5.1.1's then expects the previous sets shown reps × weight
+      ("5 × 105", "4 × 105"), as SPEC-001/US-5.AC-1 says and DES-001 §3.2 v9 records (PLAN-001/TASK-21 Q-TASK-21-3); TASK-21's
+      test already asserts that. test_data names PLAN-001/TASK-27 for the pinned older-code question (it said TASK-28, its
+      number before PLAN-001 v11). Parent DES-001 v7 → v10. No other case changes. Both approvals cleared; v5 was approved on
+      2026-12-06 (cases and strategy, Tiberiu Gradinariu).
