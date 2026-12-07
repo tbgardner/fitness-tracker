@@ -137,11 +137,17 @@ describe('privacy notice at /privacy', () => {
     expect(published).toEqual([['index.html'], ['privacy.html']]);
   });
 
-  test('the page states its version, the same in the meta tag and in the text', () => {
+  test('the page states its version, the same in the meta tag, in the text and in what the app sends at sign-up', () => {
     const page = fs.readFileSync(path.join(PRIVACY_NOTICE_DIR, 'privacy.html'), 'utf8');
     const version = /<meta name="privacy-notice-version" content="(\d{4}-\d{2}-\d{2})">/.exec(page)?.[1];
     expect(version).toBeDefined();
     expect(page).toContain(`<p>Version ${version}</p>`);
+    // The app (COMP-2, COMP-3) stores this value with the account (DES-001 D-7). It is only read here.
+    const signUpScreen = fs.readFileSync(
+      path.join(__dirname, '../../../app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt'),
+      'utf8',
+    );
+    expect(/const val PRIVACY_NOTICE_VERSION = "([^"]*)"/.exec(signUpScreen)?.[1]).toBe(version);
   });
 });
 
