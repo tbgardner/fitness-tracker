@@ -137,6 +137,10 @@ describe('privacy notice at /privacy', () => {
     expect(published).toEqual([['index.html'], ['privacy.html']]);
   });
 
+  test('the page has no value left to fill in', () => {
+    expect(fs.readFileSync(path.join(PRIVACY_NOTICE_DIR, 'privacy.html'), 'utf8')).not.toContain('TO BE CONFIRMED');
+  });
+
   test('the page states its version, the same in the meta tag, in the text and in what the app sends at sign-up', () => {
     const page = fs.readFileSync(path.join(PRIVACY_NOTICE_DIR, 'privacy.html'), 'utf8');
     const version = /<meta name="privacy-notice-version" content="(\d{4}-\d{2}-\d{2})">/.exec(page)?.[1];
