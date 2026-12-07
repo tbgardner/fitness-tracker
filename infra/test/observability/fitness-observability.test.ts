@@ -11,16 +11,9 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
     environmentName,
     env: { region: REGION },
   });
-  // Until lib/fitness-stack.ts creates it, the test does.
-  const observability =
-    (stack.node.tryFindChild('Observability') as FitnessObservability | undefined) ??
-    new FitnessObservability(stack, 'Observability', {
-      environmentName,
-      httpApi: stack.httpApi.api,
-      apiStage: stack.httpApi.stage,
-      userPool: stack.identity.userPool,
-    });
+  // Synthesis runs the stack's aspects, which add the construct: the test creates nothing itself.
   const template = Template.fromStack(stack);
+  const observability = stack.node.findChild('Observability') as FitnessObservability;
   const topic = { Ref: stack.getLogicalId(observability.alertTopic.node.defaultChild as never) };
   const apiId = { Ref: stack.getLogicalId(stack.httpApi.api.node.defaultChild as never) };
 
@@ -114,6 +107,16 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
       status: '$context.status',
     });
     expect(stage.Properties.AccessLogSettings.DestinationArn).toBeDefined();
+  });
+
+  test("masks email addresses in Cognito's error log (DES-001 §8)", () => {
+    template.hasResourceProperties('AWS::Logs::LogGroup', {
+      LogGroupName: `/aws/vendedlogs/fitness-${environmentName}/email-errors`,
+      DataProtectionPolicy: Match.objectLike({
+        Statement: Match.arrayWith([Match.objectLike({ Operation: { Deidentify: { MaskConfig: {} } } })]),
+      }),
+    });
+    expect(JSON.stringify(template.findResources('AWS::Logs::LogGroup'))).toContain('data-identifier/EmailAddress');
   });
 
   test('keeps every log group 14 days', () => {

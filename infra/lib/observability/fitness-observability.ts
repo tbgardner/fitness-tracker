@@ -12,11 +12,12 @@ import {
 } from 'aws-cdk-lib/aws-cloudwatch';
 import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
 import { CfnLogDeliveryConfiguration, IUserPool } from 'aws-cdk-lib/aws-cognito';
-import { FilterPattern, LogGroup, MetricFilter } from 'aws-cdk-lib/aws-logs';
+import { DataIdentifier, DataProtectionPolicy, FilterPattern, LogGroup, MetricFilter } from 'aws-cdk-lib/aws-logs';
 import { Topic } from 'aws-cdk-lib/aws-sns';
-import { Construct } from 'constructs';
+import { Construct, IConstruct } from 'constructs';
 import { EnvironmentName } from '../config';
-import { LOG_RETENTION } from './log-retention';
+import type { FitnessStack } from '../fitness-stack';
+import { LOG_RETENTION } from './retention-period';
 
 /** The share of 5xx answers that SPEC-001/NFR-5 (99.5% availability) leaves room for, in percent. */
 export const SERVER_ERROR_RATE_PERCENT = 0.5;
@@ -142,7 +143,12 @@ export class FitnessObservability extends Construct {
    * and this counts them. The group receives nothing else, so every event counts.
    */
   private emailDeliveryErrors(name: string, environmentName: EnvironmentName, userPool: IUserPool): IMetric {
-    const logGroup = this.vendedLogGroup('EmailErrorLog', `/aws/vendedlogs/${name}/email-errors`);
+    // Cognito writes these entries; any email address in them is masked (DES-001 §8: no email addresses in logs).
+    const logGroup = this.vendedLogGroup(
+      'EmailErrorLog',
+      `/aws/vendedlogs/${name}/email-errors`,
+      new DataProtectionPolicy({ identifiers: [DataIdentifier.EMAILADDRESS] }),
+    );
     new CfnLogDeliveryConfiguration(this, 'EmailErrorLogDelivery', {
       userPoolId: userPool.userPoolId,
       logConfigurations: [
@@ -172,10 +178,30 @@ export class FitnessObservability extends Construct {
   }
 
   /** A log group for logs an AWS service delivers; the `/aws/vendedlogs/` prefix keeps the account's log resource policy small. */
-  private vendedLogGroup(id: string, logGroupName: string): LogGroup {
+  private vendedLogGroup(id: string, logGroupName: string, dataProtectionPolicy?: DataProtectionPolicy): LogGroup {
     // Destroyed with the stack: a retained group with a fixed name would block the next deployment.
-    return new LogGroup(this, id, { logGroupName, retention: LOG_RETENTION, removalPolicy: RemovalPolicy.DESTROY });
+    return new LogGroup(this, id, {
+      logGroupName,
+      dataProtectionPolicy,
+      retention: LOG_RETENTION,
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
   }
+}
+
+/** Adds [FitnessObservability] to [node] if it is an environment stack that doesn't have it yet; see LogRetentionAspect. */
+export function addObservability(node: IConstruct): void {
+  const isEnvironmentStack = Stack.isStack(node) && 'environmentName' in node && 'httpApi' in node && 'identity' in node;
+  if (!isEnvironmentStack || node.node.tryFindChild('Observability')) {
+    return;
+  }
+  const stack = node as FitnessStack;
+  new FitnessObservability(stack, 'Observability', {
+    environmentName: stack.environmentName,
+    httpApi: stack.httpApi.api,
+    apiStage: stack.httpApi.stage,
+    userPool: stack.identity.userPool,
+  });
 }
 
 /** The metrics API Gateway publishes for the whole API, for use in an expression. */

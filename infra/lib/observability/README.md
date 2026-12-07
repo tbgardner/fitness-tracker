@@ -2,8 +2,8 @@
 
 | File | What |
 |---|---|
-| `fitness-observability.ts` | Per environment: three alarms, the availability dashboard, the API access log and the Cognito email-error log. **Not part of the stacks until `lib/fitness-stack.ts` creates it.** |
-| `log-retention.ts` | 14-day retention on every log group. |
+| `fitness-observability.ts` | Per environment: three alarms, the availability dashboard, the API access log and the Cognito email-error log. `LogRetentionAspect` adds it to the dev and prod stacks. |
+| `log-retention.ts` | 14-day retention on every log group (the period is in `retention-period.ts`). |
 | `budget-stack.ts` | The account's monthly budget alert. |
 
 ## Alarms
@@ -24,6 +24,7 @@ requests not answered with 5xx. Requests that never reach API Gateway are not co
 - The API function writes one JSON line per request: request id, user id, operation, status.
 - `/aws/vendedlogs/fitness-<env>/api-access` has one line per request that reaches the API, including 5xx answers the function
   could not log (timeout, throttling). Find both by `requestId`.
+- `/aws/vendedlogs/fitness-<env>/email-errors` has Cognito's email delivery errors, with email addresses masked.
 
 ## Trigger each alarm once in dev
 Run with your own AWS credentials, in eu-central-1. Check that each notification arrives.
