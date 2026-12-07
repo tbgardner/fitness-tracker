@@ -70,7 +70,8 @@ internal fun CodeEntryScreen(cognitoClient: CognitoClient, email: String, passwo
     Title("Check your email")
     Hint(Res.string.code_entry_hint)
     LabelledField(ScreenLabels.CODE, code, { code = it }, KeyboardType.Number)
-    message?.let { Message(it, messageIsError) }
     PrimaryButton(ScreenLabels.VERIFY, enabled = !busy, onClick = ::verify)
     TextButton(stringResource(Res.string.auth_action_send_new_code), enabled = !busy, onClick = ::sendNewCode)
+    // Below the buttons: a message that arrives never moves a button away from under the user's pointer.
+    message?.let { Message(it, messageIsError) }
 }
