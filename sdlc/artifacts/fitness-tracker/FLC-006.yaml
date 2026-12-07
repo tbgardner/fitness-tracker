@@ -84,7 +84,7 @@ follow_up:                 # not in the template; not part of this record's task
   - "iOS (Q-TASK-29-6 (b)): if the nightly iOS e2e run shows the simulator test host can't use the Keychain, or that a session carries over between tests, a further fast-lane change fixes the iOS harness."
 
 approvals:
-  tech_lead: null          # always; given by merging this record's change request
+  tech_lead: { by: null, at: null }   # always; given by merging this record's change request
   # pm: not needed for maintenance
 
 links:
