@@ -113,11 +113,13 @@ jobs:
           user_pool_id=$(output UserPoolId)
           app_client_id=$(output WebAppClientId)
           api_url=$(output ApiUrl)
+          web_url=$(output WebAppUrl)
           ./gradlew :app:wasmJsBrowserDistribution \
             -Pfitness.region="${user_pool_id%%_*}" \
             -Pfitness.userPoolId="$user_pool_id" \
             -Pfitness.appClientId="$app_client_id" \
-            -Pfitness.apiUrl="$api_url"
+            -Pfitness.apiUrl="$api_url" \
+            -Pfitness.webUrl="$web_url"
       - name: Upload the web app to dev
         working-directory: infra
         run: >-
@@ -298,11 +300,13 @@ jobs:
           user_pool_id=$(output UserPoolId)
           app_client_id=$(output WebAppClientId)
           api_url=$(output ApiUrl)
+          web_url=$(output WebAppUrl)
           ./gradlew :app:wasmJsBrowserDistribution \
             -Pfitness.region="${user_pool_id%%_*}" \
             -Pfitness.userPoolId="$user_pool_id" \
             -Pfitness.appClientId="$app_client_id" \
-            -Pfitness.apiUrl="$api_url"
+            -Pfitness.apiUrl="$api_url" \
+            -Pfitness.webUrl="$web_url"
       - name: Upload the web app to prod
         working-directory: infra
         run: >-

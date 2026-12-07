@@ -19,6 +19,9 @@ val buildConfigurationValues =
         "USER_POOL_ID" to providers.gradleProperty("fitness.userPoolId").orElse(""),
         "APP_CLIENT_ID" to providers.gradleProperty("fitness.appClientId").orElse(""),
         "API_BASE_URL" to providers.gradleProperty("fitness.apiUrl").orElse(""),
+        // FLC-009 (PLAN-001/TASK-33 Q-TASK-33-4): the web app's address, `https://<id>.cloudfront.net` (the stack output
+        // WebAppUrl); the sign-up screen links to <address>/privacy. Without it the link is left out.
+        "WEB_APP_URL" to providers.gradleProperty("fitness.webUrl").orElse(""),
     )
 val generateBuildConfiguration =
     tasks.register("generateBuildConfiguration") {

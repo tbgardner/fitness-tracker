@@ -6,7 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
+import io.github.tbgardner.fitness.app.BuildConfigurationValues
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_password_rule
 import io.github.tbgardner.fitness.app.resources.sign_up_password_hint
@@ -26,10 +28,14 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The privacy-notice version sent with a sign-up (D-7). The notice is not published or versioned yet: PLAN-001/TASK-33 does
- * both and sets the real version here (PLAN-001/TASK-29 Q-TASK-29-2).
+ * The privacy-notice version sent with a sign-up (D-7): the version of the notice PLAN-001/TASK-33 publishes at /privacy
+ * (FLC-009, Q-TASK-33-3). A new notice version changes it here.
  */
-internal const val PRIVACY_NOTICE_VERSION = "unpublished"
+internal const val PRIVACY_NOTICE_VERSION = "2026-12-07"
+
+/** The published notice for a web app address, or null without one (FLC-009, Q-TASK-33-4). */
+internal fun privacyNoticeUrl(webAppUrl: String): String? =
+    webAppUrl.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.plus("/privacy")
 
 /**
  * The sign-up form (SPEC-001/US-1.AC-1, AC-2, AC-4, AC-5). It calls Cognito only with the privacy notice accepted and a
@@ -86,6 +92,10 @@ internal fun SignUpScreen(
         errorMessage = privacyRequired.takeIf { privacyMissing },
     )
     if (privacyMissing) Message(Res.string.sign_up_privacy_required, isError = true)
+    privacyNoticeUrl(BuildConfigurationValues.WEB_APP_URL)?.let { url ->
+        val uriHandler = LocalUriHandler.current
+        TextButton(ScreenLabels.READ_THE_NOTICE) { uriHandler.openUri(url) }
+    }
     error?.takeIf { it != AuthError.PasswordRule }?.let { Message(it.message, isError = true) }
     if (error == AuthError.AccountExists) {
         TextButton(ScreenLabels.LOG_IN, onClick = onLogIn)
