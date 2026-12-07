@@ -34,8 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 internal const val PRIVACY_NOTICE_VERSION = "2026-12-07"
 
 /** The published notice for a web app address, or null without one (FLC-009, Q-TASK-33-4). */
-internal fun privacyNoticeUrl(webAppUrl: String): String? =
-    webAppUrl.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.plus("/privacy")
+internal fun privacyNoticeUrl(webAppUrl: String): String? = webAppUrl.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.plus("/privacy")
 
 /**
  * The sign-up form (SPEC-001/US-1.AC-1, AC-2, AC-4, AC-5). It calls Cognito only with the privacy notice accepted and a
