@@ -5,7 +5,7 @@ id: FLC-006
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # test harness only: no product behaviour changes
 title: "Make the e2e harness work with TASK-29's app: mouse clicks in the browser, a fresh app for each Android test"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-07: #139 merged (842c306)
 origin: >
   PLAN-001/TASK-29 open question Q-TASK-29-3, answered by the tech lead with option (a): the browser test helpers click by
   mouse position. The app is Compose Multiplatform for wasmJs, which draws every screen on one canvas. Its accessibility nodes
