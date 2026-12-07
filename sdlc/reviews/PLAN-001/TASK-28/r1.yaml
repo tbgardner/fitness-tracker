@@ -1,0 +1,129 @@
+id: REV-TASK-28-r1
+type: review
+task: PLAN-001/TASK-28
+change_request: "pull request #134"
+commit: "8c1baac251d47b460939e5e3df89a2c216d09d88"
+round: 1
+date: 2026-12-07
+packet: "15f88e7b28de5b27edee2b9c0cfa8bd31f3b22ac9ada477d8f99df59a8cd62f2"
+agents:
+  author: "coder@3 (Claude Code / claude-sonnet-5-5, per the commit trailer)"
+  reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint; Kotlin (iOS); CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra)
+  cases: pass              # task has no cases (tests: []); acceptance gate green
+  contract: pass           # Acceptance gate (contract); GetProfileContractTest
+  security_scan: pass      # pr-pipeline success; the run lists no separate scan job
+  scope: pass              # "Which parts changed" success; every path is in COMP-6 (backend/**, infra/lib/service/**, infra/test/service/**) or in may_change
+  sdlc_validators: pass    # sdlc validators success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-2.AC-1
+      verdict: met
+      evidence:
+        - "The task delivers the API part, the signed-in user's own profile. The full AC is proven end to end by TC-2.1.1 (TST-001), which this task doesn't own."
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/api/Router.kt:47-53 (caller only from the authorizer's claims: sub, username, token_use=access)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/profile/EnsureProfile.kt:33-45"
+        - "GetProfileTest.theUserIdIsTheTokensSubAndTheAccountIsFoundByTheTokensUsername"
+        - "GetProfileContractTest.theProfileMatchesTheSchemaOfStatus200"
+  test_cases: []           # task has no cases (tests: [])
+  design_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "backend/.../api/Router.kt:15-40 (one router, operations keyed by route)"
+        - "backend/.../api/ApiHandler.kt:28-46 (one RequestStreamHandler, apiRouter)"
+        - "infra/lib/service/api-routes.ts:16-21 (one integration for every route)"
+        - "infra/test/service/api-stack.test.ts:32 (one Integration, AWS_PROXY to the alias, payload 2.0; dev and prod)"
+    - id: AP-9
+      verdict: met
+      evidence:
+        - "backend/.../profile/DynamoDbProfileStore.kt:13 (GetItem USER#<userId>/PROFILE, consistent read), :24"
+        - "AwsAdaptersTest.theProfileIsOneItemUnderTheUsersPartitionKey"
+    - id: getProfile
+      verdict: met
+      evidence:
+        - "backend/.../profile/GetProfile.kt:8-16 (GET /profile, 200 Profile)"
+        - "backend/.../profile/EnsureProfile.kt:33-45 (AdminGetUser only when no profile; enabled user only; privacyNoticeVersion from custom:privacy_version; privacyAcceptedAt = UserCreateDate; conditional put; a missing attribute gives 500 and stores nothing)"
+        - "backend/.../profile/CognitoAccountDirectory.kt:15-24 (UserNotFoundException gives null, which gives 404)"
+        - "backend/.../api/ApiModel.kt:22-29 (Error schema; only NOT_FOUND used, a contract code)"
+        - "GetProfileTest.theFirstCallCreatesTheProfileFromTheAccount, .aDisabledOrUnknownUserIsNotFoundAndNothingIsStored, .anAccountWithoutAPrivacyNoticeVersionOrEmailCreatesNoProfile, .aFirstCallThatLosesTheRaceAnswersTheStoredProfile"
+        - "GetProfileContractTest.anUnknownAccountMatchesTheSchemaOfStatus404, .theFunctionNeverAnswers401AndRunsNothingWithoutAnAccessToken"
+    - id: "DES-001 §6 (scope aws.cognito.signin.user.admin on every route)"
+      verdict: met
+      evidence:
+        - "infra/lib/api/fitness-http-api.ts:49 (defaultAuthorizationScopes)"
+        - "infra/test/api/fitness-http-api.test.ts (AuthorizationScopes on Route)"
+        - "infra/test/service/api-stack.test.ts:32 (every route in dev and prod: JWT plus the scope)"
+    - id: "DES-001 §8 NFR-2 / NFR-8"
+      verdict: met
+      evidence:
+        - "infra/lib/fitness-stack.ts:76-77 (GetItem and PutItem on the stack's table; AdminGetUser on the stack's pool only)"
+        - "backend/.../api/RequestLog.kt:16-29 (JSON line with requestId and userId; no messages, headers, bodies or emails)"
+        - "RouterTest.aRequestIsLoggedAsOneJsonLineWithRequestIdAndUserId, .anUnexpectedFailureAnswers500AndLogsItsTypeButNeverItsMessage"
+    - id: "DES-001 §9 (resource-based permission check; deleted accounts)"
+      verdict: met
+      evidence:
+        - "infra/test/test-role.test.ts:194 (forbidden(grants(template), allowed()) is empty in dev)"
+        - "infra/test/test-role.test.ts:198-221 (self-test: reads on the code table, its index, '*', wildcards, and admin calls on '*', for other roles or other actions, are all rejected)"
+        - "infra/test/test-role.test.ts:231, :239 (dev and prod: the API role has only AdminGetUser on its pool; no other product role makes an admin call)"
+        - "EnsureProfile.kt:34 (no profile and a disabled or unknown user give 404, nothing stored)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "infra/test/test-role.test.ts:29, :207-219 (DoD: resource-based CDK test)"
+      text: >-
+        TABLE_READS covers Query, GetItem, Scan and BatchGetItem, plus wildcards that match them. Other DynamoDB read actions
+        aren't counted: dynamodb:PartiQLSelect, dynamodb:BatchExecuteStatement, dynamodb:ExportTableToPointInTime. A role
+        granted dynamodb:PartiQLSelect on the code table would pass the check. The old test had the same gap, so this is not a
+        regression, and no role in the stacks grants these actions today. The self-test list also leaves out the DoD's literal
+        case, dynamodb:GetItem on '*'. It is covered by the same code path as dynamodb:Scan on '*'. The test title still says
+        "or resource policy", but no resource policy is examined.
+      suggestion: >-
+        Add the PartiQL and export read actions to TABLE_READS. Add grant(apiRole, 'dynamodb:GetItem', '*') to the bad list.
+        Either check the table's ResourcePolicy or drop "resource policy" from the test title.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "Change request #134 description"
+      text: >-
+        The description is from the first hand-over and is out of date. It shows status blocked, a failing infra test,
+        Q-TASK-28-1..4 as open (all answered in DES-001 v12 / PLAN-001 v18), "200 and the function's own 401" as contract
+        evidence, and packet 11e47301…. It doesn't list the DoD items added in PLAN-001 v18 (unit tests, resource-based CDK
+        test, route scope). The human reviewer approves against this text.
+      suggestion: "In the next reply, end with a complete new description (<!-- description --> … <!-- /description -->) that matches 8c1baac and packet 15f88e7b…."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "EnsureProfile.kt:33; DES-001.openapi.yaml NotFound description"
+      text: >-
+        When a profile item exists, getProfile returns it without asking Cognito, as DES-001 §5.1 describes:
+        AdminGetUser runs only when no profile is found. So between requestAccountDeletion disabling the user and the deletion
+        function deleting the profile item (asynchronous, AP-8), getProfile still answers 200. The NotFound text ("also an
+        account whose deletion has started") reads as allowing 404, not requiring it, and §9 only requires that getProfile
+        never re-creates the profile. That holds. This is information for the human and the requestAccountDeletion and
+        deletion tasks, not a defect here.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "EnsureProfile.kt:38; GetProfileTest.anAccountWithoutAPrivacyNoticeVersionOrEmailCreatesNoProfile"
+      text: >-
+        A Cognito account without an email also gets 500 and stores nothing. The Design names only the missing
+        custom:privacy_version case. Treating a missing required field as an unexpected failure is a reasonable defensive
+        choice, adds no error code, and can't happen with the pool's required email.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
