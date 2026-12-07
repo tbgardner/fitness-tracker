@@ -1,0 +1,121 @@
+id: REV-TASK-32-r1
+type: review
+task: PLAN-001/TASK-32
+change_request: "pull request #163"
+commit: "420888b0b43f44536411ce2606c008de056ed667"
+round: 1
+date: 2026-12-07
+packet: "585bf5692ed61963993b9627afd34ef619d49560d4a2e75a7795b4f5e09b5e09"
+agents:
+  author: "coder@4 (runtime not stated)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass                 # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass                 # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass                 # the task assigns no cases
+  contract: pass              # contract level of the acceptance gate: success
+  security_scan: "not reported"   # no security-scan job appears in the pipeline results for 420888b
+  scope: pass                 # "Which parts changed": success; check_change.py warns about the shared path gradle/libs.versions.toml
+  sdlc_validators: pass       # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-3.AC-1
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/deletion/RequestAccountDeletion.kt:49-50 (disable, then start, before 202)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/deletion/DeleteAccount.kt:22-26 (profile, sweep, account)"
+        - "RequestAccountDeletionContractTest.theAccountsEmailIsAcceptedWith202AfterTheAccountIsDisabledAndTheDeletionStarted"
+        - "RequestAccountDeletionContractTest.afterTheDeletionStartedAStillValidTokenGets404AndStoresNothing (fakes; the proof against dev waits on F-1)"
+        - "DeleteAccountTest.theProfileItemIsDeletedBeforeThePartitionIsQueriedAndTheAccountIsDeletedLast"
+        - "Server side only. Logging out in the app and TC-3.1.1 belong to other tasks. Residual risks: F-2, F-3 (both waits_on)"
+    - id: SPEC-001/US-3.AC-2
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/deletion/RequestAccountDeletion.kt:47-48 (email read with AdminGetUser for the token's username, exact compare, 422 EMAIL_MISMATCH)"
+        - "RequestAccountDeletionContractTest.anotherEmailIsEmailMismatchAndNothingHappens (nothing disabled or started)"
+        - "Server-side check only; TC-3.2.1 and TC-3.2.2 are UI cases of another task. Case handling: see F-4"
+  test_cases: []              # the task's tests and writes_tests are empty
+  design_conformance:
+    - id: requestAccountDeletion
+      verdict: met
+      evidence:
+        - "infra/lib/service/api-routes.ts:16 (POST /profile/deletion, JWT route, infra/test/service/api-stack.test.ts)"
+        - "RequestAccountDeletion.kt:43-57: 202 with an empty body, 422 EMAIL_MISMATCH or VALIDATION_ERROR only; both codes are in the contract's Error enum"
+        - "Identity from the token only: Caller(userId, username) from the claims, ApiModel.kt:12; AccountDeletion.kt:10-12"
+        - "RequestAccountDeletionContractTest (statuses and the 422 schema checked against DES-001.openapi.yaml)"
+    - id: AP-8
+      verdict: met
+      evidence:
+        - "RequestAccountDeletion.kt:49 AdminDisableUser before 202 (CognitoAccountAdmin.kt:13-15)"
+        - "DeleteAccount.kt:23 DeleteItem USER#u/PROFILE first; DynamoDbUserData.kt:24-26"
+        - "DynamoDbUserData.kt:28-45 Query PK = USER#u, consistentRead(true), paged; BatchWriteItem in chunks of 25 with retry of unprocessed items (DynamoDbUserData.kt:48-57)"
+        - "DeleteAccount.kt:25 AdminDeleteUser last (CognitoAccountAdmin.kt:17-23)"
+        - "DeleteAccountTest: all 7 tests; AccountDeletionHandlerTest"
+    - id: D-4
+      verdict: met
+      evidence:
+        - "infra/lib/service/account-deletion-function.ts:26-42 second function, invoked through the live alias"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/deletion/LambdaDeletionStarter.kt:10-17 InvocationType.EVENT"
+        - "infra/lib/fitness-stack.ts:75-89 API role: AdminGetUser + AdminDisableUser on its pool and invoke of the alias; deletion role: DeleteItem/Query/BatchWriteItem on its table and AdminDeleteUser on its pool"
+        - "infra/test/test-role.test.ts (adminCalls per role; 'the API function's role may call only AdminGetUser and AdminDisableUser...' and 'the deletion function's role may call only AdminDeleteUser...', dev and prod); infra/test/service/account-deletion.test.ts"
+  findings:
+    - id: F-1
+      severity: major
+      about: "Definition of done item 3 (test against dev)"
+      text: "DoD item 3 of PLAN-001 v20 has no test: after requestAccountDeletion, getProfile and createWorkout with a still-valid token answer 404 and store nothing, against dev. The change request says the human answered Q-TASK-32-1 (a) and that a Plan change moves the item to a test task. This round's recorded answers on the change request list none, and PLAN-001 v20 still holds the item. The nearest proof is a contract test with fakes and createExercise (RequestAccountDeletionContractTest.afterTheDeletionStartedAStillValidTokenGets404AndStoresNothing). Writing a test against dev is test-agent work, outside the coder's paths."
+      suggestion: "Human: confirm the answer to Q-TASK-32-1 on the change request and make the Plan change that moves the test to a test task. The task can then be approved without it."
+      waits_on: PLAN-001
+    - id: F-2
+      severity: major
+      about: "infra/lib/service/account-deletion-function.ts:31; SPEC-001/US-3.AC-1, US-3.AC-3"
+      text: "A deletion that fails is lost without anyone knowing. The function has no on-failure destination, no dead-letter queue and no alarm. After Lambda's two async retries (or the 6-hour maximum event age), the event is dropped. The account stays disabled, and the profile, workouts and custom exercises stay stored past 30 days. A failed start (LambdaDeletionStarter after the disable, RequestAccountDeletion.kt:49-50) gives the user a 500. The user can retry only while the token is still valid (up to 60 minutes), and after that nobody is told. DES-001 does not describe failure handling, so this needs the Design change the human chose in Q-TASK-32-4. That answer is also not among the recorded answers."
+      suggestion: "Human: confirm Q-TASK-32-4 on the change request. Design: keep failed events (ids only) and alarm on both a failed run and a failed start. The change should land before launch."
+      waits_on: DES-001
+    - id: F-3
+      severity: major
+      about: "DES-001 §9 'Deleted accounts'; EnsureProfile with RequestAccountDeletion"
+      text: "Race (also listed by the coder under Noticed). A user has no profile item yet. A write's ensure-profile step reads the account with AdminGetUser as enabled just before AdminDisableUser. Its conditional put of the profile and its write then commit after the deletion function's sweep. The profile (with the email) and the item stay behind once the Cognito user is gone, and no later run removes them. The window is milliseconds and only the user's own concurrent requests can hit it. The code follows §9 as written, so the gap is in the Design's ordering."
+      suggestion: "Design: close it. For example, ensure-profile re-reads the account after its put and removes the profile if the account is disabled. Or the deletion function sweeps again after AdminDeleteUser, though that alone narrows the window without closing it."
+      waits_on: DES-001
+    - id: F-4
+      severity: minor
+      about: "Q-TASK-32-2, Q-TASK-32-3 (listed as 'Decided by the agent')"
+      text: "Both are behaviour choices (exact, case-sensitive email compare; 422 EMAIL_MISMATCH for an account that no longer exists). _shared.md §2a says behaviour is never a standing answer, yet both are marked answered by the agent. Both follow the contract literally: confirmEmail 'must equal' the account's email, and 422 is declared. So the code is defensible. But the UI cases TC-3.2.1 and TC-3.2.2 and the app's confirmation dialog must use the same comparison, or the dialog could allow a deletion that the server then rejects."
+      suggestion: "Human: confirm or overrule both on the change request. If case is to be ignored, the contract text should say so."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/deletion/RequestAccountDeletion.kt:48,52-56"
+      text: "Two details of the 422 answers. First, a syntactically valid but non-email confirmEmail (\"\" or a padded address) answers EMAIL_MISMATCH, although the schema's format: email would allow VALIDATION_ERROR; both are 422 in the contract. Second, EMAIL_MISMATCH carries field $.confirmEmail, while Error.field is described 'for VALIDATION_ERROR'; the contract doesn't forbid it."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Q-TASK-32-5 (SA-2)"
+      text: "The standing answer matches. DES-001 maps no API error message, and 'Invalid input' is the existing catch-all already used by CreateExercise.kt:68."
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "infra/lib/fitness-stack.ts:88; gradle/libs.versions.toml"
+      text: "dynamodb:BatchWriteItem on the table also allows batch puts; IAM can't limit it to deletes, so this is acceptable. The shared path gradle/libs.versions.toml gains software.amazon.awssdk:lambda (version from the BOM), which the API function needs to start the deletion; check_change.py warns only. DELETION_FUNCTION_NAME holds the alias ARN, as its KDoc says."
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Noticed by the coder, outside the task's paths"
+      text: "Two problems outside this task. tests/acceptance/src/ui/.../support/AccountScreens.kt:79 fakes a mismatch as VALIDATION_ERROR, but the server answers EMAIL_MISMATCH. TC-3.1.1 (AccountE2eTest.kt:44) checks only once that the account is gone, although deletion is asynchronous. Both are for the test agent and the orchestrator."
+      suggestion: ""
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
