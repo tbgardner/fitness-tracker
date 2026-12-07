@@ -5,8 +5,11 @@
         android:label="Fitness tracker"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- The activity handles configuration changes itself: it is not recreated, so a rotation or a theme change is no
+             "app restart" that would lose the code entry and the password held in memory (SPEC-001/US-1.AC-3). -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

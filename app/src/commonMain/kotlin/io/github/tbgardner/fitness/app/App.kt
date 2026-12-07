@@ -2,27 +2,27 @@
 
 package io.github.tbgardner.fitness.app
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import io.github.tbgardner.fitness.app.auth.AuthFlow
+import io.github.tbgardner.fitness.app.auth.SignedInScreen
+import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
-import io.github.tbgardner.fitness.shared.auth.InMemoryTokenStorage
-import io.github.tbgardner.fitness.shared.platform
+import io.github.tbgardner.fitness.shared.auth.SessionState
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 /**
- * Root composable shared by Android, iOS and web. Placeholder screen until the first UI task.
+ * Root composable shared by Android, iOS and web. While the session is signed out it shows the auth screens ([AuthFlow]);
+ * the signed-in screen is shown only while the session is signed in (DES-001 §3.1 "Session").
  *
  * The apps start it with the real clients (the defaults). ui tests start it with a faked [cognitoClient] (DES-001 §3.1: faked
  * by its public results) and an [apiClient] whose HTTP engine answers from DES-001.openapi.yaml (PLAN-001/TASK-6).
@@ -37,8 +37,13 @@ fun App(
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
     ProvideAppTime(clock, timeZone) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            BasicText("Fitness tracker (${platform.name})")
+        val session by cognitoClient.session.collectAsState()
+        ScreenFrame {
+            // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
+            when (session) {
+                SessionState.SignedOut -> AuthFlow(cognitoClient)
+                is SessionState.SignedIn -> SignedInScreen(cognitoClient)
+            }
         }
     }
 }
@@ -60,11 +65,14 @@ private object BuildConfiguration {
 }
 
 /**
- * The real Cognito client (DES-001 §3.1), created once per composition. The in-memory token storage stands in until
- * PLAN-001/TASK-28 adds the platform secure storage of D-11.
+ * The real Cognito client (DES-001 §3.1), created once per composition, with the platform's secure token storage of D-11
+ * (PLAN-001/TASK-27), so that a signed-in session survives an app restart.
  */
 @Composable
-private fun rememberDefaultCognitoClient(): CognitoClient = remember { CognitoClient(BuildConfiguration.cognito, InMemoryTokenStorage()) }
+private fun rememberDefaultCognitoClient(): CognitoClient {
+    val tokenStorage = rememberSecureTokenStorage()
+    return remember(tokenStorage) { CognitoClient(BuildConfiguration.cognito, tokenStorage) }
+}
 
 /** The real API client, sending the access token of [cognitoClient]; closed when it leaves the composition. */
 @Composable

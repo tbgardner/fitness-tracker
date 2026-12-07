@@ -1,0 +1,48 @@
+package io.github.tbgardner.fitness.app.auth
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.auth_info_verified_log_in
+import io.github.tbgardner.fitness.shared.auth.CognitoClient
+import org.jetbrains.compose.resources.StringResource
+
+/** The screens of a signed-out user. */
+private sealed interface AuthScreen {
+    data class Login(val notice: StringResource? = null) : AuthScreen
+
+    data object SignUp : AuthScreen
+
+    /** Not a data class: its `toString` must never show the password (SPEC-001/NFR-8). */
+    class CodeEntry(val email: String, val password: String) : AuthScreen
+
+    data object ForgotPassword : AuthScreen
+}
+
+/**
+ * Which auth screen is shown. The state, and with it the password typed at sign-up, is kept with `remember` only: it is in
+ * memory, never in storage or saved instance state, so an app restart always loses it (DES-001 §3.1, confirmSignUpAndSignIn).
+ */
+@Composable
+internal fun AuthFlow(cognitoClient: CognitoClient) {
+    var screen by remember { mutableStateOf<AuthScreen>(AuthScreen.Login()) }
+    when (val current = screen) {
+        is AuthScreen.Login -> LoginScreen(current.notice, onSignUp = { screen = AuthScreen.SignUp })
+        AuthScreen.SignUp -> SignUpScreen(
+            cognitoClient = cognitoClient,
+            onSignedUp = { email, password -> screen = AuthScreen.CodeEntry(email, password) },
+            onLogIn = { screen = AuthScreen.Login() },
+            onForgotPassword = { screen = AuthScreen.ForgotPassword },
+        )
+        is AuthScreen.CodeEntry -> CodeEntryScreen(
+            cognitoClient = cognitoClient,
+            email = current.email,
+            password = current.password,
+            onVerifiedWithoutSignIn = { screen = AuthScreen.Login(Res.string.auth_info_verified_log_in) },
+        )
+        AuthScreen.ForgotPassword -> ForgotPasswordScreen(onBack = { screen = AuthScreen.Login() })
+    }
+}
