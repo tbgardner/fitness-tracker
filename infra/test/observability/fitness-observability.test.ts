@@ -1,5 +1,5 @@
 import { App } from 'aws-cdk-lib';
-import { Match, Template } from 'aws-cdk-lib/assertions';
+import { Template } from 'aws-cdk-lib/assertions';
 import { REGION } from '../../lib/config';
 import { FitnessStack } from '../../lib/fitness-stack';
 import { FitnessObservability } from '../../lib/observability/fitness-observability';
@@ -30,42 +30,56 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
     }
   });
 
-  test('alarms when more than 0.5% of the API requests answer 5xx (NFR-5)', () => {
-    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
-      AlarmName: `fitness-${environmentName}-api-5xx-rate`,
-      Threshold: 0.5,
-      EvaluationPeriods: 1,
-      Metrics: Match.arrayWith([Match.objectLike({ Expression: '100 * FILL(errors, 0) / requests' })]),
-    });
-    const alarm = Object.values(
-      template.findResources('AWS::CloudWatch::Alarm', {
-        Properties: { AlarmName: `fitness-${environmentName}-api-5xx-rate` },
-      }),
-    )[0];
-    const metrics = alarm.Properties.Metrics.filter((m: { MetricStat?: unknown }) => m.MetricStat).map(
-      (m: { Id: string; MetricStat: { Metric: object; Stat: string; Period: number } }) => ({ id: m.Id, ...m.MetricStat }),
+  /** The alarm's properties, its expression and the API Gateway metrics the expression reads. */
+  const mathAlarm = (name: string) => {
+    const [alarm] = Object.values(
+      template.findResources('AWS::CloudWatch::Alarm', { Properties: { AlarmName: `fitness-${environmentName}-${name}` } }),
     );
-    const metric = (id: string, name: string) => ({
-      id,
-      Stat: 'Sum',
-      Period: 300,
-      Metric: { Namespace: 'AWS/ApiGateway', MetricName: name, Dimensions: [{ Name: 'ApiId', Value: apiId }] },
-    });
-    expect(metrics).toHaveLength(2);
-    expect(metrics).toEqual(expect.arrayContaining([metric('errors', '5xx'), metric('requests', 'Count')]));
+    type Query = { Id: string; Expression?: string; MetricStat?: { Metric: object; Stat: string; Period: number } };
+    const queries: Query[] = alarm.Properties.Metrics;
+    return {
+      properties: alarm.Properties,
+      expression: queries.find((q) => q.Expression)?.Expression,
+      metrics: Object.fromEntries(queries.filter((q) => q.MetricStat).map((q) => [q.Id, q.MetricStat])),
+    };
+  };
+  const apiMetric = (name: string, stat: string, period: number) => ({
+    Stat: stat,
+    Period: period,
+    Metric: { Namespace: 'AWS/ApiGateway', MetricName: name, Dimensions: [{ Name: 'ApiId', Value: apiId }] },
   });
 
-  test('alarms when the p95 latency stays above 500 ms for 15 minutes', () => {
-    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
-      AlarmName: `fitness-${environmentName}-api-latency`,
-      Namespace: 'AWS/ApiGateway',
-      MetricName: 'Latency',
-      Dimensions: [{ Name: 'ApiId', Value: apiId }],
-      ExtendedStatistic: 'p95',
-      Period: 300,
-      EvaluationPeriods: 3,
-      Threshold: 500,
-    });
+  test('alarms when over 0.5% of the requests, and at least 3, answer 5xx in 15 minutes (NFR-5)', () => {
+    const alarm = mathAlarm('api-5xx-rate');
+    expect(alarm.expression).toBe('IF(FILL(errors, 0) >= 3, 100 * FILL(errors, 0) / requests, 0)');
+    expect(alarm.metrics).toEqual({ errors: apiMetric('5xx', 'Sum', 900), requests: apiMetric('Count', 'Sum', 900) });
+    expect(alarm.properties).toMatchObject({ Threshold: 0.5, EvaluationPeriods: 1 });
+  });
+
+  test('alarms when the p95 latency of three busy 5-minute periods in a row is above 500 ms', () => {
+    const alarm = mathAlarm('api-latency');
+    expect(alarm.expression).toBe('IF(requests >= 20, latency, 0)');
+    expect(alarm.metrics).toEqual({ latency: apiMetric('Latency', 'p95', 300), requests: apiMetric('Count', 'Sum', 300) });
+    expect(alarm.properties).toMatchObject({ Threshold: 500, EvaluationPeriods: 3 });
+  });
+
+  test('has the forced-5xx switch in dev only: a deny on the table, attached to nothing (Q-TASK-34-3)', () => {
+    const policies = Object.values(
+      template.findResources('AWS::IAM::ManagedPolicy', {
+        Properties: { ManagedPolicyName: 'fitness-dev-force-server-error' },
+      }),
+    );
+    if (environmentName === 'prod') {
+      expect(policies).toHaveLength(0);
+      expect(JSON.stringify(template.toJSON())).not.toMatch(/force-server-error|ForcedServerError/);
+      return;
+    }
+    expect(policies).toHaveLength(1);
+    const table = stack.getLogicalId(stack.table.table.node.defaultChild as never);
+    expect(policies[0].Properties.PolicyDocument.Statement).toEqual([
+      { Effect: 'Deny', Action: 'dynamodb:*', Resource: { 'Fn::GetAtt': [table, 'Arn'] } },
+    ]);
+    expect(policies[0].Properties.Roles).toBeUndefined();
   });
 
   test('asks Cognito for no log, which could hold email addresses (DES-001 §8, Q-TASK-34-5)', () => {
@@ -86,6 +100,8 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
       userId: '$context.authorizer.claims.sub',
       route: '$context.routeKey',
       status: '$context.status',
+      latency: '$context.responseLatency',
+      integrationError: '$context.integrationErrorMessage',
     });
     expect(stage.Properties.AccessLogSettings.DestinationArn).toBeDefined();
   });
