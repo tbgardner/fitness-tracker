@@ -8,12 +8,16 @@ import { LOG_RETENTION } from '../observability/log-retention';
 export const API_FUNCTION_MEMORY_MB = 1024;
 /** DES-001 D-3: the API function has a 10-second timeout. */
 export const API_FUNCTION_TIMEOUT = Duration.seconds(10);
+/** The router's entry point in the backend module (PLAN-001/TASK-28). */
+export const API_HANDLER = 'io.github.tbgardner.fitness.backend.api.ApiHandler::handleRequest';
 
 export interface ApiFunctionProps {
   /** The packaged backend (COMP-6). */
   readonly code: Code;
   /** The router's handler, which serves every API operation (DES-001 D-4). */
   readonly handler: string;
+  /** The names and ids the handler reads from its environment. */
+  readonly environment?: Record<string, string>;
 }
 
 /**
@@ -33,6 +37,7 @@ export class ApiFunction extends Construct {
       runtime: Runtime.JAVA_21,
       code: props.code,
       handler: props.handler,
+      environment: props.environment,
       memorySize: API_FUNCTION_MEMORY_MB,
       timeout: API_FUNCTION_TIMEOUT,
       snapStart: SnapStartConf.ON_PUBLISHED_VERSIONS,

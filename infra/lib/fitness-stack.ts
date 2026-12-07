@@ -7,6 +7,8 @@ import { backendLambdaCode } from './identity/email/backend-code';
 import { CodeCatcher } from './identity/email/code-catcher';
 import { FitnessUserPool } from './identity/fitness-user-pool';
 import { LogRetentionAspect } from './observability/log-retention';
+import { API_HANDLER, ApiFunction } from './service/api-function';
+import { addApiRoutes } from './service/api-routes';
 import { FitnessWebHosting } from './web-hosting/fitness-web-hosting';
 import { TestRole } from './test-role';
 
@@ -29,13 +31,14 @@ export function webAppDirContextKey(environmentName: EnvironmentName): string {
  * (COMP-10), and the web hosting (COMP-8, PLAN-001/TASK-11) whose CloudFront address is the API's only CORS origin (DES-001 §9).
  * The dev stack also has the dev code catcher (DES-001 §10) and the test role that reads its codes (§9, PLAN-001/TASK-12);
  * the prod stack never has either (§9).
- * ApiFunction (lib/service) is added by PLAN-001/TASK-29.
+ * Behind the API is the one API function (COMP-6, lib/service, PLAN-001/TASK-28).
  */
 export class FitnessStack extends Stack {
   readonly environmentName: EnvironmentName;
   readonly table: FitnessTable;
   readonly identity: FitnessUserPool;
   readonly httpApi: FitnessHttpApi;
+  readonly apiFunction: ApiFunction;
   readonly webHosting: FitnessWebHosting;
   /** Dev stack only. */
   readonly codeCatcher?: CodeCatcher;
@@ -62,6 +65,17 @@ export class FitnessStack extends Stack {
       userPoolClients: [this.identity.mobileClient, this.identity.webClient],
       corsAllowedOrigin: this.webHosting.origin,
     });
+
+    this.apiFunction = new ApiFunction(this, 'ApiService', {
+      code: backendLambdaCode(this),
+      handler: API_HANDLER,
+      environment: { TABLE_NAME: this.table.table.tableName, USER_POOL_ID: this.identity.userPool.userPoolId },
+    });
+    // Least privilege (DES-001 §8 NFR-2): only what the operations need. getProfile reads and creates the profile item (AP-9)
+    // and reads the caller's account in this stack's user pool.
+    this.table.table.grant(this.apiFunction.function, 'dynamodb:GetItem', 'dynamodb:PutItem');
+    this.identity.userPool.grant(this.apiFunction.function, 'cognito-idp:AdminGetUser');
+    addApiRoutes(this.httpApi.api, this.apiFunction.alias);
 
     if (this.codeCatcher) {
       this.testRole = new TestRole(this, 'TestRole', { codeTable: this.codeCatcher.table, userPool: this.identity.userPool });
