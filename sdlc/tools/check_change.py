@@ -7,6 +7,8 @@ Checks:
   1. No protected framework or artifact path is changed.
   2. A test task changes only acceptance-test paths, and names every case in `writes_tests` in a test there.
   3. Any other task changes no acceptance-test path, and names every unit-level case in `tests` in a test outside it.
+     Exception: the `acceptance_support` paths of sdlc/scope.yaml (harness fixes, conventions: Task execution) give
+     a warning: the change request lists them under *Harness fixes*, and its review becomes human.
   4. With sdlc/scope.yaml: every changed path belongs to one of the task's components or its `may_change` entries,
      or to `shared_paths` (warning). A `may_change` entry never allows a protected or acceptance-test path.
 Exit code 1 on any error."""
@@ -76,7 +78,12 @@ def main():
         err += [f'{c}: no acceptance test names this case' for c, fs in found.items() if not fs]
     else:
         # 3. implementing task: no acceptance paths; unit cases named outside them
-        err += [f'implementing task changed an acceptance test: {p}' for p in changed if matches(p, acc)]
+        support = (scope or {}).get('acceptance_support') or []
+        for p in changed:
+            if matches(p, acc) and matches(p, support):
+                warn.append(f'harness fix (list it under *Harness fixes*; the review becomes human): {p}')
+            elif matches(p, acc):
+                err.append(f'implementing task changed an acceptance test: {p}')
         unit = [c for c in task.get('tests', []) if levels.get(c) == 'unit']
         if unit:
             found = files_naming(root, unit, ['**'], acc + protected)

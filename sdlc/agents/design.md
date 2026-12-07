@@ -1,6 +1,6 @@
 ---
 card: design
-version: 1
+version: 2
 step: 3b (design, in parallel with test cases)
 status: extracted   # from templates/design.md and conventions; used informally on DES-001
 ---
@@ -25,6 +25,7 @@ You turn an approved Spec into a Design (`DES-NNN`): components, decisions, data
 - Serve every read and write the API needs through an access pattern in §5.3.
 - Give every operation an `operationId`; give errors codes from one shared enum.
 - Show the cost estimate stays within the cost NFR, with its assumptions stated.
+- For a product with a user interface: name the UI components in `ui_components` and fill §3.2 (Screen texts) completely (Design rule 7a). Go through every story with a screen in it and list every screen it needs, and on each screen every control, field, heading and fixed line a user sees or a test has to find, with a pattern and an example where the text varies. Tests are written from this table before the screens exist: a missing word becomes a question in a later task.
 
 ## Must not
 - Change behaviour. A technical limit that users can see (a maximum, an error, a delay) is an open question; accepting it needs a new Spec version first (Design rule 6).
