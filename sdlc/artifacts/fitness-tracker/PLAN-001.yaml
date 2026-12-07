@@ -5,10 +5,10 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 17
+version: 18
 status: approved
 parents:
-- {id: DES-001, version: 11}
+- {id: DES-001, version: 12}
 - {id: TST-001, version: 6}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
@@ -824,7 +824,9 @@ tasks:
     behind FitnessHttpApi (Q-TASK-3-1, Q-TASK-3-3). Makes the permission check in infra/test/test-role.test.ts resource-based (DES-001
     §9, Q-TASK-28-1): no role other than the test role grants a DynamoDB read on a resource covering fitness-test-codes-dev (its ARN,
     a matching wildcard or *), and Cognito admin actions appear only in the test role and in named product function roles, scoped to
-    that stack''s user pool ARN. Human review because it changes a security test.
+    that stack''s user pool ARN. Sets the scope aws.cognito.signin.user.admin as the default authorization scope of every route in TASK-3''s
+    FitnessHttpApi construct (infra/lib/api/fitness-http-api.ts), so id tokens get API Gateway''s 403 and never reach the function
+    (DES-001 §6, Q-TASK-28-7). Human review because it changes a security test.
 
     '
   covers: [SPEC-001/US-2.AC-1]
@@ -835,7 +837,7 @@ tasks:
     decisions: [D-4]
   verifies_nfr: []
   components: [COMP-6, COMP-7]
-  may_change: [infra/lib/fitness-stack.ts, infra/test/test-role.test.ts]
+  may_change: [infra/lib/fitness-stack.ts, infra/test/test-role.test.ts, infra/lib/api/fitness-http-api.ts, infra/test/api/fitness-http-api.test.ts]
   tests: []
   writes_tests: []
   depends_on: [TASK-3, TASK-4, TASK-5, TASK-9, TASK-27]
@@ -846,7 +848,7 @@ tasks:
       404 and stores nothing; without the attribute it answers 500 and stores nothing',
     'CDK test (infra/test/test-role.test.ts, resource-based): the API function''s role may call only cognito-idp:AdminGetUser, on its
       stack''s user pool ARN; no role other than the test role can read fitness-test-codes-dev; the test fails for a role that grants
-      dynamodb:GetItem on * or a Cognito admin action on *']
+      dynamodb:GetItem on * or a Cognito admin action on *', 'CDK test: every route of FitnessHttpApi in the dev and prod stacks requires the scope aws.cognito.signin.user.admin']
 - id: TASK-29
   title: Build the sign-up and email verification screens
   milestone: MS-1
@@ -1973,3 +1975,8 @@ changelog:
     TASK-32 disables the user first, deletes the profile before sweeping the partition, may change infra/lib/fitness-stack.ts and
     infra/test/test-role.test.ts, and gets three DoD items; TASK-30''s profile screen signs out on a 404. No other change to tasks,
     coverage or dependencies. v16 was approved on 2026-12-07 by Tiberiu Gradinariu'}
+- {version: 18, date: '2026-12-07', author: 'Claude (chat), for the tech lead', change: 'Answers to PLAN-001/TASK-28 questions, with
+    parent DES-001 v11 → v12: Q-TASK-28-6, the contract''s 401 body schema is inline (DES-001.openapi.yaml 2.2.1), so ContractTest needs
+    no new COMP-1 model and no fast-lane change; Q-TASK-28-7 (b), TASK-28 sets the default authorization scope aws.cognito.signin.user.admin
+    on every route, may change infra/lib/api/fitness-http-api.ts and its test (COMP-5), and gets a DoD item for it. No other change
+    to tasks, coverage, dependencies or numbering. v17 was approved on 2026-12-07 by Tiberiu Gradinariu'}
