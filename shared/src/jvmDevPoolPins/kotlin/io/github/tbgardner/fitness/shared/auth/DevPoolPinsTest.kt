@@ -180,7 +180,8 @@ class DevPoolPinsTest {
         for (call in Call.entries) {
             val observed = accounts.mapValues { (_, email) -> observe(call, email) }
             observed.forEach { (kind, answer) -> report += "$call, $kind: ${answer.text}" }
-            // TC-1.8.1, TC-1.9.1 and TC-2.2.1; confirmPasswordReset is pinned but has no "same result" rule before the limit.
+            // TC-1.8.1, TC-1.9.1 and TC-2.2.1. confirmPasswordReset has no "same result" rule before the limit, and Cognito answers
+            // a pending account there with ExpiredCodeException, others with CodeMismatchException (Q-TASK-27-4).
             if (call != Call.CONFIRM_FORGOT) runCatching { assertSameForEveryEmail("$call", observed) }.onFailure { failures += "$it" }
         }
         report += "SIGN_IN with the right password, PENDING: ${observe(Call.SIGN_IN, accounts.getValue(Kind.PENDING), PASSWORD).text}"

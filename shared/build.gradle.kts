@@ -153,7 +153,11 @@ val requireDevPoolPins by tasks.registering {
     }
 }
 
+// An older run's results must not pass that check: a skipped Test task leaves them in place.
+val cleanDevPoolPinsResults by tasks.registering(Delete::class) { delete(devPoolPinsResults) }
+
 tasks.register<Test>("devPoolPins") {
+    dependsOn(cleanDevPoolPinsResults)
     finalizedBy(requireDevPoolPins)
     group = "verification"
     description = "Pins Cognito's answers against the dev user pool (DES-001 §13)."

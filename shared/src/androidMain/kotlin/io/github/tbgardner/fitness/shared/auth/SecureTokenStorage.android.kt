@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.ProviderException
@@ -51,6 +52,9 @@ private class KeystoreValue(file: File) : SecureValue {
         } catch (e: GeneralSecurityException) {
             null
         } catch (e: ProviderException) {
+            null
+        } catch (e: IOException) {
+            // KeyStore.load
             null
         }
     }
