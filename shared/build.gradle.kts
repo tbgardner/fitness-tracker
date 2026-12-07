@@ -18,6 +18,7 @@ kotlin {
 
     // Backend (COMP-6, D-3) runs on the JVM.
     // PLAN-001/TASK-27: devPoolPins is its own compilation, so that no unit-test task ever reaches the dev pool.
+    // Its sources are in src/jvmDevPoolPins/kotlin: a jvm compilation's default source set is named jvm<Compilation>.
     jvm {
         compilations.create("devPoolPins") {
             associateWith(this@jvm.compilations.getByName("main"))
@@ -142,7 +143,18 @@ tasks.named("jvmTest") {
 // PLAN-001/TASK-27 (DES-001 §13): Cognito's real answers, against the dev user pool. Run by hand, with AWS credentials that may
 // query the dev code table and delete dev users: ./gradlew :shared:devPoolPins -Pfitness.userPoolId=… -Pfitness.appClientId=…
 val devPoolPinsCompilation = kotlin.jvm().compilations.getByName("devPoolPins")
+// A Test task with nothing to run is skipped or passes, and would look like pinned answers: this fails instead.
+val devPoolPinsResults = layout.buildDirectory.dir("test-results/devPoolPins")
+val requireDevPoolPins by tasks.registering {
+    val results = devPoolPinsResults
+    doLast {
+        val ran = results.get().asFile.walk().any { it.extension == "xml" && "<testcase " in it.readText() }
+        if (!ran) throw GradleException("devPoolPins found no tests")
+    }
+}
+
 tasks.register<Test>("devPoolPins") {
+    finalizedBy(requireDevPoolPins)
     group = "verification"
     description = "Pins Cognito's answers against the dev user pool (DES-001 §13)."
     testClassesDirs = devPoolPinsCompilation.output.classesDirs

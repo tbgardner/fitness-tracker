@@ -81,21 +81,19 @@ class DevPoolPinsTest {
         file.writeText(report.joinToString("\n", postfix = "\n"))
     }
 
-    private fun request(fields: JsonObjectBuilder.() -> Unit): JsonObject =
-        buildJsonObject {
-            put("ClientId", config.appClientId)
-            fields()
-        }
+    private fun request(fields: JsonObjectBuilder.() -> Unit): JsonObject = buildJsonObject {
+        put("ClientId", config.appClientId)
+        fields()
+    }
 
-    private fun newestCode(email: String, kind: String): Pair<String, String>? =
-        codes.query {
-            it.tableName(CODE_TABLE)
-                .keyConditionExpression("PK = :pk AND begins_with(SK, :kind)")
-                .expressionAttributeValues(mapOf(":pk" to AttributeValue.fromS(email), ":kind" to AttributeValue.fromS(kind)))
-                .scanIndexForward(false)
-                .consistentRead(true)
-                .limit(1)
-        }.items().firstOrNull()?.let { it.getValue("SK").s() to it.getValue("code").s() }
+    private fun newestCode(email: String, kind: String): Pair<String, String>? = codes.query {
+        it.tableName(CODE_TABLE)
+            .keyConditionExpression("PK = :pk AND begins_with(SK, :kind)")
+            .expressionAttributeValues(mapOf(":pk" to AttributeValue.fromS(email), ":kind" to AttributeValue.fromS(kind)))
+            .scanIndexForward(false)
+            .consistentRead(true)
+            .limit(1)
+    }.items().firstOrNull()?.let { it.getValue("SK").s() to it.getValue("code").s() }
 
     private suspend fun awaitCode(email: String, previous: Pair<String, String>?): Pair<String, String> {
         repeat(60) {
@@ -134,26 +132,25 @@ class DevPoolPinsTest {
         return (0..stored.size).map { "00000$it" }.first { it !in stored }
     }
 
-    private suspend fun observe(call: Call, email: String, password: String = WRONG_PASSWORD, code: String? = null): Observed =
-        try {
-            when (call) {
-                Call.SIGN_IN -> api.srpSignIn(config, email, password, Clock.System)
-                else ->
-                    api.call(
-                        call.action,
-                        request {
-                            put("Username", email)
-                            if (call == Call.CONFIRM || call == Call.CONFIRM_FORGOT) put("ConfirmationCode", code ?: wrongCode(email))
-                            if (call == Call.CONFIRM_FORGOT) put("Password", NEW_PASSWORD)
-                        },
-                    )
-            }
-            Observed("ok", null, "success")
-        } catch (e: CognitoException) {
-            val mapped =
-                if (meansCodeSent(call.operation, e.code)) "success" else authErrorOf(call.operation, e.code, e.serviceMessage).name
-            Observed("${e.code}: ${e.serviceMessage.replace(email, "<email>")}", e.code, mapped)
+    private suspend fun observe(call: Call, email: String, password: String = WRONG_PASSWORD, code: String? = null): Observed = try {
+        when (call) {
+            Call.SIGN_IN -> api.srpSignIn(config, email, password, Clock.System)
+            else ->
+                api.call(
+                    call.action,
+                    request {
+                        put("Username", email)
+                        if (call == Call.CONFIRM || call == Call.CONFIRM_FORGOT) put("ConfirmationCode", code ?: wrongCode(email))
+                        if (call == Call.CONFIRM_FORGOT) put("Password", NEW_PASSWORD)
+                    },
+                )
         }
+        Observed("ok", null, "success")
+    } catch (e: CognitoException) {
+        val mapped =
+            if (meansCodeSent(call.operation, e.code)) "success" else authErrorOf(call.operation, e.code, e.serviceMessage).name
+        Observed("${e.code}: ${e.serviceMessage.replace(email, "<email>")}", e.code, mapped)
+    }
 
     private fun assertSameForEveryEmail(what: String, observed: Map<Kind, Observed>) {
         assertEquals(1, observed.values.map { it.mapped }.distinct().size, "$what differs between emails (DES-001 Q-9)")
