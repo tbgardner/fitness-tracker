@@ -36,7 +36,8 @@ for t in plan['tasks']:
     i = t['implements']; tid = t['id']
     used['ac'] |= set(t['covers']); used['op'] |= set(i['operations']); used['ap'] |= set(i['access_patterns'])
     used['br'] |= set(i['rules']); used['nfr'] |= set(t['verifies_nfr']); used['comp'] |= set(t['components'])
-    if not (t['covers'] or any(i.values()) or t['verifies_nfr'] or t.get('tests') or t.get('writes_tests')): err.append(f'orphan {tid}')
+    if not (t['covers'] or any(i.values()) or t['verifies_nfr'] or t.get('tests') or t.get('writes_tests')
+            or t.get('harness_for')): err.append(f'orphan {tid}')
     if t['size'] not in ('S', 'M') or t['executor'] not in ('agent', 'human'): err.append(f'size/executor {tid}')
     for ref, pool, name in [(t['covers'], acs, 'AC'), (i['operations'], ops, 'op'), (i['access_patterns'], aps, 'AP'),
                             (i['rules'], brs, 'BR'), (i['decisions'], decs, 'D'), (t['verifies_nfr'], nfrs, 'NFR'),

@@ -182,7 +182,7 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
    - every Spec business rule (`implements.rules`) and NFR (`verifies_nfr`)
    - every Design component (`components`)
 2a. Every test case is assigned to exactly one implementing task (`tests`) — the task that completes its AC at that level — and, unless unit-level, to the test task that writes it (`writes_tests`). Every case listed exists.
-3. No orphans: every task has at least one entry in `covers`, `implements`, `verifies_nfr`, `tests` or `writes_tests`.
+3. No orphans: every task has at least one entry in `covers`, `implements`, `verifies_nfr`, `tests`, `writes_tests` or `harness_for`.
 4. Every reference resolves (ACs, operations, APs, rules, decisions, NFRs, components, milestones, tasks).
 5. `depends_on` forms no cycle; every task's milestone is the same or later than its dependencies' milestones.
 6. `size` is S or M; `executor` is agent or human.
