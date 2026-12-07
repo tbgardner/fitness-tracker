@@ -5,7 +5,7 @@ id: FLC-006
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # test harness only: no product behaviour changes
 title: "Make the e2e harness work with TASK-29's app: mouse clicks in the browser, a fresh app for each Android test"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   PLAN-001/TASK-29 open question Q-TASK-29-3, answered by the tech lead with option (a): the browser test helpers click by
   mouse position. The app is Compose Multiplatform for wasmJs, which draws every screen on one canvas. Its accessibility nodes
@@ -84,7 +84,7 @@ follow_up:                 # not in the template; not part of this record's task
   - "iOS (Q-TASK-29-6 (b)): if the nightly iOS e2e run shows the simulator test host can't use the Keychain, or that a session carries over between tests, a further fast-lane change fixes the iOS harness."
 
 approvals:
-  tech_lead: { by: null, at: null }   # always; given by merging this record's change request
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-07 }   # always; given by merging this record's change request
   # pm: not needed for maintenance
 
 links:
