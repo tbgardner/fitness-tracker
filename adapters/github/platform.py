@@ -29,6 +29,14 @@ def find_change_request(branch):
     return next((c for c in list_change_requests() if c['branch'] == branch), None)
 
 
+def list_merged_change_requests(limit=100):
+    """The most recently closed change requests that were merged, newest first:
+    [{'number', 'title', 'url', 'branch', 'sha', 'merge_sha', 'merged_at'}]."""
+    pulls = _api(f'{REPO}/pulls?state=closed&sort=updated&direction=desc&per_page={min(limit, 100)}')
+    return [{**_cr(p), 'merge_sha': p.get('merge_commit_sha'), 'merged_at': p.get('merged_at')}
+            for p in pulls if p.get('merged_at')]
+
+
 def open_change_request(branch, base, title, body_file):
     """Open a change request and return it."""
     return _cr(_api(f'{REPO}/pulls', '-f', f'title={title}', '-f', f'head={branch}', '-f', f'base={base}',
@@ -76,9 +84,10 @@ def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=30)
 
 
 def get_change_request(number):
-    """{'number', 'title', 'url', 'branch', 'sha', 'body', 'state', 'merged'}"""
+    """{'number', 'title', 'url', 'branch', 'sha', 'body', 'state', 'merged', 'merge_sha'}"""
     p = _api(f'{REPO}/pulls/{number}')
-    return {**_cr(p), 'body': p.get('body') or '', 'state': p['state'], 'merged': bool(p.get('merged'))}
+    return {**_cr(p), 'body': p.get('body') or '', 'state': p['state'], 'merged': bool(p.get('merged')),
+            'merge_sha': p.get('merge_commit_sha') if p.get('merged') else None}
 
 
 def list_comments(number):
