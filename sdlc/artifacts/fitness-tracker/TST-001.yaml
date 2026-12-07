@@ -9,7 +9,7 @@ id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
 version: 7
-status: draft
+status: approved
 parents:
   - id: SPEC-001
     version: 5
@@ -20,8 +20,8 @@ drafted_by: "AI (test agent)"
 created: 2026-11-20
 updated: 2026-12-07
 approvals:
-  cases: { by: null, at: null }
-  strategy: { by: null, at: null }
+  cases: { by: "Tiberiu Gradinariu", at: 2026-12-07 }
+  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-07 }
 
 strategy:
   levels:
