@@ -2,7 +2,7 @@ package io.github.tbgardner.fitness.backend.api
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.JsonNodeFactory
+import com.fasterxml.jackson.databind.node.ObjectNode
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
 import com.networknt.schema.JsonSchemaFactory
 import com.networknt.schema.SchemaValidatorsConfig
@@ -63,11 +63,8 @@ class GetProfileContractTest {
         val declared = response.path("content").path("application/json").path("schema")
         assertTrue(!declared.isMissingNode, "the contract declares no JSON body for status $status")
 
-        val schema =
-            JsonNodeFactory.instance.objectNode().apply {
-                put("\$ref", declared.path("\$ref").asText())
-                set<JsonNode>("components", document.path("components"))
-            }
+        // The declared schema as it is (a `$ref` or an inline one), carrying the document's components so every `$ref` resolves.
+        val schema = declared.deepCopy<ObjectNode>().apply { set<JsonNode>("components", document.path("components")) }
         val config = SchemaValidatorsConfig.builder().formatAssertionsEnabled(true).build()
         val messages =
             JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(schema, config)
