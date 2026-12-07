@@ -5,8 +5,8 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 18
-status: approved
+version: 19
+status: draft
 parents:
 - {id: DES-001, version: 12}
 - {id: TST-001, version: 6}
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
 updated: '2026-12-07'
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-07
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -383,6 +383,7 @@ tasks:
   components: [COMP-11]
   tests: []
   writes_tests: []
+  harness_for: [integration, ui, e2e, infra]   # Plan rule 14, recorded in v19: this task built every level's harness
   depends_on: [TASK-2, TASK-5, TASK-9, TASK-11]
   context: [DES-001 §4 D-12, DES-001 §9, DES-001 §10, TST-001 strategy]
   definition_of_done: ['`tests/acceptance` is included in settings.gradle.kts and compiles in the pull-request pipeline', 'The pull-request
@@ -1528,6 +1529,42 @@ tasks:
   depends_on: [TASK-55, TASK-33, TASK-34, TASK-48, TASK-49, TASK-52, TASK-53, TASK-56]
   context: [DES-001 §4 D-10, DES-001 §13]
   definition_of_done: [Apps approved and live in both stores, Prod deployment approved and live]
+- id: TASK-58
+  title: Commit a local stand-in for the browser end-to-end tests
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: human
+  description: 'Plan rule 14 (harness first), added in v19. The browser e2e cases run only against dev after deployment, so a task found
+    out whether its e2e cases pass only after merging (PLAN-001/TASK-29: Q-TASK-29-3, Q-TASK-29-6 and Q-TASK-29-7, FLC-006 and FLC-007).
+    TASK-29''s coder built a throwaway local stand-in and didn''t commit it. This task commits one, in the acceptance helper
+    (tests/acceptance-helper): a local server that serves the web app''s local build, answers the Cognito JSON API calls the app''s
+    Cognito client (TASK-27) and the acceptance helper make, with codes the helper can read, and serves the API (DES-001.openapi.yaml),
+    preferably by running the API service''s router (COMP-6) in-process against an in-memory or local table. If the API can''t run
+    in-process without changing COMP-6, the stand-in covers the sign-up and login journeys only, and the task raises an open question.
+    One command starts it and runs the browser e2e level against it (documented in tests/acceptance-helper''s README). It never
+    replaces the post-deployment run against dev, which stays the proof for check_cases.py.
+
+    '
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  harness_for: [e2e]
+  components: [COMP-11]
+  tests: []
+  writes_tests: []
+  depends_on: [TASK-12, TASK-29]
+  context: [TST-001 strategy, DES-001 §3.1, DES-001 §3.2, DES-001 §10, DES-001.openapi.yaml]
+  definition_of_done: ['One command starts the stand-in and runs the browser e2e level against it; README documents it', 'The browser
+      rows of TC-1.1.1, TC-1.3.1, TC-1.5.1 and TC-1.13.2 pass against the stand-in with main''s app, unchanged', 'Every other browser
+      e2e case reaches the app and fails, if it fails, on behaviour that isn''t built yet, never on the harness (list each with its
+      failure)', 'The stand-in listens on loopback only and holds no real credentials; no test file changes', 'The pull-request pipeline
+      passes']
 renumbered:
 - plan_version: 5
   map: {TASK-1: TASK-2, TASK-2: TASK-1, TASK-4: TASK-9, TASK-5: TASK-4, TASK-6: TASK-29, TASK-7: TASK-30, TASK-8: TASK-31,
@@ -1980,3 +2017,9 @@ changelog:
     no new COMP-1 model and no fast-lane change; Q-TASK-28-7 (b), TASK-28 sets the default authorization scope aws.cognito.signin.user.admin
     on every route, may change infra/lib/api/fitness-http-api.ts and its test (COMP-5), and gets a DoD item for it. No other change
     to tasks, coverage, dependencies or numbering. v17 was approved on 2026-12-07 by Tiberiu Gradinariu'}
+- {version: 19, date: '2026-12-07', author: 'Claude (chat), for the tech lead', change: 'Plan rule 14 (harness first, conventions in
+    #149): TASK-12 records harness_for [integration, ui, e2e, infra], the levels whose harness it built. New TASK-58 (test, MS-2, size
+    M, human review) commits a local stand-in for the browser e2e level, so implementing tasks run their e2e cases before review (TASK-29
+    found three harness problems only after review). Numbered 58, not in run order (Plan rule 13), because renumbering now would
+    renumber TASK-30, which is in progress; no task depends on it. No other change to tasks, coverage, dependencies or numbering.
+    v18 was approved on 2026-12-07 by Tiberiu Gradinariu'}

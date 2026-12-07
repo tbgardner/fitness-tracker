@@ -1,8 +1,8 @@
-# PLAN-001 v18 — Fitness tracker — workout logging, history, calendar and PRs
+# PLAN-001 v19 — Fitness tracker — workout logging, history, calendar and PRs
 
-> Generated from `PLAN-001.yaml` — do not edit. Status: **approved**. Parent: DES-001 v12, TST-001 v6.
+> Generated from `PLAN-001.yaml` — do not edit. Status: **draft**. Parent: DES-001 v12, TST-001 v6.
 
-**57 tasks** — 53 agent, 4 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
+**58 tasks** — 54 agent, 4 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
 
 ## MS-1: Walking skeleton
 
@@ -49,6 +49,7 @@ Users log workouts with exercises from the catalogue or their own, and see previ
 | TASK-40 | Implement getPreviousPerformance | agent | S | ai | 13 | TASK-8, TASK-18, TASK-19, TASK-36 | 4 |
 | TASK-41 | Build the log-workout screen | agent | M | ai | 13 | TASK-20, TASK-36, TASK-37 | 7 |
 | TASK-45 | Show previous performance side by side while logging | agent | S | ai | 14 | TASK-21, TASK-40, TASK-41 | 2 |
+| TASK-58 | Commit a local stand-in for the browser end-to-end tests | agent | M | human | 11 | TASK-12, TASK-29 | 0 |
 
 ## MS-3: History and PRs
 
