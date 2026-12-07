@@ -1,0 +1,70 @@
+id: REV-TASK-29-r3
+type: review
+task: PLAN-001/TASK-29
+change_request: "pull request #136"
+commit: "246261c860822972475a5cca214bca3c6f4f5873"
+round: 3                   # counted round 1 of 3; this round ends waiting, so it doesn't count
+date: 2026-12-07
+packet: "a1c8d67b5f307bd30e5bf740a2effa9bd376b0a13d678252d429107ddc702d6c"
+agents:
+  author: "coder@3 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint: success; Kotlin (iOS): success; CDK synth and diff: success
+  tests: pass              # pr-pipeline: success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success; the e2e level runs after deployment
+  contract: pass           # covered by the acceptance gate; this task changes no operation
+  security_scan: pass      # no separate job reported; pr-pipeline success
+  scope: pass              # "Which parts changed": success; no path under tests/ changed; README.md is the only shared path
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - { id: SPEC-001/US-1.AC-1, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:62", "SignUpUiTest.tc_1_4_1 (Lift2026 accepted)", "SignUpE2eTest.tc_1_1_1 sign-up creates a pending account and sends a verification email"] }
+    - { id: SPEC-001/US-1.AC-2, verdict: met, evidence: ["SignUpScreen.kt:54-56", "ui/Controls.kt:131-134", "SignUpUiTest.tc_1_2_1"] }
+    - { id: SPEC-001/US-1.AC-3, verdict: met, evidence: ["auth/CodeEntryScreen.kt:56-60", "auth/AuthFlow.kt:20,31", "App.kt:40-46", "SignUpFlowTest.theCodeEntryConfirmsAndSignsInWithTheEmailAndPasswordOfSignUp", "SignUpE2eTest.tc_1_3_1"] }
+    - { id: SPEC-001/US-1.AC-4, verdict: met, evidence: ["auth/PasswordRule.kt:10-11", "SignUpScreen.kt:55,72-76", "SignUpUiTest.tc_1_4_1 (4 rows)", "PasswordRuleTest"] }
+    - { id: SPEC-001/US-1.AC-5, verdict: met, evidence: ["SignUpScreen.kt:88-93 (auth_error_account_exists with Log in and Forgot password)", "auth/AuthMessages.kt:20", "SignUpE2eTest.tc_1_5_1 (helper fixed by FLC-007)"] }
+    - { id: SPEC-001/US-1.AC-11, verdict: met, evidence: ["CodeEntryScreen.kt:58-59,65", "auth/AuthMessages.kt:24", "SignUpFlowTest.aRefusedCodeKeepsTheCodeEntryOpen"] }
+    - { id: SPEC-001/US-1.AC-12, verdict: met, evidence: ["CodeEntryScreen.kt:62-66", "CodeEntryNewCodeUiTest.tc_1_12_2_newCodeOnTheCodeEntryAfterSignUpIsConfirmedAndTheEntryStaysOpen"] }
+    - { id: SPEC-001/US-1.AC-13, verdict: met, evidence: ["CodeEntryScreen.kt:56-60", "browser VerifyYourEmailE2eTest.tc_1_13_2_newestCodeAfterANewCodeVerifiesAndLogsTheUserIn"] }
+  test_cases:
+    - { id: TC-1.1.1, verdict: proven, evidence: ["SignUpE2eTest.tc_1_1_1: e2e, new.user@example.com / Lift2026, asserts the VERIFY code and PENDING status; passes against the stand-in; the dev run happens after deployment"] }
+    - { id: TC-1.2.1, verdict: proven, evidence: ["SignUpUiTest.tc_1_2_1: ui, zero signUp calls, Error semantics on the privacy-notice node; Acceptance gate success"] }
+    - { id: TC-1.3.1, verdict: proven, evidence: ["SignUpE2eTest.tc_1_3_1: waits for 'Log out', then asserts VERIFIED; passes against the stand-in"] }
+    - { id: TC-1.4.1, verdict: proven, evidence: ["SignUpUiTest.tc_1_4_1, one test per row Lift202 / Lift2026 / liftingg / 12345678; blocked rows check the text and content description of auth_error_password_rule"] }
+    - { id: TC-1.5.1, verdict: proven, evidence: ["SignUpE2eTest.tc_1_5_1 (origin/main): taken@example.com / Lift2026; checks the text and label of auth_error_account_exists, the offers Log in and Forgot password, the status still VERIFIED and no new code", "FLC-007 (fa3aa3d on origin/main) ends Visitor.signUpAndVerify with see(Texts.LOG_OUT) (Journey.kt:159-163), so the given account is VERIFIED before line 53 reads it. The pipeline tests the change request merged into main", "the browser run against dev happens after deployment (FLC-007 DoD)"] }
+    - { id: TC-1.12.2, verdict: proven, evidence: ["CodeEntryNewCodeUiTest.tc_1_12_2_newCodeOnTheCodeEntryAfterSignUpIsConfirmedAndTheEntryStaysOpen: again.user@example.com, text and content description of auth_info_code_sent, Code field still present"] }
+    - { id: TC-1.13.2, verdict: proven, evidence: ["browser VerifyYourEmailE2eTest.tc_1_13_2: passes against the stand-in", "Android: FLC-006 empties the app's data before each test", "iOS: Keychain risk accepted (Q-TASK-29-6 (b)); dev and device runs happen after deployment"] }
+  design_conformance:
+    - { id: D-7, verdict: met, evidence: ["SignUpScreen.kt:32,62: sends 'unpublished' only after the box is ticked (Q-TASK-29-2, F-5)"] }
+    - { id: D-11, verdict: met, evidence: ["App.kt:72-75", "TokenStorage.android.kt:9-12, TokenStorage.ios.kt:8, TokenStorage.wasmJs.kt:8", "DefaultTokenStorageTest.theTokensOfASignInThroughAppAreStoredInSecureTokenStorage"] }
+    - { id: "DES-001 §3.1 confirmSignUpAndSignIn / verified without sign-in", verdict: met, evidence: ["CodeEntryScreen.kt:58", "AuthFlow.kt:44", "SignUpFlowTest.verifiedWithoutASignInLeadsToTheLoginScreen"] }
+    - { id: "DES-001 §3.1 password in memory only", verdict: met, evidence: ["AuthFlow.kt:20,31"] }
+    - { id: "DES-001 §3.1 message resources", verdict: met, evidence: ["ui/Controls.kt:89-99", "auth/AuthMessages.kt"] }
+    - { id: "DES-001 §3.1 password rule in COMP-1 validators", verdict: not_met, evidence: ["auth/PasswordRule.kt in app/, not shared/ (F-2, waits on Q-TASK-29-1)"] }
+    - { id: "DES-001 §3.2 screen labels", verdict: met, evidence: ["ui/ScreenLabels.kt"] }
+  findings:
+    - id: F-2
+      severity: major
+      about: "DES-001 §3.1 (PasswordRule: COMP-1 validators check the rule before calling Cognito)"
+      text: "Carried over, unchanged. The rule is in app/.../auth/PasswordRule.kt:10-11, not in the COMP-1 shared validators. It behaves as SPEC-001/US-1.AC-4 requires. Q-TASK-29-1 still has no recorded answer."
+      suggestion: "The human answers Q-TASK-29-1. Option (a) keeps the rule in the app and schedules a COMP-1 change. Option (b) adds it to COMP-1 first."
+      waits_on: Q-TASK-29-1
+    - id: F-11
+      severity: note
+      about: "FLC-007, branch state"
+      text: "The task branch doesn't contain FLC-007. Its Journey.kt:155-160 still ends on the Verify click. That is fine: the pipeline and deployment use the merge with main. A local stand-in run on this branch alone would still show the old race."
+      suggestion: "None needed. If the author reruns locally, merge origin/main first (shared rules 7a)."
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-8]   # FLC-007 (fa3aa3d) makes signUpAndVerify wait for "Log out"; it answers Q-TASK-29-7 with option (a)

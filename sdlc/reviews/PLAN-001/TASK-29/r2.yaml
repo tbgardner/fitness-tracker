@@ -1,0 +1,82 @@
+id: REV-TASK-29-r2
+type: review
+task: PLAN-001/TASK-29
+change_request: "pull request #136"
+commit: "246261c860822972475a5cca214bca3c6f4f5873"
+round: 2
+date: 2026-12-07
+packet: "a1c8d67b5f307bd30e5bf740a2effa9bd376b0a13d678252d429107ddc702d6c"
+agents:
+  author: "coder@3 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint: success; Kotlin (iOS): success; CDK synth and diff: success
+  tests: pass              # pr-pipeline: success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success; the e2e level is not in this pipeline (post-deployment)
+  contract: pass           # covered by the acceptance gate; this task changes no operation
+  security_scan: pass      # no separate job reported; pr-pipeline success
+  scope: pass              # "Which parts changed": success; origin/main...246261c touches 30 paths, none under tests/; shared path README.md only
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - { id: SPEC-001/US-1.AC-1, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:62 (signUp with email, password, privacy-notice version)", "SignUpUiTest.tc_1_4_1 (Lift2026 accepted)", "SignUpE2eTest.tc_1_1_1 sign-up creates a pending account and sends a verification email"] }
+    - { id: SPEC-001/US-1.AC-2, verdict: met, evidence: ["SignUpScreen.kt:54-56 (no call without acceptance)", "ui/Controls.kt:131-134 (error semantics and red border on the checkbox)", "SignUpUiTest.tc_1_2_1"] }
+    - { id: SPEC-001/US-1.AC-3, verdict: met, evidence: ["auth/CodeEntryScreen.kt:56-60 (confirmSignUpAndSignIn with the sign-up password)", "auth/AuthFlow.kt:20,31 (password held with remember only)", "App.kt:40-46 (signed-in screen only while signed in)", "SignUpFlowTest.theCodeEntryConfirmsAndSignsInWithTheEmailAndPasswordOfSignUp", "SignUpE2eTest.tc_1_3_1"] }
+    - { id: SPEC-001/US-1.AC-4, verdict: met, evidence: ["auth/PasswordRule.kt:10-11", "SignUpScreen.kt:55,72-76", "SignUpUiTest.tc_1_4_1 (4 rows)", "PasswordRuleTest"] }
+    - { id: SPEC-001/US-1.AC-5, verdict: met, evidence: ["SignUpScreen.kt:88-93 (auth_error_account_exists with Log in and Forgot password)", "auth/AuthMessages.kt:20", "e2e proof waits on F-8 (TC-1.5.1)"] }
+    - { id: SPEC-001/US-1.AC-11, verdict: met, evidence: ["CodeEntryScreen.kt:58-59,65 (failures show result.error.message)", "auth/AuthMessages.kt:24 (TooManyAttempts -> auth_error_too_many_attempts)", "SignUpFlowTest.aRefusedCodeKeepsTheCodeEntryOpen"] }
+    - { id: SPEC-001/US-1.AC-12, verdict: met, evidence: ["CodeEntryScreen.kt:62-66 (resendCode, then auth_info_code_sent; the entry stays open)", "CodeEntryNewCodeUiTest.tc_1_12_2_newCodeOnTheCodeEntryAfterSignUpIsConfirmedAndTheEntryStaysOpen"] }
+    - { id: SPEC-001/US-1.AC-13, verdict: met, evidence: ["CodeEntryScreen.kt:56-60 (the same entry confirms with whatever code is entered, the newest included)", "browser VerifyYourEmailE2eTest.tc_1_13_2_newestCodeAfterANewCodeVerifiesAndLogsTheUserIn"] }
+  test_cases:
+    - { id: TC-1.1.1, verdict: proven, evidence: ["SignUpE2eTest.tc_1_1_1 sign-up creates a pending account and sends a verification email: e2e level, new.user@example.com / Lift2026, asserts a VERIFY code and PENDING status", "FLC-006 (merged in 71914ba) makes its clicks reach the canvas; passes against the author's local stand-in. The run against dev is the post-deployment e2e job"] }
+    - { id: TC-1.2.1, verdict: proven, evidence: ["SignUpUiTest.tc_1_2_1: ui level, asserts zero signUp calls and Error semantics on the privacy-notice node; Acceptance gate success"] }
+    - { id: TC-1.3.1, verdict: proven, evidence: ["SignUpE2eTest.tc_1_3_1 code entry after sign-up verifies the account and logs the user in: waits for 'Log out' before asserting VERIFIED; passes against the stand-in; dev run post-deployment"] }
+    - { id: TC-1.4.1, verdict: proven, evidence: ["SignUpUiTest.tc_1_4_1, one test per row Lift202 / Lift2026 / liftingg / 12345678; blocked rows assert zero signUp calls and the text and content description of auth_error_password_rule"] }
+    - { id: TC-1.5.1, verdict: not_proven, evidence: ["SignUpE2eTest.kt:52-53 asserts VERIFIED right after signUpAndVerify, which ends on the Verify click (support/Journey.kt:155-160) without waiting: see F-8, waits on Q-TASK-29-7. The app side (SignUpScreen.kt:88-93) is correct"] }
+    - { id: TC-1.12.2, verdict: proven, evidence: ["CodeEntryNewCodeUiTest.tc_1_12_2_newCodeOnTheCodeEntryAfterSignUpIsConfirmedAndTheEntryStaysOpen: again.user@example.com, text and content description of auth_info_code_sent, Code field still present"] }
+    - { id: TC-1.13.2, verdict: proven, evidence: ["browser VerifyYourEmailE2eTest.tc_1_13_2: again.user@example.com / Lift2026, newest code after auth_action_send_new_code, assertLoggedIn then VERIFIED; passes against the stand-in", "Android row: FLC-006 empties app data before each test (e2eAndroid/.../AndroidApp.kt:82)", "iOS row: Keychain risk accepted (Q-TASK-29-6 (b)); dev and device runs post-deployment"] }
+  design_conformance:
+    - { id: D-7, verdict: met, evidence: ["SignUpScreen.kt:32,62: sends PRIVACY_NOTICE_VERSION 'unpublished' only after the box is ticked; D-7 needs a non-blank value (Q-TASK-29-2, F-5)"] }
+    - { id: D-11, verdict: met, evidence: ["App.kt:72-75 (rememberSecureTokenStorage)", "TokenStorage.android.kt:9-12, TokenStorage.ios.kt:8, TokenStorage.wasmJs.kt:8 return SecureTokenStorage", "DefaultTokenStorageTest.theTokensOfASignInThroughAppAreStoredInSecureTokenStorage"] }
+    - { id: "DES-001 §3.1 confirmSignUpAndSignIn / verified without sign-in", verdict: met, evidence: ["CodeEntryScreen.kt:58", "AuthFlow.kt:44", "SignUpFlowTest.verifiedWithoutASignInLeadsToTheLoginScreen"] }
+    - { id: "DES-001 §3.1 password in memory only", verdict: met, evidence: ["AuthFlow.kt:20,31 (remember, not rememberSaveable; CodeEntry is not a data class)"] }
+    - { id: "DES-001 §3.1 message resources", verdict: met, evidence: ["ui/Controls.kt:89-99 (value as text and contentDescription)", "auth/AuthMessages.kt"] }
+    - { id: "DES-001 §3.1 password rule in COMP-1 validators", verdict: not_met, evidence: ["auth/PasswordRule.kt in app/, not shared/ (F-2, waits on Q-TASK-29-1)"] }
+    - { id: "DES-001 §3.2 screen labels", verdict: met, evidence: ["ui/ScreenLabels.kt"] }
+  findings:
+    - id: F-2
+      severity: major
+      about: "DES-001 §3.1 (PasswordRule: COMP-1 validators check the rule before calling Cognito)"
+      text: "Carried from round 1, unchanged. The password rule is in app/.../auth/PasswordRule.kt:10-11, not in the COMP-1 shared validators where the Design puts it. The behaviour matches SPEC-001/US-1.AC-4. Q-TASK-29-1 is still open."
+      suggestion: "The human answers Q-TASK-29-1: (a) keep it in the app and plan a COMP-1 change, or (b) add it to COMP-1 first."
+      waits_on: Q-TASK-29-1
+    - id: F-8
+      severity: major
+      about: "TC-1.5.1 (and TC-2.1.1, TC-2.5.1 of TASK-30, by the same pattern)"
+      text: "Confirmed by reading: SignUpE2eTest.kt:52 calls signUpAndVerify, which ends on click(Texts.VERIFY) (Journey.kt:155-160). Line 53 then reads the account status once, with no polling (browser TestAccount/Accounts assertStatus), while the confirmation request may still be on its way. The case can fail with 'expected VERIFIED but was PENDING' against dev, as it did against the author's stand-in. The app can't close this gap. The fix is under tests/acceptance/src, which this task may not change."
+      suggestion: "The human answers Q-TASK-29-7. Option (a), a fast-lane change that ends signUpAndVerify with see(Texts.LOG_OUT), also fixes LoginE2eTest:16 and :68."
+      waits_on: Q-TASK-29-7
+    - id: F-9
+      severity: note
+      about: "CodeEntryScreen.kt:46-53,71-72 (Verify disabled while a request runs); TC-1.13.2"
+      text: "Verify and the new-code offer are disabled while any request runs (busy). In TC-1.13.2 the test enters the newest code as soon as the code catcher has it. If Cognito stores and mails the new code before its ResendConfirmationCode answer reaches the app, the Verify click lands on a disabled button and is lost, and assertLoggedIn times out. The window is probably small, and the stand-in runs passed. The code existed in round 1, so this is only a note."
+      suggestion: "If the post-deployment run of TC-1.13.2 flakes, look here first. One fix is to let Verify run while a resend is in flight."
+      waits_on: null
+    - id: F-10
+      severity: note
+      about: "DefaultTokenStorageTest; pull-request pipeline"
+      text: "The new test signs up and verifies through App() with fetch answering for Cognito, then finds 'made-up-refresh-token' in session storage. That proves the store path on the web. Android and iOS still rely on the SecureTokenStorage return type. The pull-request pipeline still doesn't run the :app tests or build iosApp/, so the CI doesn't run this DoD test."
+      suggestion: "Outside this task: add :app:wasmJsBrowserTest (and an iosApp build) to the pipeline."
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-3, F-4]   # F-1: FLC-006 mouse clicks (merged in 71914ba); F-3: Android data reset by FLC-006, iOS answered (b); F-4: DefaultTokenStorageTest now proves the store path
