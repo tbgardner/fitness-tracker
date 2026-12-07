@@ -40,9 +40,9 @@ class Router(operations: List<Operation>) {
     }
 
     /**
-     * The API takes access tokens only (security scheme `cognitoJwt`). Missing and invalid tokens never get here: the gateway's
-     * authorizer answers them with 401, and the function never does (DES-001 §6). The authorizer also lets an id token of the
-     * same app client through; no operation runs for one, and it is answered as an unexpected failure.
+     * The API takes access tokens only (security scheme `cognitoJwt`). Other requests never get here: the gateway's authorizer
+     * answers a missing or invalid token with 401 and an id token, which lacks the routes' scope, with 403 (DES-001 §6). The
+     * function never answers either. Should one get through all the same, no operation runs: it is an unexpected failure.
      */
     private fun callerOf(claims: JsonObject?): Caller {
         check(claims?.string("token_use") == "access") { "not an access token" }

@@ -11,6 +11,12 @@ export const THROTTLE_RATE_LIMIT = 20;
 export const CORS_ALLOWED_METHODS = [CorsHttpMethod.GET, CorsHttpMethod.POST, CorsHttpMethod.PUT, CorsHttpMethod.DELETE];
 export const CORS_ALLOWED_HEADERS = ['Authorization', 'Content-Type'];
 
+/**
+ * The scope every route requires (DES-001 §6): access tokens from SRP sign-in carry it and id tokens don't, so an id token gets
+ * API Gateway's 403 and never reaches the API function.
+ */
+export const AUTHORIZATION_SCOPE = 'aws.cognito.signin.user.admin';
+
 export interface FitnessHttpApiProps {
   /** The Cognito user pool whose tokens the JWT authorizer accepts (COMP-4). */
   readonly userPool: IUserPool;
@@ -22,7 +28,8 @@ export interface FitnessHttpApiProps {
 
 /**
  * COMP-5: the HTTP API (API Gateway HTTP API) with a Cognito JWT authorizer as the default authorizer of every route
- * (DES-001 §3, §8 NFR-2), throttling on its `$default` stage and CORS (DES-001 §9). Routes are added by later tasks.
+ * (DES-001 §3, §8 NFR-2), which requires [AUTHORIZATION_SCOPE] (§6), throttling on its `$default` stage and CORS (DES-001 §9).
+ * Routes are added by later tasks.
  *
  * CORS (PLAN-001/TASK-11): only the web app's origin, the OpenAPI methods and the headers Authorization and Content-Type. API
  * Gateway answers preflight (OPTIONS) requests from this configuration, so they never reach the JWT authorizer; no OPTIONS route
@@ -39,6 +46,7 @@ export class FitnessHttpApi extends Construct {
     });
     this.api = new HttpApi(this, 'HttpApi', {
       defaultAuthorizer: authorizer,
+      defaultAuthorizationScopes: [AUTHORIZATION_SCOPE],
       createDefaultStage: false,
       corsPreflight: {
         allowOrigins: [props.corsAllowedOrigin],

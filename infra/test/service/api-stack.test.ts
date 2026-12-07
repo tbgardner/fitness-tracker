@@ -42,6 +42,8 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     expect(routes.map((r) => r.Properties.RouteKey)).toEqual(['GET /profile']);
     for (const route of routes) {
       expect(route.Properties.AuthorizationType).toBe('JWT');
+      // Only access tokens carry this scope (DES-001 §6).
+      expect(route.Properties.AuthorizationScopes).toEqual(['aws.cognito.signin.user.admin']);
       expect(route.Properties.Target).toEqual({ 'Fn::Join': ['', ['integrations/', { Ref: integrationId }]] });
     }
     template.hasResourceProperties('AWS::Lambda::Permission', {

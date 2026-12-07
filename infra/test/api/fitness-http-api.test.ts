@@ -48,7 +48,11 @@ describe('FitnessHttpApi', () => {
         Issuer: Match.anyValue(),
       },
     });
-    t.hasResourceProperties('AWS::ApiGatewayV2::Route', { AuthorizationType: 'JWT' });
+    // PLAN-001/TASK-28 (DES-001 §6): the scope that only access tokens carry.
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      AuthorizationType: 'JWT',
+      AuthorizationScopes: ['aws.cognito.signin.user.admin'],
+    });
   });
 
   // PLAN-001/TASK-11 (DES-001 §9): CORS for the web app's origin only.
