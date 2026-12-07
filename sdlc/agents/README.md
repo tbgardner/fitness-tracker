@@ -24,7 +24,7 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 | 5–7 | [orchestrator](orchestrator.md) | **ready v5** | merge rules, run log, usage ledger |
 | 5 | [implementation-test](implementation-test.md) | **ready v4** | check_change, the suite compiles and runs |
 | 5 | [coder](coder.md) | **ready v4** | pipeline, check_change, check_cases |
-| 6 | [reviewer](reviewer.md) | **ready v5** | review.yaml fields, merge rules |
+| 6 | [reviewer](reviewer.md) | **ready v6** | review.yaml fields, merge rules |
 | 7 | [acceptance](acceptance.md) | stub | — |
 | 8 | [release](release.md) | stub | — |
 | 9 | [feedback](feedback.md) | stub | — |
