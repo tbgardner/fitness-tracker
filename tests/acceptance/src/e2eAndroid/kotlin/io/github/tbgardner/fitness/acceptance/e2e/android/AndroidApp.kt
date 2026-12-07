@@ -3,6 +3,7 @@
 package io.github.tbgardner.fitness.acceptance.e2e.android
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.util.Base64
@@ -70,6 +71,30 @@ object Messages {
 /** The app on the Android emulator, driven through its Compose semantics by what a user sees. */
 class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     private var scenario: ActivityScenario<Activity>? = null
+
+    init {
+        startAsAFreshInstall()
+    }
+
+    /**
+     * Each test starts as on a fresh install (FLC-006, PLAN-001/TASK-29 Q-TASK-29-6). Since TASK-29 the app keeps its session in
+     * a private file, and these tests share the app's process and data, so a test that ends signed in would open the next one on
+     * the signed-in screen. `pm clear` would end this process too, so the app's data is emptied here instead: its files, its
+     * no-backup files (the encrypted tokens), cache, preferences (through the API, which also drops the copy in memory) and
+     * databases. The Keystore key may stay: without its file it holds nothing. code_cache is left alone (the test runner uses it).
+     * [closeAndOpen] keeps the data, as a user's restart does.
+     */
+    private fun startAsAFreshInstall() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        listOf(context.filesDir, context.noBackupFilesDir, context.cacheDir).forEach { dir ->
+            dir.listFiles()?.forEach { it.deleteRecursively() }
+        }
+        File(context.applicationInfo.dataDir, "shared_prefs").listFiles()?.forEach {
+            context.getSharedPreferences(it.name.removeSuffix(".xml"), Context.MODE_PRIVATE).edit().clear().commit()
+        }
+        context.databaseList().forEach { context.deleteDatabase(it) }
+        assertTrue(context.noBackupFilesDir.listFiles().isNullOrEmpty(), "the app's stored session was removed")
+    }
 
     fun open() {
         // The app's launcher activity, found by the package under test: the test module does not see the app's classes.

@@ -4,6 +4,7 @@ import com.microsoft.playwright.Page
 import io.github.tbgardner.fitness.acceptance.e2e.support.ExerciseTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.HistoryTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
+import io.github.tbgardner.fitness.acceptance.e2e.support.clickByMouse
 import io.github.tbgardner.fitness.acceptance.e2e.support.deviceTimeZone
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.e2e.support.logOutAndIn
@@ -78,7 +79,7 @@ class HistoryE2eTest {
             visitor.click(WorkoutTexts.LOG_WORKOUT)
             visitor.click(WorkoutTexts.ADD_EXERCISE)
             visitor.fill(WorkoutTexts.SEARCH_EXERCISES, squat)
-            visitor.page.getByText(squat, Page.GetByTextOptions().setExact(true)).first().click()
+            visitor.page.getByText(squat, Page.GetByTextOptions().setExact(true)).clickByMouse()
             visitor.click(WorkoutTexts.addSet(squat))
             assertTrue(HistoryTexts.setPattern(8, 100).containsMatchIn(visitor.previousCell(1)), "previous performance shows 8 × 100")
             visitor.screenshot("previous-performance-with-edited-set")

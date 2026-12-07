@@ -24,8 +24,10 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
   sdlc/run approve ARTIFACT-ID [--as NAME] [--part cases|strategy]
                                   the human approves a draft artifact: checks, checklist, approval change request
+  sdlc/run done FLC-nnn [--cr N]  marks an approved fast-lane record done once its code is merged: confirm its
+                                  definition of done; tasks waiting on its `resolves_questions` can then go on
   sdlc/run rerun TASK-n | N       re-run the failed or cancelled pipeline jobs of a task's (or #N's) change request
-`approve` and `records` resume: run again after a failed pipeline and they wait for and merge the open change request.
+`approve`, `done` and `records` resume: run again after a failed pipeline and they wait for and merge the open change request.
 
 Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/, .sdlc/locks/.
 Renumbered plans (Plan rule 13): merged titles map to current numbers by commit ancestry, open change requests by
@@ -613,14 +615,13 @@ def cmd_review(a):
     elif outcome == 'escalated':
         nxt, waiting = 'you decide: the task is escalated after 3 rounds', 'your decision'
     elif outcome == 'waiting':
-        nxt = (f'answer the questions the review waits on (its findings with `waits_on`): `sdlc/run fix {a.task} --answer '
-               f'"Q-…: …"`, then `sdlc/run task {a.task}`. This round does not count toward the 3.')
-        waiting = 'your answers'
+        waited, nxt, waiting = _waiting_report(a.task, record)
     else:
         nxt, waiting = f'sdlc/run fix {a.task} — the same agent gets these findings', 'your go'
     report(f"S5 Review — {a.task} round {n}: outcome {outcome.upper()}; summary posted on {cr['url']}\n"
            f"             record saved to {os.path.relpath(record, ROOT)}; cost {s['cost_usd']} USD (estimate)",
-           found=[] if s['usage_logged'] else ['usage was NOT logged: the step counts as failed'],
+           found=([] if s['usage_logged'] else ['usage was NOT logged: the step counts as failed']) +
+                 (waited[:-1] if outcome == 'waiting' else []),
            nxt=nxt, waiting=waiting, ok=s['usage_logged'] and outcome != 'unknown')
 
 
@@ -1013,6 +1014,123 @@ def cmd_approve(a):
            waiting='your next command')
 
 
+# ---------------------------------------------------------------- done (fast-lane records)
+def cmd_done(a):
+    """Mark an approved fast-lane record done once its code is on the protected branch: finds the merged change request(s)
+    of its task (titles "FLC-nnn/TASK-1: …", or --cr N), asks you to confirm its definition of done, writes
+    `status: done` with the merge reference, and merges a "Mark … done" change request. Tasks waiting on the questions in
+    its `resolves_questions` can then go on (see _outside_blockers)."""
+    path = _artifact_file(a.artifact)
+    if not path:
+        report(f'nothing: no artifact {a.artifact} in {os.path.relpath(ART_DIR, ROOT)}.', ok=False)
+    meta, text = _artifact_meta(path)
+    rel = os.path.relpath(path, ROOT)
+    task = meta.get('task') if isinstance(meta.get('task'), dict) else None
+    if not task:
+        report(f'nothing: {a.artifact} is not a fast-lane record (it has no `task`). Other artifacts are approved, never done.',
+               ok=False)
+    plat = platform()
+    branch = f'done/{a.artifact}-v{meta.get("version", 1)}'
+    cr = plat.find_change_request(branch)
+    if cr:   # resume after a failed pipeline
+        sh(['git', 'worktree', 'remove', '--force', os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))],
+           check=False)
+        sha = _finish_bookkeeping(plat, cr, f"{cr['title']} (#{cr['number']})", None, f'done — {a.artifact} (resumed)',
+                                  f'sdlc/run done {a.artifact}')
+        report(f"done — {cr['title']}: merged to {BASE} ({sha[:7]}, {cr['url']}).",
+               nxt=_done_next(meta), waiting='your next command')
+    status = meta.get('status')
+    if status == 'done':
+        report(f'nothing: {a.artifact} is already done.', ok=False)
+    if status != 'approved':
+        report(f'nothing: {a.artifact} is {status}, not approved: run `sdlc/run approve {a.artifact}` first, '
+               f'then merge its code.', ok=False)
+
+    task_id = task.get('id') or f'{a.artifact}/TASK-1'
+    if a.cr:
+        c = plat.get_change_request(int(str(a.cr).lstrip('#')))
+        if not c['merged']:
+            report(f"nothing: #{c['number']} ({c['url']}) is not merged yet: merge it first.", ok=False)
+        merged = [c]
+    else:
+        prefix = f'{task_id}:'
+        merged = [c for c in plat.list_merged_change_requests() if c['title'].startswith(prefix)]
+        if not merged:
+            still_open = [c for c in plat.list_change_requests() if c['title'].startswith(prefix)]
+            report(f'nothing: no merged change request titled "{prefix} …" for {a.artifact}.',
+                   found=[f"open, not merged yet: #{c['number']} {c['url']}" for c in still_open] or
+                         ['none is open either (or it was merged long ago, or titled differently)'],
+                   nxt=(f"merge #{still_open[0]['number']}, then `sdlc/run done {a.artifact}` again" if still_open else
+                        f'`sdlc/run done {a.artifact} --cr N` with the number of the change request that holds its code'),
+                   ok=False)
+        merged.sort(key=lambda c: c['number'])
+    refs = ', '.join(f"#{c['number']} merged ({(c.get('merge_sha') or c['sha'])[:7]})" for c in merged)
+
+    print(f"Marking {a.artifact} v{meta.get('version', 1)} done ({rel}): {refs}.")
+    print('Its definition of done. Items that can only follow this step (closing its questions on the waiting tasks, runs\n'
+          'after those tasks merge) are checked later; every other item must be true now (anything but y stops).\n')
+    for item in task.get('definition_of_done') or []:
+        print(f'  - {item}')
+    if input(f'\nIs every item that can be checked now true, and is {a.artifact} done? [y/N] ').strip().lower() != 'y':
+        report(f'nothing: not marked done. {a.artifact} stays {status}.',
+               nxt='finish what is missing (a follow-up goes in a new record), then run this again', ok=False)
+
+    today = datetime.date.today().isoformat()
+    note = f'done {today}: {refs}'
+    def mark(m):   # keeps the comment and its column: "status: done   # … — approved D; done D: #N merged (sha)"
+        line = m.group(0)
+        if '#' not in line:
+            return f'status: done               # {note}'
+        head, comment = line.split('#', 1)
+        comment = comment.rstrip()
+        return 'status: done'.ljust(max(len(head), len('status: done '))) + '#' + comment + \
+            ('; ' if '—' in comment else ' — ') + note
+    new, n = re.subn(r'^status:[^\n]*$', mark, text, count=1, flags=re.M)
+    if not n:
+        report(f'nothing: could not find the status field in {rel}.', ok=False)
+
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+    target = os.path.join(wt, rel)
+    if open(target, encoding='utf-8').read() != text:
+        sh(['git', 'worktree', 'remove', '--force', wt])
+        report(f'nothing: {rel} on {REMOTE}/{BASE} differs from your copy. Run `git pull` and try again.', ok=False)
+    with open(target, 'w', encoding='utf-8') as f:
+        f.write(new)
+    who = sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+    sh(['git', 'add', rel], cwd=wt)
+    sh(['git', 'commit', '--quiet', '-m', f'Mark {a.artifact} done', '-m', f'{refs}. Confirmed by {who} on {today} with '
+        f'sdlc/run done.'], cwd=wt)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    qs = meta.get('resolves_questions') or []
+    body = write_tmp(f"**{who}** marks **{a.artifact}** done ({today}): its code is on `{BASE}` ({refs}), and every item "
+                     f"of its definition of done is confirmed.\n\n" +
+                     (f"Resolves: {', '.join(f'`{q}`' for q in qs)}.\n\n" if qs else '') +
+                     "Opened by `sdlc/run done`.\n")
+    cr = plat.open_change_request(branch, BASE, f'Mark {a.artifact} done', body)
+    os.unlink(body)
+    sha = _finish_bookkeeping(plat, cr, f"Mark {a.artifact} done (#{cr['number']})", wt, f'done — {a.artifact}',
+                              f'sdlc/run done {a.artifact}')
+    report(f"done — {a.artifact} is done and merged to {BASE} ({sha[:7]}, {cr['url']}).",
+           nxt=_done_next(meta), waiting='your next command')
+
+
+def _done_next(meta):
+    """What to run after a fast-lane record is done: record the resolved questions on the tasks that wait on them."""
+    by_task = {}
+    for ref in meta.get('resolves_questions') or []:
+        q = str(ref).split('/')[-1]
+        m = re.match(r'Q-(TASK-\d+)-\d+$', q)
+        if m:
+            by_task.setdefault(m.group(1), []).append(q)
+    if not by_task:
+        return 'run `git pull`; then `sdlc/run status`'
+    cmds = [f'sdlc/run fix {t} ' + ' '.join(f'--answer "{q}: resolved by {meta.get("id")}"' for q in qs) +
+            f' && sdlc/run task {t}' for t, qs in by_task.items()]
+    return 'run `git pull`; then, for the waiting task(s):\n' + '\n'.join(f'               {c}' for c in cmds)
+
+
 # ---------------------------------------------------------------- rerun (runner problems)
 def cmd_rerun(a):
     plat = platform()
@@ -1096,6 +1214,103 @@ def _open_question_ids(text):
         if _says_closed(line):
             closed |= set(re.findall(QID, line))
     return ids - closed
+
+
+def _review_findings(record_text):
+    """The findings of a review record (the last YAML block with `type: review`), as dicts; [] if it can't be read."""
+    for b in reversed(re.findall(r'```ya?ml\n(.*?)\n```', record_text or '', re.S)):
+        if re.search(r'^type:\s*review\b', b, re.M):
+            try:
+                doc = yaml.safe_load(b) or {}
+            except yaml.YAMLError:
+                break
+            return [f for f in (doc.get('ai_review') or {}).get('findings') or [] if isinstance(f, dict)]
+    return []
+
+
+def _question_text(qid, texts, width=220):
+    """The question asked under `qid`, shortened to `width` characters, from the first text that states it: an entry
+    `- id: Q-…` with a `question:` field (plus its `needs_change_in`, if any), else a sentence that introduces the
+    question ("**Q-…: where should …?**", "New question Q-… for the human: …"). None if no text states it."""
+    def clean(t):
+        t = re.sub(r'\s+', ' ', t.replace('**', '')).strip().strip('`"\'').strip()
+        return t if len(t) <= width else t[:width - 1].rstrip() + '…'
+    for text in texts:
+        for m in re.finditer(r'id:\s*' + re.escape(qid) + r'(?!\d)(.*?)(?=\n\s*-\s*id:|\n```|\Z)', text or '', re.S):
+            q = re.search(r'^\s*question:\s*(.+)$', m.group(1), re.M)
+            if q:
+                n = re.search(r'^\s*needs_change_in:\s*\[([^\]]*)\]', m.group(1), re.M)
+                return clean(q.group(1)) + (f' · needs a change in {n.group(1).strip()}' if n and n.group(1).strip() else '')
+    for text in texts:
+        for m in re.finditer(re.escape(qid) + r'(?!\d)', text or ''):
+            q = re.match(r'\**[ \t]*(?:\([^)\n]*\))?[^:\n]{0,40}?:[ \t]*(\S.*)', text[m.end():m.end() + 600])
+            if q:
+                return clean(q.group(1))
+    return None
+
+
+def _waited_questions(task, record_text):
+    """[(question id, [finding ids], question text or None)] for the questions a `waiting` review waits on, in the
+    order of the findings. The text comes from the task's agent reports (newest first), then from the review itself."""
+    order, by_q, about = [], {}, {}
+    for f in _review_findings(record_text):
+        w = f.get('waits_on')
+        for q in ([w] if isinstance(w, str) else w or []):
+            for qid in re.findall(QID, str(q)):
+                if qid not in by_q:
+                    order.append(qid)
+                    by_q[qid] = []
+                by_q[qid].append(f"{f.get('id', '?')}" + (f" ({f['severity']})" if f.get('severity') else ''))
+                about.setdefault(qid, f.get('text') or f.get('about'))
+    if not order:   # a record without readable findings: fall back to the ids named after `waits_on:`
+        for qid in re.findall(r'waits_on:\s*\[?\s*(' + QID + ')', record_text or ''):
+            if qid not in by_q:
+                order.append(qid)
+                by_q[qid] = []
+    outs = sorted(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.agent-*.md')),
+                  key=lambda f: -int(re.search(r'\.agent-(\d+)\.md$', f).group(1)))
+    texts = [open(f, encoding='utf-8').read() for f in outs] + [record_text or '']
+    out = []
+    for q in order:
+        t = _question_text(q, texts)
+        if not t and about.get(q):
+            t = 'finding: ' + re.sub(r'\s+', ' ', str(about[q])).strip()
+            t = t if len(t) <= 220 else t[:219].rstrip() + '…'
+        out.append((q, by_q[q], t))
+    return out
+
+
+def _waiting_report(task, record_path):
+    """(found lines, next step, waiting for) for a review that ended `waiting`: names each question it waits on, the
+    findings it blocks and the question itself, and gives the `fix` command with one --answer per question."""
+    text = open(record_path, encoding='utf-8').read() if record_path and os.path.isfile(record_path) else ''
+    qs = _waited_questions(task, text)
+    if not qs:
+        return ([f'review record: {os.path.relpath(record_path or "", ROOT)}'],
+                f'answer the questions the review waits on (its findings with `waits_on`): `sdlc/run fix {task} '
+                f'--answer "Q-…: …"`, then `sdlc/run task {task}`. This round does not count toward the 3.',
+                'your answers')
+    pad = ' ' * 13
+    # a question already answered (by the human, in the agent's words) waits on the change its answer needs, not on you
+    answered = {q for q, _, t in qs if t and re.search(r'(?<!not )\banswered\b', t, re.I)}
+    head = f'the review waits on {len(qs)} question{"s" if len(qs) > 1 else ""}:'
+    for q, fs, t in qs:
+        head += (f'\n{pad}  {q}' + (f' — blocks {", ".join(fs)}' if fs else '') +
+                 (' — already answered, waits on the change' if q in answered else '') +
+                 f'\n{pad}    {t or "(text not found: see the review record and the agent report)"}')
+    found = [head, f'review record: {os.path.relpath(record_path, ROOT)}']
+    ask = [q for q, _, _ in qs if q not in answered]
+    steps = []
+    if ask:
+        steps.append('answer:\n' + pad + '  ' + f'sdlc/run fix {task} ' + ' '.join(f'--answer "{q}: …"' for q in ask))
+    if answered:
+        steps.append('make the change ' + ', '.join(sorted(answered)) + ' needs (a fast-lane change with '
+                     '`resolves_questions`, or a new artifact version), then record it with `sdlc/run fix '
+                     f'{task} --answer "<question>: resolved by …"`')
+    nxt = ('\n' + pad + 'and ').join(steps) + f'\n{pad}then `sdlc/run task {task}`. This round does not count toward the 3.'
+    waiting = ', '.join(x for x in (('your answers to ' + ', '.join(ask)) if ask else '',
+                                    ('the change for ' + ', '.join(sorted(answered))) if answered else '') if x)
+    return found, nxt, waiting
 
 
 def _agent_status(path):
@@ -1308,10 +1523,9 @@ def cmd_task(a):
                 run('S4 Fix — review findings (agent)', ['fix', a.task])
                 continue
             if outcome == 'waiting':
+                waited, nxt, waiting = _waiting_report(a.task, (st.get('rounds') or [{}])[-1].get('file'))
                 stop(f'task — {a.task}: the review waits on answers only a human can give (findings with `waits_on`).',
-                     found=[f"review record: {os.path.relpath((st.get('rounds') or [{}])[-1].get('file') or '', ROOT)}"],
-                     nxt=f'`sdlc/run fix {a.task} --answer "Q-…: …"`, then `sdlc/run task {a.task}` '
-                         f'(this round does not count toward the 3)')
+                     found=waited, nxt=nxt, waiting=waiting)
             if outcome == 'escalated':
                 stop(f'task — {a.task}: escalated after 3 review rounds.',
                      nxt=f'review {st["change_request"]["url"]}; then `sdlc/run merge {a.task} --approve` or decide')
@@ -1584,6 +1798,10 @@ def main():
     p.add_argument('--as', dest='as_', help='approver name and role, e.g. "Tiberiu (PM)"; default: git user.name')
     p.add_argument('--part', choices=['cases', 'strategy'], help='for a test design: approve only this part')
     p.set_defaults(fn=cmd_approve)
+    p = sub.add_parser('done', help='mark an approved fast-lane record done once its code is merged')
+    p.add_argument('artifact', help='fast-lane record id, e.g. FLC-006')
+    p.add_argument('--cr', help='the merged change request that holds its code (default: titles "FLC-nnn/TASK-1: …")')
+    p.set_defaults(fn=cmd_done)
     a = ap.parse_args()
     a.fn(a)
 

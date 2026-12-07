@@ -2,6 +2,7 @@ package io.github.tbgardner.fitness.acceptance.e2e
 
 import io.github.tbgardner.fitness.acceptance.e2e.support.ExerciseTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
+import io.github.tbgardner.fitness.acceptance.e2e.support.clickByMouse
 import io.github.tbgardner.fitness.acceptance.e2e.support.createExercise
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.e2e.support.openExercisePicker
@@ -46,7 +47,7 @@ class ExerciseE2eTest {
         visitor.fill(ExerciseTexts.DATE_TIME, ExerciseTexts.DATE_FORMAT_EXAMPLE)
         visitor.click(WorkoutTexts.ADD_EXERCISE)
         visitor.fill(WorkoutTexts.SEARCH_EXERCISES, "Back Squat")
-        visitor.page.getByText("Back Squat", com.microsoft.playwright.Page.GetByTextOptions().setExact(true)).first().click()
+        visitor.page.getByText("Back Squat", com.microsoft.playwright.Page.GetByTextOptions().setExact(true)).clickByMouse()
 
         // Then the 8 March sets (set 1: 105 × 5, set 2: 105 × 4) and the date are shown next to the sets being entered
         visitor.see("8 March")

@@ -36,8 +36,8 @@ fun Visitor.openExercisePicker() {
 
 /** Picks [group] (a group's name such as "shoulders") in the form's selector with the label [selector]. */
 fun Visitor.chooseGroup(selector: String, group: String) {
-    field(selector).click()
-    page.getByText(ExerciseTexts.group(group), Page.GetByTextOptions().setExact(true)).last().click()
+    field(selector).clickByMouse()
+    page.getByText(ExerciseTexts.group(group), Page.GetByTextOptions().setExact(true)).last().clickByMouse()
 }
 
 /** The create-exercise form from the picker, filled and saved (SPEC-001/US-7.AC-1). */

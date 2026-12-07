@@ -129,7 +129,8 @@ class Visitor(private val caseId: String, browser: Browser) : AutoCloseable {
 
     fun fill(label: String, value: String) = field(label).fill(value)
 
-    fun click(text: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).first().click()
+    /** Clicks the button with this text, with the mouse (Compose draws on a canvas; see [clickByMouse]). */
+    fun click(text: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).clickByMouse()
 
     /** An offer: a button or a link with this text (not any text on the page). */
     fun seeOffer(text: String) {
@@ -147,7 +148,8 @@ class Visitor(private val caseId: String, browser: Browser) : AutoCloseable {
         page.getByLabel(value).first().waitFor()
     }
 
-    fun tickPrivacyNotice() = page.getByLabel(Texts.PRIVACY_NOTICE, Page.GetByLabelOptions().setExact(false)).first().check()
+    /** Ticks the privacy-notice box by clicking its text with the mouse: the canvas has no DOM checkbox to check(). */
+    fun tickPrivacyNotice() = page.getByText(Texts.PRIVACY_NOTICE, Page.GetByTextOptions().setExact(false)).clickByMouse()
 
     /** Signs up through the sign-up form (the privacy notice accepted) and enters [email]'s newest code on the code entry. */
     suspend fun signUpAndVerify(accounts: Accounts, email: String, password: String) {
