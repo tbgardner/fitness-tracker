@@ -1,0 +1,176 @@
+id: REV-TASK-31-r2
+type: review
+task: PLAN-001/TASK-31
+change_request: "pull request #160"
+commit: "7c8a611b4c47160115054c1f7d7f6d0dc70151f3"
+round: 2
+date: 2026-12-07
+packet: "47ff64e77cead882e2f95645569e915c5f8b21758148218848991e4647367cea"
+agents:
+  author: "coder@4 (Claude Code / model not stated in the change request)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success at 7c8a611
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the integration cases run only in the post-deployment job against dev
+  cases: pass              # acceptance gate green; the 11 integration cases compile and run post-deployment
+  contract: pass           # acceptance gate (contract): ExerciseContractTest (now with aPropertyTheSchemaDoesNotNameIsIgnored), GetProfileContractTest
+  security_scan: pass      # pr-pipeline success; the run lists no separate scan job
+  scope: pass              # "Which parts changed": success; 7c8a611 touches only backend/src/main/.../exercise/CreateExercise.kt and two backend tests (COMP-6); no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-6.AC-1
+      verdict: met
+      evidence:
+        - "ListExercises.kt:11-14 (catalogue plus the caller's own custom exercises, each with mainMuscleGroup); unchanged since round 1"
+        - "ExercisePickerTest.tc_6_1_1_pickerListsCatalogueAndOwnExercisesWithMainMuscleGroup; ExerciseContractTest.theExercisesMatchTheSchemaOfStatus200"
+    - id: SPEC-001/US-6.AC-3
+      verdict: met
+      evidence:
+        - "API part: ListExercises.kt:17 returns mainMuscleGroup and secondaryMuscleGroup; Catalogue.kt:29-38"
+        - "CatalogueTest.anEntryIsReadWithItsMuscleGroups"
+    - id: SPEC-001/US-6.AC-4
+      verdict: met
+      evidence:
+        - "backend/build.gradle.kts processResources bundles DES-001-catalogue.yaml; Catalogue.kt:18-27"
+        - "CatalogueTest.theBundledCatalogueHas59ExercisesWithUniqueIdsAndNamesAndEveryMuscleGroup; ExercisePickerTest.tc_6_4_1_newUserSeesExactlyTheApprovedCatalogue"
+    - id: SPEC-001/US-7.AC-1
+      verdict: met
+      evidence:
+        - "CreateExercise.kt:47-62; DynamoDbExerciseStore.kt:74-80"
+        - "ExerciseContractTest.theCreatedExerciseMatchesTheSchemaOfStatus201, .aPropertyTheSchemaDoesNotNameIsIgnored (a contract-valid body with extra properties now gets 201)"
+        - "DynamoDbExerciseStoreTest.aCreateChecksTheProfileAndPutsTheExerciseAndItsNameLockInOneTransaction"
+    - id: SPEC-001/US-7.AC-2
+      verdict: met
+      evidence:
+        - "Router.kt:29, :48-53 (user id only from the authorizer's claims); DynamoDbExerciseStore.kt:23-41 (query on PK = USER#<caller>)"
+        - "CustomExerciseTest.tc_7_3_3_sameNameForAnotherUserIsCreated"
+    - id: SPEC-001/US-7.AC-3
+      verdict: met
+      evidence:
+        - "CreateExercise.kt:76-77 (catalogue name keys through COMP-1 validateNewExercise); DynamoDbExerciseStore.kt:50-65 (EXNAME# lock, attribute_not_exists → 409)"
+        - "CreateExerciseTest.namesThatAreTheSameAfterTrimmingAndIgnoringCaseAreDuplicates; CustomExerciseTest.tc_7_3_1_..., .tc_7_3_2_..., .tc_7_3_3_..."
+    - id: SPEC-001/US-7.AC-5
+      verdict: met
+      evidence:
+        - "DynamoDbExerciseStore.kt:79 (secondary left out when null), :86"
+        - "CustomExerciseTest.tc_7_5_1_exerciseWithoutSecondaryGroupIsSavedAndListed"
+    - id: SPEC-001/US-7.AC-6
+      verdict: met
+      evidence:
+        - "CreateExercise.kt:49-51 (COMP-1 exerciseNameToSave / normaliseExerciseName)"
+        - "CreateExerciseTest.namesThatAreTheSameAfterTrimmingAndIgnoringCaseAreDuplicates; CatalogueNameTrimmedDuplicateTest.tc_7_6_1_..., OwnNameTrimmedDuplicateTest.tc_7_6_2_..."
+    - id: SPEC-001/US-7.AC-7
+      verdict: met
+      evidence:
+        - "COMP-1 normaliseExerciseName keeps inner whitespace"
+        - "CreateExerciseTest.otherInnerWhitespaceMakesAnotherName; InnerWhitespaceIsDifferentNameTest.tc_7_7_1_..."
+    - id: SPEC-001/US-7.AC-8
+      verdict: met
+      evidence:
+        - "CreateExercise.kt:49-50 (the trimmed name is stored and returned)"
+        - "CreateExerciseTest.theNameIsStoredTrimmedAndLockedByItsNameKey; OuterWhitespaceTrimmedTest.tc_7_8_1_nameIsSavedWithoutOuterWhitespace"
+    - id: SPEC-001/US-7.AC-9
+      verdict: met
+      evidence:
+        - "API part: CreateExercise.kt:75-78 answers 422 VALIDATION_ERROR on $.name before any write"
+        - "CreateExerciseTest.anEmptyNameAfterTrimmingIsRejectedOnNameAndNothingIsStored; EmptyNameRejectedTest.tc_7_9_2_emptyOrWhitespaceNameIsRejectedAndNothingStored"
+  test_cases:
+    - { id: TC-6.1.1, verdict: proven, evidence: ["ExercisePickerTest.tc_6_1_1_pickerListsCatalogueAndOwnExercisesWithMainMuscleGroup: integration; case data; asserts the full then (unchanged since round 1); dev run post-deployment"] }
+    - { id: TC-6.4.1, verdict: proven, evidence: ["ExercisePickerTest.tc_6_4_1_newUserSeesExactlyTheApprovedCatalogue: integration; exactly the 59 entries; every main group present"] }
+    - { id: TC-7.3.1, verdict: proven, evidence: ["CustomExerciseTest.tc_7_3_1_catalogueNameInOtherCaseIsBlocked: 409, DUPLICATE_NAME, exact message"] }
+    - { id: TC-7.3.2, verdict: proven, evidence: ["CustomExerciseTest.tc_7_3_2_ownNameInOtherCaseIsBlocked"] }
+    - { id: TC-7.3.3, verdict: proven, evidence: ["CustomExerciseTest.tc_7_3_3_sameNameForAnotherUserIsCreated"] }
+    - { id: TC-7.5.1, verdict: proven, evidence: ["CustomExerciseTest.tc_7_5_1_exerciseWithoutSecondaryGroupIsSavedAndListed"] }
+    - { id: TC-7.6.1, verdict: proven, evidence: ["CatalogueNameTrimmedDuplicateTest.tc_7_6_1_catalogueNameWithOuterWhitespaceIsBlockedAndNothingStored: three rows, chest"] }
+    - { id: TC-7.6.2, verdict: proven, evidence: ["OwnNameTrimmedDuplicateTest.tc_7_6_2_ownNameWithOuterWhitespaceIsBlockedAndStillOneLandminePress: three rows, shoulders"] }
+    - { id: TC-7.7.1, verdict: proven, evidence: ["InnerWhitespaceIsDifferentNameTest.tc_7_7_1_nameWithOtherInnerWhitespaceIsSavedNextToTheExistingOne: four rows"] }
+    - { id: TC-7.8.1, verdict: proven, evidence: ["OuterWhitespaceTrimmedTest.tc_7_8_1_nameIsSavedWithoutOuterWhitespace: a new user per row, three rows"] }
+    - { id: TC-7.9.2, verdict: proven, evidence: ["EmptyNameRejectedTest.tc_7_9_2_emptyOrWhitespaceNameIsRejectedAndNothingStored: four rows, legs; 422 and nothing stored"] }
+  design_conformance:
+    - id: listExercises
+      verdict: met
+      evidence:
+        - "ListExercises.kt:10-15; infra/lib/service/api-routes.ts (GET /exercises)"
+        - "ExerciseContractTest.theExercisesMatchTheSchemaOfStatus200; infra/test/service/api-stack.test.ts"
+    - id: createExercise
+      verdict: met
+      evidence:
+        - "CreateExercise.kt:29 RequestJson = Json(from = ApiJson) { ignoreUnknownKeys = true }; ApiJson is plain Json (shared/.../api/ApiModels.kt:27), so only unknown keys are relaxed. Wrong types, missing required fields and unknown enum values still answer 422"
+        - "ExerciseContractTest.aPropertyTheSchemaDoesNotNameIsIgnored: the body is first checked as valid against ExerciseInput, then answers 201 with source custom, matching the 201 schema"
+        - "ExerciseContractTest.aRejectedInputMatchesTheSchemaOfStatus422: the rows the contract does reject still answer 422; aDeletedAccountMatchesTheSchemaOfStatus404; aTakenNameMatchesTheSchemaOfStatus409"
+    - id: AP-6
+      verdict: met
+      evidence:
+        - "DynamoDbExerciseStore.kt:23-41; DynamoDbExerciseStoreTest.theListIsEveryPageOfTheUsersExerciseItems"
+    - id: AP-7
+      verdict: met
+      evidence:
+        - "CreateExercise.kt:48-51, :71-79; DynamoDbExerciseStore.kt:44-66"
+        - "DynamoDbExerciseStoreTest.aCreateChecksTheProfileAndPutsTheExerciseAndItsNameLockInOneTransaction, .aCancelledTransactionSaysWhichConditionFailed"
+    - id: SPEC-001/BR-6
+      verdict: met
+      evidence:
+        - "COMP-1 exerciseNameToSave, normaliseExerciseName and validateNewExercise (CreateExercise.kt:49-51, :76); visibility comes from the token's sub (Router.kt:48-53)"
+    - id: "DES-001 §5.2 (keys, name key)"
+      verdict: met
+      evidence:
+        - "DynamoDbExerciseStore.kt:69-80"
+    - id: "DES-001 §9 Deleted accounts / §5.1 ensure-profile"
+      verdict: met
+      evidence:
+        - "DynamoDbExerciseStore.kt:45-47, :61-62; CreateExercise.kt:53-61"
+        - "CreateExerciseTest.aDisabledOrUnknownUserWithoutAProfileIsNotFoundAndNothingIsStored, .anEnabledUserWithoutAProfileGetsOneAndTheExerciseIsCreated, .aProfileThatIsDeletedAgainBeforeTheWriteIsNotFound"
+    - id: "DES-001 §8 NFR-2 (least privilege)"
+      verdict: met
+      evidence:
+        - "infra/lib/service/api-routes.ts API_TABLE_ACTIONS on the stack's table only; infra/test/service/api-stack.test.ts asserts the exact action list"
+  findings:
+    - id: F-2
+      severity: note
+      about: "Q-TASK-31-2 (SA-2); CreateExercise.kt:26"
+      text: >-
+        Carried over from round 1. "Invalid input" is the coder's own text, because the Design has no catch-all API message.
+        It is accepted as SA-2 in spirit. The next Design version should name it.
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Q-TASK-31-3; CreateExercise.kt:74"
+      text: "Carried over from round 1. field = \"$.name\" matches the Error schema. It is left for the human to confirm."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Q-TASK-31-4; Catalogue.kt:29-30"
+      text: >-
+        Carried over from round 1. A `retired` key would stop the function at start. CatalogueTest catches it in the
+        pipeline first.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "infra/lib/service/api-routes.ts addApiRoutes (Q-TASK-31-1, SA-4)"
+      text: "Carried over from round 1. The SA-4 placement is accepted, and a fast-lane change to COMP-11 is proposed."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "DynamoDbExerciseStore.kt:56-66; DynamoDbExerciseStoreTest.kt:21"
+      text: >-
+        The naming slip (pressUp) is fixed and is now landminePress. Two creates by the same user at the same moment can
+        still cancel with TransactionConflict and answer 500. This is information only, as in round 1.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1]
