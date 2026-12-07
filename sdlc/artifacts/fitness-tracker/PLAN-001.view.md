@@ -1,8 +1,8 @@
-# PLAN-001 v20 — Fitness tracker — workout logging, history, calendar and PRs
+# PLAN-001 v21 — Fitness tracker — workout logging, history, calendar and PRs
 
-> Generated from `PLAN-001.yaml` — do not edit. Status: **approved**. Parent: DES-001 v12, TST-001 v6.
+> Generated from `PLAN-001.yaml` — do not edit. Status: **draft**. Parent: DES-001 v13, TST-001 v7.
 
-**59 tasks** — 55 agent, 4 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
+**61 tasks** — 57 agent, 4 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
 
 ## MS-1: Walking skeleton
 
@@ -80,6 +80,7 @@ Account deletion, privacy notice and data retention complete (GDPR).
 | TASK-38 | Build the delete-account screen | agent | S | human | 12 | TASK-25, TASK-30, TASK-32 | 2 |
 | TASK-39 | Verify data retention end to end | agent | S | ai | 12 | TASK-3, TASK-24, TASK-32 | 1 |
 | TASK-57 | Reject sign-ups without the privacy-notice attribute (pre-sign-up trigger) | agent | S | human | 6 | TASK-9 | 0 |
+| TASK-58 | Write the acceptance test for a still-valid token after account deletion | agent | S | ai | 8 | TASK-12 | 0 |
 
 ## MS-5: Hardening
 
@@ -94,6 +95,7 @@ Every NFR measured and met.
 | TASK-52 | Run automated accessibility checks and fix findings | agent | M | ai | 16 | TASK-38, TASK-48, TASK-51 | 0 |
 | TASK-53 | Test on the supported devices, browsers and time zones | agent | S | ai | 16 | TASK-38, TASK-48, TASK-51 | 0 |
 | TASK-54 | Review the apps with screen readers | human | S | none | 17 | TASK-52 | 0 |
+| TASK-60 | Close the deletion race and alarm on failed account deletions | agent | M | human | 12 | TASK-32, TASK-34, TASK-58 | 1 |
 
 ## MS-6: Store release
 
@@ -103,4 +105,4 @@ The apps are live on Google Play and the App Store; the web app is live.
 |---|---|---|---|---|---|---|---|
 | TASK-55 | Create the store accounts and signing credentials | human | S | none | 18 | TASK-34, TASK-49, TASK-50, TASK-53, TASK-54 | 0 |
 | TASK-56 | Automate store releases with fastlane | agent | M | human | 19 | TASK-55 | 0 |
-| TASK-58 | Submit the apps to the stores and launch | human | S | none | 20 | TASK-56, TASK-33, TASK-34, TASK-49, TASK-50, TASK-53, TASK-54, TASK-57 | 0 |
+| TASK-61 | Submit the apps to the stores and launch | human | S | none | 20 | TASK-56, TASK-33, TASK-34, TASK-49, TASK-50, TASK-53, TASK-54, TASK-57, TASK-60 | 0 |

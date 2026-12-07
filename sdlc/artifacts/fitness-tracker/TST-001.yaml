@@ -3,24 +3,25 @@
 # Strategy and levels based on DES-001 v7 (§3.1 Cognito client).
 # v5: integration and e2e cases run on the dev stack's real clock (PLAN-001/TASK-18 Q-TASK-18-1).
 # v6: weights carry their unit in case data; TC-5.1.1 expects reps × weight on screen (DES-001 §3.2).
+# v7: TC-3.1.2, a still-valid token after account deletion (PLAN-001/TASK-32 Q-TASK-32-1 (a)).
 
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 6
-status: approved
+version: 7
+status: draft
 parents:
   - id: SPEC-001
     version: 5
   - id: DES-001
-    version: 10
+    version: 13
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test agent)"
 created: 2026-11-20
 updated: 2026-12-07
 approvals:
-  cases: { by: "Tiberiu Gradinariu", at: 2026-12-07 }
-  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-07 }
+  cases: { by: null, at: null }
+  strategy: { by: null, at: null }
 
 strategy:
   levels:
@@ -374,6 +375,10 @@ test_cases:
       given: "a logged-in user with workouts and one custom exercise",
       when: "they confirm account deletion",
       then: "they are logged out, can't log in again, and their workouts and custom exercise can't be retrieved" }
+  - { id: TC-3.1.2, verifies: [SPEC-001/US-3.AC-1], kind: negative, level: integration,
+      given: "a user who confirmed account deletion and still holds the access token they had before (valid for up to 60 minutes)",
+      when: "they request their profile and then create the custom exercise \"Sled Push\" (main muscle group Legs) with that token",
+      then: "both requests are refused as not found (404), and the exercise can't be retrieved afterwards" }
   - { id: TC-3.2.1, verifies: [SPEC-001/US-3.AC-2], kind: negative, level: ui,
       given: "the account-deletion confirmation for user@example.com",
       when: "the user types other@example.com",
@@ -866,3 +871,11 @@ changelog:
       test already asserts that. test_data names PLAN-001/TASK-27 for the pinned older-code question (it said TASK-28, its
       number before PLAN-001 v11). Parent DES-001 v7 → v10. No other case changes. Both approvals cleared; v5 was approved on
       2026-12-06 (cases and strategy, Tiberiu Gradinariu).
+  - version: 7
+    date: 2026-12-07
+    author: Claude (chat), for the tech lead
+    change: >-
+      New case TC-3.1.2 (integration, against dev): after account deletion, a still-valid access token can neither read the profile
+      nor store a custom exercise ([SPEC-001/US-3.AC-1], "no longer retrievable by anyone"). It replaces the "test against dev" item
+      of PLAN-001/TASK-32's definition of done (Q-TASK-32-1 (a)). Parent DES-001 v10 → v13. No other case changes. Both approvals
+      cleared; v6 was approved on 2026-12-07 (cases and strategy, Tiberiu Gradinariu).
