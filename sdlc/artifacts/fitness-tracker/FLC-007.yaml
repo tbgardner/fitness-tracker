@@ -5,7 +5,7 @@ id: FLC-007
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # test harness only: no product behaviour changes
 title: "Make signUpAndVerify wait until the user is signed in, so a Given step never reads a half-verified account"
-status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-07 by the tech lead (chat)
+status: done               # draft | in_review | approved | done | rejected — approved 2026-12-07 by the tech lead (chat); done 2026-12-07: #144 merged (fa3aa3d)
 origin: >
   PLAN-001/TASK-29 open question Q-TASK-29-7 (raised by coder@3, review REV-TASK-29-r2 finding F-8). Proposes option (a);
   approving this record is the tech lead's answer (a), given 2026-12-07. Visitor.signUpAndVerify (e2eBrowser/.../support/Journey.kt) ends on the
