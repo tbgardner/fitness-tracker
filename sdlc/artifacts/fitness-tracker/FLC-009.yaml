@@ -1,0 +1,77 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand: the fast-lane agent is still a stub
+# (sdlc/agents/fastlane.md) and check_fastlane.py doesn't exist yet.
+
+id: FLC-009
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: small_change         # a link the sign-up screen didn't have, and the real version value
+title: "Send the published privacy-notice version at sign-up and link the notice from the sign-up screen"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  PLAN-001/TASK-33 open questions Q-TASK-33-3 and Q-TASK-33-4, both needing a change in COMP-2 and COMP-3, outside TASK-33's paths.
+  Q-TASK-33-3: the app sends PRIVACY_NOTICE_VERSION = "unpublished" at sign-up (TASK-29's placeholder, Q-TASK-29-2); TASK-33
+  publishes the notice at /privacy as version 2026-12-07. Q-TASK-33-4, answered (a) by the tech lead on 2026-12-07: users are asked
+  to accept the notice but the sign-up screen can't open it; add a link under the checkbox.
+created: 2026-12-07
+drafted_by: "Claude (chat), for the tech lead"
+
+resolves_questions:        # not in the template; `sdlc/run` keeps waiting tasks stopped until this record is done
+  - PLAN-001/Q-TASK-33-3
+  - PLAN-001/Q-TASK-33-4
+
+affects:
+  acceptance_criteria: [SPEC-001/US-1.AC-1, SPEC-001/US-1.AC-2]   # sign-up records the accepted version (D-7); the checkbox
+  rules: []
+  nfrs: [SPEC-001/NFR-3]
+  test_cases: []           # no case checks the version value or the link; TC-1.1.1 and TC-1.2.1 keep passing
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # the Cognito custom attribute already carries the version (D-7)
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []       # the link's words follow standing answer SA-1 ("Read the notice"); DES-001 §3.2 adds them in its next version
+
+task:
+  id: FLC-009/TASK-1
+  title: "Send version 2026-12-07 at sign-up and add the \"Read the notice\" link under the privacy checkbox"
+  type: mobile
+  executor: human          # `sdlc/run` runs Plan tasks only so far; done by Claude (chat), as FLC-006 and FLC-007
+  size: S
+  review: human
+  covers: []
+  tests: []                # no acceptance case; app unit tests cover the version value and the link address
+  writes_tests: []
+  components: [COMP-2, COMP-3, COMP-11]
+  context:
+    - "PLAN-001/TASK-33 Q-TASK-33-3, Q-TASK-33-4; PLAN-001/TASK-29 Q-TASK-29-2"
+    - "DES-001 §3.2 (privacy-notice checkbox), §4 D-7, §4 D-10"
+    - "app/src/commonMain/.../app/auth/SignUpScreen.kt, ui/ScreenLabels.kt; app/build.gradle.kts; .github/workflows/deploy.yml"
+  change: >
+    PRIVACY_NOTICE_VERSION becomes "2026-12-07", the version TASK-33 publishes. A new Gradle property fitness.webUrl (the stack
+    output WebAppUrl, https://<id>.cloudfront.net) becomes BuildConfigurationValues.WEB_APP_URL; the deployment workflow passes it
+    to the dev and prod web builds, and dev-stack-properties.sh to the Android and iOS builds under test. Under the privacy
+    checkbox, a text button "Read the notice" opens <WebAppUrl>/privacy with the platform's URI handler; without fitness.webUrl
+    (local builds, ui tests) the button is left out. Its words must not contain "privacy notice": every test level finds the
+    checkbox by that text.
+  definition_of_done:
+    - "App unit tests: the version sent is 2026-12-07; the link address is <web app address>/privacy, and there is no link without one"
+    - "The pull-request pipeline passes (ktlint, the app on JVM, Android and wasmJs, the ui gate)"
+    - "After the dev deployment, the dev web app's sign-up screen shows \"Read the notice\", which opens /privacy"
+    - "Q-TASK-33-3 and Q-TASK-33-4 are closed on PLAN-001/TASK-33's change request, citing this record"
+
+follow_up:                 # not in the template; not part of this record's task
+  - "The store release builds (TASK-56, fastlane) must pass -Pfitness.webUrl too, or the released apps have no link."
+  - "If the PM approves a different text than 2026-12-07 in Q-TASK-33-2, the version here changes with it."
+  - "DES-001 §3.2's next version lists \"Read the notice\" (standing answer SA-1)."
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # small_change
+
+links:
+  reviews: []
+  release: null
