@@ -1,13 +1,37 @@
-import { Distribution, ViewerProtocolPolicy } from 'aws-cdk-lib/aws-cloudfront';
+import * as path from 'path';
+import {
+  Distribution,
+  Function as CloudFrontFunction,
+  FunctionCode,
+  FunctionEventType,
+  FunctionRuntime,
+  ViewerProtocolPolicy,
+} from 'aws-cdk-lib/aws-cloudfront';
 import { S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
 import { BlockPublicAccess, Bucket, BucketEncryption, ObjectOwnership } from 'aws-cdk-lib/aws-s3';
 import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment';
 import { Construct } from 'constructs';
 
+/** The folder with the privacy notice page, `privacy.html`; every file in it is published next to the web app. */
+export const PRIVACY_NOTICE_DIR = path.join(__dirname, '../../../web/privacy');
+
+/**
+ * The CloudFront function that serves the privacy notice at `/privacy` (with or without a trailing slash): the private bucket has
+ * no index documents, so the address is rewritten to the page's object key before the request reaches it.
+ */
+export const PRIVACY_NOTICE_REWRITE = `function handler(event) {
+  var request = event.request;
+  if (request.uri === '/privacy' || request.uri === '/privacy/') {
+    request.uri = '/privacy.html';
+  }
+  return request;
+}`;
+
 export interface FitnessWebHostingProps {
   /**
-   * The folder with the built web app (the wasmJs production distribution, D-2). When given, its files are uploaded to the bucket
-   * and the distribution's cache is cleared. When not given, nothing is uploaded and the files already in the bucket stay.
+   * The folder with the built web app (the wasmJs production distribution, D-2). When given, its files and the privacy notice page
+   * are uploaded to the bucket and the distribution's cache is cleared. When not given, nothing is uploaded and the files already
+   * in the bucket stay.
    */
   readonly webAppDir?: string;
 }
@@ -15,7 +39,8 @@ export interface FitnessWebHostingProps {
 /**
  * COMP-8: the web app's static files in a private S3 bucket, served only through a CloudFront distribution at its default
  * `*.cloudfront.net` address (DES-001 §3, Q-1). CloudFront reads the bucket with origin access control; viewers get HTTPS only
- * (DES-001 §9). CloudFront serves only static files (DES-001 §8, SPEC-001/NFR-3).
+ * (DES-001 §9). CloudFront serves only static files (DES-001 §8, SPEC-001/NFR-3). The privacy notice is at `/privacy`, the
+ * privacy-policy URL the app stores require (DES-001 §3, D-10).
  */
 export class FitnessWebHosting extends Construct {
   readonly bucket: Bucket;
@@ -37,6 +62,15 @@ export class FitnessWebHosting extends Construct {
       defaultBehavior: {
         origin: S3BucketOrigin.withOriginAccessControl(this.bucket),
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        functionAssociations: [
+          {
+            eventType: FunctionEventType.VIEWER_REQUEST,
+            function: new CloudFrontFunction(this, 'PrivacyNoticeRewrite', {
+              code: FunctionCode.fromInline(PRIVACY_NOTICE_REWRITE),
+              runtime: FunctionRuntime.JS_2_0,
+            }),
+          },
+        ],
       },
       defaultRootObject: 'index.html',
     });
@@ -44,11 +78,12 @@ export class FitnessWebHosting extends Construct {
 
     if (props.webAppDir !== undefined) {
       this.deployment = new BucketDeployment(this, 'WebApp', {
-        sources: [Source.asset(props.webAppDir)],
+        // One deployment for both: a deployment removes the objects that are not in its sources.
+        sources: [Source.asset(props.webAppDir), Source.asset(PRIVACY_NOTICE_DIR)],
         destinationBucket: this.bucket,
         distribution: this.distribution,
         distributionPaths: ['/*'],
-        // index.html and app.js keep their names between builds, so browsers check for a newer copy on every visit.
+        // index.html, app.js and privacy.html keep their names between builds, so browsers check for a newer copy on every visit.
         cacheControl: [CacheControl.noCache()],
       });
     }

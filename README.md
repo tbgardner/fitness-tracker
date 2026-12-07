@@ -11,6 +11,7 @@ Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved arti
 | `iosApp/` | COMP-2 | Xcode project of the iOS host app, which shows the shared app |
 | `backend/` | COMP-6 | API service, Kotlin/JVM 21 on AWS Lambda |
 | `infra/` | COMP-11 and the AWS components | AWS CDK (TypeScript); `infra/bootstrap/` holds the one-time GitHub OIDC template |
+| `web/privacy/` | COMP-8 | The privacy notice, served at `/privacy` on the web app's address; uploaded with the web app |
 | `tests/acceptance/` | COMP-11 (build file); test tasks (`src/`) | Acceptance tests, one source set per level: `src/integration`, `src/ui`, `src/e2e` (iOS), `src/e2eBrowser`, `src/e2eAndroid`, `src/infra` |
 | `tests/acceptance-android/` | COMP-11 | Build file of the Android e2e module (`com.android.test`, targets `:app`; sources in `tests/acceptance/src/e2eAndroid`) |
 | `tests/acceptance-helper/` | COMP-11 | The acceptance helper: gives e2e tests codes and the Cognito admin calls through the test role, on loopback only |
