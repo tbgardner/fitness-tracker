@@ -5,7 +5,7 @@ import { FitnessStack } from '../../lib/fitness-stack';
 import { FitnessObservability } from '../../lib/observability/fitness-observability';
 import { LOG_RETENTION } from '../../lib/observability/log-retention';
 
-// PLAN-001/TASK-34: alarms, availability dashboard and logs (DES-001 §8 NFR-5, NFR-8, §13), on the real environment stacks.
+// PLAN-001/TASK-34: alarms, availability dashboard and logs (DES-001 §8 NFR-5, NFR-8), on the real environment stacks.
 describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName) => {
   const stack = new FitnessStack(new App(), `fitness-${environmentName}`, {
     environmentName,
@@ -17,12 +17,11 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
   const topic = { Ref: stack.getLogicalId(observability.alertTopic.node.defaultChild as never) };
   const apiId = { Ref: stack.getLogicalId(stack.httpApi.api.node.defaultChild as never) };
 
-  test('has three alarms, each notifying the alarm topic and quiet without traffic', () => {
+  test('has two alarms, each notifying the alarm topic and quiet without traffic', () => {
     const alarms = Object.values(template.findResources('AWS::CloudWatch::Alarm'));
     expect(alarms.map((a) => a.Properties.AlarmName).sort()).toEqual([
       `fitness-${environmentName}-api-5xx-rate`,
       `fitness-${environmentName}-api-latency`,
-      `fitness-${environmentName}-email-delivery-errors`,
     ]);
     for (const alarm of alarms) {
       expect(alarm.Properties.AlarmActions).toEqual([topic]);
@@ -69,26 +68,8 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
     });
   });
 
-  test("exports Cognito's email delivery errors to a log group and alarms on any of them (DES-001 §13)", () => {
-    template.hasResourceProperties('AWS::Cognito::LogDeliveryConfiguration', {
-      UserPoolId: { Ref: stack.getLogicalId(stack.identity.userPool.node.defaultChild as never) },
-      LogConfigurations: [
-        { EventSource: 'userNotification', LogLevel: 'ERROR', CloudWatchLogsConfiguration: { LogGroupArn: Match.anyValue() } },
-      ],
-    });
-    template.hasResourceProperties('AWS::Logs::MetricFilter', {
-      FilterPattern: '',
-      MetricTransformations: [
-        { MetricNamespace: `FitnessTracker/${environmentName}`, MetricName: 'EmailDeliveryErrors', MetricValue: '1' },
-      ],
-    });
-    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
-      AlarmName: `fitness-${environmentName}-email-delivery-errors`,
-      Namespace: `FitnessTracker/${environmentName}`,
-      MetricName: 'EmailDeliveryErrors',
-      Statistic: 'Sum',
-      Threshold: 0,
-    });
+  test('asks Cognito for no log, which could hold email addresses (DES-001 §8, Q-TASK-34-5)', () => {
+    template.resourceCountIs('AWS::Cognito::LogDeliveryConfiguration', 0);
   });
 
   test('has the availability dashboard (NFR-5)', () => {
@@ -109,25 +90,10 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
     expect(stage.Properties.AccessLogSettings.DestinationArn).toBeDefined();
   });
 
-  test("masks email addresses in Cognito's error log (DES-001 §8)", () => {
-    template.hasResourceProperties('AWS::Logs::LogGroup', {
-      LogGroupName: `/aws/vendedlogs/fitness-${environmentName}/email-errors`,
-      DataProtectionPolicy: Match.objectLike({
-        Statement: Match.arrayWith([Match.objectLike({ Operation: { Deidentify: { MaskConfig: {} } } })]),
-      }),
-    });
-    expect(JSON.stringify(template.findResources('AWS::Logs::LogGroup'))).toContain('data-identifier/EmailAddress');
-  });
-
   test('keeps every log group 14 days', () => {
     const groups = Object.values(template.findResources('AWS::Logs::LogGroup'));
     const names = groups.map((g) => g.Properties.LogGroupName).filter(Boolean);
-    expect(names).toEqual(
-      expect.arrayContaining([
-        `/aws/vendedlogs/fitness-${environmentName}/api-access`,
-        `/aws/vendedlogs/fitness-${environmentName}/email-errors`,
-      ]),
-    );
+    expect(names).toContain(`/aws/vendedlogs/fitness-${environmentName}/api-access`);
     for (const group of groups) {
       expect(group.Properties.RetentionInDays).toBe(LOG_RETENTION);
     }

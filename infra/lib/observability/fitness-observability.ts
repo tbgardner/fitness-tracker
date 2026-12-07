@@ -1,4 +1,4 @@
-import { ArnFormat, Duration, RemovalPolicy, Stack } from 'aws-cdk-lib';
+import { Duration, RemovalPolicy, Stack } from 'aws-cdk-lib';
 import { CfnStage, IHttpApi, IHttpStage } from 'aws-cdk-lib/aws-apigatewayv2';
 import {
   Alarm,
@@ -11,8 +11,7 @@ import {
   TreatMissingData,
 } from 'aws-cdk-lib/aws-cloudwatch';
 import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
-import { CfnLogDeliveryConfiguration, IUserPool } from 'aws-cdk-lib/aws-cognito';
-import { DataIdentifier, DataProtectionPolicy, FilterPattern, LogGroup, MetricFilter } from 'aws-cdk-lib/aws-logs';
+import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { Construct, IConstruct } from 'constructs';
 import { EnvironmentName } from '../config';
@@ -45,12 +44,12 @@ export interface FitnessObservabilityProps {
   /** The environment's HTTP API and its stage (COMP-5). */
   readonly httpApi: IHttpApi;
   readonly apiStage: IHttpStage;
-  /** The environment's user pool, which sends the emails (COMP-4, COMP-9). */
-  readonly userPool: IUserPool;
 }
 
 /**
- * COMP-10: the alarms, the availability metric and its dashboard for one environment (DES-001 §8 NFR-5, NFR-8, §13).
+ * COMP-10: the alarms, the availability metric and its dashboard for one environment (DES-001 §8 NFR-5, NFR-8).
+ * There is no alarm on Cognito email delivery errors (DES-001 §13): it would read a log Cognito writes, which may hold email
+ * addresses, so it was removed (PLAN-001 Q-TASK-34-5).
  * Every alarm notifies [alertTopic], which has no subscription in code: the tech lead subscribes by hand, so no email address is
  * in the repository or the CI logs (DES-001 §9). See README.md in this folder.
  */
@@ -58,7 +57,6 @@ export class FitnessObservability extends Construct {
   readonly alertTopic: Topic;
   readonly serverErrorAlarm: Alarm;
   readonly latencyAlarm: Alarm;
-  readonly emailDeliveryAlarm: Alarm;
   readonly dashboard: Dashboard;
 
   constructor(scope: Construct, id: string, props: FitnessObservabilityProps) {
@@ -67,7 +65,6 @@ export class FitnessObservability extends Construct {
     this.alertTopic = new Topic(this, 'AlertTopic', { displayName: `Fitness tracker ${props.environmentName} alarms` });
 
     this.addAccessLog(name, props.apiStage);
-    const emailErrors = this.emailDeliveryErrors(name, props.environmentName, props.userPool);
 
     this.serverErrorAlarm = this.addAlarm('ServerErrorRateAlarm', {
       alarmName: `${name}-api-5xx-rate`,
@@ -84,14 +81,6 @@ export class FitnessObservability extends Construct {
       threshold: LATENCY_P95_MS,
       evaluationPeriods: LATENCY_PERIODS,
     });
-    this.emailDeliveryAlarm = this.addAlarm('EmailDeliveryAlarm', {
-      alarmName: `${name}-email-delivery-errors`,
-      alarmDescription: 'Cognito could not deliver an email (DES-001 §13).',
-      metric: emailErrors,
-      threshold: 0,
-      evaluationPeriods: 1,
-    });
-
     this.dashboard = new Dashboard(this, 'Dashboard', {
       dashboardName: `${name}-availability`,
       defaultInterval: AVAILABILITY_WINDOW,
@@ -109,10 +98,7 @@ export class FitnessObservability extends Construct {
       new GraphWidget({ title: 'Availability per day (%)', left: [availability(props.httpApi, Duration.days(1))], width: 12 }),
       new GraphWidget({ title: '5xx rate (%)', left: [serverErrorRate(props.httpApi, ALARM_PERIOD)], width: 12 }),
     );
-    this.dashboard.addWidgets(
-      new GraphWidget({ title: 'Latency p95 (ms)', left: [latency], width: 12 }),
-      new GraphWidget({ title: 'Email delivery errors', left: [emailErrors], width: 12 }),
-    );
+    this.dashboard.addWidgets(new GraphWidget({ title: 'Latency p95 (ms)', left: [latency], width: 24 }));
   }
 
   /** An alarm above [threshold] that notifies the topic. No traffic means no data, which is not a problem. */
@@ -130,7 +116,13 @@ export class FitnessObservability extends Construct {
   }
 
   private addAccessLog(name: string, stage: IHttpStage): void {
-    const logGroup = this.vendedLogGroup('ApiAccessLog', `/aws/vendedlogs/${name}/api-access`);
+    // The `/aws/vendedlogs/` prefix keeps the account's log resource policy small. Destroyed with the stack: a retained group with
+    // a fixed name would block the next deployment.
+    const logGroup = new LogGroup(this, 'ApiAccessLog', {
+      logGroupName: `/aws/vendedlogs/${name}/api-access`,
+      retention: LOG_RETENTION,
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
     // DES-001 §8 NFR-8. The stage is COMP-5's (lib/api), which creates it without access logs; this setting belongs there
     // (PLAN-001 Q-TASK-34-6).
     (stage.node.defaultChild as CfnStage).accessLogSettings = {
@@ -138,62 +130,11 @@ export class FitnessObservability extends Construct {
       format: JSON.stringify(ACCESS_LOG_FIELDS),
     };
   }
-
-  /**
-   * Cognito has no metric for emails it can't deliver. It exports those errors to a log group (event source `userNotification`),
-   * and this counts them. The group receives nothing else, so every event counts.
-   */
-  private emailDeliveryErrors(name: string, environmentName: EnvironmentName, userPool: IUserPool): IMetric {
-    // Cognito writes these entries. An email address in one is masked when read, but still stored for the retention period, and
-    // logs:Unmask shows it. DES-001 §8 wants no email addresses in logs: not verified for these entries (PLAN-001 Q-TASK-34-5).
-    const logGroup = this.vendedLogGroup(
-      'EmailErrorLog',
-      `/aws/vendedlogs/${name}/email-errors`,
-      new DataProtectionPolicy({ identifiers: [DataIdentifier.EMAILADDRESS] }),
-    );
-    new CfnLogDeliveryConfiguration(this, 'EmailErrorLogDelivery', {
-      userPoolId: userPool.userPoolId,
-      logConfigurations: [
-        {
-          eventSource: 'userNotification',
-          logLevel: 'ERROR',
-          cloudWatchLogsConfiguration: {
-            // Without the trailing `:*` of LogGroup.logGroupArn.
-            logGroupArn: Stack.of(this).formatArn({
-              service: 'logs',
-              resource: 'log-group',
-              resourceName: logGroup.logGroupName,
-              arnFormat: ArnFormat.COLON_RESOURCE_NAME,
-            }),
-          },
-        },
-      ],
-    });
-    const filter = new MetricFilter(this, 'EmailErrorFilter', {
-      logGroup,
-      filterPattern: FilterPattern.allEvents(),
-      metricNamespace: `FitnessTracker/${environmentName}`,
-      metricName: 'EmailDeliveryErrors',
-      metricValue: '1',
-    });
-    return filter.metric({ statistic: 'Sum', period: ALARM_PERIOD });
-  }
-
-  /** A log group for logs an AWS service delivers; the `/aws/vendedlogs/` prefix keeps the account's log resource policy small. */
-  private vendedLogGroup(id: string, logGroupName: string, dataProtectionPolicy?: DataProtectionPolicy): LogGroup {
-    // Destroyed with the stack: a retained group with a fixed name would block the next deployment.
-    return new LogGroup(this, id, {
-      logGroupName,
-      dataProtectionPolicy,
-      retention: LOG_RETENTION,
-      removalPolicy: RemovalPolicy.DESTROY,
-    });
-  }
 }
 
 /** Adds [FitnessObservability] to [node] if it is an environment stack that doesn't have it yet; see LogRetentionAspect. */
 export function addObservability(node: IConstruct): void {
-  const isEnvironmentStack = Stack.isStack(node) && 'environmentName' in node && 'httpApi' in node && 'identity' in node;
+  const isEnvironmentStack = Stack.isStack(node) && 'environmentName' in node && 'httpApi' in node;
   if (!isEnvironmentStack || node.node.tryFindChild('Observability')) {
     return;
   }
@@ -202,7 +143,6 @@ export function addObservability(node: IConstruct): void {
     environmentName: stack.environmentName,
     httpApi: stack.httpApi.api,
     apiStage: stack.httpApi.stage,
-    userPool: stack.identity.userPool,
   });
 }
 
