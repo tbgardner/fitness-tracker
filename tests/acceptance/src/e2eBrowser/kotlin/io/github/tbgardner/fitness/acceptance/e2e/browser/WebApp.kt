@@ -7,6 +7,7 @@ import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
 import com.microsoft.playwright.options.AriaRole
 import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.acceptance.e2e.support.clickByMouse
 import java.io.File
 import java.nio.file.Paths
 import javax.xml.parsers.DocumentBuilderFactory
@@ -84,19 +85,19 @@ class WebApp : AutoCloseable {
     fun type(label: String, value: String) = field(label).fill(value)
 
     fun press(text: String) {
-        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).first().click()
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).clickByMouse()
     }
 
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON) // from the login screen to the sign-up form
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
-        page.getByText(ScreenText.PRIVACY_NOTICE_CHECKBOX).first().click()
+        page.getByText(ScreenText.PRIVACY_NOTICE_CHECKBOX).clickByMouse()
         press(ScreenText.SIGN_UP_BUTTON)
         field(ScreenText.CODE_FIELD).waitFor()
     }
 
-    fun chooseVerifyYourEmail() = page.getByText(ScreenText.VERIFY_YOUR_EMAIL, Page.GetByTextOptions().setExact(true)).first().click()
+    fun chooseVerifyYourEmail() = page.getByText(ScreenText.VERIFY_YOUR_EMAIL, Page.GetByTextOptions().setExact(true)).clickByMouse()
 
     fun enterEmailAndCode(email: String, code: String) {
         type(ScreenText.EMAIL_FIELD, email)

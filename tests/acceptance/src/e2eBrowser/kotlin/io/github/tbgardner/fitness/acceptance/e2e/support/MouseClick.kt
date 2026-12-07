@@ -1,0 +1,61 @@
+package io.github.tbgardner.fitness.acceptance.e2e.support
+
+import com.microsoft.playwright.Locator
+import com.microsoft.playwright.options.BoundingBox
+
+/*
+ * The web app is Compose Multiplatform for wasmJs, which draws every screen on one canvas. Its accessibility nodes can be
+ * found by text, role and label, but a DOM click on such a node never reaches the canvas: Playwright's click(), check() and
+ * tap() do nothing there (PLAN-001/TASK-29 Q-TASK-29-3, answered (a); FLC-006). A click is therefore a mouse click at the
+ * centre of the node's box, which the canvas receives like a user's click.
+ */
+
+private const val SETTLE_MS = 5_000.0
+private const val POLL_MS = 100.0
+private const val MAX_SCROLLS = 10
+
+/**
+ * Clicks this element with the mouse at the centre of its box: waits until the element is attached and its box is
+ * non-empty and the same in two polls in a row (just after a screen change, Compose reports a 0×0 box), and scrolls the
+ * canvas with the mouse wheel while the centre is outside the window.
+ */
+fun Locator.clickByMouse() {
+    val element = first()
+    element.waitFor()
+    val page = element.page()
+    var scrolls = 0
+    while (true) {
+        val box = stableBox(element)
+        val cx = box.x + box.width / 2
+        val cy = box.y + box.height / 2
+        val viewport = page.viewportSize()
+        val height = viewport?.height?.toDouble() ?: Double.MAX_VALUE
+        if (cy in 0.0..height || scrolls >= MAX_SCROLLS) {
+            page.mouse().click(cx, cy)
+            return
+        }
+        // Wheel over the middle of the window, towards the element: the canvas scrolls the list under the pointer.
+        page.mouse().move((viewport?.width ?: 800) / 2.0, height / 2)
+        page.mouse().wheel(0.0, cy - height / 2)
+        scrolls++
+    }
+}
+
+/** The element's box once it is non-empty and unchanged between two polls; fails after [SETTLE_MS]. */
+private fun stableBox(element: Locator): BoundingBox {
+    val page = element.page()
+    var waited = 0.0
+    var last: BoundingBox? = null
+    while (true) {
+        val box = element.boundingBox()
+        if (box != null && box.width > 0 && box.height > 0 && last != null && box.sameAs(last)) return box
+        if (waited >= SETTLE_MS) error("the element has no stable, non-empty box after ${SETTLE_MS.toLong()} ms (last: ${box?.describe()})")
+        last = box
+        page.waitForTimeout(POLL_MS)
+        waited += POLL_MS
+    }
+}
+
+private fun BoundingBox.sameAs(o: BoundingBox) = x == o.x && y == o.y && width == o.width && height == o.height
+
+private fun BoundingBox.describe() = "x=$x y=$y w=$width h=$height"
