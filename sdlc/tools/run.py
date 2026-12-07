@@ -50,10 +50,26 @@ TITLE_RE = re.compile(r'^(PLAN-\d{3})/(TASK-\d+):')
 
 
 # ---------------------------------------------------------------- helpers
+GIT_AUTH_RE = re.compile(r'Authentication failed|could not read Username|No anonymous write access|-25308|'
+                         r'terminal prompts disabled|Permission to .* denied|The requested URL returned error: 40[13]')
+
+
+def git_hint(cmd, out):
+    """A plain reason for a git failure that isn't about the change itself: sign-in (PLAN-001/TASK-18's push failed
+    with macOS keychain error -25308 while the screen was locked)."""
+    words = cmd if isinstance(cmd, list) else str(cmd).split()
+    if words[:1] == ['git'] and GIT_AUTH_RE.search(out or ''):
+        return (f"\nhint: git could not sign in to {REMOTE}. Nothing is wrong with the change. "
+                f"On macOS, -25308 means the keychain refused (the screen or the keychain is locked): unlock it and "
+                f"run the same command again. Otherwise check `gh auth status` and the remote's credentials.")
+    return ''
+
+
 def sh(cmd, cwd=ROOT, check=True, capture=True):
     p = subprocess.run(cmd, cwd=cwd, shell=isinstance(cmd, str), capture_output=capture, text=True)
     if check and p.returncode != 0:
-        raise SystemExit(f"error: {cmd if isinstance(cmd, str) else ' '.join(cmd)}\n{(p.stderr or p.stdout or '').strip()}")
+        out = (p.stderr or p.stdout or '').strip()
+        raise SystemExit(f"error: {cmd if isinstance(cmd, str) else ' '.join(cmd)}\n{out}{git_hint(cmd, out)}")
     return p
 
 
@@ -381,7 +397,8 @@ def cmd_pr(a):
                    nxt=f"git -C {os.path.relpath(wt, ROOT)} push --force-with-lease={st['branch']}:{remote or '<remote sha>'} "
                        f"{REMOTE} {st['branch']}; then `sdlc/run pr {a.task}`",
                    waiting='your decision', ok=False)
-        raise SystemExit(f"error: git push --quiet -u {REMOTE} {st['branch']}\n{(p.stderr or p.stdout or '').strip()}")
+        out = (p.stderr or p.stdout or '').strip()
+        raise SystemExit(f"error: git push --quiet -u {REMOTE} {st['branch']}\n{out}{git_hint(['git', 'push'], out)}")
     plat = platform()
     cr = plat.find_change_request(st['branch'])
     body, source = _description(st, a.task)
@@ -1435,6 +1452,18 @@ def cmd_task(a):
         return rc
 
     def stop(done, found=None, nxt=None, waiting='your decision', ok=False):
+        # The same stop again, with nothing new since (PLAN-001/TASK-20 stopped 7 times on one report): say so, so
+        # the next command is the answer, not another `sdlc/run task`.
+        s = load_state(a.task) or {}
+        out = s.get('last_agent_output')
+        sig = [done, out, os.path.getmtime(out) if out and os.path.isfile(out) else None, len(s.get('steps') or [])]
+        prev = s.get('last_stop') or {}
+        if s and prev.get('sig') == sig:
+            found = [f"the same stop as at {prev.get('at')}: nothing changed since. Running `sdlc/run task {a.task}` "
+                     f"again won't move it; do what Next says first"] + (found or [])
+        elif s:
+            s['last_stop'] = {'sig': sig, 'at': datetime.datetime.now().strftime('%H:%M')}
+            save_state(a.task, s)
         log.write(f'STOP: {done}\n'); log.close()
         report(done, found=found, nxt=nxt, waiting=waiting, ok=ok)
 
