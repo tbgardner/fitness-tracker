@@ -5,17 +5,17 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 16
-status: approved
+version: 17
+status: draft
 parents:
-- {id: DES-001, version: 10}
+- {id: DES-001, version: 11}
 - {id: TST-001, version: 6}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
 updated: '2026-12-07'
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-07
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -811,10 +811,18 @@ tasks:
   type: backend
   executor: agent
   size: M
+  review: human
   description: 'Lambda router (using the backend module''s Lambda packaging from TASK-9), user id taken only from the token''s `sub`,
     error model from the contract, structured JSON logs with request id and user id. getProfile creates the profile item on the first
-    call after verification. Adds the API function (TASK-3''s ApiFunction construct, with this handler) to the dev and prod stacks in
-    infra/lib/fitness-stack.ts as the integration behind FitnessHttpApi (Q-TASK-3-1, Q-TASK-3-3).
+    call after verification, from the Cognito user read with AdminGetUser on the stack''s own user pool: privacyNoticeVersion from
+    custom:privacy_version, privacyAcceptedAt = the user''s creation time (DES-001 §5.1, Q-TASK-28-2); if the attribute is missing it
+    answers 500 and stores nothing (Q-TASK-28-4, until TASK-56''s trigger is deployed). 401 answers are the JWT authorizer''s `{message}`
+    body, not the function''s (DES-001 §6, Q-TASK-28-3). Adds the API function (TASK-3''s ApiFunction construct, with this handler and
+    cognito-idp:AdminGetUser on the stack''s user pool only) to the dev and prod stacks in infra/lib/fitness-stack.ts as the integration
+    behind FitnessHttpApi (Q-TASK-3-1, Q-TASK-3-3). Makes the permission check in infra/test/test-role.test.ts resource-based (DES-001
+    §9, Q-TASK-28-1): no role other than the test role grants a DynamoDB read on a resource covering fitness-test-codes-dev (its ARN,
+    a matching wildcard or *), and Cognito admin actions appear only in the test role and in named product function roles, scoped to
+    that stack''s user pool ARN. Human review because it changes a security test.
 
     '
   covers: [SPEC-001/US-2.AC-1]
@@ -825,13 +833,17 @@ tasks:
     decisions: [D-4]
   verifies_nfr: []
   components: [COMP-6, COMP-7]
-  may_change: [infra/lib/fitness-stack.ts]
+  may_change: [infra/lib/fitness-stack.ts, infra/test/test-role.test.ts]
   tests: []
   writes_tests: []
   depends_on: [TASK-3, TASK-4, TASK-5, TASK-9, TASK-27]
-  context: [DES-001 §5.2, DES-001 §5.3 AP-9, DES-001 §8, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile]
+  context: [DES-001 §5.1, DES-001 §5.2, DES-001 §5.3 AP-9, DES-001 §6, DES-001 §8, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile]
   definition_of_done: [Contract test for getProfile passes, Deployed to dev and callable with a real Cognito token, 'CDK test: the dev
-      and prod stacks contain ApiFunction as the integration of FitnessHttpApi']
+      and prod stacks contain ApiFunction as the integration of FitnessHttpApi', 'Unit tests: the first getProfile stores privacyNoticeVersion
+      from custom:privacy_version and privacyAcceptedAt = the user''s creation time; without the attribute it answers 500 and stores nothing',
+    'CDK test (infra/test/test-role.test.ts, resource-based): the API function''s role may call only cognito-idp:AdminGetUser, on its
+      stack''s user pool ARN; no role other than the test role can read fitness-test-codes-dev; the test fails for a role that grants
+      dynamodb:GetItem on * or a Cognito admin action on *']
 - id: TASK-29
   title: Build the sign-up and email verification screens
   milestone: MS-1
@@ -1442,6 +1454,38 @@ tasks:
   context: [DES-001 §4 D-10, DES-001 §10]
   definition_of_done: [A version tag produces builds in Play internal testing and TestFlight]
 - id: TASK-56
+  title: Reject sign-ups without the privacy-notice attribute (pre-sign-up trigger)
+  milestone: MS-4
+  type: infra
+  executor: agent
+  size: S
+  review: human
+  description: 'A Cognito pre-sign-up trigger in the dev and prod stacks (DES-001 D-7, Q-TASK-28-4): a Kotlin/JVM 21 Lambda in the backend
+    module, package presignup, with the module''s Lambda packaging (as TASK-9''s code catcher). It rejects every sign-up whose
+    custom:privacy_version is missing or blank, so Cognito creates no user, and lets every other sign-up through unchanged; it checks
+    only that a version is present, not which one. Its error message and logs name no email address (CI logs are public, D-12). Added
+    to the user pool (TASK-9''s construct in infra/lib/identity) in both stacks; the function has no permissions beyond its logs.
+
+    '
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: [D-7]
+  verifies_nfr: [SPEC-001/NFR-3]
+  components: [COMP-4]
+  may_change: [infra/lib/fitness-stack.ts, backend/build.gradle.kts, backend/src/main/kotlin/io/github/tbgardner/fitness/backend/presignup/**,
+    backend/src/test/kotlin/io/github/tbgardner/fitness/backend/presignup/**]
+  tests: []
+  writes_tests: []
+  depends_on: [TASK-9]
+  context: [DES-001 §3, DES-001 §4 D-7, DES-001 §8, DES-001 §9, DES-001 §12]
+  definition_of_done: ['Unit tests of the trigger: a sign-up without custom:privacy_version, or with a blank one, is rejected; one with
+      a version passes unchanged; no email address is in the error message or the logs', 'CDK test: the dev and prod user pools have
+      the pre-sign-up trigger, and its role has no permissions beyond its logs', 'Deployed to dev; the integration and end-to-end
+      tests that sign up through the app or the shared client still pass']
+- id: TASK-57
   title: Submit the apps to the stores and launch
   milestone: MS-6
   type: release
@@ -1461,7 +1505,7 @@ tasks:
   components: [COMP-2, COMP-8, COMP-11]
   tests: []
   writes_tests: []
-  depends_on: [TASK-55, TASK-33, TASK-34, TASK-48, TASK-49, TASK-52, TASK-53]
+  depends_on: [TASK-55, TASK-33, TASK-34, TASK-48, TASK-49, TASK-52, TASK-53, TASK-56]
   context: [DES-001 §4 D-10, DES-001 §13]
   definition_of_done: [Apps approved and live in both stores, Prod deployment approved and live]
 renumbered:
@@ -1489,6 +1533,8 @@ renumbered:
     TASK-37: TASK-38, TASK-38: TASK-39, TASK-39: TASK-40, TASK-40: TASK-41, TASK-41: TASK-42, TASK-42: TASK-43, TASK-43: TASK-44,
     TASK-44: TASK-45, TASK-45: TASK-46, TASK-46: TASK-47, TASK-47: TASK-48, TASK-48: TASK-49, TASK-49: TASK-50, TASK-50: TASK-51,
     TASK-51: TASK-52, TASK-52: TASK-53, TASK-53: TASK-54, TASK-54: TASK-55, TASK-55: TASK-56}
+- plan_version: 17   # the new task is created as TASK-57 (the next free number) and moved to TASK-56, before the launch task
+  map: {TASK-57: TASK-56, TASK-56: TASK-57}
 open_questions:
 - id: Q-1
   question: 'DES-001 doesn''t say how the apps call Cognito. There is no official Cognito SDK for Kotlin Multiplatform (Android, iOS
@@ -1897,3 +1943,11 @@ changelog:
     DES-001 v9 → v10 and TST-001 v5 → v6 (DES-001 §3.1 and §13 and TST-001 test_data name TASK-27 for the pinned Cognito answers instead
     of its pre-v11 number TASK-28; TST-001 case data gives weights their unit and TC-5.1.1 expects reps × weight on screen). No change to
     coverage, dependencies or numbering. v15 was approved on 2026-12-06 by Tiberiu (tech lead)'}
+- {version: 17, date: '2026-12-07', author: 'Claude (chat), for the tech lead', change: 'Answers to PLAN-001/TASK-28 questions, with
+    parent DES-001 v10 → v11: TASK-28 may change infra/test/test-role.test.ts and makes its permission check resource-based (Q-TASK-28-1,
+    DES-001 §9), gives the API function AdminGetUser on its own pool and records privacyAcceptedAt as the account''s creation time
+    (Q-TASK-28-2, DES-001 §5.1), and answers 500 without the privacy attribute (Q-TASK-28-4 (a)); 401 is the authorizer''s `{message}`
+    body (Q-TASK-28-3, DES-001 §6). TASK-28 gets review: human (it changes a security test), two DoD items and DES-001 §5.1 and §6 in
+    its context. New TASK-56 (infra, MS-4, size S): a pre-sign-up trigger that rejects sign-ups without custom:privacy_version (Q-TASK-28-4
+    (c), DES-001 D-7). Created as TASK-57 and moved to TASK-56 so the launch task, now TASK-57, can depend on it (Plan rule 13); old to
+    new in `renumbered`. No other change to tasks, coverage or dependencies. v16 was approved on 2026-12-07 by Tiberiu Gradinariu'}

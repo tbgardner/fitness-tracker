@@ -1,8 +1,8 @@
-# PLAN-001 v16 — Fitness tracker — workout logging, history, calendar and PRs
+# PLAN-001 v17 — Fitness tracker — workout logging, history, calendar and PRs
 
-> Generated from `PLAN-001.yaml` — do not edit. Status: **approved**. Parent: DES-001 v10, TST-001 v6.
+> Generated from `PLAN-001.yaml` — do not edit. Status: **draft**. Parent: DES-001 v11, TST-001 v6.
 
-**56 tasks** — 52 agent, 4 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
+**57 tasks** — 53 agent, 4 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
 
 ## MS-1: Walking skeleton
 
@@ -25,7 +25,7 @@ A user can sign up, log in and see their profile on Android, iOS and web, agains
 | TASK-16 | Write UI and end-to-end acceptance tests for "Verify your email" and new codes | agent | M | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
 | TASK-17 | Write the end-to-end acceptance test for TC-1.6.2's Android row "the OS ends the app in the background" | agent | S | ai | 9 | TASK-2, TASK-6, TASK-9, TASK-12, TASK-16 | 0 |
 | TASK-27 | Implement the shared Cognito client with SRP sign-in and secure token storage | agent | M | human | 9 | TASK-4, TASK-6, TASK-9, TASK-13, TASK-15 | 15 |
-| TASK-28 | Implement the API service skeleton and getProfile | agent | M | ai | 10 | TASK-3, TASK-4, TASK-5, TASK-9, TASK-27 | 1 |
+| TASK-28 | Implement the API service skeleton and getProfile | agent | M | human | 10 | TASK-3, TASK-4, TASK-5, TASK-9, TASK-27 | 1 |
 | TASK-29 | Build the sign-up and email verification screens | agent | M | human | 10 | TASK-9, TASK-14, TASK-16, TASK-27 | 8 |
 | TASK-30 | Build login, logout, password reset and the profile screen | agent | M | human | 11 | TASK-14, TASK-27, TASK-28, TASK-29 | 6 |
 | TASK-35 | Build the "Verify your email" form | agent | M | human | 12 | TASK-16, TASK-17, TASK-27, TASK-29, TASK-30 | 6 |
@@ -77,6 +77,7 @@ Account deletion, privacy notice and data retention complete (GDPR).
 | TASK-33 | Publish the privacy notice and record its acceptance | agent | S | ai | 11 | TASK-11, TASK-29 | 0 |
 | TASK-38 | Build the delete-account screen | agent | S | human | 12 | TASK-25, TASK-30, TASK-32 | 2 |
 | TASK-39 | Verify data retention end to end | agent | S | ai | 12 | TASK-3, TASK-24, TASK-32 | 1 |
+| TASK-56 | Reject sign-ups without the privacy-notice attribute (pre-sign-up trigger) | agent | S | human | 6 | TASK-9 | 0 |
 
 ## MS-5: Hardening
 
@@ -100,4 +101,4 @@ The apps are live on Google Play and the App Store; the web app is live.
 |---|---|---|---|---|---|---|---|
 | TASK-54 | Create the store accounts and signing credentials | human | S | none | 18 | TASK-34, TASK-48, TASK-49, TASK-52, TASK-53 | 0 |
 | TASK-55 | Automate store releases with fastlane | agent | M | human | 19 | TASK-54 | 0 |
-| TASK-56 | Submit the apps to the stores and launch | human | S | none | 20 | TASK-55, TASK-33, TASK-34, TASK-48, TASK-49, TASK-52, TASK-53 | 0 |
+| TASK-57 | Submit the apps to the stores and launch | human | S | none | 20 | TASK-55, TASK-33, TASK-34, TASK-48, TASK-49, TASK-52, TASK-53, TASK-56 | 0 |
