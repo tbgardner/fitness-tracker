@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.auth_info_password_changed
 import io.github.tbgardner.fitness.app.resources.auth_info_verified_log_in
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import org.jetbrains.compose.resources.StringResource
@@ -27,10 +28,15 @@ private sealed interface AuthScreen {
  * memory, never in storage or saved instance state, so an app restart always loses it (DES-001 §3.1, confirmSignUpAndSignIn).
  */
 @Composable
-internal fun AuthFlow(cognitoClient: CognitoClient) {
-    var screen by remember { mutableStateOf<AuthScreen>(AuthScreen.Login()) }
+internal fun AuthFlow(cognitoClient: CognitoClient, firstNotice: StringResource? = null) {
+    var screen by remember { mutableStateOf<AuthScreen>(AuthScreen.Login(firstNotice)) }
     when (val current = screen) {
-        is AuthScreen.Login -> LoginScreen(current.notice, onSignUp = { screen = AuthScreen.SignUp })
+        is AuthScreen.Login -> LoginScreen(
+            cognitoClient = cognitoClient,
+            notice = current.notice,
+            onSignUp = { screen = AuthScreen.SignUp },
+            onForgotPassword = { screen = AuthScreen.ForgotPassword },
+        )
         AuthScreen.SignUp -> SignUpScreen(
             cognitoClient = cognitoClient,
             onSignedUp = { email, password -> screen = AuthScreen.CodeEntry(email, password) },
@@ -43,6 +49,10 @@ internal fun AuthFlow(cognitoClient: CognitoClient) {
             password = current.password,
             onVerifiedWithoutSignIn = { screen = AuthScreen.Login(Res.string.auth_info_verified_log_in) },
         )
-        AuthScreen.ForgotPassword -> ForgotPasswordScreen(onBack = { screen = AuthScreen.Login() })
+        AuthScreen.ForgotPassword -> ForgotPasswordScreen(
+            cognitoClient = cognitoClient,
+            onPasswordChanged = { screen = AuthScreen.Login(Res.string.auth_info_password_changed) },
+            onBack = { screen = AuthScreen.Login() },
+        )
     }
 }

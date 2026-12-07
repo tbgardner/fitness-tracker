@@ -3,6 +3,7 @@
   Auth messages of DES-001 §3.1 "Message resources": one key per user-facing auth message. Screens show the value as the text
   and the accessibility label; tests compare against the value, whatever its wording. The screen tasks set the final UI
   strings (DES-001 Q-6); those of messages no screen shows yet are still interim (PLAN-001/TASK-6).
+  The login and password reset screens (PLAN-001/TASK-30) keep the values of their messages as the final ones.
   After them: the other texts of the sign-up screen and the code entry (PLAN-001/TASK-29).
 -->
 <resources>
