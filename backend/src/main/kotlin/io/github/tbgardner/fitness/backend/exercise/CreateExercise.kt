@@ -16,6 +16,7 @@ import io.github.tbgardner.fitness.shared.validation.exerciseNameToSave
 import io.github.tbgardner.fitness.shared.validation.normaliseExerciseName
 import io.github.tbgardner.fitness.shared.validation.validateNewExercise
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import java.util.UUID
 
 /** `ExerciseInput.name` of DES-001.openapi.yaml: at most this many characters (code points) after trimming. */
@@ -23,6 +24,9 @@ private const val MAX_NAME_LENGTH = 60
 
 /** For a rejected input for which SPEC-001 gives no message. */
 private const val INVALID_INPUT_MESSAGE = "Invalid input"
+
+/** Reads the request body. `ExerciseInput` allows other properties (DES-001.openapi.yaml), so they are ignored. */
+private val RequestJson = Json(from = ApiJson) { ignoreUnknownKeys = true }
 
 /**
  * `createExercise` — POST /exercises (DES-001 AP-7): the name is trimmed and checked against the catalogue's name keys; the
@@ -59,7 +63,7 @@ class CreateExercise(
     }
 
     private fun inputOf(body: String?): ExerciseInputDto = try {
-        ApiJson.decodeFromString(ExerciseInputDto.serializer(), body.orEmpty())
+        RequestJson.decodeFromString(ExerciseInputDto.serializer(), body.orEmpty())
     } catch (e: SerializationException) {
         throw ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE)
     }

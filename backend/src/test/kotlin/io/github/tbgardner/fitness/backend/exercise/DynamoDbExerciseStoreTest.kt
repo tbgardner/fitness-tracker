@@ -18,7 +18,7 @@ import kotlin.test.assertFailsWith
 
 // PLAN-001/TASK-31: the requests of the exercise operations to DynamoDB (DES-001 AP-6, AP-7, §5.2).
 class DynamoDbExerciseStoreTest {
-    private val pressUp = Exercise("id-1", "Landmine Press", MuscleGroup.SHOULDERS, MuscleGroup.ARMS, ExerciseSource.CUSTOM)
+    private val landminePress = Exercise("id-1", "Landmine Press", MuscleGroup.SHOULDERS, MuscleGroup.ARMS, ExerciseSource.CUSTOM)
     private val sledPush = Exercise("id-2", "Sled Push", MuscleGroup.LEGS, null, ExerciseSource.CUSTOM)
 
     /** Records the requests; cancels a transaction with [cancelled] reasons, and answers a query one item per page. */
@@ -58,7 +58,7 @@ class DynamoDbExerciseStoreTest {
     fun aCreateChecksTheProfileAndPutsTheExerciseAndItsNameLockInOneTransaction() {
         val table = FakeTable()
 
-        val result = DynamoDbExerciseStore(table, "fitness-dev").create(USER_ID, pressUp, "landmine press")
+        val result = DynamoDbExerciseStore(table, "fitness-dev").create(USER_ID, landminePress, "landmine press")
 
         assertEquals(CreateResult.CREATED, result)
         val (check, item, lock) = table.writes.single().transactItems()
@@ -85,7 +85,8 @@ class DynamoDbExerciseStoreTest {
 
     @Test
     fun aCancelledTransactionSaysWhichConditionFailed() {
-        fun resultOf(vararg codes: String) = DynamoDbExerciseStore(FakeTable(codes.toList()), "fitness-dev").create(USER_ID, pressUp, "key")
+        fun resultOf(vararg codes: String) =
+            DynamoDbExerciseStore(FakeTable(codes.toList()), "fitness-dev").create(USER_ID, landminePress, "key")
 
         assertEquals(CreateResult.NAME_TAKEN, resultOf("None", "None", "ConditionalCheckFailed"))
         assertEquals(CreateResult.NO_PROFILE, resultOf("ConditionalCheckFailed", "None", "None"))
@@ -97,10 +98,10 @@ class DynamoDbExerciseStoreTest {
     fun theListIsEveryPageOfTheUsersExerciseItems() {
         val table = FakeTable()
         val store = DynamoDbExerciseStore(table, "fitness-dev")
-        store.create(USER_ID, pressUp, "landmine press")
+        store.create(USER_ID, landminePress, "landmine press")
         store.create(USER_ID, sledPush, "sled push")
 
-        assertEquals(listOf(pressUp, sledPush), store.list(USER_ID))
+        assertEquals(listOf(landminePress, sledPush), store.list(USER_ID))
 
         assertEquals(2, table.queries.size)
         val query = table.queries.first()

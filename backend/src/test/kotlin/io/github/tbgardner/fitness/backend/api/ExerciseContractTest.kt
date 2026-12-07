@@ -50,6 +50,18 @@ class ExerciseContractTest {
     }
 
     @Test
+    fun aPropertyTheSchemaDoesNotNameIsIgnored() {
+        val body = """{"name":"Sled Push","mainMuscleGroup":"legs","source":"catalogue","note":{"a":[1]}}"""
+        document.assertMatchesSchema(create.at("/requestBody/content/application~1json/schema"), body)
+
+        val answer = handler().create(body)
+
+        assertEquals(201, answer.status)
+        assertTrue(""""source":"custom"""" in answer.body)
+        document.assertMatchesResponse(create, "201", answer)
+    }
+
+    @Test
     fun aDeletedAccountMatchesTheSchemaOfStatus404() {
         val answer = handler(accounts = FakeAccounts(mutableMapOf())).create(landminePress)
 
@@ -77,7 +89,6 @@ class ExerciseContractTest {
                 """{"name":null,"mainMuscleGroup":"legs"}""",
                 """{"name":5,"mainMuscleGroup":"legs"}""",
                 """{"name":"Sled Push","mainMuscleGroup":"neck"}""",
-                """{"name":"Sled Push","mainMuscleGroup":"legs","source":"catalogue"}""",
                 """{"name":"","mainMuscleGroup":"legs"}""",
                 """{"name":"${"a".repeat(61)}","mainMuscleGroup":"legs"}""",
                 """{"name":"Sled Push","mainMuscleGroup":"legs","secondaryMuscleGroup":"legs"}""",
