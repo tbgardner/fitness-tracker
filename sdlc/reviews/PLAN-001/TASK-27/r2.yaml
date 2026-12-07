@@ -1,0 +1,126 @@
+id: REV-TASK-27-r2
+type: review
+task: PLAN-001/TASK-27
+change_request: "pull request #118"
+commit: "a41a6e8dc2a77668fc7540b1b578bfe2cbe9aca0"
+round: 2
+date: 2026-12-07
+packet: "9877d38676978e291f023f4ba995f040bb35d244d6adbaf34ae0f4e49d3c22f4"
+agents:
+  author: "coder@3 (runtime/model not stated in the change request)"
+  reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success; "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; integration cases run only in the post-deployment job (TST-001 environments)
+  cases: pass              # check_cases.py in the acceptance gate; TC-1.10.1 (unit) passes; the 17 integration cases wait for the dev deployment
+  contract: pass           # in "Acceptance gate (unit, contract, ui, infra)"; no contract change
+  security_scan: pass      # no separate security-scan job reported; "pr-pipeline": success
+  scope: pass              # "Which parts changed": success; diff touches shared/** (COMP-1) and gradle/libs.versions.toml only; `git diff origin/main...HEAD -- tests sdlc` is empty
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:     # Unchanged from r1 except where noted; the changes since r1 touch only sign-out, refresh-rejection storage handling, platform storage and the pins build
+    - { id: SPEC-001/US-1.AC-3, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUpAndSignIn (confirm, then SRP signIn)", "CognitoClientTest.confirmSignUpAndSignInConfirmsThenSignsIn; acceptance tc_1_3_2_*"] }
+    - { id: SPEC-001/US-1.AC-6, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUp: one ConfirmSignUp call, no sign-in", "CognitoClientTest.confirmSignUpNeverSignsIn; acceptance tc_1_6_1_*"] }
+    - { id: SPEC-001/US-1.AC-8, verdict: met, evidence: ["AuthErrorMapping.kt:33-35 meansCodeSent", "AuthErrorMappingTest.verifyYourEmailHidesWhetherTheEmailHasAnAccount; acceptance tc_1_8_1_*, tc_1_8_2_*, tc_1_8_3_*. Real Cognito answers not pinned yet (F-1)"] }
+    - { id: SPEC-001/US-1.AC-9, verdict: met, evidence: ["AuthErrorMapping.kt:46-47, :55", "AuthErrorMappingTest.verifyYourEmailHidesWhetherTheEmailHasAnAccount; acceptance tc_1_9_1_*"] }
+    - { id: SPEC-001/US-1.AC-10, verdict: met, evidence: ["AuthErrorMapping.kt:56", "AuthErrorMappingTest.kt:99 tc_1_10_1_expiredCodeInVerifyYourEmailGivesExpiredCode"] }
+    - { id: SPEC-001/US-1.AC-11, verdict: met, evidence: ["AuthErrorMapping.kt:57; confirm-step failure returned as is", "AuthErrorMappingTest.exceptionsThatMeanTheSameInEveryOperation; acceptance tc_1_11_1_*, tc_1_11_2_*, tc_1_11_3_*. Limits not pinned yet (F-1)"] }
+    - { id: SPEC-001/US-1.AC-12, verdict: met, evidence: ["DefaultCognitoClient.kt resendCode", "acceptance tc_1_12_1_*"] }
+    - { id: SPEC-001/US-1.AC-13, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUpAndSignIn", "acceptance tc_1_13_1_*"] }
+    - { id: SPEC-001/US-2.AC-1, verdict: met, evidence: ["DefaultCognitoClient.kt signIn with CognitoSrpSignIn.kt", "CognitoClientTest.signInUsesSrpAndStoresTheTokens; SrpTest; SrpServerTest"] }
+    - { id: SPEC-001/US-2.AC-2, verdict: met, evidence: ["AuthErrorMapping.kt:40-44", "AuthErrorMappingTest.signInGivesOneGenericErrorAndTellsTheLockoutByItsMessage; acceptance tc_2_2_1_*"] }
+    - id: SPEC-001/US-2.AC-3
+      verdict: met
+      evidence:
+        - "DefaultCognitoClient.kt:133-140 signOut: revoke, discardTokens (:146: clear, else overwrite with NO_TOKENS :31), session signed out in finally"
+        - "Start-up (:55), accessToken (:196) and revocation (:161) treat an empty refresh token as nothing stored"
+        - "CognitoClientTest.signOutRevokesTheRefreshTokenAndDeletesTheTokens, signOutSucceedsWhenRevocationFails, :151 tokensThatCannotBeDeletedAreOverwritten, :165 signOutFailsWhenTheTokensCanNeitherBeDeletedNorOverwritten"
+    - { id: SPEC-001/US-2.AC-5, verdict: met, evidence: ["DefaultCognitoClient.kt confirmPasswordReset", "AuthErrorMappingTest.passwordResetHidesWhetherTheEmailHasAnAccount"] }
+    - { id: SPEC-001/US-2.AC-6, verdict: met, evidence: ["AuthErrorMapping.kt:44", "acceptance tc_2_6_1_*"] }
+    - { id: SPEC-001/US-2.AC-7, verdict: met, evidence: ["AuthErrorMapping.kt:42-43, :57", "acceptance tc_2_7_1_*, tc_2_7_2_*. Lockout for pending and unknown emails not pinned yet (F-1)"] }
+    - { id: SPEC-001/US-2.AC-8, verdict: met, evidence: ["DefaultCognitoClient.kt startPasswordReset (Q-TASK-27-2), confirmPasswordReset; AuthErrorMapping.kt:48-49, :57", "acceptance tc_2_8_1_*, tc_2_8_2_*. Not pinned yet (F-1)"] }
+  test_cases:              # The integration tests are unchanged here and run against dev after merge
+    - { id: TC-1.3.2, verdict: proven, evidence: ["signup/CodeEntryAfterSignUpTest.kt tc_1_3_2_wrongVerificationCodeLeavesTheAccountUnverified"] }
+    - { id: TC-1.6.1, verdict: proven, evidence: ["signup/VerifyYourEmailTest.kt tc_1_6_1_codeInVerifyYourEmailAfterAnAppRestartVerifiesWithoutLogin"] }
+    - { id: TC-1.8.1, verdict: proven, evidence: ["signup/NewCodeSameConfirmationTest.kt tc_1_8_1_newCodeRequestGivesTheSameConfirmationForEveryEmail"] }
+    - { id: TC-1.8.2, verdict: proven, evidence: ["signup/VerifyYourEmailTest.kt tc_1_8_2_newCodeInVerifyYourEmailIsEmailedAndVerifies"] }
+    - { id: TC-1.8.3, verdict: proven, evidence: ["signup/NewCodeOnlyForPendingTest.kt tc_1_8_3_noNewCodeIsEmailedToAVerifiedOrUnknownEmail"] }
+    - { id: TC-1.9.1, verdict: proven, evidence: ["signup/WrongCodeSameErrorTest.kt tc_1_9_1_wrongCodeInVerifyYourEmailGivesTheSameErrorForEveryEmail"] }
+    - id: TC-1.10.1
+      verdict: proven
+      evidence:
+        - "AuthErrorMappingTest.kt:99 tc_1_10_1_expiredCodeInVerifyYourEmailGivesExpiredCode, unit level in commonTest"
+        - "data: expired.user@example.com, faked ExpiredCodeException on ConfirmSignUp"
+        - "then: Failure(ExpiredCode); only ConfirmSignUp called; no tokens stored; session signed out. The extra 'nothing logged' check moved to :91 anErrorWithItsOwnCaseIsNotLogged (F-2 resolved)"
+    - { id: TC-1.11.1, verdict: proven, evidence: ["signup/CodeEntryAfterSignUpTest.kt tc_1_11_1_correctCodeAfterTooManyAttemptsOnTheCodeEntryAfterSignUp"] }
+    - { id: TC-1.11.2, verdict: proven, evidence: ["signup/TooManyCodeAttemptsTest.kt tc_1_11_2_codeAfterTooManyAttemptsInVerifyYourEmailGivesTheSameErrorForEveryEmail"] }
+    - { id: TC-1.11.3, verdict: proven, evidence: ["signup/TooManyNewCodeRequestsTest.kt tc_1_11_3_newCodeAfterTooManyRequestsInVerifyYourEmailGivesTheSameErrorForEveryEmail"] }
+    - { id: TC-1.12.1, verdict: proven, evidence: ["signup/CodeEntryAfterSignUpTest.kt tc_1_12_1_newCodeOnTheCodeEntryAfterSignUpIsEmailed"] }
+    - { id: TC-1.13.1, verdict: proven, evidence: ["signup/CodeEntryAfterSignUpTest.kt tc_1_13_1_newestCodeOnTheCodeEntryAfterSignUpVerifiesAndLogsIn"] }
+    - { id: TC-2.2.1, verdict: proven, evidence: ["login/WrongLoginSameErrorTest.kt tc_2_2_1_wrongPasswordAndUnknownEmailGiveTheSameGenericLoginError"] }
+    - { id: TC-2.6.1, verdict: proven, evidence: ["login/WrongLoginSameErrorTest.kt tc_2_6_1_loginToAnUnverifiedAccountGivesTheSameGenericLoginError"] }
+    - { id: TC-2.7.1, verdict: proven, evidence: ["login/TooManyLoginAttemptsTest.kt tc_2_7_1_loginAfterTooManyAttemptsGivesTheSameErrorForEveryEmail"] }
+    - { id: TC-2.7.2, verdict: proven, evidence: ["login/TooManyLoginAttemptsTest.kt tc_2_7_2_fiveWrongPasswordsGiveTheGenericLoginErrorNotTheTooManyAttemptsError"] }
+    - { id: TC-2.8.1, verdict: proven, evidence: ["login/TooManyResetAttemptsTest.kt tc_2_8_1_resetCodeRequestAfterTooManyAttemptsGivesTheSameErrorForEveryEmail"] }
+    - { id: TC-2.8.2, verdict: proven, evidence: ["login/TooManyResetAttemptsTest.kt tc_2_8_2_resetCodeAfterTooManyAttemptsGivesTheSameErrorForEveryEmail"] }
+  design_conformance:
+    - { id: D-7, verdict: met, evidence: ["DefaultCognitoClient.kt signUp: Username = email, custom:privacy_version (:28)"] }
+    - id: D-11
+      verdict: met
+      evidence:
+        - "CognitoApi.kt Ktor POST to the Cognito HTTPS API; CognitoSrpSignIn.kt USER_SRP_AUTH; srp/Srp.kt, srp/BigNumbers.kt (unchanged since r1)"
+        - "Android SecureTokenStorage.android.kt:41-56 read: key lookup and decrypt inside try, GeneralSecurityException/ProviderException count as nothing stored; :58-66, :96-99 write: an unusable key is replaced once"
+        - "iOS SecureTokenStorage.ios.kt:70-76: SecItemUpdate, then SecItemAdd with WhenUnlockedThisDeviceOnly if not found"
+        - "web: SecureTokenStorage.wasmJs.kt unchanged (access/ID token in memory, refresh token in sessionStorage)"
+    - id: "DES-001 §3.1 (operations, session, auth errors, no enumeration, too many attempts)"
+      verdict: met
+      evidence:
+        - "AuthErrorMapping.kt unchanged since r1, matches the tables"
+        - "Refresh rejection: DefaultCognitoClient.kt:240-245 signed out, discardTokens, SessionExpired; CognitoClientTest.aRejectedRefreshEndsTheSession"
+  findings:
+    - id: F-1
+      severity: major
+      about: "Definition of done item 6; DES-001 §13; SPEC-001/US-1.AC-8, AC-9, AC-11, US-2.AC-7, AC-8"
+      text: >-
+        The change request still doesn't report the pinned DES-001 §13 results. Run 47725477101 of dev-pool-pins found 0 tests.
+        The cause is fixed in this commit: DevPoolPinsTest.kt moved to src/jvmDevPoolPins, which the devPoolPins compilation reads,
+        and requireDevPoolPins (shared/build.gradle.kts:148-158) fails the task with "devPoolPins found no tests". The pins have
+        still never run against Cognito.
+      suggestion: >-
+        The tech lead starts the dev-pool-pins workflow from main with ref = task/PLAN-001-TASK-27 and posts the three reports
+        from the artifact. If the answers differ between emails, that becomes an open question for the Spec quoting DES-001 Q-9.
+        ExpiredCodeException for a verified or unknown email also becomes an open question. If the pinning tests themselves fail,
+        the coder fixes them in this task.
+      waits_on: Q-TASK-27-1
+    - id: F-8
+      severity: note
+      about: "shared/build.gradle.kts:148-153 requireDevPoolPins"
+      text: >-
+        The guard looks for any XML in build/test-results/devPoolPins. When :shared:devPoolPins is skipped as NO-SOURCE, that
+        folder is not cleaned, so in a local build an older run's XML would satisfy the guard. CI starts from a fresh checkout,
+        so the workflow is not affected.
+      suggestion: "Optionally delete the results folder before the test task runs, or check results newer than the task's start."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "SecureTokenStorage.android.kt:79, :41-56; DefaultCognitoClient.kt:49-61"
+      text: >-
+        Two Android points remain from F-4:
+        - KeyStore.load(null) can in theory throw IOException, which read() doesn't catch. The client's start-up read and
+          accessToken catch it, so the session stays signed out or the call gives Unexpected.
+        - The start-up read still runs on the caller's thread, and the Keystore and Keychain code still has no tests.
+        Neither causes wrong behaviour.
+      suggestion: ""
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-2, F-3, F-4]
