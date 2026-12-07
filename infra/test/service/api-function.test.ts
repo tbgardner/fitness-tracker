@@ -4,7 +4,7 @@ import { Code } from 'aws-cdk-lib/aws-lambda';
 import { Bucket } from 'aws-cdk-lib/aws-s3';
 import { ApiFunction } from '../../lib/service/api-function';
 
-// PLAN-001/TASK-3: the ApiFunction construct (COMP-6, DES-001 D-3, D-4, §8). TASK-29 adds it to the stacks.
+// PLAN-001/TASK-3: the ApiFunction construct (COMP-6, DES-001 D-3, D-4, §8). TASK-28 adds it to the stacks.
 describe('ApiFunction', () => {
   const stack = new Stack(new App(), 'ServiceTest', { env: { region: 'eu-central-1' } });
   const fn = new ApiFunction(stack, 'Api', { code: Code.fromBucket(Bucket.fromBucketName(stack, 'Artifacts', 'example-artifacts'), 'backend.zip'), handler: 'example.Router::handleRequest' });

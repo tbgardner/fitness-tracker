@@ -25,6 +25,77 @@ function oidcRoles(template: Template): Record<string, { [key: string]: any }> {
   });
 }
 
+// PLAN-001/TASK-28 (Q-TASK-28-1): who else may read DynamoDB or make Cognito admin calls is checked by resource.
+const TABLE_READS = ['dynamodb:Query', 'dynamodb:GetItem', 'dynamodb:Scan', 'dynamodb:BatchGetItem'];
+const ADMIN_CALLS = ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser'];
+
+type Statement = { Effect: string; Action?: string | string[]; NotAction?: unknown; Resource?: unknown; NotResource?: unknown };
+type Grant = { roles: string[]; statement: Statement };
+
+/** Every statement of the template's IAM policies, with the logical ids of the roles that get it. */
+function grants(template: Template): Grant[] {
+  const attached = ['AWS::IAM::Policy', 'AWS::IAM::ManagedPolicy'].flatMap((type) =>
+    Object.values(template.findResources(type)).flatMap((p) =>
+      (p.Properties.PolicyDocument.Statement as Statement[]).map((statement) => ({
+        roles: ((p.Properties.Roles ?? []) as Array<{ Ref: string }>).map((r) => r.Ref),
+        statement,
+      })),
+    ),
+  );
+  const inline = Object.entries(template.findResources('AWS::IAM::Role')).flatMap(([id, role]) =>
+    ((role.Properties.Policies ?? []) as Array<{ PolicyDocument: { Statement: Statement[] } }>).flatMap((p) =>
+      p.PolicyDocument.Statement.map((statement) => ({ roles: [id], statement })),
+    ),
+  );
+  return [...attached, ...inline];
+}
+
+/** Whether an allowed action, which may hold IAM wildcards, includes one that [matches]. */
+function allows(statement: Statement, actions: string[], matches: RegExp = /(?!)/): boolean {
+  if (statement.Effect !== 'Allow') return false;
+  if (statement.NotAction !== undefined) return true;
+  return [statement.Action ?? []].flat().some((pattern) => {
+    const wildcard = new RegExp(`^${pattern.replace(/\*/g, '.*').replace(/\?/g, '.')}$`, 'i');
+    return actions.some((action) => wildcard.test(action)) || matches.test(pattern);
+  });
+}
+
+/** A table of this template other than the code table, or the indexes of one: never `*` or an ARN written by hand. */
+function isOtherTable(resource: any, tables: string[], codeTable: string): boolean {
+  const join = resource?.['Fn::Join'];
+  const arn = join && join[0] === '' && join[1].length === 2 && join[1][1] === '/index/*' ? join[1][0] : resource;
+  const [id, attribute] = arn?.['Fn::GetAtt'] ?? [];
+  return attribute === 'Arn' && tables.includes(id) && id !== codeTable;
+}
+
+interface Allowed {
+  readonly testRole: string;
+  readonly codeTable: string;
+  readonly tables: string[];
+  readonly userPool: string;
+  /** The product roles that may make Cognito admin calls, each with exactly the calls it may make. */
+  readonly adminCalls: Record<string, string[]>;
+}
+
+/** The grants of other roles than the test role that read the code table or make Cognito admin calls they may not. */
+function forbidden(all: Grant[], allowed: Allowed): Grant[] {
+  return all.filter(({ roles, statement }) => {
+    if (roles.length === 1 && roles[0] === allowed.testRole) return false;
+    const resources = [statement.Resource ?? []].flat();
+    const anyResource = statement.NotResource !== undefined;
+    if (allows(statement, TABLE_READS)) {
+      if (anyResource || !resources.every((r) => isOtherTable(r, allowed.tables, allowed.codeTable))) return true;
+    }
+    if (allows(statement, ADMIN_CALLS, /^cognito-idp:Admin/i)) {
+      const actions = [statement.Action ?? []].flat();
+      const named = roles.length > 0 && roles.every((r) => actions.every((a) => allowed.adminCalls[r]?.includes(a)));
+      const pool = JSON.stringify({ 'Fn::GetAtt': [allowed.userPool, 'Arn'] });
+      if (anyResource || !named || !resources.every((r) => JSON.stringify(r) === pool)) return true;
+    }
+    return false;
+  });
+}
+
 describe('dev stack test role', () => {
   const s = stack('dev');
   const template = Template.fromStack(s);
@@ -108,22 +179,68 @@ describe('dev stack test role', () => {
     expect(managed).toEqual([]);
   });
 
+  const allowed = (): Allowed => ({
+    testRole: logicalId(s, s.testRole!.role),
+    codeTable: logicalId(s, s.codeCatcher!.table),
+    tables: [
+      ...Object.keys(template.findResources('AWS::DynamoDB::Table')),
+      ...Object.keys(template.findResources('AWS::DynamoDB::GlobalTable')),
+    ],
+    userPool: logicalId(s, s.identity.userPool),
+    // The API function reads the caller's account (getProfile, PLAN-001/TASK-28).
+    adminCalls: { [logicalId(s, s.apiFunction.function.role!)]: ['cognito-idp:AdminGetUser'] },
+  });
+
   test('no other role or resource policy grants access to fitness-test-codes-dev reads or the admin calls', () => {
-    const roleId = logicalId(s, s.testRole!.role);
-    const reads = ['dynamodb:Query', 'dynamodb:GetItem', 'dynamodb:Scan', 'dynamodb:BatchGetItem', 'dynamodb:*', 'cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser', 'cognito-idp:*'];
-    for (const [id, policy] of Object.entries(template.findResources('AWS::IAM::Policy'))) {
-      const actions = JSON.stringify(policy.Properties.PolicyDocument);
-      for (const action of reads) {
-        expect({ id, grants: actions.includes(`"${action}"`) }).toEqual({ id, grants: false });
-      }
-    }
-    for (const [id, role] of Object.entries(template.findResources('AWS::IAM::Role'))) {
-      if (id === roleId) continue;
-      const actions = JSON.stringify(role.Properties.Policies ?? []);
-      for (const action of reads) {
-        expect({ id, grants: actions.includes(`"${action}"`) }).toEqual({ id, grants: false });
-      }
-    }
+    expect(forbidden(grants(template), allowed())).toEqual([]);
+  });
+
+  test('that check rejects reads that can reach the code table and admin calls beyond the named roles and the pool', () => {
+    const a = allowed();
+    const [apiRole] = Object.keys(a.adminCalls);
+    const pool = { 'Fn::GetAtt': [a.userPool, 'Arn'] };
+    const codeTable = { 'Fn::GetAtt': [a.codeTable, 'Arn'] };
+    const grant = (role: string, Action: string, Resource: unknown): Grant => ({
+      roles: [role],
+      statement: { Effect: 'Allow', Action, Resource },
+    });
+    const bad = [
+      grant(apiRole, 'dynamodb:GetItem', codeTable),
+      grant(apiRole, 'dynamodb:Query', { 'Fn::Join': ['', [codeTable, '/index/*']] }),
+      grant(apiRole, 'dynamodb:Scan', '*'),
+      grant(apiRole, 'dynamodb:Get*', '*'),
+      grant(apiRole, 'dynamodb:*', 'arn:aws:dynamodb:eu-central-1:000000000000:table/*'),
+      grant(apiRole, '*', '*'),
+      grant('OtherRole', 'cognito-idp:AdminGetUser', pool),
+      grant(apiRole, 'cognito-idp:AdminDeleteUser', pool),
+      grant(apiRole, 'cognito-idp:AdminSetUserPassword', pool),
+      grant(apiRole, 'cognito-idp:*', pool),
+      grant(apiRole, 'cognito-idp:AdminGetUser', '*'),
+    ];
+    expect(forbidden(bad, a)).toEqual(bad);
+  });
+});
+
+// PLAN-001/TASK-28 (DES-001 §9): the API function's Cognito calls, in both stacks.
+describe.each(['dev', 'prod'])('%s stack Cognito calls', (env) => {
+  const s = stack(env);
+  const template = Template.fromStack(s);
+  const apiRole = logicalId(s, s.apiFunction.function.role!);
+  const pool = { 'Fn::GetAtt': [logicalId(s, s.identity.userPool), 'Arn'] };
+
+  test("the API function's role may call only AdminGetUser, on this stack's user pool", () => {
+    const cognito = grants(template)
+      .filter((g) => g.roles.includes(apiRole))
+      .map((g) => g.statement)
+      .filter((statement) => JSON.stringify(statement.Action).includes('cognito'));
+    expect(cognito).toEqual([{ Effect: 'Allow', Action: 'cognito-idp:AdminGetUser', Resource: pool }]);
+  });
+
+  test('no other product role makes a Cognito admin call', () => {
+    const others = grants(template).filter(
+      (g) => allows(g.statement, ADMIN_CALLS, /^cognito-idp:Admin/i) && !g.roles.includes(apiRole),
+    );
+    expect(others.flatMap((g) => g.roles)).toEqual(s.testRole ? [logicalId(s, s.testRole.role)] : []);
   });
 });
 

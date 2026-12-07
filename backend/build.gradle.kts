@@ -1,5 +1,5 @@
 // COMP-6 API service (DES-001 D-3, D-4): Kotlin/JVM 21 on the AWS Lambda Java 21 runtime, one function with a router.
-// The handler and router come with PLAN-001/TASK-29. The Lambda packaging (task lambdaZip) comes with PLAN-001/TASK-9, whose
+// The handler and router (packages api and profile) come with PLAN-001/TASK-28. The Lambda packaging (task lambdaZip) comes with PLAN-001/TASK-9, whose
 // dev code catcher (package codecatcher, DES-001 §10) is the first function packaged from this module.
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -18,11 +18,21 @@ dependencies {
     implementation(libs.awssdk.kms)
     implementation(libs.awssdk.dynamodb)
     implementation(libs.kotlinx.serialization.json)
+    // PLAN-001/TASK-28: getProfile reads the account's email, privacy-notice version and sign-up time from the user pool.
+    implementation(libs.awssdk.cognitoidentityprovider)
     testImplementation(libs.kotlin.test)
+    // PLAN-001/TASK-28: contract tests validate the API's answers against the OpenAPI document.
+    testImplementation(libs.json.schema.validator)
 }
+
+// The contract tests read the approved OpenAPI document straight from the artifacts folder (read-only).
+val openApiDocument = rootProject.layout.projectDirectory.file("sdlc/artifacts/fitness-tracker/DES-001.openapi.yaml")
 
 tasks.test {
     useJUnitPlatform()
+    inputs.file(openApiDocument).withPropertyName("openApiDocument").withPathSensitivity(PathSensitivity.RELATIVE)
+    // Relative to the test working directory (this module), so the build cache key does not depend on the checkout path.
+    systemProperty("fitness.openapi", openApiDocument.asFile.relativeTo(projectDir).invariantSeparatorsPath)
 }
 
 // The module's Lambda packaging (PLAN-001/TASK-9): the AWS Lambda Java deployment package, a zip with the compiled classes and
