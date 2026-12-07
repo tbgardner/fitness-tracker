@@ -87,8 +87,9 @@ jobs:
         run: |
           mkdir -p shared/build
           status=0
-          ./gradlew :shared:devPoolPins $PINS_PROPERTIES > shared/build/dev-pool-pins-gradle.log 2>&1 || status=$?
+          ./gradlew --console=plain :shared:devPoolPins $PINS_PROPERTIES > shared/build/dev-pool-pins-gradle.log 2>&1 || status=$?
           # Test names and results only: no failure messages, no output.
+          set +e
           python3 - shared/build/test-results/devPoolPins <<'PY'
           import os, sys
           import xml.etree.ElementTree as ET
@@ -103,8 +104,16 @@ jobs:
                       failed += bad
                       print(f"{'FAILED' if bad else 'passed'} {tc.get('name', '')}")
           print(f"{total} pinning tests, {failed} failed. The reports are in the run's artifact dev-pool-pins.")
+          sys.exit(1 if total == 0 else 0)
           PY
+          ran=$?
+          # Gradle's outcome for the task (no test output): NO-SOURCE means the pinning tests weren't compiled at all.
+          grep -E '^> Task :shared:(devPoolPins|compileDevPoolPinsKotlinJvm)' shared/build/dev-pool-pins-gradle.log || true
           echo "Gradle exit code: $status"
+          if [ "$ran" -ne 0 ]; then
+            echo "::error::No pinning test ran: check that :shared:devPoolPins compiles its tests (see the task outcome above)."
+            exit 1
+          fi
           exit $status
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
