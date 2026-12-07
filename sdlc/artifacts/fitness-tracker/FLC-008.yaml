@@ -5,7 +5,7 @@ id: FLC-008
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # moves an existing check; no behaviour changes
 title: "Move the sign-up password rule from the app into the COMP-1 shared validators"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   PLAN-001/TASK-29 open question Q-TASK-29-1, answered (a) by the tech lead on 2026-12-07: keep the password rule in the app
   for TASK-29 and move it to COMP-1 in a later change. This is that change. DES-001 §3.1 (error mapping, PasswordRule row) and
@@ -69,7 +69,7 @@ task:
     - sdlc validators pass
 
 approvals:
-  tech_lead: { by: null, at: null }   # always; given by merging this record's change request
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-07 }   # always; given by merging this record's change request
   # pm: not needed for maintenance
 
 links:
