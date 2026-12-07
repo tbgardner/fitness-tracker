@@ -1,0 +1,77 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand: the fast-lane agent is still a stub
+# (sdlc/agents/fastlane.md) and check_fastlane.py doesn't exist yet.
+
+id: FLC-008
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # moves an existing check; no behaviour changes
+title: "Move the sign-up password rule from the app into the COMP-1 shared validators"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  PLAN-001/TASK-29 open question Q-TASK-29-1, answered (a) by the tech lead on 2026-12-07: keep the password rule in the app
+  for TASK-29 and move it to COMP-1 in a later change. This is that change. DES-001 §3.1 (error mapping, PasswordRule row) and
+  D-1 put the rule with the COMP-1 validators, which check it before calling Cognito; TASK-29 put it in
+  app/src/commonMain/.../app/auth/PasswordRule.kt (review REV-TASK-29-r1..r3 finding F-2). Cognito can't require a letter, so
+  this function is the only letter check, and every client should get it from one place.
+created: 2026-12-07
+drafted_by: "Claude (chat), for the tech lead"
+
+depends_on: [PLAN-001/TASK-29]   # not in the template; the app's PasswordRule.kt exists only once TASK-29 is merged
+
+# No resolves_questions: Q-TASK-29-1 is answered by the tech lead's (a), not by this record. Listing it would stop TASK-29
+# until this record is done, which is what (a) avoids.
+
+affects:
+  acceptance_criteria: [SPEC-001/US-1.AC-4]   # same behaviour, new home
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.4.1]   # must still pass unchanged
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # the Cognito client's public interface (DES-001 §3.1) is unchanged
+  no_data_model_change: true
+  no_new_component_or_decision: true        # follows D-1 and §3.1 as written
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []       # maintenance: the code moves to where DES-001 already says it is
+
+task:
+  id: FLC-008/TASK-1
+  title: "Move meetsPasswordRule into shared/validation and use it from the sign-up screen"
+  type: shared
+  executor: human          # `sdlc/run` runs Plan tasks only so far; done by hand or by Claude (chat), as FLC-006 and FLC-007
+  size: S
+  review: human
+  covers: []
+  tests: [TC-1.4.1]        # the existing UI case; it must keep passing
+  writes_tests: []
+  components: [COMP-1, COMP-2, COMP-3]   # shared/** and app/src/commonMain|commonTest (COMP-2 and COMP-3 share app/)
+  context:
+    - "DES-001 §3.1 (error mapping, PasswordRule row) and D-1"
+    - "SPEC-001/US-1.AC-4"
+    - "PLAN-001/TASK-29 Q-TASK-29-1 and REV-TASK-29 F-2"
+    - "app/src/commonMain/.../app/auth/PasswordRule.kt, app/.../auth/SignUpScreen.kt, app/src/commonTest/.../PasswordRuleTest.kt"
+    - "shared/src/commonMain/.../shared/validation/Validators.kt (style: plain functions and named constants, SPEC ids in KDoc)"
+  change: >
+    Add a public `fun isValidPassword(password: String): Boolean` and `const val MIN_PASSWORD_LENGTH = 8` to COMP-1's validation
+    package (shared/src/commonMain/.../shared/validation/, in Validators.kt or a new PasswordRule.kt beside it), with the same
+    logic and KDoc as today's app function: at least 8 characters, at least one letter (Char.isLetter), at least one digit 0-9
+    (the user pool's policy does not count other digits). Move PasswordRuleTest's cases unchanged to shared/src/commonTest, so
+    they run on JVM, Android, iOS and wasmJs. In SignUpScreen.kt, call the shared function; delete the app's PasswordRule.kt and
+    PasswordRuleTest.kt. AuthError.PasswordRule and its message resource stay in the app: they are UI.
+  definition_of_done:
+    - "No password-rule logic is left under app/; SignUpScreen uses the COMP-1 function"
+    - "The moved cases pass in shared on every target the pipeline runs"
+    - "TC-1.4.1 (all 4 rows) still passes"
+    - All existing tests pass
+    - sdlc validators pass
+
+approvals:
+  tech_lead: { by: null, at: null }   # always; given by merging this record's change request
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
