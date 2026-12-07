@@ -1,0 +1,89 @@
+id: REV-TASK-30-r2
+type: review
+task: PLAN-001/TASK-30
+change_request: "pull request #151"
+commit: "491020b75d1f25fea483a542779ffd3c22bdbe4a"
+round: 2
+date: 2026-12-07
+packet: "0739d27a4ff81e7108d32936cd7fcaa66bbea2daf418930de83daa3a66fc760b"
+agents:
+  author: "coder@3 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint: success; Kotlin (iOS): success; CDK synth and diff: success
+  tests: pass              # pr-pipeline: success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success; the e2e level runs after deployment
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # Which parts changed: success; the task's files are all under app/src/commonMain/** and app/src/commonTest/** (COMP-2, COMP-3); no file under tests/acceptance/src changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - { id: SPEC-001/US-2.AC-1, verdict: met, evidence: ["auth/LoginScreen.kt:41 (signIn) leads to home/SignedInShell.kt (Calendar, PRs, Profile; the calendar first)", "home/ProfileScreen.kt:34 (getProfile; the email only, as the human confirmed in Q-TASK-30-2 (a))", "LoginAndProfileTest.aLoginLeadsToTheCalendarAndALogoutBackToAnEmptyLoginForm, theProfileScreenShowsTheProfileOfGetProfile", "PLAN-001 v20 (Q-TASK-30-1 (a)): TC-2.1.1 and the calendar and PR content belong to TASK-46 (calendar) and TASK-48 (PR dashboard, which also covers US-2.AC-1). Both depend on TASK-30"] }
+    - { id: SPEC-001/US-2.AC-2, verdict: met, evidence: ["auth/LoginScreen.kt:41-45 (any failure shows AuthError.message)", "auth/AuthMessages.kt (InvalidCredentials -> auth_error_invalid_credentials)", "LoginUiTest.tc_2_2_2 refused login shows the one generic error"] }
+    - { id: SPEC-001/US-2.AC-3, verdict: met, evidence: ["home/SignedInShell.kt:39 (Log out)", "App.kt onSignOut -> cognitoClient.signOut() in a scope that outlives the shell", "App.kt: the user-data screens show only while SignedIn, and the shell keeps no back stack", "LoginE2eTest.tc_2_3_1 after logout the calendar needs a login again (dev, after deployment)", "LoginAndProfileTest.aLoginLeadsToTheCalendarAndALogoutBackToAnEmptyLoginForm"] }
+    - { id: SPEC-001/US-2.AC-5, verdict: met, evidence: ["auth/ForgotPasswordScreen.kt:65 (startPasswordReset)", "auth/ForgotPasswordScreen.kt:76-84 (rule check, confirmPasswordReset, onPasswordChanged)", "auth/AuthFlow.kt (Login with auth_info_password_changed)", "LoginE2eTest.tc_2_5_1 password reset changes the password (dev, after deployment)", "LoginAndProfileTest.aChangedPasswordLeadsToTheLoginScreen"] }
+    - { id: SPEC-001/US-2.AC-7, verdict: met, evidence: ["auth/LoginScreen.kt:43", "auth/AuthMessages.kt (TooManyAttempts -> auth_error_too_many_attempts)", "LoginUiTest.tc_2_7_3 login refused for too many attempts shows the too-many-attempts error"] }
+    - { id: SPEC-001/US-2.AC-8, verdict: met, evidence: ["auth/ForgotPasswordScreen.kt:70,83 (showError)", "PasswordResetUiTest.tc_2_8_3, both rows"] }
+  test_cases:
+    - { id: TC-2.2.2, verdict: proven, evidence: ["LoginUiTest.tc_2_2_2 refused login shows the one generic error: ui level, user@example.com; asserts the text and accessibility label of auth_error_invalid_credentials, SignedOut, and Log in shown with no signed-in screen; Acceptance gate success"] }
+    - { id: TC-2.3.1, verdict: proven, evidence: ["LoginE2eTest.tc_2_3_1 after logout the calendar needs a login again: e2e level; after logout, back navigation and reopening it asserts the login screen and no Calendar. The screens support it (Log out, no back stack, auth screens while SignedOut). It runs against dev after deployment"] }
+    - { id: TC-2.5.1, verdict: proven, evidence: ["LoginE2eTest.tc_2_5_1 password reset changes the password: e2e level, Squat2027; logs in with the new password and checks that the old one gives auth_error_invalid_credentials. Its labels match ui/ScreenLabels.kt (Send reset code, Code, New password, Change password). It runs against dev after deployment"] }
+    - { id: TC-2.7.3, verdict: proven, evidence: ["LoginUiTest.tc_2_7_3 login refused for too many attempts shows the too-many-attempts error: ui level, verified.user@example.com; asserts auth_error_too_many_attempts is shown, auth_error_invalid_credentials is not, and SignedOut; Acceptance gate success"] }
+    - { id: TC-2.8.3, verdict: proven, evidence: ["PasswordResetUiTest.tc_2_8_3: one test per row (asks for a reset code; enters a reset code with the new password Squat2027), ui level, verified.user@example.com; asserts auth_error_too_many_attempts (text and label) and SignedOut; Acceptance gate success"] }
+  design_conformance:
+    - { id: D-7, verdict: met, evidence: ["The email is the username: the trimmed email goes to signIn and startPasswordReset (LoginScreen.kt:41, ForgotPasswordScreen.kt:65). No Cognito call outside COMP-1"] }
+    - { id: D-11, verdict: met, evidence: ["Every auth call goes through the COMP-1 CognitoClient (LoginScreen.kt, ForgotPasswordScreen.kt, App.kt). The app stores no tokens; the session comes from cognitoClient.session"] }
+    - { id: getProfile, verdict: met, evidence: ["home/ProfileScreen.kt:34 via FitnessApiClient (the token comes from the AccessTokenProvider, no user id is sent)", "ProfileScreen.kt:38: a 404 signs out (DES-001 §9 'Deleted accounts')", "Other failures show auth_error_unexpected or auth_error_network, and choosing the tab again retries (Q-TASK-30-3 (a), confirmed)", "LoginAndProfileTest.aProfileThatIsNotFoundSignsOutWithoutSayingTheSessionExpired, anotherAnswerOfGetProfileIsShownAndKeepsTheUserSignedIn, anUnreachableApiIsShownAndKeepsTheUserSignedIn"] }
+    - { id: "DES-001 §3.1 Message resources", verdict: met, evidence: ["ui/Controls.kt Message (the resource value is the text and the contentDescription)", "auth/AuthMessages.kt"] }
+    - { id: "DES-001 §3.1 SessionExpired", verdict: met, evidence: ["App.kt SessionEnd: a session that ends without the app asking shows auth_info_session_expired", "LoginAndProfileTest.aSessionThatEndsByItselfIsSaidOnTheLoginScreen"] }
+    - { id: "DES-001 §3.2 Screen labels", verdict: met, evidence: ["ui/ScreenLabels.kt (New password, Send reset code, Change password, Calendar, PRs, Profile)", "home/SignedInShell.kt:19-23"] }
+  findings:
+    - id: F-4
+      severity: minor
+      about: "Definition of done: 'MS-1 demo works end to end on all three platforms'"
+      text: "Carried over from round 1 and still open. There is no evidence for the demo. Android and iOS were not run, and the web check used a faked Cognito and API. The full demo also needs TASK-46 and TASK-48."
+      suggestion: "Run the demo against dev after the merge, on Android, iOS and the web."
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "home/SignedInShell.kt:28-29"
+      text: "This round's only change in the task's files is a comment. It now names TASK-46 (calendar) and TASK-48 (PR dashboard), which matches PLAN-001 v20. No behaviour changed."
+      suggestion: "None."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "auth/ForgotPasswordScreen.kt:76"
+      text: "Carried over from round 1. Password reset uses the app-side meetsPasswordRule. FLC-008 (draft) moves the rule to COMP-1."
+      suggestion: "Update this call when FLC-008 merges."
+      waits_on: COMP-1
+    - id: F-6
+      severity: note
+      about: "app/src/commonTest/.../LoginAndProfileTest.kt"
+      text: "Carried over from round 1. The pull-request pipeline doesn't run :app:wasmJsBrowserTest, so the app's own tests are not gated."
+      suggestion: "Gate them in the pipeline through a separate change."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "home/ProfileScreen.kt:39-41"
+      text: "Carried over from round 1. The broad catch maps every failure that isn't an ApiException to auth_error_network. Nothing is logged, which matches NFR-8."
+      suggestion: "None needed now."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 491020b75d1f25fea483a542779ffd3c22bdbe4a
+  at: '2026-12-07T13:11:08Z'
