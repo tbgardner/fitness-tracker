@@ -5,17 +5,17 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 20
-status: approved
+version: 21
+status: draft
 parents:
-- {id: DES-001, version: 12}
-- {id: TST-001, version: 6}
+- {id: DES-001, version: 13}
+- {id: TST-001, version: 7}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
 updated: '2026-12-07'
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-07
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -968,8 +968,7 @@ tasks:
   depends_on: [TASK-28]
   context: [DES-001 §5.1, DES-001 §5.3 AP-8, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile~1deletion, SPEC-001/US-3]
   definition_of_done: [Contract test for requestAccountDeletion passes, 'Unit tests of the deletion function: the profile item is deleted
-      before the partition query, the query is a consistent read, and the Cognito user is deleted last', 'Test against dev: after requestAccountDeletion,
-      getProfile and createWorkout with the user''s still-valid token answer 404 and store nothing', 'CDK test (resource-based): the API
+      before the partition query, the query is a consistent read, and the Cognito user is deleted last', 'CDK test (resource-based): the API
       function''s role may call AdminGetUser and AdminDisableUser and the deletion function''s role AdminDeleteUser, each only on its stack''s
       user pool ARN']
 - id: TASK-33
@@ -1534,13 +1533,14 @@ tasks:
       the pre-sign-up trigger, and its role has no permissions beyond its logs', 'Deployed to dev; the integration and end-to-end
       tests that sign up through the app or the shared client still pass']
 - id: TASK-58
-  title: Submit the apps to the stores and launch
-  milestone: MS-6
-  type: release
-  executor: human
+  title: Write the acceptance test for a still-valid token after account deletion
+  milestone: MS-4
+  type: test
+  executor: agent
   size: S
-  description: 'Fill in store listings, Google''s data-safety form and Apple''s privacy details with the `/privacy` URL; provide a reviewer
-    test account; promote tested builds to production; deploy web and backend to prod.
+  description: 'TC-3.1.2 at the integration level, against dev: a user confirms account deletion, then uses the access token they
+    still hold to request their profile and to create a custom exercise; both are refused as not found, and the exercise can''t be
+    retrieved. It replaces the "test against dev" item of TASK-32''s definition of done (PLAN-001/TASK-32 Q-TASK-32-1 (a)).
 
     '
   covers: []
@@ -1548,14 +1548,14 @@ tasks:
     operations: []
     access_patterns: []
     rules: []
-    decisions: [D-10]
+    decisions: []
   verifies_nfr: []
-  components: [COMP-2, COMP-8, COMP-11]
+  components: [COMP-11]
   tests: []
-  writes_tests: []
-  depends_on: [TASK-56, TASK-33, TASK-34, TASK-49, TASK-50, TASK-53, TASK-54, TASK-57]
-  context: [DES-001 §4 D-10, DES-001 §13]
-  definition_of_done: [Apps approved and live in both stores, Prod deployment approved and live]
+  writes_tests: [TC-3.1.2]
+  depends_on: [TASK-12]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-3, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile]
+  definition_of_done: ['TC-3.1.2''s test compiles and runs, and fails only on behaviour that isn''t built yet', check_change.py passes]
 - id: TASK-59
   title: Commit a local stand-in for the browser end-to-end tests
   milestone: MS-2
@@ -1592,6 +1592,60 @@ tasks:
       e2e case reaches the app and fails, if it fails, on behaviour that isn''t built yet, never on the harness (list each with its
       failure)', 'The stand-in listens on loopback only and holds no real credentials; no test file changes', 'The pull-request pipeline
       passes']
+- id: TASK-60
+  title: Close the deletion race and alarm on failed account deletions
+  milestone: MS-5
+  type: backend
+  executor: agent
+  size: M
+  review: human
+  description: 'DES-001 v13 §9: ensure-profile reads the user again after its conditional put and, if the user is disabled, deletes
+    the profile it created and answers 404 without writing (REV-TASK-32-r1 F-3). The deletion function gets an on-failure
+    destination, the SQS queue fitness-account-deletion-failed-<env> (user id and username, 14 days); requestAccountDeletion logs the
+    metric AccountDeletionStartFailed when it can''t start the run; two CloudWatch alarms (a queued failure, any start failure); the
+    deletion function''s README describes the manual rerun (Q-TASK-32-4 (a), F-2). Must be merged before launch.
+
+    '
+  covers: [SPEC-001/US-3.AC-1]
+  implements:
+    operations: [requestAccountDeletion]
+    access_patterns: [AP-8]
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-6, COMP-10]
+  tests: [TC-3.1.2]
+  writes_tests: []
+  depends_on: [TASK-32, TASK-34, TASK-58]
+  context: [DES-001 §9, DES-001 §5.1, DES-001 §5.3 AP-8, DES-001 §13, SPEC-001/US-3]
+  definition_of_done: ['Acceptance tests pass: TC-3.1.2', 'Unit test: when the user is disabled between ensure-profile''s put and
+      its second read, the created profile is deleted and the write answers 404 without writing', 'CDK tests: the deletion function''s
+      on-failure destination is the queue, kept 14 days; an alarm on a queued message and one on AccountDeletionStartFailed', 'Both
+      alarms triggered once in dev (a forced failed run, a forced failed start); the manual rerun from the README deletes the test
+      user''s data']
+- id: TASK-61
+  title: Submit the apps to the stores and launch
+  milestone: MS-6
+  type: release
+  executor: human
+  size: S
+  description: 'Fill in store listings, Google''s data-safety form and Apple''s privacy details with the `/privacy` URL; provide a reviewer
+    test account; promote tested builds to production; deploy web and backend to prod.
+
+    '
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: [D-10]
+  verifies_nfr: []
+  components: [COMP-2, COMP-8, COMP-11]
+  tests: []
+  writes_tests: []
+  depends_on: [TASK-56, TASK-33, TASK-34, TASK-49, TASK-50, TASK-53, TASK-54, TASK-57, TASK-60]
+  context: [DES-001 §4 D-10, DES-001 §13]
+  definition_of_done: [Apps approved and live in both stores, Prod deployment approved and live]
 renumbered:
 - plan_version: 5
   map: {TASK-1: TASK-2, TASK-2: TASK-1, TASK-4: TASK-9, TASK-5: TASK-4, TASK-6: TASK-29, TASK-7: TASK-30, TASK-8: TASK-31,
@@ -1621,6 +1675,8 @@ renumbered:
   map: {TASK-57: TASK-56, TASK-56: TASK-57}
 - plan_version: 20
   map: {TASK-47: TASK-48, TASK-48: TASK-49, TASK-49: TASK-50, TASK-50: TASK-51, TASK-51: TASK-52, TASK-52: TASK-53, TASK-53: TASK-54, TASK-54: TASK-55, TASK-55: TASK-56, TASK-56: TASK-57, TASK-57: TASK-58, TASK-58: TASK-59, TASK-59: TASK-47}
+- plan_version: 21
+  map: {TASK-60: TASK-58, TASK-61: TASK-60, TASK-58: TASK-61}
 open_questions:
 - id: Q-1
   question: 'DES-001 doesn''t say how the apps call Cognito. There is no official Cognito SDK for Kotlin Multiplatform (Android, iOS
@@ -2059,3 +2115,10 @@ changelog:
     task TASK-47 (MS-3, size S) replaces its `fail(...)` Given with logWorkout (FLC-004) and adds the calendar check, as Q-TASK-14-2
     asked. Created as TASK-59 and moved to TASK-47 so the PR dashboard task can depend on it (Plan rule 13): TASK-47 … TASK-58 become
     TASK-48 … TASK-59, old to new in `renumbered`; none of them had started. v19 was approved on 2026-12-07 by Tiberiu Gradinariu'}
+- {version: 21, date: '2026-12-07', author: 'Claude (chat), for the tech lead', change: 'Answers to PLAN-001/TASK-32''s review
+    (REV-TASK-32-r1), with parents DES-001 v12 → v13 and TST-001 v6 → v7. Q-TASK-32-1 (a): the "test against dev" item leaves
+    TASK-32''s definition of done; it is now case TC-3.1.2, written by new test task TASK-58 and passed by TASK-60. Q-TASK-32-4 (a) and
+    F-3: new TASK-60 (backend, MS-5, human review) builds DES-001 v13 §9: the ensure-profile second read, the on-failure queue, the
+    two alarms and the manual rerun; the launch task depends on it, so TASK-32 can merge before it. Created as TASK-60 and TASK-61
+    and moved to TASK-58 and TASK-60, so the launch task (TASK-58 → TASK-61) can depend on them (Plan rule 13); TASK-59 keeps its
+    number; old to new in `renumbered`. v20 was approved on 2026-12-07 by Tiberiu Gradinariu'}
