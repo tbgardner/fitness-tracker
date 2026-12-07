@@ -14,6 +14,8 @@ kotlinx-serialization = "1.13.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-coroutines = "1.11.0"
 json-schema-validator = "1.5.9"
+# PLAN-001/TASK-27 (COMP-1): SHA-256 and HMAC-SHA256 for SRP sign-in (DES-001 D-11)
+kotlincrypto = "0.8.0"
 # PLAN-001/TASK-11 (COMP-1): coverage check of the validators (DES-001 §10: COMP-1 at 100% of business rules)
 kover = "0.9.11"
 # PLAN-001/TASK-9 (COMP-4, DES-001 §10): the dev code catcher, a Lambda custom email-sender trigger in the backend module
@@ -42,6 +44,8 @@ kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 # PLAN-001/TASK-6: the Cognito client publishes its session state as a StateFlow (DES-001 §3.1 "Session").
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+kotlincrypto-sha2 = { module = "org.kotlincrypto.hash:sha2", version.ref = "kotlincrypto" }
+kotlincrypto-hmac-sha2 = { module = "org.kotlincrypto.macs:hmac-sha2", version.ref = "kotlincrypto" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }

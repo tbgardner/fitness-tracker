@@ -1,19 +1,30 @@
 package io.github.tbgardner.fitness.shared.auth
 
-/** The Cognito tokens of a signed-in user. Its [toString] never shows a token (SPEC-001/NFR-8). */
-class StoredTokens(val accessToken: String, val idToken: String, val refreshToken: String) {
-    override fun equals(other: Any?): Boolean =
-        other is StoredTokens && other.accessToken == accessToken && other.idToken == idToken && other.refreshToken == refreshToken
+/**
+ * The Cognito tokens of a signed-in user, with the identity the session publishes ([userId], the token's `sub`, and [email]),
+ * so that a start-up needs no network. A storage that keeps only the refresh token across a restart (the web, D-11) gives back
+ * empty [accessToken] and [idToken]; the client then refreshes them. Its [toString] never shows a value (SPEC-001/NFR-8).
+ */
+class StoredTokens(
+    val accessToken: String,
+    val idToken: String,
+    val refreshToken: String,
+    val userId: String = "",
+    val email: String = "",
+) {
+    private val values get() = listOf(accessToken, idToken, refreshToken, userId, email)
 
-    override fun hashCode(): Int = (accessToken.hashCode() * 31 + idToken.hashCode()) * 31 + refreshToken.hashCode()
+    override fun equals(other: Any?): Boolean = other is StoredTokens && other.values == values
+
+    override fun hashCode(): Int = values.hashCode()
 
     override fun toString(): String = "StoredTokens(***)"
 }
 
 /**
  * Where the [CognitoClient] keeps the tokens, and the only place it keeps them (DES-001 §3.1 "Session", D-11). The apps use
- * platform secure storage (Android Keystore, iOS Keychain; on the web the access token in memory and the refresh token in
- * session storage); acceptance tests can use [InMemoryTokenStorage].
+ * platform secure storage, [SecureTokenStorage] (Android Keystore, iOS Keychain; on the web the access token in memory and the
+ * refresh token in session storage); acceptance tests can use [InMemoryTokenStorage].
  */
 interface TokenStorage {
     /** The stored tokens, or null when nothing is stored. */

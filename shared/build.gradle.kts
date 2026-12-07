@@ -13,8 +13,26 @@ plugins {
 kotlin {
     jvmToolchain(libs.versions.jvm.backend.get().toInt())
 
+    // PLAN-001/TASK-27: the secure token storage is an expect class (D-11).
+    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
+
     // Backend (COMP-6, D-3) runs on the JVM.
-    jvm()
+    // PLAN-001/TASK-27: devPoolPins is its own compilation, so that no unit-test task ever reaches the dev pool.
+    // Its sources are in src/jvmDevPoolPins/kotlin: a jvm compilation's default source set is named jvm<Compilation>.
+    jvm {
+        compilations.create("devPoolPins") {
+            associateWith(this@jvm.compilations.getByName("main"))
+            defaultSourceSet {
+                dependencies {
+                    implementation(libs.kotlin.test)
+                    implementation(libs.kotlin.test.junit)
+                    implementation(project.dependencies.platform(libs.awssdk.bom))
+                    implementation(libs.awssdk.dynamodb)
+                    implementation(libs.awssdk.cognitoidentityprovider)
+                }
+            }
+        }
+    }
 
     androidTarget {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
@@ -40,6 +58,9 @@ kotlin {
             api(libs.kotlinx.coroutines.core)
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
+            // PLAN-001/TASK-27: SHA-256 and HMAC-SHA256 for SRP sign-in (D-11).
+            implementation(libs.kotlincrypto.sha2)
+            implementation(libs.kotlincrypto.hmac.sha2)
         }
         // One HTTP engine per target, so the API client works without the caller choosing one.
         jvmMain.dependencies {
@@ -115,4 +136,37 @@ kover {
 
 tasks.named("jvmTest") {
     finalizedBy("koverVerifyJvm")
+    // The dev pool pins are compiled with the unit tests, and run only by hand.
+    dependsOn("compileDevPoolPinsKotlinJvm")
+}
+
+// PLAN-001/TASK-27 (DES-001 §13): Cognito's real answers, against the dev user pool. Run by hand, with AWS credentials that may
+// query the dev code table and delete dev users: ./gradlew :shared:devPoolPins -Pfitness.userPoolId=… -Pfitness.appClientId=…
+val devPoolPinsCompilation = kotlin.jvm().compilations.getByName("devPoolPins")
+// A Test task with nothing to run is skipped or passes, and would look like pinned answers: this fails instead.
+val devPoolPinsResults = layout.buildDirectory.dir("test-results/devPoolPins")
+val requireDevPoolPins by tasks.registering {
+    val results = devPoolPinsResults
+    doLast {
+        val ran = results.get().asFile.walk().any { it.extension == "xml" && "<testcase " in it.readText() }
+        if (!ran) throw GradleException("devPoolPins found no tests")
+    }
+}
+
+// An older run's results must not pass that check: a skipped Test task leaves them in place.
+val cleanDevPoolPinsResults by tasks.registering(Delete::class) { delete(devPoolPinsResults) }
+
+tasks.register<Test>("devPoolPins") {
+    dependsOn(cleanDevPoolPinsResults)
+    finalizedBy(requireDevPoolPins)
+    group = "verification"
+    description = "Pins Cognito's answers against the dev user pool (DES-001 §13)."
+    testClassesDirs = devPoolPinsCompilation.output.classesDirs
+    classpath = files(devPoolPinsCompilation.output.allOutputs, devPoolPinsCompilation.runtimeDependencyFiles)
+    useJUnit()
+    listOf("fitness.userPoolId", "fitness.appClientId").forEach {
+        systemProperty(it, providers.gradleProperty(it).getOrElse(""))
+    }
+    systemProperty("fitness.reportDir", layout.buildDirectory.dir("reports/dev-pool-pins").get().asFile.absolutePath)
+    outputs.upToDateWhen { false }
 }
