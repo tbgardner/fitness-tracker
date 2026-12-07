@@ -22,6 +22,8 @@ dependencies {
     implementation(libs.awssdk.cognitoidentityprovider)
     // PLAN-001/TASK-31: reads the bundled exercise catalogue.
     implementation(libs.snakeyaml.engine)
+    // PLAN-001/TASK-32: starts the account-deletion function (DES-001 AP-8).
+    implementation(libs.awssdk.lambda)
     testImplementation(libs.kotlin.test)
     // PLAN-001/TASK-28: contract tests validate the API's answers against the OpenAPI document.
     testImplementation(libs.json.schema.validator)

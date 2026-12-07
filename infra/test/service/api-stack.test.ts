@@ -24,6 +24,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
         Variables: {
           TABLE_NAME: { Ref: logicalId(stack.table.table) },
           USER_POOL_ID: { Ref: logicalId(stack.identity.userPool) },
+          DELETION_FUNCTION_NAME: { Ref: logicalId(stack.accountDeletion.alias) },
         },
       },
     });
@@ -39,7 +40,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     });
     const integrationId = Object.keys(template.findResources('AWS::ApiGatewayV2::Integration'))[0];
     const routes = Object.values(template.findResources('AWS::ApiGatewayV2::Route'));
-    expect(routes.map((r) => r.Properties.RouteKey).sort()).toEqual(['GET /exercises', 'GET /profile', 'POST /exercises']);
+    expect(routes.map((r) => r.Properties.RouteKey).sort()).toEqual(['GET /exercises', 'GET /profile', 'POST /exercises', 'POST /profile/deletion']);
     for (const route of routes) {
       expect(route.Properties.AuthorizationType).toBe('JWT');
       // Only access tokens carry this scope (DES-001 §6).
@@ -53,7 +54,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     });
   });
 
-  test("the function's own policy allows only its own table and reading an account of this user pool", () => {
+  test("the function's own policy allows only its own table, its account calls and starting the account deletion", () => {
     const roleId = (template.findResources('AWS::Lambda::Function')[functionId].Properties.Role['Fn::GetAtt'] as string[])[0];
     const policies = Object.values(template.findResources('AWS::IAM::Policy')).filter((p) =>
       JSON.stringify(p.Properties.Roles).includes(roleId),
@@ -62,12 +63,16 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
       (p) => p.Properties.PolicyDocument.Statement,
     );
     expect(statements.flatMap((s) => [s.Action].flat()).sort()).toEqual([
+      'cognito-idp:AdminDisableUser',
       'cognito-idp:AdminGetUser',
       'dynamodb:ConditionCheckItem',
       'dynamodb:GetItem',
       'dynamodb:PutItem',
       'dynamodb:Query',
+      'lambda:InvokeFunction',
     ]);
+    const invoke = statements.filter((s) => s.Action === 'lambda:InvokeFunction');
+    expect(invoke.map((s) => s.Resource)).toEqual([{ Ref: logicalId(stack.accountDeletion.alias) }]);
     // The reads name this environment's table only, so they never reach the dev code table (DES-001 §9, §10).
     const reads = JSON.stringify(statements.filter((s) => JSON.stringify(s.Action).includes('dynamodb:')).map((s) => s.Resource));
     expect(reads).toContain(logicalId(stack.table.table));
@@ -77,7 +82,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
       PolicyDocument: {
         Statement: Match.arrayWith([
           Match.objectLike({
-            Action: 'cognito-idp:AdminGetUser',
+            Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser'],
             Resource: { 'Fn::GetAtt': [logicalId(stack.identity.userPool), 'Arn'] },
           }),
         ]),

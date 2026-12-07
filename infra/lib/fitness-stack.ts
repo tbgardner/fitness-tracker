@@ -7,6 +7,7 @@ import { backendLambdaCode } from './identity/email/backend-code';
 import { CodeCatcher } from './identity/email/code-catcher';
 import { FitnessUserPool } from './identity/fitness-user-pool';
 import { LogRetentionAspect } from './observability/log-retention';
+import { AccountDeletionFunction } from './service/account-deletion-function';
 import { API_HANDLER, ApiFunction } from './service/api-function';
 import { addApiRoutes } from './service/api-routes';
 import { FitnessWebHosting } from './web-hosting/fitness-web-hosting';
@@ -31,7 +32,8 @@ export function webAppDirContextKey(environmentName: EnvironmentName): string {
  * (COMP-10), and the web hosting (COMP-8, PLAN-001/TASK-11) whose CloudFront address is the API's only CORS origin (DES-001 §9).
  * The dev stack also has the dev code catcher (DES-001 §10) and the test role that reads its codes (§9, PLAN-001/TASK-12);
  * the prod stack never has either (§9).
- * Behind the API is the one API function (COMP-6, lib/service, PLAN-001/TASK-28).
+ * Behind the API is the one API function (COMP-6, lib/service, PLAN-001/TASK-28), which starts the account-deletion function
+ * asynchronously (DES-001 D-4, AP-8, PLAN-001/TASK-32).
  */
 export class FitnessStack extends Stack {
   readonly environmentName: EnvironmentName;
@@ -39,6 +41,7 @@ export class FitnessStack extends Stack {
   readonly identity: FitnessUserPool;
   readonly httpApi: FitnessHttpApi;
   readonly apiFunction: ApiFunction;
+  readonly accountDeletion: AccountDeletionFunction;
   readonly webHosting: FitnessWebHosting;
   /** Dev stack only. */
   readonly codeCatcher?: CodeCatcher;
@@ -66,15 +69,24 @@ export class FitnessStack extends Stack {
       corsAllowedOrigin: this.webHosting.origin,
     });
 
+    // One asset for both functions of the backend.
+    const backendCode = backendLambdaCode(this);
+    const dataNames = { TABLE_NAME: this.table.table.tableName, USER_POOL_ID: this.identity.userPool.userPoolId };
+    this.accountDeletion = new AccountDeletionFunction(this, 'AccountDeletion', { code: backendCode, environment: dataNames });
     this.apiFunction = new ApiFunction(this, 'ApiService', {
-      code: backendLambdaCode(this),
+      code: backendCode,
       handler: API_HANDLER,
-      environment: { TABLE_NAME: this.table.table.tableName, USER_POOL_ID: this.identity.userPool.userPoolId },
+      environment: { ...dataNames, DELETION_FUNCTION_NAME: this.accountDeletion.alias.functionArn },
     });
     // Least privilege (DES-001 §8 NFR-2): only what the operations need. getProfile reads and creates the profile item (AP-9)
-    // and reads the caller's account in this stack's user pool.
+    // and reads the caller's account in this stack's user pool. requestAccountDeletion disables that account and starts the
+    // deletion function (AP-8, §9).
     this.table.table.grant(this.apiFunction.function, 'dynamodb:GetItem', 'dynamodb:PutItem');
-    this.identity.userPool.grant(this.apiFunction.function, 'cognito-idp:AdminGetUser');
+    this.identity.userPool.grant(this.apiFunction.function, 'cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser');
+    this.accountDeletion.alias.grantInvoke(this.apiFunction.function);
+    // The deletion function deletes the profile item, then the rest of the user's partition, then the account (AP-8).
+    this.table.table.grant(this.accountDeletion.function, 'dynamodb:DeleteItem', 'dynamodb:Query', 'dynamodb:BatchWriteItem');
+    this.identity.userPool.grant(this.accountDeletion.function, 'cognito-idp:AdminDeleteUser');
     addApiRoutes(this.httpApi.api, this.apiFunction.alias);
 
     if (this.codeCatcher) {

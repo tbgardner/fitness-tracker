@@ -13,6 +13,7 @@ export const API_ROUTES = [
   { path: '/profile', method: HttpMethod.GET },
   { path: '/exercises', method: HttpMethod.GET },
   { path: '/exercises', method: HttpMethod.POST },
+  { path: '/profile/deletion', method: HttpMethod.POST },
 ];
 
 /**
