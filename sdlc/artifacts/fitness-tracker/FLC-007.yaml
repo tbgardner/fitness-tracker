@@ -1,0 +1,74 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand: the fast-lane agent is still a stub
+# (sdlc/agents/fastlane.md) and check_fastlane.py doesn't exist yet.
+
+id: FLC-007
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # test harness only: no product behaviour changes
+title: "Make signUpAndVerify wait until the user is signed in, so a Given step never reads a half-verified account"
+status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-07 by the tech lead (chat)
+origin: >
+  PLAN-001/TASK-29 open question Q-TASK-29-7 (raised by coder@3, review REV-TASK-29-r2 finding F-8). Proposes option (a);
+  approving this record is the tech lead's answer (a), given 2026-12-07. Visitor.signUpAndVerify (e2eBrowser/.../support/Journey.kt) ends on the
+  Verify click, so the confirmation request is still in flight when it returns. TC-1.5.1 asserts VERIFIED straight after it
+  (SignUpE2eTest.kt:52-53) and failed every run against the local stand-in with "expected VERIFIED but was PENDING"; with the
+  status answer delayed 3 s it passed. TC-2.1.1 and TC-2.5.1 (LoginE2eTest.kt:16, :68, TASK-30) use it the same way on a
+  throwaway "given" visitor. The app side is correct; the fix is under tests/acceptance/src, which TASK-29 may not change.
+created: 2026-12-07
+drafted_by: "Claude (chat), for the tech lead"
+
+resolves_questions:        # not in the template; `sdlc/run` keeps waiting tasks stopped until this record is done
+  - PLAN-001/Q-TASK-29-7
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.5.1, TC-2.1.1, TC-2.5.1]   # every other caller already waits for "Log out" or clicks it next
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # COMP-11 test harness; TST-001's e2e level still drives the app by what a user sees
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S, one line
+
+artifact_changes: []       # maintenance: no artifact changes (no case's steps or expected result change)
+
+task:
+  id: FLC-007/TASK-1
+  title: "End Visitor.signUpAndVerify with see(Texts.LOG_OUT)"
+  type: infra
+  executor: human          # `sdlc/run` runs Plan tasks only so far; drafted by Claude (chat)
+  size: S
+  review: human
+  covers: []
+  tests: []                # maintenance; the browser e2e cases are the check, at the post-deployment e2e level
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "PLAN-001/TASK-29 Q-TASK-29-7 and REV-TASK-29-r2 F-8"
+    - "tests/acceptance/src/e2eBrowser/.../e2e/support/Journey.kt (Visitor.signUpAndVerify, see)"
+    - "SignUpE2eTest.kt:52-53, LoginE2eTest.kt:16 and :68"
+  change: >
+    In Visitor.signUpAndVerify, after click(Texts.VERIFY), add see(Texts.LOG_OUT) and extend its KDoc: "…and waits until the
+    signed-in screen shows, so the account is verified when it returns." The signed-in screen appears only after the confirmation
+    succeeds (AccountE2eTest:26-27 already relies on this), so the account is VERIFIED by the time the helper returns.
+    Callers that already call see(Texts.LOG_OUT) or click(Texts.LOG_OUT) next (AccountE2eTest, LogWorkoutE2eTest, HistoryE2eTest,
+    LoginE2eTest:44, SignUpE2eTest:43) keep working; their own wait returns at once and may stay. No caller expects to stay on the
+    code entry. Android and iOS e2e helpers are not touched: they have no signUpAndVerify.
+  definition_of_done:
+    - "Visitor.signUpAndVerify returns only once \"Log out\" is shown"
+    - "The pull-request pipeline passes (ktlint, and the e2e levels compile)"
+    - "Against the local stand-in with PLAN-001/TASK-29's branch, TC-1.5.1 passes without delaying the status answer"
+    - "After PLAN-001/TASK-29 merges, the post-deployment e2e run passes the browser row of TC-1.5.1, or a failure names a cause other than reading the account before verification finished"
+    - "Q-TASK-29-7 is closed on PLAN-001/TASK-29's change request (#136), citing this record"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-07 }   # always; approved in chat, recorded by merging this change request
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
