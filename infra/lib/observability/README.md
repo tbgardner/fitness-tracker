@@ -24,7 +24,8 @@ requests not answered with 5xx. Requests that never reach API Gateway are not co
 - The API function writes one JSON line per request: request id, user id, operation, status.
 - `/aws/vendedlogs/fitness-<env>/api-access` has one line per request that reaches the API, including 5xx answers the function
   could not log (timeout, throttling). Find both by `requestId`.
-- `/aws/vendedlogs/fitness-<env>/email-errors` has Cognito's email delivery errors, with email addresses masked.
+- `/aws/vendedlogs/fitness-<env>/email-errors` has Cognito's email delivery errors. Email addresses are masked when read, but still stored
+  for 14 days; anyone with `logs:Unmask` can see them. Check the first real entry for an address.
 
 ## Trigger each alarm once in dev
 Run with your own AWS credentials, in eu-central-1. Check that each notification arrives.

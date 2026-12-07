@@ -131,7 +131,8 @@ export class FitnessObservability extends Construct {
 
   private addAccessLog(name: string, stage: IHttpStage): void {
     const logGroup = this.vendedLogGroup('ApiAccessLog', `/aws/vendedlogs/${name}/api-access`);
-    // The stage belongs to COMP-5, which creates it without access logs.
+    // DES-001 §8 NFR-8. The stage is COMP-5's (lib/api), which creates it without access logs; this setting belongs there
+    // (PLAN-001 Q-TASK-34-6).
     (stage.node.defaultChild as CfnStage).accessLogSettings = {
       destinationArn: logGroup.logGroupArn,
       format: JSON.stringify(ACCESS_LOG_FIELDS),
@@ -143,7 +144,8 @@ export class FitnessObservability extends Construct {
    * and this counts them. The group receives nothing else, so every event counts.
    */
   private emailDeliveryErrors(name: string, environmentName: EnvironmentName, userPool: IUserPool): IMetric {
-    // Cognito writes these entries; any email address in them is masked (DES-001 §8: no email addresses in logs).
+    // Cognito writes these entries. An email address in one is masked when read, but still stored for the retention period, and
+    // logs:Unmask shows it. DES-001 §8 wants no email addresses in logs: not verified for these entries (PLAN-001 Q-TASK-34-5).
     const logGroup = this.vendedLogGroup(
       'EmailErrorLog',
       `/aws/vendedlogs/${name}/email-errors`,
