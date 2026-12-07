@@ -47,4 +47,8 @@ for plan in "$root"/sdlc/artifacts/*/PLAN-*.yaml; do
   run "$(basename "$view") is up to date" bash -c "python3 '$tools/render_plan.py' '$plan' && git -C '$root' diff --exit-code -- '$view'"
   cd "$root"
 done
+# Spec rule 10: changes to earlier Specs, for every Spec (also those without a Plan yet)
+for spec in "$root"/sdlc/artifacts/*/SPEC-*.md; do
+  run "$(basename "$spec" .md) changes to earlier Specs" python3 "$tools/check_supersedes.py" "$spec"
+done
 exit $status

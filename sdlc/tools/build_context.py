@@ -4,7 +4,7 @@ Deterministic: the same inputs give byte-identical output. Exit code 1 if any re
 or an input artifact is not approved."""
 import argparse, hashlib, os, re, sys, yaml
 from sdlc_lib import (Artifacts, md_section, md_item, json_pointer, refs_closure, dump, sha256,
-                      find_root, load_scope, effective_review)
+                      find_root, load_scope, effective_review, all_cases, retired_cases)
 
 ROLES = ('implementation-test', 'coder', 'reviewer')
 METHODS = ('get', 'put', 'post', 'delete', 'patch', 'head', 'options')
@@ -162,6 +162,12 @@ def main():
                 errors.append(f'{cid} not in {tst_id}'); continue
             blocks.append((f'{tst_id}/{cid}', f'{cid} ({"writes" if field == "writes_tests" else "must pass"})',
                            yaml_block(cases[cid])))
+    if task.get('retires_tests'):   # Spec rule 10: cases of other Test designs whose AC a later Spec supersedes
+        others, retired = all_cases(root), retired_cases(root)
+        for cid in task['retires_tests']:
+            if cid not in others or cid not in retired:
+                errors.append(f'{cid} in retires_tests is not a retired case'); continue
+            blocks.append((cid, f'{cid} (retire: superseded by {retired[cid]})', yaml_block(others[cid])))
     add('Test cases', blocks)
 
     # --- 6. design items

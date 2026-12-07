@@ -15,7 +15,7 @@ Detailed rules: [`conventions.md`](conventions.md) (v1.0). Templates: [`template
 |---|---|---|---|---|---|---|
 | 0 | Constitution (once per product) | `CON` | `constitution.md` | Tech lead / AI extraction | Tech lead, PM | — |
 | 1 | Intake | Brief `BRF` | `brief.md` | PM, AI assists | PM | rules in conventions |
-| 2 | Specification | Spec `SPEC` | `spec.md` | Spec agent | PM | rules in conventions |
+| 2 | Specification | Spec `SPEC` | `spec.md` | Spec agent | PM | rules in conventions, `check_supersedes.py` |
 | 3a | Test design — cases | `TST` | `test.yaml` | Test agent (Spec only) | PM | `check_test.py` |
 | 3b | Design (parallel with 3a) | `DES` + OpenAPI + data files | `design.md` | Design agent | Tech lead (+ PM for data files) | `check_design.py` |
 | 3c | Test design — strategy | `TST` | `test.yaml` | Test agent | Tech lead | `check_test.py` |
@@ -39,6 +39,9 @@ Every artifact also passes `linkify.py` / `checklinks.py` (Markdown) where relev
 5. **Independence:** the agent that writes code never writes the acceptance tests that judge it, and never reviews its own work.
 6. **Automation:** ≥ 95% of test cases automated; manual only by exception; PM acceptance reviews evidence instead of re-testing.
 7. **Platform-agnostic core:** this folder never depends on a specific agent or git platform; adapters connect it to them.
+
+## Changing earlier work
+A Brief that changes what an earlier Brief delivered lists it in `related` and declares what it changes in `changes` (Brief rule 7). Its Spec marks each replacing item with `supersedes: SPEC-NNN/<item>` (Spec rule 10). `check_supersedes.py` rejects an undeclared or unmarked change. Once the Spec is approved, the later item is the source of truth: the earlier cases are retired, so `check_cases.py` stops requiring them. A test task of the new Plan removes or rewrites their tests (`retires_tests`, Plan rule 15).
 
 ## Folder layout (in a product repository)
 

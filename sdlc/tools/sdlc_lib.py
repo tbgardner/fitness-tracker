@@ -399,3 +399,91 @@ CONTEXT_FORMS = (
 def context_form_ok(entry):
     """True when build_context.py can resolve a context entry of this form (it still checks that the target exists)."""
     return any(re.fullmatch(f, entry.strip()) for f in CONTEXT_FORMS)
+
+
+# ---------------------------------------------------------------- changes to earlier Specs (conventions: Spec rule 10)
+SUPERSEDES = re.compile(r'`supersedes:\s*([^`]+)`')
+ITEM_DEF = re.compile(r'<a id="[^"]+"></a>\**((?:US-\d+\.AC-\d+)|(?:BR-\d+)|(?:NFR-\d+))\b')
+SPEC_ITEM = re.compile(r'(SPEC-\d+)/((?:US-\d+\.AC-\d+)|(?:BR-\d+)|(?:NFR-\d+))$')
+
+
+def _plain(text):
+    return re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', text)
+
+
+def spec_items(text):
+    """Item definitions of a Spec: id -> {'line', 'story' (US-n for an AC), 'stories' (a BR's 'Applies to'),
+    'supersedes' [SPEC-NNN/ITEM, ...]}."""
+    items, story = {}, None
+    for line in text.split('\n'):
+        h = re.match(r'^###\s+<a id="us-\d+"></a>(US-\d+)\b', line)
+        if h:
+            story = h.group(1)
+        m = ITEM_DEF.search(line)
+        if not m:
+            continue
+        iid = m.group(1)
+        sup = [s.strip() for g in SUPERSEDES.findall(line) for s in g.split(',') if s.strip()]
+        items[iid] = {'line': line, 'story': iid.split('.')[0] if iid.startswith('US-') else None,
+                      'stories': re.findall(r'\bUS-\d+\b', _plain(line)) if iid.startswith('BR-') else [],
+                      'supersedes': sup}
+    return items
+
+
+def story_caps(text):
+    """US-n -> [BRF-NNN/CAP-m] from each story's '**Covers:**' line."""
+    out, story = {}, None
+    for line in text.split('\n'):
+        h = re.match(r'^###\s+<a id="us-\d+"></a>(US-\d+)\b', line)
+        if h:
+            story = h.group(1)
+        if story and line.lstrip().startswith('- **Covers:**'):
+            out[story] = re.findall(r'\bBRF-\d+/CAP-\d+\b', _plain(line))
+    return out
+
+
+def all_specs(root):
+    """SPEC id -> (path, front matter, text) for every Spec under sdlc/artifacts/."""
+    out = {}
+    for d, _, files in os.walk(os.path.join(root, 'sdlc', 'artifacts')):
+        for f in files:
+            m = re.fullmatch(r'(SPEC-\d+)\.md', f)
+            if m:
+                p = os.path.join(d, f)
+                t = open(p, encoding='utf-8').read()
+                out[m.group(1)] = (p, front_matter(t), t)
+    return out
+
+
+def supersessions(root, approved_only=True):
+    """Earlier item -> superseding item, from the `supersedes:` tags of (approved) Specs:
+    {'SPEC-001/US-4.AC-10': 'SPEC-002/US-1.AC-1', ...}."""
+    out = {}
+    for sid, (_, fm, text) in sorted(all_specs(root).items()):
+        if approved_only and fm.get('status') != 'approved':
+            continue
+        for iid, it in spec_items(text).items():
+            for old in it['supersedes']:
+                out.setdefault(old, f'{sid}/{iid}')
+    return out
+
+
+def all_cases(root):
+    """'TST-NNN/TC-x.y.z' -> case, for every Test design under sdlc/artifacts/ (case ids are unique per Test design only)."""
+    out = {}
+    for d, _, files in os.walk(os.path.join(root, 'sdlc', 'artifacts')):
+        for f in files:
+            m = re.fullmatch(r'(TST-\d+)\.yaml', f)
+            if m:
+                for c in (yaml.safe_load(open(os.path.join(d, f), encoding='utf-8')) or {}).get('test_cases') or []:
+                    out[f"{m.group(1)}/{c['id']}"] = c
+    return out
+
+
+def retired_cases(root, by_spec=None):
+    """Cases whose first `verifies` item is superseded by an approved Spec (only by `by_spec`, if given):
+    'TST-NNN/TC-x.y.z' -> superseding item."""
+    sup = supersessions(root)
+    return {ref: sup[c['verifies'][0]] for ref, c in all_cases(root).items()
+            if c.get('verifies') and c['verifies'][0] in sup
+            and (by_spec is None or sup[c['verifies'][0]].startswith(by_spec + '/'))}

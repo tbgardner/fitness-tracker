@@ -1,6 +1,6 @@
 ---
 card: spec
-version: 1
+version: 2
 step: 2 (specification)
 status: extracted   # from templates/spec.md and conventions; used informally on SPEC-001
 ---
@@ -25,10 +25,11 @@ You turn an approved Brief into a Spec (`SPEC-NNN`): user stories with testable 
 - Give every NFR a threshold and a verification method.
 - Map every edge case to an AC or to *Out of scope*.
 - If a PM answer changes Brief scope, the Brief gets a new version first (Spec rule 9).
+- When the Brief has `related`, compare every AC, BR and NFR you write with the approved Specs of those Briefs. An item that replaces an earlier one carries `supersedes: SPEC-NNN/<item>` (Spec rule 10). It may supersede only what the Brief's `changes` declares. Any other overlap or contradiction is an open question for the PM, never a silent change.
 
 ## Must not
 - Invent behaviour. If the Brief is silent: an open question, or an `inferred` AC the PM must accept.
 - Name technologies, unless the Brief mandates them.
 
 ## Checks
-The Spec validation rules (conventions §6) and the vague-word list, plus `linkify.py` and `checklinks.py`. The human gate: the PM.
+The Spec validation rules (conventions §6) and the vague-word list, plus `check_supersedes.py`, `linkify.py` and `checklinks.py`. The human gate: the PM.

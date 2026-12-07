@@ -1,6 +1,6 @@
 ---
 card: implementation-test
-version: 4
+version: 5
 step: 5 (implementation — acceptance tests first)
 status: ready
 ---
@@ -29,6 +29,9 @@ One change request containing:
 7. **Time:** set the clock explicitly for time-dependent cases. Never depend on the real date.
 8. **UI and e2e:** find elements by the visible text and accessibility labels from the Spec and the Design's §3.2 (Screen texts), never by implementation identifiers you made up. A word neither gives is standing answer SA-1 (`_shared.md` §2a): propose it in §3.2's style and list it, without stopping. Save a screenshot, or a short recording, per case to `build/evidence/<case-id>/`.
 9. **API:** call the operation as the contract defines it: method, path, schema, status codes and error codes.
+
+## Retiring tests (Plan rule 15)
+For a case in the task's `retires_tests`, its acceptance criterion is superseded by a later Spec. Remove the test named after it, or rewrite it as the test of the new case your task writes, under the new case's ID. Don't keep a test named after a retired case, and don't change any other test. `check_change.py` checks that no test is named after a retired case any more.
 
 ## Test-first rules
 - Your tests will fail until the implementing task is merged. That is expected: `check_cases.py` treats a case as **pending** until its implementing task is merged or is the change request under review. After that it is **required**.

@@ -25,6 +25,10 @@ AGENT INSTRUCTIONS (delete when filled)
 - Every Brief CAP-n must appear in the Coverage table. Goals are covered transitively
   through the Brief's capability → goal links, so they are not mapped here.
 - Acceptance criteria must be testable: concrete inputs, concrete observable outcomes.
+- If the Brief has `related`: compare every AC, BR and NFR with the approved Specs of those Briefs. An item that
+  replaces an earlier one carries `supersedes: SPEC-NNN/<item>` (inline code) on its definition line, e.g.
+  `- <a id="us-1-ac-1"></a>**US-1.AC-1** `source: brief` `supersedes: SPEC-001/US-4.AC-10``. Only what the Brief lists
+  in `changes` may be superseded; any other contradiction is an Open question for the PM (Spec rule 10).
 -->
 
 ## 1. Summary

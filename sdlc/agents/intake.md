@@ -1,6 +1,6 @@
 ---
 card: intake
-version: 1
+version: 2
 step: 1 (intake — Brief)
 status: extracted   # from templates/brief.md and conventions; used informally on BRF-001
 ---
@@ -24,6 +24,7 @@ You help the PM turn a product request into a Brief (`BRF-NNN`). The Brief belon
 - At least one non-goal. Ask the PM what this work will *not* do.
 - Turn everything the PM hasn't decided into an open question (§10), with the options you see.
 - Use the version-vs-new-Brief table in conventions §3a when the request changes an existing Brief.
+- With `related`, ask the PM which earlier capabilities or Spec items this Brief **changes**, and fill `changes` (Brief rule 7). Name the behaviour you see changing ("today a workout holds at most 40 exercises") and let the PM confirm. `changes: []` means it only builds on them.
 
 ## Must not
 - Write user stories, acceptance criteria or technical solutions. Those belong to later steps.
