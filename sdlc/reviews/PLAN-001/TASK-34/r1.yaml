@@ -1,0 +1,152 @@
+id: REV-TASK-34-r1
+type: review
+task: PLAN-001/TASK-34
+change_request: "pull request #175"
+commit: "961b89d0f6eef637de2b47676057de98bb56c657"
+round: 1
+date: 2026-12-08
+packet: "d1ed5bebeacdec562532b8c82e5d3539854fcee34c7a595abc09503166a059df"
+agents:
+  author: "coder@4 (Claude Code / Claude Sonnet 5.5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint; Kotlin (iOS); CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra)
+  cases: pass              # no cases assigned; Acceptance gate success
+  contract: pass           # Acceptance gate (contract)
+  security_scan: "not run" # no security-scan job in this pipeline's results
+  scope: pass              # Which parts changed; the diff touches only infra/lib/observability/** and infra/test/observability/** (COMP-10)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers no AC
+  test_cases: []           # task has no tests and no writes_tests
+  design_conformance:
+    - id: "DES-001 §8 SPEC-001/NFR-5 (5xx and latency alarms)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:72 (5xx rate > 0.5%, MathExpression 100*FILL(errors,0)/requests on AWS/ApiGateway 5xx and Count, ApiId)"
+        - "infra/lib/observability/fitness-observability.ts:80 (p95 Latency > 500 ms, 3 x 5 min)"
+        - "fitness-observability.test.ts 'alarms when more than 0.5% of the API requests answer 5xx (NFR-5)' and 'alarms when the p95 latency stays above 500 ms for 15 minutes', dev and prod"
+        - "limits are the agent's proposal, Q-TASK-34-2 (F-5)"
+    - id: "DES-001 §8 SPEC-001/NFR-5 (CloudWatch availability metric)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:96 dashboard fitness-<env>-availability, default 30 days"
+        - "fitness-observability.test.ts 'has the availability dashboard (NFR-5)'"
+    - id: "DES-001 §8 SPEC-001/NFR-8 (request id and user id, no headers/bodies, 14-day retention)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:36 ACCESS_LOG_FIELDS (requestId, sub, routeKey, status only)"
+        - "infra/lib/observability/fitness-observability.ts:186 retention LOG_RETENTION"
+        - "fitness-observability.test.ts 'logs each API request with request id and user id, and no header, body or token (NFR-8)', 'keeps every log group 14 days'"
+        - "function log line: RouterTest.anUnexpectedFailureAnswers500AndLogsItsTypeButNeverItsMessage (existing)"
+    - id: "DES-001 §8 Data retention (logs contain no email addresses)"
+      verdict: unclear
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:150 data protection policy masks EmailAddress when the log is read; it doesn't stop the address from being stored"
+        - "F-3 (waits_on Q-TASK-34-5)"
+    - id: "DES-001 §13 (alarm on Cognito email delivery errors)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:87 and :152 (CfnLogDeliveryConfiguration userNotification/ERROR, metric filter on all events, alarm > 0)"
+        - "fitness-observability.test.ts \"exports Cognito's email delivery errors to a log group and alarms on any of them (DES-001 §13)\""
+        - "coverage of a daily-limit refusal unverified, Q-TASK-34-5"
+    - id: "DES-001 §9 / §8 NFR-4 (no email address in the repository)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:67 topic without subscription"
+        - "fitness-observability.test.ts 'puts no email subscription or address into the template (DES-001 §9)'"
+  findings:
+    - id: F-1
+      severity: major
+      about: "change request #175 description vs commit 961b89d"
+      text: >-
+        The posted description comes from the first hand-over, written after 7310f90. It says "Not ready to merge:
+        FitnessObservability is not yet created by either stack", lists Q-TASK-34-1 as open with blocking yes, and
+        lists no standing-answer decision. Commit 961b89d adds the construct to both the dev and the prod stack
+        through LogRetentionAspect (log-retention.ts:18) and relies on SA-4. It also adds the email masking, and the
+        coder's later step settled Q-TASK-34-2 to -5 with proposals to confirm. That step's updated description never
+        reached the change request, because the step reported a problem. In human review mode, the human approves
+        from a description that contradicts the code. Merging deploys the alarm topic, the alarms, the dashboard, the
+        stage access log and the Cognito log delivery to prod. The SA-4 decision, which must be listed under
+        "Decided by standing answer (to confirm)", isn't shown.
+      suggestion: >-
+        No code change needed. End the next reply with the complete current description between the description
+        markers. It must name both commits, list Q-TASK-34-1 under "Decided by standing answer (to confirm)" with
+        SA-4 and the proposed fast-lane change for COMP-11, and show Q-TASK-34-2 to -5 with their status and
+        proposals.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "DoD 1 (Alarms deployed and tested by triggering each once in dev); README.md 'Trigger each alarm once in dev'"
+      text: >-
+        DoD 1 can't be checked before merge (dev deploys after merge). The proposed trigger, set-alarm-state for the
+        5xx and latency alarms, tests the action and the topic but not the metric or the math expression. Whether
+        that counts as "triggering each once" is open (Q-TASK-34-3). The README commands themselves look correct.
+      suggestion: "The human answers Q-TASK-34-3. The DoD stays unproven until the post-merge steps in the README are done and reported."
+      waits_on: Q-TASK-34-3
+    - id: F-3
+      severity: major
+      about: "infra/lib/observability/fitness-observability.ts:146-150; README.md:27; DES-001 §8 Data retention"
+      text: >-
+        A CloudWatch Logs data protection policy masks matching data when the log is read. Users with
+        logs:Unmask can still see it, and the event is stored unchanged for the 14-day retention. If Cognito's
+        userNotification entries contain the recipient address, logs would hold email addresses, which DES-001 §8
+        rules out. The comment at :146 ("any email address in them is masked (DES-001 §8: no email addresses in
+        logs)") states the Design is met when it may not be. Whether this is acceptable is Q-TASK-34-5.
+      suggestion: >-
+        The human answers Q-TASK-34-5, knowing that masking doesn't stop the address being stored. If the answer
+        keeps the approach, reword the comment at :146 to say "masked when read".
+      waits_on: Q-TASK-34-5
+    - id: F-4
+      severity: minor
+      about: "infra/lib/observability/fitness-observability.ts:132-138 (access log on COMP-5's stage)"
+      text: >-
+        COMP-10 sets accessLogSettings on the CfnStage that COMP-5 creates (infra/lib/api), through an escape
+        hatch. It works, and the tests prove the format. But it is configuration of a COMP-5 resource made from
+        another component, and nothing on the COMP-5 side shows it. It is mentioned only inside Q-TASK-34-4, not as
+        an SA-4 decision with needs_change_in [COMP-5].
+      suggestion: "List it in the description with SA-4 and needs_change_in [COMP-5], or let the answer to Q-TASK-34-4 cover where it lives."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Q-TASK-34-2 alarm limits"
+      text: >-
+        The 5xx alarm uses a 0.5% threshold over one 5-minute period. At the expected traffic, a single 5xx in a
+        quiet period fires it, as the coder says. The 99.5% target is monthly (NFR-5), so this alarm will be noisy.
+        The limits are a human decision (Q-TASK-34-2).
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "infra/lib/observability/log-retention.ts:11-18 (SA-4 hookup)"
+      text: >-
+        The construct is created by LogRetentionAspect when it visits an environment stack (duck-typed check on
+        environmentName, httpApi and identity). This matches SA-4: written once inside COMP-10, with a comment naming
+        lib/fitness-stack.ts (COMP-11) and the fast-lane change. The same pattern was accepted in REV-TASK-31-r1 F-5.
+        The drawbacks: fitness-stack.ts doesn't show that the stacks have alarms, and a rename in FitnessStack
+        silently removes them. The test "has three alarms" on both stacks catches the second. The comment names the
+        owner, not a DES-001 section, as SA-4 asks.
+      suggestion: "Do the proposed fast-lane change soon after merge."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "first real test of the delivery configurations"
+      text: >-
+        Only synth and template tests check the Cognito CfnLogDeliveryConfiguration, the vended-log resource policy
+        and the API stage access log. The first dev deployment after merge is their first real test. If either
+        fails, the deployment of the whole dev stack fails.
+      suggestion: "Watch the first dev deployment after merge."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -1,0 +1,145 @@
+id: REV-TASK-34-r3
+type: review
+task: PLAN-001/TASK-34
+change_request: "pull request #175"
+commit: "1d723183675182b35088bae7226756954fd233e2"
+round: 3
+date: 2026-12-08
+packet: "9bebcb7df4fe1b5fcc6c9ad2e6e557ab93427bf5798427a5dd48cee7ed0a177b"
+agents:
+  author: "coder@4 (Claude Code / Claude Sonnet 5.5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint; Kotlin (iOS); CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra)
+  cases: pass              # no cases assigned; Acceptance gate success
+  contract: pass           # Acceptance gate (contract)
+  security_scan: "not run" # no security-scan job in this pipeline's results
+  scope: pass              # Which parts changed; diff touches only infra/lib/observability/** and infra/test/observability/** (COMP-10)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers no AC
+  test_cases: []           # task has no tests and no writes_tests
+  design_conformance:
+    - id: "DES-001 §8 SPEC-001/NFR-5 (5xx and latency alarms, with the limits answered in Q-TASK-34-2)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:84-91 and :193-200: 5xx alarm, IF(FILL(errors,0) >= 3, 100*FILL(errors,0)/requests, 0) over 15 min, threshold 0.5, 1 period (the answer asks for >0.5% AND >=3 errors in 15 min)"
+        - "infra/lib/observability/fitness-observability.ts:93-107: latency alarm, IF(requests >= 20, latency, 0), p95 at 5 min, threshold 500, 3 periods (the answer asks for 3 consecutive 5-min periods counting only those with >=20 requests)"
+        - "fitness-observability.ts:128-138 treatMissingData NOT_BREACHING (the answer says missing data = not breaching)"
+        - "fitness-observability.test.ts 'alarms when over 0.5% of the requests, and at least 3, answer 5xx in 15 minutes (NFR-5)', 'alarms when the p95 latency of three busy 5-minute periods in a row is above 500 ms', 'has two alarms, each notifying the alarm topic and quiet without traffic' (dev and prod)"
+    - id: "DES-001 §8 SPEC-001/NFR-5 (CloudWatch availability metric)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:108-125 and :203-210 (dashboard fitness-<env>-availability, 30-day default, 100 - 100*FILL(errors,0)/requests)"
+        - "fitness-observability.test.ts 'has the availability dashboard (NFR-5)'"
+    - id: "DES-001 §8 SPEC-001/NFR-8 (request id and user id, no headers/bodies, 14-day retention; the format answered in Q-TASK-34-4)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:43-50 ACCESS_LOG_FIELDS: requestId, userId (claims.sub), route, status, latency, integrationError; no IP, user agent or query string, as the answer to Q-TASK-34-4 asks"
+        - "fitness-observability.ts:140-156 log group with LOG_RETENTION; log-retention.ts:20-22"
+        - "fitness-observability.test.ts 'logs each API request with request id and user id, and no header, body or token (NFR-8)' (exact toEqual on the format), 'keeps every log group 14 days'"
+        - "function log line: RouterTest.anUnexpectedFailureAnswers500AndLogsItsTypeButNeverItsMessage (existing)"
+    - id: "DES-001 §8 Data retention (logs contain no email addresses)"
+      verdict: met
+      evidence:
+        - "no Cognito log delivery; fitness-observability.test.ts 'asks Cognito for no log, which could hold email addresses (DES-001 §8, Q-TASK-34-5)'"
+    - id: "DES-001 §13 v14 (Cognito daily email limit: accepted for v1, with no alarm, Q-11)"
+      verdict: met
+      evidence:
+        - "no email alarm or Cognito log in the template; README.md:19-21, fitness-observability.ts:62-64"
+        - "the packet's DES-001 v14 §13 and PLAN-001 v22 TASK-34 now say 'no alarm', so F-8 is resolved"
+    - id: "Q-TASK-34-3 answer (dev-only forced 5xx, absent from prod, CDK test)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/forced-server-error.ts:12-20: a managed policy that only denies dynamodb:* on the table and is attached to nothing; created only when environmentName === 'dev' (fitness-observability.ts:80-82)"
+        - "fitness-observability.test.ts 'has the forced-5xx switch in dev only: a deny on the table, attached to nothing (Q-TASK-34-3)'; the prod branch asserts no policy and no 'force-server-error' or 'ForcedServerError' anywhere in the template"
+        - "README.md:34-67: set-alarm-state for every alarm, one real forced 5xx, and the latency alarm covered by the CDK test. The role lookup prefix matches fitness-stack.ts:76 ('ApiService') and api-function.ts:36 ('Function')"
+    - id: "DES-001 §9 / §8 NFR-4 (no email address in the repository)"
+      verdict: met
+      evidence:
+        - "fitness-observability.ts:77 topic without subscription; test 'puts no email subscription or address into the template (DES-001 §9)'"
+  findings:
+    - id: F-1
+      severity: major
+      about: "change request #175 description vs commits 7310f90..1d72318"
+      text: >-
+        Still not resolved, for the third round. The description passed to this round is still the text sdlc/run wrote
+        from handover-1 (its footer says so). It says "Not ready to merge: FitnessObservability is not yet created by
+        either stack". It lists Q-TASK-34-1 as blocking and open, and "Decided by standing answer: None". It describes
+        a Cognito email delivery alarm and an email error log, which f6fce88 removed. It shows Q-TASK-34-2 to -5 as
+        open, although the human has answered them. It doesn't mention Q-TASK-34-6 (cited at
+        fitness-observability.ts:152-153) or the forced-5xx policy that 1d72318 adds to dev. Merging deploys to prod
+        the topic, two alarms, the dashboard and the stage access log, and to dev an IAM deny policy. The description
+        the human approves from says none of this.
+      suggestion: >-
+        No code change is needed. Replace the description with the current one. It must name all five commits, drop
+        "Not ready to merge", and list Q-TASK-34-1 under "Decided by standing answer (to confirm)" with SA-4 and
+        needs_change_in [COMP-11]. It must record the answers to Q-TASK-34-2 to -5 and -7 and raise Q-TASK-34-6. It
+        must describe the dev-only forced-5xx policy and say that DoD 1 is finished after merge with the README
+        steps. The coder supplied a description at least once before (round 1), so sdlc/run may not be applying it.
+        A human should check that.
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "infra/lib/observability/fitness-observability.ts:152-153 (access log on COMP-5's stage)"
+      text: >-
+        Carried over. The code cites Q-TASK-34-6, but that question is not on the change request and has no recorded
+        answer. The setting belongs to COMP-5.
+      suggestion: "Raise Q-TASK-34-6 in the description (part of F-1), and move the setting to lib/api with a fast-lane change."
+      waits_on: null
+    - id: F-9
+      severity: minor
+      about: "infra/lib/observability/fitness-observability.ts:64; README.md:20-21"
+      text: >-
+        The comment and the README cite "Q-TASK-34-7; D-13 in DES-001's next version". The approved DES-001 v14
+        records this decision in §13 with Q-11, not as D-13. The reference points to an ID that the approved Design
+        doesn't have.
+      suggestion: "Cite DES-001 §13 and Q-11 instead of D-13."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Q-TASK-34-2 alarm limits"
+      text: "Resolved by the answer. The 3-error minimum and the 15-minute window keep a single 5xx from firing the alarm at low traffic."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "infra/lib/observability/log-retention.ts:18-20 (SA-4 hookup)"
+      text: >-
+        Unchanged. LogRetentionAspect creates the construct, and the SA-4 comment names DES-001 §8 NFR-5 and
+        COMP-11. A rename of httpApi, table or environmentName in FitnessStack would break it. The test 'has two
+        alarms' on both stacks would catch that.
+      suggestion: "Do the fast-lane change to lib/fitness-stack.ts (COMP-11) soon after merge."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "DoD 1 and the first dev deployment"
+      text: >-
+        DoD 1 (each alarm triggered once in dev) can only be done after merge. The README steps are correct as far
+        as a read can tell. The first dev deployment is also the first real test of the stage access log and of the
+        forced-5xx policy's effect. The 5xx alarm fires only if the forced errors are more than 0.5% of all dev
+        requests in that 15-minute window. Running the acceptance tests at the same time could keep it below that
+        limit, which the README warns about.
+      suggestion: "Run README sections 1 and 2 after the first dev deployment and report the results on the task."
+      waits_on: null
+  outcome: escalated
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-2   # Q-TASK-34-3 answered; 1d72318 implements it exactly: set-alarm-state for every alarm, a dev-only forced-5xx switch with a prod-absence CDK test, and a CDK assertion on the latency alarm's metric, statistic and threshold
+  - F-8   # DES-001 v14 §13 and PLAN-001 v22 TASK-34 now record "no alarm on Cognito email delivery errors" (Q-11); the code matches
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 1d723183675182b35088bae7226756954fd233e2
+  at: '2026-12-08T05:49:34Z'
