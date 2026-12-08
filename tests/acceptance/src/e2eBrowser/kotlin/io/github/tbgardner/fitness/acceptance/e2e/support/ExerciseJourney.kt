@@ -2,6 +2,7 @@ package io.github.tbgardner.fitness.acceptance.e2e.support
 
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
+import com.microsoft.playwright.options.AriaRole
 import com.microsoft.playwright.options.WaitForSelectorState
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
 import kotlin.test.assertTrue
@@ -57,10 +58,13 @@ fun Visitor.seePickerAfterSave() {
     field(WorkoutTexts.SEARCH_EXERCISES).waitFor()
 }
 
-/** Searches the picker for [name] and waits for its list row (page text, which never matches a field's value). */
+/**
+ * Searches the picker for [name] and waits for its list row, the button named [name]. Not page text: the search field holds
+ * the typed name, and its element matches by text.
+ */
 fun Visitor.seeRowInPicker(name: String) {
     fill(WorkoutTexts.SEARCH_EXERCISES, name)
-    page.getByText(name, Page.GetByTextOptions().setExact(true)).first().waitFor()
+    page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(name).setExact(true)).first().waitFor()
 }
 
 /** The text of the previous-performance cell of set [number], once it shows something or after a short wait for an empty one. */
