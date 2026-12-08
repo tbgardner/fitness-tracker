@@ -251,7 +251,7 @@ def cmd_start(a):
     worktree = os.path.join(ROOT, '.sdlc', 'worktrees', a.task)
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     sh(['git', 'worktree', 'add', '-b', branch, worktree, f'{REMOTE}/{BASE}'])
-    role = 'implementation-test' if t.get('type') == 'test' and t.get('writes_tests') else 'coder'
+    role = role_for(t)
     packet = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{a.task}-{role}.md')
     os.makedirs(os.path.dirname(packet), exist_ok=True)
     plan_in_wt = os.path.join(worktree, CFG['plan'])
@@ -440,7 +440,7 @@ def cmd_pr(a):
 
 # ---------------------------------------------------------------- shared by adopt / review / fix
 def role_for(t):
-    return 'implementation-test' if t.get('type') == 'test' and t.get('writes_tests') else 'coder'
+    return 'implementation-test' if t.get('type') == 'test' and (t.get('writes_tests') or t.get('retires_tests')) else 'coder'
 
 
 def stop_on_agent_error(s, task, step, summary, rerun):

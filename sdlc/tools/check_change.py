@@ -6,6 +6,7 @@ Usage: check_change.py <PLAN-NNN.yaml> <TASK-n> --changed <file-with-paths | -> 
 Checks:
   1. No protected framework or artifact path is changed.
   2. A test task changes only acceptance-test paths, and names every case in `writes_tests` in a test there.
+     A case in its `retires_tests` (retired by a later Spec, Spec rule 10) is named in no test any more.
   3. Any other task changes no acceptance-test path, and names every unit-level case in `tests` in a test outside it.
      Exception: the `acceptance_support` paths of sdlc/scope.yaml (harness fixes, conventions: Task execution) give
      a warning: the change request lists them under *Harness fixes*, and its review becomes human.
@@ -13,7 +14,7 @@ Checks:
      or to `shared_paths` (warning). A `may_change` entry never allows a protected or acceptance-test path.
 Exit code 1 on any error."""
 import argparse, os, re, sys, yaml
-from sdlc_lib import Artifacts, find_root, load_scope, matches, overlaps, case_source_re, task_from_title
+from sdlc_lib import Artifacts, find_root, load_scope, matches, overlaps, case_source_re, task_from_title, retired_cases
 
 DEFAULT_PROTECTED = ['sdlc/artifacts/**', 'sdlc/templates/**', 'sdlc/tools/**', 'sdlc/agents/**',
                      'sdlc/conventions.md', 'sdlc/constitution.md', 'sdlc/reviews/**', 'sdlc/usage/**']
@@ -69,12 +70,18 @@ def main():
     # 1. protected paths
     err += [f'protected path changed: {p}' for p in changed if matches(p, protected)]
 
-    is_test_task = task['type'] == 'test' and task.get('writes_tests')
+    is_test_task = task['type'] == 'test' and (task.get('writes_tests') or task.get('retires_tests'))
+    if task.get('retires_tests'):
+        retired = retired_cases(root)
+        err += [f'{c}: in retires_tests but not a retired case (TST-NNN/TC-…, its AC superseded by an approved Spec)'
+                for c in task['retires_tests'] if c not in retired]
+        left = files_naming(root, sorted({c.split('/')[-1] for c in task['retires_tests']}), acc, protected)
+        err += [f'{c}: retired, but still named in {", ".join(fs)}' for c, fs in left.items() if fs]
     if is_test_task:
         # 2. test task: only acceptance paths; every written case named in a test
         err += [f'test task changed a non-acceptance path: {p}' for p in changed
                 if not matches(p, acc) and not matches(p, protected)]
-        found = files_naming(root, task['writes_tests'], acc, protected)
+        found = files_naming(root, task.get('writes_tests') or [], acc, protected)
         err += [f'{c}: no acceptance test names this case' for c, fs in found.items() if not fs]
     else:
         # 3. implementing task: no acceptance paths; unit cases named outside them

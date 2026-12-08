@@ -67,6 +67,7 @@ tasks:
     tests: [TC-1.1.1]      # test cases this task must make pass
     writes_tests: []       # test tasks only: cases this task turns into executable tests (before implementation)
     harness_for: []        # optional: test levels whose harness this task builds and proves (Plan rule 14), e.g. [e2e]
+    retires_tests: []      # test tasks only: earlier cases retired by this Plan's Spec, e.g. [TST-001/TC-4.10.1], whose tests it removes or rewrites (Plan rule 15)
     depends_on: []         # TASK ids that must be merged first
     context:               # what the implementing agent must read (the "context packet")
       - DES-000 §5.3 AP-1

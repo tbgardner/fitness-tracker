@@ -2,11 +2,13 @@
 Usage: check_plan.py <PLAN-NNN.yaml> <SPEC-NNN.md> <DES-NNN.md> <DES-NNN.openapi.yaml> <TST-NNN.yaml>
 Plan rule 13: no task depends on a higher-numbered task (error), numbers run TASK-1..TASK-n (warning),
 and the optional `renumbered` history is well formed.
+Plan rule 15: every case retired by this Plan's Spec (its AC superseded, Spec rule 10) is in the `retires_tests` of one
+test task, and `retires_tests` holds only such cases.
 Plan rule 14: every test level above unit that a test task writes has a `harness_for` task, and every test task writing
 cases at that level depends on it (errors); a plan with no `harness_for` at all, from before the rule, gets a warning.
 Exit code 1 on any error."""
 import os, re, sys, yaml
-from sdlc_lib import find_root, load_scope, matches, overlaps, context_form_ok
+from sdlc_lib import find_root, load_scope, matches, overlaps, context_form_ok, retired_cases
 plan_p, spec_p, des_p, api_p, tst_p = sys.argv[1:6]
 plan = yaml.safe_load(open(plan_p)); S, D = open(spec_p).read(), open(des_p).read()
 api = yaml.safe_load(open(api_p)); tst = yaml.safe_load(open(tst_p))
@@ -37,7 +39,7 @@ for t in plan['tasks']:
     used['ac'] |= set(t['covers']); used['op'] |= set(i['operations']); used['ap'] |= set(i['access_patterns'])
     used['br'] |= set(i['rules']); used['nfr'] |= set(t['verifies_nfr']); used['comp'] |= set(t['components'])
     if not (t['covers'] or any(i.values()) or t['verifies_nfr'] or t.get('tests') or t.get('writes_tests')
-            or t.get('harness_for')): err.append(f'orphan {tid}')
+            or t.get('harness_for') or t.get('retires_tests')): err.append(f'orphan {tid}')
     if t['size'] not in ('S', 'M') or t['executor'] not in ('agent', 'human'): err.append(f'size/executor {tid}')
     for ref, pool, name in [(t['covers'], acs, 'AC'), (i['operations'], ops, 'op'), (i['access_patterns'], aps, 'AP'),
                             (i['rules'], brs, 'BR'), (i['decisions'], decs, 'D'), (t['verifies_nfr'], nfrs, 'NFR'),
@@ -84,6 +86,16 @@ if any('may_change' in t for t in plan['tasks']):   # extra paths a task may cha
                 err.append(f'{tid}: may_change {g} matches a protected or acceptance-test path')
             elif not matches(g, owned): err.append(f'{tid}: may_change {g} is not owned by any component or shared_path in sdlc/scope.yaml')
             elif matches(g, mine): warn.append(f'{tid}: may_change {g} is already covered by its components')
+# Plan rule 15: retire the tests of superseded acceptance criteria
+retired = retired_cases(find_root(os.path.dirname(os.path.abspath(plan_p))), by_spec=sid)
+retirer = {}
+for t in plan['tasks']:
+    for c in t.get('retires_tests') or []:
+        if t['type'] != 'test': err.append(f"{t['id']}: retires_tests on a {t['type']} task; only a test task retires tests")
+        if c not in retired: err.append(f"{t['id']}: retires {c}, which {sid} doesn't retire (no AC of it supersedes {c}'s)")
+        if c in retirer: err.append(f"{c}: retired by both {retirer[c]} and {t['id']}")
+        retirer[c] = t['id']
+err += [f'{c}: retired by {retired[c]} but no task has it in retires_tests (Plan rule 15)' for c in sorted(retired) if c not in retirer]
 # Plan rule 14: harness first
 levels = set((tst.get('strategy') or {}).get('levels') or {})
 harness = {t['id']: set(t.get('harness_for') or []) for t in plan['tasks'] if t.get('harness_for')}

@@ -6,11 +6,12 @@ A case is REQUIRED when its implementing task (`tests`) is merged or is the curr
 otherwise PENDING (its acceptance test may fail, test-first). Required cases must have at least one test whose
 name starts with the case ID (TC-4.4.1, or tc_4_4_1 where names can't hold dots), and every such test must pass. Manual-level cases are skipped.
 Quarantined cases (max 5 working days, with an issue) are reported as not passing but don't fail the check;
-an expired quarantine does. --levels limits the gate to the levels this pipeline runs (e.g. unit contract
+an expired quarantine does. A case whose acceptance criterion an approved later Spec supersedes (`supersedes:`,
+Spec rule 10) is RETIRED: never required; a test still named after it is reported. --levels limits the gate to the levels this pipeline runs (e.g. unit contract
 integration ui); cases at other levels are reported as not run here. Exit code 1 on any error."""
 import argparse, datetime, os, re, sys, yaml
 import xml.etree.ElementTree as ET
-from sdlc_lib import Artifacts, case_owners, case_in_name
+from sdlc_lib import Artifacts, case_owners, case_in_name, find_root, retired_cases
 
 
 def junit_results(paths):
@@ -59,6 +60,7 @@ def main():
     tst_id = next(p['id'] for p in plan['parents'] if p['id'].startswith('TST-'))
     cases = {c['id']: c for c in arts.data(tst_id)['test_cases']}
     impl, _ = case_owners(plan)
+    retired = retired_cases(find_root(os.path.dirname(os.path.abspath(a.plan))))
 
     if a.merged:
         merged = {l.strip() for l in open(a.merged) if l.strip()}
@@ -76,8 +78,14 @@ def main():
 
     results = junit_results(a.results)
     err, counts = [], {'required_pass': 0, 'required_fail': 0, 'pending': 0, 'pending_pass': 0,
-                       'quarantined': 0, 'manual': 0, 'not_run_here': 0}
+                       'quarantined': 0, 'manual': 0, 'not_run_here': 0, 'retired': 0}
+    notes = []
     for cid, c in sorted(cases.items(), key=lambda kv: [int(x) for x in kv[0][3:].split('.')]):
+        if f'{tst_id}/{cid}' in retired:
+            counts['retired'] += 1
+            if results.get(cid):
+                notes.append(f"{cid}: retired (superseded by {retired[f'{tst_id}/{cid}']}), but a test is still named after it")
+            continue
         if c.get('level') == 'manual':
             counts['manual'] += 1; continue
         if a.levels and c.get('level') not in a.levels:
@@ -112,7 +120,10 @@ def main():
 
     print(f"{plan['id']}: merged {len(merged)} tasks; required cases {counts['required_pass']} passing, "
           f"{counts['required_fail']} not passing; pending {counts['pending']} ({counts['pending_pass']} already passing); "
-          f"quarantined {counts['quarantined']}; manual {counts['manual']}; other levels {counts['not_run_here']}")
+          f"quarantined {counts['quarantined']}; manual {counts['manual']}; other levels {counts['not_run_here']}; "
+          f"retired {counts['retired']}")
+    for n in notes:
+        print(f'note: {n}')
     print('\n'.join(err) if err else 'case checks passed')
     sys.exit(1 if err else 0)
 

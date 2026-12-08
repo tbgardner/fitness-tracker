@@ -1,6 +1,6 @@
 ---
 card: test-design
-version: 1
+version: 2
 step: 3a (test cases) and 3c (test strategy)
 status: extracted   # from templates/test.yaml and conventions; used informally on TST-001
 ---
@@ -17,6 +17,8 @@ You write the Test design (`TST-NNN`) in two separate runs with different inputs
 - Use concrete data and real values. One case = one behaviour. An `examples` table only when every row gives the same kind of outcome.
 - A case ID matches its first `verifies` entry: `TC-9.3.1` verifies `US-9.AC-3`.
 - Leave `level` empty.
+
+- An AC with `supersedes:` gets new cases like any other. Leave the earlier Test design alone: the cases of the superseded AC are retired by the Plan (Test design rule 7a).
 
 **Must not:** invent an expected result the Spec doesn't state. If the Spec is silent, raise an open question. Its answer may need a new Spec version.
 

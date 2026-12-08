@@ -133,6 +133,7 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 4. Every metric has: baseline (or `unknown`), target, measurement method.
 5. No vague words in goals/metrics (see §7).
 6. `status: approved` ⇒ no open questions with status `open`, and `approved_by` set.
+7. **Changes to earlier work.** A Brief with `related` also has `changes`: the earlier capabilities (`BRF-NNN/CAP-n`) or Spec items (`SPEC-NNN/BR-n`, `SPEC-NNN/NFR-n`, `SPEC-NNN/US-n.AC-m`) whose behaviour it changes, or `[]` when it only builds on them. It is the PM's statement of what may change: a later Spec may supersede only what it declares (Spec rule 10).
 
 ### Spec (`SPEC`)
 1. Front matter has all required fields; `type: spec`; `parents` points to an **approved** Brief at the stated version.
@@ -144,6 +145,7 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 7. No vague words in ACs/NFRs (see §7).
 8. `status: approved` ⇒ no open questions with status `open`, and `approved_by` set.
 9. Parent consistency: no answered question or AC may contradict the parent Brief version. If a PM answer changes Brief scope, the Brief gets a new version first and `parents.version` is updated before the Spec can be approved.
+10. **Superseding earlier items.** An AC, BR or NFR that replaces one of an earlier approved Spec carries `supersedes: SPEC-NNN/<item>` as inline code on its definition line. The earlier Spec is never edited; once the later Spec is approved, the later item is the source of truth and the earlier one is **superseded**. Every target must be declared in the Brief's `changes` (itself, or a capability its story covers), belong to a Spec of a Brief in `related`, and be superseded only once; every `changes` entry must be superseded by an item of the Brief's Specs. The spec agent compares every new item with the related Specs, so an unmarked change is a question at the Spec gate, not a failing test after merge. Checked by `sdlc/tools/check_supersedes.py`.
 
 ### Design (`DES`)
 1. Front matter has all required fields; `type: design`; `parents` points to an **approved** Spec at the stated version; every file in `contracts` and `data_files` exists.
@@ -165,6 +167,7 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 5. Every Spec NFR has an entry in `strategy.nfr_approach`.
 6. Cases contain concrete data and no expected result the Spec doesn't state; gaps are open questions (Spec rule 9 applies to their answers).
 7. `status: approved` ⇒ both `approvals.cases` (PM) and `approvals.strategy` (tech lead) recorded; no open questions.
+7a. A case whose AC is superseded (Spec rule 10) is **retired**: it stays in its Test design, is never required again, and its executable test is removed (or rewritten under the new case) by a test task of the later Plan (Plan rule 15). The later Test design writes new cases for the superseding items.
 8. Executable acceptance tests are named after their case (`TC-9.3.1 …`). Tests at contract level and above are written by a test agent and may not be changed by implementing agents; a needed change becomes an open question on the Test design.
 9. **Test-first:** acceptance tests (contract level and above) are written **before** the implementation they judge, by test tasks in the Plan; implementing tasks depend on them and are done when they pass. UI and end-to-end tests find elements by the visible text and accessibility labels the Spec defines and the Design lists in §3.2 (Design rule 7a), so they can be written before the screens exist. Unit-level cases are written by the implementing agent in the same task.
 
@@ -195,6 +198,7 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 12. Checked by `sdlc/tools/check_plan.py`; the Test design by `sdlc/tools/check_test.py`. Both exit with an error code so pipelines can block on them.
 13. Tasks are numbered in the order they can run: TASK-1 first, no task depends on a task with a higher number, parallel tasks numbered consecutively (by wave, then milestone). A new version that renumbers tasks appends `{plan_version, map: {old: new}}` to the plan's `renumbered` list; history keeps its old numbers (merged change-request titles, `sdlc/reviews/<PLAN>/<TASK>/`, usage subjects), and the tools map them through these lists.
 14. **Harness first.** For every test level above unit that the Test design's cases use, one task has `harness_for: [<level>]`. It builds that level's driver and support code and proves it with one smoke test that runs the way the level's cases will run (against the walking skeleton, the app's first screen or the deployed service), so a broken harness is found once, before any test is written on it. Every test task that writes cases at that level depends on it, directly or indirectly. For a level whose cases run only against a deployed environment, the harness task also commits a **local stand-in** (a server that serves the app's local build and fakes the services it calls) so that test and implementing tasks can run those cases before review. A plan with no `harness_for` at all, from before this rule, gets a warning.
+15. **Retire superseded tests.** Every case retired by the Plan's Spec (its AC superseded, Spec rule 10) is in the `retires_tests` of exactly one test task of this Plan, written with its Test design (`TST-001/TC-4.10.1`: case ids are unique per Test design only), which removes its executable test or rewrites it under the new case; `retires_tests` holds only such cases. Put the retiring task before the implementing task of the superseding item.
 
 ### Task execution (after the Plan is approved)
 - An orchestrator picks tasks whose dependencies are merged, assembles the context packet (task + referenced Spec items + Design sections + contract slices + conventions) and hands it to an implementing agent.
