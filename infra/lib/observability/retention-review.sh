@@ -35,7 +35,7 @@ done
 # They are not printed. A deletion's own log line must be among them, or the search proves nothing.
 deletions=0
 for group in "${groups[@]}"; do
-  messages=$(aws logs filter-log-events --log-group-name "$group" --query 'events[].message' --output text)
+  messages=$(aws logs filter-log-events --log-group-name "$group" --query 'events[].[message]' --output text)
   # matches <grep options> <text>: the number of lines of this group that hold the text.
   matches() { grep -c "$@" <<<"$messages" || true; }
   report() { [ "$1" -eq 0 ] || fail "$1 lines in $group match $2"; }
