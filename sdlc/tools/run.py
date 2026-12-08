@@ -137,12 +137,17 @@ def merged_id(sha, tid):
 def open_tasks(merged):
     """Tasks started with sdlc/run, or with an open change request on the platform (also ones opened by hand)."""
     out = set()
-    last = max([r['plan_version'] for r in renumberings(PLAN)] or [0])
     for p in glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-TASK-*.yaml')):
         tid = os.path.basename(p)[len(PLAN_ID) + 1:-5]
-        if (load_state(tid) or {}).get('plan_version', 0) < last:   # Plan rule 13: finish these before renumbering
-            print(f'warning: .sdlc/tasks/{PLAN_ID}-{tid}.yaml was started before {PLAN_ID} v{last} renumbered the '
-                  f'tasks; its number may be stale. Finish it (merge + records) or remove its state.', file=sys.stderr)
+        st = load_state(tid) or {}
+        # Plan rule 13: a task still in progress whose number a later renumbering changed. Finished tasks (records
+        # committed) and tasks whose number no later renumbering touched are fine (PLAN-001 v20 warned for all 14).
+        moved = [r['plan_version'] for r in renumberings(PLAN)
+                 if r['plan_version'] > st.get('plan_version', 0) and tid in (r.get('map') or {})]
+        if moved and 'S7' not in (st.get('steps') or []):
+            print(f'warning: .sdlc/tasks/{PLAN_ID}-{tid}.yaml was started before {PLAN_ID} v{moved[-1]} renumbered '
+                  f'{tid} (to {map_task_id(PLAN, tid, set(moved))}); finish it (merge + records) or remove its state.',
+                  file=sys.stderr)
         out.add(tid)
     for cr in platform().list_change_requests():
         tid, note = task_from_title(PLAN, cr['title'])
