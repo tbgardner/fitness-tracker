@@ -14,12 +14,14 @@ export const API_ROUTES = [
   { path: '/exercises', method: HttpMethod.GET },
   { path: '/exercises', method: HttpMethod.POST },
   { path: '/profile/deletion', method: HttpMethod.POST },
+  { path: '/workouts', method: HttpMethod.POST },
+  { path: '/workouts/{workoutId}', method: HttpMethod.GET },
 ];
 
 /**
  * What the exercise operations need on the table besides the stack's grants (PLAN-001/TASK-31): the query of a user's custom
  * exercises (DES-001 AP-6) and the profile check in a write's transaction (§9 "Deleted accounts"). The transaction's puts are
- * covered by `dynamodb:PutItem`.
+ * covered by `dynamodb:PutItem`. The workout operations (PLAN-001/TASK-36) need no more.
  */
 export const API_TABLE_ACTIONS = ['dynamodb:ConditionCheckItem', 'dynamodb:Query'];
 

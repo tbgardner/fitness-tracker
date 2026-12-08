@@ -17,8 +17,13 @@ import io.github.tbgardner.fitness.backend.profile.AccountDirectory
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
 import io.github.tbgardner.fitness.backend.profile.ProfileStore
+import io.github.tbgardner.fitness.backend.workout.CreateWorkout
+import io.github.tbgardner.fitness.backend.workout.GetWorkout
+import io.github.tbgardner.fitness.backend.workout.VisibleExercises
+import io.github.tbgardner.fitness.backend.workout.WorkoutStore
 import io.github.tbgardner.fitness.shared.model.Exercise
 import io.github.tbgardner.fitness.shared.model.Profile
+import io.github.tbgardner.fitness.shared.model.Workout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -67,15 +72,19 @@ fun handler(
     exercises: ExerciseStore = InMemoryExerciseStore(store),
     disabler: AccountDisabler = AccountDisabler {},
     starter: DeletionStarter = DeletionStarter {},
+    workouts: WorkoutStore = InMemoryWorkoutStore(store),
 ): ApiHandler {
     val ensureProfile = EnsureProfile(store, accounts, fixedClock)
     val catalogue = Catalogue.bundled()
+    val visibleExercises = VisibleExercises(catalogue, exercises)
     return ApiHandler(
         apiRouter(
             GetProfile(ensureProfile),
             ListExercises(catalogue, exercises),
             CreateExercise(catalogue, exercises, ensureProfile),
             RequestAccountDeletion(accounts, disabler, starter),
+            CreateWorkout(visibleExercises, workouts, ensureProfile, fixedClock),
+            GetWorkout(visibleExercises, workouts),
         ),
     )
 }
@@ -95,9 +104,28 @@ class InMemoryExerciseStore(private val profiles: ProfileStore) : ExerciseStore 
     }
 }
 
+/** The outcomes of the DynamoDB transaction, in memory: it looks for the profile in [profiles]. */
+class InMemoryWorkoutStore(private val profiles: ProfileStore) : WorkoutStore {
+    val items = mutableMapOf<Pair<String, String>, Workout>()
+
+    override fun find(userId: String, workoutId: String) = items[userId to workoutId]
+
+    override fun create(userId: String, workout: Workout): Boolean {
+        if (profiles.find(userId) == null) return false
+        items[userId to workout.id] = workout
+        return true
+    }
+}
+
 /** An API Gateway HTTP API event, payload format 2.0, as far as the router reads it. */
-fun event(claims: Map<String, String>? = ACCESS_CLAIMS, routeKey: String = "GET /profile", body: String? = null): String = buildJsonObject {
+fun event(
+    claims: Map<String, String>? = ACCESS_CLAIMS,
+    routeKey: String = "GET /profile",
+    body: String? = null,
+    pathParameters: Map<String, String>? = null,
+): String = buildJsonObject {
     put("version", "2.0")
+    if (pathParameters != null) putJsonObject("pathParameters") { pathParameters.forEach { put(it.key, it.value) } }
     put("routeKey", routeKey)
     if (body != null) put("body", body)
     putJsonObject("headers") { put("authorization", "Bearer header.payload.signature") }
