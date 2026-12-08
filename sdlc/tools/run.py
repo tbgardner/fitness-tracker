@@ -5,6 +5,9 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run task TASK-n            the whole task: start → implement → pr → review → merge → records, with fixes; it
                                   stops for blocking questions (after one round of the agent's own picks), your
                                   review or approval, escalation and repeated failures. Re-run it to continue.
+  sdlc/run task TASK-n --answer "Q-TASK-n-1: option a" [--answer ...] [--message FILE]
+                                  answers the agent's open questions (the fix step, S4), then goes on as above:
+                                  pr → review → merge → records
   sdlc/run wave N|next [--dry-run] every ready agent task of Plan wave N on one start signal: test agents in parallel
                                   (sdlc/run.yaml → parallel), then `sdlc/run task` one task at a time; stops where
                                   `task` stops. Re-run it to continue.
@@ -768,7 +771,8 @@ def cmd_fix(a):
     report(f"S4 Fix — {a.task} ({kind}): agent finished; cost {s['cost_usd']} USD (estimate)\n"
            f"             new commits:\n" + '\n'.join(f'               {c}' for c in (new.splitlines() or ['(none)'])),
            found=[] if s['usage_logged'] else ['usage was NOT logged: the step counts as failed'],
-           nxt=f'sdlc/run pr {a.task} — local checks, push, pipeline' if new else 'decide how to continue (no new commits)',
+           nxt=(f'sdlc/run pr {a.task} — local checks, push, pipeline; or `sdlc/run task {a.task}` to go on through '
+                f'review and merge' if new else 'decide how to continue (no new commits)'),
            waiting='your go', ok=bool(new) and s['usage_logged'] and not s['is_error'])
 
 
@@ -1242,8 +1246,8 @@ def _done_next(meta):
             by_task.setdefault(m.group(1), []).append(q)
     if not by_task:
         return 'run `git pull`; then `sdlc/run status`'
-    cmds = [f'sdlc/run fix {t} ' + ' '.join(f'--answer "{q}: resolved by {meta.get("id")}"' for q in qs) +
-            f' && sdlc/run task {t}' for t, qs in by_task.items()]
+    cmds = [f'sdlc/run task {t} ' + ' '.join(f'--answer "{q}: resolved by {meta.get("id")}"' for q in qs)
+            for t, qs in by_task.items()]
     return 'run `git pull`; then, for the waiting task(s):\n' + '\n'.join(f'               {c}' for c in cmds)
 
 
@@ -1411,8 +1415,8 @@ def _waiting_report(task, record_path):
     qs = _waited_questions(task, text)
     if not qs:
         return ([f'review record: {os.path.relpath(record_path or "", ROOT)}'],
-                f'answer the questions the review waits on (its findings with `waits_on`): `sdlc/run fix {task} '
-                f'--answer "Q-…: …"`, then `sdlc/run task {task}`. This round does not count toward the 3.',
+                f'answer the questions the review waits on (its findings with `waits_on`): `sdlc/run task {task} '
+                f'--answer "Q-…: …"` (it sends the answers, then goes on). This round does not count toward the 3.',
                 'your answers')
     pad = ' ' * 13
     # a question already answered (by the human, in the agent's words) waits on the change its answer needs, not on you
@@ -1426,12 +1430,13 @@ def _waiting_report(task, record_path):
     ask = [q for q, _, _ in qs if q not in answered]
     steps = []
     if ask:
-        steps.append('answer:\n' + pad + '  ' + f'sdlc/run fix {task} ' + ' '.join(f'--answer "{q}: …"' for q in ask))
+        steps.append('answer:\n' + pad + '  ' + f'sdlc/run task {task} ' + ' '.join(f'--answer "{q}: …"' for q in ask))
     if answered:
         steps.append('make the change ' + ', '.join(sorted(answered)) + ' needs (a fast-lane change with '
-                     '`resolves_questions`, or a new artifact version), then record it with `sdlc/run fix '
+                     '`resolves_questions`, or a new artifact version), then record it with `sdlc/run task '
                      f'{task} --answer "<question>: resolved by …"`')
-    nxt = ('\n' + pad + 'and ').join(steps) + f'\n{pad}then `sdlc/run task {task}`. This round does not count toward the 3.'
+    nxt = ('\n' + pad + '(one command: put every --answer in it)\n' + pad).join(steps) if len(steps) > 1 else steps[0]
+    nxt += f'\n{pad}It sends the answers to the agent, then goes on: pr, review, merge. This round does not count toward the 3.'
     waiting = ', '.join(x for x in (('your answers to ' + ', '.join(ask)) if ask else '',
                                     ('the change for ' + ', '.join(sorted(answered))) if answered else '') if x)
     return found, nxt, waiting
@@ -1568,6 +1573,14 @@ def cmd_task(a):
         log.write(f'STOP: {done}\n'); log.close()
         report(done, found=found, nxt=nxt, waiting=waiting, ok=ok)
 
+    answers = [x.strip() for x in a.answer or [] if x.strip()]
+    if answers or a.message:   # the human's answers first (the fix step, S4), then the task goes on from there
+        args = ['fix', a.task] + [y for x in answers for y in ('--answer', x)]
+        args += (['--message', a.message] if a.message else []) + (['--no-post'] if a.no_post else []) + \
+            (['--force'] if a.force else [])
+        if run('S4 Fix — your answers (agent)', args) != 0 and (load_state(a.task) or {}).get('steps', [''])[-1] != 'S4':
+            stop(f'task — {a.task}: the fix with your answers did not run (see above).')
+
     for _ in range(40):   # a safety bound on the number of steps, not a product limit
         st = load_state(a.task)
         if not st:
@@ -1603,9 +1616,8 @@ def cmd_task(a):
                      found=[f"open: {', '.join(open_q)}" if open_q else 'no open question listed (hand-over blocked)',
                             f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}",
                             f'hand-over status: {status or "not stated"}'],
-                     nxt=f'answer them; then `sdlc/run fix {a.task} --answer "Q-…: option …"` (one --answer per question, '
-                         f'or --message <file>) and '
-                         f'`sdlc/run task {a.task}` to continue')
+                     nxt=f'answer them: `sdlc/run task {a.task} --answer "Q-…: option …"` (one --answer per question, '
+                         f'or --message <file>); it sends the answers, then goes on')
             if status == 'partial':
                 print(f'{a.task}: the hand-over says partial with no open question; the pipeline and the review '
                       f'decide whether anything is missing.', flush=True)
@@ -1647,8 +1659,8 @@ def cmd_task(a):
                 stop(f'task — {a.task}: the agent\'s last report has open questions; answer them before the review.',
                      found=[f"open: {', '.join(open_q)}",
                             f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}"],
-                     nxt=f'`sdlc/run fix {a.task} --answer "Q-…: option …"` (one per question), then `sdlc/run task {a.task}`; '
-                         f'or `sdlc/run review {a.task}` to review anyway')
+                     nxt=f'`sdlc/run task {a.task} --answer "Q-…: option …"` (one per question; it sends the answers, '
+                         f'then goes on), or `sdlc/run review {a.task}` to review anyway')
             n = len(st.get('rounds') or []) + 1
             if run(f'S5 Review — round {n} (fresh agent)', ['review', a.task]) != 0 and \
                     load_state(a.task)['steps'][-1] != 'S5':
@@ -1921,6 +1933,14 @@ def main():
         p.set_defaults(fn=fn)
     p = sub.add_parser('task', help='run one task end to end: implement, pr, review, merge, records (with fixes)')
     p.add_argument('task')
+    p.add_argument('--answer', action='append', metavar='TEXT',
+                   help='an answer to one of the agent\'s open questions, e.g. "Q-TASK-18-1: option a"; repeat for each '
+                        'question. Sent with `sdlc/run fix` first (posted on the change request unless --no-post), '
+                        'then the task goes on')
+    p.add_argument('--message', help='a file sent to the agent with the answers (like `sdlc/run fix --message`)')
+    p.add_argument('--no-post', action='store_true', help='send --answer or --message without posting it')
+    p.add_argument('--force', action='store_true', help='with --answer: run the agent even when an open blocking question '
+                                                        'needs another component\'s change')
     p.set_defaults(fn=cmd_task)
     p = sub.add_parser('wave', help='every ready agent task of a Plan wave: test agents in parallel, then one task at a time')
     p.add_argument('wave', help='wave number (Wave column of the Plan view), or `next`')
