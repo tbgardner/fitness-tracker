@@ -1,0 +1,67 @@
+# Observability and cost (COMP-10)
+
+| File | What |
+|---|---|
+| `fitness-observability.ts` | Per environment: two alarms, the availability dashboard and the API access log. `LogRetentionAspect` adds it to the dev and prod stacks. |
+| `log-retention.ts` | 14-day retention on every log group (the period is in `retention-period.ts`). |
+| `budget-stack.ts` | The account's monthly budget alert. |
+
+## Alarms
+| Alarm | Fires when |
+|---|---|
+| `fitness-<env>-api-5xx-rate` | over 0.5% of requests, and at least 3, answered 5xx in 15 minutes |
+| `fitness-<env>-api-latency` | p95 latency above 500 ms in three 5-minute periods in a row; a period with under 20 requests never counts |
+
+Missing data never fires an alarm.
+
+Both notify the environment's alarm topic ("Fitness tracker `<env>` alarms"). After the first deployment, subscribe your
+email to it in the SNS console (eu-central-1) and confirm the subscription. No address goes into the repository.
+
+There is no alarm on Cognito email delivery errors (DES-001 §13). It would read a log Cognito writes, which may hold email
+addresses, so it was removed. v1 accepts the risk that a used-up daily sending limit goes unnoticed until a user reports it
+(PLAN-001 Q-TASK-34-5, Q-TASK-34-7; D-13 in DES-001's next version).
+
+## Availability (SPEC-001/NFR-5, reviewed monthly)
+Open the CloudWatch dashboard `fitness-<env>-availability` and set the time range to the month. Availability is the share of API
+requests not answered with 5xx. Requests that never reach API Gateway are not counted.
+
+## Logs (SPEC-001/NFR-8)
+- The API function writes one JSON line per request: request id, user id, operation, status.
+- `/aws/vendedlogs/fitness-<env>/api-access` has one line per request that reaches the API, including 5xx answers the function
+  could not log (timeout, throttling): request id, route, status, latency, integration error and the user's `sub`. No IP
+  address, user agent or query string. Find both logs by `requestId`.
+
+## Test the alarms in dev, once
+Run with your own AWS credentials, in eu-central-1.
+
+### 1. Notification of every alarm
+Each notification should arrive; each alarm returns to OK by itself.
+```bash
+for alarm in fitness-dev-api-5xx-rate fitness-dev-api-latency; do
+  aws cloudwatch set-alarm-state --region eu-central-1 --alarm-name "$alarm" --state-value ALARM --state-reason "Manual test"
+done
+```
+
+### 2. A real 5xx
+Dev only. While the switch is on, every request that reads the table fails, so don't run this during a deployment or the
+acceptance tests. First sign up at the dev web app with an `@example.com` address (its code is in the table
+`fitness-test-codes-dev`), and copy the access token from the `Authorization` header in the browser's network tab.
+```bash
+role=$(aws cloudformation describe-stack-resources --region eu-central-1 --stack-name fitness-dev --output text \
+  --query "StackResources[?ResourceType=='AWS::IAM::Role' && starts_with(LogicalResourceId, 'ApiServiceFunctionServiceRole')].PhysicalResourceId")
+account=$(aws sts get-caller-identity --query Account --output text)
+policy="arn:aws:iam::$account:policy/fitness-dev-force-server-error"
+api=$(aws cloudformation describe-stacks --region eu-central-1 --stack-name fitness-dev --output text \
+  --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue")
+read -rs TOKEN   # paste the access token; it is not shown or kept in the shell history
+
+aws iam attach-role-policy --role-name "$role" --policy-arn "$policy"
+sleep 60   # IAM takes a moment
+for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $TOKEN" "$api/exercises"; done
+aws iam detach-role-policy --role-name "$role" --policy-arn "$policy"   # always, also if a step failed
+unset TOKEN
+```
+At least three answers must be 500. The 5xx alarm should fire within about 15 minutes, if they are over 0.5% of the requests in
+that time. Check that both logs have the failed requests with request id and user id, and no token.
+
+The latency alarm has no real test; a CDK test checks its metric, statistic and threshold.
