@@ -1,0 +1,96 @@
+id: REV-TASK-38-r2
+type: review
+task: PLAN-001/TASK-38
+change_request: "pull request #190"
+commit: "036c4b0758a5a4f96ad07807774118f92e76def6"
+round: 2
+date: 2026-12-08
+packet: "96d3346d16b678f91fcec7d3f2ac94b9a849c51eba4f8f53dd38862b95858a59"
+agents:
+  author: "coder@4 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # check_cases.py within the acceptance gate; TC-3.2.1, TC-3.2.2 pass
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; check_change.py passes, with 2 harness-fix warnings
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-3.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:40 (onDeleted = onSignOut)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/DeleteAccountConfirmation.kt:52-53 (requestAccountDeletion, then onDeleted)"
+        - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/DeleteAccountTest.kt anAcceptedDeletionLogsOutWithoutSayingTheSessionExpired"
+        - "The task's screen part only: logout after an accepted deletion. The server side is proven by its own tasks. TC-3.1.1 moved out of TASK-38 to a later task in PLAN-001 v24, per Q-TASK-38-1."
+    - id: SPEC-001/US-3.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/DeleteAccountConfirmation.kt:45 (confirmed = typed.trim() == accountEmail)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/DeleteAccountConfirmation.kt:71 (Confirm deletion enabled only when confirmed and not deleting)"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/account/AccountDeletionUiTest.kt:26, :49"
+        - "DeleteAccountTest deletionCanBeConfirmedOnlyWithTheAccountEmail"
+  test_cases:
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "AccountDeletionUiTest.`tc_3_2_1 typing a different email in the deletion confirmation does not delete the account` (ui level; user@example.com account, types other@example.com; asserts no deletion accepted, still signed in, no signOut; lines 26-46)"
+    - id: TC-3.2.2
+      verdict: proven
+      evidence:
+        - "AccountDeletionUiTest.`tc_3_2_2 typing the account email in the deletion confirmation deletes the account` (ui level; types user@example.com; asserts the API accepted a deletion with confirmEmail user@example.com; lines 49-62)"
+  design_conformance:
+    - id: requestAccountDeletion
+      verdict: met
+      evidence:
+        - "DeleteAccountConfirmation.kt:52 sends AccountDeletionRequestDto(confirmEmail) through the shared FitnessApiClient. The identity comes from the token via the client, not from the screen."
+        - "DeleteAccountConfirmation.kt:56-63: 422 or another ApiException shows the catch-all message (SA-2). A transport failure shows the network message. Retry is allowed (DES-001 §9 'Failed account deletions')."
+    - id: "DES-001 §3.2 Profile / Delete account labels"
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:51-53 ('Delete account', 'Confirm your email', 'Confirm deletion')"
+        - "ProfileScreen.kt:50"
+  findings:
+    - id: F-3
+      severity: note
+      about: "DeleteAccountConfirmation.kt:44-45"
+      text: "Carried from r1. The typed email is trimmed before it is compared and sent. The coder listed this under Other choices, and no recorded answer confirms it yet. It doesn't affect TC-3.2.1 or TC-3.2.2, and the server still compares the email exactly."
+      suggestion: "The human can confirm it during approval."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Follow-ups for DES-001"
+      text: "Words not yet in DES-001 §3.2: the heading 'Delete your account', 'Cancel', the warning text from Q-TASK-38-4, and the on-screen confirmation in place of a dialog (Q-TASK-38-3). They should go into the next Design version, as the change request's Follow-ups say."
+      suggestion: null
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2]
+# F-1 (TC-3.1.1 / US-3.AC-1 not proven end to end): PLAN-001 v24 on the protected branch takes TC-3.1.1 out of TASK-38's
+#   tests and DoD and gives it to a later task that depends on TASK-38, TASK-41 and TASK-46 (Q-TASK-38-1 answer).
+# F-2 (TC-3.1.1's Android and iOS tests wait in the unmerged tree): PLAN-001 v24 adds a test task that makes them use the
+#   merged tree and owns TC-3.1.1 in writes_tests (Q-TASK-38-2 answer).
+# Changes since round 1 are small: the warning string, its display (DeleteAccountConfirmation.kt) and its test
+#   theConfirmationWarnsWhatIsDeleted. Its text is the one the human accepted for Q-TASK-38-4. No new major finding.
+# Harness fixes (commit 3b2c287), checked again: they touch only acceptance_support (ui/support/AccountScreens.kt,
+#   HistoryScreens.kt). They change no test, case data or assertion. The merged-tree wait and the Unconfined dispatcher
+#   don't make either case easier to pass.
+# Standing answers Q-TASK-38-5 (SA-1), Q-TASK-38-6 (SA-2) and Q-TASK-38-7 (SA-6) match the answers they cite.
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 036c4b0758a5a4f96ad07807774118f92e76def6
+  at: '2026-12-08T19:10:58Z'
