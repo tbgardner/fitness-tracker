@@ -23,7 +23,13 @@ import org.jetbrains.compose.resources.StringResource
  * signed in and the app leaves this screen. [notice] says what led here, for example that the password has been changed.
  */
 @Composable
-internal fun LoginScreen(cognitoClient: CognitoClient, notice: StringResource?, onSignUp: () -> Unit, onForgotPassword: () -> Unit) {
+internal fun LoginScreen(
+    cognitoClient: CognitoClient,
+    notice: StringResource?,
+    onSignUp: () -> Unit,
+    onForgotPassword: () -> Unit,
+    onVerifyYourEmail: () -> Unit,
+) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf(notice) }
@@ -53,6 +59,7 @@ internal fun LoginScreen(cognitoClient: CognitoClient, notice: StringResource?, 
     PrimaryButton(ScreenLabels.LOG_IN, enabled = !busy, onClick = ::logIn)
     TextButton(ScreenLabels.FORGOT_PASSWORD, enabled = !busy, onClick = onForgotPassword)
     TextButton(ScreenLabels.SIGN_UP, enabled = !busy, onClick = onSignUp)
+    TextButton(ScreenLabels.VERIFY_YOUR_EMAIL, enabled = !busy, onClick = onVerifyYourEmail)
     // Below the fields and buttons: a message never moves a button, and its words ("email", "password") never come before
     // those of the fields.
     message?.let { Message(it, messageIsError) }

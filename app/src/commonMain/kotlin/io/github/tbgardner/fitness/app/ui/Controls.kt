@@ -169,14 +169,18 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Any other action or offer, shown as a text button. */
+/**
+ * Any other action or offer, shown as a text button. An offer that is a message resource also gives its value as the
+ * [accessibilityLabel] (DES-001 §3.1 "Message resources").
+ */
 @Composable
-fun TextButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun TextButton(text: String, enabled: Boolean = true, accessibilityLabel: String? = null, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { if (accessibilityLabel != null) contentDescription = accessibilityLabel },
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text, style = Body.copy(color = if (enabled) AccentColour else MutedColour))

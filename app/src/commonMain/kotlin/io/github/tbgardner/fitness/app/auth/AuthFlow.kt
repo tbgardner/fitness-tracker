@@ -20,6 +20,8 @@ private sealed interface AuthScreen {
     /** Not a data class: its `toString` must never show the password (SPEC-001/NFR-8). */
     class CodeEntry(val email: String, val password: String) : AuthScreen
 
+    data object VerifyYourEmail : AuthScreen
+
     data object ForgotPassword : AuthScreen
 }
 
@@ -36,6 +38,7 @@ internal fun AuthFlow(cognitoClient: CognitoClient, firstNotice: StringResource?
             notice = current.notice,
             onSignUp = { screen = AuthScreen.SignUp },
             onForgotPassword = { screen = AuthScreen.ForgotPassword },
+            onVerifyYourEmail = { screen = AuthScreen.VerifyYourEmail },
         )
         AuthScreen.SignUp -> SignUpScreen(
             cognitoClient = cognitoClient,
@@ -48,6 +51,11 @@ internal fun AuthFlow(cognitoClient: CognitoClient, firstNotice: StringResource?
             email = current.email,
             password = current.password,
             onVerifiedWithoutSignIn = { screen = AuthScreen.Login(Res.string.auth_info_verified_log_in) },
+        )
+        AuthScreen.VerifyYourEmail -> VerifyYourEmailScreen(
+            cognitoClient = cognitoClient,
+            onVerified = { screen = AuthScreen.Login(Res.string.auth_info_verified_log_in) },
+            onBack = { screen = AuthScreen.Login() },
         )
         AuthScreen.ForgotPassword -> ForgotPasswordScreen(
             cognitoClient = cognitoClient,

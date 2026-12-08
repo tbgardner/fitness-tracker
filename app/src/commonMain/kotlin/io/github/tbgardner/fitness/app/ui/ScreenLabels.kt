@@ -16,6 +16,7 @@ object ScreenLabels {
     const val LOG_OUT = "Log out"
     const val FORGOT_PASSWORD = "Forgot password"
     const val VERIFY = "Verify"
+    const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val BACK = "Back"
     const val PRIVACY_NOTICE_CHECKBOX = "I accept the privacy notice"
 
