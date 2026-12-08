@@ -1,0 +1,220 @@
+package io.github.tbgardner.fitness.app
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.runComposeUiTest
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.auth_error_network
+import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
+import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.auth.AuthResult
+import io.github.tbgardner.fitness.shared.auth.AuthSuccess
+import io.github.tbgardner.fitness.shared.auth.CognitoClient
+import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The confirmation of account deletion (SPEC-001/US-3), beyond the acceptance cases. */
+@OptIn(ExperimentalTestApi::class)
+class DeleteAccountTest {
+    @Test
+    fun anAcceptedDeletionLogsOutWithoutSayingTheSessionExpired() = runComposeUiTest {
+        val client = DeletionClient()
+        val api = DeletionApi()
+        openConfirmation(client, api)
+
+        // The space a keyboard's suggestion leaves is not part of the address.
+        typeEmail("user@example.com ")
+        press("Confirm deletion")
+
+        waitForNode(hasText("Log in") and hasClickAction())
+        assertEquals(listOf("""{"confirmEmail":"user@example.com"}"""), api.requests)
+        assertEquals(1, client.signOuts)
+        onNode(hasText("Confirm deletion")).assertDoesNotExist()
+        onNode(hasText("Log out")).assertDoesNotExist()
+    }
+
+    @Test
+    fun deletionCanBeConfirmedOnlyWithTheAccountEmail() = runComposeUiTest {
+        val api = DeletionApi()
+        openConfirmation(DeletionClient(), api)
+
+        confirmButton().assertIsNotEnabled()
+        listOf("other@example.com", "user@example.co", "User@example.com").forEach {
+            typeEmail(it)
+            confirmButton().assertIsNotEnabled()
+        }
+        typeEmail("user@example.com")
+        confirmButton().assertIsEnabled()
+        assertEquals(emptyList(), api.requests)
+    }
+
+    @Test
+    fun theConfirmationIsShownAlone() = runComposeUiTest {
+        openConfirmation(DeletionClient(), DeletionApi())
+
+        listOf("Calendar", "PRs", "Profile", "Log out", "Delete account").forEach { onNode(hasText(it)).assertDoesNotExist() }
+    }
+
+    @Test
+    fun cancelClosesTheConfirmationAndForgetsWhatWasTyped() = runComposeUiTest {
+        val client = DeletionClient()
+        val api = DeletionApi()
+        openConfirmation(client, api)
+        typeEmail("user@example.com")
+
+        press("Cancel")
+
+        onNode(hasText("Confirm deletion")).assertDoesNotExist()
+        onNode(hasText("Log out") and hasClickAction()).assertExists()
+        waitForNode(hasText("Delete account") and hasClickAction())
+        press("Delete account")
+        confirmButton().assertIsNotEnabled()
+        assertEquals(emptyList(), api.requests)
+        assertEquals(0, client.signOuts)
+    }
+
+    @Test
+    fun whileTheRequestRunsItCanBeNeitherRepeatedNorCancelled() = runComposeUiTest {
+        val answer = CompletableDeferred<HttpStatusCode>()
+        val api = DeletionApi { answer.await() }
+        openConfirmation(DeletionClient(), api)
+        typeEmail("user@example.com")
+
+        press("Confirm deletion")
+
+        confirmButton().assertIsNotEnabled()
+        onNode(hasText("Cancel") and hasClickAction()).assertIsNotEnabled()
+        answer.complete(HttpStatusCode.Accepted)
+        waitForNode(hasText("Log in") and hasClickAction())
+        assertEquals(1, api.requests.size)
+    }
+
+    @Test
+    fun aRefusedDeletionIsShownKeepsTheUserSignedInAndCanBeRepeated() {
+        var answers = 0
+        failedDeletion(Res.string.auth_error_unexpected) {
+            if (answers++ == 0) HttpStatusCode.InternalServerError else HttpStatusCode.Accepted
+        }
+    }
+
+    @Test
+    fun anUnreachableApiIsShownKeepsTheUserSignedInAndCanBeRepeated() {
+        var answers = 0
+        failedDeletion(Res.string.auth_error_network) {
+            if (answers++ == 0) throw IllegalStateException("unreachable") else HttpStatusCode.Accepted
+        }
+    }
+
+    private fun failedDeletion(message: StringResource, answer: suspend () -> HttpStatusCode) = runComposeUiTest {
+        val client = DeletionClient()
+        val api = DeletionApi(answer)
+        openConfirmation(client, api)
+        typeEmail("user@example.com")
+
+        press("Confirm deletion")
+
+        waitForNode(hasText(getString(message)))
+        assertEquals(0, client.signOuts)
+
+        press("Confirm deletion")
+
+        waitForNode(hasText("Log in") and hasClickAction())
+        assertEquals(1, client.signOuts)
+    }
+
+    private suspend fun ComposeUiTest.openConfirmation(client: CognitoClient, api: DeletionApi) {
+        setContent { App(cognitoClient = client, apiClient = api.client) }
+        onNode(hasSetTextAction() and hasText("Email")).performTextInput("user@example.com")
+        onNode(hasSetTextAction() and hasText("Password")).performTextInput("Lift2026")
+        press("Log in")
+        press("Profile")
+        waitForNode(hasText("Delete account") and hasClickAction())
+        press("Delete account")
+    }
+
+    private fun ComposeUiTest.confirmButton() = onNode(hasText("Confirm deletion") and hasClickAction())
+
+    private fun ComposeUiTest.typeEmail(email: String) {
+        onNode(hasSetTextAction() and hasText("Confirm your email")).performTextReplacement(email)
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.press(text: String) {
+        onNode(hasText(text) and hasClickAction()).performClick()
+        waitForIdle()
+    }
+
+    /** As in LoginAndProfileTest: lets the mock API answer, which on the web shares the test's thread. */
+    private suspend fun ComposeUiTest.waitForNode(matcher: SemanticsMatcher) {
+        repeat(500) {
+            waitForIdle()
+            if (onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+            withContext(Dispatchers.Default) { delay(10) }
+        }
+        onNode(matcher).assertExists()
+    }
+}
+
+/** getProfile of user@example.com, and a requestAccountDeletion that records the bodies it gets. */
+private class DeletionApi(private val answer: suspend () -> HttpStatusCode = { HttpStatusCode.Accepted }) {
+    val requests = mutableListOf<String>()
+
+    val client = FitnessApiClient(
+        baseUrl = "https://api.example.com",
+        tokenProvider = AccessTokenProvider { "fake-access-token" },
+        engine = MockEngine { request ->
+            if (request.method == HttpMethod.Post && request.url.encodedPath == "/profile/deletion") {
+                requests += request.body.toByteArray().decodeToString()
+                respond("", answer())
+            } else {
+                respond(
+                    """{"userId":"user-1","email":"user@example.com","privacyNoticeVersion":"1",""" +
+                        """"privacyAcceptedAt":"2026-03-01T10:00:00Z"}""",
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
+            }
+        },
+    )
+}
+
+private class DeletionClient : CognitoClient by FakeCognitoClient() {
+    var signOuts = 0
+    override val session = MutableStateFlow<SessionState>(SessionState.SignedOut)
+
+    override suspend fun signIn(email: String, password: String): AuthResult.Success<AuthSuccess.SignedIn> {
+        session.value = SessionState.SignedIn("user-1", email)
+        return AuthResult.Success(AuthSuccess.SignedIn)
+    }
+
+    override suspend fun signOut(): AuthResult<AuthSuccess.SignedOut> {
+        signOuts++
+        session.value = SessionState.SignedOut
+        return AuthResult.Success(AuthSuccess.SignedOut)
+    }
+}

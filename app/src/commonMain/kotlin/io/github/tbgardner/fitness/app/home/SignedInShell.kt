@@ -29,11 +29,17 @@ private enum class HomeScreen(val label: String) {
  * "Log out" (SPEC-001/US-2.AC-3) and the chosen screen, the calendar first. It keeps no back stack, so nothing of a session
  * can be navigated back to once it has ended. The calendar offers "Log workout"; the calendar itself and the PR dashboard
  * are empty until PLAN-001/TASK-46 and TASK-48 build them. Choosing a screen's name leaves the workout being logged.
+ * The confirmation of account deletion, started on the profile, is shown alone until it is cancelled or accepted.
  */
 @Composable
 internal fun SignedInShell(apiClient: FitnessApiClient, onSignOut: () -> Unit) {
     var shown by remember { mutableStateOf(HomeScreen.Calendar) }
     var loggingWorkout by remember { mutableStateOf(false) }
+    var emailToDelete by remember { mutableStateOf<String?>(null) }
+    emailToDelete?.let { email ->
+        DeleteAccountConfirmation(apiClient, email, onDeleted = onSignOut, onCancel = { emailToDelete = null })
+        return
+    }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         HomeScreen.entries.forEach { screen ->
             ScreenTab(screen.label, selected = screen == shown, modifier = Modifier.weight(1f)) {
@@ -51,6 +57,6 @@ internal fun SignedInShell(apiClient: FitnessApiClient, onSignOut: () -> Unit) {
                 PrimaryButton(ScreenLabels.LOG_WORKOUT, enabled = true) { loggingWorkout = true }
             }
         HomeScreen.Prs -> Unit
-        HomeScreen.Profile -> ProfileScreen(apiClient, onAccountGone = onSignOut)
+        HomeScreen.Profile -> ProfileScreen(apiClient, onDeleteAccount = { emailToDelete = it }, onAccountGone = onSignOut)
     }
 }
