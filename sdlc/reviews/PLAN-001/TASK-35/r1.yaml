@@ -1,0 +1,74 @@
+id: REV-TASK-35-r1
+type: review
+task: PLAN-001/TASK-35
+change_request: "pull request #181"
+commit: "95612726ef89645b982214d4cb7c5281d6d8ab88"
+round: 1
+date: 2026-12-08
+packet: "2387a5c81c146fe42599c427ee94f31f3a179a0d810eefd8f16f6901456579cc"
+agents:
+  author: "coder@4 (author's runtime / model not given in the inputs)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint: success; Kotlin (iOS): success
+  tests: pass              # pr-pipeline: success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success; the e2e level runs after deployment, not in this pipeline
+  contract: pass           # Acceptance gate (contract): success; no contract change in the diff
+  security_scan: pass      # pr-pipeline: success (no separate failing job reported)
+  scope: pass              # Which parts changed: success; app/** (COMP-2/COMP-3) plus one harness fix in acceptance_support (browser/WebApp.kt, sdlc/scope.yaml:49)
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - { id: SPEC-001/US-1.AC-6, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/VerifyYourEmailScreen.kt:64-65 (confirmSignUp only; Success -> onVerified)", "auth/AuthFlow.kt:57 (onVerified -> Login(auth_info_verified_log_in))", "VerifyYourEmailFlowTest.aVerifiedEmailLeadsToTheLoginScreenWithoutASignIn (only confirmSignUp called)", "browser VerifyYourEmailE2eTest.tc_1_6_2_verifyYourEmailAfterAnAppRestartVerifiesAndTheUserLogsIn: passes on the author's stand-in; dev run after deployment"] }
+    - { id: SPEC-001/US-1.AC-7, verdict: met, evidence: ["auth/LoginScreen.kt:62 (\"Verify your email\" on the login screen)", "VerifyYourEmailScreen.kt:78-82 (Email, Code, send-new-code offer)", "VerifyYourEmailFormTest.tc_1_7_1_verifyYourEmailAsksForEmailAndCodeAndOffersANewCode"] }
+    - { id: SPEC-001/US-1.AC-8, verdict: met, evidence: ["VerifyYourEmailScreen.kt:71-72 (resendCode Success -> auth_info_code_sent, whatever the email)", "VerifyYourEmailFormTest.tc_1_8_4_everyNewCodeRequestShowsTheSameConfirmation", "the 'emailed only to a pending account' part is COMP-1/COMP-4 behaviour (DES-001 §3.1 resendCode), not this screen's"] }
+    - { id: SPEC-001/US-1.AC-9, verdict: met, evidence: ["VerifyYourEmailScreen.kt:66 with auth/AuthMessages.kt:22 (InvalidCode -> auth_error_invalid_code); the screen shows only the client's result, so the error is the same for every email", "VerifyYourEmailFormTest.tc_1_9_2_wrongCodeShowsTheWrongCodeErrorAndKeepsTheFormOpen"] }
+    - { id: SPEC-001/US-1.AC-10, verdict: met, evidence: ["VerifyYourEmailScreen.kt:66 with AuthMessages.kt:23 (ExpiredCode -> auth_error_expired_code); offer always present at :82", "VerifyYourEmailFormTest.tc_1_10_2_expiredCodeShowsTheExpiredErrorWithTheOfferAndANewCodeIsConfirmed"] }
+    - { id: SPEC-001/US-1.AC-11, verdict: met, evidence: ["VerifyYourEmailScreen.kt:66,73 with AuthMessages.kt:24 (TooManyAttempts -> auth_error_too_many_attempts)", "TooManyAttemptsUiTest.tc_1_11_4_tooManyAttemptsShowsTheTooManyAttemptsError (all four rows)"] }
+  test_cases:
+    - { id: TC-1.6.2, verdict: proven, evidence: ["e2eBrowser VerifyYourEmailE2eTest.tc_1_6_2_verifyYourEmailAfterAnAppRestartVerifiesAndTheUserLogsIn: e2e level, restart.user@example.com / Lift2026, both web rows (reload, new tab); asserts auth_info_verified_log_in text and label, login screen, not logged in, VERIFIED, then logIn works", "passes on the author's temporary stand-in, as for TC-1.13.2 in REV-TASK-29-r2; Android, iOS and the dev run happen after deployment (e2eAndroid, e2e/ios, e2eAndroidBlackbox VerifyYourEmail*E2eTest exist, written by the test task)"] }
+    - { id: TC-1.7.1, verdict: proven, evidence: ["VerifyYourEmailFormTest.tc_1_7_1_verifyYourEmailAsksForEmailAndCodeAndOffersANewCode: ui level; Email and Code fields; waitForMessage(auth_action_send_new_code) checks text and contentDescription (ui/support/AppScreens.kt:118-121), met by Controls.kt:183"] }
+    - { id: TC-1.8.4, verdict: proven, evidence: ["VerifyYourEmailFormTest.tc_1_8_4_everyNewCodeRequestShowsTheSameConfirmation: pending/verified/nobody @example.com, each accepted, fresh form each time, auth_info_code_sent text and label"] }
+    - { id: TC-1.9.2, verdict: proven, evidence: ["VerifyYourEmailFormTest.tc_1_9_2_wrongCodeShowsTheWrongCodeErrorAndKeepsTheFormOpen: pending.user@example.com / 000000; invalid-code text and label, form open, not logged in"] }
+    - { id: TC-1.10.2, verdict: proven, evidence: ["VerifyYourEmailFormTest.tc_1_10_2_expiredCodeShowsTheExpiredErrorWithTheOfferAndANewCodeIsConfirmed: expired.user@example.com; expired error with the offer, not logged in, then auth_info_code_sent"] }
+    - { id: TC-1.11.4, verdict: proven, evidence: ["TooManyAttemptsUiTest.tc_1_11_4_tooManyAttemptsShowsTheTooManyAttemptsError: busy.user@example.com, all four table rows; too-many-attempts text and label, not logged in"] }
+  design_conformance:
+    - { id: D-11, verdict: met, evidence: ["VerifyYourEmailScreen.kt:64,71: only CognitoClient.confirmSignUp and resendCode (COMP-1 public interface, DES-001 §3.1); no signIn anywhere in the screen", "VerifyYourEmailFlowTest.aVerifiedEmailLeadsToTheLoginScreenWithoutASignIn asserts the only call"] }
+    - { id: "DES-001 §3.1 Verify your email", verdict: met, evidence: ["format check before calling: VerifyYourEmailScreen.kt:50, EmailFormat.kt:3,10; VerifyYourEmailFlowTest.aMalformedEmailIsNeverSentToCognito", "messages from the shared resources with text and accessibility label: ui/Controls.kt:96-105, :183", "DES-001 §3.2 labels Email, Code, Verify, Verify your email: ui/ScreenLabels.kt"] }
+  findings:
+    - id: F-1
+      severity: minor
+      about: "Q-TASK-35-2, app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/EmailFormat.kt:3"
+      text: "What counts as a malformed email is something users see: an address the rule refuses can't be verified in this form. So it isn't an SA-7 choice. It was rightly listed 'to confirm', not as a standing answer. Sign-up does no format check in the app (SignUpScreen.kt:63 only trims), so Cognito accepts some addresses that this rule refuses, for example a domain without a dot or a quoted local part with a space. Those accounts could not use \"Verify your email\". Real addresses like these are very rare."
+      suggestion: "The human confirms option (a) explicitly when approving, or picks another option. No code change is needed if (a) stands."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Q-TASK-35-1, VerifyYourEmailScreen.kt:52"
+      text: "SA-2 is applied correctly: the Design asks for the format check and maps the case to no message, so the catch-all auth_error_unexpected applies. But 'Something went wrong. Please try again.' doesn't tell the user the email is mistyped. The author noted this."
+      suggestion: "In the next DES-001 version, consider a dedicated message key for a malformed email."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/browser/WebApp.kt:95,106"
+      text: "Harness fix checked. It only adds waits for a control that exists only on the next screen, before typing: the privacy-notice text on sign-up, and the Code field on the form. No test, data or assertion changed, and no case gets easier to pass. The same race remains in e2eBrowser support/Journey.kt:166-172 (signUp types without waiting), which other tasks' cases use. TC-1.6.2's Android and iOS rows and the dev run haven't been executed yet. They run after deployment."
+      suggestion: "The orchestrator should consider a fast-lane harness fix for Journey.kt, and watch the first post-deployment and nightly TC-1.6.2 runs."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 95612726ef89645b982214d4cb7c5281d6d8ab88
+  at: '2026-12-08T07:25:43Z'
