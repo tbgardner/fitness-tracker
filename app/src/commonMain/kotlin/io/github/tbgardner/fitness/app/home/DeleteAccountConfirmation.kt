@@ -10,6 +10,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.resources.delete_account_warning
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.Message
@@ -64,6 +65,7 @@ internal fun DeleteAccountConfirmation(apiClient: FitnessApiClient, accountEmail
     }
 
     Title(ScreenLabels.DELETE_YOUR_ACCOUNT)
+    Message(Res.string.delete_account_warning, isError = false)
     Line(accountEmail)
     LabelledField(ScreenLabels.CONFIRM_YOUR_EMAIL, typed, { typed = it }, KeyboardType.Email)
     PrimaryButton(ScreenLabels.CONFIRM_DELETION, enabled = confirmed && !deleting, onClick = ::delete)

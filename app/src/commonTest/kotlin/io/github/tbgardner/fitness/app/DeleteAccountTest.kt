@@ -15,6 +15,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.resources.delete_account_warning
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.AuthResult
@@ -72,6 +73,14 @@ class DeleteAccountTest {
         typeEmail("user@example.com")
         confirmButton().assertIsEnabled()
         assertEquals(emptyList(), api.requests)
+    }
+
+    @Test
+    fun theConfirmationWarnsWhatIsDeleted() = runComposeUiTest {
+        openConfirmation(DeletionClient(), DeletionApi())
+
+        // The message resources load asynchronously.
+        waitForNode(hasText(getString(Res.string.delete_account_warning)))
     }
 
     @Test

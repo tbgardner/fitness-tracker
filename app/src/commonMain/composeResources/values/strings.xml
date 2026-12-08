@@ -7,6 +7,7 @@
   After them: the other texts of the sign-up screen and the code entry (PLAN-001/TASK-29), then the messages of the
   create-exercise form (PLAN-001/TASK-37; the first two as SPEC-001/US-7.AC-3 and AC-4 give them). The exercise screens
   use the auth_error_network and auth_error_unexpected values for a failed request.
+  Last: the warning of the account-deletion confirmation (PLAN-001/TASK-38 Q-TASK-38-4, for the next Design version).
 -->
 <resources>
     <string name="auth_error_invalid_credentials">The email or password is not correct.</string>
@@ -29,4 +30,5 @@
     <string name="exercise_error_secondary_same_as_main">Secondary muscle group must differ from the main one</string>
     <string name="exercise_error_name_missing">Enter a name for the exercise.</string>
     <string name="exercise_error_main_group_missing">Choose a main muscle group.</string>
+    <string name="delete_account_warning">This permanently deletes your account, workouts and custom exercises.</string>
 </resources>
