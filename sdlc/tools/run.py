@@ -1444,6 +1444,15 @@ def _round_plan_version(rnd):
     return int(m.group(1)) if m else None
 
 
+def _newer_version(art):
+    """What a review waits on when it needs another version of `art`. For the Plan, names the current version, so it
+    doesn't read as if that version were the one waited for ("a new approved version of PLAN-001 (now v23, approved)")."""
+    if art == PLAN_ID and PLAN.get('version') is not None:
+        return (f'an approved {art} version newer than v{PLAN.get("version")} '
+                f'(v{PLAN.get("version")} is the current one, {PLAN.get("status")}, and doesn\'t do this yet)')
+    return f'a new approved version of {art}'
+
+
 def _waiting_report(task, record_path):
     """(found lines, next step, waiting for) for a review that ended `waiting`: names each question it waits on, the
     findings it blocks and the question itself, and gives the `fix` command with one --answer per question."""
@@ -1453,8 +1462,7 @@ def _waiting_report(task, record_path):
     pad = ' ' * 13
     art_lines, art_steps = [], []
     for art, fs, t in arts:
-        art_lines.append(f'the review waits on a new approved version of {art}' +
-                         (f' (now v{PLAN.get("version")}, {PLAN.get("status")})' if art == PLAN_ID else '') +
+        art_lines.append(f'the review waits on {_newer_version(art)}' +
                          (f' — blocks {", ".join(fs)}' if fs else '') +
                          (f'\n{pad}    it needs: {t}' if t else ''))
         art_steps.append(f'get a new {art} version that does this approved (`sdlc/run approve {art}`) and onto {BASE}; '
@@ -1462,7 +1470,7 @@ def _waiting_report(task, record_path):
     if arts and not qs:
         found = art_lines + [f'review record: {os.path.relpath(record_path, ROOT)}']
         nxt = ('\n' + pad).join(art_steps) + f'\n{pad}No answer is needed. This round does not count toward the 3.'
-        return found, nxt, ', '.join(f'a new approved version of {a_}' for a_, _, _ in arts)
+        return found, nxt, ', '.join(_newer_version(a_) for a_, _, _ in arts)
     if not qs:
         return ([f'review record: {os.path.relpath(record_path or "", ROOT)}'],
                 f'answer the questions the review waits on (its findings with `waits_on`): `sdlc/run task {task} '
@@ -1490,7 +1498,7 @@ def _waiting_report(task, record_path):
     nxt += f'\n{pad}It sends the answers to the agent, then goes on: pr, review, merge. This round does not count toward the 3.'
     waiting = ', '.join(x for x in (('your answers to ' + ', '.join(ask)) if ask else '',
                                     ('the change for ' + ', '.join(sorted(answered))) if answered else '',
-                                    ', '.join(f'a new approved version of {a_}' for a_, _, _ in arts)) if x)
+                                    ', '.join(_newer_version(a_) for a_, _, _ in arts)) if x)
     return found, nxt, waiting
 
 

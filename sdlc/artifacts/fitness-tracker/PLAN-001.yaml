@@ -5,8 +5,8 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 23
-status: approved
+version: 24
+status: draft
 parents:
 - {id: DES-001, version: 14}
 - {id: TST-001, version: 7}
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
 updated: '2026-12-08'
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-08
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -320,7 +320,7 @@ tasks:
     App.kt, and a build without them keeps the empty values, so local builds and ui tests are unchanged; each stack outputs its API
     address (ApiUrl) next to UserPoolId, MobileAppClientId and WebAppClientId; the dev and prod web uploads build the wasmJs app with
     that stack''s outputs and the web app client id. The Android and iOS builds read the same properties with the mobile app client
-    id: TASK-12''s e2e jobs pass the dev values, and the store builds (TASK-56) pass the prod values. The values are not secrets
+    id: TASK-12''s e2e jobs pass the dev values, and the store builds (TASK-58) pass the prod values. The values are not secrets
     (DES-001 §3.1), but no workflow step prints them beyond what GitHub already shows.
 
     '
@@ -734,7 +734,7 @@ tasks:
   verifies_nfr: []
   components: [COMP-2, COMP-3]
   tests: []
-  writes_tests: [TC-3.1.1, TC-3.2.1, TC-3.2.2]
+  writes_tests: [TC-3.2.1, TC-3.2.2]
   depends_on: [TASK-2, TASK-6, TASK-9, TASK-12]
   context: [DES-001 §3.2, TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-3]
   definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
@@ -819,7 +819,7 @@ tasks:
     AdminGetUser on the stack''s own user pool and creates the profile (conditional put) only if the user exists and is enabled, with
     privacyNoticeVersion from custom:privacy_version and privacyAcceptedAt = the user''s creation time (Q-TASK-28-2); a disabled or unknown
     user gets 404 NOT_FOUND and nothing is stored, so a still-valid token can''t re-create a deleted user''s profile; if the attribute
-    is missing it answers 500 and stores nothing (Q-TASK-28-4, until TASK-57''s trigger is deployed). 401 answers are the JWT authorizer''s `{message}`
+    is missing it answers 500 and stores nothing (Q-TASK-28-4, until TASK-59''s trigger is deployed). 401 answers are the JWT authorizer''s `{message}`
     body, not the function''s (DES-001 §6, Q-TASK-28-3). Adds the API function (TASK-3''s ApiFunction construct, with this handler and
     cognito-idp:AdminGetUser on the stack''s user pool only) to the dev and prod stacks in infra/lib/fitness-stack.ts as the integration
     behind FitnessHttpApi (Q-TASK-3-1, Q-TASK-3-3). Makes the permission check in infra/test/test-role.test.ts resource-based (DES-001
@@ -1106,11 +1106,11 @@ tasks:
     decisions: []
   verifies_nfr: []
   components: [COMP-2, COMP-3]
-  tests: [TC-3.1.1, TC-3.2.1, TC-3.2.2]
+  tests: [TC-3.2.1, TC-3.2.2]
   writes_tests: []
   depends_on: [TASK-25, TASK-30, TASK-32]
   context: [DES-001 §3.2, SPEC-001/US-3, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-3.1.1, TC-3.2.1, TC-3.2.2']
+  definition_of_done: ['Acceptance tests pass: TC-3.2.1, TC-3.2.2']
 - id: TASK-39
   title: Verify data retention end to end
   milestone: MS-4
@@ -1291,6 +1291,62 @@ tasks:
   context: [DES-001 §3.2, SPEC-001/US-8, DES-001 §12, TST-001 cases in tests]
   definition_of_done: ['Acceptance tests pass: TC-8.1.3, TC-8.3.1, TC-8.4.1']
 - id: TASK-47
+  title: Make TC-3.1.1's Android and iOS tests find controls in the merged tree
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: S
+  review: human
+  description: 'PLAN-001/TASK-38 Q-TASK-38-2 (a) (REV-TASK-38-r1 F-2): in TC-3.1.1''s Android and iOS tests, written by TASK-25
+    (tests/acceptance/src/e2eAndroid/.../android/AccountE2eTest.kt and tests/acceptance/src/e2e/.../ios/AccountE2eTest.kt), the
+    private waitForNode helper waits for a control in the unmerged tree, so `tap("Profile")` is expected to time out. Make waitForNode
+    wait for controls in the merged tree, where the tap acts, as the browser test and the ui support helpers do. Nothing else in the
+    tests changes: not the case data, the steps or the assertions. TC-3.1.1 moves from TASK-25''s writes_tests to this task''s (one
+    writer per case). If other Android or iOS e2e tests wait for controls the same way, list them in the change request; don''t
+    change them here.
+
+    '
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-11]
+  tests: []
+  writes_tests: [TC-3.1.1]
+  depends_on: [TASK-12, TASK-25]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, DES-001 §3.2, SPEC-001/US-3]
+  definition_of_done: ['TC-3.1.1''s Android and iOS tests wait for controls in the merged tree; case data, steps and assertions
+      are unchanged', 'TC-3.1.1''s tests compile and fail only on behaviour that isn''t built yet', check_change.py passes]
+- id: TASK-48
+  title: Pass the account-deletion journey end to end
+  milestone: MS-4
+  type: mobile
+  executor: agent
+  size: S
+  review: human
+  description: 'PLAN-001/TASK-38 Q-TASK-38-1 (a) (REV-TASK-38-r1 F-1): TC-3.1.1 logs workouts and checks the calendar before it
+    deletes the account, so it can''t pass until workout logging (TASK-41) and the calendar (TASK-46) exist. It leaves TASK-38 (tests
+    and definition of done; TASK-38 still covers US-3.AC-1 and US-3.AC-2) and comes here. Run TC-3.1.1 in the browser, on Android
+    and on iOS against dev, and fix in the app (COMP-2, COMP-3) only what stops it; no new screens or behaviour.
+
+    '
+  covers: [SPEC-001/US-3.AC-1]
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2, COMP-3]
+  tests: [TC-3.1.1]
+  writes_tests: []
+  depends_on: [TASK-38, TASK-41, TASK-46, TASK-47]
+  context: [DES-001 §3.2, SPEC-001/US-3, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-3.1.1']
+- id: TASK-49
   title: Complete TC-2.1.1's Given and its calendar check
   milestone: MS-3
   type: test
@@ -1316,7 +1372,7 @@ tasks:
   context: [TST-001 strategy, TST-001 cases in writes_tests, DES-001 §3.2, SPEC-001/US-2]
   definition_of_done: ['TC-2.1.1''s test logs one workout in its Given, asserts it on the calendar, and fails only on behaviour
       that isn''t built yet (the calendar and PR screens)', check_change.py passes]
-- id: TASK-48
+- id: TASK-50
   title: Build the PR dashboard screen
   milestone: MS-3
   type: mobile
@@ -1333,11 +1389,11 @@ tasks:
   components: [COMP-2, COMP-3]
   tests: [TC-9.5.1, TC-2.1.1]
   writes_tests: []
-  depends_on: [TASK-23, TASK-30, TASK-43, TASK-46, TASK-47]
+  depends_on: [TASK-23, TASK-30, TASK-43, TASK-46, TASK-49]
   context: [DES-001 §3.2, SPEC-001/US-9, SPEC-001/US-2, DES-001 §12, TST-001 cases in tests]
   definition_of_done: ['Acceptance tests pass: TC-9.5.1, TC-2.1.1 (login shows the workout on the calendar, the PRs and the
       profile; PLAN-001/TASK-30 Q-TASK-30-1)']
-- id: TASK-49
+- id: TASK-51
   title: Verify cross-user isolation for every operation
   milestone: MS-5
   type: test
@@ -1359,7 +1415,7 @@ tasks:
   depends_on: [TASK-26, TASK-31, TASK-32, TASK-40, TASK-42, TASK-43, TASK-44]
   context: [DES-001 §8, DES-001 §9, DES-001.openapi.yaml, TST-001 cases in tests]
   definition_of_done: ['Acceptance tests pass: TC-2.4.1, TC-2.4.2, TC-2.4.3, TC-7.2.1']
-- id: TASK-50
+- id: TASK-52
   title: Load test the API and project the monthly cost
   milestone: MS-5
   type: test
@@ -1380,7 +1436,7 @@ tasks:
   depends_on: [TASK-40, TASK-42, TASK-43, TASK-44]
   context: [SPEC-001 §6, DES-001 §8, DES-001 §11]
   definition_of_done: [p95 < 500 ms at the target load (NFR-1), Projected cost ≤ $10/month at the target load (NFR-4)]
-- id: TASK-51
+- id: TASK-53
   title: Build editing and deleting of past workouts
   milestone: MS-3
   type: mobile
@@ -1401,7 +1457,7 @@ tasks:
   depends_on: [TASK-23, TASK-41, TASK-44, TASK-46]
   context: [DES-001 §3.2, SPEC-001/US-10, SPEC-001/US-11, DES-001 §12, TST-001 cases in tests]
   definition_of_done: ['Acceptance tests pass: TC-10.1.2, TC-10.2.1, TC-10.3.1, TC-11.2.1']
-- id: TASK-52
+- id: TASK-54
   title: Run automated accessibility checks and fix findings
   milestone: MS-5
   type: test
@@ -1419,10 +1475,10 @@ tasks:
   components: [COMP-2, COMP-3]
   tests: []
   writes_tests: []
-  depends_on: [TASK-38, TASK-48, TASK-51]
+  depends_on: [TASK-38, TASK-50, TASK-53]
   context: [DES-001 §3.2, SPEC-001 §6, DES-001 §8, DES-001 §4 D-2]
   definition_of_done: [No WCAG 2.1 AA violations in the automated scan (NFR-7), All touch targets ≥ 48 dp]
-- id: TASK-53
+- id: TASK-55
   title: Test on the supported devices, browsers and time zones
   milestone: MS-5
   type: test
@@ -1440,10 +1496,10 @@ tasks:
   components: [COMP-2, COMP-3]
   tests: []
   writes_tests: []
-  depends_on: [TASK-38, TASK-48, TASK-51]
+  depends_on: [TASK-38, TASK-50, TASK-53]
   context: [SPEC-001 §6, DES-001 §8]
   definition_of_done: [UI suite passes on the full matrix (NFR-6), Dates and times correct in UTC+2 and UTC−5 (NFR-10)]
-- id: TASK-54
+- id: TASK-56
   title: Review the apps with screen readers
   milestone: MS-5
   type: test
@@ -1460,10 +1516,10 @@ tasks:
   components: [COMP-2, COMP-3]
   tests: []
   writes_tests: []
-  depends_on: [TASK-52]
+  depends_on: [TASK-54]
   context: [SPEC-001 §6, DES-001 §8]
   definition_of_done: [Every screen usable with each screen reader; findings fixed or logged (NFR-7)]
-- id: TASK-55
+- id: TASK-57
   title: Create the store accounts and signing credentials
   milestone: MS-6
   type: release
@@ -1483,10 +1539,10 @@ tasks:
   components: [COMP-11]
   tests: []
   writes_tests: []
-  depends_on: [TASK-34, TASK-49, TASK-50, TASK-53, TASK-54]
+  depends_on: [TASK-34, TASK-51, TASK-52, TASK-55, TASK-56]
   context: [DES-001 §4 D-10, DES-001 §9]
   definition_of_done: [Both accounts active; app records created, Secrets available only to the release workflow]
-- id: TASK-56
+- id: TASK-58
   title: Automate store releases with fastlane
   milestone: MS-6
   type: release
@@ -1504,10 +1560,10 @@ tasks:
   components: [COMP-11, COMP-2]
   tests: []
   writes_tests: []
-  depends_on: [TASK-55]
+  depends_on: [TASK-57]
   context: [DES-001 §4 D-10, DES-001 §10]
   definition_of_done: [A version tag produces builds in Play internal testing and TestFlight]
-- id: TASK-57
+- id: TASK-59
   title: Reject sign-ups without the privacy-notice attribute (pre-sign-up trigger)
   milestone: MS-4
   type: infra
@@ -1539,7 +1595,7 @@ tasks:
       a version passes unchanged; no email address is in the error message or the logs', 'CDK test: the dev and prod user pools have
       the pre-sign-up trigger, and its role has no permissions beyond its logs', 'Deployed to dev; the integration and end-to-end
       tests that sign up through the app or the shared client still pass']
-- id: TASK-58
+- id: TASK-60
   title: Write the acceptance test for a still-valid token after account deletion
   milestone: MS-4
   type: test
@@ -1563,7 +1619,7 @@ tasks:
   depends_on: [TASK-12]
   context: [TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-3, DES-001 §9, DES-001.openapi.yaml#/paths/~1profile]
   definition_of_done: ['TC-3.1.2''s test compiles and runs, and fails only on behaviour that isn''t built yet', check_change.py passes]
-- id: TASK-59
+- id: TASK-61
   title: Commit a local stand-in for the browser end-to-end tests
   milestone: MS-2
   type: test
@@ -1599,7 +1655,7 @@ tasks:
       e2e case reaches the app and fails, if it fails, on behaviour that isn''t built yet, never on the harness (list each with its
       failure)', 'The stand-in listens on loopback only and holds no real credentials; no test file changes', 'The pull-request pipeline
       passes']
-- id: TASK-60
+- id: TASK-62
   title: Close the deletion race and alarm on failed account deletions
   milestone: MS-5
   type: backend
@@ -1623,14 +1679,14 @@ tasks:
   components: [COMP-6, COMP-10]
   tests: [TC-3.1.2]
   writes_tests: []
-  depends_on: [TASK-32, TASK-34, TASK-58]
+  depends_on: [TASK-32, TASK-34, TASK-60]
   context: [DES-001 §9, DES-001 §5.1, DES-001 §5.3 AP-8, DES-001 §13, SPEC-001/US-3]
   definition_of_done: ['Acceptance tests pass: TC-3.1.2', 'Unit test: when the user is disabled between ensure-profile''s put and
       its second read, the created profile is deleted and the write answers 404 without writing', 'CDK tests: the deletion function''s
       on-failure destination is the queue, kept 14 days; an alarm on a queued message and one on AccountDeletionStartFailed', 'Both
       alarms triggered once in dev (a forced failed run, a forced failed start); the manual rerun from the README deletes the test
       user''s data']
-- id: TASK-61
+- id: TASK-63
   title: Submit the apps to the stores and launch
   milestone: MS-6
   type: release
@@ -1650,7 +1706,7 @@ tasks:
   components: [COMP-2, COMP-8, COMP-11]
   tests: []
   writes_tests: []
-  depends_on: [TASK-56, TASK-33, TASK-34, TASK-49, TASK-50, TASK-53, TASK-54, TASK-57, TASK-60]
+  depends_on: [TASK-58, TASK-33, TASK-34, TASK-48, TASK-51, TASK-52, TASK-55, TASK-56, TASK-59, TASK-62]
   context: [DES-001 §4 D-10, DES-001 §13]
   definition_of_done: [Apps approved and live in both stores, Prod deployment approved and live]
 renumbered:
@@ -1684,6 +1740,11 @@ renumbered:
   map: {TASK-47: TASK-48, TASK-48: TASK-49, TASK-49: TASK-50, TASK-50: TASK-51, TASK-51: TASK-52, TASK-52: TASK-53, TASK-53: TASK-54, TASK-54: TASK-55, TASK-55: TASK-56, TASK-56: TASK-57, TASK-57: TASK-58, TASK-58: TASK-59, TASK-59: TASK-47}
 - plan_version: 21
   map: {TASK-60: TASK-58, TASK-61: TASK-60, TASK-58: TASK-61}
+- plan_version: 24
+  map: {TASK-62: TASK-47, TASK-63: TASK-48, TASK-47: TASK-49, TASK-48: TASK-50, TASK-49: TASK-51, TASK-50: TASK-52, TASK-51:
+    TASK-53, TASK-52: TASK-54, TASK-53: TASK-55, TASK-54: TASK-56, TASK-55: TASK-57, TASK-56: TASK-58, TASK-57: TASK-59, TASK-58:
+    TASK-60, TASK-59: TASK-61, TASK-60: TASK-62, TASK-61: TASK-63}
+
 open_questions:
 - id: Q-1
   question: 'DES-001 doesn''t say how the apps call Cognito. There is no official Cognito SDK for Kotlin Multiplatform (Android, iOS
@@ -1942,7 +2003,7 @@ open_questions:
     screen task adds the build configuration; (b) a new COMP-11 task does it; (c) the delivery tasks (TASK-11, TASK-12) do it for the
     web and app builds.
   raised_by: Coding agent (PLAN-001/TASK-6)
-  affects: [TASK-6, TASK-11, TASK-12, TASK-29, TASK-56]
+  affects: [TASK-6, TASK-11, TASK-12, TASK-29, TASK-58]
   status: answered
   answer: >
     Option (c) (Tiberiu, tech lead), in v10: TASK-11 makes the app builds read the values from Gradle properties (empty without
@@ -2138,3 +2199,11 @@ changelog:
     to TASK-42, which now also depends on TASK-18, the test task that writes them. Answer to Q-TASK-36-2 (REV-TASK-36-r2 F-7): TASK-44''s
     description records that updateWorkout answers an exercise id the user can''t see like createWorkout does. No change to scope,
     coverage or numbering. v22 was approved on 2026-12-08 by Tiberiu Gradinariu'}
+- {version: 24, date: '2026-12-08', author: 'Claude (chat), for the tech lead', change: 'Answers to PLAN-001/TASK-38 Q-TASK-38-1
+    (a) and Q-TASK-38-2 (a) (REV-TASK-38-r1 F-1, F-2). TC-3.1.1 logs workouts and checks the calendar before it deletes the account,
+    so it leaves TASK-38 (tests and definition of done; TASK-38 still covers US-3.AC-1 and US-3.AC-2) and goes to new TASK-48 (mobile,
+    MS-4, human review), which depends on TASK-38, TASK-41 and TASK-46; the launch task depends on TASK-48. New test task TASK-47
+    (MS-4, human review) makes TC-3.1.1''s Android and iOS tests wait for controls in the merged tree; TC-3.1.1 moves from merged
+    TASK-25''s writes_tests to TASK-47''s. Created as TASK-62 and TASK-63 and moved to TASK-47 and TASK-48 (Plan rule 13): TASK-47
+    … TASK-61 become TASK-49 … TASK-63, old to new in `renumbered`; none of them had started. v23 was approved on 2026-12-08 by
+    Tiberiu Gradinariu'}
