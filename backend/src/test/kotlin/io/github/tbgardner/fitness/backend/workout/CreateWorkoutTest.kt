@@ -180,13 +180,19 @@ class CreateWorkoutTest {
     }
 
     @Test
-    fun anotherUsersCustomExerciseCannotBeLogged() {
+    fun anotherUsersCustomExerciseGetsTheSameAnswerAsAnIdThatDoesNotExist() {
         custom(OTHER_USER_ID, "custom-b", "Their Press", MuscleGroup.CHEST)
 
-        val answer = api().create(logged("back-squat"), logged("custom-b"))
+        for (id in listOf("custom-b", "no-such-exercise")) {
+            val answer = api().create(logged("back-squat"), logged(id))
 
-        assertEquals(422, answer.status)
-        assertEquals("""{"code":"VALIDATION_ERROR","message":"Invalid input","field":"$.exercises[1].exerciseId"}""", answer.body)
+            assertEquals(422, answer.status, id)
+            assertEquals(
+                """{"code":"VALIDATION_ERROR","message":"Invalid input","field":"$.exercises[1].exerciseId"}""",
+                answer.body,
+                id,
+            )
+        }
         assertTrue(workouts.items.isEmpty())
     }
 

@@ -55,7 +55,11 @@ class CreateWorkout(
         workoutResponse(201, workout, exercises)
     }
 
-    /** The exercises of [input] by id. An id that is neither in the catalogue nor the user's own is rejected. */
+    /**
+     * The exercises of [input] by id. An id that is neither in the catalogue nor the user's own is rejected with 422 on that field.
+     * Another user's custom exercise gets exactly the answer of an id that does not exist. updateWorkout (PLAN-001/TASK-44) must
+     * answer the same (PLAN-001/TASK-36 Q-TASK-36-2).
+     */
     private fun exercisesOf(caller: Caller, input: WorkoutInputDto): Map<String, Exercise> {
         val ids = input.exercises.map { it.exerciseId }
         val found = visibleExercises.find(caller.userId, ids)
