@@ -31,16 +31,23 @@ for prefix in "fitness-$env-" "/aws/vendedlogs/fitness-$env/" "/aws/lambda/fitne
 done
 [ ${#groups[@]} -gt 0 ] || { echo "No log groups found for $env."; exit 2; }
 
+# The events are searched here, as plain text: a CloudWatch filter pattern matches terms and can miss text inside a line.
+# They are not printed. A deletion's own log line must be among them, or the search proves nothing.
+deletions=0
 for group in "${groups[@]}"; do
-  for term in "$email" "$exercise" @ weightKg reps exerciseId exerciseName confirmEmail; do
-    ids=$(aws logs filter-log-events --log-group-name "$group" --filter-pattern "\"$term\"" \
-      --query 'events[].eventId' --output text)
-    count=$(wc -w <<<"${ids//None/}" | tr -d ' ')
-    label=$term
-    [ "$term" != "$email" ] || label='the email'
-    [ "$count" -eq 0 ] || fail "$count events in $group match $label"
+  messages=$(aws logs filter-log-events --log-group-name "$group" --query 'events[].message' --output text)
+  # matches <grep options> <text>: the number of lines of this group that hold the text.
+  matches() { grep -c "$@" <<<"$messages" || true; }
+  report() { [ "$1" -eq 0 ] || fail "$1 lines in $group match $2"; }
+  report "$(matches -iF -e "$email")" 'the email'
+  report "$(matches -iF -e "$exercise")" 'the exercise name'
+  report "$(matches -F -e @)" @
+  for field in weightKg reps exerciseId exerciseName confirmEmail; do
+    report "$(matches -wF -e "$field")" "$field"
   done
+  deletions=$((deletions + $(matches -F -e deleteAccount)))
 done
+[ "$deletions" -gt 0 ] || fail 'no deleteAccount line in the logs, so the deletion was not checked'
 
 # CloudTrail's event history records Cognito calls for 90 days; it must not name the account.
 events=$(aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventSource,AttributeValue=cognito-idp.amazonaws.com \
