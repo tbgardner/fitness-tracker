@@ -22,6 +22,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -203,5 +207,102 @@ fun ScreenTab(text: String, selected: Boolean, modifier: Modifier = Modifier, on
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text, style = Body.copy(color = if (selected) Color.White else AccentColour))
+    }
+}
+
+/**
+ * A filter that is on or off, with [label] as its accessibility label and [text] shown (DES-001 §3.2 "<Muscle group>
+ * filter").
+ */
+@Composable
+fun FilterChip(text: String, label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .heightIn(min = MinTouchTarget)
+            .background(if (selected) AccentColour else Color.White, Corner)
+            .border(1.dp, AccentColour, Corner)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = label
+                this.selected = selected
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(text, style = Body.copy(color = if (selected) Color.White else AccentColour))
+    }
+}
+
+/**
+ * A row of a list: pressing the [title] chooses it, the [detail] stands beside it, and the button [actionText], named
+ * [actionLabel], does the row's other action. The detail is outside the title's button, so that the button is named by the
+ * title alone: on the web a button's texts are read as one, and tests find a row by its exact title.
+ */
+@Composable
+fun ListRow(title: String, detail: String, onClick: () -> Unit, actionText: String, actionLabel: String, onAction: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier.weight(1f).heightIn(min = MinTouchTarget).clickable(role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            BasicText(title, style = Body)
+        }
+        BasicText(detail, style = Body.copy(color = MutedColour, fontSize = 14.sp))
+        Box(
+            modifier = Modifier
+                .heightIn(min = MinTouchTarget)
+                .widthIn(min = MinTouchTarget)
+                .clickable(role = Role.Button, onClick = onAction)
+                .semantics { contentDescription = actionLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(actionText, style = Body.copy(color = AccentColour))
+        }
+    }
+}
+
+/**
+ * A field whose value is picked from a list: pressing it shows or hides the [options] under it, and picking one hides
+ * them. [label] names the field, as in [LabelledField].
+ */
+@Composable
+fun <T> SelectField(label: String, value: T, options: List<T>, optionText: (T) -> String, onSelect: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val shown = value?.let(optionText).orEmpty()
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTouchTarget)
+                .border(1.dp, MutedColour, Corner)
+                .clickable(role = Role.Button) { open = !open }
+                // Where the name replaces the drawn texts (the web), it says the value too.
+                .fieldName(if (shown.isEmpty()) label else "$label: $shown")
+                .padding(12.dp, 8.dp),
+        ) {
+            BasicText(label, style = Body.copy(color = MutedColour, fontSize = 12.sp))
+            BasicText(shown, style = Body)
+        }
+        if (open) {
+            options.forEach { option ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MinTouchTarget)
+                        .clickable(role = Role.Button) {
+                            onSelect(option)
+                            open = false
+                        }
+                        .semantics { selected = option == value }
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    BasicText(optionText(option), style = Body)
+                }
+            }
+        }
     }
 }

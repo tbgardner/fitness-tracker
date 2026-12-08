@@ -10,9 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.ScreenTab
 import io.github.tbgardner.fitness.app.ui.TextButton
+import io.github.tbgardner.fitness.app.workouts.LogWorkoutScreen
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 
 /** The signed-in screens, by their names in DES-001 §3.2. */
@@ -25,20 +27,30 @@ private enum class HomeScreen(val label: String) {
 /**
  * The app's navigation shell, shown only while the session is signed in (DES-001 §3.1 "Session"): the names of the screens,
  * "Log out" (SPEC-001/US-2.AC-3) and the chosen screen, the calendar first. It keeps no back stack, so nothing of a session
- * can be navigated back to once it has ended. The calendar and the PR dashboard are empty until PLAN-001/TASK-46 and
- * TASK-48 build them.
+ * can be navigated back to once it has ended. The calendar offers "Log workout"; the calendar itself and the PR dashboard
+ * are empty until PLAN-001/TASK-46 and TASK-48 build them. Choosing a screen's name leaves the workout being logged.
  */
 @Composable
 internal fun SignedInShell(apiClient: FitnessApiClient, onSignOut: () -> Unit) {
     var shown by remember { mutableStateOf(HomeScreen.Calendar) }
+    var loggingWorkout by remember { mutableStateOf(false) }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         HomeScreen.entries.forEach { screen ->
-            ScreenTab(screen.label, selected = screen == shown, modifier = Modifier.weight(1f)) { shown = screen }
+            ScreenTab(screen.label, selected = screen == shown, modifier = Modifier.weight(1f)) {
+                shown = screen
+                loggingWorkout = false
+            }
         }
     }
     TextButton(ScreenLabels.LOG_OUT, onClick = onSignOut)
     when (shown) {
-        HomeScreen.Calendar, HomeScreen.Prs -> Unit
+        HomeScreen.Calendar ->
+            if (loggingWorkout) {
+                LogWorkoutScreen(apiClient)
+            } else {
+                PrimaryButton(ScreenLabels.LOG_WORKOUT, enabled = true) { loggingWorkout = true }
+            }
+        HomeScreen.Prs -> Unit
         HomeScreen.Profile -> ProfileScreen(apiClient, onAccountGone = onSignOut)
     }
 }

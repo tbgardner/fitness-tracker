@@ -22,6 +22,7 @@ import io.github.tbgardner.fitness.shared.api.PreviousPerformanceResultDto
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -29,6 +30,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
 
@@ -76,36 +78,43 @@ class FakeApi(var previous: PreviousPerformanceDto? = null) {
     val client: FitnessApiClient = FitnessApiClient(
         baseUrl = "https://api.example.com",
         tokenProvider = AccessTokenProvider { "fake-access-token" },
-        engine = MockEngine { request ->
-            val path = request.url.encodedPath.trimEnd('/')
-            requests += "${request.method.value} $path"
-            when {
-                path.endsWith("/exercises") && request.method == HttpMethod.Get ->
-                    respond(ApiJson.encodeToString(ListSerializer(ExerciseDto.serializer()), exercises()), HttpStatusCode.OK, json)
+        // The test and the app share the browser's one thread, and the helpers below never yield it: the fake answers on the
+        // calling coroutine, so the answer is there when waitForIdle() returns. The default engine dispatcher would need a yield.
+        engine = MockEngine(
+            MockEngineConfig().apply {
+                dispatcher = Dispatchers.Unconfined
+                addHandler { request ->
+                    val path = request.url.encodedPath.trimEnd('/')
+                    requests += "${request.method.value} $path"
+                    when {
+                        path.endsWith("/exercises") && request.method == HttpMethod.Get ->
+                            respond(ApiJson.encodeToString(ListSerializer(ExerciseDto.serializer()), exercises()), HttpStatusCode.OK, json)
 
-                path.endsWith("/exercises") && request.method == HttpMethod.Post -> {
-                    val input = ApiJson.decodeFromString(ExerciseInputDto.serializer(), (request.body as TextContent).text)
-                    val created = ExerciseDto(
-                        "custom-${custom.size + 1}",
-                        input.name.trim(),
-                        input.mainMuscleGroup,
-                        input.secondaryMuscleGroup,
-                        ExerciseSource.CUSTOM,
-                    )
-                    custom += created
-                    respond(ApiJson.encodeToString(ExerciseDto.serializer(), created), HttpStatusCode.Created, json)
+                        path.endsWith("/exercises") && request.method == HttpMethod.Post -> {
+                            val input = ApiJson.decodeFromString(ExerciseInputDto.serializer(), (request.body as TextContent).text)
+                            val created = ExerciseDto(
+                                "custom-${custom.size + 1}",
+                                input.name.trim(),
+                                input.mainMuscleGroup,
+                                input.secondaryMuscleGroup,
+                                ExerciseSource.CUSTOM,
+                            )
+                            custom += created
+                            respond(ApiJson.encodeToString(ExerciseDto.serializer(), created), HttpStatusCode.Created, json)
+                        }
+
+                        path.endsWith("/previous-performance") ->
+                            respond(
+                                ApiJson.encodeToString(PreviousPerformanceResultDto.serializer(), PreviousPerformanceResultDto(previous)),
+                                HttpStatusCode.OK,
+                                json,
+                            )
+
+                        else -> respond("[]", HttpStatusCode.OK, json)
+                    }
                 }
-
-                path.endsWith("/previous-performance") ->
-                    respond(
-                        ApiJson.encodeToString(PreviousPerformanceResultDto.serializer(), PreviousPerformanceResultDto(previous)),
-                        HttpStatusCode.OK,
-                        json,
-                    )
-
-                else -> respond("[]", HttpStatusCode.OK, json)
-            }
-        },
+            },
+        ),
     )
 }
 

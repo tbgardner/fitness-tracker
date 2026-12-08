@@ -197,7 +197,9 @@ private fun labelled(label: String) = hasSetTextAction() and (hasText(label) or 
 
 /** On the signed-in screen: starts a new workout. */
 fun ComposeUiTest.startNewWorkout() {
-    waitUntilShown(hasText(WorkoutTexts.LOG_WORKOUT) and hasClickAction(), "the \"${WorkoutTexts.LOG_WORKOUT}\" button")
+    // In the merged tree, as click() looks: a button's click action and its text are on separate nodes of the unmerged one.
+    val button = hasText(WorkoutTexts.LOG_WORKOUT) and hasClickAction()
+    waitUntil("the \"${WorkoutTexts.LOG_WORKOUT}\" button is shown", 5_000) { onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
     click(WorkoutTexts.LOG_WORKOUT)
 }
 

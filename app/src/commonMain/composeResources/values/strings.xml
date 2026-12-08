@@ -4,7 +4,9 @@
   and the accessibility label; tests compare against the value, whatever its wording. The screen tasks set the final UI
   strings (DES-001 Q-6); those of messages no screen shows yet are still interim (PLAN-001/TASK-6).
   The login and password reset screens (PLAN-001/TASK-30) keep the values of their messages as the final ones.
-  After them: the other texts of the sign-up screen and the code entry (PLAN-001/TASK-29).
+  After them: the other texts of the sign-up screen and the code entry (PLAN-001/TASK-29), then the messages of the
+  create-exercise form (PLAN-001/TASK-37; the first two as SPEC-001/US-7.AC-3 and AC-4 give them). The exercise screens
+  use the auth_error_network and auth_error_unexpected values for a failed request.
 -->
 <resources>
     <string name="auth_error_invalid_credentials">The email or password is not correct.</string>
@@ -23,4 +25,8 @@
     <string name="sign_up_password_hint">Use 8 or more characters, with a letter and a digit.</string>
     <string name="sign_up_privacy_required">Please accept it to sign up.</string>
     <string name="code_entry_hint">Enter the 6-digit code we sent to your email.</string>
+    <string name="exercise_error_duplicate_name">An exercise with this name already exists</string>
+    <string name="exercise_error_secondary_same_as_main">Secondary muscle group must differ from the main one</string>
+    <string name="exercise_error_name_missing">Enter a name for the exercise.</string>
+    <string name="exercise_error_main_group_missing">Choose a main muscle group.</string>
 </resources>

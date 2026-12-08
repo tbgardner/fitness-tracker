@@ -1,5 +1,7 @@
 package io.github.tbgardner.fitness.app.ui
 
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
+
 /** The words of the controls, as DES-001 §3.2 "Screen labels" gives them: tests find the controls by them. */
 object ScreenLabels {
     const val EMAIL = "Email"
@@ -18,6 +20,34 @@ object ScreenLabels {
     const val VERIFY = "Verify"
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val BACK = "Back"
+    const val LOG_WORKOUT = "Log workout"
+    const val ADD_EXERCISE = "Add exercise"
+    const val SEARCH_EXERCISES = "Search exercises"
+    const val CREATE_EXERCISE = "Create exercise"
+    const val NAME = "Name"
+    const val MAIN_MUSCLE_GROUP = "Main muscle group"
+    const val SECONDARY_MUSCLE_GROUP = "Secondary muscle group"
+    const val SAVE = "Save"
+
+    /**
+     * Leaves the picker or the create-exercise form (SA-1, for DES-001 §3.2's next version). Not "Back": that is also a
+     * muscle group, whose name these screens show.
+     */
+    const val CANCEL = "Cancel"
+
+    /** The visible text of a picker row's details button (standing answer SA-1, for DES-001 §3.2's next version). */
+    const val DETAILS = "Details"
+
+    /** The choice that leaves the optional secondary muscle group unset (SA-1, for DES-001 §3.2's next version). */
+    const val NO_MUSCLE_GROUP = "None"
+
+    fun filter(group: MuscleGroup) = "${muscleGroup(group)} filter"
+
+    fun detailsOf(exerciseName: String) = "Details of $exerciseName"
+
+    /** The muscle group's name in title case, as the lists and lines show it. */
+    fun muscleGroup(group: MuscleGroup) = group.name.lowercase().replaceFirstChar { it.uppercase() }
+
     const val PRIVACY_NOTICE_CHECKBOX = "I accept the privacy notice"
 
     /**
