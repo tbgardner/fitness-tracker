@@ -3,7 +3,8 @@
 | File | What |
 |---|---|
 | `fitness-observability.ts` | Per environment: two alarms, the availability dashboard and the API access log. `LogRetentionAspect` adds it to the dev and prod stacks. |
-| `log-retention.ts` | 14-day retention on every log group (the period is in `retention-period.ts`). |
+| `log-retention.ts` | 14-day retention on every log group (the period is in `retention-period.ts`); a function without a log group gets one. |
+| `retention-review.sh` | Checks a deployed environment's retention, and its logs for a deleted account's data. |
 | `budget-stack.ts` | The account's monthly budget alert. |
 
 ## Alarms
@@ -30,6 +31,19 @@ requests not answered with 5xx. Requests that never reach API Gateway are not co
 - `/aws/vendedlogs/fitness-<env>/api-access` has one line per request that reaches the API, including 5xx answers the function
   could not log (timeout, throttling): request id, route, status, latency, integration error and the user's `sub`. No IP
   address, user agent or query string. Find both logs by `requestId`.
+
+## Review retention after a deleted account (SPEC-001/US-3.AC-3, NFR-8)
+1. In the dev web app, sign up with a new `@example.com` address (its code is in `fitness-test-codes-dev`). Add a custom
+   exercise with a name used nowhere else, such as `Review-7431 press`, and delete the account in "Profile".
+2. Wait 15 minutes for the logs and the CloudTrail event history. Then run, with your own AWS credentials:
+```bash
+infra/lib/observability/retention-review.sh dev   # asks for the address and the exercise name
+```
+It only reads. It fails if a table's backup window is over 28 days, if a log group keeps logs over 14 days, or if a log or the
+Cognito events of the last day hold the address, the exercise name, any `@` or a workout field. It prints counts, not log lines.
+
+A `/aws/lambda/fitness-<env>-CustomCDKBucketDeployment…` group that never expires is left from deployments before the upload
+got its own log group. It holds no user data; delete it by hand.
 
 ## Test the alarms in dev, once
 Run with your own AWS credentials, in eu-central-1.

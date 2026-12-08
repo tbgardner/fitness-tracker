@@ -1,7 +1,10 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { REGION } from '../../lib/config';
-import { FitnessStack } from '../../lib/fitness-stack';
+import { FitnessStack, webAppDirContextKey } from '../../lib/fitness-stack';
 import { FitnessObservability } from '../../lib/observability/fitness-observability';
 import { LOG_RETENTION } from '../../lib/observability/log-retention';
 
@@ -115,7 +118,38 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
     }
   });
 
+  test('writes no CloudFront or S3 access log, which would hold IP addresses (NFR-8)', () => {
+    for (const distribution of Object.values(template.findResources('AWS::CloudFront::Distribution'))) {
+      expect(distribution.Properties.DistributionConfig.Logging).toBeUndefined();
+    }
+    for (const bucket of Object.values(template.findResources('AWS::S3::Bucket'))) {
+      expect(bucket.Properties?.LoggingConfiguration).toBeUndefined();
+    }
+  });
+
   test('puts no email subscription or address into the template (DES-001 §9)', () => {
     template.resourceCountIs('AWS::SNS::Subscription', 0);
+  });
+});
+
+// PLAN-001/TASK-39: the stacks as the deployment workflow builds them, with the web app folder (SPEC-001/US-3.AC-3).
+describe.each(['dev', 'prod'] as const)('%s built with the web app upload', (environmentName) => {
+  const webAppDir = mkdtempSync(join(tmpdir(), 'web-app-'));
+  writeFileSync(join(webAppDir, 'index.html'), '<!doctype html>');
+  const app = new App({ context: { [webAppDirContextKey(environmentName)]: webAppDir } });
+  const template = Template.fromStack(
+    new FitnessStack(app, `fitness-${environmentName}`, { environmentName, env: { region: REGION } }),
+  );
+  afterAll(() => rmSync(webAppDir, { recursive: true }));
+
+  test('every function, the upload included, logs to a log group of the stack that keeps logs 14 days', () => {
+    template.resourceCountIs('Custom::CDKBucketDeployment', 1);
+    const groups = template.findResources('AWS::Logs::LogGroup');
+    const functions = Object.entries(template.findResources('AWS::Lambda::Function'));
+    expect(functions.some(([id]) => id.startsWith('CustomCDKBucketDeployment'))).toBe(true);
+    for (const [id, fn] of functions) {
+      const group = groups[fn.Properties.LoggingConfig?.LogGroup?.Ref];
+      expect([id, group?.Properties.RetentionInDays]).toEqual([id, LOG_RETENTION]);
+    }
   });
 });
