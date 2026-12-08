@@ -196,9 +196,17 @@ private fun ComposeUiTest.waitUntilShown(matcher: SemanticsMatcher, what: String
 
 private fun labelled(label: String) = hasContentDescription(label) or hasText(label)
 
+/**
+ * Waits for a control to press, in the merged tree, where it is then pressed: a button's click action and its text are on
+ * separate nodes of the unmerged one (as startNewWorkout notes).
+ */
+private fun ComposeUiTest.waitUntilControlShown(matcher: SemanticsMatcher, what: String) {
+    waitUntil("$what is shown", 5_000) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+}
+
 /** Chooses a screen by its name: "Calendar", "PRs" (DES-001 §3.2). */
 fun ComposeUiTest.openScreen(name: String) {
-    waitUntilShown(hasText(name) and hasClickAction(), "the screen name \"$name\"")
+    waitUntilControlShown(hasText(name) and hasClickAction(), "the screen name \"$name\"")
     onNode(hasText(name) and hasClickAction()).performClick()
     waitForIdle()
 }
@@ -270,12 +278,12 @@ fun ComposeUiTest.assertOrderedLeftToRight(texts: List<String>) {
 }
 
 fun ComposeUiTest.assertButtonShown(label: String) {
-    waitUntilShown(labelled(label) and hasClickAction(), "the control \"$label\"")
+    waitUntilControlShown(labelled(label) and hasClickAction(), "the control \"$label\"")
 }
 
 /** Presses the control with this text or accessibility label. */
 fun ComposeUiTest.pressControl(label: String) {
-    waitUntilShown(labelled(label) and hasClickAction(), "the control \"$label\"")
+    waitUntilControlShown(labelled(label) and hasClickAction(), "the control \"$label\"")
     onNode(labelled(label) and hasClickAction()).performClick()
     waitForIdle()
 }

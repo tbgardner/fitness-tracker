@@ -48,6 +48,13 @@ object ScreenLabels {
     /** The muscle group's name in title case, as the lists and lines show it. */
     fun muscleGroup(group: MuscleGroup) = group.name.lowercase().replaceFirstChar { it.uppercase() }
 
+    const val DELETE_ACCOUNT = "Delete account"
+    const val CONFIRM_YOUR_EMAIL = "Confirm your email"
+    const val CONFIRM_DELETION = "Confirm deletion"
+
+    /** The heading of the deletion confirmation (SA-1, for DES-001 §3.2's next version). */
+    const val DELETE_YOUR_ACCOUNT = "Delete your account"
+
     const val PRIVACY_NOTICE_CHECKBOX = "I accept the privacy notice"
 
     /**

@@ -12,6 +12,8 @@ import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.Message
+import io.github.tbgardner.fitness.app.ui.ScreenLabels
+import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import org.jetbrains.compose.resources.StringResource
@@ -21,10 +23,11 @@ private const val NOT_FOUND = 404
 
 /**
  * The profile of the signed-in user, read with getProfile each time the screen is shown. A 404 means the account is being
- * deleted: [onAccountGone] signs out (DES-001 §9 "Deleted accounts").
+ * deleted: [onAccountGone] signs out (DES-001 §9 "Deleted accounts"). Once the profile is shown, "Delete account" calls
+ * [onDeleteAccount] with the account's email.
  */
 @Composable
-internal fun ProfileScreen(apiClient: FitnessApiClient, onAccountGone: () -> Unit) {
+internal fun ProfileScreen(apiClient: FitnessApiClient, onDeleteAccount: (email: String) -> Unit, onAccountGone: () -> Unit) {
     var email by remember { mutableStateOf<String?>(null) }
     var failure by remember { mutableStateOf<StringResource?>(null) }
     val accountGone by rememberUpdatedState(onAccountGone)
@@ -42,6 +45,9 @@ internal fun ProfileScreen(apiClient: FitnessApiClient, onAccountGone: () -> Uni
         }
     }
 
-    email?.let { Line(it) }
+    email?.let { accountEmail ->
+        Line(accountEmail)
+        TextButton(ScreenLabels.DELETE_ACCOUNT) { onDeleteAccount(accountEmail) }
+    }
     failure?.let { Message(it, isError = true) }
 }

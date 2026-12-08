@@ -1,0 +1,74 @@
+package io.github.tbgardner.fitness.app.home
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.auth_error_network
+import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.resources.delete_account_warning
+import io.github.tbgardner.fitness.app.ui.LabelledField
+import io.github.tbgardner.fitness.app.ui.Line
+import io.github.tbgardner.fitness.app.ui.Message
+import io.github.tbgardner.fitness.app.ui.PrimaryButton
+import io.github.tbgardner.fitness.app.ui.ScreenLabels
+import io.github.tbgardner.fitness.app.ui.TextButton
+import io.github.tbgardner.fitness.app.ui.Title
+import io.github.tbgardner.fitness.shared.api.AccountDeletionRequestDto
+import io.github.tbgardner.fitness.shared.api.ApiException
+import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * The confirmation of account deletion (SPEC-001/US-3.AC-2): "Confirm deletion" can be pressed only once the user has typed
+ * [accountEmail], exactly as requestAccountDeletion compares it. [onDeleted] is called when the API has accepted the
+ * deletion. While the request runs it can't be left, so that its answer is not lost; after a failure the user can try again
+ * (DES-001 §9 "Failed account deletions": a repeated request is accepted).
+ *
+ * The shell shows it alone, in place of its screens, so that nothing else can be pressed. It is not a Compose `Dialog`: on
+ * the web (Compose Multiplatform 1.10.3) the accessibility tree keeps a closed dialog and never shows the screen again.
+ */
+@Composable
+internal fun DeleteAccountConfirmation(apiClient: FitnessApiClient, accountEmail: String, onDeleted: () -> Unit, onCancel: () -> Unit) {
+    var typed by remember { mutableStateOf("") }
+    var failure by remember { mutableStateOf<StringResource?>(null) }
+    var deleting by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // A space that a keyboard's suggestion leaves around the address is not part of it.
+    val address = typed.trim()
+    val confirmed = address == accountEmail
+
+    fun delete() {
+        failure = null
+        deleting = true
+        scope.launch {
+            try {
+                apiClient.requestAccountDeletion(AccountDeletionRequestDto(address))
+                onDeleted()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                failure = Res.string.auth_error_unexpected
+                deleting = false
+            } catch (e: Throwable) {
+                // Not only exceptions: the web's engine reports a failed request as an Error.
+                failure = Res.string.auth_error_network
+                deleting = false
+            }
+        }
+    }
+
+    Title(ScreenLabels.DELETE_YOUR_ACCOUNT)
+    Message(Res.string.delete_account_warning, isError = false)
+    Line(accountEmail)
+    LabelledField(ScreenLabels.CONFIRM_YOUR_EMAIL, typed, { typed = it }, KeyboardType.Email)
+    PrimaryButton(ScreenLabels.CONFIRM_DELETION, enabled = confirmed && !deleting, onClick = ::delete)
+    TextButton(ScreenLabels.CANCEL, enabled = !deleting, onClick = onCancel)
+    failure?.let { Message(it, isError = true) }
+}
