@@ -13,6 +13,10 @@ import io.github.tbgardner.fitness.backend.profile.CognitoAccountDirectory
 import io.github.tbgardner.fitness.backend.profile.DynamoDbProfileStore
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
+import io.github.tbgardner.fitness.backend.workout.CreateWorkout
+import io.github.tbgardner.fitness.backend.workout.DynamoDbWorkoutStore
+import io.github.tbgardner.fitness.backend.workout.GetWorkout
+import io.github.tbgardner.fitness.backend.workout.VisibleExercises
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -58,8 +62,17 @@ fun apiRouter(
     listExercises: ListExercises,
     createExercise: CreateExercise,
     requestAccountDeletion: RequestAccountDeletion,
+    createWorkout: CreateWorkout,
+    getWorkout: GetWorkout,
 ): Router = Router(
-    listOf(getProfile.operation(), listExercises.operation(), createExercise.operation(), requestAccountDeletion.operation()),
+    listOf(
+        getProfile.operation(),
+        listExercises.operation(),
+        createExercise.operation(),
+        requestAccountDeletion.operation(),
+        createWorkout.operation(),
+        getWorkout.operation(),
+    ),
 )
 
 private fun productionRouter(): Router {
@@ -77,11 +90,15 @@ private fun productionRouter(): Router {
         )
     val exercises = DynamoDbExerciseStore(dynamoDb, tableName)
     val catalogue = Catalogue.bundled()
+    val workouts = DynamoDbWorkoutStore(dynamoDb, tableName)
+    val visibleExercises = VisibleExercises(catalogue, exercises)
     return apiRouter(
         GetProfile(ensureProfile),
         ListExercises(catalogue, exercises),
         CreateExercise(catalogue, exercises, ensureProfile),
         requestAccountDeletion,
+        CreateWorkout(visibleExercises, workouts, ensureProfile),
+        GetWorkout(visibleExercises, workouts),
     )
 }
 

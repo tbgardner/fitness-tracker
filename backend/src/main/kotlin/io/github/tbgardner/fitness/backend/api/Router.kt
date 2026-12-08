@@ -29,7 +29,7 @@ class Router(operations: List<Operation>) {
                 val caller = callerOf(context?.obj("authorizer")?.obj("jwt")?.obj("claims"))
                 userId = caller.userId
                 operation = routes[request.string("routeKey")] ?: throw ApiError.notFound()
-                operation.handle(ApiRequest(caller, bodyOf(request)))
+                operation.handle(ApiRequest(caller, bodyOf(request), pathParametersOf(request)))
             } catch (e: ApiError) {
                 e.toResponse()
             } catch (e: Exception) {
@@ -57,6 +57,11 @@ class Router(operations: List<Operation>) {
     private fun bodyOf(request: JsonObject): String? {
         val body = request.string("body") ?: return null
         return if (request.string("isBase64Encoded") == "true") Base64.getDecoder().decode(body).decodeToString() else body
+    }
+
+    private fun pathParametersOf(request: JsonObject): Map<String, String> {
+        val parameters = request.obj("pathParameters") ?: return emptyMap()
+        return parameters.keys.mapNotNull { name -> parameters.string(name)?.let { name to it } }.toMap()
     }
 
     private fun JsonObject.obj(name: String): JsonObject? = this[name] as? JsonObject

@@ -1,0 +1,118 @@
+package io.github.tbgardner.fitness.backend.workout
+
+import io.github.tbgardner.fitness.backend.exercise.muscleGroupOf
+import io.github.tbgardner.fitness.backend.exercise.storedName
+import io.github.tbgardner.fitness.backend.profile.profileKey
+import io.github.tbgardner.fitness.shared.model.PerformanceItem
+import io.github.tbgardner.fitness.shared.model.PerformedAt
+import io.github.tbgardner.fitness.shared.model.Workout
+import io.github.tbgardner.fitness.shared.model.WorkoutExercise
+import io.github.tbgardner.fitness.shared.model.WorkoutSet
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem
+import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest
+import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+
+private const val CONDITION_FAILED = "ConditionalCheckFailed"
+private const val WORKOUT_PREFIX = "WORKOUT#"
+private const val PERFORMANCE_PREFIX = "PERF#"
+
+/** The position of the profile check in the transaction, as its cancellation reasons are listed. */
+private const val PROFILE_CHECK = 0
+
+private val SORTABLE_INSTANT = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSSSSSSS'Z'").withZone(ZoneOffset.UTC)
+
+/**
+ * The `<utcInstant>` of the sort keys of DES-001 §5.2. Always with nine decimals of a second, so that the keys sort in the order
+ * of the instants: `Instant.toString()` leaves the decimals out when they are zero, and `10:00:00.5Z` sorts before `10:00:00Z`.
+ */
+internal fun sortableInstant(instant: Instant): String = SORTABLE_INSTANT.format(instant.toJavaInstant())
+
+/** The workout and performance items of DES-001 §5.2, both under `PK` = `USER#<userId>`. */
+class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val tableName: String) : WorkoutStore {
+    override fun find(userId: String, workoutId: String): Workout? {
+        // Consistent, so that a workout can be read as soon as its create has been answered.
+        val response = client.getItem { it.tableName(tableName).key(keyOf(userId, WORKOUT_PREFIX + workoutId)).consistentRead(true) }
+        return if (response.hasItem()) workoutOf(response.item()) else null
+    }
+
+    override fun create(userId: String, workout: Workout): Boolean {
+        val profileExists =
+            TransactWriteItem.builder()
+                .conditionCheck { it.tableName(tableName).key(profileKey(userId)).conditionExpression("attribute_exists(PK)") }
+                .build()
+        val performances =
+            workout.exercises.map { PerformanceItem(it.exerciseId, workout.id, workout.performedAt, it.sets) }
+        val puts = listOf(itemOf(userId, workout)) + performances.map { itemOf(userId, it) }
+        val items =
+            listOf(profileExists) + puts.map { item -> TransactWriteItem.builder().put { it.tableName(tableName).item(item) }.build() }
+        return try {
+            client.transactWriteItems(TransactWriteItemsRequest.builder().transactItems(items).build())
+            true
+        } catch (e: TransactionCanceledException) {
+            if (e.cancellationReasons().getOrNull(PROFILE_CHECK)?.code() != CONDITION_FAILED) throw e
+            false
+        }
+    }
+
+    private fun keyOf(userId: String, sortKey: String) = mapOf("PK" to string("USER#$userId"), "SK" to string(sortKey))
+
+    private fun itemOf(userId: String, workout: Workout): Map<String, AttributeValue> {
+        val instant = sortableInstant(workout.performedAt.instant)
+        return keyOf(userId, WORKOUT_PREFIX + workout.id) +
+            mapOf(
+                "GSI1PK" to string("USER#$userId"),
+                "GSI1SK" to string("${workout.localDate}#$instant#${workout.id}"),
+                "id" to string(workout.id),
+                "performedAt" to string(workout.performedAt.toString()),
+                "localDate" to string(workout.localDate.toString()),
+                "exercises" to list(workout.exercises.map { map("exerciseId" to string(it.exerciseId), "sets" to setsOf(it.sets)) }),
+                "mainMuscleGroups" to list(workout.mainMuscleGroups.map { string(it.storedName) }),
+                "createdAt" to string(workout.createdAt.toString()),
+                "updatedAt" to string(workout.updatedAt.toString()),
+            )
+    }
+
+    private fun itemOf(userId: String, performance: PerformanceItem): Map<String, AttributeValue> {
+        val instant = sortableInstant(performance.performedAt.instant)
+        return keyOf(userId, "$PERFORMANCE_PREFIX${performance.exerciseId}#$instant#${performance.workoutId}") +
+            mapOf(
+                "exerciseId" to string(performance.exerciseId),
+                "workoutId" to string(performance.workoutId),
+                "performedAt" to string(performance.performedAt.toString()),
+                "sets" to setsOf(performance.sets),
+            )
+    }
+
+    /** The sets as a list, whose order is the set number (SPEC-001/BR-4). */
+    private fun setsOf(sets: List<WorkoutSet>) = list(sets.map { map("reps" to number(it.reps), "weightKg" to number(it.weightKg)) })
+
+    private fun workoutOf(item: Map<String, AttributeValue>) = Workout(
+        id = item.getValue("id").s(),
+        performedAt = PerformedAt.parse(item.getValue("performedAt").s()),
+        exercises = item.getValue("exercises").l().map { exercise ->
+            WorkoutExercise(
+                exerciseId = exercise.m().getValue("exerciseId").s(),
+                sets = exercise.m().getValue("sets").l().map {
+                    WorkoutSet(it.m().getValue("reps").n().toInt(), it.m().getValue("weightKg").n().toDouble())
+                },
+            )
+        },
+        mainMuscleGroups = item.getValue("mainMuscleGroups").l().map { muscleGroupOf(it.s()) },
+        createdAt = Instant.parse(item.getValue("createdAt").s()),
+        updatedAt = Instant.parse(item.getValue("updatedAt").s()),
+    )
+
+    private fun string(value: String) = AttributeValue.fromS(value)
+
+    private fun number(value: Number) = AttributeValue.fromN(value.toString())
+
+    private fun list(values: List<AttributeValue>) = AttributeValue.fromL(values)
+
+    private fun map(vararg entries: Pair<String, AttributeValue>) = AttributeValue.fromM(mapOf(*entries))
+}

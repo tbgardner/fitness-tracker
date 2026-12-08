@@ -40,7 +40,14 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     });
     const integrationId = Object.keys(template.findResources('AWS::ApiGatewayV2::Integration'))[0];
     const routes = Object.values(template.findResources('AWS::ApiGatewayV2::Route'));
-    expect(routes.map((r) => r.Properties.RouteKey).sort()).toEqual(['GET /exercises', 'GET /profile', 'POST /exercises', 'POST /profile/deletion']);
+    expect(routes.map((r) => r.Properties.RouteKey).sort()).toEqual([
+      'GET /exercises',
+      'GET /profile',
+      'GET /workouts/{workoutId}',
+      'POST /exercises',
+      'POST /profile/deletion',
+      'POST /workouts',
+    ]);
     for (const route of routes) {
       expect(route.Properties.AuthorizationType).toBe('JWT');
       // Only access tokens carry this scope (DES-001 §6).

@@ -11,8 +11,11 @@ import kotlinx.serialization.KSerializer
  */
 data class Caller(val userId: String, val username: String)
 
-/** What an operation gets: the [caller] and the request's [body] as text, or null if the request has none. */
-data class ApiRequest(val caller: Caller, val body: String? = null)
+/**
+ * What an operation gets: the [caller], the request's [body] as text, or null if the request has none, and the values of the
+ * route's path parameters.
+ */
+data class ApiRequest(val caller: Caller, val body: String? = null, val pathParameters: Map<String, String> = emptyMap())
 
 /** An answer of an operation: the HTTP [status] and the JSON [body]. */
 data class ApiResponse(val status: Int, val body: String)

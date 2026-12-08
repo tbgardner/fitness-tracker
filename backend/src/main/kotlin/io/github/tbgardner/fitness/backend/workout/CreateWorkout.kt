@@ -1,0 +1,84 @@
+package io.github.tbgardner.fitness.backend.workout
+
+import io.github.tbgardner.fitness.backend.api.ApiError
+import io.github.tbgardner.fitness.backend.api.Caller
+import io.github.tbgardner.fitness.backend.api.Operation
+import io.github.tbgardner.fitness.backend.profile.EnsureProfile
+import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.ErrorCode
+import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.calculation.mainMuscleGroups
+import io.github.tbgardner.fitness.shared.model.Exercise
+import io.github.tbgardner.fitness.shared.model.Workout
+import io.github.tbgardner.fitness.shared.model.WorkoutExercise
+import io.github.tbgardner.fitness.shared.model.WorkoutSet
+import io.github.tbgardner.fitness.shared.validation.SERVER_CLOCK_TOLERANCE
+import io.github.tbgardner.fitness.shared.validation.validateWorkout
+import kotlinx.serialization.json.Json
+import java.util.UUID
+import kotlin.time.Clock
+
+/** For a rejected input for which SPEC-001 gives no message. */
+private const val INVALID_INPUT_MESSAGE = "Invalid input"
+
+/** Reads the request body. `WorkoutInput` allows other properties (DES-001.openapi.yaml), so they are ignored. */
+private val RequestJson = Json(from = ApiJson) { ignoreUnknownKeys = true }
+
+/**
+ * `createWorkout` — POST /workouts (DES-001 AP-3): the input is checked with the shared validators (§7), and every exercise must
+ * be one the user can see. The workout's `localDate` (D-8) and `mainMuscleGroups` (SPEC-001/BR-5) are derived from it. For a user
+ * without a profile item the [EnsureProfile] step runs: it answers 404 for a deleted account, and otherwise creates the profile
+ * so that the write goes ahead.
+ */
+class CreateWorkout(
+    private val visibleExercises: VisibleExercises,
+    private val workouts: WorkoutStore,
+    private val ensureProfile: EnsureProfile,
+    private val clock: Clock = Clock.System,
+    private val newId: () -> String = { UUID.randomUUID().toString() },
+) {
+    fun operation() = Operation("createWorkout", "POST /workouts") { request ->
+        create(request.caller, inputOf(request.body))
+    }
+
+    private fun create(caller: Caller, input: WorkoutInputDto) = clock.now().let { now ->
+        validateWorkout(input, now, SERVER_CLOCK_TOLERANCE).firstOrNull()?.let {
+            throw ApiError(422, it.code, it.message ?: INVALID_INPUT_MESSAGE, it.field)
+        }
+        val exercises = exercisesOf(caller, input)
+        val logged = input.exercises.map { exercise ->
+            WorkoutExercise(exercise.exerciseId, exercise.sets.map { WorkoutSet(it.reps, it.weightKg) })
+        }
+        val muscleGroups = mainMuscleGroups(logged.map { exercises.getValue(it.exerciseId) })
+        val workout = Workout(newId(), input.performedAt, logged, muscleGroups, createdAt = now, updatedAt = now)
+        store(caller, workout)
+        workoutResponse(201, workout, exercises)
+    }
+
+    /** The exercises of [input] by id. An id that is neither in the catalogue nor the user's own is rejected. */
+    private fun exercisesOf(caller: Caller, input: WorkoutInputDto): Map<String, Exercise> {
+        val ids = input.exercises.map { it.exerciseId }
+        val found = visibleExercises.find(caller.userId, ids)
+        val unknown = ids.indexOfFirst { it !in found }
+        if (unknown >= 0) {
+            // A deleted account's custom exercises are gone: it gets 404 like every write of such an account (DES-001 §9).
+            ensureProfile(caller)
+            throw ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE, "$.exercises[$unknown].exerciseId")
+        }
+        return found
+    }
+
+    private fun store(caller: Caller, workout: Workout) {
+        if (workouts.create(caller.userId, workout)) return
+        ensureProfile(caller)
+        // False again: account deletion removed the profile in the meantime.
+        if (!workouts.create(caller.userId, workout)) throw ApiError.notFound()
+    }
+
+    private fun inputOf(body: String?): WorkoutInputDto = try {
+        RequestJson.decodeFromString(WorkoutInputDto.serializer(), body.orEmpty())
+    } catch (e: IllegalArgumentException) {
+        // Also a SerializationException; a `performedAt` that is no date-time with an offset throws the plain one.
+        throw ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE)
+    }
+}
