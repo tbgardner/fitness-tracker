@@ -1,0 +1,83 @@
+id: REV-TASK-37-r1
+type: review
+task: PLAN-001/TASK-37
+change_request: "pull request #188"
+commit: "1c2c2d94ea8e7fbf9401ebd7102c93c983f16273"
+round: 1
+date: 2026-12-08
+packet: "47e8d18aaadc4bec46dfbad97e1df60415efbfb92252edfaf63019d08b164982"
+agents:
+  author: "coder@4 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # check_cases.py inside the acceptance gate: success
+  contract: pass           # acceptance gate, contract level: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed" success; check_change.py passes with 3 harness-fix warnings (human review)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - { id: SPEC-001/US-6.AC-2, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseFilter.kt:10-11 (name contains text ignoring case AND main group equals the filter), applied to the listExercises result at ExercisePicker.kt:93, as DES-001 §12 places it", "ExercisePickerUiTest.tc_6_2_1, tc_6_2_2 (ui), pass in the acceptance gate"] }
+    - { id: SPEC-001/US-6.AC-3, verdict: met, evidence: ["exercises/ExerciseDetailsScreen.kt:15-16: 'Main muscle group: <Group>' always; the secondary line only when it is set", "ExercisePickerUiTest.tc_6_3_1 (ui), pass"] }
+    - { id: SPEC-001/US-7.AC-1, verdict: met, evidence: ["exercises/CreateExerciseScreen.kt:50-57 sends the trimmed name with the main and secondary groups through createExercise", "ExercisePicker.kt:82 adds the saved exercise to the picker's list at once (or reads the list again if it was never read)", "ExerciseE2eTest.tc_7_1_1 (browser, Android, iOS; dev run is post-deployment)", "ExercisePickerFlowTest.aCreatedExerciseIsListedAtOnceUnderTheNameTheApiSaved"] }
+  test_cases:
+    - { id: TC-6.2.1, verdict: proven, evidence: ["tests/acceptance/src/ui/.../ExercisePickerUiTest.kt `tc_6_2_1 typing a name part lists matching exercises whatever the letter case`: ui level, FakeApi catalogue, types 'curl' and then 'CURL', assertEquals on the exact seven names in order; passes in the acceptance gate"] }
+    - { id: TC-6.2.2, verdict: proven, evidence: ["ExercisePickerUiTest `tc_6_2_2 the arms filter and the text press list only Close-Grip Bench Press`: ui, selectFilter(ARMS) + search('press'), assertEquals listOf('Close-Grip Bench Press'); passes"] }
+    - { id: TC-6.3.1, verdict: proven, evidence: ["ExercisePickerUiTest `tc_6_3_1 details show the main muscle group and the secondary one only if set`: ui, Barbell Bench Press main CHEST + secondary ARMS, Back, then Dumbbell Fly main CHEST and no secondary line; passes"] }
+    - { id: TC-7.1.1, verdict: proven, evidence: ["tests/acceptance/src/e2eBrowser/.../ExerciseE2eTest.kt:63 `tc_7_1_1 a created custom exercise is saved and appears in the picker at once`: e2e, logged-in verified.user@example.com, Landmine Press / shoulders / chest, waits for the form to close and the picker row (button named exactly 'Landmine Press'); same case in e2eAndroid and e2e/ios", "The implementation meets it by inspection (CreateExerciseScreen.kt:54-57, ExercisePicker.kt:82). The author ran the browser steps on a local build. The dev run is the post-deployment e2e job, as in REV-TASK-29-r2 and REV-TASK-31-r1"] }
+  design_conformance:
+    - { id: listExercises, verdict: met, evidence: ["ExercisePicker.kt:62 reads it through the shared FitnessApiClient once per opening; ApiException is shown as auth_error_unexpected and a failed request as auth_error_network (ExercisePicker.kt:63-70)"] }
+    - { id: createExercise, verdict: met, evidence: ["CreateExerciseScreen.kt:54 sends ExerciseInputDto(trimmed name, main, secondary). 409 DUPLICATE_NAME is shown as the US-7.AC-3 message (CreateExerciseScreen.kt:62-66); other contract errors (422, 404) use the catch-all message (SA-2). No error codes outside the contract", "ExercisePickerFlowTest.aNameTheApiAlreadyHasKeepsTheFormOpen, anotherRefusalKeepsTheFormOpen"] }
+    - { id: SPEC-001/BR-6, verdict: met, evidence: ["exercises/NewExerciseProblems.kt:26 uses the shared validateNewExercise (shared/.../validation/Validators.kt:198), not its own copy; CreateExerciseScreen.kt:54 uses the shared exerciseNameToSave (Unicode White_Space trim)", "ExercisePickerFlowTest.aNameOfWhitespaceIsNotSent (space, tab, U+3000), aListedNameIsNotSent (' bench press '), aCreatedExerciseIsListedAtOnceUnderTheNameTheApiSaved", "Custom exercises come only from the token-scoped listExercises. The client never chooses a user"] }
+    - { id: "DES-001 §3.2", verdict: met, evidence: ["ui/ScreenLabels.kt: 'Log workout', 'Add exercise', 'Search exercises', 'Create exercise', 'Name', 'Main muscle group', 'Secondary muscle group', 'Save', 'Back', '<Group> filter' (:44), 'Details of <name>' (:46), title-case groups (:49)", "Three labels §3.2 doesn't give are added under SA-1 (:36, :39, :42)"] }
+  findings:
+    - id: F-1
+      severity: minor
+      about: "Q-TASK-37-1, app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/NewExerciseProblems.kt:36; strings.xml exercise_error_main_group_missing, exercise_error_name_missing"
+      text: "What the form does when Save is pressed without a main muscle group is behaviour that users see and the Spec doesn't state. _shared.md §2a says that is never a standing answer, yet the question is marked answered by the agent. It is correctly listed 'to confirm', and option (a) follows the contract (mainMuscleGroup is required) and the pattern of US-7.AC-9. The empty-name wording 'Enter a name for the exercise.' names what is missing, as US-7.AC-9 requires. Its exact text is a UI string (DES-001 Q-6 pattern). The same treatment was given in REV-TASK-32-r1 F-4 and REV-TASK-35-r1 F-1."
+      suggestion: "Human: confirm (a) and both wordings when approving, or pick (b). No code change is needed if (a) stands."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/CreateExerciseScreen.kt:68-71, ExercisePicker.kt:67-70"
+      text: "catch (e: Throwable) turns every failure that isn't an ApiException into the 'cannot connect' message. That includes a malformed or unexpected 2xx body (a serialization exception) and JVM Errors. A server-side contract break would then look like a network problem to the user, and nothing is logged."
+      suggestion: "Catch only the engine's I/O and timeout failures (and the web's Error) for auth_error_network, and use auth_error_unexpected for the rest."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Harness fixes: tests/acceptance/src/ui/.../support/WorkoutScreens.kt:198-204, ui/.../support/ExerciseScreens.kt:78-118, e2eBrowser/.../support/ExerciseJourney.kt:61-68"
+      text: "All three are in acceptance_support paths (sdlc/scope.yaml:47-48), and no test, case data or assertion changed. (1) startNewWorkout only waits in the merged tree, where click() looks; the button must still exist and be pressed. (2) FakeApi answers on Dispatchers.Unconfined. The handler, the catalogue and the responses are unchanged. (3) seeRowInPicker now needs a button named exactly by the exercise. Before, the search field holding the typed text could satisfy it, so this makes TC-7.1.1 stricter, not easier. None of them makes a case easier to pass."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Q-TASK-37-2 (SA-1), Q-TASK-37-3 (SA-2), Other choices (SA-7)"
+      text: "Q-TASK-37-2 matches SA-1: 'Details', 'None' and 'Cancel' are control labels, and 'Cancel' avoids clashing with the 'Back' muscle group. Q-TASK-37-3 matches SA-2: the Design maps 422 for an overlong name and 404 to no specific message, so the catch-all is right. The proposal for a length message is for a later DES-001 version. Two SA-7 items are visible to users but fit the Spec: 'one filter at a time, pressing again clears it' (US-6.AC-2 says 'a muscle group filter') and 'search and filter stay while details or the form are open'. The human may want to confirm them with the rest."
+      suggestion: "Next DES-001 version: add 'Details', 'None' and 'Cancel' to §3.2."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt, home/SignedInShell.kt:46-52"
+      text: "LogWorkoutScreen is a minimal way into the picker ('Log workout', then 'Add exercise', DES-001 §3.2) that the cases need. It does no saving, so it adds no behaviour ahead of PLAN-001/TASK-41, which replaces it. The coder's Noticed items for TASK-41 (FakeWorkoutApi dispatcher) and TASK-45 (browser TC-5.1.1 clicking the search field) are worth passing to the orchestrator."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 1c2c2d94ea8e7fbf9401ebd7102c93c983f16273
+  at: '2026-12-08T17:57:06Z'
