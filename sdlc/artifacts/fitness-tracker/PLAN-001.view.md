@@ -1,6 +1,6 @@
-# PLAN-001 v22 — Fitness tracker — workout logging, history, calendar and PRs
+# PLAN-001 v23 — Fitness tracker — workout logging, history, calendar and PRs
 
-> Generated from `PLAN-001.yaml` — do not edit. Status: **approved**. Parent: DES-001 v14, TST-001 v7.
+> Generated from `PLAN-001.yaml` — do not edit. Status: **draft**. Parent: DES-001 v14, TST-001 v7.
 
 **61 tasks** — 57 agent, 4 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
 
@@ -59,7 +59,7 @@ Calendar, PR dashboard, editing and deleting workouts.
 |---|---|---|---|---|---|---|---|
 | TASK-22 | Write API and infrastructure acceptance tests for History and PRs | agent | M | ai | 8 | TASK-6, TASK-9, TASK-12 | 0 |
 | TASK-23 | Write UI and end-to-end acceptance tests for History and PRs | agent | M | ai | 8 | TASK-2, TASK-6, TASK-9, TASK-12 | 0 |
-| TASK-42 | Implement listWorkouts for the calendar | agent | S | human | 13 | TASK-22, TASK-36 | 1 |
+| TASK-42 | Implement listWorkouts for the calendar | agent | S | human | 13 | TASK-18, TASK-22, TASK-36 | 1 |
 | TASK-43 | Implement listPersonalRecords | agent | S | ai | 13 | TASK-8, TASK-22, TASK-36 | 2 |
 | TASK-44 | Implement updateWorkout and deleteWorkout | agent | M | ai | 13 | TASK-22, TASK-36 | 7 |
 | TASK-46 | Build the calendar screen | agent | M | ai | 14 | TASK-8, TASK-23, TASK-30, TASK-42 | 3 |
