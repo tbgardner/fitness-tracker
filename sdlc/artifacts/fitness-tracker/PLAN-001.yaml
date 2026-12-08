@@ -5,8 +5,8 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 22
-status: approved
+version: 23
+status: draft
 parents:
 - {id: DES-001, version: 14}
 - {id: TST-001, version: 7}
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
 updated: '2026-12-08'
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-08
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -1062,12 +1062,12 @@ tasks:
     decisions: [D-6, D-8]
   verifies_nfr: []
   components: [COMP-6, COMP-7]
-  tests: [TC-4.3.1, TC-4.4.3, TC-4.6.2, TC-4.8.1, TC-4.10.2, TC-4.11.2]
+  tests: [TC-4.3.1, TC-4.10.2, TC-4.11.2]
   writes_tests: []
   depends_on: [TASK-7, TASK-18, TASK-31]
   context: [DES-001 §4 D-6, DES-001 §5.2, DES-001 §5.3 AP-2, DES-001 §5.3 AP-3, DES-001.openapi.yaml#/paths/~1workouts, TST-001 cases
       in tests, DES-001 §5.1, DES-001 §9]
-  definition_of_done: ['Acceptance tests pass: TC-4.3.1, TC-4.4.3, TC-4.6.2, TC-4.8.1, TC-4.10.2, TC-4.11.2', Contract tests for createWorkout
+  definition_of_done: ['Acceptance tests pass: TC-4.3.1, TC-4.10.2, TC-4.11.2', Contract tests for createWorkout
       and getWorkout pass, 'Unit test: createWorkout for a user without a profile item stores nothing and answers 404 when the Cognito user is disabled or unknown, and creates the profile and goes ahead when the user is enabled']
 - id: TASK-37
   title: Build the exercise picker and custom-exercise screens
@@ -1182,7 +1182,11 @@ tasks:
   type: backend
   executor: agent
   size: S
-  description: Query GSI1 by local-date range (at most 62 days) and return summaries with main muscle groups.
+  description: 'Query GSI1 by local-date range (at most 62 days) and return summaries with main muscle groups. Also passes TC-4.4.3,
+    TC-4.6.2 and TC-4.8.1 (written by TASK-18): they check through listWorkouts that a rejected workout is not stored and that a
+    workout in the past is on the calendar on its date, so they move here from TASK-36 (PLAN-001/TASK-36 Q-TASK-36-1 (a)).
+
+    '
   covers: [SPEC-001/US-8.AC-1]
   implements:
     operations: [listWorkouts]
@@ -1191,11 +1195,11 @@ tasks:
     decisions: [D-8]
   verifies_nfr: []
   components: [COMP-6, COMP-7]
-  tests: [TC-8.1.2]
+  tests: [TC-8.1.2, TC-4.4.3, TC-4.6.2, TC-4.8.1]
   writes_tests: []
-  depends_on: [TASK-22, TASK-36]
+  depends_on: [TASK-18, TASK-22, TASK-36]
   context: [DES-001 §5.3 AP-1, DES-001.openapi.yaml#/paths/~1workouts, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-8.1.2', Contract test for listWorkouts passes]
+  definition_of_done: ['Acceptance tests pass: TC-8.1.2, TC-4.4.3, TC-4.6.2, TC-4.8.1', Contract test for listWorkouts passes]
 - id: TASK-43
   title: Implement listPersonalRecords
   milestone: MS-3
@@ -1225,7 +1229,9 @@ tasks:
   description: 'Replace or remove the workout and its performance items in one transaction so calendar, PRs and previous performance
     reflect the change immediately; 404 for other users'' ids. updateWorkout checks in its transaction that the user''s profile item exists; when it doesn''t, it runs TASK-28''s
     ensure-profile step, which creates the profile for an enabled user (then the write goes ahead) and otherwise answers 404 NOT_FOUND
-    with nothing stored (DES-001 §9 "Deleted accounts").
+    with nothing stored (DES-001 §9 "Deleted accounts"). An exercise id the user can''t see (another user''s custom exercise, or an id
+    that doesn''t exist) gets the same answer as in createWorkout: 422 VALIDATION_ERROR "Invalid input" on $.exercises[i].exerciseId,
+    with nothing stored (US-2.AC-4; PLAN-001/TASK-36 Q-TASK-36-2).
 
     '
   covers: [SPEC-001/US-10.AC-1, SPEC-001/US-10.AC-2, SPEC-001/US-11.AC-1, SPEC-001/US-2.AC-4, SPEC-001/US-4.AC-9, SPEC-001/US-8.AC-5,
@@ -2126,3 +2132,9 @@ changelog:
 - {version: 22, date: '2026-12-08', author: 'Claude (chat), for the tech lead', change: 'Answers to PLAN-001/TASK-34''s
     questions Q-TASK-34-5 and Q-TASK-34-7, with parent DES-001 v13 → v14: TASK-34 no longer alarms on Cognito email delivery errors
     (DES-001 §13, Q-11). No change to scope, coverage, dependencies or numbering. v21 was approved on 2026-12-07 by Tiberiu Gradinariu'}
+- {version: 23, date: '2026-12-08', author: 'Claude (chat), for the tech lead', change: 'Answer to PLAN-001/TASK-36 Q-TASK-36-1 (a)
+    (REV-TASK-36-r2 F-1): TC-4.4.3, TC-4.6.2 and TC-4.8.1 check their result through listWorkouts, so they leave TASK-36 (tests and
+    definition of done; TASK-36 still covers US-4.AC-4, AC-6 and AC-8, proven by its contract and unit tests and by TASK-42) and go
+    to TASK-42, which now also depends on TASK-18, the test task that writes them. Answer to Q-TASK-36-2 (REV-TASK-36-r2 F-7): TASK-44''s
+    description records that updateWorkout answers an exercise id the user can''t see like createWorkout does. No change to scope,
+    coverage or numbering. v22 was approved on 2026-12-08 by Tiberiu Gradinariu'}
