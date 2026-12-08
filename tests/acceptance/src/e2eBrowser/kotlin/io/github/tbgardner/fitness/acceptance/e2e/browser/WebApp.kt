@@ -90,6 +90,9 @@ class WebApp : AutoCloseable {
 
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON) // from the login screen to the sign-up form
+        // The accessibility tree follows the canvas a moment later: until then "Email" is still the login screen's field, and
+        // what is typed into it is lost. The privacy notice is only on the sign-up form.
+        page.getByText(ScreenText.PRIVACY_NOTICE_CHECKBOX).first().waitFor()
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
         page.getByText(ScreenText.PRIVACY_NOTICE_CHECKBOX).clickByMouse()
@@ -97,7 +100,11 @@ class WebApp : AutoCloseable {
         field(ScreenText.CODE_FIELD).waitFor()
     }
 
-    fun chooseVerifyYourEmail() = page.getByText(ScreenText.VERIFY_YOUR_EMAIL, Page.GetByTextOptions().setExact(true)).clickByMouse()
+    fun chooseVerifyYourEmail() {
+        page.getByText(ScreenText.VERIFY_YOUR_EMAIL, Page.GetByTextOptions().setExact(true)).clickByMouse()
+        // Return once the form is there, as in signUp: the login screen has an "Email" field too, the "Code" field only the form.
+        field(ScreenText.CODE_FIELD).waitFor()
+    }
 
     fun enterEmailAndCode(email: String, code: String) {
         type(ScreenText.EMAIL_FIELD, email)
