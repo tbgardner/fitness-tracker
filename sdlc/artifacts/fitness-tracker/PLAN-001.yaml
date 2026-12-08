@@ -6,7 +6,7 @@ id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
 version: 24
-status: draft
+status: approved
 parents:
 - {id: DES-001, version: 14}
 - {id: TST-001, version: 7}
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
 updated: '2026-12-08'
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu"
+approved_at: 2026-12-08
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
