@@ -40,11 +40,13 @@ requests not answered with 5xx. Requests that never reach API Gateway are not co
 infra/lib/observability/retention-review.sh dev   # asks for the address and the exercise name
 ```
 It only reads. It fails if a table's backup window is over 28 days, if a log group keeps logs over 14 days, or if a log or the
-Cognito events of the last day hold the address, the exercise name, any `@` or a workout field. It prints counts, not log lines.
+Cognito events of the last day hold the address, the exercise name, any `@` or a workout field. It also fails if the logs it
+reads have no `deleteAccount` line, or there are no Cognito events: then it has checked nothing. It prints counts, not log lines.
 For the Cognito events it looks for the address only.
 
 CloudTrail's event history keeps those events, with the user's id, for 90 days and can't be shortened. That record of the id
-is not user data under SPEC-001/US-3.AC-3 (PLAN-001 Q-TASK-39-4; DES-001 §8 says so in its next version).
+is not user data under SPEC-001/US-3.AC-3: answered by the human on 2026-12-08 (PLAN-001 Q-TASK-39-4, option (a)).
+DES-001 §8 does not say this yet.
 
 A `/aws/lambda/fitness-<env>-CustomCDKBucketDeployment…` group that never expires is left from deployments before the upload
 got its own log group. It holds no user data; delete it by hand.
