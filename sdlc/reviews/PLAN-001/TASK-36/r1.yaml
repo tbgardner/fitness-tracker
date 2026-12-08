@@ -1,0 +1,170 @@
+id: REV-TASK-36-r1
+type: review
+task: PLAN-001/TASK-36
+change_request: "pull request #183"
+commit: "a7d1df4d60bba51c145e60de51e5ddeae503154f"
+round: 1
+date: 2026-12-08
+packet: "f6841a24c0c2a522810d774d21c0b49a731e08252edeaf52ed5714b256e44c42"
+agents:
+  author: "coder@4 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # gate success; integration cases TC-4.3.1, TC-4.10.2, TC-4.11.2 run against dev after deployment
+  contract: pass           # WorkoutContractTest in the acceptance gate
+  security_scan: "not run" # no security-scan job in .github/workflows/pr-pipeline.yml (F-2)
+  scope: pass              # "Which parts changed": success; no file under tests/acceptance/ in the diff
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-4.AC-1
+      verdict: met
+      evidence:
+        - "backend/.../workout/CreateWorkout.kt:44-56 (201 with the stored workout)"
+        - "backend/.../workout/DynamoDbWorkoutStore.kt:66-79 (GSI1PK/GSI1SK with localDate, for the calendar of TASK-42)"
+        - "CreateWorkoutTest.anEnabledUserWithoutAProfileGetsOneAndTheWorkoutIsCreated"
+        - "DynamoDbWorkoutStoreTest.aCreateChecksTheProfileAndPutsTheWorkoutAndOnePerformanceItemPerExerciseInOneTransaction"
+        - "WorkoutContractTest.theCreatedWorkoutMatchesTheSchemaOfStatus201"
+    - id: SPEC-001/US-4.AC-3
+      verdict: met
+      evidence:
+        - "backend/.../workout/DynamoDbWorkoutStore.kt:93 (sets stored as an ordered list)"
+        - "CreateWorkoutTest.theWorkoutIsReadAsItWasLoggedWithDerivedValuesAndExerciseNames"
+        - "LogWorkoutTest.tc_4_3_1_setsAreShownInTheOrderTheyWereEntered"
+    - id: SPEC-001/US-4.AC-4
+      verdict: met
+      evidence:
+        - "backend/.../workout/CreateWorkout.kt:45-47 (shared validateWorkout → 422) and :82-87 (non-integer reps → 422)"
+        - "WorkoutContractTest.aRejectedInputMatchesTheSchemaOfStatus422 (reps 7.5, 101; weight 0, 1e400)"
+    - id: SPEC-001/US-4.AC-5
+      verdict: met
+      evidence:
+        - "backend/.../workout/CreateWorkout.kt:45-47 (NO_EXERCISES / NO_SETS from shared Validators.kt)"
+        - "WorkoutContractTest.aRejectedInputMatchesTheSchemaOfStatus422 (exercises [] and sets [])"
+    - id: SPEC-001/US-4.AC-6
+      verdict: met
+      evidence:
+        - "backend/.../workout/CreateWorkout.kt:45-47 (DUPLICATE_EXERCISE from shared validateWorkout)"
+        - "WorkoutContractTest.aRejectedInputMatchesTheSchemaOfStatus422 (squat twice → DUPLICATE_EXERCISE)"
+    - id: SPEC-001/US-4.AC-8
+      verdict: met
+      evidence:
+        - "backend/.../workout/CreateWorkout.kt:45 (only future dates rejected)"
+        - "CreateWorkoutTest.theWorkoutIsReadAsItWasLoggedWithDerivedValuesAndExerciseNames (a past date is stored with its local date)"
+    - id: SPEC-001/US-4.AC-9
+      verdict: met
+      evidence:
+        - "backend/.../workout/CreateWorkout.kt:45 (SERVER_CLOCK_TOLERANCE from shared module, D-8)"
+        - "CreateWorkoutTest.theServerAllowsFiveMinutesOfClockDifference (FUTURE_DATE with the Spec's message)"
+    - id: SPEC-001/US-4.AC-10
+      verdict: met
+      evidence:
+        - "backend/.../workout/CreateWorkout.kt:45-47"
+        - "CreateWorkoutTest.theLargestWorkoutIsStored"
+        - "CreateWorkoutTest.aWorkoutOverTheSizeLimitsIsRejectedWithTheSpecsMessage"
+        - "LogWorkoutTest.tc_4_10_2_aWorkoutWithExactly40ExercisesIsStored"
+    - id: SPEC-001/US-4.AC-11
+      verdict: met
+      evidence:
+        - "backend/.../workout/CreateWorkout.kt:45-47"
+        - "CreateWorkoutTest.aWorkoutOverTheSizeLimitsIsRejectedWithTheSpecsMessage"
+        - "LogWorkoutTest.tc_4_11_2_anExerciseWithExactly50SetsIsStored"
+    - id: SPEC-001/US-2.AC-4
+      verdict: met
+      evidence:
+        - "backend/.../workout/GetWorkout.kt:15-18 (user id from the token's claims; key USER#<caller>)"
+        - "backend/.../workout/CreateWorkout.kt:63-73 (another user's custom exercise answered like an unknown id, Q-TASK-36-2)"
+        - "CreateWorkoutTest.anotherUsersWorkoutIsNotFoundLikeOneThatDoesNotExist"
+        - "CreateWorkoutTest.anotherUsersCustomExerciseGetsTheSameAnswerAsAnIdThatDoesNotExist"
+  test_cases:
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutTest.tc_4_3_1_setsAreShownInTheOrderTheyWereEntered: integration level; squat 5×100, 5×105, 3×110 in order; asserts the order after getWorkout; unchanged by this task; runs against dev after deployment (F-4)"
+    - id: TC-4.10.2
+      verdict: proven
+      evidence:
+        - "LogWorkoutTest.tc_4_10_2_aWorkoutWithExactly40ExercisesIsStored: 40 catalogue exercises, one set each; asserts all are stored; runs after deployment (F-4)"
+    - id: TC-4.11.2
+      verdict: proven
+      evidence:
+        - "LogWorkoutTest.tc_4_11_2_anExerciseWithExactly50SetsIsStored: one exercise with 50 sets; asserts all are stored; runs after deployment (F-4)"
+  design_conformance:
+    - id: createWorkout
+      verdict: met
+      evidence: ["backend/.../workout/CreateWorkout.kt:41-88", "infra/lib/service/api-routes.ts:17", "WorkoutContractTest (201, 404, 422 against DES-001.openapi.yaml)"]
+    - id: getWorkout
+      verdict: met
+      evidence: ["backend/.../workout/GetWorkout.kt:14-24", "infra/lib/service/api-routes.ts:18", "WorkoutContractTest.theWorkoutMatchesTheSchemaOfStatus200", "WorkoutContractTest.anUnknownWorkoutMatchesTheSchemaOfStatus404"]
+    - id: AP-2
+      verdict: met
+      evidence: ["backend/.../workout/DynamoDbWorkoutStore.kt:40 (GetItem USER#u / WORKOUT#id, consistent)", "DynamoDbWorkoutStoreTest.aStoredWorkoutIsReadBackWithAConsistentGetOfItsKey"]
+    - id: AP-3
+      verdict: met
+      evidence: ["backend/.../workout/DynamoDbWorkoutStore.kt:44-60 (one TransactWriteItems: profile check, workout, performance items)", "DynamoDbWorkoutStoreTest.aCreateChecksTheProfileAndPutsTheWorkoutAndOnePerformanceItemPerExerciseInOneTransaction"]
+    - id: D-6
+      verdict: met
+      evidence: ["backend/.../workout/DynamoDbWorkoutStore.kt:50-53, 81-90 (PERF#<exerciseId>#<utcInstant>#<workoutId>, same transaction); at most 42 items, under the limit of 100"]
+    - id: D-8
+      verdict: met
+      evidence: ["backend/.../workout/DynamoDbWorkoutStore.kt:70 (localDate in GSI1SK, UTC instant for order)", "backend/.../workout/CreateWorkout.kt:45 (5 minutes of tolerance)", "DynamoDbWorkoutStoreTest.theInstantsOfTheSortKeysSortInTheOrderOfTime"]
+    - id: SPEC-001/BR-4
+      verdict: met
+      evidence: ["shared validateWorkout called at CreateWorkout.kt:45; not reimplemented in the backend"]
+    - id: SPEC-001/BR-7
+      verdict: met
+      evidence: ["CreateWorkout.kt:45 via shared Validators.kt"]
+    - id: SPEC-001/BR-8
+      verdict: met
+      evidence: ["CreateWorkout.kt:45 via shared Validators.kt"]
+    - id: SPEC-001/BR-9
+      verdict: met
+      evidence: ["no PR or calendar snapshot stored; exercise names and muscle groups read on each request (WorkoutResponses.kt:16-37)"]
+    - id: SPEC-001/BR-10
+      verdict: met
+      evidence: ["CreateWorkout.kt:45 via shared validatePerformedAt"]
+    - id: SPEC-001/BR-11
+      verdict: met
+      evidence: ["CreateWorkout.kt:45 via shared Validators.kt"]
+    - id: "DES-001 §9 Deleted accounts"
+      verdict: met
+      evidence: ["CreateWorkout.kt:69 and :75-80 (ensure-profile, then a second try, otherwise 404)", "CreateWorkoutTest.aDisabledOrUnknownUserWithoutAProfileIsNotFoundAndNothingIsStored", "CreateWorkoutTest.aProfileThatIsDeletedAgainBeforeTheWriteIsNotFound"]
+  findings:
+    - id: F-1
+      severity: note
+      about: "change request / PLAN-001"
+      text: "The change request description says not to merge until the Plan version for Q-TASK-36-1 (a) is on main. PLAN-001 v23 is now approved on main (e38e65a) and lists only TC-4.3.1, TC-4.10.2 and TC-4.11.2 for TASK-36. Commit a7d1df4 refers to findings of an earlier round that ended waiting. That round wasn't part of my inputs, so none of its findings are listed in resolves."
+      suggestion: "Update the description's merge note and its 'Review findings' list."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "checks.security_scan"
+      text: "The PR pipeline has no security-scan job, so that check is recorded as not run, not as pass."
+      suggestion: "None in this task."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "backend/.../workout/CreateWorkout.kt:69"
+      text: "If an exercise id is unknown, ensure-profile runs before the 422. A deleted account therefore gets 404, but an enabled user without a profile gets a profile even though the workout is rejected. This follows DES-001 §5.1 ('the first time ... a write finds no profile item') and is listed under Other choices."
+      suggestion: "None."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-4.3.1, TC-4.10.2, TC-4.11.2"
+      text: "The integration cases run only against the deployed dev stack. They are proven by reading the tests (exact data, every 'then' asserted, integration level), but haven't run yet."
+      suggestion: "Confirm the post-deployment job passes after merge."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
