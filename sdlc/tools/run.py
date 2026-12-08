@@ -648,7 +648,8 @@ def cmd_review(a):
     f = write_tmp(body)
     plat.comment(cr['number'], f)
     os.unlink(f)
-    rounds.append({'n': n, 'commit': cr['sha'], 'outcome': outcome, 'file': record, **({'check': check} if check else {})})
+    rounds.append({'n': n, 'commit': cr['sha'], 'outcome': outcome, 'file': record, 'plan_version': PLAN.get('version'),
+                   **({'check': check} if check else {})})
     st['steps'].append('S5')
     save_state(a.task, st)
     print('\n----- review record -----\n' + s['result'] + '\n-------------------------')
@@ -1408,11 +1409,60 @@ def _waited_questions(task, record_text):
     return out
 
 
+ART_ID = r'\b(?:PLAN|SPEC|DES|TST|BRF|FLC)-\d{3}\b'
+
+
+def _waited_artifacts(record_text):
+    """[(artifact id, [finding ids], suggestion or text)] for findings whose `waits_on` names an artifact (a new
+    approved version of it) rather than a question, in the order of the findings."""
+    order, by_a, what = [], {}, {}
+    for f in _review_findings(record_text):
+        w = f.get('waits_on')
+        for x in ([w] if isinstance(w, str) else w or []):
+            if re.search(QID, str(x)):
+                continue
+            for art in re.findall(ART_ID, str(x)):
+                if art not in by_a:
+                    order.append(art)
+                    by_a[art] = []
+                by_a[art].append(f"{f.get('id', '?')}" + (f" ({f['severity']})" if f.get('severity') else ''))
+                what.setdefault(art, f.get('suggestion') or f.get('text') or f.get('about'))
+    out = []
+    for art in order:
+        t = re.sub(r'\s+', ' ', str(what.get(art) or '')).strip()
+        out.append((art, by_a[art], (t if len(t) <= 260 else t[:259].rstrip() + '…') or None))
+    return out
+
+
+def _round_plan_version(rnd):
+    """The Plan version a review round saw: recorded since this change, else read from the review record."""
+    if rnd.get('plan_version'):
+        return int(rnd['plan_version'])
+    text = open(rnd['file'], encoding='utf-8').read() if rnd.get('file') and os.path.isfile(rnd['file']) else ''
+    m = re.search(re.escape(PLAN_ID) + r'(?:\.yaml)?\s+(?:on main is |is )?v(?:ersion\s+)?(\d+)', text) or \
+        re.search(r'version\s+(\d+)', text)
+    return int(m.group(1)) if m else None
+
+
 def _waiting_report(task, record_path):
     """(found lines, next step, waiting for) for a review that ended `waiting`: names each question it waits on, the
     findings it blocks and the question itself, and gives the `fix` command with one --answer per question."""
     text = open(record_path, encoding='utf-8').read() if record_path and os.path.isfile(record_path) else ''
     qs = _waited_questions(task, text)
+    arts = _waited_artifacts(text)
+    pad = ' ' * 13
+    art_lines, art_steps = [], []
+    for art, fs, t in arts:
+        art_lines.append(f'the review waits on a new approved version of {art}' +
+                         (f' (now v{PLAN.get("version")}, {PLAN.get("status")})' if art == PLAN_ID else '') +
+                         (f' — blocks {", ".join(fs)}' if fs else '') +
+                         (f'\n{pad}    it needs: {t}' if t else ''))
+        art_steps.append(f'get a new {art} version that does this approved (`sdlc/run approve {art}`) and onto {BASE}; '
+                         f'then pull {BASE} and run `sdlc/run task {task}`: it sees the newer version and reviews again')
+    if arts and not qs:
+        found = art_lines + [f'review record: {os.path.relpath(record_path, ROOT)}']
+        nxt = ('\n' + pad).join(art_steps) + f'\n{pad}No answer is needed. This round does not count toward the 3.'
+        return found, nxt, ', '.join(f'a new approved version of {a_}' for a_, _, _ in arts)
     if not qs:
         return ([f'review record: {os.path.relpath(record_path or "", ROOT)}'],
                 f'answer the questions the review waits on (its findings with `waits_on`): `sdlc/run task {task} '
@@ -1426,7 +1476,7 @@ def _waiting_report(task, record_path):
         head += (f'\n{pad}  {q}' + (f' — blocks {", ".join(fs)}' if fs else '') +
                  (' — already answered, waits on the change' if q in answered else '') +
                  f'\n{pad}    {t or "(text not found: see the review record and the agent report)"}')
-    found = [head, f'review record: {os.path.relpath(record_path, ROOT)}']
+    found = [head] + art_lines + [f'review record: {os.path.relpath(record_path, ROOT)}']
     ask = [q for q, _, _ in qs if q not in answered]
     steps = []
     if ask:
@@ -1435,10 +1485,12 @@ def _waiting_report(task, record_path):
         steps.append('make the change ' + ', '.join(sorted(answered)) + ' needs (a fast-lane change with '
                      '`resolves_questions`, or a new artifact version), then record it with `sdlc/run task '
                      f'{task} --answer "<question>: resolved by …"`')
+    steps += art_steps
     nxt = ('\n' + pad + '(one command: put every --answer in it)\n' + pad).join(steps) if len(steps) > 1 else steps[0]
     nxt += f'\n{pad}It sends the answers to the agent, then goes on: pr, review, merge. This round does not count toward the 3.'
     waiting = ', '.join(x for x in (('your answers to ' + ', '.join(ask)) if ask else '',
-                                    ('the change for ' + ', '.join(sorted(answered))) if answered else '') if x)
+                                    ('the change for ' + ', '.join(sorted(answered))) if answered else '',
+                                    ', '.join(f'a new approved version of {a_}' for a_, _, _ in arts)) if x)
     return found, nxt, waiting
 
 
@@ -1673,6 +1725,26 @@ def cmd_task(a):
                 run('S4 Fix — review findings (agent)', ['fix', a.task])
                 continue
             if outcome == 'waiting':
+                last_round = (st.get('rounds') or [{}])[-1]
+                rtext = open(last_round['file'], encoding='utf-8').read() \
+                    if last_round.get('file') and os.path.isfile(last_round['file']) else ''
+                arts = [x for x, _, _ in _waited_artifacts(rtext)]
+                seen = _round_plan_version(last_round)
+                if arts == [PLAN_ID] and not _waited_questions(a.task, rtext) and seen is not None and \
+                        PLAN.get('status') == 'approved' and int(PLAN.get('version') or 0) > seen:
+                    v = PLAN.get('version')
+                    msg = write_tmp(
+                        f"{PLAN_ID} v{v} is approved and on {BASE}; the last review (round {last_round.get('n')}) saw "
+                        f"v{seen} and waited on a newer Plan version ({', '.join(f for _, fs, _ in _waited_artifacts(rtext) for f in fs)}).\n\n"
+                        f"Merge {REMOTE}/{BASE} into this branch. Then check this task against {PLAN_ID} v{v}: its tests, "
+                        f"definition_of_done and depends_on. Change the code or tests only where v{v} asks for it. "
+                        f"Commit, don't push, and end with your hand-over report.")
+                    rc = run(f'S4 Fix — {PLAN_ID} v{v} is approved since v{seen} (agent)',
+                             ['fix', a.task, '--message', msg, '--no-post'])
+                    os.unlink(msg)
+                    if rc != 0 and load_state(a.task)['steps'][-1] == 'S5':
+                        stop(f'task — {a.task}: the fix step for {PLAN_ID} v{v} did not run (see above).')
+                    continue
                 waited, nxt, waiting = _waiting_report(a.task, (st.get('rounds') or [{}])[-1].get('file'))
                 stop(f'task — {a.task}: the review waits on answers only a human can give (findings with `waits_on`).',
                      found=waited, nxt=nxt, waiting=waiting)
