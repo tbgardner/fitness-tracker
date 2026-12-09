@@ -28,7 +28,7 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 | 7 | [acceptance](acceptance.md) | stub | — |
 | 8 | [release](release.md) | stub | — |
 | 9 | [feedback](feedback.md) | stub | — |
-| — | [fastlane](fastlane.md) | stub | — |
+| — | [fastlane](fastlane.md) | extracted v1 | `sdlc/run flc` checks (record fields, eligibility, paths, validators, local checks) |
 
 *Extracted* = written from the template instructions after steps 0–4 were run informally on the fitness tracker. They get validated on the next feature. *Stub* = purpose, inputs and outputs only; written in full when the step first runs.
 
