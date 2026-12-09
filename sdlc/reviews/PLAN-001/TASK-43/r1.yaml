@@ -1,0 +1,110 @@
+id: REV-TASK-43-r1
+type: review
+task: PLAN-001/TASK-43
+change_request: "pull request #207"
+commit: "32a84e78f962b4a3885101f307e30e009c4dd507"
+round: 1
+date: 2026-12-09
+packet: "e70999b858ba6cf98eb3c9969e84fae197c750f846d64876b2b2f470076b0f7a"
+agents:
+  author: "coder@5"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # gate success; TC-9.1.1 and TC-9.2.2 are integration level and run against dev after deployment (F-3)
+  contract: pass           # PersonalRecordsContractTest (3 tests) ran in the gate
+  security_scan: "not run" # no security-scan job in .github/workflows/pr-pipeline.yml (as in REV-TASK-42-r1)
+  scope: pass              # "Which parts changed": success; diff only under backend/** and infra/lib/service/**, infra/test/service/** (COMP-6); nothing under tests/acceptance/
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-9.AC-1
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/ListPersonalRecords.kt:17-35 (one entry per exercise that has a PR, with reps, weightKg, setScore, workoutId, performedAt, setNumber, name and main muscle group)"
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/calculation/Calculations.kt:76-79 (personalRecords leaves out exercises without sets, so an exercise never logged is not listed)"
+        - "HistoryAndPersonalRecordsTest.tc_9_1_1_theDashboardListsLoggedExercisesOnly (integration, after deployment)"
+        - "ListPersonalRecordsTest.TC_9_1_1 and PersonalRecordsContractTest.theListMatchesTheSchemaOfStatus200 (backend, in the gate)"
+    - id: SPEC-001/US-9.AC-2
+      verdict: met
+      evidence:
+        - "ListPersonalRecords.kt:17 uses the shared personalRecords(); Calculations.kt:64-70 picks the set with the highest set score (prOrder)"
+        - "ListPersonalRecordsTest.theHighestScoreWinsOverTheHeaviestWeightAndEachExerciseHasOneEntryByName (100 × 5 and 80 × 8 gives 80 × 8, 640)"
+        - "HistoryAndPersonalRecordsTest.tc_9_2_2_theHigherSetScoreIsThePr (integration, after deployment)"
+  test_cases:
+    - id: TC-9.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/history/HistoryAndPersonalRecordsTest.kt:87 tc_9_1_1_theDashboardListsLoggedExercisesOnly. Integration level, written by TASK-22 and not changed here. It logs Back Squat 100 × 5 and never Deadlift, then calls listPersonalRecords. It asserts that Back Squat is listed with weightKg 100, reps 5, setScore 500, its workoutId and performedAt, and that Deadlift is not listed. Every part of the 'then' is asserted. Served by api-routes.ts:21, ListPersonalRecords.kt:15-35 and DynamoDbWorkoutStore.kt:113-132. It runs against dev after deployment (F-3)."
+    - id: TC-9.2.2
+      verdict: proven
+      evidence:
+        - "HistoryAndPersonalRecordsTest.kt:105 tc_9_2_2_theHigherSetScoreIsThePr. Integration level, not changed here. It logs squat 120 × 5 on 2025-03-01 and 110 × 5 on 2025-03-08. It asserts weightKg 120, reps 5, the 1 March workout id and the local date 2025-03-01. Served by the same code, with the shared prOrder (Calculations.kt:64-70). It runs against dev after deployment (F-3)."
+  design_conformance:
+    - id: listPersonalRecords
+      verdict: met
+      evidence:
+        - "ListPersonalRecords.kt:15 GET /personal-records answers 200 with an array of PersonalRecordDto that holds every required field (:23-33). The function never answers 401: the route sits behind the JWT authorizer (infra/lib/service/api-routes.ts:21, infra/test/service/api-stack.test.ts)."
+        - "ApiHandler.kt:83 and productionRouter (ListPersonalRecords(visibleExercises, workouts))"
+        - "PersonalRecordsContractTest.theListMatchesTheSchemaOfStatus200 and .anEmptyListMatchesTheSchemaOfStatus200 (assertMatchesResponse against DES-001.openapi.yaml)"
+        - "The user id comes from the token only: ListPersonalRecords.kt:16 request.caller.userId (api/Router.kt:30)"
+    - id: DES-001/AP-5
+      verdict: met
+      evidence:
+        - "DynamoDbWorkoutStore.kt:113-132: a query 'PK = :pk AND begins_with(SK, :prefix)' with :pk = USER#<userId> and :prefix = PERF# (:26). It is a consistent read and follows LastEvaluatedKey."
+        - "DynamoDbWorkoutStoreTest.thePerformanceItemsOfAUserAreAConsistentQueryOnThePerfPrefix (another user's items are left out; asserts the key condition, the prefix and the consistent read)"
+    - id: SPEC-001/BR-1
+      verdict: met
+      evidence:
+        - "setScore comes from the shared PersonalRecord.setScore (ListPersonalRecords.kt:30). The backend has no copy of the rule."
+        - "ListPersonalRecordsTest.TC_9_1_1 asserts 600.0 for 120 × 5"
+    - id: SPEC-001/BR-2
+      verdict: met
+      evidence:
+        - "The shared personalRecords()/prOrder (Calculations.kt:64-79) applies the highest score, then the earliest workout date/time, then the lowest set number. The backend has no copy of the rule."
+    - id: SPEC-001/BR-9
+      verdict: met
+      evidence:
+        - "PRs are computed on every request from the current performance items (ListPersonalRecords.kt:17). Nothing is stored or cached."
+    - id: DES-001/D-6
+      verdict: met
+      evidence:
+        - "PRs are computed on read from the performance items with COMP-1 (shared personalRecords). No PR value is stored: the diff adds no write path."
+  findings:
+    - id: F-1
+      severity: minor
+      about: "backend/src/test/kotlin/io/github/tbgardner/fitness/backend/workout/ListPersonalRecordsTest.kt:50 and :70"
+      text: "The backend unit tests are named TC_9_1_1 and TC_9_2_2, which conventions read as the integration cases TC-9.1.1 and TC-9.2.2. They don't use the cases' exact data: TC_9_1_1 logs 120 × 5, and its Deadlift belongs to another user. They also don't run at the cases' level. The PR gate skips integration (--levels unit contract ui infra), so nothing is wrong today. But any results map that collects backend JUnit XML would show these unit runs as the integration cases. The change request also says that no acceptance test exists for these cases. They do exist, in HistoryAndPersonalRecordsTest (TASK-22)."
+      suggestion: "Rename the two tests to descriptive names without the case ID, as other backend tests do (for example the Back Squat and Deadlift case, and the earlier higher score case)."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/DynamoDbWorkoutStore.kt:116-131"
+      text: "No test covers the LastEvaluatedKey paging loop: FakeTable never returns a LastEvaluatedKey. AP-5 reads all of a user's performance items, so a user with a long history passes 1 MB sooner than in AP-1. A defect in passing exclusiveStartKey would drop old PRs without warning. This is the same gap as REV-TASK-42-r1 F-1."
+      suggestion: "Let FakeTable return one page with a LastEvaluatedKey. Assert that a second query carries that key and that the items of both pages come back."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-9.1.1, TC-9.2.2"
+      text: "Both cases run only against the deployed dev stack, and the pipeline's acceptance gate leaves out the integration level. I judged them proven by reading the tests and the code that serves them: each case's data, every part of its 'then' asserted, integration level. They haven't run yet. The reads are consistent (AP-5 on the base table), so the eventual-consistency risk of REV-TASK-42-r1 F-4 doesn't apply."
+      suggestion: "Confirm that the post-deployment job passes TC-9.1.1 and TC-9.2.2 after merge."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ListPersonalRecords.kt:22 and :35 (SA-7 choices)"
+      text: "The entries are sorted by exerciseName. That matches the alphabetical order the Spec gives in US-9.AC-5, and no filter is added, so the change adds no behaviour the Spec doesn't describe. A missing custom exercise is skipped. This can happen only during the account-deletion sweep, which is the same choice ListWorkouts made and REV-TASK-42-r1 F-5 accepted. Both fit SA-7."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
