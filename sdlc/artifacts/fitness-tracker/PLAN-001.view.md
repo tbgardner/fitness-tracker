@@ -1,4 +1,4 @@
-# PLAN-001 v24 — Fitness tracker — workout logging, history, calendar and PRs
+# PLAN-001 v25 — Fitness tracker — workout logging, history, calendar and PRs
 
 > Generated from `PLAN-001.yaml` — do not edit. Status: **approved**. Parent: DES-001 v14, TST-001 v7.
 
@@ -62,7 +62,7 @@ Calendar, PR dashboard, editing and deleting workouts.
 | TASK-42 | Implement listWorkouts for the calendar | agent | S | human | 13 | TASK-18, TASK-22, TASK-36 | 1 |
 | TASK-43 | Implement listPersonalRecords | agent | S | ai | 13 | TASK-8, TASK-22, TASK-36 | 2 |
 | TASK-44 | Implement updateWorkout and deleteWorkout | agent | M | ai | 13 | TASK-22, TASK-36 | 7 |
-| TASK-46 | Build the calendar screen | agent | M | ai | 14 | TASK-8, TASK-23, TASK-30, TASK-42 | 3 |
+| TASK-46 | Build the calendar screen | agent | M | ai | 14 | TASK-8, TASK-20, TASK-23, TASK-30, TASK-41, TASK-42 | 4 |
 | TASK-49 | Complete TC-2.1.1's Given and its calendar check | agent | S | ai | 9 | TASK-14 | 0 |
 | TASK-50 | Build the PR dashboard screen | agent | S | ai | 15 | TASK-23, TASK-30, TASK-43, TASK-46, TASK-49 | 2 |
 | TASK-53 | Build editing and deleting of past workouts | agent | M | ai | 15 | TASK-23, TASK-41, TASK-44, TASK-46 | 4 |
