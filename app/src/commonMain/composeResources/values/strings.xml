@@ -7,7 +7,9 @@
   After them: the other texts of the sign-up screen and the code entry (PLAN-001/TASK-29), then the messages of the
   create-exercise form (PLAN-001/TASK-37; the first two as SPEC-001/US-7.AC-3 and AC-4 give them). The exercise screens
   use the auth_error_network and auth_error_unexpected values for a failed request.
-  Last: the warning of the account-deletion confirmation (PLAN-001/TASK-38 Q-TASK-38-4, for the next Design version).
+  Then: the warning of the account-deletion confirmation (PLAN-001/TASK-38 Q-TASK-38-4, for the next Design version).
+  Last: the messages of the log-workout screen (PLAN-001/TASK-41); the future-date and the two limit messages as
+  SPEC-001/US-4.AC-9 to AC-11 give them.
 -->
 <resources>
     <string name="auth_error_invalid_credentials">The email or password is not correct.</string>
@@ -31,4 +33,12 @@
     <string name="exercise_error_name_missing">Enter a name for the exercise.</string>
     <string name="exercise_error_main_group_missing">Choose a main muscle group.</string>
     <string name="delete_account_warning">This permanently deletes your account, workouts and custom exercises.</string>
+    <string name="workout_error_future_date">Workouts can't be dated in the future</string>
+    <string name="workout_error_too_many_exercises">A workout can have at most 40 exercises</string>
+    <string name="workout_error_too_many_sets">An exercise can have at most 50 sets</string>
+    <string name="workout_error_no_exercises">Add at least one exercise.</string>
+    <string name="workout_error_no_sets">Add at least one set to %1$s.</string>
+    <string name="workout_error_reps">Reps must be a whole number from 1 to 100.</string>
+    <string name="workout_error_weight">Weight must be over 0 and at most 1000 kg, with up to 2 decimals.</string>
+    <string name="workout_error_not_saved">The workout was not saved. Please check your connection and try again.</string>
 </resources>

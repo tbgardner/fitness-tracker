@@ -28,7 +28,8 @@ private enum class HomeScreen(val label: String) {
  * The app's navigation shell, shown only while the session is signed in (DES-001 §3.1 "Session"): the names of the screens,
  * "Log out" (SPEC-001/US-2.AC-3) and the chosen screen, the calendar first. It keeps no back stack, so nothing of a session
  * can be navigated back to once it has ended. The calendar offers "Log workout"; the calendar itself and the PR dashboard
- * are empty until PLAN-001/TASK-46 and TASK-48 build them. Choosing a screen's name leaves the workout being logged.
+ * are empty until PLAN-001/TASK-46 and TASK-48 build them. Saving a workout returns to the calendar; choosing a screen's
+ * name leaves the workout being logged.
  * The confirmation of account deletion, started on the profile, is shown alone until it is cancelled or accepted.
  */
 @Composable
@@ -52,7 +53,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, onSignOut: () -> Unit) {
     when (shown) {
         HomeScreen.Calendar ->
             if (loggingWorkout) {
-                LogWorkoutScreen(apiClient)
+                LogWorkoutScreen(apiClient, onSaved = { loggingWorkout = false })
             } else {
                 PrimaryButton(ScreenLabels.LOG_WORKOUT, enabled = true) { loggingWorkout = true }
             }

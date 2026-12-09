@@ -1,0 +1,197 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalTime::class)
+
+package io.github.tbgardner.fitness.app
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.runComposeUiTest
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.resources.workout_error_future_date
+import io.github.tbgardner.fitness.app.resources.workout_error_no_sets
+import io.github.tbgardner.fitness.app.resources.workout_error_weight
+import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
+import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.ExerciseDto
+import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.api.SetDto
+import io.github.tbgardner.fitness.shared.api.WorkoutDto
+import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.model.ExerciseSource
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.builtins.ListSerializer
+import org.jetbrains.compose.resources.getString
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+/** The log-workout screen (SPEC-001/US-4), beyond the acceptance cases. Now is 2026-11-19 18:30 in UTC+2. */
+class LogWorkoutFlowTest {
+    @Test
+    fun aPastWorkoutIsSentAsTypedAndTheCalendarIsShownAgain() = runComposeUiTest {
+        val api = WorkoutApi()
+        openWithOneSet(api, weight = "62,5")
+        type("Date and time", "2025-01-15 07:05")
+
+        press("Save workout")
+
+        waitForNode(hasText("Log workout") and hasClickAction())
+        val sent = api.created.single()
+        assertEquals("2025-01-15T07:05:00+02:00", sent.performedAt.toString())
+        assertEquals(listOf(SetDto(10, 62.5)), sent.exercises.single().sets)
+    }
+
+    @Test
+    fun aFutureDateIsNotSent() = runComposeUiTest {
+        val api = WorkoutApi()
+        openWithOneSet(api)
+        type("Date and time", "2026-11-19 18:31")
+
+        press("Save workout")
+
+        waitForNode(hasText(getString(Res.string.workout_error_future_date)))
+        assertEquals(emptyList(), api.created)
+    }
+
+    @Test
+    fun aTextThatIsNoDateIsNotSent() = runComposeUiTest {
+        val api = WorkoutApi()
+        openWithOneSet(api)
+        type("Date and time", "2026-02-30 10:00")
+
+        press("Save workout")
+
+        waitForNode(hasText(getString(Res.string.auth_error_unexpected)))
+        assertEquals(emptyList(), api.created)
+    }
+
+    @Test
+    fun aWeightWithThreeDecimalsShowsItsErrorAndIsNotSent() = runComposeUiTest {
+        val api = WorkoutApi()
+        openWithOneSet(api, weight = "60.125")
+
+        waitForNode(hasText(getString(Res.string.workout_error_weight)))
+        press("Save workout")
+
+        assertEquals(emptyList(), api.created)
+    }
+
+    @Test
+    fun theMessageForAMissingSetNamesTheExercise() = runComposeUiTest {
+        openWithExercise(WorkoutApi())
+
+        press("Save workout")
+
+        waitForNode(hasText(getString(Res.string.workout_error_no_sets, "Bench Press")))
+    }
+
+    @Test
+    fun theServersFutureDateRefusalIsShownAndTheSetsStay() = refused(
+        HttpStatusCode.UnprocessableEntity,
+        """{"code":"FUTURE_DATE","message":"x"}""",
+        Res.string.workout_error_future_date,
+    )
+
+    @Test
+    fun anyOtherRefusalShowsTheCatchAllAndTheSetsStay() =
+        refused(HttpStatusCode.InternalServerError, "{}", Res.string.auth_error_unexpected)
+
+    private fun refused(status: HttpStatusCode, body: String, message: org.jetbrains.compose.resources.StringResource) = runComposeUiTest {
+        openWithOneSet(WorkoutApi(refusal = status to body))
+
+        press("Save workout")
+
+        waitForNode(hasText(getString(message)))
+        onNode(hasSetTextAction() and hasText("Bench Press set 1 reps")).assertExists()
+        onNode(hasText("Save workout") and hasClickAction()).assertExists()
+    }
+
+    private suspend fun ComposeUiTest.openWithExercise(api: WorkoutApi) {
+        val now = Instant.parse("2026-11-19T16:30:00Z")
+        val clock =
+            object : Clock {
+                override fun now() = now
+            }
+        setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2")) }
+        press("Log workout")
+        press("Add exercise")
+        waitForNode(hasText("Bench Press") and hasClickAction())
+        press("Bench Press")
+    }
+
+    private suspend fun ComposeUiTest.openWithOneSet(api: WorkoutApi, weight: String = "60") {
+        openWithExercise(api)
+        press("Add set to Bench Press")
+        type("Bench Press set 1 reps", "10")
+        type("Bench Press set 1 weight (kg)", weight)
+    }
+
+    private fun ComposeUiTest.press(text: String) {
+        onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.type(label: String, value: String) {
+        onNode(hasSetTextAction() and hasText(label)).performTextReplacement(value)
+        waitForIdle()
+    }
+
+    /** As in LoginAndProfileTest: on the web the mock API needs the test to yield. */
+    private suspend fun ComposeUiTest.waitForNode(matcher: SemanticsMatcher) {
+        repeat(500) {
+            waitForIdle()
+            if (onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+            withContext(Dispatchers.Default) { delay(10) }
+        }
+        onNode(matcher).assertExists()
+    }
+}
+
+/** listExercises answers one exercise; createWorkout stores what it gets, unless [refusal] answers instead. */
+private class WorkoutApi(refusal: Pair<HttpStatusCode, String>? = null) {
+    val created = mutableListOf<WorkoutInputDto>()
+
+    private val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+
+    val client = FitnessApiClient(
+        baseUrl = "https://api.example.com",
+        tokenProvider = AccessTokenProvider { "fake-access-token" },
+        engine = MockEngine { request ->
+            when {
+                request.method != HttpMethod.Post -> {
+                    val bench = ExerciseDto("bench-press", "Bench Press", MuscleGroup.CHEST, source = ExerciseSource.CATALOGUE)
+                    respond(ApiJson.encodeToString(ListSerializer(ExerciseDto.serializer()), listOf(bench)), headers = json)
+                }
+                refusal != null -> respond(refusal.second, refusal.first, json)
+                else -> {
+                    val input = ApiJson.decodeFromString(WorkoutInputDto.serializer(), request.body.toByteArray().decodeToString())
+                    created += input
+                    val now = Instant.parse("2026-11-19T16:30:00Z")
+                    val saved = WorkoutDto("w-1", input.performedAt, input.performedAt.localDate, emptyList(), now, now)
+                    respond(ApiJson.encodeToString(WorkoutDto.serializer(), saved), HttpStatusCode.Created, json)
+                }
+            }
+        },
+    )
+}

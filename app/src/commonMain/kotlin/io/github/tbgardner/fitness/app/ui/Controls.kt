@@ -98,7 +98,12 @@ fun Hint(message: StringResource) {
  */
 @Composable
 fun Message(message: StringResource, isError: Boolean) {
-    val value = stringResource(message)
+    Message(stringResource(message), isError)
+}
+
+/** [Message] for a resource's value that has been filled in, such as one that names an exercise. */
+@Composable
+fun Message(value: String, isError: Boolean) {
     BasicText(
         value,
         modifier = Modifier.semantics {
@@ -109,13 +114,23 @@ fun Message(message: StringResource, isError: Boolean) {
     )
 }
 
-/** A one-line text field with its [label] inside, which names the field for tests and screen readers. */
+/**
+ * A one-line text field with its [label] inside, which names the field for tests and screen readers. With an [errorMessage]
+ * it is highlighted and in the error state of the accessibility tree.
+ */
 @Composable
-fun LabelledField(label: String, value: String, onValueChange: (String) -> Unit, keyboardType: KeyboardType) {
+fun LabelledField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    keyboardType: KeyboardType,
+    modifier: Modifier = Modifier,
+    errorMessage: String? = null,
+) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth().fieldName(label),
+        modifier = modifier.fillMaxWidth().fieldName(label).semantics { if (errorMessage != null) error(errorMessage) },
         singleLine = true,
         textStyle = Body,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false),
@@ -123,7 +138,10 @@ fun LabelledField(label: String, value: String, onValueChange: (String) -> Unit,
         if (keyboardType == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
         decorationBox = { input ->
             Column(
-                modifier = Modifier.heightIn(min = MinTouchTarget).border(1.dp, MutedColour, Corner).padding(12.dp, 8.dp),
+                modifier = Modifier
+                    .heightIn(min = MinTouchTarget)
+                    .border(if (errorMessage != null) 2.dp else 1.dp, if (errorMessage != null) ErrorColour else MutedColour, Corner)
+                    .padding(12.dp, 8.dp),
             ) {
                 BasicText(label, style = Body.copy(color = MutedColour, fontSize = 12.sp))
                 input()
