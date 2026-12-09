@@ -20,6 +20,7 @@ import io.github.tbgardner.fitness.backend.profile.ProfileStore
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
 import io.github.tbgardner.fitness.backend.workout.GetPreviousPerformance
 import io.github.tbgardner.fitness.backend.workout.GetWorkout
+import io.github.tbgardner.fitness.backend.workout.ListPersonalRecords
 import io.github.tbgardner.fitness.backend.workout.ListWorkouts
 import io.github.tbgardner.fitness.backend.workout.VisibleExercises
 import io.github.tbgardner.fitness.backend.workout.WorkoutStore
@@ -93,6 +94,7 @@ fun handler(
             GetWorkout(visibleExercises, workouts),
             GetPreviousPerformance(visibleExercises, workouts),
             ListWorkouts(visibleExercises, workouts),
+            ListPersonalRecords(visibleExercises, workouts),
         ),
     )
 }
@@ -125,6 +127,10 @@ class InMemoryWorkoutStore(private val profiles: ProfileStore) : WorkoutStore {
         if (profiles.find(userId) == null) return false
         items[userId to workout.id] = workout
         return true
+    }
+
+    override fun performanceItems(userId: String) = items.filterKeys { it.first == userId }.values.flatMap { workout ->
+        workout.exercises.map { PerformanceItem(it.exerciseId, workout.id, workout.performedAt, it.sets) }
     }
 
     override fun previousPerformance(userId: String, exerciseId: String, before: PerformedAt, excludeWorkoutId: String?) =

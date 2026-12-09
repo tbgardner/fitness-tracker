@@ -22,6 +22,7 @@ import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import io.github.tbgardner.fitness.shared.model.Exercise
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import io.github.tbgardner.fitness.shared.model.PerformanceItem
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.Workout
 import kotlinx.datetime.LocalDate
@@ -98,6 +99,8 @@ class CreateWorkoutTest {
                 override fun find(userId: String, workoutId: String): Workout? = null
 
                 override fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate): List<Workout> = emptyList()
+
+                override fun performanceItems(userId: String): List<PerformanceItem> = emptyList()
 
                 override fun create(userId: String, workout: Workout): Boolean {
                     attempts++
@@ -220,6 +223,8 @@ class CreateWorkoutTest {
                 override fun find(userId: String, workoutId: String): Workout = error("read $workoutId")
 
                 override fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate): List<Workout> = emptyList()
+
+                override fun performanceItems(userId: String): List<PerformanceItem> = emptyList()
 
                 override fun create(userId: String, workout: Workout) = true
 

@@ -23,4 +23,7 @@ interface WorkoutStore {
      * workout performed before [before] that is not [excludeWorkoutId], or null if there is none.
      */
     fun previousPerformance(userId: String, exerciseId: String, before: PerformedAt, excludeWorkoutId: String?): PerformanceItem?
+
+    /** Every performance item of [userId] (DES-001 AP-5), in no particular order. */
+    fun performanceItems(userId: String): List<PerformanceItem>
 }

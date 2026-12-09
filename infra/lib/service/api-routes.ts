@@ -18,6 +18,7 @@ export const API_ROUTES = [
   { path: '/workouts', method: HttpMethod.POST },
   { path: '/workouts/{workoutId}', method: HttpMethod.GET },
   { path: '/exercises/{exerciseId}/previous-performance', method: HttpMethod.GET },
+  { path: '/personal-records', method: HttpMethod.GET },
 ];
 
 /**
