@@ -39,13 +39,19 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run merge TASK-n [--approve] [--minutes M]
                                   S6: merges if the merge rules allow (--approve = you reviewed and approve it)
   sdlc/run records TASK-n         S7: commits the closed review rounds and the usage entries to the protected branch
+  sdlc/run close TASK-n --evidence RUN [--evidence RUN ...] [--approve] [--as NAME] [--minutes M]
+                                  S6+S7 for a task that needs no code change (hand-over `no_change`, no commits):
+                                  checks that the task's cases pass in those pipeline runs of the protected branch
+                                  (RUN = run link or id, e.g. the post-deployment and nightly runs); with --approve,
+                                  merges a "PLAN-nnn/TASK-n: … (no code change)" change request that holds the close
+                                  record (sdlc/reviews/…/no-change.yaml) and the usage entries
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
   sdlc/run approve ARTIFACT-ID [--as NAME] [--part cases|strategy]
                                   the human approves a draft artifact: checks, checklist, approval change request
   sdlc/run done FLC-nnn [--cr N]  marks an approved fast-lane record done once its code is merged: confirm its
                                   definition of done; tasks waiting on its `resolves_questions` can then go on
   sdlc/run rerun TASK-n | N       re-run the failed or cancelled pipeline jobs of a task's (or #N's) change request
-`approve`, `done` and `records` resume: run again after a failed pipeline and they wait for and merge the open change request.
+`approve`, `done`, `records` and `close` resume: run again after a failed pipeline and they wait for and merge the open change request.
 
 Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/, .sdlc/locks/.
 Renumbered plans (Plan rule 13): merged titles map to current numbers by commit ancestry, open change requests by
@@ -336,7 +342,7 @@ def cmd_implement(a):
     st['steps'].append('S2')
     save_state(a.task, st)
     commits = sh(['git', 'log', '--oneline', f'{REMOTE}/{BASE}..HEAD'], cwd=st['worktree']).stdout.strip()
-    status = re.search(r'^\s*status:\s*(done|partial|blocked)', s['result'], re.M)
+    status = re.search(r'^\s*status:\s*(done|partial|blocked|no_change)\b', s['result'], re.M)
     questions = re.findall(r'\bQ-TASK-\d+-\d+\b', s['result'])
     found = []
     if questions:
@@ -351,6 +357,7 @@ def cmd_implement(a):
            f"\n             hand-over saved to {os.path.relpath(handover, ROOT)}",
            found=found,
            nxt=(f'sdlc/run pr {a.task} — local checks, push, change request, pipeline' if commits and ok
+                else f'`sdlc/run task {a.task}`: it says what a hand-over without commits needs' if ok and not questions
                 else 'answer the open questions or decide how to continue'),
            waiting='your go' if commits and ok else 'your decision', ok=ok)
 
@@ -1061,21 +1068,8 @@ def cmd_records(a):
             f.write(body if body.endswith('\n') else body + '\n')
         files.append(os.path.relpath(path, wt))
     # usage entries: the ones in the local ledgers that the protected branch doesn't have yet
-    moved = 0
-    for local in glob.glob(os.path.join(ROOT, 'sdlc', 'usage', '*.yaml')):
-        target = os.path.join(wt, 'sdlc', 'usage', os.path.basename(local))
-        mine = yaml.safe_load(open(local, encoding='utf-8')) or {}
-        theirs = yaml.safe_load(open(target, encoding='utf-8')) if os.path.isfile(target) else None
-        have = {_entry_key(e) for e in (theirs or {}).get('entries') or []}
-        new = [e for e in mine.get('entries') or [] if _entry_key(e) not in have]
-        if not new:
-            continue
-        merged = theirs or {**mine, 'entries': []}
-        merged['entries'] = (merged.get('entries') or []) + new
-        header = ''.join(l for l in open(local, encoding='utf-8') if l.startswith('#'))
-        with open(target, 'w', encoding='utf-8') as f:
-            f.write(header + yaml.safe_dump(merged, sort_keys=False, allow_unicode=True))
-        files.append(os.path.relpath(target, wt)); moved += len(new)
+    ufiles, moved = _usage_entries(wt)
+    files += ufiles
     if not files:
         sh(['git', 'worktree', 'remove', '--force', wt])
         report(f'nothing: {a.task} has no review rounds or usage entries to record.', ok=False)
@@ -1092,6 +1086,27 @@ def cmd_records(a):
                   f"usage entr{'y' if moved == 1 else 'ies'}")
 
 
+def _usage_entries(wt):
+    """Copy the usage entries of the local ledgers that the protected branch doesn't have yet into worktree `wt`.
+    Returns (changed files relative to wt, number of entries)."""
+    files, moved = [], 0
+    for local in glob.glob(os.path.join(ROOT, 'sdlc', 'usage', '*.yaml')):
+        target = os.path.join(wt, 'sdlc', 'usage', os.path.basename(local))
+        mine = yaml.safe_load(open(local, encoding='utf-8')) or {}
+        theirs = yaml.safe_load(open(target, encoding='utf-8')) if os.path.isfile(target) else None
+        have = {_entry_key(e) for e in (theirs or {}).get('entries') or []}
+        new = [e for e in mine.get('entries') or [] if _entry_key(e) not in have]
+        if not new:
+            continue
+        merged = theirs or {**mine, 'entries': []}
+        merged['entries'] = (merged.get('entries') or []) + new
+        header = ''.join(l for l in open(local, encoding='utf-8') if l.startswith('#'))
+        with open(target, 'w', encoding='utf-8') as f:
+            f.write(header + yaml.safe_dump(merged, sort_keys=False, allow_unicode=True))
+        files.append(os.path.relpath(target, wt)); moved += len(new)
+    return files, moved
+
+
 def _records_done(task, st, cr, sha, what):
     # the entries now live on the protected branch: drop the local copies so `git pull` brings them back cleanly
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
@@ -1104,6 +1119,163 @@ def _records_done(task, st, cr, sha, what):
            f"             {task} is done.",
            nxt='run `git pull`, then `sdlc/run status` to see the next ready tasks',
            waiting='your start signal for the next task')
+
+
+# ---------------------------------------------------------------- close (a task that needs no code change)
+CLOSE_TITLE_TAIL = ' (no code change)'
+
+
+def _run_id(ref):
+    m = re.search(r'/actions/runs/(\d+)', ref) or re.fullmatch(r'\s*(\d+)\s*', ref)
+    return m.group(1) if m else None
+
+
+def _close_evidence(plat, task, t, base, refs):
+    """Check the pipeline runs `refs` for task `t`: each finished, on a commit of the protected branch that contains
+    `base`, and every case in the task's `tests` has test results there, all passing.
+    Returns (runs, lines, problems)."""
+    import shutil
+    from check_cases import junit_results
+    cases = t.get('tests') or []
+    runs, problems, seen = [], [], {c: [] for c in cases}
+    for ref in refs:
+        rid = _run_id(ref)
+        if not rid:
+            problems.append(f'{ref}: not a pipeline run link or id'); continue
+        info = plat.run_info(rid)
+        label = f"run {rid} ({info.get('name')}, {(info.get('head_sha') or '?')[:7]})"
+        if info.get('status') != 'completed':
+            problems.append(f"{label} is {info.get('status')}: wait for it to finish"); continue
+        sha = info.get('head_sha') or ''
+        if sh(['git', 'merge-base', '--is-ancestor', sha, f'{REMOTE}/{BASE}'], check=False).returncode != 0:
+            problems.append(f'{label}: not a commit of {BASE}'); continue
+        if sh(['git', 'merge-base', '--is-ancestor', base, sha], check=False).returncode != 0:
+            problems.append(f"{label}: older than {base[:7]}, where {task}'s branch started; it doesn't run what "
+                            f"{task} depends on"); continue
+        tmp = tempfile.mkdtemp(prefix=f'sdlc-close-{rid}-')
+        try:
+            note = plat.download_test_results(rid, tmp)
+            got = junit_results([tmp])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        if note:
+            problems.append(f'{label}: could not download its test results ({note})')
+        mine = {c: [{'test': n, 'result': r} for n, r in got.get(c, [])] for c in cases}
+        for c, v in mine.items():
+            seen[c] += [(rid, x['test'], x['result']) for x in v]
+        runs.append({'run': info.get('url'), 'workflow': info.get('name'), 'commit': sha,
+                     'conclusion': info.get('conclusion'), 'cases': mine})
+    lines = [f'{c}: {n} [{r}] (run {rid})' for c in cases for rid, n, r in seen[c]]
+    lines += [f"run {r['run']}: {r['workflow']} on {r['commit'][:7]}, concluded {r['conclusion']}" for r in runs]
+    for c in cases:
+        if not seen[c]:
+            problems.append(f'{c}: no test named after it in these runs')
+        bad = [f'{n} [{r}] (run {rid})' for rid, n, r in seen[c] if r != 'pass']
+        if bad:
+            problems.append(f"{c}: not passing: {'; '.join(bad)}")
+    if not cases:
+        problems.append(f"{task} has no cases in `tests`: nothing a pipeline run can prove; it needs a Plan revision "
+                        f"or a human decision, not `close`")
+    return runs, lines, problems
+
+
+def cmd_close(a):
+    """S6 + S7 for an agent task that needs no code change: its cases pass in pipeline runs of the protected branch,
+    and a human approves. The close record and the usage entries reach the protected branch in one change request
+    titled "PLAN-nnn/TASK-n: <title> (no code change)", so the task counts as merged (titles, Plan rule 13) and its
+    cases are required from then on (check_cases.py)."""
+    t = need_task(a.task)
+    st = need_state(a.task, 'S2')
+    if st.get('executor') == 'human':
+        report(f'nothing: {a.task} is a human task.', ok=False)
+    if 'S6' in st['steps']:
+        report(f'nothing: {a.task} is already merged or closed.', ok=False)
+    plat = platform()
+    branch = f'close/{PLAN_ID}-{a.task}'
+    cwt = os.path.join(ROOT, '.sdlc', 'worktrees', f'close-{a.task}')
+    title = f"{PLAN_ID}/{a.task}: {t['title']}{CLOSE_TITLE_TAIL}"
+    rerun = f'sdlc/run close {a.task}'
+    cr = plat.find_change_request(branch)
+    if cr:   # resume after a failed pipeline
+        sh(['git', 'worktree', 'remove', '--force', cwt], check=False)
+        sha = _finish_bookkeeping(plat, cr, f"{title} (#{cr['number']})", None, f'close — {a.task} (resumed)', rerun)
+        _close_done(a.task, st, cr, sha, 'resumed: the close change request')
+    if not all(hasattr(plat, f) for f in ('run_info', 'download_test_results')):
+        report(f'nothing: the platform adapter ({CFG["adapters"]["platform"]}) has no run_info / download_test_results, '
+               f'which `close` needs to read the runs.', ok=False)
+    if st.get('change_request'):
+        report(f"nothing: {a.task} has a change request ({st['change_request']['url']}); it goes through review and "
+               f"`sdlc/run merge`.", ok=False)
+    wt = st['worktree']
+    if not os.path.isdir(wt):
+        report(f'nothing: the worktree of {a.task} is gone ({os.path.relpath(wt, ROOT)}).', ok=False)
+    if changed_paths(wt):
+        report(f"nothing: {st['branch']} has commits; {a.task} goes through `sdlc/run task {a.task}` (pr, review, "
+               f"merge).", ok=False)
+    status, open_q, _ = _agent_status(st.get('last_agent_output'))
+    if open_q:
+        report(f"nothing: the agent's last report has open questions ({', '.join(open_q)}); answer them first.", ok=False)
+    if not a.evidence:
+        report(f'nothing: give the pipeline runs that prove {a.task}: `--evidence <run link or id>`, once per run.',
+               ok=False)
+    base = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    print(f"Reading {len(a.evidence)} pipeline run(s) for {', '.join(t.get('tests') or []) or a.task}…", flush=True)
+    runs, lines, problems = _close_evidence(plat, a.task, t, base, a.evidence)
+    ev = ' '.join(f'--evidence {e}' for e in a.evidence)
+    if problems:
+        report(f'close — {a.task}: not closed; these runs don\'t prove it.', found=problems + lines,
+               nxt=f'a failing case: save the failure to a file and `sdlc/run task {a.task} --message <file>`; '
+                   f'a run still going or missing: wait for it, then `{rerun} {ev}`', waiting='your decision', ok=False)
+    note = [] if status == 'no_change' else [f"the hand-over says {status or 'no status'}, not no_change: check that "
+                                              f"its evidence shows nothing needed to change"]
+    if not a.approve:
+        report(f"close — {a.task}: {', '.join(t.get('tests') or [])} pass in these runs; the branch has no commits.\n"
+               f"             Check that every platform the cases run on is in the list (e.g. browser, Android, iOS), "
+               f"then approve.", found=note + lines,
+               nxt=f'`{rerun} {ev} --approve [--as NAME] [--minutes M]` — merges "{title}" with the close record',
+               waiting='your approval')
+    who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if a.minutes:   # before the usage entries are copied, so this entry goes with them
+        sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'usage_log.py'), 'human', '--subject',
+            f'{PLAN_ID}/{a.task}', '--phase', 'review', '--who', who, '--activity', 'review', '--minutes', str(a.minutes)])
+    sh(['git', 'worktree', 'add', '-B', branch, cwt, f'{REMOTE}/{BASE}'])
+    rel = os.path.join('sdlc', 'reviews', PLAN_ID, a.task, 'no-change.yaml')
+    os.makedirs(os.path.dirname(os.path.join(cwt, rel)), exist_ok=True)
+    record = {'id': f'CLOSE-{a.task}', 'type': 'no_change_close', 'task': f'{PLAN_ID}/{a.task}',
+              'date': now.strftime('%Y-%m-%d'), 'plan_version': PLAN.get('version'), 'base': base,
+              'agent': {'role': st.get('role'), 'status': status,
+                        'report': os.path.basename(st.get('last_agent_output') or '')},
+              'definition_of_done': t.get('definition_of_done') or [], 'tests': t.get('tests') or [],
+              'evidence': runs,
+              'human_decision': {'decision': 'approved', 'by': who, 'at': now.strftime('%Y-%m-%dT%H:%M:%SZ')}}
+    with open(os.path.join(cwt, rel), 'w', encoding='utf-8') as f:
+        f.write(f"# {PLAN_ID}/{a.task} closed without a code change by `sdlc/run close`: the branch had no commits, and "
+                f"the task's cases passed\n# in these pipeline runs of {BASE}. The agent's report stays in the local "
+                f"state (.sdlc/tasks/).\n" + yaml.safe_dump(record, sort_keys=False, allow_unicode=True))
+    ufiles, moved = _usage_entries(cwt)
+    files = [rel] + ufiles
+    sh(['git', 'add', *files], cwd=cwt)
+    sh(['git', 'commit', '--quiet', '-m', title], cwd=cwt)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=cwt)
+    body = write_tmp(f"{PLAN_ID}/{a.task} needs no code change: the agent found the behaviour already built, and "
+                     f"its cases pass in pipeline runs of `{BASE}`. Approved by {who}; opened by `sdlc/run close`.\n\n" +
+                     ''.join(f"- {r['workflow']}: {r['run']} ({r['commit'][:7]}, {r['conclusion']})\n" for r in runs) +
+                     '\n' + ''.join(f'- `{l}`\n' for l in lines if not l.startswith('run ')) +
+                     '\nFiles:\n' + ''.join(f'- `{f}`\n' for f in files))
+    cr = plat.open_change_request(branch, BASE, title, body)
+    os.unlink(body)
+    sha = _finish_bookkeeping(plat, cr, f"{title} (#{cr['number']})", cwt, f'close — {a.task}', rerun)
+    _close_done(a.task, st, cr, sha, f"the close record and {moved} usage entr{'y' if moved == 1 else 'ies'}")
+
+
+def _close_done(task, st, cr, sha, what):
+    st['steps'].append('S6'); st['merged'] = {'by': 'sdlc/run close (no code change)', 'commit': sha}
+    if st.get('branch'):
+        sh(['git', 'worktree', 'remove', '--force', st['worktree']], check=False)
+        sh(['git', 'branch', '-D', st['branch']], check=False)
+    _records_done(task, st, cr, sha, what)
 
 
 # ---------------------------------------------------------------- approve (human gate for artifacts)
@@ -1680,7 +1852,7 @@ def _waiting_report(task, record_path):
 def _agent_status(path):
     """(handover status, open question ids (sorted; empty when none), blocking question?) from an agent's last report."""
     text = open(path, encoding='utf-8').read() if path and os.path.isfile(path) else ''
-    m = re.findall(r'^\s*status:\s*(done|partial|blocked)\b', text, re.M)
+    m = re.findall(r'^\s*status:\s*(done|partial|blocked|no_change)\b', text, re.M)
     return (m[-1] if m else None, sorted(_open_question_ids(text)),
             bool(re.search(r'blocking:\s*yes', text, re.I)))
 
@@ -2671,6 +2843,20 @@ def cmd_task(a):
                             f'hand-over status: {status or "not stated"}'],
                      nxt=f'answer them: `sdlc/run task {a.task} --answer "Q-…: option …"` (one --answer per question, '
                          f'or --message <file>); it sends the answers, then goes on')
+            if not st.get('change_request') and not changed_paths(st['worktree']):
+                # Nothing to push (PLAN-001/TASK-48: the controls existed; only e2e runs against dev could prove the
+                # case). S3 would only refuse; the proof is in the protected branch's pipeline runs.
+                cases = ', '.join(t.get('tests') or []) or 'its cases'
+                stop(f"task — {a.task}: the agent changed nothing (hand-over {status or 'without a status'}).",
+                     found=([] if status == 'no_change' else
+                            [f"the hand-over says {status or 'nothing'}, but the branch has no commits: treat it as "
+                             f"no_change (nothing to change) only if its evidence shows that"]) +
+                           [f"its report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}",
+                            f"proof needed: {cases} passing in pipeline runs of {BASE} (post-deployment, nightly) "
+                            f"that contain {sh(['git', 'rev-parse', '--short', 'HEAD'], cwd=st['worktree']).stdout.strip()}"],
+                     nxt=f"when those runs have finished: if {cases} pass, `sdlc/run close {a.task} --evidence <run link> "
+                         f"[--evidence …]`; if not, save the failure to a file and `sdlc/run task {a.task} --message <file>`",
+                     waiting='the pipeline runs, then your decision')
             if status == 'partial':
                 print(f'{a.task}: the hand-over says partial with no open question; the pipeline and the review '
                       f'decide whether anything is missing.', flush=True)
@@ -3054,6 +3240,14 @@ def main():
     p.add_argument('--dry-run', action='store_true', help='show what would run; start nothing')
     p.add_argument('--no-parallel', action='store_true', help='no parallel agent runs')
     p.set_defaults(fn=cmd_wave)
+    p = sub.add_parser('close', help='close a task that needs no code change, from pipeline runs where its cases pass')
+    p.add_argument('task')
+    p.add_argument('--evidence', action='append', metavar='RUN', help='a pipeline run of the protected branch (link or '
+                                                                       'id) whose test results prove the cases; repeat')
+    p.add_argument('--approve', action='store_true', help='you checked the runs: merge the close record')
+    p.add_argument('--as', dest='as_', help='with --approve: your name; default: git user.name')
+    p.add_argument('--minutes', type=int, help='with --approve: minutes you spent (logged as human usage)')
+    p.set_defaults(fn=cmd_close)
     p = sub.add_parser('rerun', help='re-run failed or cancelled pipeline jobs (runner problems)')
     p.add_argument('target', help='TASK-n, or a change request number')
     p.set_defaults(fn=cmd_rerun)
