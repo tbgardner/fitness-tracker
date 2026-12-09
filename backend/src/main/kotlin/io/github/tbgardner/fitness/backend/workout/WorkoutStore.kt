@@ -1,5 +1,7 @@
 package io.github.tbgardner.fitness.backend.workout
 
+import io.github.tbgardner.fitness.shared.model.PerformanceItem
+import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.Workout
 
 interface WorkoutStore {
@@ -11,4 +13,10 @@ interface WorkoutStore {
      * user's profile exists (§9 "Deleted accounts"). False when there is no profile; nothing is stored in that case.
      */
     fun create(userId: String, workout: Workout): Boolean
+
+    /**
+     * The previous performance of [exerciseId] for [userId] (SPEC-001/BR-3, DES-001 AP-4): the performance item of the latest
+     * workout performed before [before] that is not [excludeWorkoutId], or null if there is none.
+     */
+    fun previousPerformance(userId: String, exerciseId: String, before: PerformedAt, excludeWorkoutId: String?): PerformanceItem?
 }

@@ -42,6 +42,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     const routes = Object.values(template.findResources('AWS::ApiGatewayV2::Route'));
     expect(routes.map((r) => r.Properties.RouteKey).sort()).toEqual([
       'GET /exercises',
+      'GET /exercises/{exerciseId}/previous-performance',
       'GET /profile',
       'GET /workouts/{workoutId}',
       'POST /exercises',

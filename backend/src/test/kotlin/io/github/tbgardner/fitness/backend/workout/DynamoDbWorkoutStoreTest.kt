@@ -3,6 +3,7 @@ package io.github.tbgardner.fitness.backend.workout
 import io.github.tbgardner.fitness.backend.api.NOW
 import io.github.tbgardner.fitness.backend.api.USER_ID
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import io.github.tbgardner.fitness.shared.model.PerformanceItem
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.Workout
 import io.github.tbgardner.fitness.shared.model.WorkoutExercise
@@ -12,6 +13,8 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue
 import software.amazon.awssdk.services.dynamodb.model.CancellationReason
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse
+import software.amazon.awssdk.services.dynamodb.model.QueryRequest
+import software.amazon.awssdk.services.dynamodb.model.QueryResponse
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsResponse
 import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException
@@ -42,6 +45,7 @@ class DynamoDbWorkoutStoreTest {
     private class FakeTable(private val cancelled: List<String>? = null) : DynamoDbClient {
         val writes = mutableListOf<TransactWriteItemsRequest>()
         val reads = mutableListOf<GetItemRequest>()
+        val queries = mutableListOf<QueryRequest>()
         private val stored = mutableListOf<Map<String, AttributeValue>>()
 
         override fun transactWriteItems(request: TransactWriteItemsRequest): TransactWriteItemsResponse {
@@ -59,6 +63,16 @@ class DynamoDbWorkoutStoreTest {
             reads += request
             val item = stored.find { it["PK"] == request.key()["PK"] && it["SK"] == request.key()["SK"] }
             return GetItemResponse.builder().apply { if (item != null) item(item) }.build()
+        }
+
+        /** Only the key condition of AP-4: `SK BETWEEN` in one partition, in the order of the sort keys, up to the limit. */
+        override fun query(request: QueryRequest): QueryResponse {
+            queries += request
+            val values = request.expressionAttributeValues()
+            val range = values.getValue(":from").s()..values.getValue(":to").s()
+            val found = stored.filter { it["PK"] == values[":pk"] && it.getValue("SK").s() in range }.sortedBy { it.getValue("SK").s() }
+            val ordered = if (request.scanIndexForward() == false) found.reversed() else found
+            return QueryResponse.builder().items(ordered.take(request.limit())).build()
         }
 
         override fun serviceName() = "dynamodb"
@@ -139,5 +153,62 @@ class DynamoDbWorkoutStoreTest {
                 .map { sortableInstant(Instant.parse(it)) }
 
         assertEquals(instants.sorted(), instants)
+    }
+
+    private fun squatOn(id: String, performedAt: String, reps: Int = 5) = workout.copy(
+        id = id,
+        performedAt = PerformedAt.parse(performedAt),
+        exercises = listOf(WorkoutExercise("back-squat", listOf(WorkoutSet(reps, 100.0), WorkoutSet(3, 62.55)))),
+    )
+
+    @Test
+    fun thePreviousPerformanceIsAConsistentDescendingQueryOfTheExercisesItemsUpToTheTime() {
+        val table = FakeTable()
+        val store = DynamoDbWorkoutStore(table, "fitness-dev")
+        store.create(USER_ID, squatOn("w-1", "2026-03-01T10:00:00+02:00", reps = 8))
+
+        val previous = store.previousPerformance(USER_ID, "back-squat", PerformedAt.parse("2026-03-08T10:00:00+02:00"), null)
+
+        assertEquals(
+            PerformanceItem(
+                "back-squat",
+                "w-1",
+                PerformedAt.parse("2026-03-01T10:00:00+02:00"),
+                listOf(WorkoutSet(8, 100.0), WorkoutSet(3, 62.55)),
+            ),
+            previous,
+        )
+        val query = table.queries.single()
+        assertEquals("fitness-dev", query.tableName())
+        assertEquals("PK = :pk AND SK BETWEEN :from AND :to", query.keyConditionExpression())
+        assertEquals("USER#$USER_ID", query.expressionAttributeValues().string(":pk"))
+        assertEquals("PERF#back-squat#", query.expressionAttributeValues().string(":from"))
+        assertEquals("PERF#back-squat#2026-03-08T08:00:00.000000000Z", query.expressionAttributeValues().string(":to"))
+        assertEquals(false, query.scanIndexForward())
+        assertEquals(true, query.consistentRead())
+        assertEquals(2, query.limit())
+    }
+
+    @Test
+    fun thePreviousPerformanceIsTheLatestEarlierOneOfThatUserAndExerciseButNeverTheExcludedWorkout() {
+        val store = DynamoDbWorkoutStore(FakeTable(), "fitness-dev")
+        val first = "2026-03-01T10:00:00Z"
+        val eighth = "2026-03-08T10:00:00Z"
+        store.create(USER_ID, squatOn("w-1", first))
+        store.create(USER_ID, squatOn("w-8", eighth))
+        store.create(USER_ID, squatOn("w-10", "2026-03-10T10:00:00Z"))
+
+        fun previous(before: String, exclude: String? = null, exercise: String = "back-squat", user: String = USER_ID) =
+            store.previousPerformance(user, exercise, PerformedAt.parse(before), exclude)?.workoutId
+
+        assertEquals("w-1", previous(eighth, exclude = "w-8"))
+        // A workout performed at the time itself is not before it.
+        assertEquals("w-1", previous(eighth))
+        assertEquals("w-8", previous("2026-03-08T10:00:00.000000001Z"))
+        // The workout being edited may now have a later date than it has stored.
+        assertEquals("w-1", previous("2026-03-09T10:00:00Z", exclude = "w-8"))
+        assertNull(previous(first))
+        assertNull(previous("2026-03-09T10:00:00Z", exercise = "hip-thrust"))
+        assertNull(previous("2026-03-09T10:00:00Z", user = "another-user"))
     }
 }
