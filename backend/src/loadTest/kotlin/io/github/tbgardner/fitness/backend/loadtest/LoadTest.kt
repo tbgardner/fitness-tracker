@@ -30,8 +30,14 @@ const val ENV_API_URL = "LOAD_TEST_API_URL"
 /** Path of a file with one access token a line, one line per simulated user. The tokens are secrets: never print them. */
 const val ENV_TOKENS_FILE = "LOAD_TEST_TOKENS_FILE"
 
-/** Optional: concurrent users (default 8, below the API's 20 requests/second rate limit, DES-001 §9). */
+/** Optional: concurrent users (default 8). This is not the request rate: see [ENV_RATE]. */
 const val ENV_CONCURRENCY = "LOAD_TEST_CONCURRENCY"
+
+/**
+ * Optional: requests a second over all users (default 10, at most 15, below the HTTP API's steady 20 requests/second, DES-001 §9).
+ * One day at 10x the target is about 0.07 requests/second, so the test plays that day compressed; the report names the rate.
+ */
+const val ENV_RATE = "LOAD_TEST_RATE"
 
 /** Optional: path to write the JSON-free text report to (default: standard output only). */
 const val ENV_REPORT = "LOAD_TEST_REPORT"
@@ -64,7 +70,13 @@ fun unitsOf(operation: String): Pair<Double, Double> = when (operation) {
     else -> 0.0 to 0.0
 }
 
-private class Client(private val baseUrl: String, private val samples: MutableList<Sample>) {
+/** An answer that is not 2xx, or an answer that is not what the contract says: ends the session; the sample is already recorded. */
+private class RequestFailed(message: String) : Exception(message)
+
+/** Status recorded for a 2xx answer whose body is not the shape the contract promises. */
+private const val BAD_ANSWER = 598
+
+private class Client(private val baseUrl: String, private val samples: MutableList<Sample>, private val pacer: Pacer? = null) {
     private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
 
     fun call(token: String, operation: String, method: String, path: String, body: String? = null, cold: Boolean = false): String {
@@ -73,17 +85,25 @@ private class Client(private val baseUrl: String, private val samples: MutableLi
         val publisher = if (body == null) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofString(body)
         if (body != null) builder.header("content-type", "application/json")
         val request = builder.method(method, publisher).build()
+        pacer?.await()
         val start = System.nanoTime()
         val response = try {
             http.send(request, HttpResponse.BodyHandlers.ofString())
         } catch (e: java.io.IOException) {
             // A request that never got an answer counts as a failure (status 599), and ends its session.
-            samples += Sample(operation, TRANSPORT_FAILURE, (System.nanoTime() - start) / 1_000_000, cold)
+            samples += Sample(operation, TRANSPORT_FAILURE, (System.nanoTime() - start + 999_999) / 1_000_000, cold)
             throw e
         }
         val millis = (System.nanoTime() - start + 999_999) / 1_000_000
         samples += Sample(operation, response.statusCode(), millis, cold)
+        if (response.statusCode() !in 200..299) throw RequestFailed("$operation answered ${response.statusCode()}")
         return response.body()
+    }
+
+    /** Records that the answer of [operation] had an unexpected shape, and ends the session. */
+    fun badAnswer(operation: String): Nothing {
+        samples += Sample(operation, BAD_ANSWER, 0)
+        throw RequestFailed("$operation answered an unexpected body")
     }
 }
 
@@ -92,8 +112,13 @@ private fun session(client: Client, token: String, random: Random, cold: Boolean
     var calls = 0
     fun cold() = cold && calls++ < COLD_BURST_REQUESTS
     client.call(token, "getProfile", "GET", "/profile", cold = cold())
-    val exercises = Json.parseToJsonElement(client.call(token, "listExercises", "GET", "/exercises", cold = cold())) as JsonArray
-    val ids = exercises.map { it.jsonObject.getValue("id").jsonPrimitive.content }.shuffled(random).take(EXERCISES_PER_WORKOUT)
+    val ids =
+        try {
+            val exercises = Json.parseToJsonElement(client.call(token, "listExercises", "GET", "/exercises", cold = cold())) as JsonArray
+            exercises.map { it.jsonObject.getValue("id").jsonPrimitive.content }.shuffled(random).take(EXERCISES_PER_WORKOUT)
+        } catch (e: RuntimeException) {
+            client.badAnswer("listExercises")
+        }
     val today = LocalDate.now(ZoneOffset.UTC)
     client.call(token, "listWorkouts", "GET", "/workouts?from=${today.minusDays(30)}&to=$today", cold = cold())
     val performedAt = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(1)
@@ -101,8 +126,13 @@ private fun session(client: Client, token: String, random: Random, cold: Boolean
         client.call(token, "getPreviousPerformance", "GET", "/exercises/$id/previous-performance?before=$performedAt", cold = cold())
     }
     val body = workoutBody(ids, performedAt.minusDays(random.nextLong(0, 300)).withNano(0), random)
-    val workout = Json.parseToJsonElement(client.call(token, "createWorkout", "POST", "/workouts", body, cold = cold())).jsonObject
-    val id = workout.getValue("id").jsonPrimitive.content
+    val answer = client.call(token, "createWorkout", "POST", "/workouts", body, cold = cold())
+    val id =
+        try {
+            Json.parseToJsonElement(answer).jsonObject.getValue("id").jsonPrimitive.content
+        } catch (e: RuntimeException) {
+            client.badAnswer("createWorkout")
+        }
     created += token to id
     client.call(token, "getWorkout", "GET", "/workouts/$id")
     client.call(token, "listPersonalRecords", "GET", "/personal-records")
@@ -120,12 +150,27 @@ fun workoutBody(exerciseIds: List<String>, performedAt: OffsetDateTime, random: 
 
 private fun fmt(l: Latency?) = if (l == null) "-" else "n=${l.count} p50=${l.p50} ms p95=${l.p95} ms max=${l.max} ms"
 
-fun renderReport(report: LatencyReport, sessions: Int, users: Int, cost: CostProjection, usage: SessionUsage): String = buildString {
-    appendLine("# Load test: ${LOAD_FACTOR}x the usage target ($sessions workout sessions, $users users)")
-    appendLine("NFR-1 (p95 < $P95_LIMIT_MS ms, cold starts included): ${if (nfr1Verdict(report)) "PASS" else "FAIL"}")
+fun renderReport(
+    report: LatencyReport,
+    sessions: Int,
+    users: Int,
+    cost: CostProjection,
+    usage: SessionUsage,
+    rate: Double = DEFAULT_RATE_PER_SECOND,
+    possiblyLeaked: Int = 0,
+): String = buildString {
+    appendLine(
+        "# Load test: one day at ${LOAD_FACTOR}x the usage target ($sessions workout sessions, $users users), paced at $rate requests/second",
+    )
+    if (possiblyLeaked >
+        0
+    ) {
+        appendLine("warning: $possiblyLeaked createWorkout request(s) got no usable answer; their workouts may remain in dev")
+    }
+    appendLine("NFR-1 (p95 < $P95_LIMIT_MS ms, overall and per operation): ${if (nfr1Verdict(report)) "PASS" else "FAIL"}")
     appendLine("all requests:   ${fmt(report.all)}")
     appendLine("cold window:    ${fmt(report.cold)}")
-    appendLine("5xx: ${report.errors}, 429: ${report.throttled}")
+    appendLine("5xx, no answer or bad answer: ${report.errors}, 429: ${report.throttled}")
     report.perOperation.toSortedMap().forEach { (op, l) -> appendLine("  $op: ${fmt(l)}") }
     appendLine()
     appendLine(
@@ -154,11 +199,13 @@ fun main() {
     val tokens = Files.readAllLines(Path.of(tokensFile)).map { it.trim() }.filter { it.isNotEmpty() }
     if (tokens.isEmpty()) fail("$ENV_TOKENS_FILE holds no token")
     val concurrency = System.getenv(ENV_CONCURRENCY)?.toInt() ?: 8
+    val rate = System.getenv(ENV_RATE)?.toDouble() ?: DEFAULT_RATE_PER_SECOND
+    if (rate <= 0 || rate > MAX_RATE_PER_SECOND) fail("$ENV_RATE must be in (0, $MAX_RATE_PER_SECOND]")
     val sessions = sessionsAtLoadFactor()
 
     val samples = CopyOnWriteArrayList<Sample>()
     val created = CopyOnWriteArrayList<Pair<String, String>>()
-    val client = Client(apiUrl, samples)
+    val client = Client(apiUrl, samples, Pacer(rate))
     val pool = Executors.newFixedThreadPool(concurrency)
     // The first `concurrency` sessions start together, so the API function has to start several execution environments at once.
     val futures = (0 until sessions).map { n ->
@@ -167,12 +214,17 @@ fun main() {
                 session(client, tokens[n % tokens.size], Random(n), cold = n < concurrency, created)
             } catch (e: java.io.IOException) {
                 // already counted as a failed request; the session ends here
+            } catch (e: RequestFailed) {
+                // already counted as a failed request; the session ends here
+            } catch (e: Exception) {
+                samples += Sample("session", BAD_ANSWER, 0)
             }
         }
     }
     try {
         futures.forEach { it.get() }
     } finally {
+        // Whatever happened, stop the threads, remove the logged workouts and write the report.
         pool.shutdown()
         pool.awaitTermination(1, TimeUnit.MINUTES)
     }
@@ -185,9 +237,13 @@ fun main() {
             cleanupClient.call(token, "deleteWorkout", "DELETE", "/workouts/$id")
         } catch (e: java.io.IOException) {
             System.err.println("cleanup of one workout failed")
+        } catch (e: RequestFailed) {
+            System.err.println("cleanup of one workout failed")
         }
     }
 
+    // A createWorkout without a usable answer may still have stored the workout, and the test can't know its id (review F-6).
+    val possiblyLeaked = measured.count { it.operation == "createWorkout" && it.status !in 200..299 }
     val report = latencyReport(measured)
     val units = measured.map { unitsOf(it.operation) }
     val usage = SessionUsage(
@@ -197,7 +253,7 @@ fun main() {
         readUnits = units.sumOf { it.second } / sessions,
     )
     val cost = projectMonthlyCost(usage)
-    val text = renderReport(report, sessions, tokens.size, cost, usage)
+    val text = renderReport(report, sessions, tokens.size, cost, usage, rate, possiblyLeaked)
     print(text)
     System.getenv(ENV_REPORT)?.let { Files.writeString(Path.of(it), text) }
     if (!nfr1Verdict(report) || !nfr4Verdict(cost)) exitProcess(1)

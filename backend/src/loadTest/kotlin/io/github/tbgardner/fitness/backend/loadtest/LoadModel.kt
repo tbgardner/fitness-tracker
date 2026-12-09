@@ -42,11 +42,16 @@ fun latencyReport(samples: List<Sample>): LatencyReport = LatencyReport(
     all = latency(samples.map { it.millis }),
     cold = latency(samples.filter { it.coldWindow }.map { it.millis }),
     perOperation = samples.groupBy { it.operation }.mapValues { (_, s) -> latency(s.map { it.millis })!! },
-    errors = samples.count { it.status >= 500 },
+    // every answer that is not 2xx (401, 404, 5xx, no answer, bad answer) is a failure; 429 is counted on its own
+    errors = samples.count { it.status !in 200..299 && it.status != 429 },
     throttled = samples.count { it.status == 429 },
 )
 
-/** NFR-1 holds if every operation's p95 and the overall p95, cold starts included, are under the limit and nothing failed. */
+/**
+ * NFR-1 holds if every operation's p95 and the overall p95 are under the limit and nothing failed. The cold window (the first
+ * burst) is in those numbers but is only a small share of the requests, and its own p95 is reported, not judged: whether the
+ * verdict must also judge it is Q-TASK-52-2.
+ */
 fun nfr1Verdict(report: LatencyReport): Boolean {
     val all = report.all ?: return false
     return report.errors == 0 && report.throttled == 0 && all.p95 < P95_LIMIT_MS && report.perOperation.values.all { it.p95 < P95_LIMIT_MS }
@@ -58,10 +63,10 @@ object Prices {
     const val LAMBDA_PER_MILLION_REQUESTS = 0.20
     const val LAMBDA_PER_GB_SECOND = 0.0000166667
 
-    /** SnapStart: restore charge per GB of snapshot restored, per cold start; the cache charge is ignored (small, see the report). */
-    const val SNAPSTART_RESTORE_PER_GB = 0.0000028
-    const val DYNAMODB_PER_MILLION_WRITE_UNITS = 1.4846
-    const val DYNAMODB_PER_MILLION_READ_UNITS = 0.2969
+    // SnapStart on the Java runtime has no restore or cache charge (PLAN-001/TASK-52 review F-5), so cold starts add nothing here.
+    // On-demand DynamoDB prices after the late-2024 reduction; still confirm in the AWS Pricing Calculator.
+    const val DYNAMODB_PER_MILLION_WRITE_UNITS = 0.7423
+    const val DYNAMODB_PER_MILLION_READ_UNITS = 0.1484
     const val DYNAMODB_STORAGE_PER_GB_MONTH = 0.3050
     const val DYNAMODB_PITR_PER_GB_MONTH = 0.2280
     const val LAMBDA_MEMORY_GB = 1.0
@@ -90,20 +95,18 @@ data class CostProjection(val workoutsPerMonth: Double, val requests: Double, va
 
 /**
  * Projects the monthly cost at the usage target from the usage of one session.
- * [coldStartsPerMonth] is the number of Lambda restores; [storageGb] the data kept (DES-001 §11: below 1 GB).
+ * [storageGb] is the data kept (DES-001 §11: below 1 GB).
  */
 fun projectMonthlyCost(
     session: SessionUsage,
     workoutsPerMonth: Double = targetWorkoutsPerMonth(),
-    coldStartsPerMonth: Double = 3000.0,
     storageGb: Double = 1.0,
 ): CostProjection {
     val requests = session.requests * workoutsPerMonth
     val lambdaGbSeconds = session.lambdaSeconds * workoutsPerMonth * Prices.LAMBDA_MEMORY_GB
     val lines = linkedMapOf(
         "API Gateway" to requests / 1e6 * Prices.API_GATEWAY_PER_MILLION_REQUESTS,
-        "Lambda" to requests / 1e6 * Prices.LAMBDA_PER_MILLION_REQUESTS + lambdaGbSeconds * Prices.LAMBDA_PER_GB_SECOND +
-            coldStartsPerMonth * Prices.LAMBDA_MEMORY_GB * Prices.SNAPSTART_RESTORE_PER_GB,
+        "Lambda" to requests / 1e6 * Prices.LAMBDA_PER_MILLION_REQUESTS + lambdaGbSeconds * Prices.LAMBDA_PER_GB_SECOND,
         "DynamoDB requests" to session.writeUnits * workoutsPerMonth / 1e6 * Prices.DYNAMODB_PER_MILLION_WRITE_UNITS +
             session.readUnits * workoutsPerMonth / 1e6 * Prices.DYNAMODB_PER_MILLION_READ_UNITS,
         "DynamoDB storage and PITR" to storageGb * (Prices.DYNAMODB_STORAGE_PER_GB_MONTH + Prices.DYNAMODB_PITR_PER_GB_MONTH),
@@ -116,3 +119,36 @@ fun projectMonthlyCost(
 }
 
 fun nfr4Verdict(projection: CostProjection): Boolean = projection.totalUsd <= MONTHLY_BUDGET_USD
+
+/** Highest request rate the load test may use: the HTTP API's steady rate is 20 requests/second (DES-001 §9); stay under it. */
+const val MAX_RATE_PER_SECOND = 15.0
+const val DEFAULT_RATE_PER_SECOND = 10.0
+
+/**
+ * Spaces requests at [ratePerSecond] across all threads, so the load has a stated rate and does not trip the API's throttling
+ * (PLAN-001/TASK-52 review F-1). [nanoTime] and [sleepNanos] are injected for tests.
+ */
+class Pacer(
+    ratePerSecond: Double,
+    private val nanoTime: () -> Long = System::nanoTime,
+    private val sleepNanos: (Long) -> Unit = { java.util.concurrent.locks.LockSupport.parkNanos(it) },
+) {
+    private val intervalNanos = (1e9 / ratePerSecond).toLong()
+    private var nextSlot: Long? = null
+
+    init {
+        require(ratePerSecond > 0 && ratePerSecond <= MAX_RATE_PER_SECOND) { "rate must be in (0, $MAX_RATE_PER_SECOND] requests/second" }
+    }
+
+    /** Blocks until this request's slot; slots are [intervalNanos] apart, the first is now. */
+    fun await() {
+        val wait =
+            synchronized(this) {
+                val now = nanoTime()
+                val slot = maxOf(now, nextSlot ?: now)
+                nextSlot = slot + intervalNanos
+                slot - now
+            }
+        if (wait > 0) sleepNanos(wait)
+    }
+}

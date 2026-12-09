@@ -4,6 +4,7 @@ import java.time.OffsetDateTime
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -67,5 +68,34 @@ class LoadModelTest {
         assertTrue(body.startsWith("""{"performedAt":"2026-12-01T10:00Z","exercises":["""), body)
         assertEquals(2, Regex("exerciseId").findAll(body).count())
         assertEquals(6, Regex("weightKg").findAll(body).count())
+    }
+
+    @Test
+    fun `any answer that is not 2xx or 429 is a failure`() {
+        val ok = List(100) { Sample("a", 200, 10L) }
+        assertFalse(nfr1Verdict(latencyReport(ok + Sample("a", 401, 10))))
+        assertEquals(1, latencyReport(ok + Sample("a", 598, 0)).errors)
+    }
+
+    @Test
+    fun `the pacer spaces requests by the interval and starts at once`() {
+        var now = 0L
+        val sleeps = mutableListOf<Long>()
+        val pacer = Pacer(10.0, nanoTime = { now }, sleepNanos = {
+            sleeps += it
+            now += it
+        })
+        repeat(4) { pacer.await() }
+        assertEquals(listOf(100_000_000L, 100_000_000L, 100_000_000L), sleeps)
+        now += 1_000_000_000L // idle: no catch-up burst beyond one slot
+        pacer.await()
+        assertEquals(3, sleeps.size)
+    }
+
+    @Test
+    fun `the pacer refuses a rate above the API's steady rate`() {
+        assertFailsWith<IllegalArgumentException> { Pacer(MAX_RATE_PER_SECOND + 1) }
+        assertFailsWith<IllegalArgumentException> { Pacer(0.0) }
+        assertTrue(DEFAULT_RATE_PER_SECOND <= MAX_RATE_PER_SECOND)
     }
 }
