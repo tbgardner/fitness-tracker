@@ -69,11 +69,26 @@ class IosApp(private val test: ComposeUiTest) {
 
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON) // from the login screen to the sign-up form
+        // The login screen has "Email" and "Password" fields too: wait for what only the sign-up form has, or the typing goes to
+        // the login screen and the form is submitted empty.
+        val privacyNotice = hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()
+        waitFor(privacyNotice)
+        screenshot(SIGN_UP_EVIDENCE, "sign-up-form")
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
-        test.onNode(hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()).performClick()
+        test.onNode(privacyNotice).performClick()
+        screenshot(SIGN_UP_EVIDENCE, "sign-up-filled")
         press(ScreenText.SIGN_UP_BUTTON)
-        waitFor(hasSetTextAction() and hasText(ScreenText.CODE_FIELD))
+        try {
+            waitFor(hasSetTextAction() and hasText(ScreenText.CODE_FIELD))
+        } finally {
+            screenshot(SIGN_UP_EVIDENCE, "sign-up-after-submit")
+        }
+    }
+
+    private companion object {
+        /** The evidence folder of the sign-up screenshots, which every test's Given shares. */
+        const val SIGN_UP_EVIDENCE = "sign-up"
     }
 
     fun chooseVerifyYourEmail() {
