@@ -14,11 +14,13 @@ import io.github.tbgardner.fitness.backend.profile.DynamoDbProfileStore
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
+import io.github.tbgardner.fitness.backend.workout.DeleteWorkout
 import io.github.tbgardner.fitness.backend.workout.DynamoDbWorkoutStore
 import io.github.tbgardner.fitness.backend.workout.GetPreviousPerformance
 import io.github.tbgardner.fitness.backend.workout.GetWorkout
 import io.github.tbgardner.fitness.backend.workout.ListPersonalRecords
 import io.github.tbgardner.fitness.backend.workout.ListWorkouts
+import io.github.tbgardner.fitness.backend.workout.UpdateWorkout
 import io.github.tbgardner.fitness.backend.workout.VisibleExercises
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -67,6 +69,8 @@ fun apiRouter(
     requestAccountDeletion: RequestAccountDeletion,
     createWorkout: CreateWorkout,
     getWorkout: GetWorkout,
+    updateWorkout: UpdateWorkout,
+    deleteWorkout: DeleteWorkout,
     getPreviousPerformance: GetPreviousPerformance,
     listWorkouts: ListWorkouts,
     listPersonalRecords: ListPersonalRecords,
@@ -78,6 +82,8 @@ fun apiRouter(
         requestAccountDeletion.operation(),
         createWorkout.operation(),
         getWorkout.operation(),
+        updateWorkout.operation(),
+        deleteWorkout.operation(),
         getPreviousPerformance.operation(),
         listWorkouts.operation(),
         listPersonalRecords.operation(),
@@ -108,6 +114,8 @@ private fun productionRouter(): Router {
         requestAccountDeletion,
         CreateWorkout(visibleExercises, workouts, ensureProfile),
         GetWorkout(visibleExercises, workouts),
+        UpdateWorkout(visibleExercises, workouts, ensureProfile),
+        DeleteWorkout(workouts),
         GetPreviousPerformance(visibleExercises, workouts),
         ListWorkouts(visibleExercises, workouts),
         ListPersonalRecords(visibleExercises, workouts),

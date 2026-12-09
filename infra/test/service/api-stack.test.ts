@@ -41,6 +41,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     const integrationId = Object.keys(template.findResources('AWS::ApiGatewayV2::Integration'))[0];
     const routes = Object.values(template.findResources('AWS::ApiGatewayV2::Route'));
     expect(routes.map((r) => r.Properties.RouteKey).sort()).toEqual([
+      'DELETE /workouts/{workoutId}',
       'GET /exercises',
       'GET /exercises/{exerciseId}/previous-performance',
       'GET /personal-records',
@@ -50,6 +51,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
       'POST /exercises',
       'POST /profile/deletion',
       'POST /workouts',
+      'PUT /workouts/{workoutId}',
     ]);
     for (const route of routes) {
       expect(route.Properties.AuthorizationType).toBe('JWT');
@@ -76,6 +78,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
       'cognito-idp:AdminDisableUser',
       'cognito-idp:AdminGetUser',
       'dynamodb:ConditionCheckItem',
+      'dynamodb:DeleteItem',
       'dynamodb:GetItem',
       'dynamodb:PutItem',
       'dynamodb:Query',

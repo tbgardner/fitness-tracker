@@ -107,6 +107,10 @@ class CreateWorkoutTest {
                     return false
                 }
 
+                override fun update(userId: String, previous: Workout, updated: Workout) = ChangeResult.DONE
+
+                override fun delete(userId: String, previous: Workout) = ChangeResult.DONE
+
                 override fun previousPerformance(userId: String, exerciseId: String, before: PerformedAt, excludeWorkoutId: String?) = null
             }
 
@@ -227,6 +231,10 @@ class CreateWorkoutTest {
                 override fun performanceItems(userId: String): List<PerformanceItem> = emptyList()
 
                 override fun create(userId: String, workout: Workout) = true
+
+                override fun update(userId: String, previous: Workout, updated: Workout) = ChangeResult.DONE
+
+                override fun delete(userId: String, previous: Workout) = ChangeResult.DONE
 
                 override fun previousPerformance(userId: String, exerciseId: String, before: PerformedAt, excludeWorkoutId: String?) = null
             }

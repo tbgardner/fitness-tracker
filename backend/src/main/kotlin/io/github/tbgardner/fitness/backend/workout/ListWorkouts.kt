@@ -13,8 +13,6 @@ import kotlinx.serialization.builtins.ListSerializer
 /** `to` is at most this many days after `from` (DES-001.openapi.yaml, listWorkouts). */
 private const val MAX_RANGE_DAYS = 62
 
-private const val INVALID_INPUT_MESSAGE = "Invalid input"
-
 /**
  * `listWorkouts` — GET /workouts?from&to (DES-001 AP-1, D-8): the caller's workouts whose local date is in [from, to], both
  * inclusive, as summaries ordered by the UTC instant of `performedAt`. The key holds the caller's user id (§8 NFR-2). Each

@@ -5,6 +5,17 @@ import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.Workout
 import kotlinx.datetime.LocalDate
 
+/** The outcome of a transaction that changes an existing workout. */
+enum class ChangeResult {
+    DONE,
+
+    /** The user has no profile (update only): nothing is stored. */
+    NO_PROFILE,
+
+    /** The stored workout is no longer the one that was read (changed or deleted since): nothing is stored. */
+    CHANGED,
+}
+
 interface WorkoutStore {
     /** The workout [workoutId] of [userId] (DES-001 AP-2), or null if that user has none with this id. */
     fun find(userId: String, workoutId: String): Workout?
@@ -17,6 +28,19 @@ interface WorkoutStore {
      * user's profile exists (§9 "Deleted accounts"). False when there is no profile; nothing is stored in that case.
      */
     fun create(userId: String, workout: Workout): Boolean
+
+    /**
+     * Replaces [previous] by [updated] (same id) in one transaction (DES-001 D-6, AP-3): the workout item, the performance items of
+     * [previous] that [updated] does not overwrite are deleted, and those of [updated] are put. Also checks that the user's
+     * profile exists (§9 "Deleted accounts") and that the stored workout is still [previous].
+     */
+    fun update(userId: String, previous: Workout, updated: Workout): ChangeResult
+
+    /**
+     * Deletes [previous] and its performance items in one transaction (DES-001 D-6, AP-3), if the stored workout is still
+     * [previous]. [ChangeResult.NO_PROFILE] is never the result: the deletion needs no profile.
+     */
+    fun delete(userId: String, previous: Workout): ChangeResult
 
     /**
      * The previous performance of [exerciseId] for [userId] (SPEC-001/BR-3, DES-001 AP-4): the performance item of the latest

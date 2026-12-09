@@ -19,10 +19,40 @@ import java.util.UUID
 import kotlin.time.Clock
 
 /** For a rejected input for which SPEC-001 gives no message. */
-private const val INVALID_INPUT_MESSAGE = "Invalid input"
+internal const val INVALID_INPUT_MESSAGE = "Invalid input"
 
 /** Reads the request body. `WorkoutInput` allows other properties (DES-001.openapi.yaml), so they are ignored. */
 private val RequestJson = Json(from = ApiJson) { ignoreUnknownKeys = true }
+
+/** The `WorkoutInput` of a request body; 422 when it can't be read. */
+internal fun workoutInputOf(body: String?): WorkoutInputDto = try {
+    RequestJson.decodeFromString(WorkoutInputDto.serializer(), body.orEmpty())
+} catch (e: IllegalArgumentException) {
+    // Also a SerializationException; a `performedAt` that is no date-time with an offset throws the plain one.
+    throw ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE)
+}
+
+/**
+ * The exercises of [input] by id. An id that is neither in the catalogue nor the user's own is rejected with 422 on that field.
+ * Another user's custom exercise gets exactly the answer of an id that does not exist (PLAN-001/TASK-36 Q-TASK-36-2); createWorkout
+ * and updateWorkout answer alike.
+ */
+internal fun visibleExercisesOf(
+    visibleExercises: VisibleExercises,
+    ensureProfile: EnsureProfile,
+    caller: Caller,
+    input: WorkoutInputDto,
+): Map<String, Exercise> {
+    val ids = input.exercises.map { it.exerciseId }
+    val found = visibleExercises.find(caller.userId, ids)
+    val unknown = ids.indexOfFirst { it !in found }
+    if (unknown >= 0) {
+        // A deleted account's custom exercises are gone: it gets 404 like every write of such an account (DES-001 §9).
+        ensureProfile(caller)
+        throw ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE, "$.exercises[$unknown].exerciseId")
+    }
+    return found
+}
 
 /**
  * `createWorkout` — POST /workouts (DES-001 AP-3): the input is checked with the shared validators (§7), and every exercise must
@@ -38,14 +68,14 @@ class CreateWorkout(
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
     fun operation() = Operation("createWorkout", "POST /workouts") { request ->
-        create(request.caller, inputOf(request.body))
+        create(request.caller, workoutInputOf(request.body))
     }
 
     private fun create(caller: Caller, input: WorkoutInputDto) = clock.now().let { now ->
         validateWorkout(input, now, SERVER_CLOCK_TOLERANCE).firstOrNull()?.let {
             throw ApiError(422, it.code, it.message ?: INVALID_INPUT_MESSAGE, it.field)
         }
-        val exercises = exercisesOf(caller, input)
+        val exercises = visibleExercisesOf(visibleExercises, ensureProfile, caller, input)
         val logged = input.exercises.map { exercise ->
             WorkoutExercise(exercise.exerciseId, exercise.sets.map { WorkoutSet(it.reps, it.weightKg) })
         }
@@ -55,34 +85,10 @@ class CreateWorkout(
         workoutResponse(201, workout, exercises)
     }
 
-    /**
-     * The exercises of [input] by id. An id that is neither in the catalogue nor the user's own is rejected with 422 on that field.
-     * Another user's custom exercise gets exactly the answer of an id that does not exist. updateWorkout (PLAN-001/TASK-44) must
-     * answer the same (PLAN-001/TASK-36 Q-TASK-36-2).
-     */
-    private fun exercisesOf(caller: Caller, input: WorkoutInputDto): Map<String, Exercise> {
-        val ids = input.exercises.map { it.exerciseId }
-        val found = visibleExercises.find(caller.userId, ids)
-        val unknown = ids.indexOfFirst { it !in found }
-        if (unknown >= 0) {
-            // A deleted account's custom exercises are gone: it gets 404 like every write of such an account (DES-001 §9).
-            ensureProfile(caller)
-            throw ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE, "$.exercises[$unknown].exerciseId")
-        }
-        return found
-    }
-
     private fun store(caller: Caller, workout: Workout) {
         if (workouts.create(caller.userId, workout)) return
         ensureProfile(caller)
         // False again: account deletion removed the profile in the meantime.
         if (!workouts.create(caller.userId, workout)) throw ApiError.notFound()
-    }
-
-    private fun inputOf(body: String?): WorkoutInputDto = try {
-        RequestJson.decodeFromString(WorkoutInputDto.serializer(), body.orEmpty())
-    } catch (e: IllegalArgumentException) {
-        // Also a SerializationException; a `performedAt` that is no date-time with an offset throws the plain one.
-        throw ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE)
     }
 }
