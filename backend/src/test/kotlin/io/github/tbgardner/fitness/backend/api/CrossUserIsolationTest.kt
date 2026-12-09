@@ -26,11 +26,19 @@ class CrossUserIsolationTest {
     )
     private val api = handler(accounts = accounts)
 
-    private fun ApiHandler.asB(routeKey: String, body: String? = null, path: Map<String, String>? = null, query: Map<String, String>? = null) =
-        call(event(CLAIMS_B, routeKey, body, path, query))
+    private fun ApiHandler.asB(
+        routeKey: String,
+        body: String? = null,
+        path: Map<String, String>? = null,
+        query: Map<String, String>? = null,
+    ) = call(event(CLAIMS_B, routeKey, body, path, query))
 
-    private fun ApiHandler.asA(routeKey: String, body: String? = null, path: Map<String, String>? = null, query: Map<String, String>? = null) =
-        call(event(ACCESS_CLAIMS, routeKey, body, path, query))
+    private fun ApiHandler.asA(
+        routeKey: String,
+        body: String? = null,
+        path: Map<String, String>? = null,
+        query: Map<String, String>? = null,
+    ) = call(event(ACCESS_CLAIMS, routeKey, body, path, query))
 
     private fun idOf(body: String) = Regex(""""id"\s*:\s*"([^"]+)"""").find(body)!!.groupValues[1]
 
