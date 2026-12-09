@@ -17,6 +17,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.LocalClock
@@ -25,6 +27,7 @@ import io.github.tbgardner.fitness.app.exercises.ExercisePicker
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.resources.workout_error_future_date
+import io.github.tbgardner.fitness.app.resources.workout_first_time
 import io.github.tbgardner.fitness.app.resources.workout_error_no_exercises
 import io.github.tbgardner.fitness.app.resources.workout_error_no_sets
 import io.github.tbgardner.fitness.app.resources.workout_error_not_saved
@@ -41,8 +44,11 @@ import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.ErrorCode
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
+import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.ExperimentalTime
@@ -53,7 +59,7 @@ import kotlin.time.ExperimentalTime
  * screen (US-4.AC-7).
  */
 @Composable
-internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit) {
+internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, excludeWorkoutId: String? = null) {
     val clock = LocalClock.current
     val timeZone = LocalTimeZone.current
     val draft = remember { WorkoutDraft(clock.now(), timeZone) }
@@ -130,6 +136,7 @@ internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit) 
     draft.exercises.forEach { entry ->
         ExerciseEntry(
             entry,
+            previous = previous(apiClient, draft, entry, excludeWorkoutId),
             opened = opened?.takeIf { it.entry === entry },
             full = (full as? Full.Exercise)?.entry === entry,
             onChange = ::changed,
@@ -148,6 +155,49 @@ internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit) 
     }
     PrimaryButton(ScreenLabels.SAVE_WORKOUT, enabled = !saving, onClick = ::save)
 }
+
+/**
+ * The previous performance of [entry]'s exercise for the workout's date (SPEC-001/BR-3, getPreviousPerformance), fetched when
+ * the exercise is added and again when the date changes. [excludeWorkoutId] is the workout being edited (US-5.AC-4).
+ */
+@Composable
+private fun previous(apiClient: FitnessApiClient, draft: WorkoutDraft, entry: ExerciseDraft, excludeWorkoutId: String?): PreviousState {
+    var state by remember(entry) { mutableStateOf<PreviousState>(PreviousState.Loading) }
+    val before = draft.performedAt()?.toString()
+    LaunchedEffect(entry, before) {
+        val performedAt = draft.performedAt() ?: return@LaunchedEffect
+        try {
+            val result = apiClient.getPreviousPerformance(entry.exercise.id, performedAt, excludeWorkoutId)
+            state = result.previous?.let(PreviousState::Found) ?: PreviousState.FirstTime
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // Only a help while logging: no previous performance is shown when it can't be fetched.
+            state = PreviousState.Loading
+        }
+    }
+    return state
+}
+
+private sealed interface PreviousState {
+    data object Loading : PreviousState
+
+    data object FirstTime : PreviousState
+
+    class Found(val performance: PreviousPerformanceDto) : PreviousState
+}
+
+private fun previousCellText(set: SetDto): String {
+    val weight = set.weightKg
+    val text = if (weight == weight.toLong().toDouble()) weight.toLong().toString() else weight.toString()
+    return "${set.reps} × $text"
+}
+
+private val MONTH_NAMES =
+    listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+/** "<day> <month>", for example "8 March" (DES-001 §3.2). */
+private fun previousDate(date: LocalDate) = "${date.day} ${MONTH_NAMES[date.month.ordinal]}"
 
 private enum class SaveFailure { NoConnection, Unexpected }
 
@@ -179,7 +229,7 @@ private fun AddExercise(full: Boolean, enabled: Boolean, onClick: () -> Unit) {
 
 /** An exercise's name, its sets and "Add set to <name>", which is scrolled into view when the entry is [opened]. */
 @Composable
-private fun ExerciseEntry(entry: ExerciseDraft, opened: Opened?, full: Boolean, onChange: () -> Unit, onAddSet: () -> Unit) {
+private fun ExerciseEntry(entry: ExerciseDraft, previous: PreviousState, opened: Opened?, full: Boolean, onChange: () -> Unit, onAddSet: () -> Unit) {
     val name = entry.exercise.name
     val addSet = remember { BringIntoViewRequester() }
     LaunchedEffect(opened) {
@@ -191,7 +241,14 @@ private fun ExerciseEntry(entry: ExerciseDraft, opened: Opened?, full: Boolean, 
     }
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Line(name)
-        entry.sets.forEachIndexed { index, set -> SetRow(name, index + 1, set, onChange) }
+        when (previous) {
+            PreviousState.Loading -> Unit
+            PreviousState.FirstTime -> Message(Res.string.workout_first_time, isError = false)
+            is PreviousState.Found -> Line(previousDate(previous.performance.performedAt.dateTime.date))
+        }
+        entry.sets.forEachIndexed { index, set ->
+            SetRow(name, index + 1, set, (previous as? PreviousState.Found)?.performance?.sets?.getOrNull(index), onChange)
+        }
         if (full) Message(Res.string.workout_error_too_many_sets, isError = true)
         Column(modifier = Modifier.bringIntoViewRequester(addSet)) {
             TextButton(ScreenLabels.addSet(name), onClick = onAddSet)
@@ -200,7 +257,7 @@ private fun ExerciseEntry(entry: ExerciseDraft, opened: Opened?, full: Boolean, 
 }
 
 @Composable
-private fun SetRow(exerciseName: String, number: Int, set: SetDraft, onChange: () -> Unit) {
+private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: SetDto?, onChange: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LabelledField(
             ScreenLabels.reps(exerciseName, number),
@@ -224,6 +281,8 @@ private fun SetRow(exerciseName: String, number: Int, set: SetDraft, onChange: (
             modifier = Modifier.weight(1f),
             errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
         )
+        val cell = previous?.let { previousCellText(it) }.orEmpty()
+        Line(cell, Modifier.weight(1f).semantics { contentDescription = ScreenLabels.previousOfSet(number) })
     }
     if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
     if (set.weightError) Message(Res.string.workout_error_weight, isError = true)

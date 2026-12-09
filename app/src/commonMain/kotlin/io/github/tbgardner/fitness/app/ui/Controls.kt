@@ -82,8 +82,8 @@ fun Title(text: String) {
 
 /** A line of plain text, such as a value the user's data holds. */
 @Composable
-fun Line(text: String) {
-    BasicText(text, style = Body)
+fun Line(text: String, modifier: Modifier = Modifier) {
+    BasicText(text, modifier = modifier, style = Body)
 }
 
 /** A short explanation next to a control. */
