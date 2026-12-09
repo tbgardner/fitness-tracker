@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.app.App
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSDate
 import kotlin.test.assertTrue
 
 /**
@@ -97,7 +98,7 @@ class IosApp(private val test: ComposeUiTest) {
      */
     private fun signUpEvidence(name: String) {
         try {
-            screenshot(SIGN_UP_EVIDENCE, "${System.currentTimeMillis()}-$name")
+            screenshot(SIGN_UP_EVIDENCE, "${(NSDate().timeIntervalSinceReferenceDate * 1000).toLong()}-$name")
         } catch (e: Exception) {
             println("no screenshot $name: ${e.message}")
         }
