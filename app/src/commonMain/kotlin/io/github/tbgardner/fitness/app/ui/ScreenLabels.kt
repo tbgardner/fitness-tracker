@@ -43,6 +43,14 @@ object ScreenLabels {
     /** The choice that leaves the optional secondary muscle group unset (SA-1, for DES-001 §3.2's next version). */
     const val NO_MUSCLE_GROUP = "None"
 
+    const val PREVIOUS_MONTH = "Previous month"
+    const val NEXT_MONTH = "Next month"
+    const val LEGEND = "Legend"
+
+    fun calendarDay(isoDate: String) = "Calendar day $isoDate"
+
+    fun dot(group: MuscleGroup) = "${muscleGroup(group)} dot"
+
     fun addSet(exerciseName: String) = "Add set to $exerciseName"
 
     fun reps(exerciseName: String, set: Int) = "$exerciseName set $set reps"

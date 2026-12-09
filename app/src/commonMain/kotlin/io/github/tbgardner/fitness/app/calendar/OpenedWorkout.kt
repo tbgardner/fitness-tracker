@@ -1,0 +1,37 @@
+package io.github.tbgardner.fitness.app.calendar
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.ui.Message
+import io.github.tbgardner.fitness.app.workouts.LogWorkoutScreen
+import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.api.WorkoutDto
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * A workout opened from the calendar for viewing or editing (SPEC-001/US-8.AC-4): getWorkout, then the log-workout screen
+ * with the workout's saved sets. [onSaved] is called once it is saved.
+ */
+@Composable
+internal fun OpenedWorkout(apiClient: FitnessApiClient, workoutId: String, onSaved: () -> Unit) {
+    var workout by remember(workoutId) { mutableStateOf<WorkoutDto?>(null) }
+    var failed by remember(workoutId) { mutableStateOf(false) }
+    LaunchedEffect(workoutId) {
+        try {
+            workout = apiClient.getWorkout(workoutId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // DES-001 maps no message to this failure: its catch-all (standing answer SA-2).
+            failed = true
+        }
+    }
+    workout?.let { LogWorkoutScreen(apiClient, onSaved, existing = it) }
+    if (failed) Message(Res.string.auth_error_unexpected, isError = true)
+}
