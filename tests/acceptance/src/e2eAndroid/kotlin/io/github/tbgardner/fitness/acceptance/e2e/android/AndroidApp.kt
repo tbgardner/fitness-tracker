@@ -124,11 +124,20 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
 
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON) // from the login screen to the sign-up form
+        // The login screen has "Email" and "Password" fields too: wait for what only the sign-up form has before typing.
+        val privacyNotice = hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()
+        waitFor(privacyNotice)
+        screenshot(SIGN_UP_EVIDENCE, "sign-up-form")
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
-        rule.onNode(hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()).performClick()
+        rule.onNode(privacyNotice).performClick()
+        screenshot(SIGN_UP_EVIDENCE, "sign-up-filled")
         press(ScreenText.SIGN_UP_BUTTON)
-        waitFor(hasSetTextAction() and hasText(ScreenText.CODE_FIELD))
+        try {
+            waitFor(hasSetTextAction() and hasText(ScreenText.CODE_FIELD))
+        } finally {
+            screenshot(SIGN_UP_EVIDENCE, "sign-up-after-submit")
+        }
     }
 
     fun chooseVerifyYourEmail() {
@@ -194,7 +203,13 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
     /** Logged in: the signed-in screen offers "Log out" (the label confirmed in Q-TASK-14-1); waits for it to appear. */
-    fun assertLoggedIn() = waitFor(hasText(ScreenText.LOG_OUT))
+    fun assertLoggedIn() {
+        try {
+            waitFor(hasText(ScreenText.LOG_OUT))
+        } finally {
+            screenshot(SIGN_UP_EVIDENCE, "logged-in-check") // shows the screen when "Log out" never comes
+        }
+    }
 
     /** Not logged in: no screen offers "Log out". */
     fun assertNotLoggedIn() {
@@ -208,6 +223,11 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         File(folder, "$name.png").outputStream().use { out ->
             rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)
         }
+    }
+
+    private companion object {
+        /** The evidence folder of the sign-up screenshots, which every test's Given shares. */
+        const val SIGN_UP_EVIDENCE = "sign-up"
     }
 
     override fun close() {

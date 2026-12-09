@@ -150,7 +150,13 @@ class IosApp(private val test: ComposeUiTest) {
     fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
     /** Logged in: the signed-in screen offers "Log out" (the label confirmed in Q-TASK-14-1); waits for it to appear. */
-    fun assertLoggedIn() = waitFor(hasText(ScreenText.LOG_OUT))
+    fun assertLoggedIn() {
+        try {
+            waitFor(hasText(ScreenText.LOG_OUT))
+        } finally {
+            screenshot(SIGN_UP_EVIDENCE, "logged-in-check") // shows the screen when "Log out" never comes
+        }
+    }
 
     /** Not logged in: no screen offers "Log out". */
     fun assertNotLoggedIn() {
