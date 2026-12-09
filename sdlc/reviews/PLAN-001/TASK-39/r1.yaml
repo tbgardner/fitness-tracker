@@ -1,0 +1,114 @@
+id: REV-TASK-39-r1
+type: review
+task: PLAN-001/TASK-39
+change_request: "pull request #194"
+commit: "50d68c3b3dcd46530feb4899f95c260c6b3b2bac"
+round: 1
+date: 2026-12-08
+packet: "445898c211dbb35fc237e3920fba9301eb2e9be2a2e74a7b3e1d9287e71f9ec0"
+agents:
+  author: "coder@4 (Claude Agent SDK / claude-sonnet-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # pr-pipeline: success; locally `npx jest test/observability`: 27 passed
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; locally `npm run test:acceptance`: TC-3.3.1 passed
+  contract: pass           # part of the acceptance gate: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; diff only in infra/lib/observability/** and infra/test/observability/** (COMP-10)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-3.AC-3
+      verdict: unclear
+      evidence:
+        - "infra/lib/observability/log-retention.ts:25-28 (a function without a log group gets one with 14-day retention)"
+        - "infra/test/observability/fitness-observability.test.ts:136-154 (dev and prod built with the web app upload: every function logs to a 14-day group)"
+        - "tests/acceptance/src/infra/account-privacy.test.ts 'TC-3.3.1 no store keeps user data for more than 30 days after deletion'"
+        - "Unclear only because of F-2 (waits_on Q-TASK-39-4): CloudTrail event history keeps the user's sub for 90 days"
+  test_cases:
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "Account and privacy: infra › TC-3.3.1 no store keeps user data for more than 30 days after deletion (tests/acceptance/src/infra/account-privacy.test.ts), level infra, written by TASK-24, unchanged here; passes in the acceptance gate and locally"
+        - "It checks PITR windows, AWS Backup plans, log group retention, that every function names a log group in the template, API stage access logs and noncurrent S3 versions, all against the 30-day limit in the case's then"
+        - "The test builds the stacks without the web app folder; the deploy-shaped build is covered by infra/test/observability/fitness-observability.test.ts:136-154"
+  design_conformance:
+    - id: "DES-001 §8 Data retention (CloudWatch Logs 14-day retention)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/log-retention.ts:25-31"
+        - "infra/test/observability/fitness-observability.test.ts:145-153"
+    - id: "DES-001 §8 Data retention (DynamoDB PITR 28-day window)"
+      verdict: met
+      evidence:
+        - "infra/lib/database/fitness-table.ts unchanged; TC-3.3.1 passes"
+    - id: SPEC-001/NFR-8
+      verdict: unclear
+      evidence:
+        - "The DES-001 §8 verification 'Log review in dev' has not been run. infra/lib/observability/retention-review.sh and README.md:35-50 describe it. Unclear only because of F-3 (waits_on Q-TASK-39-5)"
+        - "infra/test/observability/fitness-observability.test.ts:121-128 (no CloudFront or S3 access logs)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "infra/lib/observability/README.md:46-47"
+      text: >-
+        Commit 50d68c3 ('Record the answer on CloudTrail's event history (Q-TASK-39-4)') writes the coder's proposal (a) as a
+        decision. It says the CloudTrail record of the id 'is not user data under SPEC-001/US-3.AC-3' and that 'DES-001 §8 says
+        so in its next version'. No answer to Q-TASK-39-4 is recorded on the change request, the change request lists it as
+        status open, and DES-001 v14 says nothing about it. _shared.md §2 says a proposal is never written as fact. If the human
+        picks (b), this README states the opposite of the product's decision.
+      suggestion: >-
+        Describe the 90-day CloudTrail record as an open question (Q-TASK-39-4) in the README, or remove the sentence until
+        it is answered. Don't refer to a Design version that doesn't exist yet.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "SPEC-001/US-3.AC-3"
+      text: >-
+        CloudTrail event history keeps Cognito management events, including the user's sub, for 90 days. That is longer than
+        the 30 days in US-3.AC-3, and it can't be changed. Whether this record counts as 'the user's data' decides whether
+        US-3.AC-3 is met. The coder raised it as Q-TASK-39-4.
+      suggestion: "The human answers Q-TASK-39-4: (a) Design clarification in DES-001 §8, or (b) a new Spec version with the exception."
+      waits_on: Q-TASK-39-4
+    - id: F-3
+      severity: major
+      about: "SPEC-001/NFR-8; task description 'log content after a deleted account'"
+      text: >-
+        The task asks to check log content after a deleted account and prove the logs hold no emails or workout data. DES-001
+        §8 verifies NFR-8 by 'Log review in dev'. The change argues it from the code and unit tests and adds a read-only script,
+        but nobody has run the review against dev, and no pipeline job does. An agent can't run it here without credentials
+        (_shared.md §9).
+      suggestion: "The human answers Q-TASK-39-5 (a manual run of retention-review.sh dev, or a new automation task) and records the result."
+      waits_on: Q-TASK-39-5
+    - id: F-4
+      severity: note
+      about: "infra/lib/observability/log-retention.ts:25"
+      text: >-
+        The aspect only matches the L1 CfnFunction. A function synthesised as a plain CfnResource of type AWS::Lambda::Function
+        (the CustomResourceProvider used by some CDK constructs) would not get a log group. TC-3.3.1's check that every function
+        names a log group in the template would catch one in the default build. The test at
+        fitness-observability.test.ts:147 covers the web app build.
+      suggestion: "None needed now."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "infra/lib/observability/retention-review.sh:34-41"
+      text: >-
+        The script looks for a quoted '@' with a CloudWatch Logs filter pattern. Unstructured log events are matched on whole
+        terms, so the email address and '@' searches may miss some text. The script was not run here, so its results against
+        real logs are not proven. Its read-only behaviour is clear: it calls only describe/filter/lookup and prints counts.
+      suggestion: "When the review in F-3 is run, check that a known planted term is found, so the checks prove what they claim."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
