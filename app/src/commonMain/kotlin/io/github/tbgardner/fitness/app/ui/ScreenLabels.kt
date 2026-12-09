@@ -49,6 +49,8 @@ object ScreenLabels {
 
     fun weight(exerciseName: String, set: Int) = "$exerciseName set $set weight (kg)"
 
+    fun previousOfSet(set: Int) = "Previous performance set $set"
+
     fun filter(group: MuscleGroup) = "${muscleGroup(group)} filter"
 
     fun detailsOf(exerciseName: String) = "Details of $exerciseName"
