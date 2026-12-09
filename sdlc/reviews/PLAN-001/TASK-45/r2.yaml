@@ -1,0 +1,78 @@
+id: REV-TASK-45-r2
+type: review
+task: PLAN-001/TASK-45
+change_request: "pull request #211"
+commit: "2d258fcf34b67f9c7c67e6009445062050011404"
+round: 2
+date: 2026-12-09
+packet: "b53445390cc0221c8bd12ad2a5cc37264c3a7d3740f8ae96da0d67b4847f8aa9"
+agents:
+  author: "coder@5 (Claude Code / Claude Opus 5.5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; e2e (TC-5.1.1) runs in the post-deployment job, not the pr-pipeline
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass              # diff touches only app/src/commonMain (COMP-2/COMP-3); no acceptance tests changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-5.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:258-273 shows one row per set number up to the larger of entered and previous sets. A row with no set entered yet shows only PreviousCell, so previous sets appear as soon as the exercise is added"
+        - "LogWorkoutScreen.kt:261 shows the date line '<day> <month>' (previousDate, DES-001 §3.2)"
+        - "LogWorkoutScreen.kt:282-286 PreviousCell puts contentDescription 'Previous performance set <n>' on the text node, with text '<reps> × <weight>'"
+        - "Proven by TC-5.1.1 (see below)"
+    - id: SPEC-001/US-5.AC-2
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:265-266 SetRow gets previousSets.getOrNull(index), so rows line up by set number. PreviousCell gives empty text when there is no previous set (LogWorkoutScreen.kt:285)"
+        - "PreviousPerformanceUiTest.tc_5_2_1 passed in 'Acceptance gate (unit, contract, ui, infra)' at 2d258fc"
+  test_cases:
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ExerciseE2eTest.kt: tc_5_1_1, level e2e, data from 1 March and 8 March, new workout dated 10 March. It waits for '8 March' and reads previousCell(1)/(2) right after adding Back Squat"
+        - "ExerciseJourney.kt previousCell waits for the node labelled 'Previous performance set <n>'. That node now exists without any set rows (LogWorkoutScreen.kt:267-271), with text '5 × 105' and '4 × 105' (previousCellText drops '.0')"
+        - "Proven by reading the code only: the post-deployment job runs the e2e test against dev, and the pr-pipeline doesn't"
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/PreviousPerformanceUiTest.kt:23 name starts with tc_5_2_1; level ui; 3 previous sets and 4 entered; asserts rows 1-3 line up by number and row 4 is empty. Passed in 'Acceptance gate (unit, contract, ui, infra)' at 2d258fc"
+  design_conformance:
+    - id: SPEC-001/BR-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:166-183 sends the draft's performedAt as before, plus excludeWorkoutId. The server picks the workout (getPreviousPerformance)"
+    - id: getPreviousPerformance
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:173 apiClient.getPreviousPerformance(exerciseId, performedAt, excludeWorkoutId). A null previous gives FirstTime (LogWorkoutScreen.kt:174, 259). A failure gives the catch-all message (LogWorkoutScreen.kt:178, 258)"
+    - id: DES-001 §3.2 (previous performance labels)
+      verdict: met
+      evidence:
+        - "ScreenLabels.previousOfSet = 'Previous performance set <n>' on the node that shows the text (LogWorkoutScreen.kt:285). Text '<reps> × <weight>'. Date '<day> <month>' (previousDate)"
+  findings:
+    - id: F-5
+      severity: note
+      about: "Decided by standing answer: SA-1 (first-time text)"
+      text: >-
+        "First time logging this exercise" is given word for word in SPEC-001/US-5.AC-3, so it needs no standing answer.
+        Adding it as a string resource follows DES-001 §3.1. This is only a correction to the description.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

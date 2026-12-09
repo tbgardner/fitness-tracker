@@ -1,0 +1,114 @@
+id: REV-TASK-45-r1
+type: review
+task: PLAN-001/TASK-45
+change_request: "pull request #211"
+commit: "79b368c41398ddff13458b72c396b746695d89e0"
+round: 1
+date: 2026-12-09
+packet: "b53445390cc0221c8bd12ad2a5cc37264c3a7d3740f8ae96da0d67b4847f8aa9"
+agents:
+  author: "coder@5 (Claude Code / Claude Opus 5.5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; e2e (TC-5.1.1) is not part of the pr-pipeline
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass              # diff touches only app/src/commonMain (COMP-2/COMP-3); no acceptance tests changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-5.AC-1
+      verdict: not_met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:256-258 builds previous cells only inside entry.sets.forEachIndexed"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:89 addExercise creates ExerciseDraft with zero sets"
+        - "See F-1"
+    - id: SPEC-001/US-5.AC-2
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:257 sets.getOrNull(index) aligns by set number; LogWorkoutScreen.kt:291-292 empty text when no previous set"
+        - "PreviousPerformanceUiTest.tc_5_2_1 rows are aligned by set number and set 4 has an empty previous cell (ui, passed in Acceptance gate)"
+  test_cases:
+    - id: TC-5.1.1
+      verdict: not_proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ExerciseE2eTest.kt:54-55 reads previousCell(1) and previousCell(2) right after adding Back Squat, without adding sets"
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/ExerciseJourney.kt:72-73 waits for a node labelled 'Previous performance set 1', which this screen never creates while the entry has no set rows"
+        - "Not run in pr-pipeline (needs the dev stack); the coder also did not run it. See F-1"
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/PreviousPerformanceUiTest.kt:23 name starts with tc_5_2_1; level ui; 3 previous sets, 4 entered; asserts rows 1-3 match by number and row 4 empty; passed in 'Acceptance gate (unit, contract, ui, infra)'"
+  design_conformance:
+    - id: SPEC-001/BR-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:166-171 sends the draft's performedAt as before and excludeWorkoutId; selection is the server's (getPreviousPerformance)"
+    - id: getPreviousPerformance
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:170 apiClient.getPreviousPerformance(exerciseId, performedAt, excludeWorkoutId); null previous -> FirstTime (LogWorkoutScreen.kt:171, 253)"
+    - id: DES-001 §3.2 (previous performance labels)
+      verdict: met
+      evidence:
+        - "ScreenLabels.kt previousOfSet = 'Previous performance set <n>' on the text node (LogWorkoutScreen.kt:292); text '<reps> × <weight>' (LogWorkoutScreen.kt:190-194); date '<day> <month>' (LogWorkoutScreen.kt:200)"
+  findings:
+    - id: F-1
+      severity: blocking
+      about: "SPEC-001/US-5.AC-1, TC-5.1.1; LogWorkoutScreen.kt:256-258"
+      text: >-
+        Previous sets are shown only next to set rows that already exist. A new exercise entry starts with zero sets
+        (WorkoutDraft.kt:89), so when the user adds X, only the date line shows. None of the previous sets (set number,
+        reps × weight) appear until the user adds that many rows. A previous set beyond the number of entered rows is never
+        shown. US-5.AC-1 requires that on adding X, the date and sets of the previous performance are shown beside the sets
+        being entered. TC-5.1.1 (e2e) adds Back Squat and at once waits for 'Previous performance set 1' and 'set 2'.
+        Neither node exists, so the case fails against dev. The pr-pipeline does not run e2e, so it hides this.
+      suggestion: >-
+        Show a row per set number up to max(entered sets, previous sets). Each row shows the previous cell. Rows past the
+        entered sets have the previous cell and no input fields. Alternatively, pre-fill the entry with one set row per previous set,
+        if the Spec allows it (it doesn't say so: ask first). Then run TC-5.1.1 against dev, or at least add a ui-level check
+        through the fake API that the cells exist right after adding the exercise.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "Decided by standing answer: SA-2 (fetch failure); LogWorkoutScreen.kt:174-177"
+      text: >-
+        The change request cites SA-2 for a failed getPreviousPerformance call, but does something SA-2 doesn't say. SA-2
+        says to use the Design's catch-all mapping (an 'unexpected error' message). The code instead shows nothing and gives
+        no message, which is behaviour no source states. A user can't tell 'not loaded' from 'no data yet'.
+      suggestion: >-
+        Either show the Design's catch-all message (auth_error_unexpected), as SA-2 says, or raise an open question (`blocking: no`) for
+        the human on whether a failed fetch should be silent.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "LogWorkoutScreen.kt:165-178"
+      text: >-
+        When the date changes, the old result stays on screen until the new fetch returns. When the date text becomes
+        invalid (performedAt null), the effect returns early and the old date's previous performance stays on screen. That
+        result was for a date that no longer applies.
+      suggestion: "Set state to Loading at the start of the effect, including when performedAt() is null."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Decided by standing answer: SA-1"
+      text: >-
+        The '<day> <month>' date format is already in DES-001 §3.2 (previous-performance row), so it needs no SA-1. Only
+        the visible placement as a line above the sets is the coder's choice. US-5.AC-3/AC-4 behaviour (first-time message,
+        excludeWorkoutId) is in line with the task description. Nothing sets excludeWorkoutId yet, because no edit screen exists.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
