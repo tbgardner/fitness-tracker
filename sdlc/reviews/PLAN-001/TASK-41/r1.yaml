@@ -1,0 +1,158 @@
+id: REV-TASK-41-r1
+type: review
+task: PLAN-001/TASK-41
+change_request: "pull request #199"
+commit: "5cd8143c3f7b868dacadea86284bdda79cfe2620"
+round: 1
+date: 2026-12-09
+packet: "0154dc11064ba4eb3ab9b5896b490ebb948e69fc3c48a0461d737a3d5bedfd68"
+agents:
+  author: "coder@4 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass            # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass            # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass            # check_cases.py runs inside the acceptance gate: success
+  contract: pass         # contract level inside the acceptance gate: success
+  security_scan: "not reported"   # pr-pipeline lists no separate security-scan job; pr-pipeline: success
+  scope: pass            # "Which parts changed": success; check_change.py pass (harness fix, so review is human)
+  sdlc_validators: pass  # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-4.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:80-81 (createWorkout, then onSaved returns to the calendar)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:136-145 (toInput)"
+        - "LogWorkoutFlowTest.aPastWorkoutIsSentAsTypedAndTheCalendarIsShownAgain"
+        - "the case that proves it on the calendar, TC-4.1.1, moved to PLAN-001/TASK-46 in PLAN-001 v25 (Q-TASK-41-1 answer a)"
+    - id: SPEC-001/US-4.AC-2
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:59 (draft opened at clock.now() in LocalTimeZone)"
+        - "WorkoutDraft.kt:78-80, 105-117"
+        - "LogWorkoutUiTest.tc_4_2_1 a new workout is dated now in the user's time zone"
+    - id: SPEC-001/US-4.AC-5
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:129-130"
+        - "LogWorkoutScreen.kt:143, 237-238 (workout_error_no_exercises, workout_error_no_sets naming the exercise)"
+        - "LogWorkoutUiTest.tc_4_5_1 saving a workout with no exercises or an exercise with no sets is blocked"
+    - id: SPEC-001/US-4.AC-6
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:88-89 (existing entry returned, nothing added)"
+        - "LogWorkoutScreen.kt:110-113 (entry opened and scrolled to its Add set button)"
+        - "LogWorkoutUiTest.tc_4_6_1 adding an exercise already in the workout opens the existing entry"
+    - id: SPEC-001/US-4.AC-7
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:91-93, 145 (workout_error_not_saved); draft kept in remember at :59 and never cleared on failure"
+        - "LogWorkoutUiTest.tc_4_7_1 a save without a connection reports the error and keeps everything entered"
+    - id: SPEC-001/US-4.AC-10
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:90 (shared addExerciseViolation)"
+        - "LogWorkoutScreen.kt:112, 175"
+        - "LogWorkoutUiTest.tc_4_10_1 a 41st exercise is not added"
+    - id: SPEC-001/US-4.AC-11
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:96 (shared addSetViolation)"
+        - "LogWorkoutScreen.kt:138, 195"
+        - "LogWorkoutUiTest.tc_4_11_1 a 51st set is not added"
+  test_cases:
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutUiTest.tc_4_2_1 a new workout is dated now in the user's time zone: UTC+2, 16:30Z = 18:30 local; asserts localDate 2026-11-19, time 18:30 and offset +2h on the performedAt sent; ui level; unchanged from PLAN-001/TASK-20"
+    - id: TC-4.5.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutUiTest.tc_4_5_1 saving a workout with no exercises or an exercise with no sets is blocked: (a) and (b), message naming exercise or set, no createWorkout call, still on screen; ui level"
+    - id: TC-4.6.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutUiTest.tc_4_6_1 adding an exercise already in the workout opens the existing entry: Barbell Bench Press with 2 sets, one entry, third set added in the same entry; ui level"
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutUiTest.tc_4_7_1 a save without a connection reports the error and keeps everything entered: 3 exercises, offline, 'not saved' message, all reps and weights still in their fields; ui level"
+    - id: TC-4.10.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutUiTest.tc_4_10_1 a 41st exercise is not added: 40 entries, exact message 'A workout can have at most 40 exercises', no 41st entry; ui level; passes in the pipeline's ui run after FLC-010 (meets FLC-010's DoD)"
+    - id: TC-4.11.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutUiTest.tc_4_11_1 a 51st set is not added: 50 sets, exact message 'An exercise can have at most 50 sets', no set 51 fields; ui level"
+  design_conformance:
+    - id: createWorkout
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:80 sends WorkoutInputDto (performedAt, exercises with exerciseId and sets in entry order) per WorkoutInput"
+        - "LogWorkoutScreen.kt:86 handles only the contract's FUTURE_DATE code; other refusals map to the catch-all auth_error_unexpected (DES-001 §3.1)"
+        - "LogWorkoutFlowTest.theServersFutureDateRefusalIsShownAndTheSetsStay, anyOtherRefusalShowsTheCatchAllAndTheSetsStay"
+    - id: D-8
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:105-117 local date-time plus the zone's offset at that moment; untouched default keeps the offset it was opened at (DST overlap)"
+        - "LogWorkoutFlowTest.aPastWorkoutIsSentAsTypedAndTheCalendarIsShownAgain asserts 2025-01-15T07:05:00+02:00"
+    - id: SPEC-001/BR-8
+      verdict: met
+      evidence: ["WorkoutDraft.kt:89"]
+    - id: SPEC-001/BR-11
+      verdict: met
+      evidence: ["WorkoutDraft.kt:90, 96 use the shared validators addExerciseViolation and addSetViolation (shared/.../validation/Validators.kt:110, 117), not a copy"]
+    - id: "DES-001 §3.2"
+      verdict: met
+      evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt: SAVE_WORKOUT, DATE_AND_TIME, addSet, reps, weight match §3.2 exactly; date field uses yyyy-MM-dd HH:mm (WorkoutDraft.kt:45-49)"]
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:75-97"
+      text: "While a save is in progress only 'Save workout' and 'Add exercise' are disabled. Set fields, 'Add set to <name>' and 'Date and time' stay editable. If the save then succeeds, onSaved() leaves the screen and any change made during the request is lost without notice, because the request carried the older values."
+      suggestion: "Disable the set and date inputs and the Add set buttons while saving is true."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/WorkoutInputTest.kt:31"
+      text: "aDateIsReadInTheDevicesOwnTimeZoneWithItsOffset uses TimeZone.currentSystemDefault(). Its result depends on the machine. On a UTC runner it checks only a zero offset, and nothing tests the DST-overlap branch at WorkoutDraft.kt:116."
+      suggestion: "Use a fixed zone that has DST (for example Europe/Berlin) and add a case at a fall-back hour."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Q-TASK-41-2 (SA-2)"
+      text: "The standing answer is applied correctly: the Design maps no message to a malformed 'Date and time', so the catch-all is shown (LogWorkoutScreen.kt:236). The field itself gets no error state, and 'Something went wrong. Please try again.' does not help the user fix the input. The proposed specific message is listed for the next Design version."
+      suggestion: "Human to confirm SA-2 or approve the proposed message for DES-001."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Harness fix, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt"
+      text: "Checked: the file is under acceptance_support in sdlc/scope.yaml. No test, case data or assertion helper changed. The three changes (Unconfined dispatcher for the fake API, as in ExerciseScreens.kt; reading string resources before the case; scrolling to a control before clicking it) only make the helpers act as a user would. They don't make any case easier to pass: the offline path still goes through the app's error handling, and reveal() still asserts that each control is present."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Pipeline"
+      text: "As the coder noted, pr-pipeline doesn't run :app:wasmJsBrowserTest. LogWorkoutFlowTest and WorkoutInputTest are proven only by the coder's local run."
+      suggestion: "Raise this with the orchestrator, outside this task."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 5cd8143c3f7b868dacadea86284bdda79cfe2620
+  at: '2026-12-09T04:04:25Z'
