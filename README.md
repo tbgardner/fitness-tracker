@@ -42,3 +42,7 @@ The integration and e2e levels run against dev only in CI, in the GitHub environ
 the post-deployment job in `deploy.yml` (integration; e2e with Playwright against the web app in dev and on the Android emulator)
 and `nightly-ios-e2e.yml` (e2e on the iOS simulator). e2e tests get codes and make the admin calls only through the acceptance
 helper (`AcceptanceHelper`), which these jobs start on the runner (`.github/scripts/start-acceptance-helper.sh`).
+
+## Load test and cost projection
+
+`./gradlew :backend:loadTest` (PLAN-001/TASK-52) plays the workouts of one day at 10× the usage target (SPEC-001/NFR-1, NFR-4) against the deployed dev API and prints p95 latency per operation (cold-start window shown separately) and the projected monthly AWS cost. It exits non-zero if p95 ≥ 500 ms, any request fails or is throttled, or the projection is above $10. Settings, all environment variables: `LOAD_TEST_API_URL` (the dev stack's `ApiUrl`), `LOAD_TEST_TOKENS_FILE` (a file with one access token of a dev test user per line; never commit or print it), optional `LOAD_TEST_CONCURRENCY` (default 8) and `LOAD_TEST_REPORT` (file for the text report). Run it right after an idle period so the first burst starts new SnapStart environments. It removes the workouts it logged.
