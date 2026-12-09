@@ -114,12 +114,11 @@ internal fun CalendarScreen(apiClient: FitnessApiClient, onOpenWorkout: (String)
         Loaded.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
         else -> Unit
     }
-    // The tapped day's workouts come before the grid, so that they are on screen where the page is short, not below the weeks.
+    MonthGrid(month, summaries, selected, ready = loaded != Loaded.Loading) { selected = it }
+    Legend()
     selected?.let { day ->
         summaries.filter { it.localDate == day }.forEach { WorkoutRow(it, onOpenWorkout) }
     }
-    MonthGrid(month, summaries, selected, ready = loaded != Loaded.Loading) { selected = it }
-    Legend()
 }
 
 @Composable
