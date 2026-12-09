@@ -125,7 +125,10 @@ class FakeHistoryApi(
                             val from = LocalDate.parse(request.url.parameters["from"]!!)
                             val to = LocalDate.parse(request.url.parameters["to"]!!)
                             val inRange = workouts.filter { it.localDate in from..to }.sortedBy { it.performedAt.instant }
-                            respond(ApiJson.encodeToString(ListSerializer(WorkoutSummaryDto.serializer()), inRange.map(::summary)), headers = json)
+                            respond(
+                                ApiJson.encodeToString(ListSerializer(WorkoutSummaryDto.serializer()), inRange.map(::summary)),
+                                headers = json,
+                            )
                         }
                         path == "/personal-records" -> respond(
                             ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records),
