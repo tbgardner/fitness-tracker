@@ -5,6 +5,7 @@ package io.github.tbgardner.fitness.app.workouts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -165,6 +166,8 @@ private fun previous(apiClient: FitnessApiClient, draft: WorkoutDraft, entry: Ex
     var state by remember(entry) { mutableStateOf<PreviousState>(PreviousState.Loading) }
     val before = draft.performedAt()?.toString()
     LaunchedEffect(entry, before) {
+        // What was shown was for another date.
+        state = PreviousState.Loading
         val performedAt = draft.performedAt() ?: return@LaunchedEffect
         try {
             val result = apiClient.getPreviousPerformance(entry.exercise.id, performedAt, excludeWorkoutId)
@@ -172,8 +175,8 @@ private fun previous(apiClient: FitnessApiClient, draft: WorkoutDraft, entry: Ex
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            // Only a help while logging: no previous performance is shown when it can't be fetched.
-            state = PreviousState.Loading
+            // SA-2: DES-001 maps no message to this failure, so its catch-all.
+            state = PreviousState.Failed
         }
     }
     return state
@@ -183,6 +186,8 @@ private sealed interface PreviousState {
     data object Loading : PreviousState
 
     data object FirstTime : PreviousState
+
+    data object Failed : PreviousState
 
     class Found(val performance: PreviousPerformanceDto) : PreviousState
 }
@@ -250,17 +255,34 @@ private fun ExerciseEntry(
         Line(name)
         when (previous) {
             PreviousState.Loading -> Unit
+            PreviousState.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
             PreviousState.FirstTime -> Message(Res.string.workout_first_time, isError = false)
             is PreviousState.Found -> Line(previousDate(previous.performance.performedAt.dateTime.date))
         }
-        entry.sets.forEachIndexed { index, set ->
-            SetRow(name, index + 1, set, (previous as? PreviousState.Found)?.performance?.sets?.getOrNull(index), onChange)
+        // A row per set number up to the longer of the two: a previous set with no set entered yet shows alone (US-5.AC-1).
+        val previousSets = (previous as? PreviousState.Found)?.performance?.sets.orEmpty()
+        repeat(maxOf(entry.sets.size, previousSets.size)) { index ->
+            val set = entry.sets.getOrNull(index)
+            if (set != null) {
+                SetRow(name, index + 1, set, previousSets.getOrNull(index), onChange)
+            } else {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Spacer(Modifier.weight(2f))
+                    PreviousCell(index + 1, previousSets[index], Modifier.weight(1f))
+                }
+            }
         }
         if (full) Message(Res.string.workout_error_too_many_sets, isError = true)
         Column(modifier = Modifier.bringIntoViewRequester(addSet)) {
             TextButton(ScreenLabels.addSet(name), onClick = onAddSet)
         }
     }
+}
+
+/** The cell of set [number]'s previous performance; empty when there is none. */
+@Composable
+private fun PreviousCell(number: Int, previous: SetDto?, modifier: Modifier) {
+    Line(previous?.let(::previousCellText).orEmpty(), modifier.semantics { contentDescription = ScreenLabels.previousOfSet(number) })
 }
 
 @Composable
@@ -288,8 +310,7 @@ private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: S
             modifier = Modifier.weight(1f),
             errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
         )
-        val cell = previous?.let { previousCellText(it) }.orEmpty()
-        Line(cell, Modifier.weight(1f).semantics { contentDescription = ScreenLabels.previousOfSet(number) })
+        PreviousCell(number, previous, Modifier.weight(1f))
     }
     if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
     if (set.weightError) Message(Res.string.workout_error_weight, isError = true)
