@@ -43,6 +43,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     expect(routes.map((r) => r.Properties.RouteKey).sort()).toEqual([
       'GET /exercises',
       'GET /exercises/{exerciseId}/previous-performance',
+      'GET /personal-records',
       'GET /profile',
       'GET /workouts',
       'GET /workouts/{workoutId}',

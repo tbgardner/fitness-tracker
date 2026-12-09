@@ -110,6 +110,27 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         return previousPerformance(latest, exerciseId, before, excludeWorkoutId)
     }
 
+    override fun performanceItems(userId: String): List<PerformanceItem> {
+        val bounds = mapOf(":pk" to string("USER#$userId"), ":prefix" to string(PERFORMANCE_PREFIX))
+        val found = mutableListOf<PerformanceItem>()
+        var startKey: Map<String, AttributeValue>? = null
+        do {
+            val request =
+                QueryRequest.builder()
+                    .tableName(tableName)
+                    .keyConditionExpression("PK = :pk AND begins_with(SK, :prefix)")
+                    .expressionAttributeValues(bounds)
+                    // Consistent, so that a workout counts as soon as its create has been answered.
+                    .consistentRead(true)
+                    .apply { startKey?.let(::exclusiveStartKey) }
+                    .build()
+            val response = client.query(request)
+            found += response.items().map(::performanceOf)
+            startKey = response.lastEvaluatedKey()?.takeIf { it.isNotEmpty() }
+        } while (startKey != null)
+        return found
+    }
+
     private fun keyOf(userId: String, sortKey: String) = mapOf("PK" to string("USER#$userId"), "SK" to string(sortKey))
 
     private fun itemOf(userId: String, workout: Workout): Map<String, AttributeValue> {

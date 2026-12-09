@@ -69,9 +69,13 @@ class DynamoDbWorkoutStoreTest {
         override fun query(request: QueryRequest): QueryResponse {
             queries += request
             val values = request.expressionAttributeValues()
-            val range = values.getValue(":from").s()..values.getValue(":to").s()
             val (pk, sk) = if (request.indexName() == "GSI1") "GSI1PK" to "GSI1SK" else "PK" to "SK"
-            val inRange = { item: Map<String, AttributeValue> -> item[sk]?.s() in range }
+            val prefix = values[":prefix"]?.s()
+            val range = if (prefix == null) values.getValue(":from").s()..values.getValue(":to").s() else null
+            val inRange = { item: Map<String, AttributeValue> ->
+                val key = item[sk]?.s()
+                if (prefix != null) key?.startsWith(prefix) == true else key in checkNotNull(range)
+            }
             val found = stored.filter { it[pk] == values[":pk"] && inRange(it) }.sortedBy { it.getValue(sk).s() }
             val ordered = if (request.scanIndexForward() == false) found.reversed() else found
             return QueryResponse.builder().items(ordered.take(request.limit() ?: Int.MAX_VALUE)).build()
@@ -228,5 +232,27 @@ class DynamoDbWorkoutStoreTest {
         val request = table.queries.single()
         assertEquals("GSI1", request.indexName())
         assertEquals("2026-11-20~", request.expressionAttributeValues().getValue(":to").s())
+    }
+
+    @Test
+    fun thePerformanceItemsOfAUserAreAConsistentQueryOnThePerfPrefix() {
+        val table = FakeTable()
+        val store = DynamoDbWorkoutStore(table, "fitness-test")
+        store.create(USER_ID, workout)
+        store.create("someone-else", workout.copy(id = "w-2"))
+
+        val found = store.performanceItems(USER_ID)
+
+        assertEquals(setOf("back-squat", "barbell-bench-press"), found.map { it.exerciseId }.toSet())
+        assertEquals(
+            listOf(listOf(WorkoutSet(5, 100.0), WorkoutSet(3, 62.55))),
+            found.filter {
+                it.exerciseId == "back-squat"
+            }.map { it.sets },
+        )
+        val request = table.queries.single()
+        assertEquals("PK = :pk AND begins_with(SK, :prefix)", request.keyConditionExpression())
+        assertEquals("PERF#", request.expressionAttributeValues().getValue(":prefix").s())
+        assertEquals(true, request.consistentRead())
     }
 }
