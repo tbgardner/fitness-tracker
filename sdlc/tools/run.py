@@ -688,6 +688,7 @@ def cmd_review(a):
     plat.comment(cr['number'], f)
     os.unlink(f)
     rounds.append({'n': n, 'commit': cr['sha'], 'outcome': outcome, 'file': record, 'plan_version': PLAN.get('version'),
+                   'artifact_versions': _artifact_versions(),
                    **({'check': check} if check else {})})
     st['steps'].append('S5')
     save_state(a.task, st)
@@ -1567,6 +1568,45 @@ def _waited_artifacts(record_text):
         t = re.sub(r'\s+', ' ', str(what.get(art) or '')).strip()
         out.append((art, by_a[art], (t if len(t) <= 260 else t[:259].rstrip() + '…') or None))
     return out
+
+
+def _artifact_versions():
+    """{artifact id: version} of the artifacts in the Plan's folder, as they are now (what a review round saw)."""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(os.path.dirname(PLAN_PATH), '*.md')) +
+                    glob.glob(os.path.join(os.path.dirname(PLAN_PATH), '*.yaml'))):
+        if f.endswith('.view.md'):
+            continue
+        try:
+            meta, _ = _artifact_meta(f)
+        except Exception:
+            continue
+        if isinstance(meta, dict) and meta.get('id') and meta.get('version') is not None:
+            out[str(meta['id'])] = meta['version']
+    return out
+
+
+def _artifact_now(aid):
+    """(version, status) of an artifact as it is on this checkout, or (None, None)."""
+    if aid == PLAN_ID:
+        return PLAN.get('version'), PLAN.get('status')
+    path = _artifact_file(aid)
+    if not path:
+        return None, None
+    meta, _ = _artifact_meta(path)
+    return (meta or {}).get('version'), (meta or {}).get('status')
+
+
+def _round_artifact_version(rnd, aid):
+    """The version of `aid` a review round saw: recorded since rounds keep `artifact_versions`, else read from the review
+    record ("DES-001 v14"); for the Plan, as _round_plan_version reads it."""
+    if (rnd.get('artifact_versions') or {}).get(aid) is not None:
+        return int(rnd['artifact_versions'][aid])
+    if aid == PLAN_ID:
+        return _round_plan_version(rnd)
+    text = open(rnd['file'], encoding='utf-8').read() if rnd.get('file') and os.path.isfile(rnd['file']) else ''
+    m = re.search(re.escape(aid) + r'\s+v(\d+)\b', text)
+    return int(m.group(1)) if m else None
 
 
 def _round_plan_version(rnd):
@@ -2689,22 +2729,28 @@ def cmd_task(a):
                 last_round = (st.get('rounds') or [{}])[-1]
                 rtext = open(last_round['file'], encoding='utf-8').read() \
                     if last_round.get('file') and os.path.isfile(last_round['file']) else ''
-                arts = [x for x, _, _ in _waited_artifacts(rtext)]
-                seen = _round_plan_version(last_round)
-                if arts == [PLAN_ID] and not _waited_questions(a.task, rtext) and seen is not None and \
-                        PLAN.get('status') == 'approved' and int(PLAN.get('version') or 0) > seen:
-                    v = PLAN.get('version')
+                waited_arts = _waited_artifacts(rtext)
+                newer = []   # (artifact, version seen, version now) for each artifact the review waits on
+                for art, _, _ in waited_arts:
+                    seen = _round_artifact_version(last_round, art)
+                    v, status = _artifact_now(art)
+                    if seen is not None and v is not None and status == 'approved' and int(v) > seen:
+                        newer.append((art, seen, int(v)))
+                if waited_arts and len(newer) == len(waited_arts) and not _waited_questions(a.task, rtext):
+                    what = ', '.join(f'{art} v{v} (the review saw v{seen})' for art, seen, v in newer)
+                    blocks = ', '.join(f for _, fs, _ in waited_arts for f in fs)
                     msg = write_tmp(
-                        f"{PLAN_ID} v{v} is approved and on {BASE}; the last review (round {last_round.get('n')}) saw "
-                        f"v{seen} and waited on a newer Plan version ({', '.join(f for _, fs, _ in _waited_artifacts(rtext) for f in fs)}).\n\n"
-                        f"Merge {REMOTE}/{BASE} into this branch. Then check this task against {PLAN_ID} v{v}: its tests, "
-                        f"definition_of_done and depends_on. Change the code or tests only where v{v} asks for it. "
-                        f"Commit, don't push, and end with your hand-over report.")
-                    rc = run(f'S4 Fix — {PLAN_ID} v{v} is approved since v{seen} (agent)',
+                        f"Approved and on {BASE} since the last review (round {last_round.get('n')}): {what}. That review "
+                        f"waited on them ({blocks}).\n\n"
+                        f"Merge {REMOTE}/{BASE} into this branch. Then check this task against the new versions: for the "
+                        f"Plan, its tests, definition_of_done and depends_on; for another artifact, what the findings "
+                        f"name. Change the code or tests only where the new versions ask for it, and address the "
+                        f"review's other open findings. Commit, don't push, and end with your hand-over report.")
+                    rc = run(f"S4 Fix — {', '.join(f'{art} v{v}' for art, _, v in newer)} approved (agent)",
                              ['fix', a.task, '--message', msg, '--no-post'])
                     os.unlink(msg)
                     if rc != 0 and load_state(a.task)['steps'][-1] == 'S5':
-                        stop(f'task — {a.task}: the fix step for {PLAN_ID} v{v} did not run (see above).')
+                        stop(f'task — {a.task}: the fix step for the new artifact versions did not run (see above).')
                     continue
                 waited, nxt, waiting = _waiting_report(a.task, (st.get('rounds') or [{}])[-1].get('file'))
                 stop(f'task — {a.task}: the review waits on answers only a human can give (findings with `waits_on`).',
