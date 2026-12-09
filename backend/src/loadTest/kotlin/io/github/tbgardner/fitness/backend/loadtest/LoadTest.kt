@@ -167,7 +167,7 @@ fun renderReport(
     ) {
         appendLine("warning: $possiblyLeaked createWorkout request(s) got no usable answer; their workouts may remain in dev")
     }
-    appendLine("NFR-1 (p95 < $P95_LIMIT_MS ms, overall and per operation): ${if (nfr1Verdict(report)) "PASS" else "FAIL"}")
+    appendLine("NFR-1 (p95 < $P95_LIMIT_MS ms: overall, per operation and cold window): ${if (nfr1Verdict(report)) "PASS" else "FAIL"}")
     appendLine("all requests:   ${fmt(report.all)}")
     appendLine("cold window:    ${fmt(report.cold)}")
     appendLine("5xx, no answer or bad answer: ${report.errors}, 429: ${report.throttled}")

@@ -48,13 +48,18 @@ fun latencyReport(samples: List<Sample>): LatencyReport = LatencyReport(
 )
 
 /**
- * NFR-1 holds if every operation's p95 and the overall p95 are under the limit and nothing failed. The cold window (the first
- * burst) is in those numbers but is only a small share of the requests, and its own p95 is reported, not judged: whether the
- * verdict must also judge it is Q-TASK-52-2.
+ * NFR-1 holds if every operation's p95, the overall p95 and the p95 of the cold window (the first burst, when execution
+ * environments start) are under the limit and nothing failed (Q-TASK-52-2, option a). The cold window is a small sample, so its
+ * p95 is close to its slowest request. A run with no cold window fails: it did not measure cold starts.
  */
 fun nfr1Verdict(report: LatencyReport): Boolean {
     val all = report.all ?: return false
-    return report.errors == 0 && report.throttled == 0 && all.p95 < P95_LIMIT_MS && report.perOperation.values.all { it.p95 < P95_LIMIT_MS }
+    val cold = report.cold ?: return false
+    return report.errors == 0 &&
+        report.throttled == 0 &&
+        all.p95 < P95_LIMIT_MS &&
+        cold.p95 < P95_LIMIT_MS &&
+        report.perOperation.values.all { it.p95 < P95_LIMIT_MS }
 }
 
 /** Approximate list prices, eu-central-1, USD. Confirm in the AWS Pricing Calculator (DES-001 §11). */

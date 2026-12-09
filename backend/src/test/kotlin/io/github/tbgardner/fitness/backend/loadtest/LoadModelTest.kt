@@ -31,12 +31,20 @@ class LoadModelTest {
 
     @Test
     fun `NFR-1 needs p95 under 500 ms and no 5xx or 429`() {
-        val fast = List(100) { Sample("a", 200, 120L) }
+        val fast = List(100) { Sample("a", 200, 120L, coldWindow = it < 5) }
         assertTrue(nfr1Verdict(latencyReport(fast)))
         assertFalse(nfr1Verdict(latencyReport(fast + Sample("a", 500, 10))))
         assertFalse(nfr1Verdict(latencyReport(fast + Sample("a", 429, 10))))
         assertFalse(nfr1Verdict(latencyReport(List(100) { Sample("a", 200, 500L) })))
         assertFalse(nfr1Verdict(latencyReport(emptyList())))
+    }
+
+    @Test
+    fun `NFR-1 also needs the cold window under 500 ms, and a cold window to judge`() {
+        val warm = List(95) { Sample("a", 200, 100L) }
+        assertTrue(nfr1Verdict(latencyReport(warm + List(5) { Sample("a", 200, 450L, coldWindow = true) })))
+        assertFalse(nfr1Verdict(latencyReport(warm + List(5) { Sample("a", 200, 900L, coldWindow = true) })))
+        assertFalse(nfr1Verdict(latencyReport(warm)))
     }
 
     @Test
