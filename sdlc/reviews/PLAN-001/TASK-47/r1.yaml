@@ -1,0 +1,62 @@
+id: REV-TASK-47-r1
+type: review
+task: PLAN-001/TASK-47
+change_request: "pull request #222"
+commit: "c311e8f108fb010ea67ef773d918c882c6f5213e"
+round: 1
+date: 2026-12-09
+packet: "3d68d68e59ef97d3bcf13e6402eb4b1c6fb945b8c0d9bd36037f934d9a80bc85"
+agents:
+  author: "implementation-test@5 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; e2e runs against dev after merge, not on pull requests (TST-001 environments)
+  cases: pass              # part of "Acceptance gate": success
+  contract: pass           # part of "Acceptance gate": success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; check_change.py re-run locally: "PLAN-001/TASK-47: 2 changed paths, type test / change checks passed"
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # TASK-47 covers no AC
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/AccountE2eTest.kt:37-39 waitForNode now calls rule.onAllNodes(matcher), the merged tree, the same tree as rule.onNode(control).performClick() at :44"
+        - "tests/acceptance/src/e2e/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ios/AccountE2eTest.kt:37-39 the same change; onNode(control).performClick() at :44"
+        - "The diff (origin/main...c311e8f) is 2 lines, one per file, and only in waitForNode. The test names (tc_3_1_1_aConfirmedAccountDeletionLogsTheUserOutAndRemovesTheAccountWorkoutsAndCustomExercise), the data (user@example.com, Lift2026, the two workouts, the custom exercise Landmine Press), the steps and the assertions (logged out, can't log in again, account status NONE, empty calendar) are unchanged."
+        - "Level e2e unchanged: the Android emulator, and the iOS simulator in the nightly run, against dev"
+        - "The waits now match the existing merged-tree waits in ExerciseE2eTest.kt (Android :64-66, iOS :60-62)"
+  design_conformance: []   # TASK-47 implements no operations, access patterns, rules or decisions
+  findings:
+    - id: F-1
+      severity: note
+      about: "Definition of done: TC-3.1.1's tests compile and fail only on behaviour that isn't built yet"
+      text: "The author did not compile or run the e2e tests locally. The change only drops a named argument (useUnmergedTree = true) that has a default, so the call signature is unchanged. The Kotlin compile jobs for JVM, Android, wasmJs and iOS pass. TC-3.1.1 can only pass end to end after TASK-48, which depends on workout logging (TASK-41) and the calendar (TASK-46). Until then it is expected to fail only on behaviour that isn't built yet."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Other unmerged-tree waits (out of scope; listed as the task asks)"
+      text: "Confirmed in the code: e2eAndroid HistoryE2eTest.kt:86-87 (used at :155 and :166), AndroidApp.kt:179, ios IosApp.kt:120 and ios HistoryE2eTest.kt:111 wait in the unmerged tree. AndroidApp.kt and IosApp.kt are the shared wait helpers. TC-3.1.1 also uses them through app.press, app.typeInto and app.see, so whether they find tapped controls matters to TASK-48. The author's list matches what I found; nothing was missed."
+      suggestion: "Settle it in TASK-48 or a separate harness fix, not here."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: c311e8f108fb010ea67ef773d918c882c6f5213e
+  at: '2026-12-09T08:14:59Z'
