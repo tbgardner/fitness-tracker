@@ -71,7 +71,8 @@ class DynamoDbWorkoutStoreTest {
             val values = request.expressionAttributeValues()
             val range = values.getValue(":from").s()..values.getValue(":to").s()
             val (pk, sk) = if (request.indexName() == "GSI1") "GSI1PK" to "GSI1SK" else "PK" to "SK"
-            val found = stored.filter { it[pk] == values[":pk"] && it[sk]?.s()?.let { key -> key in range } == true }.sortedBy { it.getValue(sk).s() }
+            val inRange = { item: Map<String, AttributeValue> -> item[sk]?.s() in range }
+            val found = stored.filter { it[pk] == values[":pk"] && inRange(it) }.sortedBy { it.getValue(sk).s() }
             val ordered = if (request.scanIndexForward() == false) found.reversed() else found
             return QueryResponse.builder().items(ordered.take(request.limit() ?: Int.MAX_VALUE)).build()
         }

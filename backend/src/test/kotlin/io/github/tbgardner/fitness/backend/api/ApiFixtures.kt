@@ -20,8 +20,8 @@ import io.github.tbgardner.fitness.backend.profile.ProfileStore
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
 import io.github.tbgardner.fitness.backend.workout.GetPreviousPerformance
 import io.github.tbgardner.fitness.backend.workout.GetWorkout
-import io.github.tbgardner.fitness.backend.workout.VisibleExercises
 import io.github.tbgardner.fitness.backend.workout.ListWorkouts
+import io.github.tbgardner.fitness.backend.workout.VisibleExercises
 import io.github.tbgardner.fitness.backend.workout.WorkoutStore
 import io.github.tbgardner.fitness.shared.calculation.previousPerformance
 import io.github.tbgardner.fitness.shared.model.Exercise
