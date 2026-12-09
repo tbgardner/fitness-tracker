@@ -106,7 +106,7 @@ internal fun ExercisePicker(apiClient: FitnessApiClient, onChoose: (ExerciseDto)
 
 /** One filter per muscle group; at most one is on, and pressing it again turns it off. */
 @Composable
-private fun MuscleGroupFilters(selected: MuscleGroup?, onSelect: (MuscleGroup?) -> Unit) {
+internal fun MuscleGroupFilters(selected: MuscleGroup?, onSelect: (MuscleGroup?) -> Unit) {
     MuscleGroup.entries.chunked(FILTERS_PER_ROW).forEach { row ->
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { group ->

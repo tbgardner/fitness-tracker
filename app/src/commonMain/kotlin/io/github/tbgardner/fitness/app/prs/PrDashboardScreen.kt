@@ -1,0 +1,71 @@
+package io.github.tbgardner.fitness.app.prs
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import io.github.tbgardner.fitness.app.calendar.MONTH_NAMES
+import io.github.tbgardner.fitness.app.exercises.MuscleGroupFilters
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.auth_error_network
+import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.ui.Line
+import io.github.tbgardner.fitness.app.ui.Message
+import io.github.tbgardner.fitness.shared.api.ApiException
+import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import org.jetbrains.compose.resources.StringResource
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * The PRs to list (SPEC-001/US-9.AC-5): those whose exercise's main muscle group is [group] (all when null), sorted
+ * alphabetically by exercise name, ignoring letter case.
+ */
+internal fun prsToShow(records: List<PersonalRecordDto>, group: MuscleGroup?): List<PersonalRecordDto> =
+    records.filter { group == null || it.mainMuscleGroup == group }.sortedBy { it.exerciseName.lowercase() }
+
+/** A number without a needless ".0": 100.0 shows as "100", 62.5 as "62.5". */
+internal fun plainNumber(value: Double): String = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+
+/**
+ * The PR dashboard (SPEC-001/US-9, listPersonalRecords): one row per exercise with its PR set's weight, reps, score and
+ * workout date, sorted alphabetically and filtered by main muscle group (US-9.AC-5). It is read afresh each time it is shown
+ * (US-9.AC-4).
+ */
+@Composable
+internal fun PrDashboardScreen(apiClient: FitnessApiClient) {
+    var records by remember { mutableStateOf<List<PersonalRecordDto>>(emptyList()) }
+    var failure by remember { mutableStateOf<StringResource?>(null) }
+    var group by remember { mutableStateOf<MuscleGroup?>(null) }
+
+    LaunchedEffect(apiClient) {
+        failure = null
+        try {
+            records = apiClient.listPersonalRecords()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiException) {
+            failure = Res.string.auth_error_unexpected
+        } catch (e: Throwable) {
+            // Not only exceptions: the web's engine reports a failed request as an Error.
+            failure = Res.string.auth_error_network
+        }
+    }
+
+    MuscleGroupFilters(group) { group = it }
+    failure?.let { Message(it, isError = true) }
+    prsToShow(records, group).forEach { record ->
+        Column {
+            Line(record.exerciseName)
+            // "<reps> × <weight>" (DES-001 §3.2); the score and the date are SA-1 words.
+            Line("${record.reps} × ${plainNumber(record.weightKg)} kg")
+            Line("Score: ${plainNumber(record.setScore)}")
+            val date = record.performedAt.localDate
+            Line("${date.day} ${MONTH_NAMES[date.month.ordinal]} ${date.year}")
+        }
+    }
+}
