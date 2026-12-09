@@ -17,6 +17,7 @@ import io.github.tbgardner.fitness.backend.workout.CreateWorkout
 import io.github.tbgardner.fitness.backend.workout.DynamoDbWorkoutStore
 import io.github.tbgardner.fitness.backend.workout.GetPreviousPerformance
 import io.github.tbgardner.fitness.backend.workout.GetWorkout
+import io.github.tbgardner.fitness.backend.workout.ListWorkouts
 import io.github.tbgardner.fitness.backend.workout.VisibleExercises
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -66,6 +67,7 @@ fun apiRouter(
     createWorkout: CreateWorkout,
     getWorkout: GetWorkout,
     getPreviousPerformance: GetPreviousPerformance,
+    listWorkouts: ListWorkouts,
 ): Router = Router(
     listOf(
         getProfile.operation(),
@@ -75,6 +77,7 @@ fun apiRouter(
         createWorkout.operation(),
         getWorkout.operation(),
         getPreviousPerformance.operation(),
+        listWorkouts.operation(),
     ),
 )
 
@@ -103,6 +106,7 @@ private fun productionRouter(): Router {
         CreateWorkout(visibleExercises, workouts, ensureProfile),
         GetWorkout(visibleExercises, workouts),
         GetPreviousPerformance(visibleExercises, workouts),
+        ListWorkouts(visibleExercises, workouts),
     )
 }
 

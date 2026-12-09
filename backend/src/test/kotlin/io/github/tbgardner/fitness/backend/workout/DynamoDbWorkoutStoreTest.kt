@@ -70,9 +70,11 @@ class DynamoDbWorkoutStoreTest {
             queries += request
             val values = request.expressionAttributeValues()
             val range = values.getValue(":from").s()..values.getValue(":to").s()
-            val found = stored.filter { it["PK"] == values[":pk"] && it.getValue("SK").s() in range }.sortedBy { it.getValue("SK").s() }
+            val (pk, sk) = if (request.indexName() == "GSI1") "GSI1PK" to "GSI1SK" else "PK" to "SK"
+            val inRange = { item: Map<String, AttributeValue> -> item[sk]?.s() in range }
+            val found = stored.filter { it[pk] == values[":pk"] && inRange(it) }.sortedBy { it.getValue(sk).s() }
             val ordered = if (request.scanIndexForward() == false) found.reversed() else found
-            return QueryResponse.builder().items(ordered.take(request.limit())).build()
+            return QueryResponse.builder().items(ordered.take(request.limit() ?: Int.MAX_VALUE)).build()
         }
 
         override fun serviceName() = "dynamodb"
@@ -210,5 +212,21 @@ class DynamoDbWorkoutStoreTest {
         assertNull(previous(first))
         assertNull(previous("2026-03-09T10:00:00Z", exercise = "hip-thrust"))
         assertNull(previous("2026-03-09T10:00:00Z", user = "another-user"))
+    }
+
+    @Test
+    fun theWorkoutsOfALocalDateRangeAreQueriedOnGsi1() {
+        val table = FakeTable()
+        val store = DynamoDbWorkoutStore(table, "fitness-test")
+        val other = workout.copy(id = "w-2", performedAt = PerformedAt.parse("2026-11-20T23:59:00-05:00"))
+        val outside = workout.copy(id = "w-3", performedAt = PerformedAt.parse("2026-11-21T00:00:00+02:00"))
+        listOf(workout, other, outside).forEach { store.create(USER_ID, it) }
+
+        val found = store.listByLocalDate(USER_ID, kotlinx.datetime.LocalDate(2026, 11, 19), kotlinx.datetime.LocalDate(2026, 11, 20))
+
+        assertEquals(setOf("w-1", "w-2"), found.map { it.id }.toSet())
+        val request = table.queries.single()
+        assertEquals("GSI1", request.indexName())
+        assertEquals("2026-11-20~", request.expressionAttributeValues().getValue(":to").s())
     }
 }

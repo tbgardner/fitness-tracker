@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 class WorkoutContractTest {
     private val document: JsonNode = openApiDocument()
     private val create: JsonNode = document.path("paths").path("/workouts").path("post")
+    private val list: JsonNode = document.path("paths").path("/workouts").path("get")
     private val get: JsonNode = document.path("paths").path("/workouts/{workoutId}").path("get")
 
     private val workout =
@@ -22,6 +23,24 @@ class WorkoutContractTest {
     private fun ApiHandler.get(id: String) = call(event(routeKey = "GET /workouts/{workoutId}", pathParameters = mapOf("workoutId" to id)))
 
     private fun idOf(answer: Answer) = ApiJson.decodeFromString(WorkoutDto.serializer(), answer.body).id
+
+    @Test
+    fun theListMatchesTheSchemaOfStatus200AndTheRejectedRangeThatOfStatus422() {
+        assertEquals("listWorkouts", list.path("operationId").asText())
+        val handler = handler()
+        handler.create(workout)
+        fun query(from: String, to: String) =
+            handler.call(event(routeKey = "GET /workouts", queryParameters = mapOf("from" to from, "to" to to)))
+
+        val answer = query("2026-11-01", "2026-11-30")
+        assertEquals(200, answer.status)
+        assertTrue(""""localDate":"2026-11-19"""" in answer.body)
+        document.assertMatchesResponse(list, "200", answer)
+
+        val rejected = query("2026-11-30", "2026-11-01")
+        assertEquals(422, rejected.status)
+        document.assertMatchesResponse(list, "422", rejected)
+    }
 
     @Test
     fun theRouterServesTheContractsOperationsOnTheirRoutes() {

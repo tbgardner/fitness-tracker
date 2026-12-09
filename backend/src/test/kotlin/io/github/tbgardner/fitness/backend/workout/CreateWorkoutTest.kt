@@ -97,6 +97,8 @@ class CreateWorkoutTest {
 
                 override fun find(userId: String, workoutId: String): Workout? = null
 
+                override fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate): List<Workout> = emptyList()
+
                 override fun create(userId: String, workout: Workout): Boolean {
                     attempts++
                     return false
@@ -216,6 +218,8 @@ class CreateWorkoutTest {
         val reading =
             object : WorkoutStore {
                 override fun find(userId: String, workoutId: String): Workout = error("read $workoutId")
+
+                override fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate): List<Workout> = emptyList()
 
                 override fun create(userId: String, workout: Workout) = true
 
