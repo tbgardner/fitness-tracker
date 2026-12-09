@@ -425,6 +425,11 @@ def cmd_pr(a):
         st['description_from'] = source
     st['change_request'] = cr
     save_state(a.task, st)
+    if st.get('pending_answers'):   # answers given before the change request existed (cmd_fix): on record now
+        for body in st['pending_answers']:
+            _post_answers(plat, cr, body)
+        st['pending_answers'] = []
+        save_state(a.task, st)
     print(f"Change request {cr['url']} — waiting for the pipeline…", flush=True)
     passed, checks = plat.wait_for_checks(cr['number'])
     st['steps'].append('S3' if passed else 'S3-failed')
@@ -688,6 +693,20 @@ def _fix_rerun(a):
     return cmd + (f' --message {shlex.quote(a.message)}' if getattr(a, 'message', None) else '')
 
 
+def _answers_comment(task, how, message):
+    """The change request comment that records the human's answers (the reviewer counts only these)."""
+    who = sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'the human')
+    return (f"{ANSWERS_MARK}\n**Answers to {task}'s open questions**, sent to the agent with `sdlc/run fix {how}` by {who} "
+            f"on {datetime.date.today().isoformat()}:\n\n{message}")
+
+
+def _post_answers(plat, cr, body):
+    f = write_tmp(body)
+    plat.comment(cr['number'], f)
+    os.unlink(f)
+    print(f"Recorded the answers on {cr['url']}", flush=True)
+
+
 def cmd_fix(a):
     t = need_task(a.task)
     st = need_state(a.task, 'S1')
@@ -706,14 +725,15 @@ def cmd_fix(a):
         if getattr(a, 'message', None):
             message += ('\n\n' if message else '') + open(a.message, encoding='utf-8').read()
         kind, round_ = 'answers to open questions', None
-        if st.get('change_request') and not getattr(a, 'no_post', False):   # on record where the reviewer looks
+        if not getattr(a, 'no_post', False):   # on record where the reviewer looks
             how = ' and '.join(f for f, on in (('--answer', answers), ('--message', getattr(a, 'message', None))) if on)
-            f = write_tmp(f"{ANSWERS_MARK}\n**Answers to {a.task}'s open questions**, sent to the agent with "
-                          f"`sdlc/run fix {how}` by {sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'the human')} on "
-                          f"{datetime.date.today().isoformat()}:\n\n{message}")
-            plat.comment(st['change_request']['number'], f)
-            os.unlink(f)
-            print(f"Recorded the message on {st['change_request']['url']}", flush=True)
+            body = _answers_comment(a.task, how, message)
+            if st.get('change_request'):
+                _post_answers(plat, st['change_request'], body)
+            else:   # no change request yet: `sdlc/run pr` posts it when it opens one (PLAN-001/TASK-39 lost Q-TASK-39-4)
+                st.setdefault('pending_answers', []).append(body)
+                save_state(a.task, st)
+                print('No change request yet: the answers will be posted on it when `sdlc/run pr` opens it.', flush=True)
         if review_wait:   # the answers resolve findings of the last review round: send its record along
             r = rounds[-1]
             message += (f"\n\nReview round {r['n']} (REV-{a.task}-r{r['n']}, on {(r['commit'] or '')[:7]}) came back as "
@@ -1358,20 +1378,36 @@ def _review_findings(record_text):
 
 
 def _question_text(qid, texts, width=220):
-    """The question asked under `qid`, shortened to `width` characters, from the first text that states it: an entry
-    `- id: Q-…` with a `question:` field (plus its `needs_change_in`, if any), else a sentence that introduces the
-    question ("**Q-…: where should …?**", "New question Q-… for the human: …"). None if no text states it."""
+    """The question asked under `qid`, shortened to `width` characters. Tried in order, each over all texts (newest
+    first): an entry `- id: Q-…` with a `question:` field (plus its `needs_change_in`); an "Open questions" entry
+    "**Q-…** (blocking: …; status: …)" with the question on the next indented line; a sentence that introduces the question
+    ("**Q-…: where should …?**"). Lines that hold an `--answer` or an `sdlc/run` command are skipped: an agent that suggests
+    `sdlc/run fix … --answer "Q-…: a"` doesn't ask anything (PLAN-001/TASK-39 showed `a" --answer "Q-…: a` as the question).
+    None if no text states it."""
     def clean(t):
         t = re.sub(r'\s+', ' ', t.replace('**', '')).strip().strip('`"\'').strip()
+        t = re.sub(r'^(?:[-*]\s*)?(?:question\s*:\s*)?', '', t, flags=re.I)   # "- Question: …" in some reports
+        t = t[:1].upper() + t[1:]
         return t if len(t) <= width else t[:width - 1].rstrip() + '…'
+
+    def in_command(text, m):
+        line = text[text.rfind('\n', 0, m.start()) + 1:(text.find('\n', m.end()) + 1 or len(text) + 1) - 1]
+        return '--answer' in line or bool(re.match(r'\s*[`$>]*\s*sdlc/run\b', line))
+    q_at = re.escape(qid) + r'(?!\d)'
     for text in texts:
-        for m in re.finditer(r'id:\s*' + re.escape(qid) + r'(?!\d)(.*?)(?=\n\s*-\s*id:|\n```|\Z)', text or '', re.S):
+        for m in re.finditer(r'id:\s*' + q_at + r'(.*?)(?=\n\s*-\s*id:|\n```|\Z)', text or '', re.S):
             q = re.search(r'^\s*question:\s*(.+)$', m.group(1), re.M)
             if q:
                 n = re.search(r'^\s*needs_change_in:\s*\[([^\]]*)\]', m.group(1), re.M)
                 return clean(q.group(1)) + (f' · needs a change in {n.group(1).strip()}' if n and n.group(1).strip() else '')
     for text in texts:
-        for m in re.finditer(re.escape(qid) + r'(?!\d)', text or ''):
+        for m in re.finditer(q_at + r'\**[ \t]*\([^)\n]*\b(?:status|blocking):[^)\n]*\)[ \t]*\n[ \t]+(\S.*)', text or ''):
+            if not in_command(text, m):
+                return clean(m.group(1))
+    for text in texts:
+        for m in re.finditer(q_at, text or ''):
+            if in_command(text, m):
+                continue
             q = re.match(r'\**[ \t]*(?:\([^)\n]*\))?[^:\n]{0,40}?:[ \t]*(\S.*)', text[m.end():m.end() + 600])
             if q:
                 return clean(q.group(1))
@@ -1398,7 +1434,8 @@ def _waited_questions(task, record_text):
                 by_q[qid] = []
     outs = sorted(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.agent-*.md')),
                   key=lambda f: -int(re.search(r'\.agent-(\d+)\.md$', f).group(1)))
-    texts = [open(f, encoding='utf-8').read() for f in outs] + [record_text or '']
+    first = os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.handover-1.md')
+    texts = [open(f, encoding='utf-8').read() for f in outs + ([first] if os.path.isfile(first) else [])] + [record_text or '']
     out = []
     for q in order:
         t = _question_text(q, texts)
