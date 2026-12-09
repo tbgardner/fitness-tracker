@@ -15,6 +15,7 @@ import software.amazon.awssdk.services.dynamodb.model.QueryRequest
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest
 import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException
+import kotlinx.datetime.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.time.Instant
@@ -44,6 +45,27 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         // Consistent, so that a workout can be read as soon as its create has been answered.
         val response = client.getItem { it.tableName(tableName).key(keyOf(userId, WORKOUT_PREFIX + workoutId)).consistentRead(true) }
         return if (response.hasItem()) workoutOf(response.item()) else null
+    }
+
+    override fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate): List<Workout> {
+        // `~` sorts after `#`, so every key of a workout on [to] is within the upper bound (DES-001 AP-1).
+        val bounds = mapOf(":pk" to string("USER#$userId"), ":from" to string(from.toString()), ":to" to string("$to~"))
+        val found = mutableListOf<Workout>()
+        var startKey: Map<String, AttributeValue>? = null
+        do {
+            val request =
+                QueryRequest.builder()
+                    .tableName(tableName)
+                    .indexName("GSI1")
+                    .keyConditionExpression("GSI1PK = :pk AND GSI1SK BETWEEN :from AND :to")
+                    .expressionAttributeValues(bounds)
+                    .apply { startKey?.let(::exclusiveStartKey) }
+                    .build()
+            val response = client.query(request)
+            found += response.items().map(::workoutOf)
+            startKey = response.lastEvaluatedKey()?.takeIf { it.isNotEmpty() }
+        } while (startKey != null)
+        return found
     }
 
     override fun create(userId: String, workout: Workout): Boolean {

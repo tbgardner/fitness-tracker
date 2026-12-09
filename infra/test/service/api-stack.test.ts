@@ -44,6 +44,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
       'GET /exercises',
       'GET /exercises/{exerciseId}/previous-performance',
       'GET /profile',
+      'GET /workouts',
       'GET /workouts/{workoutId}',
       'POST /exercises',
       'POST /profile/deletion',

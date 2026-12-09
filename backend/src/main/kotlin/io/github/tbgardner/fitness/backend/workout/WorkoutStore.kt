@@ -3,10 +3,14 @@ package io.github.tbgardner.fitness.backend.workout
 import io.github.tbgardner.fitness.shared.model.PerformanceItem
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.Workout
+import kotlinx.datetime.LocalDate
 
 interface WorkoutStore {
     /** The workout [workoutId] of [userId] (DES-001 AP-2), or null if that user has none with this id. */
     fun find(userId: String, workoutId: String): Workout?
+
+    /** The workouts of [userId] whose local date is in [from]..[to], both inclusive (DES-001 AP-1), in no particular order. */
+    fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate): List<Workout>
 
     /**
      * Stores [workout] and one performance item per exercise (DES-001 D-6, AP-3) in one transaction, which also checks that the

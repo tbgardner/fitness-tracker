@@ -21,6 +21,7 @@ import io.github.tbgardner.fitness.backend.workout.CreateWorkout
 import io.github.tbgardner.fitness.backend.workout.GetPreviousPerformance
 import io.github.tbgardner.fitness.backend.workout.GetWorkout
 import io.github.tbgardner.fitness.backend.workout.VisibleExercises
+import io.github.tbgardner.fitness.backend.workout.ListWorkouts
 import io.github.tbgardner.fitness.backend.workout.WorkoutStore
 import io.github.tbgardner.fitness.shared.calculation.previousPerformance
 import io.github.tbgardner.fitness.shared.model.Exercise
@@ -28,6 +29,7 @@ import io.github.tbgardner.fitness.shared.model.PerformanceItem
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.Profile
 import io.github.tbgardner.fitness.shared.model.Workout
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -90,6 +92,7 @@ fun handler(
             CreateWorkout(visibleExercises, workouts, ensureProfile, fixedClock),
             GetWorkout(visibleExercises, workouts),
             GetPreviousPerformance(visibleExercises, workouts),
+            ListWorkouts(visibleExercises, workouts),
         ),
     )
 }
@@ -114,6 +117,9 @@ class InMemoryWorkoutStore(private val profiles: ProfileStore) : WorkoutStore {
     val items = mutableMapOf<Pair<String, String>, Workout>()
 
     override fun find(userId: String, workoutId: String) = items[userId to workoutId]
+
+    override fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate) =
+        items.filterKeys { it.first == userId }.values.filter { it.localDate in from..to }
 
     override fun create(userId: String, workout: Workout): Boolean {
         if (profiles.find(userId) == null) return false
