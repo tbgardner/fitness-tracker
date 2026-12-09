@@ -113,15 +113,62 @@ def _job_log(job_id):
 
 
 def failed_check_logs(number, max_lines=150):
-    """Log tails of the failed checks on the change request's head commit (GitHub Actions jobs)."""
+    """Log tails of the failed checks on the change request's head commit (GitHub Actions jobs), then the failing test
+    cases with their messages from the runs' JUnit XML artifacts (`test-results-*`). A job log names a failed test but
+    not why it failed, so without the XML an agent can only guess (PLAN-001/TASK-46 guessed twice at TC-8.4.1)."""
     sha = _cr(_api(f'{REPO}/pulls/{number}'))['sha']
-    out = []
+    out, runs = [], []
     for r in _latest_check_runs(sha):
         if r.get('conclusion') not in ('failure', 'timed_out', 'cancelled'):
             continue
         lines = [l.split(' ', 1)[-1] for l in _job_log(r['id']).splitlines()]
         out.append(f"### {r['name']} ({r['conclusion']})\n" + '\n'.join(lines[-max_lines:]))
+        m = re.search(r'/actions/runs/(\d+)', r.get('details_url') or '')
+        if m and m.group(1) not in runs:
+            runs.append(m.group(1))
+    cases = _failed_test_cases(runs)
+    if cases:
+        out.append('### Failing test cases (JUnit XML from the test-results artifacts)\n' + cases)
     return '\n\n'.join(out)
+
+
+def _failed_test_cases(runs, max_cases=20, stack_lines=12, max_chars=12000):
+    """The failed and errored test cases of these workflow runs, read from their `test-results-*` artifacts: one entry
+    per case with its class, name, message and the first lines of its stack trace. An empty string when the runs have
+    no such artifacts; a one-line note when they can't be downloaded."""
+    import glob, os, shutil, tempfile
+    import xml.etree.ElementTree as ET
+    entries, notes = [], []
+    for run in runs:
+        tmp = tempfile.mkdtemp(prefix=f'sdlc-run-{run}-')
+        try:
+            p = subprocess.run(['gh', 'run', 'download', run, '-p', 'test-results-*', '-D', tmp],
+                               capture_output=True, text=True)
+            if p.returncode != 0:
+                err = (p.stderr or p.stdout or '').strip()
+                if 'no artifact' not in err.lower() and 'no valid artifacts' not in err.lower():
+                    notes.append(f"(could not download the test results of run {run}: {err[:200]})")
+                continue
+            for f in sorted(glob.glob(os.path.join(tmp, '**', '*.xml'), recursive=True)):
+                try:
+                    root = ET.parse(f).getroot()
+                except ET.ParseError:
+                    continue
+                for tc in root.iter('testcase'):
+                    for bad in [*tc.findall('failure'), *tc.findall('error')]:
+                        stack = [l for l in (bad.text or '').strip().splitlines() if l.strip()][:stack_lines]
+                        entries.append(f"- {tc.get('classname', '?')} › {tc.get('name', '?')}\n"
+                                       f"  {bad.tag}: {(bad.get('message') or '').strip()[:500]}\n" +
+                                       ''.join(f'    {l.rstrip()}\n' for l in stack))
+                        break
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    text = ''.join(entries[:max_cases])
+    if len(entries) > max_cases:
+        text += f'- … and {len(entries) - max_cases} more failing case(s)\n'
+    if len(text) > max_chars:
+        text = text[:max_chars].rstrip() + '\n- … (cut)\n'
+    return (text + '\n'.join(notes)).strip()
 
 
 def merge_change_request(number, title, sha):
