@@ -1,0 +1,92 @@
+id: REV-TASK-50-r1
+type: review
+task: PLAN-001/TASK-50
+change_request: "pull request #234"
+commit: "c49ee73035043f72e00efe5215f08af31debeff7"
+round: 1
+date: 2026-12-09
+packet: "91fad640335b4c96b2734eca23f1ee8f932fb662536ddf7c41ff5da01616fc05"
+agents:
+  author: "coder@6 (runtime and model not stated in the change request)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # check_cases.py runs in the acceptance gate: success
+  contract: pass           # in the acceptance gate: success
+  security_scan: "not_run" # the pipeline results for c49ee73 list no security-scan job
+  scope: pass              # "Which parts changed": success; the diff touches only app/src/** (COMP-2/COMP-3); no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-9.AC-5
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/prs/PrDashboardScreen.kt:28-29 prsToShow: filters by mainMuscleGroup (all when null), sorts by exerciseName ignoring case"
+        - "PrDashboardScreen.kt:58-59 MuscleGroupFilters(group) and prsToShow(records, group) drive the rows; ExercisePicker.kt:109 MuscleGroupFilters labels each chip ScreenLabels.filter(group) = \"<Muscle group> filter\" (DES-001 §3.2)"
+        - "PrDashboardUiTest.`tc_9_5_1 the dashboard lists exercises alphabetically and the legs filter keeps only legs exercises` (acceptance gate, ui: success)"
+    - id: SPEC-001/US-2.AC-1
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:68 HomeScreen.Prs -> PrDashboardScreen(apiClient): the PRs screen now shows the user's PRs from listPersonalRecords (token-scoped by the API); calendar and profile were built by earlier tasks (SignedInShell.kt:59-69)"
+        - "LoginE2eTest.`tc_2_1_1 login shows the user's own workout, PRs and profile` (e2e, runs against dev in the post-deployment job; see F-2)"
+  test_cases:
+    - id: TC-9.5.1
+      verdict: proven
+      evidence:
+        - "PrDashboardUiTest.kt:24: the name starts with tc_9_5_1; ui level (runComposeUiTest with FakeHistoryApi)"
+        - "Given: PRs for Overhead Press (shoulders), Back Squat (legs), Leg Press (legs) (PrDashboardUiTest.kt:27-34)"
+        - "Then: assertOrderedTopToBottom(Back Squat, Leg Press, Overhead Press); after pressing \"Legs filter\", assertOrderedTopToBottom(Back Squat, Leg Press) and assertNotShownText(Overhead Press) (PrDashboardUiTest.kt:44-52); it asserts nothing the case doesn't state"
+        - "Acceptance gate (ui): success on c49ee73"
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "LoginE2eTest.kt:18-47 (reviewed in REV-TASK-49-r1): it checks the legs dot on 2026-03-01 and opens \"PRs\" and \"Profile\""
+        - "The app side is now complete: SignedInShell.kt:68 renders the PR dashboard under \"PRs\"; the PR row text \"5 × 100 kg\" (PrDashboardScreen.kt:65) still matches HistoryJourney.setPattern (\\b5\\s*×\\s*100(\\.0+)?\\b), so the other e2e journeys that read the dashboard are not broken"
+        - "Not run here and not in the pr-pipeline: browser e2e runs against dev in the post-deployment job (F-2)"
+  design_conformance:
+    - id: listPersonalRecords
+      verdict: met
+      evidence:
+        - "PrDashboardScreen.kt:46-57 calls apiClient.listPersonalRecords() through the shared client; it shows every PersonalRecord field the Spec asks for: exerciseName, reps, weightKg, setScore, performedAt (US-9.AC-1)"
+        - "The date is performedAt.localDate (PrDashboardScreen.kt:67), the local date of D-8, not the UTC instant (shared/.../model/Time.kt:31)"
+        - "Errors: ApiException maps to the catch-all auth_error_unexpected, other failures to auth_error_network, the same as ExercisePicker.kt:60-71 (SA-2)"
+    - id: "DES-001 §3.2"
+      verdict: met
+      evidence:
+        - "Row \"<reps> × <weight>\" with an optional unit kg (PrDashboardScreen.kt:65); filter \"<Muscle group> filter\" (ExercisePicker.kt:115); screen name \"PRs\" (SignedInShell.kt)"
+    - id: "DES-001 §12 (US-9.AC-5 in COMP-2/COMP-3)"
+      verdict: met
+      evidence:
+        - "The sorting and the filter are done in the app (PrDashboardScreen.kt:28-29), not in the API"
+  findings:
+    - id: F-1
+      severity: note
+      about: "Q-TASK-50-1 (SA-1)"
+      text: "\"Score: <score>\" and the date as \"<day> <month> <yyyy>\" are screen texts that DES-001 §3.2 does not give, and they are not messages, so SA-1 applies. The date uses the same style §3.2 uses for the delete confirmation (\"3 March 2027\"). The score keeps hundredths precision, because the shared setScore computes in hundredths (Calculations.kt:34), so plainNumber shows no floating-point noise."
+      suggestion: "Add the two texts to the next DES-001 §3.2."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Definition of done: TC-2.1.1"
+      text: "TC-2.1.1 is e2e and runs only against dev in the post-deployment job, so this round can't confirm it passes. Before this change, the PRs branch rendered nothing; the test only needs the \"PRs\" and \"Profile\" screen names and the calendar dot (checked statically, as in REV-TASK-49-r1)."
+      suggestion: "Check the first post-deployment run of TC-2.1.1."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/PrDashboardTest.kt"
+      text: "Extra unit tests written by the coder for prsToShow and plainNumber. They use TC-9.5.1's exercise names, but they are not named after a case and are not claimed as case proof. The author could not run them locally. The pipeline's Kotlin job (success) runs them."
+      suggestion: "None."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
