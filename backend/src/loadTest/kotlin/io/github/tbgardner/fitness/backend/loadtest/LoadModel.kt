@@ -8,6 +8,7 @@ import kotlin.math.ceil
 /** The usage target of SPEC-001/NFR-1 and NFR-4 (Q-4): 100 users, 4 workouts a week each. */
 const val TARGET_USERS = 100
 const val TARGET_WORKOUTS_PER_WEEK_PER_USER = 4
+
 /** The load test simulates ten times the target (DES-001 §8, TST-001 nfr_approach NFR-1). */
 const val LOAD_FACTOR = 10
 const val WEEKS_PER_MONTH = 52.0 / 12.0
@@ -37,14 +38,13 @@ fun latency(values: List<Long>): Latency? =
 /** p95 per operation, for all requests and for the requests of the cold window (the first burst, when environments start). */
 data class LatencyReport(val all: Latency?, val cold: Latency?, val perOperation: Map<String, Latency>, val errors: Int, val throttled: Int)
 
-fun latencyReport(samples: List<Sample>): LatencyReport =
-    LatencyReport(
-        all = latency(samples.map { it.millis }),
-        cold = latency(samples.filter { it.coldWindow }.map { it.millis }),
-        perOperation = samples.groupBy { it.operation }.mapValues { (_, s) -> latency(s.map { it.millis })!! },
-        errors = samples.count { it.status >= 500 },
-        throttled = samples.count { it.status == 429 },
-    )
+fun latencyReport(samples: List<Sample>): LatencyReport = LatencyReport(
+    all = latency(samples.map { it.millis }),
+    cold = latency(samples.filter { it.coldWindow }.map { it.millis }),
+    perOperation = samples.groupBy { it.operation }.mapValues { (_, s) -> latency(s.map { it.millis })!! },
+    errors = samples.count { it.status >= 500 },
+    throttled = samples.count { it.status == 429 },
+)
 
 /** NFR-1 holds if every operation's p95 and the overall p95, cold starts included, are under the limit and nothing failed. */
 fun nfr1Verdict(report: LatencyReport): Boolean {
@@ -57,6 +57,7 @@ object Prices {
     const val API_GATEWAY_PER_MILLION_REQUESTS = 1.20
     const val LAMBDA_PER_MILLION_REQUESTS = 0.20
     const val LAMBDA_PER_GB_SECOND = 0.0000166667
+
     /** SnapStart: restore charge per GB of snapshot restored, per cold start; the cache charge is ignored (small, see the report). */
     const val SNAPSTART_RESTORE_PER_GB = 0.0000028
     const val DYNAMODB_PER_MILLION_WRITE_UNITS = 1.4846
@@ -83,11 +84,7 @@ data class SessionUsage(
     val readUnits: Double,
 )
 
-data class CostProjection(
-    val workoutsPerMonth: Double,
-    val requests: Double,
-    val lines: Map<String, Double>,
-) {
+data class CostProjection(val workoutsPerMonth: Double, val requests: Double, val lines: Map<String, Double>) {
     val totalUsd: Double get() = lines.values.sum()
 }
 

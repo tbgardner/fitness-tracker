@@ -2,7 +2,6 @@ package io.github.tbgardner.fitness.backend.loadtest
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.net.URI
@@ -27,10 +26,13 @@ import kotlin.system.exitProcess
 
 /** The dev stack's `ApiUrl` output. */
 const val ENV_API_URL = "LOAD_TEST_API_URL"
+
 /** Path of a file with one access token a line, one line per simulated user. The tokens are secrets: never print them. */
 const val ENV_TOKENS_FILE = "LOAD_TEST_TOKENS_FILE"
+
 /** Optional: concurrent users (default 8, below the API's 20 requests/second rate limit, DES-001 §9). */
 const val ENV_CONCURRENCY = "LOAD_TEST_CONCURRENCY"
+
 /** Optional: path to write the JSON-free text report to (default: standard output only). */
 const val ENV_REPORT = "LOAD_TEST_REPORT"
 
@@ -38,6 +40,7 @@ const val ENV_REPORT = "LOAD_TEST_REPORT"
 private const val TRANSPORT_FAILURE = 599
 private const val EXERCISES_PER_WORKOUT = 5
 private const val SETS_PER_EXERCISE = 3
+
 /** Requests of the opening burst that are counted as the cold window: every user's first session starts at once. */
 private const val COLD_BURST_REQUESTS = 3
 
@@ -107,7 +110,9 @@ private fun session(client: Client, token: String, random: Random, cold: Boolean
 
 fun workoutBody(exerciseIds: List<String>, performedAt: OffsetDateTime, random: Random): String {
     val exercises = exerciseIds.joinToString(",") { id ->
-        val sets = (1..SETS_PER_EXERCISE).joinToString(",") { """{"reps":${random.nextInt(3, 12)},"weightKg":${random.nextInt(20, 140)}}""" }
+        val sets = (1..SETS_PER_EXERCISE).joinToString(",") {
+            """{"reps":${random.nextInt(3, 12)},"weightKg":${random.nextInt(20, 140)}}"""
+        }
         """{"exerciseId":"$id","sets":[$sets]}"""
     }
     return """{"performedAt":"$performedAt","exercises":[$exercises]}"""
@@ -123,12 +128,24 @@ fun renderReport(report: LatencyReport, sessions: Int, users: Int, cost: CostPro
     appendLine("5xx: ${report.errors}, 429: ${report.throttled}")
     report.perOperation.toSortedMap().forEach { (op, l) -> appendLine("  $op: ${fmt(l)}") }
     appendLine()
-    appendLine("# Monthly cost at the usage target (${"%.0f".format(cost.workoutsPerMonth)} workouts, ${"%.0f".format(cost.requests)} requests)")
-    appendLine("per session: ${"%.1f".format(usage.requests)} requests, ${"%.2f".format(usage.lambdaSeconds)} Lambda s (upper bound: client time), " +
-        "${"%.0f".format(usage.writeUnits)} write units, ${"%.0f".format(usage.readUnits)} read units")
+    appendLine(
+        "# Monthly cost at the usage target (${"%.0f".format(cost.workoutsPerMonth)} workouts, ${"%.0f".format(cost.requests)} requests)",
+    )
+    appendLine(
+        "per session: ${"%.1f".format(
+            usage.requests,
+        )} requests, ${"%.2f".format(usage.lambdaSeconds)} Lambda s (upper bound: client time), " +
+            "${"%.0f".format(usage.writeUnits)} write units, ${"%.0f".format(usage.readUnits)} read units",
+    )
     cost.lines.forEach { (k, v) -> appendLine("  $k: $${"%.2f".format(v)}") }
-    appendLine("total: $${"%.2f".format(cost.totalUsd)} (limit $${"%.2f".format(MONTHLY_BUDGET_USD)}): ${if (nfr4Verdict(cost)) "PASS" else "FAIL"}")
-    appendLine("Prices are approximate list prices (eu-central-1). Cross-check the usage with Cost Explorer after the run (DES-001 §8 NFR-4).")
+    appendLine(
+        "total: $${"%.2f".format(
+            cost.totalUsd,
+        )} (limit $${"%.2f".format(MONTHLY_BUDGET_USD)}): ${if (nfr4Verdict(cost)) "PASS" else "FAIL"}",
+    )
+    appendLine(
+        "Prices are approximate list prices (eu-central-1). Cross-check the usage with Cost Explorer after the run (DES-001 §8 NFR-4).",
+    )
 }
 
 fun main() {
