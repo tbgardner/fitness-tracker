@@ -5,7 +5,7 @@ id: FLC-011
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # test build only: no product behaviour changes
 title: "Put the app's Compose resources into the iOS acceptance-test binary"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   The dev test runs of PLAN-001/TASK-48 (TC-3.1.1 end to end). In the nightly iOS run 48266100186 (main at 8558068,
   dispatched 2026-12-09), all 8 iOS e2e tests fail on their first screen with
@@ -69,7 +69,7 @@ task:
     - "After this merges, a dispatched nightly iOS e2e run has no MissingResourceException; any case still failing names another cause"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-09 }   # always
   # pm: not needed for maintenance
 
 links:
