@@ -1,6 +1,6 @@
 ---
 card: coder
-version: 4
+version: 5
 step: 5 (implementation)
 status: ready
 ---
@@ -34,6 +34,7 @@ One branch, `task/<plan>-<task>`, and one change request titled `PLAN-NNN/TASK-n
 - **The harness keeps your cases from running or proving what they state** (a click that never reaches the app, a helper that returns before its action finishes, state that leaks from one test into the next): fix it in the acceptance-test support code (`acceptance_support` in `sdlc/scope.yaml`), in its own commit, and list it under *Harness fixes* with the cases it unblocks and the evidence (the failure before, the pass after). The change request's review becomes human. Only support code: a test itself, a case's data and its assertions stay as they are. If the fix would change what a test proves, it is an open question on the Test design.
 - **A new dependency** the Design doesn't name: allowed if it's small, well maintained and only implements something the Design already decided. List it under *Dependencies added*, with the reason. A dependency that changes a decision, like a different database client or an auth library replacing D-n, is an open question.
 - **A contract change** (a new field, a status code, an error code): an open question. The contract belongs to the Design.
+- **The task as planned can't be done** (a case needs a screen another task builds, a dependency is missing, a definition-of-done item belongs elsewhere): an open question with `changes_artifact: [PLAN-NNN]` (`_shared.md` §2), with the options and the exact Plan edits each one needs. Don't wait for a reviewer to find it.
 - **A human prerequisite is missing** (an account, a secret, a cloud resource): report it as blocked. Don't work around it.
 
 ## Review rounds
