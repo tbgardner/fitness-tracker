@@ -164,11 +164,18 @@ class Visitor(private val caseId: String, browser: Browser) : AutoCloseable {
     }
 
     fun signUp(email: String, password: String) {
-        click(Texts.SIGN_UP)
+        click(Texts.SIGN_UP) // from the login screen to the sign-up form
+        // The accessibility tree follows the canvas a moment later: until then "Email" and "Password" are the login screen's
+        // fields, and what is typed into them is lost. The privacy notice is only on the sign-up form (as WebApp.signUp waits).
+        page.getByText(Texts.PRIVACY_NOTICE, Page.GetByTextOptions().setExact(false)).first().waitFor()
+        screenshot("sign-up-form")
         fill(Texts.EMAIL, email)
         fill(Texts.PASSWORD, password)
         tickPrivacyNotice()
+        screenshot("sign-up-filled")
         click(Texts.SIGN_UP)
+        // No wait for a screen here: with an email that has an account the form stays open with an error (TC-1.5.1).
+        screenshot("sign-up-submitted")
     }
 
     fun logIn(email: String, password: String) {

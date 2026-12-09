@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.app.App
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSDate
 import kotlin.test.assertTrue
 
 /**
@@ -69,11 +70,38 @@ class IosApp(private val test: ComposeUiTest) {
 
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON) // from the login screen to the sign-up form
+        // The login screen has "Email" and "Password" fields too: wait for what only the sign-up form has, or the typing goes to
+        // the login screen and the form is submitted empty.
+        val privacyNotice = hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()
+        waitFor(privacyNotice)
+        signUpEvidence("sign-up-form")
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
-        test.onNode(hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()).performClick()
+        test.onNode(privacyNotice).performClick()
+        signUpEvidence("sign-up-filled")
         press(ScreenText.SIGN_UP_BUTTON)
-        waitFor(hasSetTextAction() and hasText(ScreenText.CODE_FIELD))
+        try {
+            waitFor(hasSetTextAction() and hasText(ScreenText.CODE_FIELD))
+        } finally {
+            signUpEvidence("sign-up-after-submit")
+        }
+    }
+
+    private companion object {
+        /** The evidence folder of the sign-up screenshots, which every test's Given shares. */
+        const val SIGN_UP_EVIDENCE = "sign-up"
+    }
+
+    /**
+     * A sign-up or logged-in screenshot in the shared folder, named by the time it was taken so that no later test overwrites it.
+     * A failure to take it is never the test's failure: it must not hide the one being reported.
+     */
+    private fun signUpEvidence(name: String) {
+        try {
+            screenshot(SIGN_UP_EVIDENCE, "${(NSDate().timeIntervalSinceReferenceDate * 1000).toLong()}-$name")
+        } catch (e: Exception) {
+            println("no screenshot $name: ${e.message}")
+        }
     }
 
     fun chooseVerifyYourEmail() {
@@ -135,7 +163,13 @@ class IosApp(private val test: ComposeUiTest) {
     fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
     /** Logged in: the signed-in screen offers "Log out" (the label confirmed in Q-TASK-14-1); waits for it to appear. */
-    fun assertLoggedIn() = waitFor(hasText(ScreenText.LOG_OUT))
+    fun assertLoggedIn() {
+        try {
+            waitFor(hasText(ScreenText.LOG_OUT))
+        } finally {
+            signUpEvidence("logged-in-check") // shows the screen when "Log out" never comes
+        }
+    }
 
     /** Not logged in: no screen offers "Log out". */
     fun assertNotLoggedIn() {
