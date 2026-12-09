@@ -1,11 +1,16 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
 import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.acceptance.e2e.support.HistoryTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeDotInside
+import io.github.tbgardner.fitness.acceptance.e2e.support.showMonthOf
 import io.github.tbgardner.fitness.acceptance.helper.CodeKind
+import io.github.tbgardner.fitness.acceptance.helper.HelperSet
+import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
+import io.github.tbgardner.fitness.acceptance.helper.HelperWorkoutExercise
 import org.junit.Test
-import kotlin.test.fail
 
 /** Login, logout and password reset journeys (SPEC-001/US-2.AC-1, AC-3, AC-5), the full web app against dev (TST-001 levels: e2e). */
 class LoginE2eTest {
@@ -14,26 +19,31 @@ class LoginE2eTest {
         // Given a verified user with one logged workout
         val email = accounts.email("verified.user@example.com")
         newVisitor("TC-2.1.1-given").signUpAndVerify(accounts, email, "Lift2026")
-        // Q-TASK-14-2 is answered (tech lead, option a): the acceptance helper gets a way to log a workout through the API, in a
-        // separate change planned before TASK-29. That change adds the Given step here (log one workout) and the Then must also assert
-        // that this workout is on the calendar. Until it exists, this step stops the test with "not implemented"; check_cases.py
-        // reports the case pending (its implementing task is TASK-29).
-        fail(
-            "not implemented: logging one workout for the Given needs the acceptance helper change that answers PLAN-001/TASK-14 Q-TASK-14-2 (planned before TASK-29)",
+        // One workout is logged through the acceptance helper (FLC-004; Q-TASK-14-2): Back Squat on 1 March 2026, a past date as
+        // TST-001 test_data asks for the real clock.
+        accounts.helper.logWorkout(
+            email,
+            "Lift2026",
+            HelperWorkout(
+                dateTime = "2026-03-01T10:00",
+                offset = "+00:00",
+                exercises = listOf(HelperWorkoutExercise("back-squat", listOf(HelperSet(5, 100.0)))),
+            ),
         )
 
-        @Suppress("UNREACHABLE_CODE")
-        run {
-            // When they log in with correct credentials
-            val visitor = newVisitor("TC-2.1.1")
-            visitor.logIn(email, "Lift2026")
+        // When they log in with correct credentials
+        val visitor = newVisitor("TC-2.1.1")
+        visitor.logIn(email, "Lift2026")
 
-            // Then they see their own workout on the calendar, their PRs and their profile
-            visitor.see(Texts.CALENDAR)
-            visitor.see(Texts.PRS)
-            visitor.see(Texts.PROFILE)
-            visitor.screenshot("logged-in")
-        }
+        // Then they see their own workout on the calendar (a legs dot on its day), their PRs and their profile
+        visitor.see(Texts.CALENDAR)
+        visitor.showMonthOf("2026-03-01")
+        visitor.seeDotInside("2026-03-01", HistoryTexts.LEGS_DOT)
+        visitor.click(Texts.PRS)
+        visitor.see(Texts.PRS)
+        visitor.click(Texts.PROFILE)
+        visitor.see(Texts.PROFILE)
+        visitor.screenshot("logged-in")
     }
 
     @Test
