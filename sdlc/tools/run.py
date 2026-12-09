@@ -18,9 +18,24 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run fix TASK-n             S4: the same coding agent gets the pipeline failure or the review findings
                                   (stops first when an open blocking question needs another component's
                                   change and no finished FLC resolves it; --force sends the agent anyway)
-  sdlc/run fix TASK-n --answer "Q-TASK-n-1: option a" [--answer ...]
+  sdlc/run fix TASK-n --answer "Q-TASK-n-1: option a" [--answer ...] [--revise]
                                   S4: answers to the agent's open questions, typed inline (repeat --answer, one
-                                  per question; with --message FILE too, the file follows the answers)
+                                  per question; with --message FILE too, the file follows the answers). An answer
+                                  to a question with `changes_artifact: [PLAN-nnn]` (or any answer, with --revise)
+                                  also queues a Plan revision: `sdlc/run revise TASK-n` drafts it
+  sdlc/run revise TASK-n [--dry-run]
+                                  the planning agent drafts the new Plan version an answer needs (questions with
+                                  `changes_artifact: [PLAN-nnn]`, or answers given with --revise) and opens a
+                                  "Revise PLAN-nnn to vN" change request; the task waits for it (merge refuses)
+  sdlc/run revise TASK-n --approve [--as NAME]
+                                  you reviewed the revision: confirms the approval checklist, adds the approval
+                                  to the same change request, merges it, pulls; then `sdlc/run task TASK-n` goes on
+  sdlc/run flc TASK-n [--dry-run]  the fast-lane agent drafts the fast-lane change an answer needs (a blocking
+                                  question with `needs_change_in: [COMP-n]`): the FLC record and its change, as one
+                                  "FLC-nnn/TASK-1: …" change request; the task waits until the record is done
+  sdlc/run flc TASK-n --approve [--as NAME]
+                                  you reviewed it: records your approval in the record, merges it once its pipeline
+                                  passes, then runs `sdlc/run done FLC-nnn`
   sdlc/run merge TASK-n [--approve] [--minutes M]
                                   S6: merges if the merge rules allow (--approve = you reviewed and approve it)
   sdlc/run records TASK-n         S7: commits the closed review rounds and the usage entries to the protected branch
@@ -36,7 +51,7 @@ Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/,
 Renumbered plans (Plan rule 13): merged titles map to current numbers by commit ancestry, open change requests by
 title text. Local state keeps the number it was started with: finish started tasks before a renumbered plan merges.
 Exit code 1 when the step failed or isn't allowed now."""
-import argparse, datetime, glob, importlib.util, json, os, re, shlex, subprocess, sys, tempfile, yaml
+import argparse, datetime, glob, hashlib, importlib.util, json, os, re, shlex, subprocess, sys, tempfile, yaml
 from concurrent.futures import ThreadPoolExecutor
 from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, renumbering_commits, task_from_title
 
@@ -214,6 +229,17 @@ def cmd_status(_):
         if st:
             cr = st.get('change_request') or {}
             print(f"Open:   {tid} — last step {st['steps'][-1]}" + (f", change request {cr.get('url')}" if cr else ''))
+            for r in _flcs(st, 'pending', 'open', 'merged'):
+                if r['status'] == 'merged' and _flc_status_on_disk(r['id']) == 'done':
+                    continue
+                print(f"        waits for a fast-lane change ({r['question']}): " +
+                      {'pending': f'not drafted — `sdlc/run flc {tid}`',
+                       'open': f"{r.get('id')} {(r.get('change_request') or {}).get('url')} — `sdlc/run flc {tid} --approve`",
+                       'merged': f"{r.get('id')} merged — `sdlc/run done {r.get('id')}`"}[r['status']])
+            for r in _revisions(st, 'pending', 'open'):
+                print(f"        waits for a {PLAN_ID} revision ({r['question']}): " +
+                      (f"v{r['version']} {r['change_request']['url']} — `sdlc/run revise {tid} --approve`"
+                       if r['status'] == 'open' else f'not drafted — `sdlc/run revise {tid}`'))
         else:
             print(f"Open:   {tid} — change request open on the platform (not started with sdlc/run)")
     print('Ready:')
@@ -562,6 +588,14 @@ def cmd_review(a):
     st = need_state(a.task, 'S1')
     if st['steps'][-1] != 'S3':
         report(f"nothing: {a.task}'s last step is {st['steps'][-1]}; a review needs a passing pipeline (S3) first.", ok=False)
+    if _flcs(st, 'pending', 'open'):   # the pipeline can't pass without the other component's change
+        report(f"nothing: {a.task} waits for a fast-lane change.",
+               nxt=f'`sdlc/run flc {a.task}` (draft) or `sdlc/run flc {a.task} --approve`', waiting='the fast-lane change',
+               ok=False)
+    if _revisions(st, 'pending', 'open'):   # a review now would only wait on the new Plan version
+        report(f"nothing: {a.task} waits for a {PLAN_ID} revision; review it against the new version.",
+               nxt=f'`sdlc/run revise {a.task}` (draft) or `sdlc/run revise {a.task} --approve`', waiting='the Plan revision',
+               ok=False)
     rounds = st.setdefault('rounds', [])
     n = len(rounds) + 1
     counted = _counted_rounds(rounds) + 1   # rounds that ended `waiting` (on a human answer) don't count toward 3
@@ -713,9 +747,9 @@ def cmd_fix(a):
     last = st['steps'][-1]
     rounds = st.get('rounds') or []
     plat = platform()
-    if not getattr(a, 'force', False):
-        stop_on_outside_blockers(a.task)
     answers = [x.strip() for x in getattr(a, 'answer', None) or [] if x.strip()]
+    if not getattr(a, 'force', False):
+        stop_on_outside_blockers(a.task, skip={m.group(1) for x in answers if (m := re.match(r'\s*(' + QID + r')', x))})
     review_wait = last == 'S5' and rounds and rounds[-1]['outcome'] in ('waiting', 'changes_requested')
     if getattr(a, 'message', None) or answers:
         if last not in ('S2', 'S3', 'S4') and not review_wait:   # S3: stopped before the review for open questions
@@ -725,6 +759,17 @@ def cmd_fix(a):
         if getattr(a, 'message', None):
             message += ('\n\n' if message else '') + open(a.message, encoding='utf-8').read()
         kind, round_ = 'answers to open questions', None
+        flcq = _queue_flcs(st, a.task, answers)
+        if flcq:
+            save_state(a.task, st)
+            print(f"The answer to {', '.join(r['question'] for r in flcq)} needs a change in "
+                  f"{', '.join(sorted({c for r in flcq for c in r['components']}))}: `sdlc/run flc {a.task}` drafts the "
+                  f"fast-lane change after this step.", flush=True)
+        queued = _queue_revisions(st, a.task, answers, getattr(a, 'revise', False))
+        if queued:
+            save_state(a.task, st)
+            print(f"The answer to {', '.join(r['question'] for r in queued)} needs a new {PLAN_ID} version: "
+                  f"`sdlc/run revise {a.task}` drafts it after this step.", flush=True)
         if not getattr(a, 'no_post', False):   # on record where the reviewer looks
             how = ' and '.join(f for f, on in (('--answer', answers), ('--message', getattr(a, 'message', None))) if on)
             body = _answers_comment(a.task, how, message)
@@ -789,12 +834,25 @@ def cmd_fix(a):
     sh(['git', 'fetch', '--quiet', REMOTE, st['branch']], cwd=st['worktree'], check=False)
     new = sh(['git', 'log', '--oneline', f"{REMOTE}/{st['branch']}..HEAD"], cwd=st['worktree'], check=False).stdout.strip()
     print('\n----- agent reply -----\n' + s['result'] + '\n-----------------------')
+    pend = _revisions(st, 'pending')
+    fpend = _flcs(st, 'pending')
+    nxt = (f'sdlc/run pr {a.task} — local checks, push, pipeline; or `sdlc/run task {a.task}` to go on through '
+           f'review and merge' if new else 'decide how to continue (no new commits)')
+    if fpend:
+        nxt = (f"sdlc/run flc {a.task} — the fast-lane agent drafts the change for "
+               f"{', '.join(r['question'] for r in fpend)}; or `sdlc/run task {a.task}` (it does that, then waits for "
+               f"your approval)")
+    elif pend:   # the answer needs a Plan version first: the change request can't merge before it (merge refuses)
+        nxt = (f"sdlc/run revise {a.task} — the planning agent drafts the new {PLAN_ID} version for "
+               f"{', '.join(r['question'] for r in pend)}; or `sdlc/run task {a.task}` (it does that, then waits for "
+               f"your approval of the revision)")
     report(f"S4 Fix — {a.task} ({kind}): agent finished; cost {s['cost_usd']} USD (estimate)\n"
            f"             new commits:\n" + '\n'.join(f'               {c}' for c in (new.splitlines() or ['(none)'])),
-           found=[] if s['usage_logged'] else ['usage was NOT logged: the step counts as failed'],
-           nxt=(f'sdlc/run pr {a.task} — local checks, push, pipeline; or `sdlc/run task {a.task}` to go on through '
-                f'review and merge' if new else 'decide how to continue (no new commits)'),
-           waiting='your go', ok=bool(new) and s['usage_logged'] and not s['is_error'])
+           found=([] if s['usage_logged'] else ['usage was NOT logged: the step counts as failed']) +
+                 [f"a {PLAN_ID} revision is pending for {r['question']} ({r['answer']})" for r in pend] +
+                 [f"a fast-lane change is pending for {r['question']} ({r['answer']})" for r in fpend],
+           nxt=nxt, waiting='your go',
+           ok=(bool(new) or bool(pend) or bool(fpend)) and s['usage_logged'] and not s['is_error'])
 
 
 # ---------------------------------------------------------------- S6 merge
@@ -820,6 +878,22 @@ def cmd_merge(a):
         save_state(a.task, st)
         report(f"S6 Merge — {a.task}: {cr['url']} was already merged on the platform.",
                nxt=f'sdlc/run records {a.task} — commits the review rounds and usage entries', waiting='your go')
+    fl = _flcs(st, 'pending', 'open') + [r for r in _flcs(st, 'merged') if _flc_status_on_disk(r['id']) != 'done']
+    if fl:
+        r = fl[0]
+        report(f"nothing: {a.task} waits for the fast-lane change that the answer to {r['question']} needs" +
+               (f" ({r['id']}, {r['change_request']['url']})." if r.get('id') else ' (not drafted yet).'),
+               nxt={'pending': f'`sdlc/run flc {a.task}`', 'open': f'`sdlc/run flc {a.task} --approve` after reviewing it',
+                    'merged': f"`sdlc/run done {r.get('id')}`"}[r['status']] + f'; then `sdlc/run task {a.task}`',
+               waiting='the fast-lane change', ok=False)
+    revs = _revisions(st, 'pending', 'open')
+    if revs:   # the task's tests and definition of done change with that version: merging first breaks main
+        r = revs[0]
+        report(f"nothing: {a.task} waits for the {PLAN_ID} revision that the answer to {r['question']} needs" +
+               (f" (v{r['version']}, {r['change_request']['url']})." if r['status'] == 'open' else ' (not drafted yet).'),
+               nxt=(f"`sdlc/run revise {a.task} --approve` after reviewing it" if r['status'] == 'open'
+                    else f'`sdlc/run revise {a.task}`') + f'; then `sdlc/run task {a.task}`',
+               waiting='the Plan revision', ok=False)
     last = rounds[-1] if rounds else None
     if not last or last['outcome'] not in ('approved', 'escalated'):
         report(f"nothing: {a.task} has no approved (or escalated) review round yet.", ok=False)
@@ -1054,6 +1128,61 @@ def _open_questions(meta, text, path):
     return re.findall(r'^\|\s*<a id="(q-\d+)"></a>Q-\d+\s*\|.*\|\s*open\s*\|', text, re.M)
 
 
+def _approval_problems(meta, text, path, root):
+    """Why an artifact can't be approved yet: open questions, parents not approved (read from `root`'s copy), failing
+    sdlc validators (run in `root`, a checkout or worktree). [] when it can be."""
+    problems = []
+    oq = _open_questions(meta, text, path)
+    if oq:
+        problems.append(f"open questions: {', '.join(oq)}")
+    art_dir = os.path.join(root, os.path.relpath(ART_DIR, ROOT))
+    for par in meta.get('parents') or []:
+        pp = next((p for p in (os.path.join(art_dir, par['id'] + e) for e in ('.md', '.yaml')) if os.path.isfile(p)), None)
+        if not pp:
+            continue
+        pm, _ = _artifact_meta(pp)
+        if pm.get('version') != par['version'] or pm.get('status') != 'approved':
+            problems.append(f"parent {par['id']} v{par['version']} is not approved "
+                            f"(it is v{pm.get('version')}, {pm.get('status')}): approve it first")
+    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=root, capture_output=True, text=True)
+    if v.returncode != 0:
+        tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::')][-6:]
+        problems.append('the sdlc validators fail (.github/scripts/sdlc-validate.sh):\n               ' +
+                        '\n               '.join(tail))
+    return problems
+
+
+def _approved_text(aid, rel, meta, text, who, today, parts=None):
+    """The human gate, interactive: asks the approver to confirm each approval-checklist item and the approval, then
+    returns the artifact's text with the approval written in (status, approver, date; `parts` for a two-part
+    approval such as a Test design). Stops the command if anything isn't confirmed."""
+    version, status = meta.get('version'), meta.get('status')
+    print(f"Approving {aid} v{version} ({rel}) as {who}." + (f" Part(s): {', '.join(parts)}." if parts else ''))
+    print('Read it first. Every checklist item must be true; answer y to tick it, anything else stops.\n')
+    new = text
+    for line in re.findall(r'^- \[ \] .*$', text, re.M):
+        ans = input(f'{line[6:]}\n  ticked? [y/N] ').strip().lower()
+        if ans != 'y':
+            report(f'nothing: you did not confirm "{line[6:][:80]}". {aid} stays {status}.', ok=False)
+        new = new.replace(line, '- [x] ' + line[6:], 1)
+    if input(f'\nApprove {aid} v{version} now? [y/N] ').strip().lower() != 'y':
+        report(f'nothing: not approved. {aid} stays {status}.', ok=False)
+    if parts:
+        for part in parts:
+            new, n = re.subn(rf'^(\s*{part}:\s*)\{{\s*by:\s*null,\s*at:\s*null\s*\}}',
+                             rf'\g<1>{{ by: "{who}", at: {today} }}', new, count=1, flags=re.M)
+            if not n:
+                report(f'nothing: could not find the approvals.{part} field in {rel}.', ok=False)
+        approvals = yaml.safe_load(new)['approvals']
+        if all((v or {}).get('by') for v in approvals.values()):
+            new = re.sub(r'^status:\s*\S+', 'status: approved', new, count=1, flags=re.M)
+    else:
+        new = re.sub(r'^status:\s*\S+', 'status: approved', new, count=1, flags=re.M)
+        new = re.sub(r'^approved_by:.*$', f'approved_by: "{who}"', new, count=1, flags=re.M)
+        new = re.sub(r'^approved_at:.*$', f'approved_at: {today}', new, count=1, flags=re.M)
+    return new
+
+
 def cmd_approve(a):
     path = _artifact_file(a.artifact)
     if not path:
@@ -1078,53 +1207,13 @@ def cmd_approve(a):
         parts = [a.part] if a.part else [k for k, v in meta['approvals'].items() if not (v or {}).get('by')]
         if not parts:
             report(f'nothing: every part of {a.artifact} v{version} is already approved.', ok=False)
-    problems = []
-    oq = _open_questions(meta, text, path)
-    if oq:
-        problems.append(f"open questions: {', '.join(oq)}")
-    for par in meta.get('parents') or []:
-        pp = _artifact_file(par['id'])
-        if not pp:
-            continue
-        pm, _ = _artifact_meta(pp)
-        if pm.get('version') != par['version'] or pm.get('status') != 'approved':
-            problems.append(f"parent {par['id']} v{par['version']} is not approved "
-                            f"(it is v{pm.get('version')}, {pm.get('status')}): approve it first")
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=ROOT, capture_output=True, text=True)
-    if v.returncode != 0:
-        tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::')][-6:]
-        problems.append('the sdlc validators fail (.github/scripts/sdlc-validate.sh):\n               ' +
-                        '\n               '.join(tail))
+    problems = _approval_problems(meta, text, path, ROOT)
     if problems:
         report(f'nothing: {a.artifact} v{version} can\'t be approved yet.', found=problems, ok=False)
 
     who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
     today = datetime.date.today().isoformat()
-    print(f"Approving {a.artifact} v{version} ({rel}) as {who}." +
-          (f" Part(s): {', '.join(parts)}." if two_part else ''))
-    print('Read it first. Every checklist item must be true; answer y to tick it, anything else stops.\n')
-    new = text
-    for line in re.findall(r'^- \[ \] .*$', text, re.M):
-        ans = input(f'{line[6:]}\n  ticked? [y/N] ').strip().lower()
-        if ans != 'y':
-            report(f'nothing: you did not confirm "{line[6:][:80]}". {a.artifact} stays {status}.', ok=False)
-        new = new.replace(line, '- [x] ' + line[6:], 1)
-    if input(f'\nApprove {a.artifact} v{version} now? [y/N] ').strip().lower() != 'y':
-        report(f'nothing: not approved. {a.artifact} stays {status}.', ok=False)
-
-    if two_part:
-        for part in parts:
-            new, n = re.subn(rf'^(\s*{part}:\s*)\{{\s*by:\s*null,\s*at:\s*null\s*\}}',
-                             rf'\g<1>{{ by: "{who}", at: {today} }}', new, count=1, flags=re.M)
-            if not n:
-                report(f'nothing: could not find the approvals.{part} field in {rel}.', ok=False)
-        approvals = yaml.safe_load(new)['approvals']
-        if all((v or {}).get('by') for v in approvals.values()):
-            new = re.sub(r'^status:\s*\S+', 'status: approved', new, count=1, flags=re.M)
-    else:
-        new = re.sub(r'^status:\s*\S+', 'status: approved', new, count=1, flags=re.M)
-        new = re.sub(r'^approved_by:.*$', f'approved_by: "{who}"', new, count=1, flags=re.M)
-        new = re.sub(r'^approved_at:.*$', f'approved_at: {today}', new, count=1, flags=re.M)
+    new = _approved_text(a.artifact, rel, meta, text, who, today, parts if two_part else None)
 
     what = f"{a.artifact} v{version}" + (f" ({', '.join(parts)})" if two_part else '')
     branch = f"approve/{a.artifact}-v{version}" + (f"-{'-'.join(parts)}" if two_part else '')
@@ -1355,6 +1444,12 @@ def _open_question_ids(text):
         s = re.search(r'status:\s*(\w+)', m.group(2).split('```')[0])   # this entry only, not the hand-over below it
         if s:
             by_status[m.group(1)] = s.group(1).lower()
+    # "- **Q-…**" bullets carry their status on a line of their own ("  - status: answered"), so neither the entry form
+    # above nor a prose line closed them: TASK-41's answered Q-TASK-41-1 and Q-TASK-41-4 read as open.
+    for qid, entry in _question_entries(body).items():
+        s = re.search(r'^[ \t]*(?:-[ \t]*)?status:[ \t]*(\w+)', entry, re.M)
+        if s:
+            by_status.setdefault(qid, s.group(1).lower())
     for line in text.splitlines():
         if _says_closed(line):
             closed |= set(re.findall(QID, line))
@@ -1571,6 +1666,14 @@ def _outside_blockers(task):
                     comps = q.get('needs_change_in') or ([m.group(1)] if m.group(1) else [])
                     latest[q['id']] = (str(q.get('status', '')).strip(), str(q.get('blocking', '')).strip().lower(),
                                        [c for c in comps if c not in own])
+        for qid, entry in _question_entries(text).items():   # "- **Q-…**" bullets (PLAN-001/TASK-41)
+            n = re.search(r'needs_change_in:[ \t]*\[([^\]]*)\]', entry)
+            if not n or not re.match(r'Q-TASK-\d+-\d+$', qid):
+                continue
+            st_ = re.search(r'^[ \t]*(?:-[ \t]*)?status:[ \t]*(\w+)', entry, re.M)
+            bl_ = re.search(r'^[ \t]*(?:-[ \t]*)?blocking:[ \t]*(\w+)', entry, re.M)
+            latest[qid] = (st_.group(1) if st_ else '', bl_.group(1).lower() if bl_ else '',
+                           [c for c in re.findall(r'COMP-\d+', n.group(1)) if c not in own])
     flcs = {}
     for f in sorted(glob.glob(os.path.join(ART_DIR, 'FLC-*.yaml'))):
         try:
@@ -1582,7 +1685,8 @@ def _outside_blockers(task):
                             []).append((r.get('id'), r.get('status')))
     out = []
     for qid, (status, blocking, comps) in latest.items():
-        if status != 'open' or blocking not in ('yes', 'true') or not comps:
+        # answered still blocks: the answer says what to change, and only the done record makes it (TASK-41's Q-4)
+        if status not in ('open', 'answered') or blocking not in ('yes', 'true') or not comps:
             continue
         fl = flcs.get(qid) or []
         if any(s == 'done' for _, s in fl):
@@ -1592,9 +1696,10 @@ def _outside_blockers(task):
     return out
 
 
-def stop_on_outside_blockers(task, stop_fn=None):
-    """Stop before an agent round that can't help: see _outside_blockers."""
-    bl = _outside_blockers(task)
+def stop_on_outside_blockers(task, stop_fn=None, skip=()):
+    """Stop before an agent round that can't help: see _outside_blockers. `skip`: questions being answered now (the
+    answer queues their fast-lane change)."""
+    bl = [b for b in _outside_blockers(task) if b[0] not in skip]
     if not bl:
         return
     found, nxt = [], []
@@ -1602,12 +1707,761 @@ def stop_on_outside_blockers(task, stop_fn=None):
         found.append(f"{PLAN_ID}/{qid} needs a change in {', '.join(comps)} (outside {task}'s paths)" +
                      (f"; {fid} resolves it, status {fst}" if fid else '; no fast-lane change resolves it yet'))
         nxt.append(f"finish {fid} (status `done`)" if fid else
-                   f"open an FLC from sdlc/templates/fastlane.yaml with `resolves_questions: [{PLAN_ID}/{qid}]`")
+                   f"answer it: `sdlc/run task {task} --answer \"{qid}: …\"` (the fast-lane agent then drafts the change; "
+                   f"`sdlc/run flc {task}`), or write an FLC from sdlc/templates/fastlane.yaml with "
+                   f"`resolves_questions: [{PLAN_ID}/{qid}]`")
     args = dict(found=found,
                 nxt='; '.join(nxt) + f"; then `sdlc/run fix {task}` (or `--force` to send the agent anyway)",
                 waiting='the other component\'s change', ok=False)
     done = f"nothing: {task} is blocked by an open question that only another component's change can answer."
     (stop_fn or report)(done, **args)
+
+
+# ---------------------------------------------------------------- revise (a Plan version an answer needs)
+CHANGES_ART = 'changes_artifact'
+
+
+def _task_reports(task):
+    """The task's agent reports, oldest first: the first hand-over, then agent-1, agent-2, …"""
+    outs = sorted(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.agent-*.md')),
+                  key=lambda f: int(re.search(r'\.agent-(\d+)\.md$', f).group(1)))
+    first = os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.handover-1.md')
+    return ([first] if os.path.isfile(first) else []) + outs
+
+
+def _question_entries(text):
+    """{question id: entry text} for the question entries of one report: "- id: Q-…" (YAML) or "- **Q-…**" (the change
+    request's Open questions list), each with the lines indented under it. The last entry per id counts."""
+    out = {}
+    entry = re.compile(r'^([ \t]*)-[ \t]*(?:id:[ \t]*)?\**(' + QID + r')\b.*$', re.M)
+    for m in entry.finditer(text):
+        ind, lines = len(m.group(1)), [m.group(0)]
+        for line in text[m.end():].splitlines()[1:]:
+            if line.strip() and (len(line) - len(line.lstrip()) <= ind or line.lstrip().startswith(('#', '```'))):
+                break
+            lines.append(line)
+        out[m.group(2)] = '\n'.join(lines).rstrip()
+    return out
+
+
+def _artifact_questions(task):
+    """{question id: ([artifact ids], entry text)} for the task's questions whose answer changes an approved artifact:
+    entries with `changes_artifact: [PLAN-nnn]` (_shared.md §2). The latest report that has the entry counts."""
+    out = {}
+    for f in _task_reports(task):
+        for qid, body in _question_entries(open(f, encoding='utf-8').read()).items():
+            c = re.search(CHANGES_ART + r':[ \t]*\[?([^\]\n]*)', body)
+            if c and re.findall(ART_ID, c.group(1)):
+                out[qid] = (sorted(set(re.findall(ART_ID, c.group(1)))), body)
+            elif qid in out:
+                out[qid] = (out[qid][0], body)   # a later entry without the field still has the newest wording
+    return out
+
+
+def _queue_revisions(st, task, answers, forced):
+    """Record a pending revision for each answer to a question that changes an approved artifact (or every answer, when
+    the human said so with --revise). Returns the new entries."""
+    marked = _artifact_questions(task)
+    revs = st.setdefault('revisions', [])
+    new = []
+    for x in answers:
+        m = re.match(r'\s*(' + QID + r')', x)
+        qid = m.group(1) if m else '?'
+        arts = (marked.get(qid) or ([], ''))[0] or ([PLAN_ID] if forced else [])
+        if not arts or any(r['question'] == qid and r['status'] in ('pending', 'open') for r in revs + new):
+            continue
+        new.append({'question': qid, 'answer': x, 'artifacts': arts, 'status': 'pending',
+                    'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')})
+    revs.extend(new)
+    return new
+
+
+def _revisions(st, *statuses):
+    return [r for r in (st or {}).get('revisions') or [] if r.get('status') in statuses]
+
+
+def _revision_waits(task):
+    """Lines for the Plan revisions a task waits on (drafted, waiting for the human's approval)."""
+    return [f"waits for your approval of {PLAN_ID} v{r.get('version')} ({(r.get('change_request') or {}).get('url')}): "
+            f"`sdlc/run revise {task} --approve`" for r in _revisions(load_state(task), 'open')]
+
+
+def _plan_files():
+    """(plan path relative to the repository, its view, the check_plan.py arguments after the plan file)."""
+    rel = os.path.relpath(PLAN_PATH, ROOT)
+    des = next(p['id'] for p in PLAN['parents'] if p['id'].startswith('DES-'))
+    tst = next(p['id'] for p in PLAN['parents'] if p['id'].startswith('TST-'))
+    tmeta = yaml.safe_load(open(os.path.join(ART_DIR, tst + '.yaml'), encoding='utf-8'))
+    spec = next(p['id'] for p in tmeta['parents'] if p['id'].startswith('SPEC-'))
+    return rel, rel[:-len('.yaml')] + '.view.md', [f'{spec}.md', f'{des}.md', f'{des}.openapi.yaml', f'{tst}.yaml']
+
+
+def _revision_packet(task, pending, meta, new_v, branch):
+    rel, view, check_args = _plan_files()
+    art_rel = os.path.dirname(rel)
+    qs = _artifact_questions(task)
+    asked = []
+    for r in pending:
+        body = (qs.get(r['question']) or ([], ''))[1]
+        if not body:
+            for f in reversed(_task_reports(task)):
+                body = _question_entries(open(f, encoding='utf-8').read()).get(r['question']) or ''
+                if body:
+                    break
+        asked.append(f"### {r['question']}\n\nThe question, as {task}'s agent raised it (its latest report):\n\n"
+                     f"```\n{body or '(entry not found: see the change request)'}\n```\n\n"
+                     f"The human's answer: **{r['answer']}**\n")
+    qids = ', '.join(r['question'] for r in pending)
+    card = open(os.path.join(ROOT, 'sdlc', 'agents', 'planning.md'), encoding='utf-8').read().rstrip()
+    shared = open(os.path.join(ROOT, 'sdlc', 'agents', '_shared.md'), encoding='utf-8').read().rstrip()
+    today = datetime.date.today().isoformat()
+    return f"""# Context packet — {PLAN_ID} revision from {task}'s question(s)
+
+## Instructions
+
+{shared}
+
+---
+
+{card}
+
+## This run: revision mode
+
+You are in a git worktree of `{BASE}` on branch `{branch}`. `{rel}` is v{meta.get('version')} ({meta.get('status')}),
+approved by {meta.get('approved_by')} on {meta.get('approved_at')}. The human answered the question(s) below, and the
+answer needs a new Plan version. Make **v{new_v}**: the smallest change the answer needs, following your card's
+"Revision from a task question" section.
+
+{chr(10).join(asked)}
+### Steps
+1. Read `sdlc/conventions.md` (Plan rules) and the tasks the question names in `{rel}`.
+2. Edit `{rel}` only. Header: `version: {new_v}`, `status: draft`, `updated: '{today}'`, `approved_by: null`,
+   `approved_at: null`. Append one `changelog` entry for version {new_v} in the style of the last ones, with author
+   'Claude (planning agent, sdlc/run revise), for the tech lead', naming {task}'s {qids} and the answer, and ending
+   "v{meta.get('version')} was approved on {meta.get('approved_at')} by {meta.get('approved_by')}".
+3. Regenerate the view: `python3 sdlc/tools/render_plan.py {rel}` (never edit `{view}` by hand).
+4. Checks, all must pass:
+   - `cd {art_rel} && python3 ../../tools/check_plan.py {os.path.basename(rel)} {' '.join(check_args)}`
+   - for every task you changed and each role it has (coder and reviewer; implementation-test and reviewer for test
+     tasks): `python3 sdlc/tools/build_context.py {rel} TASK-n --role <role> --allow-draft -o /tmp/packet.md`
+5. Commit `{rel}` and `{view}` in one commit titled "Revise {PLAN_ID} to v{new_v} (answer to {task}'s {qids})",
+   with one body line per change. Don't push.
+
+If the answer needs a change to the Spec, Design or Test design, or can't be done without adding behaviour, change
+nothing and hand over `status: blocked` with an open question. If it needs no Plan change after all, change nothing and
+hand over `status: no_change` with the reason.
+
+### Hand-over
+End your reply with this block:
+
+```yaml
+revision:
+  status: done            # done | no_change | blocked
+  plan_version: {new_v}
+  changed_tasks: []       # TASK-n
+  changes: []             # one line per change, e.g. "TASK-41: TC-4.1.1 leaves tests and definition_of_done"
+  checks: []              # {{name, result}}
+  reason: null            # for no_change or blocked
+  open_questions: []
+```
+"""
+
+
+def _revision_handover(text):
+    for b in reversed(re.findall(r'```ya?ml\n(.*?)\n```', text or '', re.S)):
+        if re.search(r'^revision:', b, re.M):
+            try:
+                return (yaml.safe_load(b) or {}).get('revision') or {}
+            except yaml.YAMLError:
+                break
+    return {}
+
+
+def _revision_checks(wt, rel, view, old, new_v):
+    """Deterministic checks of a drafted revision in worktree `wt`: only the plan and its view changed, the header,
+    the sdlc validators, and the context packets of every changed task. Returns (problems, changed tasks)."""
+    problems = []
+    files = set(sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split())
+    if not files:
+        return ['no commit with the revision'], []
+    if files - {rel, view}:
+        problems.append(f"changes outside the plan and its view: {', '.join(sorted(files - {rel, view}))}")
+    if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
+        problems.append('uncommitted changes left in the worktree')
+    try:
+        new = yaml.safe_load(open(os.path.join(wt, rel), encoding='utf-8'))
+    except yaml.YAMLError as e:
+        return problems + [f'{rel} is not valid YAML: {e}'], []
+    for k, want in (('version', new_v), ('status', 'draft'), ('approved_by', None), ('approved_at', None)):
+        if new.get(k) != want:
+            problems.append(f'{rel}: {k} is {new.get(k)!r}, expected {want!r}')
+    olds = {t['id']: t for t in old['tasks']}
+    changed = [t['id'] for t in new['tasks'] if olds.get(t['id']) != t]
+    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    if v.returncode != 0:
+        tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::group')][-8:]
+        problems.append('sdlc validators fail:\n' + '\n'.join('    ' + l for l in tail))
+    nt = {t['id']: t for t in new['tasks']}
+    for tid in changed:
+        if nt[tid].get('executor') == 'human':
+            continue
+        roles = ['implementation-test', 'reviewer'] if role_for(nt[tid]) == 'implementation-test' else ['coder', 'reviewer']
+        for role in roles:
+            p = subprocess.run([sys.executable, os.path.join(wt, 'sdlc', 'tools', 'build_context.py'), os.path.join(wt, rel),
+                                tid, '--role', role, '--allow-draft', '-o', os.devnull], cwd=wt, capture_output=True, text=True)
+            if p.returncode != 0:
+                problems.append(f'build_context.py {tid} --role {role} fails: ' +
+                                ' '.join((p.stderr or p.stdout).strip().splitlines()[-2:]))
+    return problems, changed
+
+
+def cmd_revise(a):
+    need_task(a.task)
+    st = need_state(a.task, 'S1')
+    if a.approve:
+        return _revise_approve(a, st)
+    plat = platform()
+    waiting = _revisions(st, 'open')
+    if waiting:
+        r = waiting[0]
+        report(f"nothing: {PLAN_ID} v{r['version']} is drafted and waits for your approval.",
+               nxt=f"review {(r.get('change_request') or {}).get('url')}, then `sdlc/run revise {a.task} --approve`",
+               waiting='your review and approval', ok=False)
+    pending = _revisions(st, 'pending')
+    if not pending:
+        report(f"nothing: no answer of {a.task}'s waits for a Plan revision.", ok=False)
+    others = sorted({x for r in pending for x in r['artifacts']} - {PLAN_ID})
+    if others:
+        report(f"nothing: the answer to {', '.join(r['question'] for r in pending)} changes {', '.join(others)}: only Plan "
+               f"revisions are drafted by sdlc/run.",
+               nxt=f"start the owning step's agent for {', '.join(others)} yourself and approve its new version; then "
+                   f"`sdlc/run task {a.task}`", waiting='the other artifact', ok=False)
+    rel, view, _ = _plan_files()
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    meta = yaml.safe_load(sh(['git', 'show', f'{REMOTE}/{BASE}:{rel}']).stdout)
+    if meta.get('status') != 'approved':
+        report(f"nothing: {PLAN_ID} v{meta.get('version')} on {REMOTE}/{BASE} is {meta.get('status')}: approve or finish "
+               f"that version first, so this revision starts from an approved one.", waiting='the open Plan version', ok=False)
+    other_cr = [c for c in plat.list_change_requests() if c['branch'].startswith(f'revise/{PLAN_ID}-')]
+    if other_cr:
+        report(f"nothing: another Plan revision is open: {other_cr[0]['url']}. One at a time, so versions don't collide.",
+               nxt='approve or close it; then run this again', waiting='the other revision', ok=False)
+    new_v = int(meta.get('version')) + 1
+    branch = f'revise/{PLAN_ID}-v{new_v}'
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    packet = _revision_packet(a.task, pending, meta, new_v, branch)
+    if a.dry_run:
+        print(packet)
+        report(f"revise — {a.task} (dry run): the packet for {PLAN_ID} v{new_v} is above; nothing ran.",
+               nxt=f'`sdlc/run revise {a.task}`', waiting='your go')
+    sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+    pfile = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{a.task}-planning.md')
+    os.makedirs(os.path.dirname(pfile), exist_ok=True)
+    with open(pfile, 'w', encoding='utf-8') as f:
+        f.write(packet)
+    phash = hashlib.sha256(packet.encode('utf-8')).hexdigest()
+    rerun = f'sdlc/run revise {a.task}'
+    role_at = f"planning@{card_version('planning')}"
+    s = run_agent({'worktree': wt}, a.task, 'planning', role_at, 'revise', packet=pfile, packet_hash=phash,
+                  step='Revise', rerun=rerun)
+    if not s:
+        report(f'revise — {a.task}: the agent adapter gave no result.', ok=False)
+    n_out = len(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.revise-*.md'))) + 1
+    out = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.revise-{n_out}.md')
+    with open(out, 'w', encoding='utf-8') as f:
+        f.write(s['result'])
+    print('\n----- planning agent -----\n' + s['result'] + '\n--------------------------')
+    h = _revision_handover(s['result'])
+    status = str(h.get('status') or '').strip()
+    if status in ('no_change', 'blocked'):
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+        sh(['git', 'branch', '-D', branch], check=False)
+        if status == 'no_change':
+            for r in pending:
+                r['status'], r['reason'] = 'not_needed', h.get('reason')
+            save_state(a.task, st)
+            report(f"revise — {a.task}: the planning agent found that {PLAN_ID} needs no change for this answer.",
+                   found=[f"reason: {h.get('reason')}", f'its report: {os.path.relpath(out, ROOT)}'],
+                   nxt=f'`sdlc/run task {a.task}` goes on', waiting='your go')
+        report(f"revise — {a.task}: the planning agent can't make the revision.",
+               found=[f"reason: {h.get('reason')}"] + [f'open question: {q}' for q in h.get('open_questions') or []] +
+                     [f'its report: {os.path.relpath(out, ROOT)}'],
+               nxt=f"answer it (the owning step may need a new Spec, Design or Test design version); then `{rerun}`",
+               waiting='your decision', ok=False)
+    old = yaml.safe_load(sh(['git', 'show', f'{REMOTE}/{BASE}:{rel}']).stdout)
+    problems, changed = _revision_checks(wt, rel, view, old, new_v)
+    if problems and s.get('session_id'):   # one round to fix what the checks found
+        msg = write_tmp('The checks of your revision failed:\n\n' + '\n'.join(f'- {p}' for p in problems) +
+                        '\n\nFix them in new commits on the same branch (don\'t push), then end with the hand-over block again.')
+        s2 = run_agent({'worktree': wt}, a.task, 'planning', role_at, 'revise', resume=s['session_id'], message=msg,
+                       step='Revise (checks)', rerun=rerun)
+        os.unlink(msg)
+        if s2:
+            with open(out, 'a', encoding='utf-8') as f:
+                f.write('\n\n----- after the checks -----\n\n' + s2['result'])
+            h = _revision_handover(s2['result']) or h
+        problems, changed = _revision_checks(wt, rel, view, old, new_v)
+    if problems:
+        report(f"revise — {a.task}: the drafted {PLAN_ID} v{new_v} fails its checks; nothing was pushed.",
+               found=problems + [f'worktree: {os.path.relpath(wt, ROOT)}', f'agent report: {os.path.relpath(out, ROOT)}'],
+               nxt=f'fix it in the worktree and push it yourself, or run `{rerun}` again (it starts over)',
+               waiting='your decision', ok=False)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    qids = ', '.join(r['question'] for r in pending)
+    title = f"Revise {PLAN_ID} to v{new_v} (answer to {a.task}'s {qids})"
+    task_cr = st.get('change_request') or {}
+    body = write_tmp(
+        f"**{PLAN_ID} v{new_v}**, drafted by the planning agent from the human's answer to {a.task}'s question(s):\n\n" +
+        ''.join(f"- {r['answer']}\n" for r in pending) +
+        '\n**Changes**\n\n' + ''.join(f'- {c}\n' for c in h.get('changes') or ['(see the diff)']) +
+        f"\n**Checks** (run by `sdlc/run revise`): only the plan and its view changed; header v{new_v}, draft; sdlc "
+        f"validators pass; context packets build for {', '.join(changed) or 'no task'}.\n\n" +
+        (f"{a.task}'s change request: {task_cr.get('url')}. It can't merge until this revision is approved and merged.\n\n"
+         if task_cr.get('url') else '') +
+        f"**Next:** review the diff, then `sdlc/run revise {a.task} --approve` (confirms the approval checklist, adds "
+        f"the approval to this change request and merges it). To change the draft, push commits to `{branch}` first.\n\n"
+        f"Opened by `sdlc/run revise`.\n")
+    cr = plat.open_change_request(branch, BASE, title, body)
+    os.unlink(body)
+    for r in pending:
+        r.update(status='open', version=new_v, branch=branch, worktree=wt,
+                 change_request={'number': cr['number'], 'url': cr['url']})
+    save_state(a.task, st)
+    if task_cr.get('number'):
+        note = write_tmp(f"Waiting on **{PLAN_ID} v{new_v}** ({cr['url']}), drafted from the answer to {qids}. "
+                         f"This change request can't merge until it is approved and merged.\n")
+        plat.comment(task_cr['number'], note)
+        os.unlink(note)
+    report(f"revise — {a.task}: {PLAN_ID} v{new_v} drafted and opened as {cr['url']}; {a.task} waits for it.",
+           found=[f'changed: {c}' for c in h.get('changes') or []] + [f'cost {s.get("cost_usd")} USD (estimate)'],
+           nxt=f"review {cr['url']}, then `sdlc/run revise {a.task} --approve`", waiting='your review and approval')
+
+
+def _revise_approve(a, st):
+    opened = _revisions(st, 'open')
+    if not opened:
+        pend = _revisions(st, 'pending')
+        report(f"nothing: no drafted Plan revision of {a.task}'s waits for approval." +
+               (' Draft it first.' if pend else ''), nxt=f'`sdlc/run revise {a.task}`' if pend else None, ok=False)
+    r0 = opened[0]
+    plat = platform()
+    n = r0['change_request']['number']
+    cr = plat.get_change_request(n)
+    qids = ', '.join(r['question'] for r in opened if r.get('version') == r0['version'])
+    title = f"Revise {PLAN_ID} to v{r0['version']} and approve it (answer to {a.task}'s {qids}) (#{n})"
+    rel, view, _ = _plan_files()
+    sha = None
+    if not cr['merged']:
+        wt, branch = r0.get('worktree') or os.path.join(ROOT, '.sdlc', 'worktrees', r0['branch'].replace('/', '-')), r0['branch']
+        sh(['git', 'fetch', '--quiet', REMOTE, BASE, branch])
+        if not os.path.isdir(wt):
+            sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{branch}'])
+        else:   # take commits the human pushed to the draft
+            sh(['git', 'merge', '--ff-only', '--quiet', f'{REMOTE}/{branch}'], cwd=wt)
+        head = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()
+        if head != cr['sha']:
+            report(f"nothing: the revision's worktree is at {head[:7]}, its change request at {cr['sha'][:7]}.",
+                   found=[f'worktree: {os.path.relpath(wt, ROOT)}'], nxt='push or drop the local commits, then run this again',
+                   ok=False)
+        path = os.path.join(wt, rel)
+        meta, text = _artifact_meta(path)
+        if meta.get('status') != 'approved':   # an earlier run approved it and then its pipeline failed: just finish
+            problems = _approval_problems(meta, text, path, wt)
+            if problems:
+                report(f"nothing: {PLAN_ID} v{meta.get('version')} can't be approved yet.", found=problems, ok=False)
+            who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+            today = datetime.date.today().isoformat()
+            new = _approved_text(PLAN_ID, rel, meta, text, who, today)
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(new)
+            sh([sys.executable, os.path.join(wt, 'sdlc', 'tools', 'render_plan.py'), path], cwd=wt)
+            sh(['git', 'add', rel, view], cwd=wt)
+            sh(['git', 'commit', '--quiet', '-m', f"Approve {PLAN_ID} v{meta.get('version')}",
+                '-m', f'Approved by {who} on {today} with sdlc/run revise --approve.'], cwd=wt)
+            sh(['git', 'push', '--quiet', REMOTE, branch], cwd=wt)
+            cr = plat.get_change_request(n)
+        sha = _finish_bookkeeping(plat, cr, title, wt, f"revise — {PLAN_ID} v{r0['version']}",
+                                  f'sdlc/run revise {a.task} --approve')
+    for r in opened:
+        if r.get('version') == r0['version']:
+            r.update(status='merged', merged_commit=sha)
+            r.pop('worktree', None)
+    save_state(a.task, st)
+    sh(['git', 'branch', '-D', r0['branch']], check=False)
+    pulled = f'not on {BASE}: pull it before going on'
+    if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
+        p = sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
+        pulled = 'pulled' if p.returncode == 0 else 'pull failed: ' + ((p.stderr or p.stdout).strip().splitlines() or ['?'])[0]
+    report(f"revise — {PLAN_ID} v{r0['version']} is approved and merged to {BASE}" + (f' ({sha[:7]})' if sha else '') +
+           f"; {a.task} can go on.",
+           found=[f'your checkout: {pulled}'],
+           nxt=f"`sdlc/run task {a.task}`: it merges {BASE} into the task branch, has the agent check the task against "
+               f"v{r0['version']}, then pr, review and merge", waiting='your go')
+
+
+# ---------------------------------------------------------------- flc (a fast-lane change an answer needs)
+def _flcs(st, *statuses):
+    return [r for r in (st or {}).get('flcs') or [] if r.get('status') in statuses]
+
+
+def _queue_flcs(st, task, answers):
+    """Record a pending fast-lane change for each answer to an open or answered blocking question with `needs_change_in`
+    that no fast-lane record resolves yet (_outside_blockers). Returns the new entries."""
+    blockers = {q: (comps, fid) for q, comps, fid, _ in _outside_blockers(task)}
+    flcs = st.setdefault('flcs', [])
+    new = []
+    for x in answers:
+        m = re.match(r'\s*(' + QID + r')', x)
+        qid = m.group(1) if m else None
+        if qid not in blockers or blockers[qid][1] or re.search(r'\bresolved\b', x, re.I):
+            continue   # not such a question, a record already resolves it, or the human is closing it
+        if any(r['question'] == qid and r['status'] in ('pending', 'open', 'merged') for r in flcs + new):
+            continue
+        new.append({'question': qid, 'answer': x, 'components': blockers[qid][0], 'status': 'pending',
+                    'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')})
+    flcs.extend(new)
+    return new
+
+
+def _flc_waits(task):
+    """Lines for the fast-lane changes a task waits on that only the human can move (drafted, or merged but not done)."""
+    out = []
+    for r in _flcs(load_state(task), 'open', 'merged'):
+        out.append(f"waits for your approval of {r['id']} ({(r.get('change_request') or {}).get('url')}): "
+                   f"`sdlc/run flc {task} --approve`" if r['status'] == 'open' else
+                   f"{r['id']} is merged; mark it done: `sdlc/run done {r['id']}`")
+    return out
+
+
+def _flc_status_on_disk(fid):
+    p = os.path.join(ART_DIR, f'{fid}.yaml')
+    try:
+        return (yaml.safe_load(open(p, encoding='utf-8')) or {}).get('status') if os.path.isfile(p) else None
+    except yaml.YAMLError:
+        return None
+
+
+def _next_flc_id(plat):
+    rel_dir = os.path.relpath(ART_DIR, ROOT)
+    names = sh(['git', 'ls-tree', '--name-only', f'{REMOTE}/{BASE}', rel_dir + '/']).stdout.split()
+    nums = [int(m.group(1)) for n in names if (m := re.search(r'FLC-(\d{3})\.yaml$', n))]
+    nums += [int(m.group(1)) for c in plat.list_change_requests() if (m := re.match(r'flc/FLC-(\d{3})$', c['branch']))]
+    return f'FLC-{(max(nums) if nums else 0) + 1:03d}'
+
+
+def _flc_packet(task, pending, fid, branch):
+    scope = load_scope(ROOT) or {}
+    comps = sorted({c for r in pending for c in r['components']})
+    paths = '\n'.join(f"- {c}: {', '.join(((scope.get('components') or {}).get(c) or {}).get('paths') or ['(not in scope.yaml)'])}"
+                      for c in comps)
+    rel = os.path.relpath(os.path.join(ART_DIR, f'{fid}.yaml'), ROOT)
+    examples = sorted(glob.glob(os.path.join(ART_DIR, 'FLC-*.yaml')))
+    example = next((os.path.relpath(p, ROOT) for p in reversed(examples)
+                    if (yaml.safe_load(open(p, encoding='utf-8')) or {}).get('type') == 'maintenance'), None)
+    asked = []
+    for r in pending:
+        body = ''
+        for f in reversed(_task_reports(task)):
+            body = _question_entries(open(f, encoding='utf-8').read()).get(r['question']) or ''
+            if body:
+                break
+        asked.append(f"### {r['question']}\n\nThe question, as {task}'s agent raised it (its latest report):\n\n"
+                     f"```\n{body or '(entry not found: see the change request)'}\n```\n\n"
+                     f"The human's answer: **{r['answer']}**\n")
+    qrefs = ', '.join(f"{PLAN_ID}/{r['question']}" for r in pending)
+    task_cr = ((load_state(task) or {}).get('change_request') or {}).get('url') or '(none yet)'
+    shared = open(os.path.join(ROOT, 'sdlc', 'agents', '_shared.md'), encoding='utf-8').read().rstrip()
+    card = open(os.path.join(ROOT, 'sdlc', 'agents', 'fastlane.md'), encoding='utf-8').read().rstrip()
+    return f"""# Context packet — {fid}, a fast-lane change for {task}'s question(s)
+
+## Instructions
+
+{shared}
+
+---
+
+{card}
+
+## This run
+
+You are in a git worktree of `{BASE}` on branch `{branch}`. {task}'s agent can't make the change below: it lies in
+paths another component owns. The human answered, and the answer is the go-ahead for a fast-lane change. Draft **{fid}**
+and make its change, in this worktree.
+
+{chr(10).join(asked)}
+{task}'s change request: {task_cr}
+
+### The component(s) the change may touch (sdlc/scope.yaml)
+{paths}
+
+### Steps
+1. Read `sdlc/conventions.md` (fast-lane rules), `sdlc/templates/fastlane.yaml`{f' and, as an example, `{example}`' if example else ''}.
+2. Write `{rel}`: `id: {fid}`, `version: 1`, `status: draft`, `created: {datetime.date.today().isoformat()}`,
+   `drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"`, `resolves_questions: [{qrefs}]`, an
+   `origin` that names the question, the answer and the evidence from the entry, every `eligibility` check, and one
+   `task` with `id: {fid}/TASK-1`, `executor: agent`, `review: human`, the component(s) above, the exact `change` and
+   a `definition_of_done` that includes closing the question(s) on {task}'s change request. `approvals.tech_lead` stays
+   `{{ by: null, at: null }}`; keep `pm` only when the type needs it (small_change, or a new test case).
+3. Make the change the record describes, inside the component paths above (and nowhere else), and run the checks your
+   card names. Commit the record first, then the change, each with a message in the style of `git log`. Don't push.
+
+If the answer can't be done within those paths, or any eligibility check fails, write nothing and hand over
+`status: not_eligible` with the reason (the full path applies). If you need a decision first, hand over
+`status: blocked` with an open question.
+
+### Hand-over
+End your reply with this block:
+
+```yaml
+fastlane:
+  status: done            # done | not_eligible | blocked
+  id: {fid}
+  type: maintenance       # bug | small_change | maintenance
+  title: ""
+  changed_files: []
+  checks: []              # {{name, result, output}}
+  reason: null            # for not_eligible or blocked
+  open_questions: []
+```
+"""
+
+
+def _flc_handover(text):
+    for b in reversed(re.findall(r'```ya?ml\n(.*?)\n```', text or '', re.S)):
+        if re.search(r'^fastlane:', b, re.M):
+            try:
+                return (yaml.safe_load(b) or {}).get('fastlane') or {}
+            except yaml.YAMLError:
+                break
+    return {}
+
+
+def _flc_checks(wt, fid, pending, want_status='draft'):
+    """Deterministic checks of a drafted fast-lane change in worktree `wt`. Returns (problems, record or {})."""
+    problems = []
+    rel = os.path.relpath(os.path.join(ART_DIR, f'{fid}.yaml'), ROOT)
+    files = set(sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split())
+    if rel not in files:
+        return [f'no commit adds {rel}'], {}
+    if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
+        problems.append('uncommitted changes left in the worktree')
+    try:
+        rec = yaml.safe_load(open(os.path.join(wt, rel), encoding='utf-8')) or {}
+    except yaml.YAMLError as e:
+        return problems + [f'{rel} is not valid YAML: {e}'], {}
+    t = rec.get('task') if isinstance(rec.get('task'), dict) else {}
+    want = {f"{PLAN_ID}/{r['question']}" for r in pending}
+    for cond, msg in ((rec.get('id') == fid, f'id is {rec.get("id")!r}, expected {fid}'),
+                      (rec.get('status') == want_status, f'status is {rec.get("status")!r}, expected {want_status}'),
+                      (rec.get('type') in ('bug', 'small_change', 'maintenance'), f'type {rec.get("type")!r}'),
+                      (want <= set(rec.get('resolves_questions') or []), f"resolves_questions lacks {', '.join(sorted(want))}"),
+                      (all(v is True for v in (rec.get('eligibility') or {}).values()) and rec.get('eligibility'),
+                       'an eligibility check is not true (the full path applies)'),
+                      (t.get('id') == f'{fid}/TASK-1', f"task id is {t.get('id')!r}, expected {fid}/TASK-1"),
+                      (bool(t.get('definition_of_done')), 'the task has no definition_of_done'),
+                      (bool(t.get('components')), 'the task names no component')):
+        if not cond:
+            problems.append(f'{rel}: {msg}')
+    scope = load_scope(ROOT) or {}
+    allowed = [p for c in t.get('components') or [] for p in ((scope.get('components') or {}).get(c) or {}).get('paths') or []]
+    allowed_comps = {c for r in pending for c in r['components']}
+    if set(t.get('components') or []) - allowed_comps:
+        problems.append(f"the task names components the question didn't: {', '.join(sorted(set(t['components']) - allowed_comps))}")
+    arts = [_artifact_file(x['artifact']) for x in rec.get('artifact_changes') or [] if isinstance(x, dict) and x.get('artifact')]
+    arts = {os.path.relpath(p, ROOT) for p in arts if p}
+    outside = sorted(f for f in files - {rel} - arts if not matches(f, allowed))
+    if outside:
+        problems.append(f"changes outside the record's component paths: {', '.join(outside)}")
+    if not files - {rel}:
+        problems.append('no change besides the record')
+    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    if v.returncode != 0:
+        tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::group')][-8:]
+        problems.append('sdlc validators fail:\n' + '\n'.join('    ' + l for l in tail))
+    changed = sorted(files)
+    for c in CFG.get('local_checks') or []:   # the repository's local checks that don't need a Plan task
+        if '{task}' in c['cmd'] or (c.get('when') and not any(matches(p, c['when']) for p in changed)):
+            continue
+        print(f"Local check: {c['name']} …", flush=True)
+        p = subprocess.run(c['cmd'].format(plan=shlex.quote(CFG['plan'])), shell=True, cwd=wt, capture_output=True, text=True)
+        if p.returncode != 0:
+            problems.append(f"local check failed: {c['name']}\n    " + '\n    '.join((p.stdout + p.stderr).strip().splitlines()[-8:]))
+    return problems, rec
+
+
+def cmd_flc(a):
+    need_task(a.task)
+    st = need_state(a.task, 'S1')
+    if a.approve:
+        return _flc_approve(a, st)
+    opened = _flcs(st, 'open')
+    if opened:
+        r = opened[0]
+        report(f"nothing: {r['id']} is drafted and waits for your approval.",
+               nxt=f"review {r['change_request']['url']}, then `sdlc/run flc {a.task} --approve`",
+               waiting='your review and approval', ok=False)
+    pending = _flcs(st, 'pending')
+    if not pending:
+        report(f"nothing: no answer of {a.task}'s waits for a fast-lane change.", ok=False)
+    plat = platform()
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    fid = _next_flc_id(plat)
+    branch = f'flc/{fid}'
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    packet = _flc_packet(a.task, pending, fid, branch)
+    if a.dry_run:
+        print(packet)
+        report(f"flc — {a.task} (dry run): the packet for {fid} is above; nothing ran.", nxt=f'`sdlc/run flc {a.task}`',
+               waiting='your go')
+    sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+    pfile = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{a.task}-fastlane.md')
+    os.makedirs(os.path.dirname(pfile), exist_ok=True)
+    with open(pfile, 'w', encoding='utf-8') as f:
+        f.write(packet)
+    rerun = f'sdlc/run flc {a.task}'
+    role_at = f"fastlane@{card_version('fastlane')}"
+    s = run_agent({'worktree': wt}, a.task, 'fastlane', role_at, 'flc', packet=pfile,
+                  packet_hash=hashlib.sha256(packet.encode('utf-8')).hexdigest(), step='Fast-lane change', rerun=rerun)
+    if not s:
+        report(f'flc — {a.task}: the agent adapter gave no result.', ok=False)
+    n_out = len(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.flc-*.md'))) + 1
+    out = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.flc-{n_out}.md')
+    with open(out, 'w', encoding='utf-8') as f:
+        f.write(s['result'])
+    print('\n----- fast-lane agent -----\n' + s['result'] + '\n---------------------------')
+    h = _flc_handover(s['result'])
+    status = str(h.get('status') or '').strip()
+    if status in ('not_eligible', 'blocked'):
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+        sh(['git', 'branch', '-D', branch], check=False)
+        report(f"flc — {a.task}: the fast-lane agent " +
+               ("found the change not eligible for the fast lane." if status == 'not_eligible' else "needs a decision first."),
+               found=[f"reason: {h.get('reason')}"] + [f'open question: {q}' for q in h.get('open_questions') or []] +
+                     [f'its report: {os.path.relpath(out, ROOT)}'],
+               nxt=('the full path applies: a new Spec, Design or Plan version for the other component\'s change' if
+                    status == 'not_eligible' else f'answer it, then `{rerun}`'), waiting='your decision', ok=False)
+    problems, rec = _flc_checks(wt, fid, pending)
+    if problems and s.get('session_id'):   # one round to fix what the checks found
+        msg = write_tmp('The checks of your fast-lane change failed:\n\n' + '\n'.join(f'- {p}' for p in problems) +
+                        '\n\nFix them in new commits on the same branch (don\'t push), then end with the hand-over block again.')
+        s2 = run_agent({'worktree': wt}, a.task, 'fastlane', role_at, 'flc', resume=s['session_id'], message=msg,
+                       step='Fast-lane change (checks)', rerun=rerun)
+        os.unlink(msg)
+        if s2:
+            with open(out, 'a', encoding='utf-8') as f:
+                f.write('\n\n----- after the checks -----\n\n' + s2['result'])
+        problems, rec = _flc_checks(wt, fid, pending)
+    if problems:
+        report(f"flc — {a.task}: the drafted {fid} fails its checks; nothing was pushed.",
+               found=problems + [f'worktree: {os.path.relpath(wt, ROOT)}', f'agent report: {os.path.relpath(out, ROOT)}'],
+               nxt=f'fix it in the worktree and push it yourself, or run `{rerun}` again (it starts over)',
+               waiting='your decision', ok=False)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    t = rec.get('task') or {}
+    title = f"{fid}/TASK-1: {t.get('title') or rec.get('title')}"
+    task_cr = st.get('change_request') or {}
+    qids = ', '.join(r['question'] for r in pending)
+    change_txt = re.sub(r'\s+', ' ', str(t.get('change') or '')).strip()
+    body = write_tmp(
+        f"**{fid}** ({rec.get('type')}): {rec.get('title')}\n\nDrafted by the fast-lane agent from the human's answer to "
+        f"{a.task}'s question(s):\n\n" + ''.join(f"- {r['answer']}\n" for r in pending) +
+        f"\n**Change** ({', '.join(t.get('components') or [])}): {change_txt}\n\n"
+        "**Definition of done**\n\n" + ''.join(f'- [ ] {d}\n' for d in t.get('definition_of_done') or []) +
+        "\n**Checks** (run by `sdlc/run flc`): the record's fields and eligibility, changes only in its component paths, "
+        "sdlc validators, the repository's local checks.\n\n" +
+        (f"{a.task}'s change request: {task_cr.get('url')}. It waits until {fid} is done.\n\n" if task_cr.get('url') else '') +
+        f"**Next:** review the record and the diff, then `sdlc/run flc {a.task} --approve` (records your approval in the "
+        f"record, merges this change request once its pipeline passes, then marks {fid} done).\n\nOpened by `sdlc/run flc`.\n")
+    cr = plat.open_change_request(branch, BASE, title, body)
+    os.unlink(body)
+    for r in pending:
+        r.update(status='open', id=fid, branch=branch, worktree=wt, change_request={'number': cr['number'], 'url': cr['url']})
+    save_state(a.task, st)
+    if task_cr.get('number'):
+        note = write_tmp(f"Waiting on **{fid}** ({cr['url']}), drafted from the answer to {qids}.\n")
+        plat.comment(task_cr['number'], note)
+        os.unlink(note)
+    report(f"flc — {a.task}: {fid} drafted and opened as {cr['url']}; {a.task} waits for it.",
+           found=[f"change: {change_txt[:300]}",
+                  f'cost {s.get("cost_usd")} USD (estimate)'],
+           nxt=f"review {cr['url']}, then `sdlc/run flc {a.task} --approve`", waiting='your review and approval')
+
+
+def _flc_approve(a, st):
+    opened = _flcs(st, 'open')
+    if not opened:
+        merged = _flcs(st, 'merged')
+        if merged and _flc_status_on_disk(merged[0]['id']) != 'done':
+            report(f"nothing to approve: {merged[0]['id']} is merged.", nxt=f"`sdlc/run done {merged[0]['id']}`", ok=False)
+        report(f"nothing: no drafted fast-lane change of {a.task}'s waits for approval." +
+               (' Draft it first.' if _flcs(st, 'pending') else ''),
+               nxt=f'`sdlc/run flc {a.task}`' if _flcs(st, 'pending') else None, ok=False)
+    r0 = opened[0]
+    fid, branch, n = r0['id'], r0['branch'], r0['change_request']['number']
+    plat = platform()
+    cr = plat.get_change_request(n)
+    rel = os.path.relpath(os.path.join(ART_DIR, f'{fid}.yaml'), ROOT)
+    if not cr['merged']:
+        wt = r0.get('worktree') or os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+        sh(['git', 'fetch', '--quiet', REMOTE, BASE, branch])
+        if not os.path.isdir(wt):
+            sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{branch}'])
+        else:
+            sh(['git', 'merge', '--ff-only', '--quiet', f'{REMOTE}/{branch}'], cwd=wt)
+        head = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()
+        if head != cr['sha']:
+            report(f"nothing: {fid}'s worktree is at {head[:7]}, its change request at {cr['sha'][:7]}.",
+                   nxt='push or drop the local commits, then run this again', ok=False)
+        path = os.path.join(wt, rel)
+        text = open(path, encoding='utf-8').read()
+        rec = yaml.safe_load(text) or {}
+        if rec.get('status') != 'approved':
+            who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+            today = datetime.date.today().isoformat()
+            t = rec.get('task') or {}
+            needs_pm = rec.get('type') == 'small_change' or bool(rec.get('artifact_changes'))
+            change_txt = re.sub(r'\s+', ' ', str(t.get('change') or '')).strip()
+            print(f"Approving {fid} ({rec.get('type')}): {rec.get('title')}\n  change: {change_txt}\n  definition of done:")
+            for d in t.get('definition_of_done') or []:
+                print(f'    - {d}')
+            print(f"  eligibility: {', '.join(k for k, v in (rec.get('eligibility') or {}).items() if v is True)}")
+            if input(f'\nYou reviewed {cr["url"]}. Approve {fid} as tech lead? [y/N] ').strip().lower() != 'y':
+                report(f'nothing: not approved. {fid} stays {rec.get("status")}.', ok=False)
+            parts = ['tech_lead']
+            if needs_pm:
+                if input(f'{fid} is a {rec.get("type")}: it needs the PM\'s approval too. Approve as PM as well? [y/N] '
+                         ).strip().lower() != 'y':
+                    report(f'nothing: {fid} needs the PM\'s approval; not approved.', ok=False)
+                parts.append('pm')
+            new = text
+            for part in parts:
+                new, k = re.subn(rf'^(\s*{part}:\s*)\{{\s*by:\s*null,\s*at:\s*null\s*\}}', rf'\g<1>{{ by: "{who}", at: {today} }}',
+                                 new, count=1, flags=re.M)
+                if not k:
+                    report(f'nothing: could not find approvals.{part} in {rel}.', ok=False)
+            new = re.sub(r'^status:[ \t]*\S+', 'status: approved', new, count=1, flags=re.M)
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(new)
+            sh(['git', 'add', rel], cwd=wt)
+            sh(['git', 'commit', '--quiet', '-m', f"Approve {fid} v{rec.get('version', 1)} ({', '.join(parts)})",
+                '-m', f'Approved by {who} on {today} with sdlc/run flc --approve.'], cwd=wt)
+            sh(['git', 'push', '--quiet', REMOTE, branch], cwd=wt)
+            cr = plat.get_change_request(n)
+        _finish_bookkeeping(plat, cr, f"{cr['title']} (#{n})", wt, f'flc — {fid}', f'sdlc/run flc {a.task} --approve')
+    for r in opened:
+        if r.get('id') == fid:
+            r['status'] = 'merged'
+            r.pop('worktree', None)
+    save_state(a.task, st)
+    sh(['git', 'branch', '-D', branch], check=False)
+    if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() != BASE or \
+            sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False).returncode != 0:
+        report(f"flc — {fid} is approved and merged to {BASE}; your checkout couldn't be pulled.",
+               nxt=f'`git pull` on {BASE}, then `sdlc/run done {fid}` and `sdlc/run task {a.task}`', waiting='your pull')
+    print(f'{fid} is approved and merged. Marking it done:', flush=True)
+    os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), 'done', fid, '--cr', str(n)])
 
 
 def _step(task, label, args, log):
@@ -1674,7 +2528,7 @@ def cmd_task(a):
     if answers or a.message:   # the human's answers first (the fix step, S4), then the task goes on from there
         args = ['fix', a.task] + [y for x in answers for y in ('--answer', x)]
         args += (['--message', a.message] if a.message else []) + (['--no-post'] if a.no_post else []) + \
-            (['--force'] if a.force else [])
+            (['--force'] if a.force else []) + (['--revise'] if a.revise else [])
         if run('S4 Fix — your answers (agent)', args) != 0 and (load_state(a.task) or {}).get('steps', [''])[-1] != 'S4':
             stop(f'task — {a.task}: the fix with your answers did not run (see above).')
 
@@ -1686,6 +2540,65 @@ def cmd_task(a):
             continue
         auto = st.setdefault('auto', {'picks': 0, 'pipeline_fixes': 0, 'reruns': 0})
         last = st['steps'][-1]
+
+        if last not in ('S1', 'S6', 'S7') and (_revisions(st, 'pending', 'open', 'merged') or
+                                               _flcs(st, 'pending', 'open', 'merged')):
+            if _flcs(st, 'pending'):   # an answer needs another component's change: the fast-lane agent drafts it
+                run('Fast-lane change (fast-lane agent)', ['flc', a.task])
+                continue
+            if _flcs(st, 'open'):
+                r = _flcs(st, 'open')[0]
+                stop(f"task — {a.task}: waits for your approval of {r['id']}, drafted from the answer to {r['question']}.",
+                     found=[f"fast-lane change: {r['change_request']['url']}"],
+                     nxt=f"review it, then `sdlc/run flc {a.task} --approve` (merges it and marks it done); then "
+                         f"`sdlc/run task {a.task}`", waiting='your review and approval of the fast-lane change')
+            undone = [r for r in _flcs(st, 'merged') if _flc_status_on_disk(r['id']) != 'done']
+            if undone:
+                stop(f"task — {a.task}: {undone[0]['id']} is merged but not marked done (or your checkout is behind).",
+                     nxt=f"`git pull`, `sdlc/run done {undone[0]['id']}`, then `sdlc/run task {a.task}`",
+                     waiting='the fast-lane record to be done')
+            if _revisions(st, 'pending'):   # an answer needs a new Plan version: the planning agent drafts it
+                run('Plan revision (planning agent)', ['revise', a.task])
+                continue
+            opened = _revisions(st, 'open')
+            if opened:
+                r = opened[0]
+                stop(f"task — {a.task}: waits for your approval of {PLAN_ID} v{r['version']}, drafted from the answer to "
+                     f"{r['question']}.", found=[f"revision: {r['change_request']['url']}"],
+                     nxt=f"review it, then `sdlc/run revise {a.task} --approve`; then `sdlc/run task {a.task}`",
+                     waiting='your review and approval of the Plan revision')
+            todo = [r for r in _revisions(st, 'merged') if not r.get('applied')]
+            ftodo = [r for r in _flcs(st, 'merged') if not r.get('applied')]
+            if (todo or ftodo) and last in ('S2', 'S3', 'S4'):   # after a failed pipeline, its fix comes first
+                parts = []
+                if todo:
+                    v = max(int(r['version']) for r in todo)
+                    fresh = yaml.safe_load(open(PLAN_PATH, encoding='utf-8'))
+                    if int(fresh.get('version') or 0) < v or fresh.get('status') != 'approved':
+                        stop(f"task — {a.task}: {PLAN_ID} v{v} is merged, but your checkout has v{fresh.get('version')} "
+                             f"({fresh.get('status')}).", nxt=f'`git pull` on {BASE}, then `sdlc/run task {a.task}`',
+                             waiting='your pull')
+                    parts.append(f"{PLAN_ID} v{v} is approved and on {BASE}, made from the answer to "
+                                 f"{', '.join(r['question'] for r in todo)}. Check this task against it: its tests, "
+                                 f"definition_of_done and depends_on; change code or tests only where v{v} asks for it.")
+                if ftodo:
+                    parts.append(f"{', '.join(sorted({r['id'] for r in ftodo}))} is done and on {BASE}: it resolves "
+                                 f"{', '.join(r['question'] for r in ftodo)}. Close those questions in your report "
+                                 f"(\"resolved by FLC-…\") and rerun what they blocked.")
+                label = ' and '.join(([f'{PLAN_ID} v{v}'] if todo else []) + sorted({r['id'] for r in ftodo}))
+                msg = write_tmp(f"Merge {REMOTE}/{BASE} into this branch.\n\n" + '\n\n'.join(parts) +
+                                "\n\nCommit, don't push, and end with your hand-over report (with the complete change "
+                                "request description if it changed: the definition of done, the cases, the questions).")
+                before = len(st['steps'])
+                run(f'S4 Fix — bring {a.task} up to {label} (agent)', ['fix', a.task, '--message', msg, '--no-post', '--force'])
+                os.unlink(msg)
+                st2 = load_state(a.task)
+                if len(st2['steps']) > before:
+                    for r in (st2.get('revisions') or []) + (st2.get('flcs') or []):
+                        if r.get('status') == 'merged':
+                            r['applied'] = True
+                    save_state(a.task, st2)
+                continue
 
         if last == 'S1':
             run('S2 Implementation (agent)', ['implement', a.task])
@@ -1955,6 +2868,17 @@ def _blocker_text(qid, comps, fid, fst):
             (f", {fid} is {fst} (needs `done`)" if fid else ', no FLC resolves it yet'))
 
 
+def _park_reasons(t):
+    """Why an open task of a wave is parked: another component's change (FLC) or a Plan revision waiting for approval."""
+    st = load_state(t)
+    if not st:
+        return []
+    pending = {r['question'] for r in _flcs(st, 'pending')}
+    waits = _flc_waits(t)
+    tracked = {r['question'] for r in _flcs(st, 'open', 'merged')}
+    return [_blocker_text(*b) for b in _outside_blockers(t) if b[0] not in pending | tracked] + waits + _revision_waits(t)
+
+
 def _wave_run(n, ready, par, log, log_path, parked):
     """Open tasks first (one at a time, `sdlc/run task`); then, while two or more test tasks are waiting, start the
     next group and run its agents in parallel; every task is then finished one at a time with `sdlc/run task`.
@@ -1993,14 +2917,14 @@ def _wave_run(n, ready, par, log, log_path, parked):
                 print(f'\n----- {t}: implement report -----\n' + '\n'.join(lines[max(0, at - 1):]))
             continue
         t = open_now[0] if open_now else queue[0]
-        bl = _outside_blockers(t) if load_state(t) else []
-        if bl:                                   # waits for another component's change: park it, go on with the rest
-            note(f'⏸ {t} parked — ' + '; '.join(_blocker_text(*b) for b in bl))
+        bl = _park_reasons(t)
+        if bl:                                   # waits for another component's change or a Plan revision: park it
+            note(f'⏸ {t} parked — ' + '; '.join(bl))
             parked.append(t); queue.remove(t)
             continue
         if _step(t, 'task', ['task', t], log) != 0:
-            if _outside_blockers(t):             # it stopped for another component's change: park it, go on
-                note(f'⏸ {t} parked — ' + '; '.join(_blocker_text(*b) for b in _outside_blockers(t)))
+            if _park_reasons(t):                 # it stopped for another component's change or a revision: park it
+                note(f'⏸ {t} parked — ' + '; '.join(_park_reasons(t)))
                 parked.append(t); queue.remove(t)
                 continue
             report(f'wave {n}: stopped at {t} (see its report above). Tasks before it in this wave are done.',
@@ -2015,7 +2939,7 @@ def _wave_run(n, ready, par, log, log_path, parked):
     finished = [t for t in ready if t not in parked]
     if parked:
         report(f"wave {n}: {', '.join(finished) or 'no task'} merged, with their records; parked: {', '.join(parked)}.",
-               found=[f'{t}: ' + '; '.join(_blocker_text(*b) for b in _outside_blockers(t)) for t in parked] +
+               found=[f'{t}: ' + '; '.join(_park_reasons(t)) for t in parked] +
                      [f'wave log: {os.path.relpath(log_path, ROOT)}'],
                nxt=f'finish the blocking change(s); then `sdlc/run wave {n}` continues the parked task(s)',
                waiting='the other components\' changes', ok=True)
@@ -2044,6 +2968,8 @@ def main():
             p.add_argument('--no-post', action='store_true', help='send --message or --answer to the agent without posting it')
             p.add_argument('--force', action='store_true', help='run the agent even when an open blocking question needs '
                                                                 'another component\'s change (see FLC)')
+            p.add_argument('--revise', action='store_true', help='these answers need a new Plan version, also for questions '
+                                                                 'without `changes_artifact` (then `sdlc/run revise`)')
         if name == 'merge':
             p.add_argument('--approve', action='store_true', help='you reviewed the change request and approve the merge')
             p.add_argument('--minutes', type=int, help='minutes you spent reviewing (logged as human usage)')
@@ -2058,7 +2984,21 @@ def main():
     p.add_argument('--no-post', action='store_true', help='send --answer or --message without posting it')
     p.add_argument('--force', action='store_true', help='with --answer: run the agent even when an open blocking question '
                                                         'needs another component\'s change')
+    p.add_argument('--revise', action='store_true', help='with --answer: the answers need a new Plan version (drafted by '
+                                                         '`sdlc/run revise`), also for questions without `changes_artifact`')
     p.set_defaults(fn=cmd_task)
+    p = sub.add_parser('revise', help='draft the Plan version an answer needs (planning agent), or approve and merge it')
+    p.add_argument('task')
+    p.add_argument('--approve', action='store_true', help='you reviewed the drafted revision: approve it and merge it')
+    p.add_argument('--as', dest='as_', help='with --approve: approver name and role; default: git user.name')
+    p.add_argument('--dry-run', action='store_true', help='print the planning agent\'s packet; run nothing')
+    p.set_defaults(fn=cmd_revise)
+    p = sub.add_parser('flc', help='draft the fast-lane change an answer needs (fast-lane agent), or approve, merge and finish it')
+    p.add_argument('task')
+    p.add_argument('--approve', action='store_true', help='you reviewed the drafted change: approve it, merge it, mark it done')
+    p.add_argument('--as', dest='as_', help='with --approve: approver name; default: git user.name')
+    p.add_argument('--dry-run', action='store_true', help='print the fast-lane agent\'s packet; run nothing')
+    p.set_defaults(fn=cmd_flc)
     p = sub.add_parser('wave', help='every ready agent task of a Plan wave: test agents in parallel, then one task at a time')
     p.add_argument('wave', help='wave number (Wave column of the Plan view), or `next`')
     p.add_argument('--tasks', help='comma-separated task ids: only these tasks of the wave')

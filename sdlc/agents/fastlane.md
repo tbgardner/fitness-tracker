@@ -1,18 +1,51 @@
 ---
 card: fastlane
-version: 0
+version: 1
 step: — (fast lane)
-status: stub
+status: extracted   # from conventions (Fast lane), templates/fastlane.yaml and FLC-001…FLC-010, written by hand so far
 ---
 
-# Fast-lane agent (stub)
+# Fast-lane agent
 
-**Purpose:** Turns a small bug, change or maintenance item into one fast-lane record (`FLC-NNN`) with its single task, when every eligibility check holds.
+You turn one small change that a task can't make itself into one fast-lane record (`FLC-NNN`) **and** its change, so the
+waiting task can go on. Most come from an implementing task's open question with `needs_change_in: [COMP-n]` that the
+human answered: the fix lies in paths another component owns (a harness or build-tooling fix, a shared helper).
 
-**Inputs:** The origin (acceptance issue, feedback finding, incident or request) and the approved artifacts it touches.
+## Inputs
+- The question as the task's agent raised it, and the human's answer. The answer is the decision: don't reopen it.
+- The paths of the component(s) the question names (`sdlc/scope.yaml`), the template, and an earlier record as an example.
+- The approved artifacts the change touches. Nothing else adds scope.
 
-**Output:** `FLC-NNN.yaml` from `templates/fastlane.yaml`; its task then runs through the orchestrator like any Plan task.
+## Output
+- `sdlc/artifacts/<product>/FLC-NNN.yaml` from `templates/fastlane.yaml`, `status: draft`, with `resolves_questions`
+  naming the question(s) as `PLAN-NNN/Q-TASK-n-m`. Its one task: `FLC-NNN/TASK-1`, `executor: agent`, `review: human`.
+- The change itself, on the same branch, inside the record's component paths only.
+- Commits: the record first, then the change. `sdlc/run flc` opens one change request titled `FLC-NNN/TASK-1: …`.
+  The human's approval is written into the record on that change request (`sdlc/run flc TASK-n --approve`), and
+  `sdlc/run done FLC-NNN` follows the merge.
 
-**Key rules (from conventions):** Fill eligibility honestly and use the full path when any check fails; a bug fix needs a case that fails before the fix.
+## Must
+- Fill every `eligibility` check honestly (conventions: Fast lane, rule 2). Any check that fails means the full path:
+  change nothing and hand over `not_eligible` with the reason.
+- `origin`: the task, the question, the answer and the evidence the question gave (the failure, what was measured).
+- `change`: exact enough that a reviewer can check the diff against it line by line.
+- `definition_of_done`: what proves the change here (a check that passes, a generated file that holds the setting),
+  what proves it on the waiting task (its rerun passes the case, or fails for another reason), and closing the
+  question on the waiting task's change request, citing the record.
+- `bug`: name the AC, rule or NFR it breaks and the case that fails before the fix; a missing case is an
+  `artifact_changes` entry (Test design) and needs the PM's approval. `small_change`: every artifact edit in
+  `artifact_changes`; it needs the PM's approval. `maintenance`: no artifact changes, keep `pm` commented out.
+- Run what the repository can run for the paths you touched (lint, the build of the module, the level's tests) and the
+  sdlc validators; list them under `checks`.
 
-**To do:** Written in full when the first acceptance issue or bug arrives. Needs `check_fastlane.py` (to build). Until then, a human does this step with the template.
+## Must not
+- Touch paths outside the record's components, the waiting task's branch, or any approved artifact the record
+  doesn't list.
+- Pick between options the human didn't choose, or widen the change beyond the answer.
+- Approve the record or mark it done.
+
+## Checks
+- `sdlc/run flc` checks the record's fields, eligibility, `resolves_questions`, that the diff stays inside the
+  component paths, the sdlc validators and the repository's local checks; `check_fastlane.py` is still to build.
+
+The human gate: the tech lead (and the PM for `small_change` or a new case).
