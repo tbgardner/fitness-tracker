@@ -1,0 +1,77 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude, chat), as FLC-010 was: no open
+# question raised it, so `sdlc/run flc` has nothing to start from.
+
+id: FLC-011
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # test build only: no product behaviour changes
+title: "Put the app's Compose resources into the iOS acceptance-test binary"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  The dev test runs of PLAN-001/TASK-48 (TC-3.1.1 end to end). In the nightly iOS run 48266100186 (main at 8558068,
+  dispatched 2026-12-09), all 8 iOS e2e tests fail on their first screen with
+  `org.jetbrains.compose.resources.MissingResourceException: Missing resource with path:
+  …/tests/acceptance/build/bin/iosSimulatorArm64/debugTest/compose-resources/composeResources/io.github.tbgardner.fitness.app.resources/values/strings.commonMain.cvr`,
+  thrown from the app's `Hint` (app/…/ui/Controls.kt:92, `stringResource`) on the sign-up screen (SignUpScreen.kt:81).
+  The e2e step itself completes; check_cases.py then fails the job. The app reads Compose string resources since
+  PLAN-001/TASK-29 and TASK-30 (7 Dec 2026), and the iOS test binary of tests/acceptance is built without them: the
+  wasm ui tests get them through the generated Karma configuration, the iOS test binary through nothing. The nightly
+  iOS runs have failed since 7 Dec. tests/acceptance/build.gradle.kts is a COMP-11 file, which no Plan task in this
+  wave may change. The browser and Android failures of the same runs are separate (acceptance support code, not
+  COMP-11) and are not part of this record.
+created: 2026-12-09
+drafted_by: "Claude (chat), for the tech lead"
+
+resolves_questions: []     # not in the template; raised from the pipeline runs, not from an agent's question
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]   # every iOS e2e test of run 48266100186
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # COMP-11 build tooling; TST-001's e2e level and its iOS run are unchanged
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one build-file change
+
+artifact_changes: []       # maintenance: no case's steps or expected result change
+
+task:
+  id: FLC-011/TASK-1
+  title: "Copy the app's Compose resources into the iOS test binary of tests/acceptance"
+  type: infra
+  executor: human          # needs a macOS build to see where the resources land; `sdlc/run` runs Plan tasks only
+  size: S
+  review: human
+  covers: []
+  tests: []                # maintenance; the iOS e2e run is the check
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "Nightly iOS run 48266100186, test results AccountE2eTest.xml (the MissingResourceException above)"
+    - "tests/acceptance/build.gradle.kts: the iosSimulatorArm64Test source set, and generateKarmaConfig (how the wasm ui tests get the same resources)"
+    - "app/build.gradle.kts: compose.resources { packageOfResClass = \"io.github.tbgardner.fitness.app.resources\" }"
+  change: >
+    In tests/acceptance/build.gradle.kts, make the iOS test binary carry the app's prepared Compose resources at the
+    path the exception names: build/bin/iosSimulatorArm64/debugTest/compose-resources/composeResources/
+    io.github.tbgardner.fitness.app.resources/. First check whether the Compose Gradle plugin already has a task that
+    does this for test binaries and only needs wiring to :app; otherwise add a Copy task from :app's prepared
+    commonMain resources (the folder that holds values/strings.commonMain.cvr after :app builds for
+    iosSimulatorArm64) into that folder, and make iosSimulatorArm64Test depend on it. A comment names this record.
+    No test, case data or support code changes.
+  definition_of_done:
+    - "On macOS, after `./gradlew :acceptance:linkDebugTestIosSimulatorArm64` (or the task that builds the test binary), tests/acceptance/build/bin/iosSimulatorArm64/debugTest/compose-resources/composeResources/io.github.tbgardner.fitness.app.resources/values/strings.commonMain.cvr exists"
+    - "The pull-request pipeline passes on this change request (Kotlin (iOS) builds the e2e level)"
+    - "After this merges, a dispatched nightly iOS e2e run has no MissingResourceException; any case still failing names another cause"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
