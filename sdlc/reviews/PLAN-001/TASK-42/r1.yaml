@@ -1,0 +1,119 @@
+id: REV-TASK-42-r1
+type: review
+task: PLAN-001/TASK-42
+change_request: "pull request #205"
+commit: "75331dc5f1b9f91fb14fb6b8d9ada08d487ae78b"
+round: 1
+date: 2026-12-09
+packet: "ebf9bb0c33a42082bbcca82dabdb2af5efc430da61f5521707c1b3ecfdce7a59"
+agents:
+  author: "coder@5 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # gate success; the integration cases TC-8.1.2, TC-4.4.3, TC-4.6.2, TC-4.8.1 run against dev after deployment (F-3)
+  contract: pass           # WorkoutContractTest.theListMatchesTheSchemaOfStatus200AndTheRejectedRangeThatOfStatus422 in the gate
+  security_scan: "not run" # no security-scan job in .github/workflows/pr-pipeline.yml (as in REV-TASK-36-r1)
+  scope: pass              # "Which parts changed" and "Change stays inside its Plan task": success; diff only under backend/** and infra/lib/service/**, infra/test/service/** (COMP-6); nothing under tests/acceptance/
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-8.AC-1
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/ListWorkouts.kt:31-44 (summaries of the range, each with the stored mainMuscleGroups)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/DynamoDbWorkoutStore.kt:125 and :151 (mainMuscleGroups stored and read back; derived in dot order by shared/.../calculation/Calculations.kt:102 at create time)"
+        - "ListWorkoutsTest.theRangeIsInclusiveByLocalDateAndOrderedByInstant (unit: 3 March, early [chest], late [chest, back])"
+        - "HistoryAndPersonalRecordsTest.tc_8_1_2_aDayShowsOneDotPerDistinctMainMuscleGroup (integration, after deployment)"
+  test_cases:
+    - id: TC-8.1.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/integration/.../history/HistoryAndPersonalRecordsTest.kt:46 tc_8_1_2_aDayShowsOneDotPerDistinctMainMuscleGroup: integration level; on 2025-03-03 a morning workout (08:00Z, Barbell Bench Press) and an evening one (19:00Z, Barbell Bench Press + Barbell Row); lists March through listWorkouts; asserts the dots of 3 March are exactly [CHEST, BACK]. Unchanged by this task. The implementation serves it: ListWorkouts.kt:31-41, DynamoDbWorkoutStore.kt:50-69. Runs against dev after deployment (F-3, F-4)"
+    - id: TC-4.4.3
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/integration/.../workouts/LogWorkoutTest.kt:49 tc_4_4_3_aSetOf101RepsIsRejectedAndNotStored: integration level; a set of 101 reps gets 422, and listWorkouts(2026-06-02, 2026-06-02) is empty. Unchanged by this task. The 'not stored' part now depends on GET /workouts (api-routes.ts:17, ListWorkouts.kt:24). Runs against dev after deployment (F-3)"
+    - id: TC-4.6.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/integration/.../workouts/LogWorkoutTest.kt:63 tc_4_6_2_aWorkoutListingTheSameExerciseTwiceIsRejectedAndNotStored: integration level; Barbell Bench Press twice gets 422, and listWorkouts(2026-06-03, 2026-06-03) is empty. Unchanged by this task. Runs against dev after deployment (F-3)"
+    - id: TC-4.8.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/integration/.../workouts/LogWorkoutTest.kt:83 tc_4_8_1_aWorkoutInThePastIsStoredAndOnTheCalendarOnThatDate: integration level; dev's real clock; saves 2025-01-15T10:00Z; asserts localDate, getWorkout and that listWorkouts(2025-01-15, 2025-01-15) returns exactly its id. Unchanged by this task. GSI1SK starts with localDate (DynamoDbWorkoutStore.kt:120), and the upper bound '2025-01-15~' takes in every key of that date (:52). Runs against dev after deployment (F-3, F-4)"
+  design_conformance:
+    - id: listWorkouts
+      verdict: met
+      evidence:
+        - "ListWorkouts.kt:24 (GET /workouts), :26-30 (from/to required ISO dates, to inclusive and at most 62 days after from, else 422 VALIDATION_ERROR, a code in the contract's Error enum), :31 (ordered by performedAt's UTC instant, per the 200 description and D-8), :35-41 (every required WorkoutSummary field)"
+        - "infra/lib/service/api-routes.ts:17 and infra/test/service/api-stack.test.ts (route behind the JWT authorizer, so 401 is the gateway's)"
+        - "ApiHandler.kt (registered in apiRouter and productionRouter)"
+        - "WorkoutContractTest.theListMatchesTheSchemaOfStatus200AndTheRejectedRangeThatOfStatus422; ListWorkoutsTest.aRangeOf62DaysIsAllowedAndOf63IsNot (2026-01-01..2026-03-04 = 62 days gets 200; ..03-05 gets 422)"
+    - id: DES-001/AP-1
+      verdict: met
+      evidence:
+        - "DynamoDbWorkoutStore.kt:50-69: Query on indexName GSI1, 'GSI1PK = :pk AND GSI1SK BETWEEN :from AND :to' with :pk = USER#<userId>, :from = from, :to = '<to>~'; follows LastEvaluatedKey (:66)"
+        - "Only workout items carry GSI1 keys (DES-001 §5.2; DynamoDbWorkoutStore.kt:119-120), so workoutOf never meets another item type. GSI1 projects all attributes (TableV2 default, infra/lib/database/fitness-table.ts:33-35)"
+        - "DynamoDbWorkoutStoreTest.theWorkoutsOfALocalDateRangeAreQueriedOnGsi1 (local-date boundaries across offsets: 2026-11-20T23:59-05:00 is in, 2026-11-21T00:00+02:00 is out)"
+        - "User id from the token only: ListWorkouts.kt:25 request.caller.userId, from claim sub (api/Router.kt:52)"
+    - id: SPEC-001/BR-5
+      verdict: met
+      evidence:
+        - "mainMuscleGroups comes from the stored workout (ListWorkouts.kt:39), derived at create time by the shared rule mainMuscleGroups()/inDotOrder (shared/.../calculation/Calculations.kt:102). Not re-implemented in the backend"
+        - "ListWorkoutsTest.theRangeIsInclusiveByLocalDateAndOrderedByInstant asserts [CHEST, BACK]"
+    - id: DES-001/D-8
+      verdict: met
+      evidence:
+        - "The range is selected on localDate (GSI1SK prefix, DynamoDbWorkoutStore.kt:120 and :52); the order is the UTC instant (ListWorkouts.kt:31)"
+        - "ListWorkoutsTest.theRangeIsInclusiveByLocalDateAndOrderedByInstant (2026-03-02T23:59+02:00 and 2026-03-04T00:00+02:00 are left out; early comes before late)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/DynamoDbWorkoutStore.kt:55-67"
+      text: "No test covers the LastEvaluatedKey paging loop. The FakeTable in DynamoDbWorkoutStoreTest never returns a LastEvaluatedKey, so a defect in passing exclusiveStartKey would only show for a user whose range is more than 1 MB of items."
+      suggestion: "Let FakeTable return a page and a LastEvaluatedKey once, and assert that the store sends a second query with that key and returns the items of both pages."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "backend/src/test/kotlin/io/github/tbgardner/fitness/backend/workout/ListWorkoutsTest.kt:72"
+      text: "missingUnreadableOrReversedDatesAreRejected asserts only the status 422. The code VALIDATION_ERROR and the field (from or to), which the change request lists under Other choices, are never checked for these inputs. The contract test checks the schema for one reversed range only."
+      suggestion: "Also assert code and field for each input (field 'from' for a missing or unreadable from, 'to' otherwise)."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-8.1.2, TC-4.4.3, TC-4.6.2, TC-4.8.1"
+      text: "The four cases run only against the deployed dev stack, and the pipeline's acceptance gate doesn't include the integration level. I judged them proven by reading the tests (each case's data, every part of its 'then' asserted, integration level) and the code that serves them, but they haven't run yet."
+      suggestion: "Confirm that the post-deployment job passes these four cases after merge."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-4.8.1, TC-8.1.2 (GSI1 reads)"
+      text: "GSI1 reads are eventually consistent. DynamoDB doesn't allow a consistent read on a GSI, and AP-1 requires GSI1. TC-4.8.1 and TC-8.1.2 list right after creating, so they may fail now and then. The coder noted this too. A fix belongs to the test agent (polling) or to the Design, not to this task."
+      suggestion: "If the post-deployment job shows flaky failures, raise it for a test task or a Design change."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "ListWorkouts.kt:41 (SA-7 choice)"
+      text: "A custom exercise that is missing is left out of exerciseNames. This can happen only while the account-deletion sweep runs (DES-001 §9), when the user can no longer read anything. It doesn't change any behaviour the Spec describes, so SA-7 fits. The 422 messages and fields for bad dates follow the existing 'Invalid input' pattern of CreateWorkout and CreateExercise."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 75331dc5f1b9f91fb14fb6b8d9ada08d487ae78b
+  at: '2026-12-09T04:58:51Z'
