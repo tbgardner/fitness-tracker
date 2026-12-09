@@ -752,13 +752,16 @@ def cmd_fix(a):
         stop_on_outside_blockers(a.task, skip={m.group(1) for x in answers if (m := re.match(r'\s*(' + QID + r')', x))})
     review_wait = last == 'S5' and rounds and rounds[-1]['outcome'] in ('waiting', 'changes_requested')
     if getattr(a, 'message', None) or answers:
-        if last not in ('S2', 'S3', 'S4') and not review_wait:   # S3: stopped before the review for open questions
-            report(f"nothing: a message to the agent fits after implement, fix or a review that waits on answers, but "
-                   f"{a.task}'s last step is {last}.", ok=False)
+        # S3: stopped before the review for open questions. S3-failed: the pipeline still fails after the automatic fixes
+        # and the human sends what they found (PLAN-001/TASK-46: the failure's cause was in the harness, not in the log).
+        if last not in ('S2', 'S3', 'S3-failed', 'S4') and not review_wait:
+            report(f"nothing: a message to the agent fits after implement, a failed pipeline, fix or a review that waits on "
+                   f"answers, but {a.task}'s last step is {last}.", ok=False)
         message = '\n'.join(f'- {x}' for x in answers)
         if getattr(a, 'message', None):
             message += ('\n\n' if message else '') + open(a.message, encoding='utf-8').read()
-        kind, round_ = 'answers to open questions', None
+        kind, round_ = ('your message on the pipeline failure' if last == 'S3-failed' and not answers
+                        else 'answers to open questions'), None
         flcq = _queue_flcs(st, a.task, answers)
         if flcq:
             save_state(a.task, st)
