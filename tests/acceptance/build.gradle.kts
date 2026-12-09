@@ -270,6 +270,21 @@ tasks.named<Test>("jvmTest") {
 tasks.matching { it.name == "iosSimulatorArm64Test" }.configureEach {
     outputs.upToDateWhen { false }
 }
+// FLC-011: the iOS test binary reads the app's Compose resources (values/strings.commonMain.cvr) from
+// bin/iosSimulatorArm64/debugTest/compose-resources/composeResources/<package>/, and nothing put them there, so every iOS e2e
+// test failed on its first screen with MissingResourceException (nightly run 48266100186). :app is an application module:
+// its resources reach no other module's test binary. Copied from :app's prepared commonMain resources, under the package
+// that app/build.gradle.kts sets (compose.resources.packageOfResClass), after the test binary is linked.
+val appComposeResourcesPackage = "io.github.tbgardner.fitness.app.resources"
+val copyAppComposeResourcesForIosTest by tasks.registering(Copy::class) {
+    description = "Copies the app's prepared Compose resources next to the iOS test binary (FLC-011)."
+    dependsOn(":app:prepareComposeResourcesTaskForCommonMain")
+    from(project(":app").layout.buildDirectory.dir("generated/compose/resourceGenerator/preparedResources/commonMain/composeResources"))
+    into(layout.buildDirectory.dir("bin/iosSimulatorArm64/debugTest/compose-resources/composeResources/$appComposeResourcesPackage"))
+}
+tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" }.configureEach { finalizedBy(copyAppComposeResourcesForIosTest) }
+tasks.matching { it.name == "iosSimulatorArm64Test" }.configureEach { dependsOn(copyAppComposeResourcesForIosTest) }
+copyAppComposeResourcesForIosTest.configure { mustRunAfter(tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" }) }
 val e2eIosTest by tasks.registering {
     group = "verification"
     description = "Runs the e2e level on the iOS simulator against dev (needs the test role's credentials and acceptance.*)."
