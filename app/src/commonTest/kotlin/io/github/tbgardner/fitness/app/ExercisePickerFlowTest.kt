@@ -195,7 +195,7 @@ class ExercisePickerFlowTest {
         onNode(hasText("Bench Press") and hasClickAction()).performClick()
         waitForIdle()
 
-        onNode(hasSetTextAction()).assertDoesNotExist()
+        onNode(hasSetTextAction() and hasText("Search exercises")).assertDoesNotExist()
         onNode(hasText("Bench Press")).assertExists()
     }
 
@@ -285,7 +285,7 @@ private class ExerciseApi(listStatus: HttpStatusCode = HttpStatusCode.OK, create
     )
 }
 
-private object SignedInClient : CognitoClient {
+internal object SignedInClient : CognitoClient {
     override val session = MutableStateFlow<SessionState>(SessionState.SignedIn("user-1", "user@example.com"))
 
     override suspend fun signUp(email: String, password: String, privacyNoticeVersion: String) = error("not used")

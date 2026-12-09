@@ -23,6 +23,8 @@ object ScreenLabels {
     const val LOG_WORKOUT = "Log workout"
     const val ADD_EXERCISE = "Add exercise"
     const val SEARCH_EXERCISES = "Search exercises"
+    const val SAVE_WORKOUT = "Save workout"
+    const val DATE_AND_TIME = "Date and time"
     const val CREATE_EXERCISE = "Create exercise"
     const val NAME = "Name"
     const val MAIN_MUSCLE_GROUP = "Main muscle group"
@@ -40,6 +42,12 @@ object ScreenLabels {
 
     /** The choice that leaves the optional secondary muscle group unset (SA-1, for DES-001 §3.2's next version). */
     const val NO_MUSCLE_GROUP = "None"
+
+    fun addSet(exerciseName: String) = "Add set to $exerciseName"
+
+    fun reps(exerciseName: String, set: Int) = "$exerciseName set $set reps"
+
+    fun weight(exerciseName: String, set: Int) = "$exerciseName set $set weight (kg)"
 
     fun filter(group: MuscleGroup) = "${muscleGroup(group)} filter"
 

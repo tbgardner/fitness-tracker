@@ -1,0 +1,160 @@
+@file:OptIn(ExperimentalTime::class)
+
+package io.github.tbgardner.fitness.app.workouts
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.tbgardner.fitness.shared.api.ExerciseDto
+import io.github.tbgardner.fitness.shared.api.SetDto
+import io.github.tbgardner.fitness.shared.api.WorkoutExerciseInputDto
+import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.model.PerformedAt
+import io.github.tbgardner.fitness.shared.validation.addExerciseViolation
+import io.github.tbgardner.fitness.shared.validation.addSetViolation
+import io.github.tbgardner.fitness.shared.validation.isValidReps
+import io.github.tbgardner.fitness.shared.validation.isValidWeight
+import io.github.tbgardner.fitness.shared.validation.validatePerformedAt
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.offsetAt
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+// What the user has entered on the log-workout screen (SPEC-001/US-4), kept as typed, so that nothing is lost or rewritten
+// when saving fails (US-4.AC-7). The business rules are the shared validators' (DES-001 §7, D-1).
+
+private val DATE_TIME_FORMAT = Regex("""(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})""")
+private val WHOLE_NUMBER = Regex("""\d+""")
+
+// Up to 2 decimals, checked on the text (SPEC-001/BR-4). A comma is read as the decimal point: some keyboards offer only it.
+private val WEIGHT_NUMBER = Regex("""\d+([.,]\d{0,2})?|[.,]\d{1,2}""")
+
+/** The reps typed in [text], or null when it is not a whole number from 1 to 100 (SPEC-001/BR-4). */
+internal fun repsOf(text: String): Int? = text.trim().takeIf(WHOLE_NUMBER::matches)?.toIntOrNull()?.takeIf { isValidReps(it) }
+
+/** The weight in kg typed in [text], or null when it is not a number SPEC-001/BR-4 allows. */
+internal fun weightOf(text: String): Double? =
+    text.trim().takeIf(WEIGHT_NUMBER::matches)?.replace(',', '.')?.toDoubleOrNull()?.takeIf(::isValidWeight)
+
+/** The "Date and time" field's text, "yyyy-MM-dd HH:mm" (DES-001 §3.2). */
+internal fun dateTimeText(dateTime: LocalDateTime): String {
+    fun Int.pad(length: Int = 2) = toString().padStart(length, '0')
+    return with(dateTime) { "${year.pad(4)}-${(month.ordinal + 1).pad()}-${day.pad()} ${hour.pad()}:${minute.pad()}" }
+}
+
+/** One set as typed. */
+internal class SetDraft {
+    var reps by mutableStateOf("")
+    var weight by mutableStateOf("")
+
+    /** A save was tried with this set on screen: from then on an empty field shows its error too. */
+    var saveTried by mutableStateOf(false)
+
+    val repsError: Boolean get() = (saveTried || reps.isNotBlank()) && repsOf(reps) == null
+
+    val weightError: Boolean get() = (saveTried || weight.isNotBlank()) && weightOf(weight) == null
+
+    fun toSet(): SetDto? {
+        val reps = repsOf(reps) ?: return null
+        val weight = weightOf(weight) ?: return null
+        return SetDto(reps, weight)
+    }
+}
+
+/** A workout exercise being entered; the position of a set in [sets] is its number. */
+internal class ExerciseDraft(val exercise: ExerciseDto) {
+    val sets = mutableStateListOf<SetDraft>()
+}
+
+/**
+ * A new workout. Its date and time is the moment it was opened, [openedAt], in [timeZone] (SPEC-001/US-4.AC-2, DES-001 D-8).
+ */
+internal class WorkoutDraft(private val openedAt: Instant, private val timeZone: TimeZone) {
+    private val openedText = dateTimeText(openedAt.toLocalDateTime(timeZone))
+
+    var dateTime by mutableStateOf(openedText)
+
+    val exercises = mutableStateListOf<ExerciseDraft>()
+
+    /**
+     * The entry of [exercise]: the one already there (SPEC-001/BR-8, US-4.AC-6), else a new last one. Null when the workout
+     * is full and nothing was added (BR-11, US-4.AC-10).
+     */
+    fun addExercise(exercise: ExerciseDto): ExerciseDraft? {
+        exercises.firstOrNull { it.exercise.id == exercise.id }?.let { return it }
+        if (addExerciseViolation(exercises.size) != null) return null
+        return ExerciseDraft(exercise).also { exercises += it }
+    }
+
+    /** Adds a set to [entry]; false when it is full and nothing was added (SPEC-001/BR-11, US-4.AC-11). */
+    fun addSet(entry: ExerciseDraft): Boolean {
+        if (addSetViolation(exercises.indexOf(entry), entry.sets.size) != null) return false
+        entry.sets += SetDraft()
+        return true
+    }
+
+    /**
+     * The moment the "Date and time" field names, with the zone's offset at that moment (D-8), or null when its text is not
+     * a date and time.
+     */
+    fun performedAt(): PerformedAt? {
+        val text = dateTime.trim()
+        val parts = DATE_TIME_FORMAT.matchEntire(text)?.destructured ?: return null
+        val (year, month, day, hour, minute) = parts
+        val local =
+            try {
+                LocalDateTime(year.toInt(), month.toInt(), day.toInt(), hour.toInt(), minute.toInt())
+            } catch (e: IllegalArgumentException) {
+                return null
+            }
+        // The untouched default keeps the offset of the moment it was taken from: when clocks go back, a local time happens twice.
+        val moment = if (text == openedText) openedAt else local.toInstant(timeZone)
+        return PerformedAt(local, timeZone.offsetAt(moment))
+    }
+
+    /** What stops saving at [now]; empty when [toInput] can be sent. The sets' own errors show at their fields. */
+    fun problems(now: Instant): List<WorkoutProblem> {
+        val problems = mutableListOf<WorkoutProblem>()
+        val performedAt = performedAt()
+        if (performedAt == null) {
+            problems += WorkoutProblem.InvalidDateTime
+        } else if (validatePerformedAt(performedAt, now, Duration.ZERO) != null) {
+            problems += WorkoutProblem.FutureDate
+        }
+        if (exercises.isEmpty()) problems += WorkoutProblem.NoExercises
+        exercises.filter { it.sets.isEmpty() }.forEach { problems += WorkoutProblem.NoSets(it.exercise.name) }
+        if (exercises.any { entry -> entry.sets.any { it.toSet() == null } }) problems += WorkoutProblem.InvalidSet
+        return problems
+    }
+
+    /** The request of createWorkout, or null while something entered is not valid. */
+    fun toInput(): WorkoutInputDto? {
+        val performedAt = performedAt() ?: return null
+        val entries =
+            exercises.map { entry ->
+                val sets = entry.sets.mapNotNull { it.toSet() }
+                if (sets.size != entry.sets.size) return null
+                WorkoutExerciseInputDto(entry.exercise.id, sets)
+            }
+        return WorkoutInputDto(performedAt, entries)
+    }
+}
+
+/** Why a workout can't be saved. */
+internal sealed interface WorkoutProblem {
+    data object InvalidDateTime : WorkoutProblem
+
+    data object FutureDate : WorkoutProblem
+
+    data object NoExercises : WorkoutProblem
+
+    data class NoSets(val exerciseName: String) : WorkoutProblem
+
+    /** A set's reps or weight is missing or not allowed; its field says so. */
+    data object InvalidSet : WorkoutProblem
+}

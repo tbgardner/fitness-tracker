@@ -1,37 +1,243 @@
+@file:OptIn(ExperimentalTime::class)
+
 package io.github.tbgardner.fitness.app.workouts
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.app.LocalClock
+import io.github.tbgardner.fitness.app.LocalTimeZone
 import io.github.tbgardner.fitness.app.exercises.ExercisePicker
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.resources.workout_error_future_date
+import io.github.tbgardner.fitness.app.resources.workout_error_no_exercises
+import io.github.tbgardner.fitness.app.resources.workout_error_no_sets
+import io.github.tbgardner.fitness.app.resources.workout_error_not_saved
+import io.github.tbgardner.fitness.app.resources.workout_error_reps
+import io.github.tbgardner.fitness.app.resources.workout_error_too_many_exercises
+import io.github.tbgardner.fitness.app.resources.workout_error_too_many_sets
+import io.github.tbgardner.fitness.app.resources.workout_error_weight
+import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.Line
+import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
-import io.github.tbgardner.fitness.shared.api.ExerciseDto
+import io.github.tbgardner.fitness.app.ui.TextButton
+import io.github.tbgardner.fitness.shared.api.ApiException
+import io.github.tbgardner.fitness.shared.api.ErrorCode
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.ExperimentalTime
 
 /**
- * Only the way into the exercise picker (DES-001 §3.2: "Log workout", then "Add exercise") and the names of the exercises
- * chosen. PLAN-001/TASK-41 builds the log-workout screen: date and time, sets and saving.
+ * The log-workout screen (SPEC-001/US-4): date and time, the exercises with their numbered sets, and "Save workout"
+ * (createWorkout). [onSaved] is called once the API has stored the workout. A save that fails leaves everything entered on
+ * screen (US-4.AC-7).
  */
 @Composable
-internal fun LogWorkoutScreen(apiClient: FitnessApiClient) {
-    var chosen by remember { mutableStateOf(emptyList<ExerciseDto>()) }
+internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit) {
+    val clock = LocalClock.current
+    val timeZone = LocalTimeZone.current
+    val draft = remember { WorkoutDraft(clock.now(), timeZone) }
     var picking by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var problems by remember { mutableStateOf(emptyList<WorkoutProblem>()) }
+    var failure by remember { mutableStateOf<SaveFailure?>(null) }
+    var full by remember { mutableStateOf<Full?>(null) }
+    // The entry to scroll to; a new value each time, so that the same entry can be asked for again.
+    var opened by remember { mutableStateOf<Opened?>(null) }
+    val scope = rememberCoroutineScope()
+
+    // What the screen said about the workout no longer holds once it is changed.
+    fun changed() {
+        problems = emptyList()
+        failure = null
+        full = null
+    }
+
+    fun send(input: WorkoutInputDto) {
+        saving = true
+        scope.launch {
+            try {
+                apiClient.createWorkout(input)
+                onSaved()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                // The server's clock decides too (DES-001 D-8); any other refusal is unexpected.
+                if (e.error?.code == ErrorCode.FUTURE_DATE) {
+                    problems = listOf(WorkoutProblem.FutureDate)
+                } else {
+                    failure = SaveFailure.Unexpected
+                }
+            } catch (e: Throwable) {
+                // Not only exceptions: the web's engine reports a failed request as an Error.
+                failure = SaveFailure.NoConnection
+            }
+            saving = false
+        }
+    }
+
+    fun save() {
+        changed()
+        draft.exercises.forEach { entry -> entry.sets.forEach { it.saveTried = true } }
+        problems = draft.problems(clock.now())
+        if (problems.isEmpty()) draft.toInput()?.let(::send)
+    }
 
     if (picking) {
         ExercisePicker(
             apiClient,
             onChoose = { exercise ->
-                if (chosen.none { it.id == exercise.id }) chosen = chosen + exercise
+                changed()
+                val entry = draft.addExercise(exercise)
+                if (entry == null) full = Full.Workout
+                opened = entry?.let(::Opened)
                 picking = false
             },
             onClose = { picking = false },
         )
-    } else {
-        chosen.forEach { Line(it.name) }
-        PrimaryButton(ScreenLabels.ADD_EXERCISE, enabled = true) { picking = true }
+        return
+    }
+
+    LabelledField(
+        ScreenLabels.DATE_AND_TIME,
+        draft.dateTime,
+        {
+            draft.dateTime = it
+            changed()
+        },
+        KeyboardType.Text,
+    )
+    draft.exercises.forEach { entry ->
+        ExerciseEntry(
+            entry,
+            opened = opened?.takeIf { it.entry === entry },
+            full = (full as? Full.Exercise)?.entry === entry,
+            onChange = ::changed,
+            onAddSet = {
+                changed()
+                if (draft.addSet(entry)) opened = Opened(entry) else full = Full.Exercise(entry)
+            },
+        )
+    }
+    AddExercise(full = full == Full.Workout, enabled = !saving) { picking = true }
+    problems.forEach { ProblemMessage(it) }
+    when (failure) {
+        SaveFailure.NoConnection -> Message(Res.string.workout_error_not_saved, isError = true)
+        SaveFailure.Unexpected -> Message(Res.string.auth_error_unexpected, isError = true)
+        null -> Unit
+    }
+    PrimaryButton(ScreenLabels.SAVE_WORKOUT, enabled = !saving, onClick = ::save)
+}
+
+private enum class SaveFailure { NoConnection, Unexpected }
+
+/** What is full: the workout (40 exercises) or one of its entries (50 sets). */
+private sealed interface Full {
+    data object Workout : Full
+
+    class Exercise(val entry: ExerciseDraft) : Full
+}
+
+/** Not a data class: each request to show an entry is a new one. */
+private class Opened(val entry: ExerciseDraft)
+
+/** "Add exercise", with the message of a refused one, which is scrolled into view: the user comes back from the picker. */
+@Composable
+private fun AddExercise(full: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(full) {
+        if (full) {
+            withFrameNanos {}
+            requester.bringIntoView()
+        }
+    }
+    Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester)) {
+        if (full) Message(Res.string.workout_error_too_many_exercises, isError = true)
+        TextButton(ScreenLabels.ADD_EXERCISE, enabled = enabled, onClick = onClick)
+    }
+}
+
+/** An exercise's name, its sets and "Add set to <name>", which is scrolled into view when the entry is [opened]. */
+@Composable
+private fun ExerciseEntry(entry: ExerciseDraft, opened: Opened?, full: Boolean, onChange: () -> Unit, onAddSet: () -> Unit) {
+    val name = entry.exercise.name
+    val addSet = remember { BringIntoViewRequester() }
+    LaunchedEffect(opened) {
+        if (opened != null) {
+            // After the new row has been laid out.
+            withFrameNanos {}
+            addSet.bringIntoView()
+        }
+    }
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Line(name)
+        entry.sets.forEachIndexed { index, set -> SetRow(name, index + 1, set, onChange) }
+        if (full) Message(Res.string.workout_error_too_many_sets, isError = true)
+        Column(modifier = Modifier.bringIntoViewRequester(addSet)) {
+            TextButton(ScreenLabels.addSet(name), onClick = onAddSet)
+        }
+    }
+}
+
+@Composable
+private fun SetRow(exerciseName: String, number: Int, set: SetDraft, onChange: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LabelledField(
+            ScreenLabels.reps(exerciseName, number),
+            set.reps,
+            {
+                set.reps = it
+                onChange()
+            },
+            KeyboardType.Number,
+            modifier = Modifier.weight(1f),
+            errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
+        )
+        LabelledField(
+            ScreenLabels.weight(exerciseName, number),
+            set.weight,
+            {
+                set.weight = it
+                onChange()
+            },
+            KeyboardType.Decimal,
+            modifier = Modifier.weight(1f),
+            errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
+        )
+    }
+    if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
+    if (set.weightError) Message(Res.string.workout_error_weight, isError = true)
+}
+
+@Composable
+private fun ProblemMessage(problem: WorkoutProblem) {
+    when (problem) {
+        // DES-001 maps no message to a text that is not a date and time: its catch-all (standing answer SA-2).
+        WorkoutProblem.InvalidDateTime -> Message(Res.string.auth_error_unexpected, isError = true)
+        WorkoutProblem.FutureDate -> Message(Res.string.workout_error_future_date, isError = true)
+        WorkoutProblem.NoExercises -> Message(Res.string.workout_error_no_exercises, isError = true)
+        is WorkoutProblem.NoSets -> Message(stringResource(Res.string.workout_error_no_sets, problem.exerciseName), isError = true)
+        // Said at the set's fields.
+        WorkoutProblem.InvalidSet -> Unit
     }
 }
