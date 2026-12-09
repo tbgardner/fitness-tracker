@@ -17,11 +17,14 @@ import io.github.tbgardner.fitness.backend.profile.AccountDirectory
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
 import io.github.tbgardner.fitness.backend.profile.ProfileStore
+import io.github.tbgardner.fitness.backend.workout.ChangeResult
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
+import io.github.tbgardner.fitness.backend.workout.DeleteWorkout
 import io.github.tbgardner.fitness.backend.workout.GetPreviousPerformance
 import io.github.tbgardner.fitness.backend.workout.GetWorkout
 import io.github.tbgardner.fitness.backend.workout.ListPersonalRecords
 import io.github.tbgardner.fitness.backend.workout.ListWorkouts
+import io.github.tbgardner.fitness.backend.workout.UpdateWorkout
 import io.github.tbgardner.fitness.backend.workout.VisibleExercises
 import io.github.tbgardner.fitness.backend.workout.WorkoutStore
 import io.github.tbgardner.fitness.shared.calculation.previousPerformance
@@ -92,6 +95,8 @@ fun handler(
             RequestAccountDeletion(accounts, disabler, starter),
             CreateWorkout(visibleExercises, workouts, ensureProfile, fixedClock),
             GetWorkout(visibleExercises, workouts),
+            UpdateWorkout(visibleExercises, workouts, ensureProfile, fixedClock),
+            DeleteWorkout(workouts),
             GetPreviousPerformance(visibleExercises, workouts),
             ListWorkouts(visibleExercises, workouts),
             ListPersonalRecords(visibleExercises, workouts),
@@ -127,6 +132,19 @@ class InMemoryWorkoutStore(private val profiles: ProfileStore) : WorkoutStore {
         if (profiles.find(userId) == null) return false
         items[userId to workout.id] = workout
         return true
+    }
+
+    override fun update(userId: String, previous: Workout, updated: Workout): ChangeResult {
+        if (profiles.find(userId) == null) return ChangeResult.NO_PROFILE
+        if (items[userId to previous.id] != previous) return ChangeResult.CHANGED
+        items[userId to previous.id] = updated
+        return ChangeResult.DONE
+    }
+
+    override fun delete(userId: String, previous: Workout): ChangeResult {
+        if (items[userId to previous.id] != previous) return ChangeResult.CHANGED
+        items.remove(userId to previous.id)
+        return ChangeResult.DONE
     }
 
     override fun performanceItems(userId: String) = items.filterKeys { it.first == userId }.values.flatMap { workout ->

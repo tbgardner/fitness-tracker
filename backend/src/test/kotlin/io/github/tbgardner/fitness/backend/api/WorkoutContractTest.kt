@@ -14,6 +14,8 @@ class WorkoutContractTest {
     private val create: JsonNode = document.path("paths").path("/workouts").path("post")
     private val list: JsonNode = document.path("paths").path("/workouts").path("get")
     private val get: JsonNode = document.path("paths").path("/workouts/{workoutId}").path("get")
+    private val update: JsonNode = document.path("paths").path("/workouts/{workoutId}").path("put")
+    private val delete: JsonNode = document.path("paths").path("/workouts/{workoutId}").path("delete")
 
     private val workout =
         """{"performedAt":"2026-11-19T18:30:00+02:00","exercises":[{"exerciseId":"back-squat","sets":[{"reps":5,"weightKg":100}]}]}"""
@@ -118,6 +120,73 @@ class WorkoutContractTest {
             assertEquals(422, answer.status, "body $body")
             assertTrue(""""code":"$code"""" in answer.body, "body $body: ${answer.body}")
             document.assertMatchesResponse(create, "422", answer)
+        }
+    }
+
+    private val unknownId = "00000000-0000-4000-8000-000000000099"
+
+    private fun ApiHandler.update(id: String, body: String?) =
+        call(event(routeKey = "PUT /workouts/{workoutId}", body = body, pathParameters = mapOf("workoutId" to id)))
+
+    private fun ApiHandler.delete(id: String) =
+        call(event(routeKey = "DELETE /workouts/{workoutId}", pathParameters = mapOf("workoutId" to id)))
+
+    // PLAN-001/TASK-44: updateWorkout and deleteWorkout.
+    @Test
+    fun theRouterServesUpdateAndDeleteOnTheirRoutes() {
+        assertEquals("updateWorkout", update.path("operationId").asText())
+        assertEquals("deleteWorkout", delete.path("operationId").asText())
+
+        assertTrue(""""operation":"updateWorkout"""" in handler().update(unknownId, workout).log)
+        assertTrue(""""operation":"deleteWorkout"""" in handler().delete(unknownId).log)
+    }
+
+    @Test
+    fun theUpdatedWorkoutMatchesTheSchemaOfStatus200() {
+        document.assertMatchesSchema(update.at("/requestBody/content/application~1json/schema"), workout)
+        val handler = handler()
+        val id = idOf(handler.create(workout))
+
+        val answer = handler.update(id, workout.replace("100", "102.5"))
+
+        assertEquals(200, answer.status)
+        document.assertMatchesResponse(update, "200", answer)
+    }
+
+    @Test
+    fun theDeletionAnswersStatus204WithoutABody() {
+        val handler = handler()
+        val id = idOf(handler.create(workout))
+
+        val answer = handler.delete(id)
+
+        assertTrue("204" in delete.path("responses").fieldNames().asSequence().toList())
+        assertEquals(204, answer.status)
+        assertEquals("", answer.body)
+    }
+
+    @Test
+    fun anUnknownWorkoutMatchesTheSchemaOfStatus404ForUpdateAndDelete() {
+        val updated = handler().update(unknownId, workout)
+        val deleted = handler().delete(unknownId)
+
+        assertEquals(404, updated.status)
+        assertEquals(404, deleted.status)
+        document.assertMatchesResponse(update, "404", updated)
+        document.assertMatchesResponse(delete, "404", deleted)
+    }
+
+    @Test
+    fun aRejectedUpdateMatchesTheSchemaOfStatus422() {
+        val handler = handler()
+        val id = idOf(handler.create(workout))
+        val future = workout.replace("2026-11-19T18:30:00+02:00", "2026-12-08T08:00:00Z")
+
+        for (body in listOf(null, "not json", "{}", future, workout.replace("back-squat", "no-such-exercise"))) {
+            val answer = handler.update(id, body)
+
+            assertEquals(422, answer.status, "body $body")
+            document.assertMatchesResponse(update, "422", answer)
         }
     }
 }

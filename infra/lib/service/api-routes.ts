@@ -17,6 +17,8 @@ export const API_ROUTES = [
   { path: '/workouts', method: HttpMethod.GET },
   { path: '/workouts', method: HttpMethod.POST },
   { path: '/workouts/{workoutId}', method: HttpMethod.GET },
+  { path: '/workouts/{workoutId}', method: HttpMethod.PUT },
+  { path: '/workouts/{workoutId}', method: HttpMethod.DELETE },
   { path: '/exercises/{exerciseId}/previous-performance', method: HttpMethod.GET },
   { path: '/personal-records', method: HttpMethod.GET },
 ];
@@ -25,9 +27,10 @@ export const API_ROUTES = [
  * What the exercise operations need on the table besides the stack's grants (PLAN-001/TASK-31): the query of a user's custom
  * exercises (DES-001 AP-6) and the profile check in a write's transaction (§9 "Deleted accounts"). The transaction's puts are
  * covered by `dynamodb:PutItem`. The workout operations (PLAN-001/TASK-36) and the query of the performance
- * items (PLAN-001/TASK-40, AP-4) need no more.
+ * items (PLAN-001/TASK-40, AP-4) need no more. updateWorkout and deleteWorkout (PLAN-001/TASK-44) also delete the old performance
+ * items and the workout item in their transaction.
  */
-export const API_TABLE_ACTIONS = ['dynamodb:ConditionCheckItem', 'dynamodb:Query'];
+export const API_TABLE_ACTIONS = ['dynamodb:ConditionCheckItem', 'dynamodb:DeleteItem', 'dynamodb:Query'];
 
 /**
  * Makes the API function's alias the integration behind every route (DES-001 D-4). The routes get the API's default

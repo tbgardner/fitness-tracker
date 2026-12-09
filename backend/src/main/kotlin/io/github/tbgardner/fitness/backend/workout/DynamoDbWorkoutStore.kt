@@ -87,6 +87,68 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         }
     }
 
+    override fun update(userId: String, previous: Workout, updated: Workout): ChangeResult {
+        val profileExists =
+            TransactWriteItem.builder()
+                .conditionCheck { it.tableName(tableName).key(profileKey(userId)).conditionExpression("attribute_exists(PK)") }
+                .build()
+        val workoutPut = itemOf(userId, updated)
+        val performances = updated.exercises.map {
+            itemOf(userId, PerformanceItem(it.exerciseId, updated.id, updated.performedAt, it.sets))
+        }
+        // One item can't be written twice in a transaction: an item of the old workout that has the same key as a new one is replaced.
+        val overwritten = performances.map { it.getValue("SK").s() }.toSet()
+        val deletes = performanceKeys(userId, previous).filter { it.getValue("SK").s() !in overwritten }
+        val items =
+            listOf(profileExists) +
+                TransactWriteItem.builder()
+                    .put {
+                        it.tableName(tableName)
+                            .item(workoutPut)
+                            .conditionExpression("updatedAt = :previous")
+                            .expressionAttributeValues(mapOf(":previous" to string(previous.updatedAt.toString())))
+                    }
+                    .build() +
+                deletes.map { key -> TransactWriteItem.builder().delete { it.tableName(tableName).key(key) }.build() } +
+                performances.map { item -> TransactWriteItem.builder().put { it.tableName(tableName).item(item) }.build() }
+        return transact(items)
+    }
+
+    override fun delete(userId: String, previous: Workout): ChangeResult {
+        val workoutDelete =
+            TransactWriteItem.builder()
+                .delete {
+                    it.tableName(tableName)
+                        .key(keyOf(userId, WORKOUT_PREFIX + previous.id))
+                        .conditionExpression("updatedAt = :previous")
+                        .expressionAttributeValues(mapOf(":previous" to string(previous.updatedAt.toString())))
+                }
+                .build()
+        val items =
+            listOf(workoutDelete) +
+                performanceKeys(userId, previous).map { key ->
+                    TransactWriteItem.builder().delete { it.tableName(tableName).key(key) }.build()
+                }
+        return transact(items)
+    }
+
+    /** Runs the transaction; its first item is the profile check of an update or the workout condition of a deletion. */
+    private fun transact(items: List<TransactWriteItem>): ChangeResult = try {
+        client.transactWriteItems(TransactWriteItemsRequest.builder().transactItems(items).build())
+        ChangeResult.DONE
+    } catch (e: TransactionCanceledException) {
+        val failed = e.cancellationReasons().map { it.code() == CONDITION_FAILED }
+        when {
+            items.first().conditionCheck() != null && failed.getOrNull(PROFILE_CHECK) == true -> ChangeResult.NO_PROFILE
+            failed.any { it } -> ChangeResult.CHANGED
+            else -> throw e
+        }
+    }
+
+    private fun performanceKeys(userId: String, workout: Workout) = workout.exercises.map {
+        keyOf(userId, performanceSortKey(PerformanceItem(it.exerciseId, workout.id, workout.performedAt, it.sets)))
+    }
+
     override fun previousPerformance(
         userId: String,
         exerciseId: String,
@@ -149,16 +211,17 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
             )
     }
 
-    private fun itemOf(userId: String, performance: PerformanceItem): Map<String, AttributeValue> {
-        val instant = sortableInstant(performance.performedAt.instant)
-        return keyOf(userId, "$PERFORMANCE_PREFIX${performance.exerciseId}#$instant#${performance.workoutId}") +
+    private fun performanceSortKey(performance: PerformanceItem) =
+        "$PERFORMANCE_PREFIX${performance.exerciseId}#${sortableInstant(performance.performedAt.instant)}#${performance.workoutId}"
+
+    private fun itemOf(userId: String, performance: PerformanceItem): Map<String, AttributeValue> =
+        keyOf(userId, performanceSortKey(performance)) +
             mapOf(
                 "exerciseId" to string(performance.exerciseId),
                 "workoutId" to string(performance.workoutId),
                 "performedAt" to string(performance.performedAt.toString()),
                 "sets" to setsOf(performance.sets),
             )
-    }
 
     /** The sets as a list, whose order is the set number (SPEC-001/BR-4). */
     private fun setsOf(sets: List<WorkoutSet>) = list(sets.map { map("reps" to number(it.reps), "weightKg" to number(it.weightKg)) })

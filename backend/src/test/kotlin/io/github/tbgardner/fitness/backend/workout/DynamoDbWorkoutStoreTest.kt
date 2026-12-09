@@ -128,6 +128,92 @@ class DynamoDbWorkoutStoreTest {
         assertNull(performance["GSI1PK"])
     }
 
+    private val edited =
+        workout.copy(
+            performedAt = PerformedAt.parse("2026-11-18T10:00:00Z"),
+            exercises = listOf(
+                WorkoutExercise("back-squat", listOf(WorkoutSet(5, 102.5))),
+                WorkoutExercise("leg-press", listOf(WorkoutSet(10, 150.0))),
+            ),
+            updatedAt = NOW + kotlin.time.Duration.parse("1h"),
+        )
+
+    @Test
+    fun anUpdateChecksTheProfileAndTheStoredWorkoutAndDeletesTheOldPerformanceItemsInOneTransaction() {
+        val table = FakeTable()
+
+        assertEquals(ChangeResult.DONE, DynamoDbWorkoutStore(table, "fitness-dev").update(USER_ID, workout, edited))
+
+        val items = table.writes.single().transactItems()
+        assertEquals("attribute_exists(PK)", items[0].conditionCheck().conditionExpression())
+        val workoutPut = items[1].put()
+        assertEquals("WORKOUT#w-1", workoutPut.item().string("SK"))
+        assertEquals("updatedAt = :previous", workoutPut.conditionExpression())
+        assertEquals(NOW.toString(), workoutPut.expressionAttributeValues().getValue(":previous").s())
+        assertEquals(
+            listOf(
+                "PERF#back-squat#2026-11-18T22:30:00.000000000Z#w-1",
+                "PERF#barbell-bench-press#2026-11-18T22:30:00.000000000Z#w-1",
+            ),
+            items.mapNotNull { it.delete()?.key()?.string("SK") },
+        )
+        assertEquals(
+            listOf(
+                "PERF#back-squat#2026-11-18T10:00:00.000000000Z#w-1",
+                "PERF#leg-press#2026-11-18T10:00:00.000000000Z#w-1",
+            ),
+            items.drop(2).mapNotNull { it.put()?.item()?.string("SK") },
+        )
+    }
+
+    @Test
+    fun anItemThatTheUpdateWritesAgainIsNotAlsoDeleted() {
+        val table = FakeTable()
+        val sameKeys = workout.copy(exercises = workout.exercises.take(1).map { it.copy(sets = listOf(WorkoutSet(6, 80.0))) })
+
+        DynamoDbWorkoutStore(table, "fitness-dev").update(USER_ID, workout, sameKeys)
+
+        val items = table.writes.single().transactItems()
+        assertEquals(
+            listOf("PERF#barbell-bench-press#2026-11-18T22:30:00.000000000Z#w-1"),
+            items.mapNotNull {
+                it.delete()?.key()?.string("SK")
+            },
+        )
+        assertEquals(1, items.count { it.put()?.item()?.string("SK") == "PERF#back-squat#2026-11-18T22:30:00.000000000Z#w-1" })
+    }
+
+    @Test
+    fun aDeleteRemovesTheWorkoutAndItsPerformanceItemsInOneTransaction() {
+        val table = FakeTable()
+
+        assertEquals(ChangeResult.DONE, DynamoDbWorkoutStore(table, "fitness-dev").delete(USER_ID, workout))
+
+        val items = table.writes.single().transactItems()
+        assertEquals(
+            listOf(
+                "WORKOUT#w-1",
+                "PERF#back-squat#2026-11-18T22:30:00.000000000Z#w-1",
+                "PERF#barbell-bench-press#2026-11-18T22:30:00.000000000Z#w-1",
+            ),
+            items.map { it.delete().key().string("SK") },
+        )
+        assertEquals("updatedAt = :previous", items.first().delete().conditionExpression())
+    }
+
+    @Test
+    fun theOutcomeOfACancelledChangeTellsAMissingProfileFromAChangedWorkout() {
+        fun update(vararg codes: String) = DynamoDbWorkoutStore(FakeTable(codes.toList()), "fitness-dev").update(USER_ID, workout, edited)
+
+        fun delete(vararg codes: String) = DynamoDbWorkoutStore(FakeTable(codes.toList()), "fitness-dev").delete(USER_ID, workout)
+
+        assertEquals(ChangeResult.NO_PROFILE, update("ConditionalCheckFailed", "None", "None"))
+        assertEquals(ChangeResult.CHANGED, update("None", "ConditionalCheckFailed", "None"))
+        assertEquals(ChangeResult.CHANGED, delete("ConditionalCheckFailed", "None", "None"))
+        assertFailsWith<TransactionCanceledException> { update("None", "TransactionConflict", "None") }
+        assertFailsWith<TransactionCanceledException> { delete("TransactionConflict", "None", "None") }
+    }
+
     @Test
     fun aStoredWorkoutIsReadBackWithAConsistentGetOfItsKey() {
         val table = FakeTable()
