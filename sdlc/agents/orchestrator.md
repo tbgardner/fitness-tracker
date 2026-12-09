@@ -31,12 +31,13 @@ A task goes through these steps. With `checkpoints: per_step`, you stop after ea
 | # | Step | Command | Done when |
 |---|---|---|---|
 | S1 | **Start** | `sdlc/run start TASK-n` | The human gave the start signal for this task, the branch exists and the packet is built |
-| S2 | **Implementation** | `sdlc/run implement TASK-n` | The coding or test agent handed over (done, partial or blocked) |
+| S2 | **Implementation** | `sdlc/run implement TASK-n` | The coding or test agent handed over (done, partial, blocked or no_change) |
 | S3 | **Change request** | `sdlc/run pr TASK-n` | Local checks passed, commits are pushed, the change request is open, and the pipeline has finished (pass or fail) |
 | S4 | **Fix** | `sdlc/run fix TASK-n` | The coding agent handed over a fix for a failing check or for review findings. S3 follows again |
 | S5 | **Review** | `sdlc/run review TASK-n` | A review round finished, with its outcome |
 | S6 | **Merge** | `sdlc/run merge TASK-n [--approve]` | The change request is merged, or waits for the human's approval (Merge, below) |
 | S7 | **Records** | `sdlc/run records TASK-n` | The closed review rounds and usage entries are on the protected branch (After merge, below) |
+| S6+S7 | **Close** (no code change) | `sdlc/run close TASK-n --evidence RUN … [--approve]` | A task whose hand-over is `no_change` (no commits): its cases pass in the named pipeline runs of the protected branch, the human approves, and a "PLAN-NNN/TASK-n: … (no code change)" change request merges the close record (`sdlc/reviews/<plan>/<task>/no-change.yaml`) with the usage entries |
 
 `sdlc/run task TASK-n` runs these steps for one task in a single command, after the human's start signal: it logs each step's start and finish, and stops at the gates of this card. For open questions it gives the agent one round to decide them itself (recorded in the change request as "Decided by the agent (to confirm)") and stops if any is still blocking. `sdlc/run status` shows the task state. `sdlc/run adopt TASK-n --round N` takes over a change request that was opened without `sdlc/run`; it is not part of the normal path.
 

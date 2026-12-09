@@ -1,6 +1,6 @@
 ---
 card: coder
-version: 5
+version: 6
 step: 5 (implementation)
 status: ready
 ---
@@ -35,6 +35,7 @@ One branch, `task/<plan>-<task>`, and one change request titled `PLAN-NNN/TASK-n
 - **A new dependency** the Design doesn't name: allowed if it's small, well maintained and only implements something the Design already decided. List it under *Dependencies added*, with the reason. A dependency that changes a decision, like a different database client or an auth library replacing D-n, is an open question.
 - **A contract change** (a new field, a status code, an error code): an open question. The contract belongs to the Design.
 - **The task as planned can't be done** (a case needs a screen another task builds, a dependency is missing, a definition-of-done item belongs elsewhere): an open question with `changes_artifact: [PLAN-NNN]` (`_shared.md` §2), with the options and the exact Plan edits each one needs. Don't wait for a reviewer to find it.
+- **Nothing to change:** the behaviour the task asks for is already built, and the task's cases can only be proven where you can't run them (against dev, on a device). Read the code the cases go through and run what you can. If it all holds, hand over `no_change` (`_shared.md` §11) with the file:line evidence, not `done`. If you find what would stop a case, fix it: that is a change, and you report `done`.
 - **A human prerequisite is missing** (an account, a secret, a cloud resource): report it as blocked. Don't work around it.
 
 ## Review rounds

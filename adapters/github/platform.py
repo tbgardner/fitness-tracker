@@ -171,6 +171,26 @@ def _failed_test_cases(runs, max_cases=20, stack_lines=12, max_chars=12000):
     return (text + '\n'.join(notes)).strip()
 
 
+def run_info(run_id):
+    """One pipeline run (a GitHub Actions workflow run): {'id', 'name', 'url', 'status', 'conclusion', 'head_sha',
+    'head_branch', 'event'}. `status` is 'completed' once it has finished."""
+    r = _api(f'{REPO}/actions/runs/{run_id}')
+    return {'id': str(r['id']), 'name': r.get('name'), 'url': r.get('html_url'), 'status': r.get('status'),
+            'conclusion': r.get('conclusion'), 'head_sha': r.get('head_sha'), 'head_branch': r.get('head_branch'),
+            'event': r.get('event')}
+
+
+def download_test_results(run_id, dest, patterns=('*results*',)):
+    """Download a pipeline run's test-result artifacts (JUnit XML) into `dest`: `test-results-*` of the PR pipeline,
+    `acceptance-dev-results` of the post-deployment job, `acceptance-ios-results` of the nightly run. Returns None, or
+    a short note when nothing could be downloaded."""
+    cmd = ['gh', 'run', 'download', str(run_id), '-D', dest]
+    for pat in patterns:
+        cmd += ['-p', pat]
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    return None if p.returncode == 0 else ((p.stderr or p.stdout or '').strip()[:300] or 'gh run download failed')
+
+
 def merge_change_request(number, title, sha):
     """Squash-merge the change request, only if its head is still `sha`. Returns the merge commit's sha."""
     return _api(f'{REPO}/pulls/{number}/merge', '-f', 'merge_method=squash', '-f', f'commit_title={title}',

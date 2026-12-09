@@ -1,6 +1,6 @@
 ---
 card: shared
-version: 8
+version: 9
 applies_to: every agent role in sdlc/agents/
 ---
 
@@ -83,7 +83,7 @@ End every run with this report (in the change request description in step 5–6,
 handover:
   role: <card name>@<card version>
   subject: <artifact id and version, or PLAN-NNN/TASK-n>
-  status: done | blocked | partial
+  status: done | blocked | partial | no_change
   delivered: []         # files or artifact sections produced
   covers: []            # upstream IDs this work delivers
   evidence: []          # per DoD item / AC / case: test name, file:line, checker output
@@ -93,8 +93,9 @@ handover:
 ```
 
 Status:
-- `done`: every part of the task you can do is done. A check that can't run where you are (no Android SDK, tests against the deployed dev stack, a device you don't have) doesn't make the work partial: list it under `checks` as `not run here` with the reason, and report `done`. The pipeline and the post-deployment job run those checks.
+- `done`: every part of the task you can do is done, and you delivered it: commits, or the artifact. `done` with nothing delivered is wrong; use one of the statuses below. A check that can't run where you are (no Android SDK, tests against the deployed dev stack, a device you don't have) doesn't make the work partial: list it under `checks` as `not run here` with the reason, and report `done`. The pipeline and the post-deployment job run those checks.
 - `partial`: part of the task itself is unfinished, for example a case without a test or a DoD item not met. Say which part in `evidence`.
 - `blocked`: you can't continue without an answer to an open question marked `blocking: yes`.
+- `no_change` (implementing tasks): the task needs no change to the repository. What it asks for is already built, and only checks you can't run here can prove it (end-to-end cases against dev, a device). Commit nothing. Under `evidence`, show where each part already is (file:line); under `checks`, list each case as `not run here` with the job that runs it. `delivered` and `covers` stay empty: nothing is proven yet. `sdlc/run` stops, and the human closes the task with `sdlc/run close` once those jobs pass, or sends you their failure. Don't make a change only so there is something to hand over.
 
 Don't report your own token usage or cost, here or anywhere else. The runtime measures it and an adapter logs it per Brief (conventions: Usage).

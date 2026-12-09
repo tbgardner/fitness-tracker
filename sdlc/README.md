@@ -83,6 +83,7 @@ sdlc/run pr TASK-n               # S3 local checks → push → change request �
 sdlc/run review TASK-n           # S5 fresh review agent (usage logged); summary posted on the change request
 sdlc/run merge TASK-n            # S6 merges if the rules allow; human review: add --approve [--minutes M]
 sdlc/run records TASK-n          # S7 review rounds + usage entries merged to main; then `git pull`
+sdlc/run close TASK-n --evidence RUN [--approve]   # no-change task (hand-over no_change): its cases pass in main's runs
 ```
 **Hands-off: one command per task.** `sdlc/run task TASK-n` runs the steps above in order, with the fix loops, and logs when each step starts and finishes (also to `.sdlc/tasks/<plan>-<task>.task.log`). It stops only for:
 - open questions that are still blocking after **one round** in which the agent decides them itself (its picks are listed in the change request under "Decided by the agent (to confirm)");
