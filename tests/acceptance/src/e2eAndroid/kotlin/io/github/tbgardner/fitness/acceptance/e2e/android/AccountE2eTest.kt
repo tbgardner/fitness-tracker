@@ -35,7 +35,7 @@ class AccountE2eTest {
     val rule = createEmptyComposeRule()
 
     private fun waitForNode(what: String, matcher: SemanticsMatcher) {
-        rule.waitUntil(what, 10_000) { rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(what, 10_000) { rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun tap(label: String) {

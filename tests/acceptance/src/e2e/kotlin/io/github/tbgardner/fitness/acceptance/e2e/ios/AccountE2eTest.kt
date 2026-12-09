@@ -35,7 +35,7 @@ private object AccountTexts {
 /** Deleting the account (SPEC-001/US-3.AC-1), the full app on the iOS simulator against dev (TST-001 levels: e2e, nightly). */
 class AccountE2eTest {
     private fun ComposeUiTest.waitForNode(what: String, matcher: SemanticsMatcher) {
-        waitUntil(what, 10_000) { onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(what, 10_000) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun ComposeUiTest.tap(label: String) {
