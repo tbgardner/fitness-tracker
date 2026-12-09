@@ -95,6 +95,8 @@ val generateKarmaConfig by tasks.registering {
             |// It never reaches the terminal, so the browser's console output stays out of the public CI log (DES-001 §9).
             |config.client = config.client || {};
             |config.client.captureConsole = true;
+            |// Each ui test gets 10 s instead of Mocha's 2 s default: TC-4.10.1's Given adds 40 exercises through the screen (FLC-010).
+            |config.client.mocha = Object.assign(config.client.mocha || {}, { timeout: 10000 });
             |config.browserConsoleLogOptions = { terminal: false };
             |
             """.trimMargin(),

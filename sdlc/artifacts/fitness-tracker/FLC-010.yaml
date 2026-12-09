@@ -1,0 +1,73 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand: the fast-lane agent is still a stub
+# (sdlc/agents/fastlane.md) and check_fastlane.py doesn't exist yet.
+
+id: FLC-010
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # test harness only: no product behaviour changes
+title: "Give each ui-level acceptance test 10 s instead of Mocha's 2 s default"
+status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-09 by the tech lead (answer (a) to Q-TASK-41-4)
+origin: >
+  PLAN-001/TASK-41 open question Q-TASK-41-4 (raised by coder@4). Proposes option (a); the tech lead answered (a) on
+  2026-12-09 with `sdlc/run task TASK-41 --answer "Q-TASK-41-4: a"`, and approving this record is that answer.
+  TC-4.10.1 (add a 41st exercise to a workout that has 40) fails in the pull-request pipeline's ui run on 059c7f5
+  (check_cases.py: "31 required passing, 1 not passing: TC-4.10.1") while it passes locally. Its Given step adds 40
+  exercises through the screen, which takes about 1.0 s on a fast machine; the ui level runs in Karma with Mocha's
+  default limit of 2000 ms per test, so a slower CI runner times out. With the limit set to 500 ms locally, TC-4.10.1
+  and TC-4.11.1 fail the same way; at 10 s all six of TASK-41's ui cases pass. The limit is set in the Karma configuration
+  that tests/acceptance/build.gradle.kts generates, a COMP-11 file that TASK-41 may not change.
+created: 2026-12-09
+drafted_by: "Claude (chat), for the tech lead"
+
+resolves_questions:        # not in the template; `sdlc/run` keeps waiting tasks stopped until this record is done
+  - PLAN-001/Q-TASK-41-4
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-4.10.1, TC-4.11.1]   # the slow Givens; every ui case runs under the same limit
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # COMP-11 build tooling; TST-001's ui level is unchanged
+  no_nfr_threshold_change: true             # no case and no NFR states a speed for the ui tests (NFR-1 is API latency)
+  no_constitution_exception: true
+  fits_one_task: true                       # size S, one line
+
+artifact_changes: []       # maintenance: no case's steps or expected result change
+
+task:
+  id: FLC-010/TASK-1
+  title: "Set Mocha's per-test timeout to 10 s in the generated Karma configuration"
+  type: infra
+  executor: human          # `sdlc/run` runs Plan tasks only so far; drafted by Claude (chat)
+  size: S
+  review: human
+  covers: []
+  tests: []                # maintenance; TASK-41's ui cases in the pull-request pipeline are the check
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "PLAN-001/TASK-41 Q-TASK-41-4 (change request #199)"
+    - "tests/acceptance/build.gradle.kts (the task that writes karma.config.d/compose-resources.js)"
+  change: >
+    In the Karma configuration that tests/acceptance/build.gradle.kts generates (compose-resources.js), after
+    `config.client.captureConsole = true;`, add
+    `config.client.mocha = Object.assign(config.client.mocha || {}, { timeout: 10000 });` with a comment naming this
+    record. Only the ui level runs in Karma; the other levels are not affected. A test that hangs now fails after 10 s
+    instead of 2 s, so a broken run takes longer to fail but still fails.
+  definition_of_done:
+    - "The generated compose-resources.js sets client.mocha.timeout to 10000"
+    - "The pull-request pipeline passes on this change request (the ui level runs with the new limit)"
+    - "After this merges, a rerun of PLAN-001/TASK-41's pipeline (#199) passes TC-4.10.1, or its failure names a cause other than the 2000 ms timeout"
+    - "Q-TASK-41-4 is closed on PLAN-001/TASK-41's change request (#199), citing this record"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-09 }   # always; the answer (a) to Q-TASK-41-4, recorded by merging this change request
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
