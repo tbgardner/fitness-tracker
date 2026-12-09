@@ -5,10 +5,10 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 25
+version: 26
 status: approved
 parents:
-- {id: DES-001, version: 14}
+- {id: DES-001, version: 15}
 - {id: TST-001, version: 7}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
@@ -2212,3 +2212,6 @@ changelog:
     TASK-41 still covers US-4.AC-1) and goes to TASK-46, which now also covers US-4.AC-1 and depends on TASK-41 (the case logs a
     workout on that screen) and on TASK-20, the test task that writes the case. No change to scope or numbering. v24 was approved
     on 2026-12-08 by Tiberiu Gradinariu'}
+- {version: 26, date: '2026-12-09', author: 'Claude (chat), for the tech lead', change: 'Parent DES-001 v14 → v15 (REV-TASK-46-r1
+    F-1, DES-001 Q-12: the calendar dot colours). No change to tasks, scope, coverage, dependencies or numbering. v25 was approved
+    on 2026-12-09 by Tiberiu Gradinariu'}
