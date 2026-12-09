@@ -1,0 +1,76 @@
+id: REV-TASK-39-r4
+type: review
+task: PLAN-001/TASK-39
+change_request: "pull request #194"
+commit: "922e004f918b6a2192abe18301671fa8b1930194"
+round: 4
+date: 2026-12-09
+packet: "445898c211dbb35fc237e3920fba9301eb2e9be2a2e74a7b3e1d9287e71f9ec0"
+agents:
+  author: "coder@4 (Claude Agent SDK / claude-sonnet-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # pr-pipeline: success; locally on 922e004 `npx jest test/observability`: 2 suites, 27 tests passed
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of the acceptance gate: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; diff only in infra/lib/observability/** and infra/test/observability/** (COMP-10)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-3.AC-3
+      verdict: met
+      evidence:
+        - "infra/lib/observability/log-retention.ts:25-29 (a function without a log group gets one with 14-day retention)"
+        - "infra/test/observability/fitness-observability.test.ts:136-154 (dev and prod built with the web app upload: every function logs to a 14-day group)"
+        - "tests/acceptance/src/infra/account-privacy.test.ts 'TC-3.3.1 no store keeps user data for more than 30 days after deletion' passes in the acceptance gate on 922e004"
+        - "DynamoDB PITR 28-day window unchanged (infra/lib/database/fitness-table.ts)"
+        - "CloudTrail's 90-day record of the sub: the human answered Q-TASK-39-4 (a) on 2026-12-09, so it is not user data under US-3.AC-3"
+  test_cases:
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "Account and privacy: infra › TC-3.3.1 no store keeps user data for more than 30 days after deletion (tests/acceptance/src/infra/account-privacy.test.ts), level infra, written by TASK-24, unchanged by this change request; acceptance gate success on 922e004"
+        - "It checks PITR windows, AWS Backup plans, log group retention, that every function names a log group, API stage access logs and noncurrent S3 versions, all against the 30-day limit in the case's then"
+        - "The deploy-shaped build with the web app upload is covered by infra/test/observability/fitness-observability.test.ts:136-154 (27/27 pass locally)"
+  design_conformance:
+    - id: "DES-001 §8 Data retention (CloudWatch Logs 14-day retention)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/log-retention.ts:25-32"
+        - "infra/test/observability/fitness-observability.test.ts:145-153"
+    - id: "DES-001 §8 Data retention (DynamoDB PITR 28-day window)"
+      verdict: met
+      evidence:
+        - "infra/lib/database/fitness-table.ts unchanged; TC-3.3.1 passes"
+    - id: SPEC-001/NFR-8
+      verdict: met
+      evidence:
+        - "infra/lib/observability/retention-review.sh:34-59 is the read-only 'Log review in dev'. It fails when nothing was checked. README.md:35-48 gives the steps"
+        - "infra/test/observability/fitness-observability.test.ts:121-128 (no CloudFront or S3 access logs)"
+        - "The human answered Q-TASK-39-5 (a) on 2026-12-09: they run retention-review.sh dev after merge and deploy, and that run does not block the merge"
+  findings:
+    - id: F-8
+      severity: note
+      about: "DES-001 §8; Q-TASK-39-4 answer"
+      text: >-
+        The answer to Q-TASK-39-4 says the next version of DES-001 §8 will record that CloudTrail's 90-day record of the sub
+        is not user data. That Design change is outside this task. README.md:47-48 already points to the question, which is
+        consistent with the answer.
+      suggestion: "The orchestrator tracks the DES-001 §8 update, and the human's post-deploy run of retention-review.sh dev (Q-TASK-39-5)."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-2  # Q-TASK-39-4 answered (a) by the human on 2026-12-09: the CloudTrail record of the sub is not user data under US-3.AC-3
+  - F-3  # Q-TASK-39-5 answered (a) by the human on 2026-12-09: a manual post-deploy run of retention-review.sh dev, not a merge blocker

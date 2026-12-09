@@ -1,0 +1,91 @@
+id: REV-TASK-39-r3
+type: review
+task: PLAN-001/TASK-39
+change_request: "pull request #194"
+commit: "922e004f918b6a2192abe18301671fa8b1930194"
+round: 3
+date: 2026-12-08
+packet: "445898c211dbb35fc237e3920fba9301eb2e9be2a2e74a7b3e1d9287e71f9ec0"
+agents:
+  author: "coder@4 (Claude Agent SDK / claude-sonnet-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # pr-pipeline: success; locally on 922e004 `npx jest test/observability`: 2 suites, 27 tests passed
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of the acceptance gate: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; diff only in infra/lib/observability/** and infra/test/observability/** (COMP-10)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-3.AC-3
+      verdict: unclear
+      evidence:
+        - "infra/lib/observability/log-retention.ts:25-29 (a function without a log group gets one with 14-day retention); unchanged since round 1"
+        - "infra/test/observability/fitness-observability.test.ts:136-154 (dev and prod built with the web app upload: every function logs to a 14-day group)"
+        - "tests/acceptance/src/infra/account-privacy.test.ts 'TC-3.3.1 no store keeps user data for more than 30 days after deletion' passes in the acceptance gate on 922e004"
+        - "Unclear only because of F-2 (waits_on Q-TASK-39-4): CloudTrail event history keeps the user's sub for 90 days"
+  test_cases:
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "Account and privacy: infra › TC-3.3.1 no store keeps user data for more than 30 days after deletion (tests/acceptance/src/infra/account-privacy.test.ts), level infra, written by TASK-24, unchanged by this change request; acceptance gate success on 922e004"
+        - "It checks PITR windows, AWS Backup plans, log group retention, that every function names a log group, API stage access logs and noncurrent S3 versions, all against the 30-day limit in the case's then"
+        - "The deploy-shaped build with the web app upload is covered by infra/test/observability/fitness-observability.test.ts:136-154 (27/27 pass locally)"
+  design_conformance:
+    - id: "DES-001 §8 Data retention (CloudWatch Logs 14-day retention)"
+      verdict: met
+      evidence:
+        - "infra/lib/observability/log-retention.ts:25-32"
+        - "infra/test/observability/fitness-observability.test.ts:145-153"
+    - id: "DES-001 §8 Data retention (DynamoDB PITR 28-day window)"
+      verdict: met
+      evidence:
+        - "infra/lib/database/fitness-table.ts unchanged; TC-3.3.1 passes"
+    - id: SPEC-001/NFR-8
+      verdict: unclear
+      evidence:
+        - "The DES-001 §8 verification 'Log review in dev' has not been run against real logs. infra/lib/observability/retention-review.sh:34-50 is ready for it (read-only, fails when nothing was checked). Unclear only because of F-3 (waits_on Q-TASK-39-5)"
+        - "infra/test/observability/fitness-observability.test.ts:121-128 (no CloudFront or S3 access logs)"
+  findings:
+    - id: F-2
+      severity: major
+      about: "SPEC-001/US-3.AC-3"
+      text: >-
+        Carried over. CloudTrail event history keeps Cognito management events, with the user's sub, for 90 days. That is
+        longer than the 30 days in US-3.AC-3, and it can't be shortened. Whether this record counts as the user's data
+        decides whether US-3.AC-3 is met. The README now only points to the question (README.md:47-48), so nothing in the
+        change takes a side.
+      suggestion: "The human answers Q-TASK-39-4: (a) a clarification in DES-001 §8, or (b) a new Spec version with the exception."
+      waits_on: Q-TASK-39-4
+    - id: F-3
+      severity: major
+      about: "SPEC-001/NFR-8; task description 'log content after a deleted account'"
+      text: >-
+        Carried over. Nobody has run the 'Log review in dev' from DES-001 §8 against real logs, and no pipeline job runs it.
+        An agent can't run it here without credentials (_shared.md §9).
+      suggestion: "The human answers Q-TASK-39-5 (a manual run of retention-review.sh dev, or a new automation task) and records the result."
+      waits_on: Q-TASK-39-5
+    - id: F-7
+      severity: note
+      about: "infra/lib/observability/retention-review.sh:38"
+      text: >-
+        Now that each message is on its own line, a log message that itself holds newlines is split across lines, so it
+        can be counted more than once. That only raises the count. Pass or fail is not affected.
+      suggestion: "None needed."
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: [F-2, F-3]
+
+resolves:
+  - F-1  # README.md:47-48 now only states the 90-day CloudTrail record and points to Q-TASK-39-4; it no longer claims an answer or a future Design version
+  - F-6  # retention-review.sh:38 queries 'events[].[message]', so text output prints one message per line and grep -c counts events, as the comment at :39 says
