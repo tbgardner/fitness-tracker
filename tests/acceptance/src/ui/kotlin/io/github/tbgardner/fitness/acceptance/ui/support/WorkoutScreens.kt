@@ -14,10 +14,13 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.app.App
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.allStringResources
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.ExerciseDto
@@ -28,6 +31,7 @@ import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.ContentType
@@ -35,8 +39,10 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.encodeToString
+import org.jetbrains.compose.resources.getString
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -101,22 +107,29 @@ class FakeWorkoutApi {
     fun client(): FitnessApiClient = FitnessApiClient(
         baseUrl = "https://api.example.com",
         tokenProvider = AccessTokenProvider { "fake-access-token" },
+        // The test and the app share the browser's one thread, and the helpers below never yield it: the fake answers on the
+        // calling coroutine, so the answer is there when waitForIdle() returns (as in ExerciseScreens.kt).
         engine =
-        MockEngine { request ->
-            requests += request.method to request.url.encodedPath
-            if (offline) throw kotlinx.io.IOException("no connection")
-            val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-            when {
-                request.method == HttpMethod.Get && request.url.encodedPath == "/exercises" ->
-                    respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
-                request.method == HttpMethod.Post && request.url.encodedPath == "/workouts" -> {
-                    val input = ApiJson.decodeFromString<WorkoutInputDto>(request.body.toByteArray().decodeToString())
-                    createdWorkouts += input
-                    respond(ApiJson.encodeToString(created(input)), HttpStatusCode.Created, json)
+        MockEngine(
+            MockEngineConfig().apply {
+                dispatcher = Dispatchers.Unconfined
+                addHandler { request ->
+                    requests += request.method to request.url.encodedPath
+                    if (offline) throw kotlinx.io.IOException("no connection")
+                    val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                    when {
+                        request.method == HttpMethod.Get && request.url.encodedPath == "/exercises" ->
+                            respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
+                        request.method == HttpMethod.Post && request.url.encodedPath == "/workouts" -> {
+                            val input = ApiJson.decodeFromString<WorkoutInputDto>(request.body.toByteArray().decodeToString())
+                            createdWorkouts += input
+                            respond(ApiJson.encodeToString(created(input)), HttpStatusCode.Created, json)
+                        }
+                        else -> respond("[]", headers = json)
+                    }
                 }
-                else -> respond("[]", headers = json)
-            }
-        },
+            },
+        ),
     )
 
     private fun created(input: WorkoutInputDto) = WorkoutDto(
@@ -139,8 +152,12 @@ class FakeWorkoutApi {
 /**
  * Starts the app root with the faked clients and logs in, so that the signed-in app is shown ("a logged-in user"). A fixed
  * [clock] is handed to the app as its clock and time zone (App(clock, timeZone), FLC-003); without one the app has the system's.
+ *
+ * The app's string resources are read first. On the web they load asynchronously, on the one thread the test and the app share
+ * and the helpers below never yield, so a message not read before would stay empty for the whole case.
  */
-fun ComposeUiTest.startLoggedInApp(api: FakeWorkoutApi, clock: FixedClock? = null): FakeCognitoClient {
+suspend fun ComposeUiTest.startLoggedInApp(api: FakeWorkoutApi, clock: FixedClock? = null): FakeCognitoClient {
+    Res.allStringResources.values.forEach { getString(it) }
     val cognito = FakeCognitoClient()
     val client = api.client()
     setContent {
@@ -209,7 +226,7 @@ fun ComposeUiTest.startNewWorkout() {
  */
 fun ComposeUiTest.addExercise(name: String) {
     reveal(hasText(WorkoutTexts.ADD_EXERCISE) and hasClickAction(), "the \"${WorkoutTexts.ADD_EXERCISE}\" button")
-    click(WorkoutTexts.ADD_EXERCISE)
+    scrollToAndClick(hasText(WorkoutTexts.ADD_EXERCISE) and hasClickAction())
     if (onAllNodes(labelled(WorkoutTexts.SEARCH_EXERCISES)).fetchSemanticsNodes().isNotEmpty()) {
         onNode(labelled(WorkoutTexts.SEARCH_EXERCISES)).performTextClearance()
         onNode(labelled(WorkoutTexts.SEARCH_EXERCISES)).performTextInput(name)
@@ -222,15 +239,21 @@ fun ComposeUiTest.addExercise(name: String) {
 /** Presses the "Add set" button of [exercise]. */
 fun ComposeUiTest.addSet(exercise: String) {
     reveal(addSetMatcher(exercise), "the \"${WorkoutTexts.addSet(exercise)}\" button")
-    addSetButton(exercise).performClick()
+    scrollToAndClick(addSetMatcher(exercise))
+}
+
+/**
+ * A click is a touch at the node's place, which a node below the window never gets: the page is scrolled to it first, as a user
+ * does.
+ */
+private fun ComposeUiTest.scrollToAndClick(matcher: SemanticsMatcher) {
+    onNode(matcher).performScrollTo().performClick()
     waitForIdle()
 }
 
 /** The "Add set" button of [exercise]: found by its text or its accessibility label (Q-TASK-20-1). */
 private fun addSetMatcher(exercise: String) =
     (hasText(WorkoutTexts.addSet(exercise)) or hasContentDescription(WorkoutTexts.addSet(exercise))) and hasClickAction()
-
-private fun ComposeUiTest.addSetButton(exercise: String) = onNode(addSetMatcher(exercise))
 
 /** Enters reps and weight of set [n] of [exercise]. */
 fun ComposeUiTest.enterSet(exercise: String, n: Int, reps: Int, weightKg: String) {
@@ -244,7 +267,7 @@ fun ComposeUiTest.valueOf(label: String): String =
     onNode(labelled(label)).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
 fun ComposeUiTest.saveWorkout() {
-    click(WorkoutTexts.SAVE_WORKOUT)
+    scrollToAndClick(hasText(WorkoutTexts.SAVE_WORKOUT) and hasClickAction())
 }
 
 /** A text of the screen that is not a button or a field: a message. The number of nodes whose text contains [part]. */
