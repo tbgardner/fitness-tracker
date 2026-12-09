@@ -1,0 +1,94 @@
+id: REV-TASK-48-r2
+type: review
+task: PLAN-001/TASK-48
+change_request: "pull request #230"
+commit: "9ecac460b9193084861fdd9ab07fd1027ef2339a"
+round: 2
+date: 2026-12-09
+packet: "db28fc646f8d153002f7694bf55c36c421446bbe798431478feb86b4ce261c8f"
+agents:
+  author: "coder@5 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (iOS); Kotlin (JVM, Android, wasmJs) and lint
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); the e2e level is not in the pr-pipeline
+  cases: pass              # Acceptance gate
+  contract: pass           # Acceptance gate (contract)
+  security_scan: pass      # pr-pipeline
+  scope: pass              # Which parts changed: only acceptance_support paths (Journey.kt, IosApp.kt, AndroidApp.kt)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-3.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/ProfileScreen.kt:50 (Delete account)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/DeleteAccountConfirmation.kt:70-71 (Confirm your email, Confirm deletion)"
+        - "AccountE2eTest tc_3_1_1 (browser, Android, iOS), unchanged here; the post-deployment job and nightly-ios-e2e show a pass only after merge"
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "e2eBrowser/.../AccountE2eTest.kt:20 `tc_3_1_1 a confirmed account deletion logs the user out and removes the account, workouts and custom exercise`: user@example.com, Lift2026, workouts plus custom exercise; asserts logged out, login refused, AccountStatus.NONE, assertNothingRetrievable"
+        - "e2eAndroid/.../android/AccountE2eTest.kt:80 tc_3_1_1_..., same data and Then; e2e/.../ios/AccountE2eTest.kt (TC-3.1.1), unchanged"
+        - "The harness changes wait for the sign-up form and take screenshots. They don't make the case easier to pass. The pass itself is the DoD item, shown only by the post-deployment and nightly iOS runs."
+  design_conformance:
+    - id: "DES-001 §3.2"
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:69-71 (Delete account, Confirm your email, Confirm deletion)"
+        - "Harness waits use the §3.2 privacy-notice label (Journey.kt:170, AndroidApp.kt:128, IosApp.kt:75); no app change in the diff"
+  findings:
+    - id: F-3
+      severity: minor
+      about: "AndroidApp.kt:237-243, IosApp.kt:99-105 (signUpEvidence)"
+      text: >-
+        Carried from round 1, partly resolved. signUpEvidence catches Exception only. AndroidApp.screenshot and
+        IosApp.screenshot call onRoot().captureToImage(). onRoot() reports no root or several roots with AssertionError,
+        which is an Error, not an Exception, on the JVM and on Kotlin/Native. In the finally blocks of signUp and
+        assertLoggedIn, such an error would still replace the ComposeTimeoutException being reported.
+      suggestion: "Catch Throwable (or also AssertionError) in signUpEvidence."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Journey.kt:181-185 (Visitor.logIn)"
+      text: >-
+        Carried from round 1. The change request says F-4 is answered in the hand-over, but the hand-over doesn't say
+        whether logIn and the other screen changes followed by fill were checked for the race. Its callers are already
+        on the login screen, so it is likely fine.
+      suggestion: "State the result in the change request."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "AndroidApp.kt:220-226, ios/Support.kt:62-68; .github/workflows/deploy.yml:224-233, .github/workflows/nightly-ios-e2e.yml:81-87"
+      text: >-
+        The Android and iOS screenshots, which the human asked for as the next run's evidence, probably aren't
+        collected. Android writes them to the app's getExternalFilesDir on the emulator. run-android-e2e.sh and deploy.yml
+        don't seem to copy that folder off the emulator, and only the Android test-results folders are uploaded. iOS writes
+        them to build/evidence/<folder>, and nightly-ios-e2e.yml uploads only tests/acceptance/build/test-results/.
+        Only the browser screenshots (build/e2e-artifacts, set through acceptance.artifactsDir) are uploaded. This gap was
+        there before this change, and round 1 didn't raise it, so it is a note. But the evidence for the Android
+        TC-3.1.1 failure depends on it.
+      suggestion: >-
+        The human may want a fast-lane change in COMP-11 (.github/**, tests/acceptance-android/build.gradle.kts) that
+        copies the Android evidence folder off the emulator and uploads tests/acceptance/build/evidence in the nightly
+        iOS job.
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 9ecac460b9193084861fdd9ab07fd1027ef2339a
+  at: '2026-12-09T14:37:50Z'
