@@ -114,7 +114,7 @@ internal fun CalendarScreen(apiClient: FitnessApiClient, onOpenWorkout: (String)
         Loaded.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
         else -> Unit
     }
-    MonthGrid(month, summaries, selected) { selected = it }
+    MonthGrid(month, summaries, selected, ready = loaded != Loaded.Loading) { selected = it }
     Legend()
     selected?.let { day ->
         summaries.filter { it.localDate == day }.forEach { WorkoutRow(it, onOpenWorkout) }
@@ -122,7 +122,13 @@ internal fun CalendarScreen(apiClient: FitnessApiClient, onOpenWorkout: (String)
 }
 
 @Composable
-private fun MonthGrid(month: LocalDate, summaries: List<WorkoutSummaryDto>, selected: LocalDate?, onSelect: (LocalDate) -> Unit) {
+private fun MonthGrid(
+    month: LocalDate,
+    summaries: List<WorkoutSummaryDto>,
+    selected: LocalDate?,
+    ready: Boolean,
+    onSelect: (LocalDate) -> Unit,
+) {
     Row(modifier = Modifier.fillMaxWidth()) {
         WEEKDAYS.forEach { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Line(it) } }
     }
@@ -134,7 +140,8 @@ private fun MonthGrid(month: LocalDate, summaries: List<WorkoutSummaryDto>, sele
             repeat(7) { column ->
                 val day = week * 7 + column - leading + 1
                 Box(Modifier.weight(1f)) {
-                    if (day in 1..days) {
+                    // The days can be pressed once the month's workouts are loaded, so that what a press lists is complete.
+                    if (ready && day in 1..days) {
                         val date = LocalDate(month.year, month.month, day)
                         val groups = summaries.filter { it.localDate == date }.flatMap { it.mainMuscleGroups }.toSet()
                         DayCell(date, groups, date == selected) { onSelect(date) }
