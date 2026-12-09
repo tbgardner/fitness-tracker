@@ -29,8 +29,7 @@ internal fun prsToShow(records: List<PersonalRecordDto>, group: MuscleGroup?): L
     records.filter { group == null || it.mainMuscleGroup == group }.sortedBy { it.exerciseName.lowercase() }
 
 /** A number without a needless ".0": 100.0 shows as "100", 62.5 as "62.5". */
-internal fun plainNumber(value: Double): String =
-    if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+internal fun plainNumber(value: Double): String = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
 
 /**
  * The PR dashboard (SPEC-001/US-9, listPersonalRecords): one row per exercise with its PR set's weight, reps, score and
