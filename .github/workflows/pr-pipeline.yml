@@ -7,6 +7,7 @@
 # The `pr-pipeline` job at the end is the single required status check on main.
 # A pull request that changes only sdlc artifacts, framework tools, adapters or Markdown (for example approval and
 # records change requests) runs only the sdlc validators: the build jobs are skipped (job `changes`).
+# A change request that changes the sdlc framework adds a lesson to sdlc/LESSONS.md (sdlc-lesson-check.sh).
 # Public repository (DES-001 D-12, §9): never use pull_request_target, never print secrets, account ids or emails.
 name: pr-pipeline
 
@@ -74,6 +75,11 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: .github/scripts/sdlc-change-check.sh "$TITLE" "$(.github/scripts/pr-base.sh "$BASE_SHA")"
+      - name: Framework change records a lesson
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: .github/scripts/sdlc-lesson-check.sh "$(.github/scripts/pr-base.sh "$BASE_SHA")"
 
   kotlin:
     name: Kotlin (JVM, Android, wasmJs) and lint

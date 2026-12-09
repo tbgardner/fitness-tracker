@@ -51,4 +51,6 @@ done
 for spec in "$root"/sdlc/artifacts/*/SPEC-*.md; do
   run "$(basename "$spec" .md) changes to earlier Specs" python3 "$tools/check_supersedes.py" "$spec"
 done
+# Framework lessons: the Log's form (sdlc/README.md: Improving the framework)
+run "LESSONS.md log" python3 "$tools/check_lessons.py" "$root/sdlc/LESSONS.md"
 exit $status

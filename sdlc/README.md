@@ -43,6 +43,17 @@ Every artifact also passes `linkify.py` / `checklinks.py` (Markdown) where relev
 ## Changing earlier work
 A Brief that changes what an earlier Brief delivered lists it in `related` and declares what it changes in `changes` (Brief rule 7). Its Spec marks each replacing item with `supersedes: SPEC-NNN/<item>` (Spec rule 10). `check_supersedes.py` rejects an undeclared or unmarked change. Once the Spec is approved, the later item is the source of truth: the earlier cases are retired, so `check_cases.py` stops requiring them. A test task of the new Plan removes or rewrites their tests (`retires_tests`, Plan rule 15).
 
+## Improving the framework
+
+The framework changes as we run it. Each change records what taught us to make it, in [`LESSONS.md`](LESSONS.md):
+
+1. **Every change request that changes the framework adds a Log entry** to `LESSONS.md`. The framework is `conventions.md`, `README.md`, `templates/`, `tools/`, `agents/`, `run` and `adapters/`. The entry is `L-NNN` (next free number) with the date, a title, and `Evidence` (what happened, with IDs and numbers), `Lesson` (the rule of thumb) and `Change` (what the framework now does).
+2. **A change with nothing to learn from** (a typo, a rename, a wording fix) has, instead, a commit whose message has the line `Lesson: none — <reason>`.
+3. **Fold the Log into the themed sections** when more than 10 entries aren't cited there yet: add or reword a bullet citing the L-IDs, and update *The short version*. Log entries are never deleted or rewritten.
+4. **Anyone can raise a lesson.** Recurring stops, repeated questions, escalated reviews and costly tasks in the usage report are the usual sources. A lesson without a framework change yet goes in the Log too, with `Change: none yet` and a line under *Still open*.
+
+`check_lessons.py` checks the Log's form (run by `sdlc-validate.sh`, so also locally) and, on every change request, that a framework change adds an entry or says `Lesson: none`.
+
 ## Folder layout (in a product repository)
 
 ```
@@ -54,6 +65,7 @@ sdlc/
   releases/                REL, ACC, FBK
   usage/                   one usage ledger per Brief (+ product.yaml)
   templates/  tools/  agents/  conventions.md  README.md   (the framework itself)
+  LESSONS.md               what running the framework taught us, and the change each lesson led to
 ```
 
 ## Running a Plan: `sdlc/run`
@@ -118,4 +130,5 @@ The coding agent gets the reasons with the findings. A record it can't check, be
 - Steps 7–9 and the fast lane: templates done, agent cards are stubs; written in full when each step first runs.
 - Usage per Brief: ledger template, `usage_log.py` (locked: safe for parallel agent runs), `usage_report.py` and the Claude Code adapter (`adapters/claude-code/log_usage.py`) done; BRF-001 steps 1–4 are recorded as not measured.
 - Orchestrator: `sdlc/run` (S1–S7, task, wave, adopt) with the Claude Code agent adapter (`adapters/claude-code/run_agent.py`) and the GitHub platform adapter (`adapters/github/platform.py`); every agent run logs its usage.
+- Lessons: `LESSONS.md` with a Log every framework change adds to (`check_lessons.py`).
 - To build: the shared `sdlc validate` command, GitLab + Copilot adapters to prove portability, tracker sync.

@@ -1,0 +1,178 @@
+# Lessons learned — AI SDLC framework
+
+What running the framework has taught us, and how the framework changed because of it. It starts with BRF-001 →
+PLAN-001 on the fitness tracker. Numbers in brackets are the change requests where each fix landed.
+
+**How this file is kept** (sdlc/README.md: Improving the framework):
+- Every change request that changes the framework (conventions, templates, tools, agent cards, `sdlc/run`,
+  adapters) adds an entry to the **Log** at the end. A change with nothing to learn from (a typo, a rename, a
+  wording fix) instead has a commit whose message includes the line `Lesson: none — <reason>`.
+  `check_lessons.py` checks this in the pipeline.
+- The **themed sections** are the curated summary. When more than 10 Log entries aren't cited in them yet, fold
+  those entries in: add or reword a bullet, cite its L-IDs, and update *The short version*. The checker warns
+  when it's time. Log entries are never deleted or rewritten.
+
+## The short version
+
+1. **Open questions cost the most.** Tasks with no questions took 15–30 minutes. Tasks with questions took
+   hours. Most of the later framework work is about asking earlier, answering once and sending each answer to
+   the right place.
+2. **Build the test harness before the tests.** 7 of the first 8 fast-lane changes fixed test harness or
+   tooling, not product code.
+3. **Review loops only converge with rules.** At first, 6 of 12 reviewed tasks escalated after 3 rounds.
+4. **Check agent output with code.** That includes the review outcome, open questions and context entries.
+   Each time we relied on prose or on a self-reported status, it broke.
+5. **Start with tight control, then loosen it.** Stopping after every step showed us where things go wrong.
+   After that we moved to one command per task, then one per wave.
+6. **Record lessons as they happen, and log usage from day one.** Steps 1–4 (intake to planning) were never
+   measured, and the first lessons list had to be rebuilt from 220 commits (L-001).
+
+---
+
+## 1. Determinism comes from artifacts and checkers, not from the model
+
+- **Each field a tool reads needs a checker that validates the same format.** TASK-17 stopped at S1 because
+  four context entries used forms `build_context.py` couldn't resolve, and no validator caught them. Both tools
+  now share one definition (`sdlc_lib.CONTEXT_FORMS`). (#114)
+- **Read agent reports from structured fields, not prose.** Detecting open questions broke three times:
+  `status: open` written another way (#95), "waiting to be resolved" read as open (#147), and a suggested
+  `--answer` command read as the question (#196). The fix: the entry's own `status` decides. Before shipping a
+  parser change, replay it on every report on hand.
+- **Don't merge on the reviewer's own verdict.** `sdlc/run review` now checks the review record against the
+  reviewer card's rules and keeps the stricter outcome. Across the 35 records at the time, 5 had YAML that
+  didn't parse and 1 gave verdicts only in comments. (#155)
+- **A check that ran zero tests has failed.** The dev-pool-pins job passed with "0 tests": Gradle reported
+  NO-SOURCE and exited 0. (#125)
+- **Conventions have to fit the language.** Kotlin method names can't contain dots, so `tc_4_4_1` now counts
+  as `TC-4.4.1`. (#10)
+
+## 2. Control vs. throughput: find the right size of step
+
+- **What we tried, in order:** orchestrator v3 (start on your signal, one task at a time, stop after every
+  step) (#11) → `sdlc/run task`, one command per task, where the agent decides its own open questions for one
+  round (#25) → `sdlc/run wave`, one signal per Plan wave, with only test-writing agents in parallel (#56).
+- **Run in parallel only what can't collide.** Test agents each work in their own worktree. Change requests,
+  pipelines, reviews and merges stay serial, so the human can follow what's happening. Parallel agent runs
+  need a locked usage ledger. (#56)
+- **Park a blocked task instead of stopping the wave.** A task waiting on another component's change or on a
+  Plan revision is skipped, and the wave goes on. (#57, #204)
+- **Approve per milestone, not per change.** Per-change approvals took too much human time for what they
+  caught.
+- **Say when a stop will repeat.** TASK-20 stopped 7 times on the same report. The command now says that
+  running it again won't change anything, and what to do instead. (#152)
+- **Make the human's reply a single command.** `sdlc/run task TASK-n --answer "Q-…: …"` answers and
+  continues. (#74, #176)
+- **`partial` with no question shouldn't stop the task.** A check the agent can't run locally (no Android
+  SDK, for example) cost a wasted picks round, about $1 each time. The pipeline and the review judge what's
+  missing. (#83)
+
+## 3. Questions: ask early, answer once, send the answer everywhere it's needed
+
+- **Ask every question in the first hand-over,** after running every test level the agent can reach.
+  TASK-29 had 7 questions, 2 fast-lane changes and 4 review rounds. (#149)
+- **Standing answers (SA-1…SA-7)** cover questions that come back in every product, such as a missing screen
+  label, an unmapped error, a value a later task provides, or code in someone else's component. The agent
+  applies them and lists them for confirmation. The constitution's §8 can add to or override them. (#149)
+- **Put recurring gaps into the upstream template.** Missing screen labels came back in five tasks, and
+  reviews flagged each guess. The Design now has a required §3.2 Screen texts section whenever there are UI
+  components. (#89, #149)
+- **Answers must reach the reviewer, not just the agent.** At first, answers lived only in a local file, and
+  the change request description was written once from the first hand-over. TASK-14 spent three review
+  rounds on findings nobody could fix. Now answers are posted on the change request, and answers given before
+  it exists are kept and posted later. (#63, #196)
+- **Automate answers that change an upstream artifact.** PLAN-001 v5 to v25 were mostly revised by hand.
+  Agents now mark such questions (`changes_artifact`, `needs_change_in`). `sdlc/run revise` and
+  `sdlc/run flc` draft the new version, and approval stays with the human. (#54, #204)
+- **Let the human's diagnosis reach the agent.** After the automatic fixes failed, nothing could reach the
+  agent with a diagnosis; `fix --message` now can. Also send the agent the failing test's message and stack
+  trace, not just the last lines of the log. TASK-46 guessed twice without them. (#214, #215)
+
+## 4. Review: make rounds converge
+
+- **No review while questions are still open.** Add a `waiting` outcome that doesn't count toward the 3-round
+  limit for findings that wait on someone else. In later rounds, raise new major findings only on what
+  changed since the previous round. (#88)
+- **Re-review on its own** once an artifact a review waits on gets a newer approved version, whether Plan or
+  Design. (#184, #216)
+- **Use a different model to review than to write.** Pin full model IDs so a new release doesn't silently
+  change what runs. (#51)
+- **Results to 9 Dec 2026:** of 39 reviewed tasks, 13 merged after 1 round, 14 after 2, 8 after 3 and 4
+  after 4.
+
+## 5. The test harness is a deliverable
+
+- **Harness first (Plan rule 14).** Each test level above unit gets a `harness_for` task that proves the
+  harness with a smoke test. Levels that only run against a deployed environment get a local stand-in. (#149)
+- **Allow harness fixes, within limits.** A coding agent may fix support code under `acceptance_support`, but
+  never a test, its data or its assertions. The merge needs the human's approval. (#149)
+- **Plan testability hooks in the Design:** an injectable clock and time zone (FLC-003), real clocks for
+  integration and e2e tests (TST-001 v5), and an Android module that can end the app's process from outside it
+  (FLC-002).
+
+## 6. Git and platform mechanics
+
+- **Agents must never rewrite pushed commits.** A rebase made the next push fail. They add commits on top,
+  and merge the protected branch when they need something new. (#94)
+- **Rule changes don't reach agents already running.** A resumed session keeps the role cards it started
+  with, so TASK-21 rebased again after the rule was added. Put critical rules in every fix message. (#99)
+- **Compare a change request against the merge commit's base,** not the base SHA recorded when it opened, or
+  commits merged later count as its own changes. (#78)
+- **Judge the pipeline by the newest run of each check.** Older failed runs on the same commit gave false
+  failures. (#79)
+- **Don't send a fix when the current commit has nothing failed.** The agent only had an empty log. (#85)
+- **Rough edges:** the platform CLI won't print logs with escape codes unless a flag allows it (#78). A locked
+  keychain looks like a failure but isn't one (#152). An agent run that ends in an error must not be recorded
+  as done (#48).
+- **Skip the build jobs** for change requests that only touch sdlc files or Markdown. (#19)
+
+## 7. Change over time
+
+- **Expect many versions.** PLAN-001 reached v26 and DES-001 v15. Immutability, plus refusing to build
+  packets against mismatched parent versions, keeps things consistent. The cost is that every upstream version
+  forces a follow-up Plan version (#75, #89). That is worth automating next.
+- **Changes to earlier Briefs need explicit links:** Brief `changes`, Spec `supersedes`, and retired test
+  cases removed by a test task (`retires_tests`). Otherwise the conflict only shows up as failing tests after
+  merge. (#161)
+- **Number tasks in execution order.** Renumbering has a cost: keep a `renumbered` map, and warn only about
+  unfinished tasks that moved. (#41, #159)
+- **Schedule human-only tasks late** (store accounts, signing) so they don't block agent work. (#41)
+- **Record lessons when the change is made.** Lessons scattered across commit messages had to be rebuilt in
+  one pass. Every framework change now adds a Log entry. (L-001)
+
+## 8. Cost and measurement
+
+- **BRF-001 to 9 Dec 2026:** 265 agent runs, about **$419 at API prices**. That is 84% implementation and
+  16% review, and 460 agent-minutes against about 5 human-minutes logged.
+- **The early milestones cost most.** MS-1 cost $233: infrastructure, harness and the framework's teething
+  problems. TASK-12 ($51) and TASK-9 ($44) were the most expensive tasks. Questions still drive cost late on:
+  TASK-40, 42, 43 and 44 cost $1.40–2.70 each, while TASK-41, a screen with questions, cost $15.
+- **Cache reads dominate the tokens:** 754M cache-read tokens against 9M output tokens. The size of the
+  context packet and the length of sessions are the levers.
+- **Log from day one.** Steps 1–4 have no figures, so per-Brief cost is incomplete. Human minutes are
+  under-logged too.
+- **Running the agent CLI on a subscription plan was the cheapest setup.** Using one tool for orchestration,
+  rather than two, keeps it simple.
+
+## Still open / not yet proven
+
+- Portability: there is no second adapter set yet (GitLab + Copilot), so "platform-agnostic" is a design goal,
+  not a tested fact.
+- Steps 7–9 (acceptance, release, feedback) have templates but haven't run yet.
+- Human time isn't logged consistently, so the human vs. agent effort split is unreliable.
+- Follow-up Plan versions after a Design or Test-design change are still drafted by hand.
+
+## Log
+
+Oldest first. Add new entries at the end, with the next free ID, in this form:
+
+```
+- **L-NNN** (YYYY-MM-DD) <one-line title>
+  - Evidence: <what happened, with IDs: PLAN-001/TASK-n, REV-…, FLC-…, a number or cost>
+  - Lesson: <the rule of thumb, in one or two sentences>
+  - Change: <what the framework now does: files, rules, commands>
+```
+
+- **L-001** (2026-12-09) Lessons were only collected after the fact
+  - Evidence: the first lessons list (9 Dec 2026, after PLAN-001/TASK-46) had to be rebuilt from 220 commits, change request descriptions and the BRF-001 usage ledger.
+  - Lesson: write the lesson down in the same change request that acts on it, while the evidence is fresh; a check makes sure it happens.
+  - Change: sdlc/LESSONS.md with themed sections and this Log; sdlc/README.md "Improving the framework"; check_lessons.py, which sdlc-validate.sh runs for the format, and the pipeline runs on every change request for the "framework change records a lesson" rule.
