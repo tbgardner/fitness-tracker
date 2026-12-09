@@ -1,0 +1,141 @@
+id: REV-TASK-46-r2
+type: review
+task: PLAN-001/TASK-46
+change_request: "pull request #213"
+commit: "3269466d3665139ed9a47ea93f0ed92bf32d9761"
+round: 2
+date: 2026-12-09
+packet: "08dac7ecbd69033b149b3d43e8fe3dd02399b3cad9afbb6857e632966076f844"
+agents:
+  author: "coder@5 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # part of the acceptance gate; e2e cases TC-8.1.3, TC-4.1.1 run post-deployment (not run here)
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # app/src/commonMain (COMP-2/COMP-3) and one acceptance_support file (harness fix)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-8.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:93-96 (listWorkouts for the shown month)"
+        - "CalendarScreen.kt:137 (distinct mainMuscleGroups of the summaries whose server localDate is the day)"
+        - "CalendarScreen.kt:158 (dots in MuscleGroup.entries order = BR-5 order); colours CalendarScreen.kt:55-62 = DES-001 v15 §7"
+        - "tests/acceptance/src/e2eBrowser/.../e2e/HistoryE2eTest.kt tc_8_1_3 (post-deployment)"
+    - id: SPEC-001/US-8.AC-3
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:85-86 (current month from LocalClock in LocalTimeZone)"
+        - "CalendarScreen.kt:67, :129-130 (Mon..Sun headers, leading = dayOfWeek.ordinal)"
+        - "CalendarScreen.kt:105-107 (Previous month, '<Month> <yyyy>', Next month)"
+        - "CalendarScreen.kt:113, :172-188 (Legend, one entry per muscle group)"
+        - "CalendarUiTest.tc_8_3_1 the calendar opens on the current month, weeks start on Monday, with month controls and a legend"
+    - id: SPEC-001/US-8.AC-4
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:114-116, :192-209 (tapped day's workouts, time and exercise names, clickable row)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/OpenedWorkout.kt:27 (getWorkout), :35 (LogWorkoutScreen with the saved workout)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:153-168 (saved sets in the draft)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:61-65"
+        - "CalendarUiTest.tc_8_4_1 tapping a day lists its workouts with their exercises and a workout opens for viewing or editing"
+    - id: SPEC-001/US-4.AC-1
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:60 (saving returns to the calendar), :65 (CalendarScreen loaded afresh when shown, CalendarScreen.kt:89)"
+        - "tests/acceptance/src/e2eBrowser/.../e2e/LogWorkoutE2eTest.kt tc_4_1_1 (post-deployment)"
+  test_cases:
+    - id: TC-8.1.3
+      verdict: proven
+      evidence:
+        - "HistoryE2eTest.tc_8_1_3 a workout logged on 1 March at 23_30 local time has its dot on 1 March (e2e, UTC+2, 23:30 on 1 March, dot on 1 March and none on 2 March); runs post-deployment, not run here"
+        - "e2eAndroid HistoryE2eTest.tc_8_1_3_aWorkoutLoggedOn1MarchAt2330LocalTimeHasItsDotOn1March"
+        - "Dots placed by the server's localDate (CalendarScreen.kt:137), so the device offset cannot move the dot"
+    - id: TC-8.3.1
+      verdict: proven
+      evidence:
+        - "CalendarUiTest.tc_8_3_1 ...: ui level, clock 2027-03-10 (UTC+2), asserts 'March 2027', Mon..Sun left to right, both month controls, a legend entry per group; pipeline: Acceptance gate (ui) success"
+    - id: TC-8.4.1
+      verdict: proven
+      evidence:
+        - "CalendarUiTest.tc_8_4_1 ...: ui level, two workouts on 2027-03-03 (08:00, 18:00), taps the day, asserts both rows and their exercises, opens the second, asserts it is shown for editing; pipeline: Acceptance gate (ui) success"
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutE2eTest.tc_4_1_1 a saved workout shows a chest dot on today in the calendar (e2e, real clock, 60×10, 65×8, 70×6, Chest dot inside today's cell); runs post-deployment, not run here"
+  design_conformance:
+    - id: listWorkouts
+      verdict: met
+      evidence: ["CalendarScreen.kt:91-94 (from = 1st, to = last day of month, at most 31 days, under the 62-day limit)"]
+    - id: getWorkout
+      verdict: met
+      evidence: ["OpenedWorkout.kt:27; failure -> catch-all message OpenedWorkout.kt:31-36 (SA-2)"]
+    - id: SPEC-001/BR-5
+      verdict: met
+      evidence:
+        - "Order: CalendarScreen.kt:158 uses MuscleGroup.entries (chest, back, legs, shoulders, arms, core)"
+        - "Colours: CalendarScreen.kt:55-62 (D55E00, 0072B2, 009E73, CC79A7, E69F00, 000000) = DES-001 v15 §7 line 273 / Q-12; legend uses dotColour too (CalendarScreen.kt:181)"
+        - "See F-6 (note): the day's groups are computed on the screen, not with COMP-1 calendarDots()"
+    - id: "DES-001 §3.2 (Calendar labels)"
+      verdict: met
+      evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:46-52; CalendarScreen.kt:105-107, :67, :149, :163, :174"]
+  findings:
+    - id: F-2
+      severity: minor
+      about: "LogWorkoutScreen.kt:93; OpenedWorkout.kt"
+      text: >-
+        Carried over from round 1. A workout opened from the calendar is saved with updateWorkout, which is not
+        in the task's implements. Editing is US-10, a later task (TASK-53). I couldn't confirm that the change
+        request lists this under Other choices, because reading the change request description was denied.
+      suggestion: "List it under Other choices in the change request description; no code change."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-8.1.3, TC-4.1.1 (e2e)"
+      text: >-
+        Carried over. The day cell is clickable, so its semantics merge its descendants. Only the
+        post-deployment run shows whether the "Chest dot" node stays findable inside "Calendar day <date>".
+      suggestion: "Watch the post-deployment results for these two cases."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Harness fix (tests/acceptance/src/ui/.../support/HistoryScreens.kt)"
+      text: >-
+        Unchanged since round 1 and still correct. It touches only acceptance_support and matches the human's
+        two recorded instructions. No test, case data or assertion changed.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "CalendarScreen.kt:137, :158; DES-001 §7 line 273"
+      text: >-
+        DES-001 §7 assigns BR-5 to COMP-1 calendarDots() (shared/.../calculation/Calculations.kt:109). The
+        screen works out the day's groups itself (filter by localDate, flatMap mainMuscleGroups, toSet, then
+        MuscleGroup.entries order). The result is the same. calendarDots() takes domain Workouts, not the
+        WorkoutSummaryDto that listWorkouts returns. These lines were already in the code round 1 reviewed, so
+        this is a note (role card: Later rounds).
+      suggestion: >-
+        Optional: add a calendarDots overload for summaries in COMP-1, through a fast-lane change, or note
+        the choice in the change request.
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true           # harness fix => human review (sdlc/scope.yaml acceptance_support)
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-3]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 3269466d3665139ed9a47ea93f0ed92bf32d9761
+  at: '2026-12-09T07:53:57Z'
