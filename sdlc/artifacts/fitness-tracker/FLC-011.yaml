@@ -5,7 +5,7 @@ id: FLC-011
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # test build only: no product behaviour changes
 title: "Put the app's Compose resources into the iOS acceptance-test binary"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-09: #228 merged (6275611)
 origin: >
   The dev test runs of PLAN-001/TASK-48 (TC-3.1.1 end to end). In the nightly iOS run 48266100186 (main at 8558068,
   dispatched 2026-12-09), all 8 iOS e2e tests fail on their first screen with
