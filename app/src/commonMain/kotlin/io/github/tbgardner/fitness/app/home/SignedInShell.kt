@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.calendar.CalendarScreen
 import io.github.tbgardner.fitness.app.calendar.OpenedWorkout
+import io.github.tbgardner.fitness.app.prs.PrDashboardScreen
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.ScreenTab
@@ -30,7 +31,7 @@ private enum class HomeScreen(val label: String) {
  * The app's navigation shell, shown only while the session is signed in (DES-001 §3.1 "Session"): the names of the screens,
  * "Log out" (SPEC-001/US-2.AC-3) and the chosen screen, the calendar first. It keeps no back stack, so nothing of a session
  * can be navigated back to once it has ended. The calendar offers "Log workout" and opens a workout of its days; the PR
- * dashboard is empty until PLAN-001/TASK-48 builds it. Saving a workout returns to the calendar; choosing a screen's
+ * dashboard lists the user's PRs. Saving a workout returns to the calendar; choosing a screen's
  * name leaves the workout being logged.
  * The confirmation of account deletion, started on the profile, is shown alone until it is cancelled or accepted.
  */
@@ -64,7 +65,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, onSignOut: () -> Unit) {
                 PrimaryButton(ScreenLabels.LOG_WORKOUT, enabled = true) { loggingWorkout = true }
                 CalendarScreen(apiClient, onOpenWorkout = { openedWorkout = it })
             }
-        HomeScreen.Prs -> Unit
+        HomeScreen.Prs -> PrDashboardScreen(apiClient)
         HomeScreen.Profile -> ProfileScreen(apiClient, onDeleteAccount = { emailToDelete = it }, onAccountGone = onSignOut)
     }
 }

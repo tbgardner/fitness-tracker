@@ -61,7 +61,7 @@ internal fun dotColour(group: MuscleGroup): Color = when (group) {
     MuscleGroup.CORE -> Color(0xFF000000)
 }
 
-private val MONTH_NAMES =
+internal val MONTH_NAMES =
     listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
 private val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
