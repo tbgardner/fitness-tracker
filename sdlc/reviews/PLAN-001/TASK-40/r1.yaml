@@ -1,0 +1,125 @@
+id: REV-TASK-40-r1
+type: review
+task: PLAN-001/TASK-40
+change_request: "pull request #197"
+commit: "22d1bf926dda71f60ab9bb6c4af8f9d5e04eaff1"
+round: 1
+date: 2026-12-09
+packet: "02a9915054de8a7098018ce3f617ed8a8a39c7030be5dc05f0c1a27f255782b2"
+agents:
+  author: "coder@4 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # gate success; integration cases TC-5.3.1, TC-5.3.2, TC-5.4.1 run against dev after deployment (F-3)
+  contract: pass           # PreviousPerformanceContractTest in the acceptance gate
+  security_scan: "not run" # no security-scan job in .github/workflows/pr-pipeline.yml (F-4)
+  scope: pass              # "Which parts changed": success; no file under tests/acceptance/ in the diff
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-5.AC-1
+      verdict: met
+      evidence:
+        - "backend/.../workout/GetPreviousPerformance.kt:23-28 (workoutId, performedAt and sets in entry order, which gives the set number)"
+        - "backend/.../workout/DynamoDbWorkoutStore.kt:68-89 (AP-4 query, then the shared BR-3 rule)"
+        - "PreviousPerformanceContractTest.aPreviousPerformanceMatchesTheSchemaOfStatus200"
+        - "DynamoDbWorkoutStoreTest.thePreviousPerformanceIsAConsistentDescendingQueryOfTheExercisesItemsUpToTheTime"
+    - id: SPEC-001/US-5.AC-3
+      verdict: met
+      evidence:
+        - "backend/.../workout/GetPreviousPerformance.kt:25-29 (null result serialised as {\"previous\":null}; the text 'First time logging this exercise' belongs to the clients)"
+        - "PreviousPerformanceContractTest.noPreviousPerformanceIsAnExplicitNullThatMatchesTheSchemaOfStatus200"
+        - "LogWorkoutTest.tc_5_3_1_hipThrustNeverLoggedHasNoPreviousPerformance"
+        - "LogWorkoutTest.tc_5_3_2_hipThrustLoggedOnlyLaterHasNoPreviousPerformance"
+    - id: SPEC-001/US-5.AC-4
+      verdict: met
+      evidence:
+        - "backend/.../workout/DynamoDbWorkoutStore.kt:74-76 (upper bound PERF#X#<before>, without #<workoutId>, so later workouts and one at exactly `before` fall outside the range)"
+        - "shared/.../calculation/Calculations.kt:88-95 (strictly before; excludeWorkoutId skipped)"
+        - "DynamoDbWorkoutStoreTest.thePreviousPerformanceIsTheLatestEarlierOneOfThatUserAndExerciseButNeverTheExcludedWorkout"
+        - "PreviousPerformanceWhenEditingTest.tc_5_4_1_editingEarlierWorkoutShowsTheOneBeforeIt"
+    - id: SPEC-001/US-2.AC-4
+      verdict: met
+      evidence:
+        - "backend/.../api/Router.kt:29-34 (caller from the JWT claims); GetPreviousPerformance.kt:20 (userId from request.caller only)"
+        - "backend/.../workout/DynamoDbWorkoutStore.kt:81 (PK = USER#<caller>)"
+        - "backend/.../workout/GetPreviousPerformance.kt:22 (another user's custom exercise gets 404 NOT_FOUND)"
+        - "PreviousPerformanceContractTest.anExerciseTheCallerCantSeeMatchesTheSchemaOfStatus404"
+        - "DynamoDbWorkoutStoreTest.thePreviousPerformanceIsTheLatestEarlierOneOfThatUserAndExerciseButNeverTheExcludedWorkout (user = another-user gives null)"
+  test_cases:
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutTest.tc_5_3_1_hipThrustNeverLoggedHasNoPreviousPerformance: integration level; Hip Thrust never logged; asserts previous is null (the API's part of the 'then'); TASK-18's test, unchanged; runs after deployment (F-3)"
+    - id: TC-5.3.2
+      verdict: proven
+      evidence:
+        - "LogWorkoutTest.tc_5_3_2_hipThrustLoggedOnlyLaterHasNoPreviousPerformance: integration level; Hip Thrust on 1 March, editing the 1 February workout with excludeWorkoutId; asserts null; implementation excludes it by the range bound (DynamoDbWorkoutStore.kt:76); runs after deployment (F-3)"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "PreviousPerformanceWhenEditingTest.tc_5_4_1_editingEarlierWorkoutShowsTheOneBeforeIt: integration level; squat on 1, 8 and 10 March; before = 8 March, excluding the 8 March workout; asserts the 1 March workout id and sets; TASK-19's test, unchanged; runs after deployment (F-3)"
+  design_conformance:
+    - id: getPreviousPerformance
+      verdict: met
+      evidence:
+        - "backend/.../workout/GetPreviousPerformance.kt:18-31 (path exerciseId, query before and excludeWorkoutId, 200 PreviousPerformanceResult, 404 Error NOT_FOUND)"
+        - "backend/.../api/Router.kt:32-34 (queryStringParameters read)"
+        - "infra/lib/service/api-routes.ts:19; infra/test/service/api-stack.test.ts:45"
+        - "PreviousPerformanceContractTest (route, 200 with and without a result, 404 against DES-001.openapi.yaml)"
+    - id: AP-4
+      verdict: met
+      evidence:
+        - "backend/.../workout/DynamoDbWorkoutStore.kt:74-89: PK = USER#u, SK BETWEEN PERF#X# AND PERF#X#<T>, ScanIndexForward=false, Limit 2, no filter expression; skip excluded, first match through the shared rule"
+        - "Limit 2 is sound: one performance item per workout and exercise (DUPLICATE_EXERCISE), so at most one of the two is the excluded workout's"
+        - "DynamoDbWorkoutStoreTest.thePreviousPerformanceIsAConsistentDescendingQueryOfTheExercisesItemsUpToTheTime"
+    - id: SPEC-001/BR-3
+      verdict: met
+      evidence:
+        - "shared/.../calculation/Calculations.kt:88-95 used at DynamoDbWorkoutStore.kt:88, so the rule is not implemented again in the backend"
+        - "DynamoDbWorkoutStoreTest.thePreviousPerformanceIsTheLatestEarlierOneOfThatUserAndExerciseButNeverTheExcludedWorkout"
+  findings:
+    - id: F-1
+      severity: note
+      about: "Q-TASK-40-1 (SA-2)"
+      text: "A missing or unreadable `before` gets the Router's catch-all 500 (Router.kt:37-39). The contract declares only 200, 401 and 404 for this operation, so the catch-all mapping is what SA-2 prescribes. The specific answer (422 VALIDATION_ERROR) is proposed as a later contract change, raised as blocking: no, as SA-2 asks. The citation matches."
+      suggestion: "Human: confirm, and take proposal (b) into a later DES-001.openapi.yaml version if wanted."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Q-TASK-40-2"
+      text: "An excludeWorkoutId that isn't a UUID is accepted and matches nothing. This is visible from outside, so it isn't SA-7. It is correctly listed as 'Decided by the agent (to confirm)', not as a standing answer. The value is only compared with stored ids (Calculations.kt:94) and never used in a key, so there is no injection or data risk."
+      suggestion: "Human: confirm pick (a)."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-5.3.1, TC-5.3.2, TC-5.4.1"
+      text: "The integration cases run only against the deployed dev stack. I proved them by reading the tests (exact data, every API part of the 'then' asserted, integration level) and checking the code path for each. They haven't run yet."
+      suggestion: "Confirm the post-deployment job passes after merge."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "checks.security_scan"
+      text: "The PR pipeline has no security-scan job, so that check is recorded as not run, not as pass (same as REV-TASK-36-r1 F-2)."
+      suggestion: "None in this task."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "backend/.../workout/DynamoDbWorkoutStore.kt:27-28"
+      text: "Limit 2 depends on there being one performance item per workout and exercise, and on stored items matching the workout. A later updateWorkout task that changes a workout's date or exercises must replace its old PERF# items, or a stale item could take a candidate slot."
+      suggestion: "None in this task. Keep it in mind for the update task."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
