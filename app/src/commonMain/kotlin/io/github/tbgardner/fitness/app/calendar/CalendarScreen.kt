@@ -37,7 +37,6 @@ import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
-import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
@@ -51,7 +50,7 @@ import kotlin.time.ExperimentalTime
 
 /**
  * The colours of the dots and the legend (SPEC-001/BR-5): one distinct colour per muscle group, from the Okabe-Ito
- * colour-blind-safe palette. The dot order is the enum's.
+ * colour-blind-safe palette that DES-001 §7 names (Q-12). The dot order is the enum's.
  */
 internal fun dotColour(group: MuscleGroup): Color = when (group) {
     MuscleGroup.CHEST -> Color(0xFFD55E00)
@@ -96,10 +95,8 @@ internal fun CalendarScreen(apiClient: FitnessApiClient, onOpenWorkout: (String)
                 Loaded.Workouts(apiClient.listWorkouts(month, last))
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: ApiException) {
-                Loaded.Failed
             } catch (e: Throwable) {
-                // Not only exceptions: the web's engine reports a failed request as an Error.
+                // Any failure, ApiException or not (the web's engine reports a failed request as an Error): the catch-all message.
                 Loaded.Failed
             }
     }
