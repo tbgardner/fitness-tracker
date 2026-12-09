@@ -27,6 +27,7 @@ import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.ContentType
@@ -34,6 +35,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.ListSerializer
@@ -106,36 +108,46 @@ class FakeHistoryApi(
     fun client(): FitnessApiClient = FitnessApiClient(
         baseUrl = "https://api.example.com",
         tokenProvider = AccessTokenProvider { "fake-access-token" },
+        // The test and the app share the browser's one thread, and the helpers never yield it: the fake answers on the calling
+        // coroutine, so the answer is there when waitForIdle() returns (as in ExerciseScreens.kt).
         engine =
-        MockEngine { request ->
-            val path = request.url.encodedPath.trimEnd('/')
-            requests += request.method to path
-            val id = path.removePrefix("/workouts/").takeIf { path.startsWith("/workouts/") }
-            when {
-                path == "/exercises" -> respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
-                path.endsWith("/previous-performance") -> respond("""{"previous":null}""", headers = json)
-                path == "/workouts" && request.method == HttpMethod.Get -> {
-                    val from = LocalDate.parse(request.url.parameters["from"]!!)
-                    val to = LocalDate.parse(request.url.parameters["to"]!!)
-                    val inRange = workouts.filter { it.localDate in from..to }.sortedBy { it.performedAt.instant }
-                    respond(ApiJson.encodeToString(ListSerializer(WorkoutSummaryDto.serializer()), inRange.map(::summary)), headers = json)
+        MockEngine(
+            MockEngineConfig().apply {
+                dispatcher = Dispatchers.Unconfined
+                addHandler { request ->
+                    val path = request.url.encodedPath.trimEnd('/')
+                    requests += request.method to path
+                    val id = path.removePrefix("/workouts/").takeIf { path.startsWith("/workouts/") }
+                    when {
+                        path == "/exercises" -> respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
+                        path.endsWith("/previous-performance") -> respond("""{"previous":null}""", headers = json)
+                        path == "/workouts" && request.method == HttpMethod.Get -> {
+                            val from = LocalDate.parse(request.url.parameters["from"]!!)
+                            val to = LocalDate.parse(request.url.parameters["to"]!!)
+                            val inRange = workouts.filter { it.localDate in from..to }.sortedBy { it.performedAt.instant }
+                            respond(
+                                ApiJson.encodeToString(ListSerializer(WorkoutSummaryDto.serializer()), inRange.map(::summary)),
+                                headers = json,
+                            )
+                        }
+                        path == "/personal-records" -> respond(
+                            ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records),
+                            headers = json,
+                        )
+                        id != null && request.method == HttpMethod.Get ->
+                            workouts.firstOrNull { it.id == id }?.let { respond(ApiJson.encodeToString(it), headers = json) }
+                                ?: respond("""{"code":"NOT_FOUND","message":"no such workout"}""", HttpStatusCode.NotFound, json)
+                        id != null && request.method == HttpMethod.Put -> {
+                            val input = ApiJson.decodeFromString<WorkoutInputDto>(request.body.toByteArray().decodeToString())
+                            updated += id to input
+                            respond(ApiJson.encodeToString(workouts.first { it.id == id }), headers = json)
+                        }
+                        id != null && request.method == HttpMethod.Delete -> respond("", HttpStatusCode.NoContent)
+                        else -> respond("[]", headers = json)
+                    }
                 }
-                path == "/personal-records" -> respond(
-                    ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records),
-                    headers = json,
-                )
-                id != null && request.method == HttpMethod.Get ->
-                    workouts.firstOrNull { it.id == id }?.let { respond(ApiJson.encodeToString(it), headers = json) }
-                        ?: respond("""{"code":"NOT_FOUND","message":"no such workout"}""", HttpStatusCode.NotFound, json)
-                id != null && request.method == HttpMethod.Put -> {
-                    val input = ApiJson.decodeFromString<WorkoutInputDto>(request.body.toByteArray().decodeToString())
-                    updated += id to input
-                    respond(ApiJson.encodeToString(workouts.first { it.id == id }), headers = json)
-                }
-                id != null && request.method == HttpMethod.Delete -> respond("", HttpStatusCode.NoContent)
-                else -> respond("[]", headers = json)
-            }
-        },
+            },
+        ),
     )
 
     private fun summary(workout: WorkoutDto) = WorkoutSummaryDto(
@@ -222,7 +234,7 @@ fun ComposeUiTest.openDay(isoDate: String) {
 /** A row of the day's workout list: a button whose text holds [time] ("HH:mm") and the names of its exercises. */
 fun ComposeUiTest.openWorkoutAt(time: String) {
     val row = hasText(time, substring = true) and hasClickAction()
-    waitUntilShown(row, "the workout at $time")
+    waitUntilControlShown(row, "the workout at $time")
     onNode(row).performClick()
     waitForIdle()
 }

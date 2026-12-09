@@ -8,8 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.tbgardner.fitness.shared.api.ExerciseDto
 import io.github.tbgardner.fitness.shared.api.SetDto
+import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseInputDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.validation.addExerciseViolation
 import io.github.tbgardner.fitness.shared.validation.addSetViolation
@@ -73,9 +75,10 @@ internal class ExerciseDraft(val exercise: ExerciseDto) {
 
 /**
  * A new workout. Its date and time is the moment it was opened, [openedAt], in [timeZone] (SPEC-001/US-4.AC-2, DES-001 D-8).
+ * A saved workout opened for viewing or editing ([saved], SPEC-001/US-8.AC-4) starts with its own date and time and offset.
  */
-internal class WorkoutDraft(private val openedAt: Instant, private val timeZone: TimeZone) {
-    private val openedText = dateTimeText(openedAt.toLocalDateTime(timeZone))
+internal class WorkoutDraft(private val openedAt: Instant, private val timeZone: TimeZone, private val saved: PerformedAt? = null) {
+    private val openedText = dateTimeText(saved?.dateTime ?: openedAt.toLocalDateTime(timeZone))
 
     var dateTime by mutableStateOf(openedText)
 
@@ -113,6 +116,7 @@ internal class WorkoutDraft(private val openedAt: Instant, private val timeZone:
                 return null
             }
         // The untouched default keeps the offset of the moment it was taken from: when clocks go back, a local time happens twice.
+        if (text == openedText && saved != null) return saved
         val moment = if (text == openedText) openedAt else local.toInstant(timeZone)
         return PerformedAt(local, timeZone.offsetAt(moment))
     }
@@ -143,6 +147,24 @@ internal class WorkoutDraft(private val openedAt: Instant, private val timeZone:
             }
         return WorkoutInputDto(performedAt, entries)
     }
+}
+
+/** The draft of a saved [workout], opened for viewing or editing (SPEC-001/US-8.AC-4), with its sets as saved. */
+internal fun savedWorkoutDraft(workout: WorkoutDto, openedAt: Instant, timeZone: TimeZone): WorkoutDraft {
+    val draft = WorkoutDraft(openedAt, timeZone, workout.performedAt)
+    workout.exercises.forEach { saved ->
+        // Only the id and the name of the exercise are used by the screen; the rest of the exercise is not in a workout.
+        val exercise = ExerciseDto(saved.exerciseId, saved.exerciseName, saved.mainMuscleGroup, null, ExerciseSource.CATALOGUE)
+        val entry = ExerciseDraft(exercise)
+        saved.sets.forEach { set ->
+            entry.sets += SetDraft().apply {
+                reps = set.reps.toString()
+                weight = set.weightKg.let { if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString() }
+            }
+        }
+        draft.exercises += entry
+    }
+    return draft
 }
 
 /** Why a workout can't be saved. */

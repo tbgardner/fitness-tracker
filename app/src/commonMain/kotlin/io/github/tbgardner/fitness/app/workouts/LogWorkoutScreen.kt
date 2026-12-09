@@ -47,6 +47,7 @@ import io.github.tbgardner.fitness.shared.api.ErrorCode
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
 import io.github.tbgardner.fitness.shared.api.SetDto
+import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -56,14 +57,19 @@ import kotlin.time.ExperimentalTime
 
 /**
  * The log-workout screen (SPEC-001/US-4): date and time, the exercises with their numbered sets, and "Save workout"
- * (createWorkout). [onSaved] is called once the API has stored the workout. A save that fails leaves everything entered on
+ * (createWorkout). [onSaved] is called once the API has stored the workout. With an [existing] workout, opened from the
+ * calendar (SPEC-001/US-8.AC-4), it shows that workout and saves it with updateWorkout; removing exercises and deleting are
+ * PLAN-001/TASK-53's. A save that fails leaves everything entered on
  * screen (US-4.AC-7).
  */
 @Composable
-internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, excludeWorkoutId: String? = null) {
+internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, existing: WorkoutDto? = null) {
+    val excludeWorkoutId = existing?.id
     val clock = LocalClock.current
     val timeZone = LocalTimeZone.current
-    val draft = remember { WorkoutDraft(clock.now(), timeZone) }
+    val draft = remember {
+        existing?.let { savedWorkoutDraft(it, clock.now(), timeZone) } ?: WorkoutDraft(clock.now(), timeZone)
+    }
     var picking by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var problems by remember { mutableStateOf(emptyList<WorkoutProblem>()) }
@@ -84,7 +90,7 @@ internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, 
         saving = true
         scope.launch {
             try {
-                apiClient.createWorkout(input)
+                if (existing == null) apiClient.createWorkout(input) else apiClient.updateWorkout(existing.id, input)
                 onSaved()
             } catch (e: CancellationException) {
                 throw e
