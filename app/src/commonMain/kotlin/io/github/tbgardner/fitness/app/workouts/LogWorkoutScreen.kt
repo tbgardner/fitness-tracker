@@ -27,7 +27,6 @@ import io.github.tbgardner.fitness.app.exercises.ExercisePicker
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.resources.workout_error_future_date
-import io.github.tbgardner.fitness.app.resources.workout_first_time
 import io.github.tbgardner.fitness.app.resources.workout_error_no_exercises
 import io.github.tbgardner.fitness.app.resources.workout_error_no_sets
 import io.github.tbgardner.fitness.app.resources.workout_error_not_saved
@@ -35,6 +34,7 @@ import io.github.tbgardner.fitness.app.resources.workout_error_reps
 import io.github.tbgardner.fitness.app.resources.workout_error_too_many_exercises
 import io.github.tbgardner.fitness.app.resources.workout_error_too_many_sets
 import io.github.tbgardner.fitness.app.resources.workout_error_weight
+import io.github.tbgardner.fitness.app.resources.workout_first_time
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.Message
@@ -229,7 +229,14 @@ private fun AddExercise(full: Boolean, enabled: Boolean, onClick: () -> Unit) {
 
 /** An exercise's name, its sets and "Add set to <name>", which is scrolled into view when the entry is [opened]. */
 @Composable
-private fun ExerciseEntry(entry: ExerciseDraft, previous: PreviousState, opened: Opened?, full: Boolean, onChange: () -> Unit, onAddSet: () -> Unit) {
+private fun ExerciseEntry(
+    entry: ExerciseDraft,
+    previous: PreviousState,
+    opened: Opened?,
+    full: Boolean,
+    onChange: () -> Unit,
+    onAddSet: () -> Unit,
+) {
     val name = entry.exercise.name
     val addSet = remember { BringIntoViewRequester() }
     LaunchedEffect(opened) {
