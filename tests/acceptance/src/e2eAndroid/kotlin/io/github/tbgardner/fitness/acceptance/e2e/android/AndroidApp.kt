@@ -127,16 +127,16 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         // The login screen has "Email" and "Password" fields too: wait for what only the sign-up form has before typing.
         val privacyNotice = hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()
         waitFor(privacyNotice)
-        screenshot(SIGN_UP_EVIDENCE, "sign-up-form")
+        signUpEvidence("sign-up-form")
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
         rule.onNode(privacyNotice).performClick()
-        screenshot(SIGN_UP_EVIDENCE, "sign-up-filled")
+        signUpEvidence("sign-up-filled")
         press(ScreenText.SIGN_UP_BUTTON)
         try {
             waitFor(hasSetTextAction() and hasText(ScreenText.CODE_FIELD))
         } finally {
-            screenshot(SIGN_UP_EVIDENCE, "sign-up-after-submit")
+            signUpEvidence("sign-up-after-submit")
         }
     }
 
@@ -207,7 +207,7 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         try {
             waitFor(hasText(ScreenText.LOG_OUT))
         } finally {
-            screenshot(SIGN_UP_EVIDENCE, "logged-in-check") // shows the screen when "Log out" never comes
+            signUpEvidence("logged-in-check") // shows the screen when "Log out" never comes
         }
     }
 
@@ -228,6 +228,18 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     private companion object {
         /** The evidence folder of the sign-up screenshots, which every test's Given shares. */
         const val SIGN_UP_EVIDENCE = "sign-up"
+    }
+
+    /**
+     * A sign-up or logged-in screenshot in the shared folder, named by the time it was taken so that no later test overwrites it.
+     * A failure to take it is never the test's failure: it must not hide the one being reported.
+     */
+    private fun signUpEvidence(name: String) {
+        try {
+            screenshot(SIGN_UP_EVIDENCE, "${System.currentTimeMillis()}-$name")
+        } catch (e: Exception) {
+            println("no screenshot $name: ${e.message}")
+        }
     }
 
     override fun close() {

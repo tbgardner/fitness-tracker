@@ -73,22 +73,34 @@ class IosApp(private val test: ComposeUiTest) {
         // the login screen and the form is submitted empty.
         val privacyNotice = hasText(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true, ignoreCase = true) and hasClickAction()
         waitFor(privacyNotice)
-        screenshot(SIGN_UP_EVIDENCE, "sign-up-form")
+        signUpEvidence("sign-up-form")
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
         test.onNode(privacyNotice).performClick()
-        screenshot(SIGN_UP_EVIDENCE, "sign-up-filled")
+        signUpEvidence("sign-up-filled")
         press(ScreenText.SIGN_UP_BUTTON)
         try {
             waitFor(hasSetTextAction() and hasText(ScreenText.CODE_FIELD))
         } finally {
-            screenshot(SIGN_UP_EVIDENCE, "sign-up-after-submit")
+            signUpEvidence("sign-up-after-submit")
         }
     }
 
     private companion object {
         /** The evidence folder of the sign-up screenshots, which every test's Given shares. */
         const val SIGN_UP_EVIDENCE = "sign-up"
+    }
+
+    /**
+     * A sign-up or logged-in screenshot in the shared folder, named by the time it was taken so that no later test overwrites it.
+     * A failure to take it is never the test's failure: it must not hide the one being reported.
+     */
+    private fun signUpEvidence(name: String) {
+        try {
+            screenshot(SIGN_UP_EVIDENCE, "${System.currentTimeMillis()}-$name")
+        } catch (e: Exception) {
+            println("no screenshot $name: ${e.message}")
+        }
     }
 
     fun chooseVerifyYourEmail() {
@@ -154,7 +166,7 @@ class IosApp(private val test: ComposeUiTest) {
         try {
             waitFor(hasText(ScreenText.LOG_OUT))
         } finally {
-            screenshot(SIGN_UP_EVIDENCE, "logged-in-check") // shows the screen when "Log out" never comes
+            signUpEvidence("logged-in-check") // shows the screen when "Log out" never comes
         }
     }
 

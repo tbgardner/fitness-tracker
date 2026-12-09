@@ -174,8 +174,8 @@ class Visitor(private val caseId: String, browser: Browser) : AutoCloseable {
         tickPrivacyNotice()
         screenshot("sign-up-filled")
         click(Texts.SIGN_UP)
-        field(Texts.CODE).waitFor()
-        screenshot("sign-up-code-entry")
+        // No wait for a screen here: with an email that has an account the form stays open with an error (TC-1.5.1).
+        screenshot("sign-up-submitted")
     }
 
     fun logIn(email: String, password: String) {
