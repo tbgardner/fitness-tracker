@@ -1,0 +1,103 @@
+id: REV-TASK-51-r1
+type: review
+task: PLAN-001/TASK-51
+change_request: "pull request #236"
+commit: "8d026d35c1bb9b0eeb17aa4d2b0c5dee67deb693"
+round: 1
+date: 2026-12-09
+packet: "f35af97f97e4611d0f84e742cc6750f729a11e284ff8ca0e34318883009a3b60"
+agents:
+  author: "coder@6 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # ":backend:test" within the Kotlin job, and "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # Acceptance gate: success. TC-2.4.1/2/3 and TC-7.2.1 are integration level and run in the post-deployment job against dev (see F-3)
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: "not reported"   # the pipeline results list no separate security-scan job
+  scope: pass              # the diff touches only backend/** (COMP-6); no file under tests/acceptance/ changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-2.AC-4
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/api/Router.kt:50-55 (user id only from the token's sub)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/GetWorkout.kt:21, UpdateWorkout.kt:33,55, DeleteWorkout.kt:20 (lookups keyed by the caller's id; not found otherwise)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/DynamoDbWorkoutStore.kt:52,165,176,196 (PK/GSI1PK = USER#<userId>)"
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/isolation/DataIsolationTest.kt tc_2_4_1, tc_2_4_2, tc_2_4_3"
+        - "backend/src/test/kotlin/io/github/tbgardner/fitness/backend/api/CrossUserIsolationTest.kt anotherUsersWorkoutIsNotFoundAndCannotBeReadChangedOrDeleted, anotherUsersDataIsInNoList"
+    - id: SPEC-001/US-7.AC-2
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/exercise/DynamoDbExerciseStore.kt:23-33,69 (custom exercises listed from the caller's partition only)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/GetPreviousPerformance.kt:22 (an exercise not visible to the caller is 404)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/WorkoutResponses.kt:18-21 (VisibleExercises reads only the caller's custom exercises)"
+        - "DataIsolationTest.tc_7_2_1_otherUsersCustomExerciseIsNotListedOrFound"
+        - "CrossUserIsolationTest.anotherUsersCustomExerciseIsNotFoundForPreviousPerformanceAndNotUsableInAWorkout"
+  test_cases:
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "DataIsolationTest.tc_2_4_1_otherUsersWorkoutIsNotFound (DataIsolationTest.kt:37-47): integration level, two users, A requests W; asserts 404 NOT_FOUND and that the answer names neither W's id nor B's exercise"
+    - id: TC-2.4.2
+      verdict: proven
+      evidence:
+        - "DataIsolationTest.tc_2_4_2_otherUsersWorkoutCannotBeChangedOrDeleted (DataIsolationTest.kt:50-63): update then delete, both 404 NOT_FOUND; asserts B's getWorkout equals the original W"
+    - id: TC-2.4.3
+      verdict: proven
+      evidence:
+        - "DataIsolationTest.tc_2_4_3_otherUsersDataIsNotListed (DataIsolationTest.kt:66-83): B has workouts, PRs (checked as given) and a custom exercise; A's listWorkouts, listPersonalRecords and listExercises show none of them"
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "DataIsolationTest.tc_7_2_1_otherUsersCustomExerciseIsNotListedOrFound (DataIsolationTest.kt:86-101): A creates Landmine Press; B's list excludes it by id and name; B's getPreviousPerformance is 404 NOT_FOUND"
+  design_conformance:
+    - id: SPEC-001/NFR-2
+      verdict: met
+      evidence:
+        - "DES-001 §8: user id only from sub (Router.kt:50-55); other users' items unreachable by key design (DynamoDbWorkoutStore.kt:196, DynamoDbExerciseStore.kt:69-72) and 404 (GetWorkout.kt:21, UpdateWorkout.kt:33, DeleteWorkout.kt:20, GetPreviousPerformance.kt:22)"
+        - "Automated cross-user tests: DataIsolationTest (integration) plus CrossUserIsolationTest (API function level)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "backend/src/test/kotlin/io/github/tbgardner/fitness/backend/api/CrossUserIsolationTest.kt:94"
+      text: "`assertTrue(... status in setOf(404, 422))` accepts either answer for createWorkout with another user's custom exercise. The test would pass if the behaviour switched between the two. Only the lack of stored data, checked through listPersonalRecords, is pinned down."
+      suggestion: "Assert the one status and error code the function gives today, and say in a comment which Design rule gives it."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "SPEC-001/NFR-2 (TST-001 nfr_approach)"
+      text: "TST-001 says the isolation cases run for every operation. Two inputs that carry another user's ids have no integration case: createWorkout or updateWorkout with another user's custom exercise id, and getPreviousPerformance with another user's workout as excludeWorkoutId. The first is covered only by the new backend test. The second is harmless by key design (DynamoDbWorkoutStore.kt:165)."
+      suggestion: "For the test designer: consider adding cases in a later TST-001 version. Nothing for this task."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Definition of done: 'Acceptance tests pass: TC-2.4.1, TC-2.4.2, TC-2.4.3, TC-7.2.1'"
+      text: "The four cases are integration level. The pull-request pipeline doesn't run them; the post-deployment job against dev does. Their test code and the implementation support them, but their pass in dev has not been seen for this commit."
+      suggestion: "Before closing the task, the human should confirm that the post-deployment integration job passes these four cases."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "backend/src/test/kotlin/io/github/tbgardner/fitness/backend/api/CrossUserIsolationTest.kt"
+      text: "The new tests aren't case tests, so they don't need case-ID names, and the header comment says the deployed cases are the integration tests. Under SA-5 they are extra proof: they run on every pull request and add the createWorkout check. They are within COMP-6 paths."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 8d026d35c1bb9b0eeb17aa4d2b0c5dee67deb693
+  at: '2026-12-09T17:35:29Z'
