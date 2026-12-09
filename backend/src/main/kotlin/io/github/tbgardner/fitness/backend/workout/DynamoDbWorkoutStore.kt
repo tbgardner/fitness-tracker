@@ -3,6 +3,7 @@ package io.github.tbgardner.fitness.backend.workout
 import io.github.tbgardner.fitness.backend.exercise.muscleGroupOf
 import io.github.tbgardner.fitness.backend.exercise.storedName
 import io.github.tbgardner.fitness.backend.profile.profileKey
+import io.github.tbgardner.fitness.shared.calculation.previousPerformance
 import io.github.tbgardner.fitness.shared.model.PerformanceItem
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.Workout
@@ -10,6 +11,7 @@ import io.github.tbgardner.fitness.shared.model.WorkoutExercise
 import io.github.tbgardner.fitness.shared.model.WorkoutSet
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue
+import software.amazon.awssdk.services.dynamodb.model.QueryRequest
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItemsRequest
 import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledException
@@ -21,6 +23,9 @@ import kotlin.time.toJavaInstant
 private const val CONDITION_FAILED = "ConditionalCheckFailed"
 private const val WORKOUT_PREFIX = "WORKOUT#"
 private const val PERFORMANCE_PREFIX = "PERF#"
+
+/** One performance item per workout and exercise, so of the two latest at most one is the excluded workout's. */
+private const val PREVIOUS_CANDIDATES = 2
 
 /** The position of the profile check in the transaction, as its cancellation reasons are listed. */
 private const val PROFILE_CHECK = 0
@@ -60,6 +65,29 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         }
     }
 
+    override fun previousPerformance(
+        userId: String,
+        exerciseId: String,
+        before: PerformedAt,
+        excludeWorkoutId: String?,
+    ): PerformanceItem? {
+        val prefix = "$PERFORMANCE_PREFIX$exerciseId#"
+        // The upper bound has no `#<workoutId>`, so every key of a workout performed at [before] itself sorts after it.
+        val bounds = mapOf(":from" to string(prefix), ":to" to string(prefix + sortableInstant(before.instant)))
+        val request =
+            QueryRequest.builder()
+                .tableName(tableName)
+                .keyConditionExpression("PK = :pk AND SK BETWEEN :from AND :to")
+                .expressionAttributeValues(bounds + (":pk" to string("USER#$userId")))
+                .scanIndexForward(false)
+                .limit(PREVIOUS_CANDIDATES)
+                // Consistent, so that a workout counts as soon as its create has been answered.
+                .consistentRead(true)
+                .build()
+        val latest = client.query(request).items().map(::performanceOf)
+        return previousPerformance(latest, exerciseId, before, excludeWorkoutId)
+    }
+
     private fun keyOf(userId: String, sortKey: String) = mapOf("PK" to string("USER#$userId"), "SK" to string(sortKey))
 
     private fun itemOf(userId: String, workout: Workout): Map<String, AttributeValue> {
@@ -96,16 +124,21 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         id = item.getValue("id").s(),
         performedAt = PerformedAt.parse(item.getValue("performedAt").s()),
         exercises = item.getValue("exercises").l().map { exercise ->
-            WorkoutExercise(
-                exerciseId = exercise.m().getValue("exerciseId").s(),
-                sets = exercise.m().getValue("sets").l().map {
-                    WorkoutSet(it.m().getValue("reps").n().toInt(), it.m().getValue("weightKg").n().toDouble())
-                },
-            )
+            WorkoutExercise(exercise.m().getValue("exerciseId").s(), setsOf(exercise.m().getValue("sets")))
         },
         mainMuscleGroups = item.getValue("mainMuscleGroups").l().map { muscleGroupOf(it.s()) },
         createdAt = Instant.parse(item.getValue("createdAt").s()),
         updatedAt = Instant.parse(item.getValue("updatedAt").s()),
+    )
+
+    private fun setsOf(value: AttributeValue) =
+        value.l().map { WorkoutSet(it.m().getValue("reps").n().toInt(), it.m().getValue("weightKg").n().toDouble()) }
+
+    private fun performanceOf(item: Map<String, AttributeValue>) = PerformanceItem(
+        exerciseId = item.getValue("exerciseId").s(),
+        workoutId = item.getValue("workoutId").s(),
+        performedAt = PerformedAt.parse(item.getValue("performedAt").s()),
+        sets = setsOf(item.getValue("sets")),
     )
 
     private fun string(value: String) = AttributeValue.fromS(value)

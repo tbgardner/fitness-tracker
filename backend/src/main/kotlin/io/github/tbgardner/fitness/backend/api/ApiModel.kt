@@ -13,9 +13,14 @@ data class Caller(val userId: String, val username: String)
 
 /**
  * What an operation gets: the [caller], the request's [body] as text, or null if the request has none, and the values of the
- * route's path parameters.
+ * route's path parameters and of the query parameters.
  */
-data class ApiRequest(val caller: Caller, val body: String? = null, val pathParameters: Map<String, String> = emptyMap())
+data class ApiRequest(
+    val caller: Caller,
+    val body: String? = null,
+    val pathParameters: Map<String, String> = emptyMap(),
+    val queryParameters: Map<String, String> = emptyMap(),
+)
 
 /** An answer of an operation: the HTTP [status] and the JSON [body]. */
 data class ApiResponse(val status: Int, val body: String)

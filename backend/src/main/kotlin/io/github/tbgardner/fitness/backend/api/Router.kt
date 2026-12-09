@@ -29,7 +29,9 @@ class Router(operations: List<Operation>) {
                 val caller = callerOf(context?.obj("authorizer")?.obj("jwt")?.obj("claims"))
                 userId = caller.userId
                 operation = routes[request.string("routeKey")] ?: throw ApiError.notFound()
-                operation.handle(ApiRequest(caller, bodyOf(request), pathParametersOf(request)))
+                val pathParameters = parametersOf(request, "pathParameters")
+                val queryParameters = parametersOf(request, "queryStringParameters")
+                operation.handle(ApiRequest(caller, bodyOf(request), pathParameters, queryParameters))
             } catch (e: ApiError) {
                 e.toResponse()
             } catch (e: Exception) {
@@ -59,8 +61,8 @@ class Router(operations: List<Operation>) {
         return if (request.string("isBase64Encoded") == "true") Base64.getDecoder().decode(body).decodeToString() else body
     }
 
-    private fun pathParametersOf(request: JsonObject): Map<String, String> {
-        val parameters = request.obj("pathParameters") ?: return emptyMap()
+    private fun parametersOf(request: JsonObject, field: String): Map<String, String> {
+        val parameters = request.obj(field) ?: return emptyMap()
         return parameters.keys.mapNotNull { name -> parameters.string(name)?.let { name to it } }.toMap()
     }
 

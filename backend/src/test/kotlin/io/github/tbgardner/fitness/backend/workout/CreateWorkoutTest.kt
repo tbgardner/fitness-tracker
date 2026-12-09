@@ -101,6 +101,8 @@ class CreateWorkoutTest {
                     attempts++
                     return false
                 }
+
+                override fun previousPerformance(userId: String, exerciseId: String, before: PerformedAt, excludeWorkoutId: String?) = null
             }
 
         val answer = handler(profiles, workouts = deleting).create(logged("back-squat"))
@@ -216,6 +218,8 @@ class CreateWorkoutTest {
                 override fun find(userId: String, workoutId: String): Workout = error("read $workoutId")
 
                 override fun create(userId: String, workout: Workout) = true
+
+                override fun previousPerformance(userId: String, exerciseId: String, before: PerformedAt, excludeWorkoutId: String?) = null
             }
 
         for (id in listOf("", "abc", "x".repeat(2000))) assertEquals(404, handler(workouts = reading).get(id).status)

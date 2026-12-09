@@ -18,10 +18,14 @@ import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
 import io.github.tbgardner.fitness.backend.profile.ProfileStore
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
+import io.github.tbgardner.fitness.backend.workout.GetPreviousPerformance
 import io.github.tbgardner.fitness.backend.workout.GetWorkout
 import io.github.tbgardner.fitness.backend.workout.VisibleExercises
 import io.github.tbgardner.fitness.backend.workout.WorkoutStore
+import io.github.tbgardner.fitness.shared.calculation.previousPerformance
 import io.github.tbgardner.fitness.shared.model.Exercise
+import io.github.tbgardner.fitness.shared.model.PerformanceItem
+import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.Profile
 import io.github.tbgardner.fitness.shared.model.Workout
 import kotlinx.serialization.json.Json
@@ -85,6 +89,7 @@ fun handler(
             RequestAccountDeletion(accounts, disabler, starter),
             CreateWorkout(visibleExercises, workouts, ensureProfile, fixedClock),
             GetWorkout(visibleExercises, workouts),
+            GetPreviousPerformance(visibleExercises, workouts),
         ),
     )
 }
@@ -115,6 +120,16 @@ class InMemoryWorkoutStore(private val profiles: ProfileStore) : WorkoutStore {
         items[userId to workout.id] = workout
         return true
     }
+
+    override fun previousPerformance(userId: String, exerciseId: String, before: PerformedAt, excludeWorkoutId: String?) =
+        previousPerformance(
+            items.filterKeys { it.first == userId }.values.flatMap { workout ->
+                workout.exercises.map { PerformanceItem(it.exerciseId, workout.id, workout.performedAt, it.sets) }
+            },
+            exerciseId,
+            before,
+            excludeWorkoutId,
+        )
 }
 
 /** An API Gateway HTTP API event, payload format 2.0, as far as the router reads it. */
@@ -123,9 +138,11 @@ fun event(
     routeKey: String = "GET /profile",
     body: String? = null,
     pathParameters: Map<String, String>? = null,
+    queryParameters: Map<String, String>? = null,
 ): String = buildJsonObject {
     put("version", "2.0")
     if (pathParameters != null) putJsonObject("pathParameters") { pathParameters.forEach { put(it.key, it.value) } }
+    if (queryParameters != null) putJsonObject("queryStringParameters") { queryParameters.forEach { put(it.key, it.value) } }
     put("routeKey", routeKey)
     if (body != null) put("body", body)
     putJsonObject("headers") { put("authorization", "Bearer header.payload.signature") }
