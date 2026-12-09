@@ -1,0 +1,176 @@
+id: REV-TASK-44-r1
+type: review
+task: PLAN-001/TASK-44
+change_request: "pull request #209"
+commit: "0750545b651a07c38188a16347099c7627f17c81"
+round: 1
+date: 2026-12-09
+packet: "6f9d362396c01c094e3cd076c426829ce1edf449e4677028ed7705c5ce6f2244"
+agents:
+  author: "coder@5"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # gate success; all seven cases are integration level and run against dev after deployment (F-1)
+  contract: pass           # WorkoutContractTest (5 new PUT/DELETE tests) ran in the gate
+  security_scan: "not run" # no security-scan job in the pr-pipeline (as in REV-TASK-42-r1 and REV-TASK-43-r1)
+  scope: pass              # "Which parts changed": success; diff only under backend/**, infra/lib/service/**, infra/test/service/** (COMP-6); nothing under tests/acceptance/
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-10.AC-1
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/UpdateWorkout.kt:34-48 reads the body with the shared workoutInputOf, checks it with the shared validateWorkout (the same validation as createWorkout, which covers US-4.AC-4 to AC-6, AC-9, AC-10, AC-11), then replaces performedAt, exercises and mainMuscleGroups and keeps id and createdAt (:46)"
+        - "DynamoDbWorkoutStore.kt:90-115 replaces the workout item and its performance items in one TransactWriteItems"
+        - "UpdateAndDeleteWorkoutTest.theWorkoutIsReplacedAndKeepsItsIdAndCreationTime, .aWorkoutDatedInTheFutureIsRejectedAndNotStored"
+        - "HistoryAndPersonalRecordsTest.tc_10_1_1_editedWorkoutShowsExactlyTheChanges (integration, after deployment)"
+    - id: SPEC-001/US-10.AC-2
+      verdict: met
+      evidence:
+        - "DynamoDbWorkoutStore.kt:95-113: the workout put carries the new GSI1SK and mainMuscleGroups (calendar). The old performance items are deleted and the new ones put (PRs, previous performance), all in the same transaction (D-6)"
+        - "UpdateAndDeleteWorkoutTest.theDerivedViewsFollowAnEditAtOnce; DynamoDbWorkoutStoreTest.anUpdateChecksTheProfileAndTheStoredWorkoutAndDeletesTheOldPerformanceItemsInOneTransaction"
+        - "HistoryAndPersonalRecordsTest.tc_8_5_1_editingTheOnlyWorkoutChangesTheDots, .tc_9_4_1_editingThePrSetRecalculatesThePr (integration, after deployment)"
+    - id: SPEC-001/US-11.AC-1
+      verdict: met
+      evidence:
+        - "DeleteWorkout.kt:16-24 and DynamoDbWorkoutStore.kt:117-133 delete the workout item and all its performance items in one transaction, so the calendar (GSI1), the workout lists, getWorkout (404), PRs and previous performance no longer see it"
+        - "UpdateAndDeleteWorkoutTest.aDeletedWorkoutIsGoneFromEveryView; DynamoDbWorkoutStoreTest.aDeleteRemovesTheWorkoutAndItsPerformanceItemsInOneTransaction"
+        - "HistoryAndPersonalRecordsTest.tc_11_1_1_aDeletedWorkoutIsGoneEverywhere, .tc_8_5_2_deletingTheOnlyWorkoutRemovesTheDots, .tc_9_4_2_deletingTheOnlyWorkoutOfAnExerciseUnlistsIt (integration, after deployment)"
+    - id: SPEC-001/US-2.AC-4
+      verdict: met
+      evidence:
+        - "UpdateWorkout.kt:31-33 and DeleteWorkout.kt:17-20: the user id comes from request.caller (the token), and the key is USER#<caller>, so another user's workout is not found, like an unknown id. GetWorkout.kt workoutIdOf gives 404 for an id that isn't a UUID"
+        - "CreateWorkout.kt visibleExercisesOf: another user's custom exercise gives 422 VALIDATION_ERROR 'Invalid input' on $.exercises[i].exerciseId, the same answer as in createWorkout (Q-TASK-36-2)"
+        - "UpdateAndDeleteWorkoutTest.anotherUsersWorkoutIsNotFoundLikeOneThatDoesNotExistAndIsLeftAlone (same body for both, store unchanged), .anExerciseTheUserCanNotSeeIsRejectedLikeInCreateWorkoutAndNothingIsStored"
+    - id: SPEC-001/US-4.AC-9
+      verdict: met
+      evidence:
+        - "UpdateWorkout.kt:35-38 uses the shared validateWorkout with SERVER_CLOCK_TOLERANCE, the same as createWorkout"
+        - "UpdateAndDeleteWorkoutTest.aWorkoutDatedInTheFutureIsRejectedAndNotStored asserts the exact body FUTURE_DATE / \"Workouts can't be dated in the future\" / $.performedAt and that nothing changed"
+        - "HistoryAndPersonalRecordsTest.tc_4_9_3_aWorkoutDatedOneDayInTheFutureIsRejectedAndNotStored (integration, after deployment)"
+    - id: SPEC-001/US-8.AC-5
+      verdict: met
+      evidence:
+        - "UpdateWorkout.kt:43-46 recomputes mainMuscleGroups with the shared mainMuscleGroups(); DynamoDbWorkoutStore.kt:198-212 writes them with the new GSI1SK; deletion removes the workout item (:117-133)"
+        - "UpdateAndDeleteWorkoutTest.theDerivedViewsFollowAnEditAtOnce (bench → squat gives [LEGS])"
+        - "HistoryAndPersonalRecordsTest.tc_8_5_1_..., .tc_8_5_2_... (integration, after deployment)"
+    - id: SPEC-001/US-9.AC-4
+      verdict: met
+      evidence:
+        - "DynamoDbWorkoutStore.kt:96-113 (the update replaces the performance items) and :127-131 (the deletion removes them). PRs are computed on read from performance items (D-6)"
+        - "DynamoDbWorkoutStoreTest.anItemThatTheUpdateWritesAgainIsNotAlsoDeleted (80 × 8 → 80 × 6 on the same key is put once, not deleted)"
+        - "HistoryAndPersonalRecordsTest.tc_9_4_1_..., .tc_9_4_2_... (integration, after deployment)"
+  test_cases:
+    - id: TC-4.9.3
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/history/HistoryAndPersonalRecordsTest.kt:31 tc_4_9_3_aWorkoutDatedOneDayInTheFutureIsRejectedAndNotStored. Integration level, written by TASK-22 and not changed here. It sends a workout dated now + 1 day (dev's real clock), expects 422 and then lists that day as empty. Both parts of the 'then' are asserted. It goes through createWorkout, which the case allows (it names no operation). The update path uses the same validateWorkout (UpdateWorkout.kt:36), and UpdateAndDeleteWorkoutTest.aWorkoutDatedInTheFutureIsRejectedAndNotStored proves it. It runs against dev after deployment (F-1)."
+    - id: TC-8.5.1
+      verdict: proven
+      evidence:
+        - "HistoryAndPersonalRecordsTest.kt:60 tc_8_5_1_editingTheOnlyWorkoutChangesTheDots. Integration level, not changed here. It logs the only 3 March workout with Barbell Bench Press, updates it to Back Squat through updateWorkout (FitnessApiClient.kt:105, PUT /workouts/{id}), and asserts a legs dot and no chest dot. Served by api-routes.ts (PUT route), UpdateWorkout.kt:30-49 and DynamoDbWorkoutStore.kt:90-115. It runs against dev after deployment (F-1)."
+    - id: TC-8.5.2
+      verdict: proven
+      evidence:
+        - "HistoryAndPersonalRecordsTest.kt:74 tc_8_5_2_deletingTheOnlyWorkoutRemovesTheDots. Integration level, not changed here. It logs the only 3 March workout, deletes it and asserts that 3 March has no dots. Served by DeleteWorkout.kt:16-24 and DynamoDbWorkoutStore.kt:117-133. It runs against dev after deployment (F-1)."
+    - id: TC-9.4.1
+      verdict: proven
+      evidence:
+        - "HistoryAndPersonalRecordsTest.kt:121 tc_9_4_1_editingThePrSetRecalculatesThePr. Integration level, not changed here. It uses the case's data: squat 80 × 8 (the PR) and 100 × 5. It edits the PR set to 80 × 6 and asserts that the PR is 100 kg × 5, set score 500, from the other workout. The same date gives the same performance key, which is put once and not deleted (DynamoDbWorkoutStore.kt:100-101; DynamoDbWorkoutStoreTest.anItemThatTheUpdateWritesAgainIsNotAlsoDeleted). It runs against dev after deployment (F-1)."
+    - id: TC-9.4.2
+      verdict: proven
+      evidence:
+        - "HistoryAndPersonalRecordsTest.kt:139 tc_9_4_2_deletingTheOnlyWorkoutOfAnExerciseUnlistsIt. Integration level, not changed here. Deadlift is in one workout. That workout is deleted, and the test asserts that Deadlift isn't listed. Served by DynamoDbWorkoutStore.kt:127-131 (the performance items are deleted). It runs against dev after deployment (F-1)."
+    - id: TC-10.1.1
+      verdict: proven
+      evidence:
+        - "HistoryAndPersonalRecordsTest.kt:152 tc_10_1_1_editedWorkoutShowsExactlyTheChanges. Integration level, not changed here. It saves 8 March with Back Squat 100 × 5, then changes it to 7 March, Back Squat 102.5 × 5 and Leg Press 150 × 10. It reopens with getWorkout and asserts performedAt, localDate 2025-03-07, the exercise order and the exact sets. Served by UpdateWorkout.kt:40-48 and DynamoDbWorkoutStore.kt:95. It runs against dev after deployment (F-1)."
+    - id: TC-11.1.1
+      verdict: proven
+      evidence:
+        - "HistoryAndPersonalRecordsTest.kt:172 tc_11_1_1_aDeletedWorkoutIsGoneEverywhere. Integration level, not changed here. The 3 March squat workout (120 × 5) holds the PR and is the latest squat workout. After it is deleted, the test asserts: no dots on 3 March, only the earlier workout in the March list, 404 on getWorkout, the PR from the earlier workout, and previous performance (before 10 March) from the earlier workout. Every part of the 'then' is asserted. It runs against dev after deployment (F-1)."
+  design_conformance:
+    - id: updateWorkout
+      verdict: met
+      evidence:
+        - "UpdateWorkout.kt:30 PUT /workouts/{workoutId}: 200 with the Workout schema (:48 workoutResponse), 404 NOT_FOUND (:33, :55, :62), 422 VALIDATION_ERROR / FUTURE_DATE / DUPLICATE_EXERCISE from validateWorkout (:36-38). Every code is in the contract's Error enum. The function never answers 401: the route is behind the JWT authorizer (api-routes.ts, api-stack.test.ts)"
+        - "WorkoutContractTest.theUpdatedWorkoutMatchesTheSchemaOfStatus200, .anUnknownWorkoutMatchesTheSchemaOfStatus404ForUpdateAndDelete, .aRejectedUpdateMatchesTheSchemaOfStatus422"
+    - id: deleteWorkout
+      verdict: met
+      evidence:
+        - "DeleteWorkout.kt:16-24 DELETE /workouts/{workoutId}: 204 with an empty body, 404 NOT_FOUND"
+        - "WorkoutContractTest.theDeletionAnswersStatus204WithoutABody, .anUnknownWorkoutMatchesTheSchemaOfStatus404ForUpdateAndDelete"
+    - id: AP-2
+      verdict: met
+      evidence:
+        - "DynamoDbWorkoutStore.kt:44-48 GetItem USER#u / WORKOUT#id, consistent read; missing gives 404 at UpdateWorkout.kt:33, :55 and DeleteWorkout.kt:20"
+    - id: AP-3
+      verdict: met
+      evidence:
+        - "DynamoDbWorkoutStore.kt:102-114 (update: profile ConditionCheck + workout Put + Delete of the old performance items + Put of the new ones in one TransactWriteItems, at most 1+1+40+40 = 82 items, under 100) and :117-133 (delete: workout Delete + performance-item Deletes)"
+        - "DynamoDbWorkoutStoreTest.anUpdateChecksTheProfileAndTheStoredWorkoutAndDeletesTheOldPerformanceItemsInOneTransaction, .aDeleteRemovesTheWorkoutAndItsPerformanceItemsInOneTransaction"
+    - id: SPEC-001/BR-9
+      verdict: met
+      evidence:
+        - "No stored PRs or calendar values. mainMuscleGroups is recomputed on every update (UpdateWorkout.kt:43), and performance items are rewritten in the same transaction (DynamoDbWorkoutStore.kt:96-113)"
+    - id: SPEC-001/BR-10
+      verdict: met
+      evidence:
+        - "UpdateWorkout.kt:36 shared validateWorkout(input, now, SERVER_CLOCK_TOLERANCE); UpdateAndDeleteWorkoutTest.aWorkoutDatedInTheFutureIsRejectedAndNotStored"
+    - id: SPEC-001/BR-11
+      verdict: met
+      evidence:
+        - "UpdateWorkout.kt:36 the shared validateWorkout checks at most 40 exercises and 50 sets, as for createWorkout. The rule is not re-implemented outside the shared module"
+    - id: D-6
+      verdict: met
+      evidence:
+        - "Each write's performance items are in the same transaction as the workout item (DynamoDbWorkoutStore.kt:102-114, :127-132). PRs and previous performance stay computed on read"
+    - id: "DES-001 §9 Deleted accounts"
+      verdict: met
+      evidence:
+        - "DynamoDbWorkoutStore.kt:91-94 profile ConditionCheck in the update transaction; :142 maps its failure to NO_PROFILE. UpdateWorkout.kt:60-64 runs EnsureProfile once and answers 404 when the check fails again. visibleExercisesOf runs EnsureProfile before a 422 for an unknown exercise, so a swept account gets 404"
+        - "UpdateAndDeleteWorkoutTest.aDisabledOrUnknownUserWithoutAProfileIsNotFoundAndNothingIsStored, .anEnabledUserWithoutAProfileGetsOneAndTheUpdateGoesAhead"
+        - "deleteWorkout has no profile check. §9 lists only createExercise, createWorkout and updateWorkout, and a deletion stores nothing"
+    - id: "IAM (DES-001 §9, least privilege)"
+      verdict: met
+      evidence:
+        - "infra/lib/service/api-routes.ts adds dynamodb:DeleteItem, which a Delete inside TransactWriteItems needs. infra/test/service/api-stack.test.ts expects it, and the PUT and DELETE routes are behind JWT"
+  findings:
+    - id: F-1
+      severity: note
+      about: "TC-4.9.3, TC-8.5.1, TC-8.5.2, TC-9.4.1, TC-9.4.2, TC-10.1.1, TC-11.1.1"
+      text: "All seven cases run only against the deployed dev stack, and the acceptance gate leaves out the integration level. I judged them proven by reading the tests (written by TASK-22, not changed here) and the code that serves them: each test uses the case's data, asserts every part of its 'then' and runs at integration level. TC-8.5.1, TC-8.5.2 and TC-11.1.1 read the calendar through GSI1 right after a write. GSI1 reads are eventually consistent, so these tests may fail now and then (same risk as REV-TASK-42-r1 F-4). A fix belongs to the test agent or the Design, not to this task."
+      suggestion: "Confirm that the post-deployment job passes the seven cases after merge."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/DynamoDbWorkoutStore.kt:136-146"
+      text: "The retry covers only ConditionalCheckFailed. When two overlapping updates or deletions of the same workout reach DynamoDB together, one is cancelled with TransactionConflict. transact() rethrows that, so the client gets a 500 (unexpected error) instead of a retry. Nothing is stored wrongly. The cost is an error the user can repeat."
+      suggestion: "Optionally treat TransactionConflict like CHANGED (re-read and retry)."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/UpdateWorkout.kt:35,46"
+      text: "`now` is taken once, before the retries. If a concurrent update set a later updatedAt, the retry that wins writes the earlier `now`, so updatedAt can go backwards by a few milliseconds. No Spec behaviour depends on it. The optimistic check on updatedAt (an SA-7 choice) and the extra GetItem before the body is read (:33, then :55) are also fine as they are."
+      suggestion: "None required."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/DeleteWorkout.kt:21"
+      text: "The 204 answer goes out with the router's fixed content-type application/json and an empty body (ApiHandler.kt:56). It matches the contract (204 has no content). FitnessApiClient.deleteWorkout doesn't decode a body, so nothing breaks."
+      suggestion: "None required."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
