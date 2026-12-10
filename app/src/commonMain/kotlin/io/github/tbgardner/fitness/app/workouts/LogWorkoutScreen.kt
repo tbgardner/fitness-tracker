@@ -64,7 +64,12 @@ import kotlin.time.ExperimentalTime
  * fails leaves everything entered on screen (US-4.AC-7).
  */
 @Composable
-internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, existing: WorkoutDto? = null, onDeleted: () -> Unit = onSaved) {
+internal fun LogWorkoutScreen(
+    apiClient: FitnessApiClient,
+    onSaved: () -> Unit,
+    existing: WorkoutDto? = null,
+    onDeleted: () -> Unit = onSaved,
+) {
     val excludeWorkoutId = existing?.id
     val clock = LocalClock.current
     val timeZone = LocalTimeZone.current
@@ -158,10 +163,15 @@ internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, 
             opened = opened?.takeIf { it.entry === entry },
             full = (full as? Full.Exercise)?.entry === entry,
             onChange = ::changed,
-            onRemove = if (existing == null) null else ({
-                changed()
-                draft.exercises.remove(entry)
-            }),
+            onRemove =
+            if (existing == null) {
+                null
+            } else {
+                {
+                    changed()
+                    draft.exercises.remove(entry)
+                }
+            },
             onAddSet = {
                 changed()
                 if (draft.addSet(entry)) opened = Opened(entry) else full = Full.Exercise(entry)
