@@ -43,6 +43,16 @@ object ScreenLabels {
     /** The choice that leaves the optional secondary muscle group unset (SA-1, for DES-001 §3.2's next version). */
     const val NO_MUSCLE_GROUP = "None"
 
+    const val DELETE_WORKOUT = "Delete workout"
+
+    /** The offer shown when saving is blocked because the last exercise was removed (DES-001 §3.2). */
+    const val DELETE_WORKOUT_INSTEAD = "Delete workout instead"
+
+    /** The heading of the workout deletion confirmation (SA-1, for DES-001 §3.2's next version). */
+    const val DELETE_THIS_WORKOUT = "Delete this workout"
+
+    fun remove(exerciseName: String) = "Remove $exerciseName"
+
     const val PREVIOUS_MONTH = "Previous month"
     const val NEXT_MONTH = "Next month"
     const val LEGEND = "Legend"
