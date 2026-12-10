@@ -2,6 +2,7 @@ package io.github.tbgardner.fitness.acceptance.e2e.support
 
 import com.microsoft.playwright.Browser
 import com.microsoft.playwright.BrowserContext
+import com.microsoft.playwright.BrowserType
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
 import com.microsoft.playwright.options.AriaRole
@@ -115,9 +116,10 @@ class Accounts : AutoCloseable {
 }
 
 /** One browser session of a visitor on the web app in dev, with screenshots saved per case (build/evidence/<case-id>/). */
-class Visitor(private val caseId: String, browser: Browser) : AutoCloseable {
-    private val context: BrowserContext = browser.newContext()
-    val page: Page = context.newPage().also { it.navigate(DevStack.WEB_APP_URL) }
+class Visitor(private val caseId: String, private val browser: Browser) : AutoCloseable {
+    private var context: BrowserContext = newBrowserContext(browser, null)
+    var page: Page = context.newPage().also { it.navigate(DevStack.WEB_APP_URL) }
+        private set
     private var shots = 0
 
     fun screenshot(what: String) {
@@ -186,14 +188,42 @@ class Visitor(private val caseId: String, browser: Browser) : AutoCloseable {
 
     fun seeLoginScreen() = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN)).first().waitFor()
 
+    /**
+     * Starts the visit again in a browser context whose time zone is [zoneId] (Playwright's `timezoneId`, which works in every
+     * browser, unlike Chromium's DevTools call it replaces). Only for a visitor who has not signed in yet: the state is dropped.
+     */
+    fun restartInTimeZone(zoneId: String) {
+        context.close()
+        context = newBrowserContext(browser, zoneId)
+        page = context.newPage().also { it.navigate(DevStack.WEB_APP_URL) }
+    }
+
     override fun close() = context.close()
+}
+
+/** The browsers the release matrix names (FLC-013): the Gradle property acceptance.browser reaches the tests as a system property. */
+private val selectedBrowser: String = System.getProperty("acceptance.browser") ?: "chromium"
+
+/** Launches the browser of acceptance.browser (default chromium); msedge is Chromium with the Edge channel (FLC-013). */
+fun launchSelectedBrowser(playwright: Playwright): Browser = when (selectedBrowser) {
+    "chromium" -> playwright.chromium().launch()
+    "msedge" -> playwright.chromium().launch(BrowserType.LaunchOptions().setChannel("msedge"))
+    "firefox" -> playwright.firefox().launch()
+    "webkit" -> playwright.webkit().launch()
+    else -> error("acceptance.browser must be chromium, firefox, webkit or msedge, not $selectedBrowser")
+}
+
+/** A browser context; in the time zone [zoneId], or else in acceptance.timeZone when that is set (NFR-10), else the machine's. */
+private fun newBrowserContext(browser: Browser, zoneId: String?): BrowserContext {
+    val zone = zoneId ?: System.getProperty("acceptance.timeZone")
+    return browser.newContext(Browser.NewContextOptions().apply { if (zone != null) setTimezoneId(zone) })
 }
 
 /** Runs an e2e test with its own accounts and browser; every test user is removed at the end (TST-001 test_data). */
 fun e2eTest(caseId: String, block: suspend (Accounts, (String) -> Visitor) -> Unit): Unit = runBlocking {
     if (DevStack.WEB_APP_URL.isEmpty()) fail("the dev stack is not configured (acceptance.webAppUrl); the e2e level runs only against dev")
     Playwright.create().use { playwright ->
-        val browser = playwright.chromium().launch()
+        val browser = launchSelectedBrowser(playwright)
         val visitors = mutableListOf<Visitor>()
         Accounts().use { accounts ->
             try {

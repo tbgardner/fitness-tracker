@@ -1,6 +1,5 @@
 package io.github.tbgardner.fitness.acceptance.e2e.support
 
-import com.google.gson.JsonObject
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
@@ -27,16 +26,12 @@ object HistoryTexts {
 
 /**
  * The time zone the device of the case has: "UTC+2" is the zone "Etc/GMT-2" (the sign of the Etc zones is reversed). NFR-10 runs
- * TC-8.1.3 with UTC+2 and UTC−5 ("Etc/GMT+5"): the run sets the system property acceptance.timeZone for the second run.
+ * TC-8.1.3 with UTC+2 and UTC−5 ("Etc/GMT+5"): the run sets acceptance.timeZone (a Gradle property of tests/acceptance, passed on as a system property, FLC-013) for the second run.
  */
 val deviceTimeZone: String = System.getProperty("acceptance.timeZone") ?: "Etc/GMT-2"
 
-/** Gives the browser the device time zone [zoneId] (Chromium's emulation) and reloads the app, so that it starts in that zone. */
-fun Visitor.useTimeZone(zoneId: String) {
-    val session = page.context().newCDPSession(page)
-    session.send("Emulation.setTimezoneOverride", JsonObject().apply { addProperty("timezoneId", zoneId) })
-    page.reload()
-}
+/** Gives the visitor's browser the device time zone [zoneId], in every browser, and starts the app in that zone (before sign-up). */
+fun Visitor.useTimeZone(zoneId: String) = restartInTimeZone(zoneId)
 
 /** Today's date on the browser's clock and in its time zone (yyyy-MM-dd). */
 fun Visitor.today(): String = page.evaluate("new Date().toLocaleDateString('sv-SE')") as String
