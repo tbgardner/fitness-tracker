@@ -1,0 +1,80 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent (sdlc/run flc) from an open
+# question of PLAN-001/TASK-54.
+
+id: FLC-012
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # pipeline only: no product behaviour changes
+title: "Run the app's own tests (wasmJs, in headless Chrome) in the pull-request pipeline"
+status: approved                 # draft | in_review | approved | done | rejected
+origin: >
+  PLAN-001/TASK-54 open question Q-TASK-54-2 (blocking: yes, needs_change_in: [COMP-11]), change request #242. The
+  pull-request pipeline's "Unit tests" step of job `kotlin` (.github/workflows/pr-pipeline.yml) runs :shared's and
+  :backend's tests but none of :app's, so the tests in app/src/commonTest and app/src/wasmJsTest that TASK-54 relies on
+  never run in the pipeline. The fix is to add `:app:wasmJsBrowserTest` (headless Chrome) and `:app:testDebugUnitTest`
+  to that step; the workflow is a COMP-11 file, outside TASK-54's paths (COMP-2, COMP-3). The human answered
+  "Q-TASK-54-2: add the tests". Measured before the change, on main at 35d0b22: `./gradlew :app:wasmJsBrowserTest`
+  runs 64 tests in headless Chromium, all passing (13 suites, 0 failures, 0 errors).
+  Narrowed after the first pipeline run on #247: `:app:testDebugUnitTest` failed 47 of 61 tests with a
+  NullPointerException at their first `runComposeUiTest` call. The Compose UI tests in app/src/commonTest need
+  Robolectric on Android's local JVM, which :app doesn't have, so that task leaves this record; running them on
+  Android would be a separate change to app/build.gradle.kts (COMP-2), not to the pipeline. Approval reset.
+created: 2026-12-10
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+resolves_questions:        # not in the template; `sdlc/run` keeps waiting tasks stopped until this record is done
+  - PLAN-001/Q-TASK-54-2
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []           # :app's unit tests are below the acceptance levels; no case changes
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # COMP-11 pipeline; the job, its runner and TST-001's levels are unchanged
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S, one step of one workflow
+
+artifact_changes: []       # maintenance: no artifact changes
+
+task:
+  id: FLC-012/TASK-1
+  title: "Add :app:wasmJsBrowserTest to the pipeline's unit-test step"
+  type: infra
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: []                # maintenance; the pull-request pipeline running :app's tests is the check
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "PLAN-001/TASK-54 Q-TASK-54-2 (change request #242)"
+    - ".github/workflows/pr-pipeline.yml, job `kotlin`, step \"Unit tests (shared on JVM, Android and wasmJs; backend)\""
+    - "app/build.gradle.kts: wasmJs browser test with useKarma { useChromeHeadless() }"
+  change: >
+    In .github/workflows/pr-pipeline.yml, job `kotlin`, rename the step "Unit tests (shared on JVM, Android and wasmJs;
+    backend)" to "Unit tests (shared on JVM, Android and wasmJs; app on wasmJs; backend)" and append
+    `:app:wasmJsBrowserTest` to its `./gradlew` command, with a comment above the step naming this record and why
+    `:app:testDebugUnitTest` is left out. Chrome: the job runs on ubuntu-latest, whose image has Google Chrome installed, and the same job
+    already runs `:acceptance:uiTest` in headless Chrome through Karma, so no setup step is added. The step's test
+    results land in app/build/test-results/, which the job's existing upload (`**/build/test-results/**/*.xml`)
+    already collects. No other job, step, test or build file changes.
+  definition_of_done:
+    - "The `kotlin` job's unit-test step in .github/workflows/pr-pipeline.yml runs :app:wasmJsBrowserTest"
+    - "The pull-request pipeline passes on this change request, and its test-results-kotlin artifact holds app/build/test-results/wasmJsBrowserTest"
+    - "sdlc validators pass"
+    - "After this merges, a rerun of PLAN-001/TASK-54's pipeline (#242) runs :app's tests in the `kotlin` job"
+    - "Q-TASK-54-2 is closed on PLAN-001/TASK-54's change request (#242) as \"resolved by FLC-012\""
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-10 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
