@@ -949,6 +949,19 @@ def cmd_merge(a):
 
 
 # ---------------------------------------------------------------- bookkeeping change requests (records, approve)
+def _await_head(plat, number, sha, timeout_s=180):
+    """The change request once the platform reports `sha` as its head. Right after a push GitHub can still report the
+    old head for a while: the pipeline wait then reads the old commit's finished checks and the merge, pinned to that
+    sha, fails with 409 "Head branch was modified" (PLAN-001/TASK-54, revise --approve of #244)."""
+    import time
+    start = time.time()
+    while True:
+        cr = plat.get_change_request(number)
+        if cr['sha'] == sha or time.time() - start > timeout_s:
+            return cr
+        time.sleep(5)
+
+
 def _finish_bookkeeping(plat, cr, title, wt, what, cmd):
     """Wait for a bookkeeping change request's pipeline and merge it. Always removes the worktree `wt`.
     On a failed pipeline: report how to resume (the change request stays open)."""
@@ -1884,6 +1897,8 @@ def _outside_blockers(task):
                 data = yaml.safe_load(m.group(2))
             except yaml.YAMLError:
                 continue
+            if isinstance(data, dict) and isinstance(data.get('handover'), dict):   # the hand-over's own list
+                data = data['handover'].get('open_questions') or []                  # (PLAN-001/TASK-54's Q-TASK-54-2)
             for q in (data if isinstance(data, list) else [data]):
                 if isinstance(q, dict) and re.match(r'Q-TASK-\d+-\d+$', str(q.get('id', ''))):
                     comps = q.get('needs_change_in') or ([m.group(1)] if m.group(1) else [])
@@ -1893,8 +1908,9 @@ def _outside_blockers(task):
             n = re.search(r'needs_change_in:[ \t]*\[([^\]]*)\]', entry)
             if not n or not re.match(r'Q-TASK-\d+-\d+$', qid):
                 continue
-            st_ = re.search(r'^[ \t]*(?:-[ \t]*)?status:[ \t]*(\w+)', entry, re.M)
-            bl_ = re.search(r'^[ \t]*(?:-[ \t]*)?blocking:[ \t]*(\w+)', entry, re.M)
+            # as its own line ("  status: open") or inline ("- Q-… (status: open, blocking: yes, …): …")
+            st_ = re.search(r'(?:^[ \t]*(?:-[ \t]*)?|[(,;][ \t]*)status:[ \t]*(\w+)', entry, re.M)
+            bl_ = re.search(r'(?:^[ \t]*(?:-[ \t]*)?|[(,;][ \t]*)blocking:[ \t]*(\w+)', entry, re.M)
             latest[qid] = (st_.group(1) if st_ else '', bl_.group(1).lower() if bl_ else '',
                            [c for c in re.findall(r'COMP-\d+', n.group(1)) if c not in own])
     flcs = {}
@@ -2643,7 +2659,7 @@ def _revise_approve(a, st):
             sh(['git', 'commit', '--quiet', '-m', f"Approve {' and '.join(done)}",
                 '-m', f'Approved by {who} on {today} with sdlc/run revise --approve.'], cwd=wt)
             sh(['git', 'push', '--quiet', REMOTE, branch], cwd=wt)
-            cr = plat.get_change_request(n)
+            cr = _await_head(plat, n, sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip())
         sha = _finish_bookkeeping(plat, cr, title, wt, f"revise — {label}", f'sdlc/run revise {a.task} --approve')
     for r in same:
         r.update(status='merged', merged_commit=sha)
@@ -3009,7 +3025,7 @@ def _flc_approve(a, st):
             sh(['git', 'commit', '--quiet', '-m', f"Approve {fid} v{rec.get('version', 1)} ({', '.join(parts)})",
                 '-m', f'Approved by {who} on {today} with sdlc/run flc --approve.'], cwd=wt)
             sh(['git', 'push', '--quiet', REMOTE, branch], cwd=wt)
-            cr = plat.get_change_request(n)
+            cr = _await_head(plat, n, sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip())
         _finish_bookkeeping(plat, cr, f"{cr['title']} (#{n})", wt, f'flc — {fid}', f'sdlc/run flc {a.task} --approve')
     for r in opened:
         if r.get('id') == fid:
