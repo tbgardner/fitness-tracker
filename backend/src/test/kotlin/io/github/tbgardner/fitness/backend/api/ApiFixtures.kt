@@ -59,6 +59,10 @@ class InMemoryProfileStore : ProfileStore {
     override fun find(userId: String) = items[userId]
 
     override fun create(profile: Profile): Boolean = items.putIfAbsent(profile.userId, profile) == null
+
+    override fun delete(userId: String) {
+        items.remove(userId)
+    }
 }
 
 class FakeAccounts(

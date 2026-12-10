@@ -10,12 +10,47 @@ import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.ErrorCode
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /** For a rejected input for which SPEC-001 and DES-001 give no message. */
 private const val INVALID_INPUT_MESSAGE = "Invalid input"
 
 /** Reads the request body. `AccountDeletionRequest` allows other properties (DES-001.openapi.yaml), so they are ignored. */
 private val RequestJson = Json(from = ApiJson) { ignoreUnknownKeys = true }
+
+/** The metric of DES-001 §9 "Failed account deletions", in CloudWatch's embedded metric format; the alarm of COMP-10 watches it. */
+const val START_FAILED_METRIC = "AccountDeletionStartFailed"
+const val METRIC_NAMESPACE = "Fitness"
+
+/** One log line that counts as one [START_FAILED_METRIC] and names the account for the manual rerun. */
+fun startFailedLine(deletion: AccountDeletion): String = buildJsonObject {
+    put("level", "ERROR")
+    put("message", "account deletion could not be started")
+    put("userId", deletion.userId)
+    put("username", deletion.username)
+    put(START_FAILED_METRIC, 1)
+    putJsonObject("_aws") {
+        put("Timestamp", System.currentTimeMillis())
+        putJsonArray("CloudWatchMetrics") {
+            addJsonObject {
+                put("Namespace", METRIC_NAMESPACE)
+                putJsonArray("Dimensions") { add(JsonArray(emptyList())) }
+                putJsonArray("Metrics") {
+                    addJsonObject {
+                        put("Name", START_FAILED_METRIC)
+                        put("Unit", "Count")
+                    }
+                }
+            }
+        }
+    }
+}.toString()
 
 /** Keeps an account from logging in. */
 fun interface AccountDisabler {
@@ -37,6 +72,7 @@ class RequestAccountDeletion(
     private val accounts: AccountDirectory,
     private val disabler: AccountDisabler,
     private val starter: DeletionStarter,
+    private val log: (String) -> Unit = ::println,
 ) {
     fun operation() = Operation("requestAccountDeletion", "POST /profile/deletion") { request ->
         request(request.caller, confirmEmailOf(request.body))
@@ -47,7 +83,15 @@ class RequestAccountDeletion(
         val email = accounts.find(caller.username)?.email
         if (email != confirmEmail) throw ApiError(422, ErrorCode.EMAIL_MISMATCH, INVALID_INPUT_MESSAGE, "$.confirmEmail")
         disabler.disable(caller.username)
-        starter.start(AccountDeletion(caller.userId, caller.username))
+        val deletion = AccountDeletion(caller.userId, caller.username)
+        try {
+            starter.start(deletion)
+        } catch (e: Exception) {
+            // The account is already disabled; the answer is 500 and the alarm tells the tech lead (DES-001 §9 "Failed account
+            // deletions"). The line holds the user id and username for the manual rerun, never the email.
+            log(startFailedLine(deletion))
+            throw e
+        }
     }
 
     private fun confirmEmailOf(body: String?): String = try {

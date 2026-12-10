@@ -42,10 +42,31 @@ describe.each(['dev', 'prod'] as const)('account deletion in the %s stack', (env
       'dynamodb:BatchWriteItem',
       'dynamodb:DeleteItem',
       'dynamodb:Query',
+      // The on-failure destination (DES-001 §9 "Failed account deletions").
+      'sqs:GetQueueAttributes',
+      'sqs:GetQueueUrl',
+      'sqs:SendMessage',
     ]);
     const tables = JSON.stringify(statements.filter((s) => JSON.stringify(s.Action).includes('dynamodb:')).map((s) => s.Resource));
     expect(tables).toContain(logicalId(stack.table.table));
     expect(tables).not.toContain('"*"');
     if (stack.codeCatcher) expect(tables).not.toContain(logicalId(stack.codeCatcher.table));
+  });
+
+  // PLAN-001/TASK-62 (DES-001 §9 "Failed account deletions").
+  test('sends the events of failed runs to a queue that keeps them 14 days', () => {
+    template.hasResourceProperties('AWS::SQS::Queue', {
+      QueueName: `fitness-account-deletion-failed-${environmentName}`,
+      MessageRetentionPeriod: 14 * 24 * 60 * 60,
+    });
+    template.hasResourceProperties('AWS::Lambda::EventInvokeConfig', {
+      FunctionName: { Ref: logicalId(stack.accountDeletion.function) },
+      DestinationConfig: { OnFailure: { Destination: { 'Fn::GetAtt': [logicalId(stack.accountDeletion.failedQueue), 'Arn'] } } },
+    });
+    // The qualifier is the alias the API function invokes, not $LATEST: Lambda applies the settings of the qualifier invoked.
+    const configs = Object.values(template.findResources('AWS::Lambda::EventInvokeConfig'));
+    expect(configs).toHaveLength(1);
+    expect(configs[0].Properties.Qualifier).not.toBe('$LATEST');
+    expect(JSON.stringify(configs[0].Properties.Qualifier)).toContain(logicalId(stack.accountDeletion.alias));
   });
 });
