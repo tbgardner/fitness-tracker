@@ -1,7 +1,6 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
 import com.microsoft.playwright.Page
-import io.github.tbgardner.fitness.acceptance.e2e.support.Visitor
 import io.github.tbgardner.fitness.acceptance.e2e.support.clickByMouse
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeDotInside
