@@ -5,17 +5,17 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 27
-status: approved
+version: 28
+status: draft
 parents:
-- {id: DES-001, version: 16}
+- {id: DES-001, version: 17}
 - {id: TST-001, version: 7}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
 updated: '2026-12-10'
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-10
+approved_by: null
+approved_at: null
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -1635,6 +1635,12 @@ tasks:
     in-process without changing COMP-6, the stand-in covers the sign-up and login journeys only, and the task raises an open question.
     One command starts it and runs the browser e2e level against it (documented in tests/acceptance-helper''s README). It never
     replaces the post-deployment run against dev, which stays the proof for check_cases.py.
+    Added in v28 (Q-TASK-61-2, answered (b), DES-001 Q-14): the calendar day cell is one button whose label merges its dots''
+    labels ("Calendar day <yyyy-MM-dd>, <Muscle group> dot, ...", DES-001 §3.2), and the dots are not separate labelled nodes.
+    The task changes the browser e2e locators that look for a dot node inside a day cell, or for a day cell by its exact label
+    (seeDotInside and seeNoDotInside in the e2eBrowser support, seeChestDotInside in LogWorkoutE2eTest), so they read a day''s dots
+    from the cell''s merged label. That touches the browser rows of TC-3.1.1, TC-4.1.1, TC-8.1.3 and TC-10.2.1; no step, data or
+    assertion of a case changes.
 
     '
   covers: []
@@ -1653,7 +1659,8 @@ tasks:
   definition_of_done: ['One command starts the stand-in and runs the browser e2e level against it; README documents it', 'The browser
       rows of TC-1.1.1, TC-1.3.1, TC-1.5.1 and TC-1.13.2 pass against the stand-in with main''s app, unchanged', 'Every other browser
       e2e case reaches the app and fails, if it fails, on behaviour that isn''t built yet, never on the harness (list each with its
-      failure)', 'The stand-in listens on loopback only and holds no real credentials; no test file changes', 'The pull-request pipeline
+      failure)', 'The browser e2e dot locators read the day cell''s merged label (DES-001 §3.2); no step, data or assertion of a case changes',
+    'The stand-in listens on loopback only and holds no real credentials; no other test file changes', 'The pull-request pipeline
       passes']
 - id: TASK-62
   title: Close the deletion race and alarm on failed account deletions
@@ -2219,3 +2226,9 @@ changelog:
     v15 → v16 (TASK-54''s Q-TASK-54-3, answered with option (b), DES-001 Q-13: a 1 dp #1C1B1F outline on every calendar dot
     and legend dot, already built by TASK-54). No change to tasks, scope, coverage, dependencies or numbering. v26 was approved
     on 2026-12-09 by Tiberiu Gradinariu'}
+- {version: 28, date: '2026-12-10', author: 'Claude (planning agent, sdlc/run revise), for the tech lead', change: 'Parent DES-001
+    v16 → v17 (TASK-61''s Q-TASK-61-2, answered (b), DES-001 Q-14: §3.2 describes the calendar day cell as one merged button whose
+    label includes its dots'' meaning; tests use the merged label). TASK-61 (open) now also changes the browser e2e dot locators
+    to read the day cell''s merged label (description and definition of done; its "no test file changes" item now allows that
+    change only). No change to scope, coverage, tests, writes_tests, dependencies or numbering. v27 was approved on 2026-12-10
+    by Tiberiu Gradinariu'}
