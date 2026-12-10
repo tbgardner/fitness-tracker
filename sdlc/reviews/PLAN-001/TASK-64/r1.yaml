@@ -1,0 +1,59 @@
+id: REV-TASK-64-r1
+type: review
+task: PLAN-001/TASK-64
+change_request: "pull request #266"
+commit: "058fb12041081ea76d85d3b356e99a3be9393344"
+round: 1
+date: 2026-12-10
+packet: "13b2d100d343e61223a67052635cefe583836dbdbcba547b81b3168d882f7527"
+agents:
+  author: "implementation-test@5 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass       # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass       # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass       # pr-pipeline: success; TC-4.1.1 is e2e and runs in the post-deployment job against dev
+  contract: pass    # "Acceptance gate (unit, contract, ui, infra)": success
+  security_scan: pass  # pr-pipeline: success
+  scope: pass       # check_change.py re-run in the review: "PLAN-001/TASK-64: 1 changed paths, type test / change checks passed"
+  sdlc_validators: pass  # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # the task's covers is empty
+  test_cases:
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "LogWorkoutE2eTest.`tc_4_1_1 a saved workout shows a chest dot on today in the calendar` (tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LogWorkoutE2eTest.kt:31). Name starts with the underscore form of the case ID; e2eTest(\"TC-4.1.1\") at e2e level (full web app against dev)"
+        - "Case data unchanged by the diff: lifter@example.com, Barbell Bench Press, sets 60×10, 65×8, 70×6 (LogWorkoutE2eTest.kt:33-49)"
+        - "Then: stored (log out and in again, LogWorkoutE2eTest.kt:54-58); today shows a chest dot (LogWorkoutE2eTest.kt:60-61). The test now calls the shared Visitor.seeDotInside (support/HistoryJourney.kt:100). That helper matches the day cell's merged button label '^Calendar day <today>(,.*)?, Chest dot(,.*)?$' (HistoryJourney.kt:89-98), as DES-001 §3.2 and Q-14 say"
+        - "DoD: private seeChestDotInside removed (grep finds no use left in tests/); seeDotInside(today, WorkoutTexts.CHEST_DOT) used at LogWorkoutE2eTest.kt:61; e2eBrowser compiles in the pipeline (Kotlin JVM job and lint: success)"
+  design_conformance:
+    - id: "DES-001 §3.2"
+      verdict: met
+      evidence:
+        - "support/HistoryJourney.kt:89-100 reads a day's dots from the merged label 'Calendar day <yyyy-MM-dd>, <Muscle group> dot'. The removed helper looked for a separately labelled dot node, which §3.2 rules out ('the dots are not separate labelled nodes')"
+  findings:
+    - id: F-1
+      severity: note
+      about: TC-4.1.1
+      text: "The assertion has the same meaning as before: a Chest dot in today's day cell. Only the locator changes, to the merged-label form that DES-001 §3.2 (Q-14) prescribes. No step, data or assertion of the case changed. The case is not easier to pass: the regex anchors both the date and the exact text ', Chest dot'."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: TC-4.1.1
+      text: "TC-4.1.1 runs only in the post-deployment e2e job against dev (TST-001 environments). Its first run there is still the evidence that it passes once the calendar screen is built."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
