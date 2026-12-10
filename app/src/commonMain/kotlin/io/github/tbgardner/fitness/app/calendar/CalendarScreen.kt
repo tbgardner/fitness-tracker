@@ -61,6 +61,9 @@ internal fun dotColour(group: MuscleGroup): Color = when (group) {
     MuscleGroup.CORE -> Color(0xFF000000)
 }
 
+// A dark outline gives every dot at least 3:1 contrast whatever its fill (WCAG 2.1 SC 1.4.11; Q-TASK-54-3 option b).
+private val DotOutline = Color(0xFF1C1B1F)
+
 internal val MONTH_NAMES =
     listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
@@ -168,6 +171,7 @@ private fun DayCell(date: LocalDate, groups: Set<MuscleGroup>, selected: Boolean
                     Modifier
                         .size(8.dp)
                         .background(dotColour(group), CircleShape)
+                        .border(1.dp, DotOutline, CircleShape)
                         .semantics { contentDescription = ScreenLabels.dot(group) },
                 )
             }
@@ -186,7 +190,7 @@ private fun Legend() {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { group ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(Modifier.size(8.dp).background(dotColour(group), CircleShape))
+                        Box(Modifier.size(8.dp).background(dotColour(group), CircleShape).border(1.dp, DotOutline, CircleShape))
                         Line(ScreenLabels.muscleGroup(group))
                     }
                 }
