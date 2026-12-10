@@ -23,11 +23,23 @@ dependencies {
     implementation(projects.acceptanceHelperClient)
     // FLC-004: logWorkout signs in with the COMP-1 Cognito client and calls createWorkout with the COMP-1 API client.
     implementation(projects.shared)
+    // PLAN-001/TASK-61: the local stand-in runs the API service's router (COMP-6) in-process, against in-memory stores.
+    implementation(projects.backend)
+    implementation(libs.kotlinx.serialization.json)
     implementation(platform(libs.awssdk.bom))
     implementation(libs.awssdk.dynamodb)
     implementation(libs.awssdk.cognitoidentityprovider)
     testImplementation(libs.kotlin.test)
 }
+
+// PLAN-001/TASK-61: the local stand-in for the browser e2e level (see README.md): bin/<name> -> `standin`.
+val standInScripts by tasks.registering(CreateStartScripts::class) {
+    applicationName = "acceptance-standin"
+    mainClass.set("io.github.tbgardner.fitness.acceptance.helper.server.standin.StandInMainKt")
+    outputDir = layout.buildDirectory.dir("standin-scripts").get().asFile
+    classpath = tasks.named<CreateStartScripts>("startScripts").get().classpath
+}
+distributions.main.get().contents.from(standInScripts) { into("bin") }
 
 tasks.test {
     useJUnitPlatform()

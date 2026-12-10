@@ -1,0 +1,177 @@
+package io.github.tbgardner.fitness.acceptance.helper.server.standin
+
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
+import com.sun.net.httpserver.HttpsConfigurator
+import com.sun.net.httpserver.HttpsServer
+import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
+import io.github.tbgardner.fitness.acceptance.helper.server.HelperService
+import io.github.tbgardner.fitness.acceptance.helper.server.loopbackServerSocket
+import io.github.tbgardner.fitness.acceptance.helper.server.serve
+import java.io.File
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.URLDecoder
+import java.nio.file.Files
+import java.security.KeyStore
+import java.util.concurrent.Executors
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
+import kotlin.concurrent.thread
+import kotlin.system.exitProcess
+
+/** The user pool's id as the web build is given it (`-Pfitness.userPoolId`); the part after `_` is the pool name SRP hashes. */
+const val STANDIN_POOL_NAME = "StandIn"
+
+/** Defaults the run script and the web build share: the web app and the API (http), and the Cognito stand-in (https). */
+const val DEFAULT_WEB_PORT = 47620
+const val DEFAULT_COGNITO_PORT = 47621
+
+private val LOOPBACK: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+
+/**
+ * The local stand-in for the browser e2e level (PLAN-001/TASK-61, README.md). One process, on the loopback address only:
+ * - the web app's local build, from STANDIN_WEB_DIR, and the API (DES-001.openapi.yaml) on STANDIN_WEB_PORT;
+ * - the Cognito JSON API over https on STANDIN_COGNITO_PORT, with a throwaway self-signed certificate made at start-up (the run
+ *   script points the browser's `cognito-idp.<region>.amazonaws.com` here and lets it accept that certificate);
+ * - the acceptance helper's protocol on HELPER_PORT, backed by the same in-memory state, so codes and account status are the ones
+ *   the stand-in made.
+ * It holds no real credentials and calls no AWS service. Prints `standin ready` when every listener is up, and never an email,
+ * a code or a token.
+ */
+fun main() {
+    val webDir = System.getenv("STANDIN_WEB_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
+    if (webDir == null || !File(webDir, "index.html").isFile) {
+        System.err.println("STANDIN_WEB_DIR must be the web app's build folder (with index.html)")
+        exitProcess(2)
+    }
+    val webPort = System.getenv("STANDIN_WEB_PORT")?.toIntOrNull() ?: DEFAULT_WEB_PORT
+    val cognitoPort = System.getenv("STANDIN_COGNITO_PORT")?.toIntOrNull() ?: DEFAULT_COGNITO_PORT
+    val helperPort = System.getenv("HELPER_PORT")?.toIntOrNull() ?: HelperProtocol.DEFAULT_PORT
+
+    val state = StandInState()
+    val tokens = TokenIssuer()
+    val gateway = ApiGateway(InMemoryApi(state).router, tokens)
+    val cognito = FakeCognito(state, tokens, STANDIN_POOL_NAME)
+    val helper = HelperService(state, state, StandInWorkoutLogger(state, gateway, tokens))
+
+    val executor = Executors.newVirtualThreadPerTaskExecutor()
+    val web = HttpServer.create(InetSocketAddress(LOOPBACK, webPort), 0).apply {
+        createContext("/") { exchange -> exchange.guarded { serveWeb(it, webDir, gateway) } }
+        setExecutor(executor)
+        start()
+    }
+    val cognitoServer = HttpsServer.create(InetSocketAddress(LOOPBACK, cognitoPort), 0).apply {
+        httpsConfigurator = HttpsConfigurator(selfSignedContext())
+        createContext("/") { exchange -> exchange.guarded { serveCognito(it, cognito) } }
+        setExecutor(executor)
+        start()
+    }
+    thread(isDaemon = true, name = "helper") { serve(helper, loopbackServerSocket(helperPort)) }
+    Runtime.getRuntime().addShutdownHook(
+        Thread {
+            web.stop(0)
+            cognitoServer.stop(0)
+        },
+    )
+    println("standin ready: web http://127.0.0.1:$webPort cognito https://127.0.0.1:$cognitoPort helper 127.0.0.1:$helperPort")
+    System.out.flush()
+    Thread.currentThread().join()
+}
+
+/** STANDIN_LOG_REQUESTS=1: one line per call (the action or method and path, and the status or error name), to see what a failing case did. Nothing of a body. */
+private fun logRequest(line: String) {
+    if (System.getenv("STANDIN_LOG_REQUESTS") == "1") System.err.println(line)
+}
+
+/** A failure answers 500 with the error's class only: never the message, which could hold an email or a code. */
+private fun HttpExchange.guarded(block: (HttpExchange) -> Unit) {
+    use {
+        try {
+            block(it)
+        } catch (e: Exception) {
+            System.err.println("standin: request failed (${e::class.simpleName})")
+            runCatching { reply(500, "text/plain", "failed".toByteArray()) }
+        }
+    }
+}
+
+private fun HttpExchange.reply(status: Int, type: String, body: ByteArray, extra: Map<String, String> = emptyMap()) {
+    responseHeaders.add("Content-Type", type)
+    extra.forEach { (k, v) -> responseHeaders.add(k, v) }
+    if (body.isEmpty()) sendResponseHeaders(status, -1) else sendResponseHeaders(status, body.size.toLong())
+    if (body.isNotEmpty()) responseBody.use { it.write(body) }
+}
+
+private fun serveCognito(exchange: HttpExchange, cognito: FakeCognito) {
+    // The app runs on another origin (the web server's port): allow it, and answer its preflight.
+    val cors = mapOf(
+        "Access-Control-Allow-Origin" to "*",
+        "Access-Control-Allow-Headers" to "*",
+        "Access-Control-Allow-Methods" to "POST, OPTIONS",
+    )
+    if (exchange.requestMethod == "OPTIONS") return exchange.reply(204, "text/plain", ByteArray(0), cors)
+    val action = exchange.requestHeaders.getFirst("X-Amz-Target").orEmpty().removePrefix("AWSCognitoIdentityProviderService.")
+    val body = exchange.requestBody.readBytes().decodeToString()
+    try {
+        val answer = cognito.call(action, FakeCognito.parse(body))
+        logRequest("cognito $action 200")
+        exchange.reply(200, "application/x-amz-json-1.1", answer.toString().toByteArray(), cors)
+    } catch (e: CognitoError) {
+        logRequest("cognito $action ${e.type}")
+        exchange.reply(400, "application/x-amz-json-1.1", FakeCognito.errorBody(e).toByteArray(), cors)
+    }
+}
+
+private fun serveWeb(exchange: HttpExchange, webDir: File, gateway: ApiGateway) {
+    val method = exchange.requestMethod
+    val path = exchange.requestURI.path
+    // A navigation is the browser opening a page; every other request is the app calling the API.
+    if (exchange.requestHeaders.getFirst("Sec-Fetch-Mode") != "navigate") {
+        val query = exchange.requestURI.rawQuery.orEmpty().split('&').filter { it.isNotEmpty() }.associate {
+            URLDecoder.decode(it.substringBefore('='), "UTF-8") to URLDecoder.decode(it.substringAfter('=', ""), "UTF-8")
+        }
+        val body = exchange.requestBody.readBytes().decodeToString()
+        val response = gateway.handle(method, path, query, exchange.requestHeaders.getFirst("Authorization"), body)
+        if (response != null) {
+            logRequest("api $method $path ${response.status}")
+            return exchange.reply(response.status, "application/json", response.body.toByteArray())
+        }
+    }
+    if (method != "GET" && method != "HEAD") return exchange.reply(404, "text/plain", "not found".toByteArray())
+    val file = File(webDir, path.trimStart('/')).canonicalFile
+    val inside = file.path.startsWith(webDir.canonicalPath + File.separator)
+    val target = if (inside && file.isFile) file else File(webDir, "index.html")
+    exchange.reply(200, contentType(target.name), Files.readAllBytes(target.toPath()))
+}
+
+private fun contentType(name: String): String = when (name.substringAfterLast('.', "")) {
+    "html" -> "text/html; charset=utf-8"
+    "js", "mjs" -> "text/javascript; charset=utf-8"
+    "wasm" -> "application/wasm"
+    "css" -> "text/css; charset=utf-8"
+    "json" -> "application/json"
+    "png" -> "image/png"
+    "svg" -> "image/svg+xml"
+    "xml" -> "application/xml"
+    else -> "application/octet-stream"
+}
+
+/** A TLS context with a self-signed certificate made now with the JDK's keytool, for the throwaway key of this run only. */
+private fun selfSignedContext(): SSLContext {
+    val dir = Files.createTempDirectory("standin-tls")
+    val store = dir.resolve("standin.p12").toFile()
+    val password = "standin".toCharArray()
+    val keytool = File(System.getProperty("java.home"), "bin/keytool").path
+    val process = ProcessBuilder(
+        keytool, "-genkeypair", "-alias", "standin", "-keyalg", "RSA", "-keysize", "2048", "-validity", "2",
+        "-dname", "CN=cognito-idp.stand-in", "-ext", "san=dns:localhost,ip:127.0.0.1", "-storetype", "PKCS12",
+        "-keystore", store.path, "-storepass", String(password),
+    ).redirectErrorStream(true).start()
+    check(process.waitFor() == 0) { "keytool failed" }
+    val keys = KeyStore.getInstance("PKCS12").apply { store.inputStream().use { load(it, password) } }
+    store.delete()
+    dir.toFile().delete()
+    val factory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, password) }
+    return SSLContext.getInstance("TLS").apply { init(factory.keyManagers, null, null) }
+}

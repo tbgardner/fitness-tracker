@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# PLAN-001/TASK-61: one command that starts the local stand-in and runs the browser e2e level against it. See README.md.
+#   tests/acceptance-helper/run-browser-e2e-local.sh [--tests <gradle --tests filter>]...
+# Anything after the script name goes to `./gradlew :acceptance:e2eBrowserTest`, e.g. --tests '*SignUpE2eTest*'.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$root"
+
+web_port="${STANDIN_WEB_PORT:-47620}"
+cognito_port="${STANDIN_COGNITO_PORT:-47621}"
+region="eu-central-1"
+work="$(mktemp -d)"
+standin_pid=""
+
+cleanup() {
+  [[ -n "$standin_pid" ]] && kill "$standin_pid" 2>/dev/null || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+# 1. The web app's local build (main's code), with the stand-in's addresses as its build configuration (app/build.gradle.kts).
+#    The Cognito address is not configurable in the app: it calls https://cognito-idp.<region>.amazonaws.com/, which step 4 redirects.
+./gradlew :app:wasmJsBrowserDistribution :acceptance-helper-server:installDist :acceptance:installPlaywrightBrowsers -q \
+  "-Pfitness.region=$region" "-Pfitness.userPoolId=${region}_StandIn" -Pfitness.appClientId=standin-web-client \
+  "-Pfitness.apiUrl=http://127.0.0.1:$web_port" "-Pfitness.webUrl=http://127.0.0.1:$web_port"
+
+# 2. The stand-in: web app + API + Cognito + acceptance helper, on 127.0.0.1 only.
+STANDIN_WEB_DIR="$root/app/build/dist/wasmJs/productionExecutable" STANDIN_WEB_PORT="$web_port" STANDIN_COGNITO_PORT="$cognito_port" \
+  tests/acceptance-helper/server/build/install/acceptance-helper-server/bin/acceptance-standin >"$work/standin.log" 2>&1 &
+standin_pid=$!
+for _ in $(seq 1 60); do
+  grep -q "standin ready" "$work/standin.log" 2>/dev/null && break
+  kill -0 "$standin_pid" 2>/dev/null || { cat "$work/standin.log"; echo "the stand-in did not start" >&2; exit 1; }
+  sleep 1
+done
+grep -q "standin ready" "$work/standin.log" || { cat "$work/standin.log"; echo "the stand-in did not start in 60 s" >&2; exit 1; }
+
+# 3. Playwright's headless Chromium, started through a wrapper that adds two flags: map the app's Cognito host to the stand-in and
+#    accept its throwaway certificate. The tests and the app stay as they are. The real browser folder is mirrored with links.
+real="${PLAYWRIGHT_BROWSERS_PATH:-}"
+if [[ -z "$real" ]]; then
+  case "$(uname -s)" in Darwin) real="$HOME/Library/Caches/ms-playwright" ;; *) real="$HOME/.cache/ms-playwright" ;; esac
+fi
+shim="$work/browsers"
+mkdir -p "$shim"
+for entry in "$real"/*; do
+  name="$(basename "$entry")"
+  if [[ "$name" == chromium_headless_shell-* ]]; then
+    while IFS= read -r -d '' file; do
+      rel="${file#"$entry"/}"
+      mkdir -p "$shim/$name/$(dirname "$rel")"
+      if [[ "$(basename "$rel")" == chrome-headless-shell ]]; then
+        printf '#!/bin/sh\nexec "%s" "$@" --ignore-certificate-errors "--host-resolver-rules=MAP cognito-idp.*.amazonaws.com 127.0.0.1:%s"\n' \
+          "$file" "$cognito_port" >"$shim/$name/$rel"
+        chmod +x "$shim/$name/$rel"
+      else
+        ln -s "$file" "$shim/$name/$rel"
+      fi
+    done < <(find "$entry" \( -type f -o -type l \) -print0)
+  else
+    ln -s "$entry" "$shim/$name"
+  fi
+done
+
+# 4. The browser e2e level against the stand-in. Test failures don't fail the build (check_cases.py gates the JUnit results), so the
+#    results are in tests/acceptance/build/test-results/e2eBrowserTest/.
+status=0
+PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" "$@" || status=$?
+# What the stand-in printed (its own errors only: an error's class, never an email, a code or a token).
+sed '/standin ready/d' "$work/standin.log" | sort | uniq -c | sed 's/^/stand-in: /' || true
+echo "Results: tests/acceptance/build/test-results/e2eBrowserTest/ (screenshots: tests/acceptance/build/e2e-artifacts/)"
+exit "$status"
