@@ -1,0 +1,123 @@
+id: REV-TASK-61-r1
+type: review
+task: PLAN-001/TASK-61
+change_request: "pull request #264"
+commit: "46449cb4a63f57f6789d63944534c4c1162c9d35"
+round: 1
+date: 2026-12-10
+packet: "81347f1bdd9c48f1147a7a54c89c2854db084339ba5579bd53701409592351e3"
+agents:
+  author: "coder@6 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; includes FakeCognitoTest (7 tests)
+  cases: pass              # Acceptance gate: success; the task has no tests or writes_tests
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: "not reported"   # the pipeline results list no separate security-scan job
+  scope: pass              # "Which parts changed": success; diff touches tests/acceptance-helper/** (COMP-11) and one support file, support/HistoryJourney.kt (acceptance_support, allowed to a test task)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # covers is empty (harness task, harness_for: e2e)
+  test_cases: []           # tests and writes_tests are empty
+  design_conformance:
+    - id: "DES-001 §3.2 (calendar day cell, merged label; Q-14)"
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/HistoryJourney.kt:81 dayCellOf matches the button named '^Calendar day <date>(,.*)?$'"
+        - "HistoryJourney.kt:91 dotsInside matches the button whose label is 'Calendar day <date>' followed by ', <Muscle group> dot' anywhere in the list; anchored, so 'Chest dot' cannot match a longer word"
+        - "HistoryJourney.kt:103 seeNoDotInside: waits for the cell with or without dots, then asserts 0 matching cells; same assertion as before, no step, data or assertion changed"
+        - "LogWorkoutE2eTest.kt:67 seeChestDotInside is left unchanged: PLAN-001 v29 TASK-64 takes it (answer to Q-TASK-61-4); see F-2"
+    - id: "DES-001 §6 / DES-001.openapi.yaml (401/403 by the gateway, router unchanged)"
+      verdict: met
+      evidence:
+        - "standin/ApiGateway.kt:41 401 {\"message\":\"Unauthorized\"} for a missing or invalid token; :42 403 {\"message\":\"Forbidden\"} without the scope aws.cognito.signin.user.admin"
+        - "standin/InMemoryApi.kt:139 runs COMP-6's own apiRouter with in-memory stores; no file of backend/ changed"
+        - "the user is taken only from the verified token's claims (ApiGateway.kt:40-43 → Router.kt:50-53, token_use=access, sub, username)"
+    - id: "DES-001 §3.1 (Cognito exception names the client maps)"
+      verdict: met
+      evidence:
+        - "standin/FakeCognito.kt: UsernameExistsException, CodeMismatchException, NotAuthorizedException ('User cannot be confirmed. Current status is CONFIRMED'), InvalidParameterException ('User is already confirmed.'), UserNotConfirmedException, InvalidPasswordException"
+        - "SRP checked on the server (ServerSrp.kt), so a wrong password gives NotAuthorizedException"
+    - id: "DES-001 §10 (codes stored, not emailed; helper protocol)"
+      verdict: met
+      evidence:
+        - "standin/StandInState.kt issueCode/newestCode with strictly increasing storedAt; HelperService backed by StandInState (StandInMain.kt:56)"
+    - id: "DoD 1: one command, README"
+      verdict: met
+      evidence:
+        - "tests/acceptance-helper/run-browser-e2e-local.sh; tests/acceptance-helper/README.md 'Run the browser e2e level locally'"
+        - "reviewer ran: run-browser-e2e-local.sh --tests '*SignUpE2eTest*' --tests '*VerifyYourEmailE2eTest*' → BUILD SUCCESSFUL, exit 0"
+    - id: "DoD 2: browser rows of TC-1.1.1, TC-1.3.1, TC-1.5.1, TC-1.13.2 pass against the stand-in, unchanged"
+      verdict: met
+      evidence:
+        - "reviewer's run, tests/acceptance/build/test-results/e2eBrowserTest: SignUpE2eTest 3/3 (tc_1_1_1, tc_1_3_1, tc_1_5_1), VerifyYourEmailE2eTest 2/2 (tc_1_13_2, tc_1_6_2), 0 failures"
+        - "no file of those tests is in the diff"
+    - id: "DoD 3: every other browser case fails only on unbuilt behaviour, listed with its failure"
+      verdict: not_met
+      evidence:
+        - "listed in the change request: TC-2.5.1 (harness timing in Journey.kt), TC-5.1.1, TC-3.1.1, TC-10.2.1, TC-8.1.3 (picker click), TC-4.1.1 (picker click and its private locator)"
+        - "these are harness failures; the fix is the fast-lane change in the answer to Q-TASK-61-1 (a) and TASK-64; see F-1. Not re-run by the reviewer"
+    - id: "DoD 4: dot locators read the merged label; no step, data or assertion changes"
+      verdict: met
+      evidence:
+        - "HistoryJourney.kt:81-106; the LogWorkoutE2eTest part moved to TASK-64 by PLAN-001 v29 (F-2)"
+    - id: "DoD 5: loopback only, no real credentials, no other test file changes"
+      verdict: met
+      evidence:
+        - "StandInMain.kt:30 LOOPBACK 127.0.0.1; :59 web/API, :64 Cognito, :70 helper (loopbackServerSocket)"
+        - "TokenIssuer.kt random HS256 key made per run; StandInMain.kt selfSignedContext() throwaway keystore, deleted after loading; no AWS SDK call in standin/"
+        - "StandInMain.kt:143-144 static files are served only from inside STANDIN_WEB_DIR (canonical path check)"
+        - "the diff changes only one file under tests/acceptance/src: support/HistoryJourney.kt"
+    - id: "DoD 6: the pull-request pipeline passes"
+      verdict: met
+      evidence: ["pr-pipeline: success at 46449cb"]
+  findings:
+    - id: F-1
+      severity: minor
+      about: "DoD 3; TC-2.5.1, TC-5.1.1, TC-3.1.1, TC-10.2.1, TC-8.1.3, TC-4.1.1"
+      text: "Against the stand-in, six browser cases still fail on harness defects, not on unbuilt behaviour: the Forgot-password timing in support/Journey.kt and the exercise-picker click (Journey.kt, HistoryJourney.kt, ExerciseE2eTest.kt:51). The DoD item says they must not fail on the harness. The human answered Q-TASK-61-1 (a): a fast-lane change on COMP-11, plus a test task for ExerciseE2eTest.kt. The question stays blocking: no. This task's DoD limits it to the dot locators, so nothing in its own paths fixes these."
+      suggestion: "Record the FLC for Q-TASK-61-1 and the test task for ExerciseE2eTest.kt:51. Then re-run run-browser-e2e-local.sh and update the DoD 3 list."
+      waits_on: Q-TASK-61-1
+    - id: F-2
+      severity: note
+      about: "TC-4.1.1, LogWorkoutE2eTest.kt:67"
+      text: "The packet's task text still names seeChestDotInside in LogWorkoutE2eTest. PLAN-001 v29 moves that change to TASK-64 (answer to Q-TASK-61-4), so leaving the test file unchanged is right. TC-4.1.1's browser row keeps failing on its nested-dot locator until TASK-64 merges."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "standin/StandInState.kt:23-24, StandInUser"
+      text: "StandInUser's mutable fields (confirmed, enabled, password, salt, verifier) are read and written outside StandInState's lock. The requests run on virtual threads, so another thread may see a stale value. A test journey is sequential, so the risk is low."
+      suggestion: "Mark the fields @Volatile, or change them only through synchronized StandInState methods."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "standin/FakeCognito.kt:169-170"
+      text: "FakeCognito.newId() is unused and is kept with @Suppress(\"unused\")."
+      suggestion: "Remove it."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Q-TASK-61-3, run-browser-e2e-local.sh step 3"
+      text: "The change request lists the Chromium wrapper (--host-resolver-rules, --ignore-certificate-errors) as 'Decided by the agent (to confirm)'. It stays inside the task's paths and changes neither the app nor the tests. Its limit, headless Chromium only, is in the README. The human should confirm it while reviewing. The wrapper is only in the local script and in no pipeline or production configuration."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 46449cb4a63f57f6789d63944534c4c1162c9d35
+  at: '2026-12-10T18:24:57Z'
