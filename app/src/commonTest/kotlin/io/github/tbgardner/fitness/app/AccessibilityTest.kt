@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
@@ -14,17 +13,22 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
+import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.ExerciseDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.model.ExerciseSource
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -35,6 +39,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.builtins.ListSerializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -44,7 +49,7 @@ import kotlin.time.Instant
  * PLAN-001/TASK-54, SPEC-001/NFR-7: the automated accessibility scan of the screens, on the accessibility tree that screen
  * readers read (DES-001 D-2: the web UI is canvas-rendered, so the page's DOM can't be scanned; the tree is what a browser
  * scan would see too). On a 360 dp wide phone, the narrowest common one, every control on every screen:
- * - is at least 48 dp wide and high (the touch-target rule, and WCAG 2.1 success criterion 2.5.5),
+ * - is at least 48 dp wide and high (SPEC-001/NFR-7; the width 360 dp is the one chosen here, see Q-TASK-54-1),
  * - has a name a screen reader can read: a text or an accessibility label (WCAG 4.1.2),
  * - has a role or, for a text field, an editing action (WCAG 4.1.2).
  * The calendar's day view is checked for its muscle-group dots, which carry a label and are listed in the legend (WCAG 1.4.1).
@@ -59,6 +64,19 @@ class AccessibilityTest {
         engine = MockEngine { request ->
             val path = request.url.encodedPath
             when {
+                path.endsWith("/exercises") ->
+                    respond(
+                        ApiJson.encodeToString(
+                            ListSerializer(ExerciseDto.serializer()),
+                            listOf(ExerciseDto("bench-press", "Bench Press", MuscleGroup.CHEST, source = ExerciseSource.CATALOGUE)),
+                        ),
+                        headers = json,
+                    )
+                path.endsWith("/workouts/w-1") ->
+                    respond(
+                        """{"id":"w-1","performedAt":"2026-12-03T18:30:00+00:00","localDate":"2026-12-03","exercises":[{"exerciseId":"bench-press","exerciseName":"Bench Press","mainMuscleGroup":"chest","sets":[{"reps":5,"weightKg":100.0}]}],"createdAt":"2026-12-03T19:00:00Z","updatedAt":"2026-12-03T19:00:00Z"}""",
+                        headers = json,
+                    )
                 path.endsWith("/profile") ->
                     respond(
                         """{"userId":"user-1","email":"user@example.com","privacyNoticeVersion":"1","privacyAcceptedAt":"2026-03-01T10:00:00Z"}""",
@@ -66,7 +84,7 @@ class AccessibilityTest {
                     )
                 path.endsWith("/workouts") ->
                     respond(
-                        """[{"id":"w-1","performedAt":"2026-12-03T18:30:00+00:00","localDate":"2026-12-03","mainMuscleGroups":["CHEST","ARMS"],"exerciseNames":["Bench Press"]}]""",
+                        """[{"id":"w-1","performedAt":"2026-12-03T18:30:00+00:00","localDate":"2026-12-03","mainMuscleGroups":["chest","arms"],"exerciseNames":["Bench Press"]}]""",
                         headers = json,
                     )
                 else -> respond("[]", headers = json)
@@ -133,9 +151,21 @@ class AccessibilityTest {
         scan("calendar day view")
 
         // The dots are told apart without colour: the legend names every muscle group, and a day's dots carry their names.
-        val labels = allNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ") }
+        // A day cell merges its dots' labels into its own, so they are read from the unmerged tree.
+        val labels = onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+            .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         assertEquals(true, "Legend" in labels, "the legend is labelled")
         listOf("Chest dot", "Arms dot").forEach { assertEquals(true, it in labels, "$it is labelled") }
+
+        // The workout of the day opens for editing; removing its last exercise offers the delete, and its confirmation is scanned.
+        press("Bench Press")
+        waitForNode(hasText("Save workout") and hasClickAction())
+        scan("opened workout")
+        press("Remove Bench Press")
+        scan("opened workout without exercises")
+        press("Delete workout instead")
+        waitForNode(hasText("Confirm deletion") and hasClickAction())
+        scan("delete workout confirmation")
     }
 
     @Test
@@ -146,14 +176,53 @@ class AccessibilityTest {
         press("Log workout")
         scan("log workout")
         press("Add exercise")
+        waitForNode(hasText("Bench Press") and hasClickAction())
         scan("exercise picker")
+
+        press("Bench Press")
+        press("Add set to Bench Press")
+        scan("log workout with a set")
+    }
+
+    @Test
+    fun theExerciseDetailsAndCreateExerciseScreensAreAccessible() = runComposeUiTest {
+        show()
+        logIn()
+        waitForNode(hasText("Log workout") and hasClickAction())
+        press("Log workout")
+        press("Add exercise")
+        waitForNode(hasText("Bench Press") and hasClickAction())
+        press("Details")
+        scan("exercise details")
+        press("Back")
+
+        press("Create exercise")
+        scan("create exercise")
+    }
+
+    @Test
+    fun theResetCodeScreenIsAccessible() = runComposeUiTest {
+        show()
+        press("Forgot password")
+        enter("Email", "user@example.com ")
+        press("Send reset code")
+        scan("reset code and new password")
+    }
+
+    @Test
+    fun theVerifyYourEmailScreenIsAccessible() = runComposeUiTest {
+        show()
+        press("Sign up")
+        enter("Email", "new.user@example.com ")
+        enter("Password", "Lift2026")
+        onNodeWithText("privacy notice", substring = true).performClick()
+        press("Sign up")
+        scan("verify your email")
     }
 
     private fun descriptionIs(text: String) = SemanticsMatcher("has description $text") {
         it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(text) == true
     }
-
-    private fun ComposeUiTest.allNodes(): List<SemanticsNode> = onAllNodes(SemanticsMatcher("any") { true }).fetchSemanticsNodes()
 
     /** Checks every control of the screen shown now; [screen] names it in the failure message. */
     private fun ComposeUiTest.scan(screen: String) {
@@ -186,6 +255,10 @@ class AccessibilityTest {
         onNode(hasSetTextAction() and hasText("Email")).performTextInput("user@example.com ")
         onNode(hasSetTextAction() and hasText("Password")).performTextInput("Lift2026")
         press("Log in")
+    }
+
+    private fun ComposeUiTest.enter(label: String, value: String) {
+        onNode(hasSetTextAction() and hasText(label)).performTextInput(value)
     }
 
     private fun ComposeUiTest.press(text: String) {
