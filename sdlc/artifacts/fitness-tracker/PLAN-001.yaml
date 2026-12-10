@@ -5,17 +5,17 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 26
+version: 27
 status: approved
 parents:
-- {id: DES-001, version: 15}
+- {id: DES-001, version: 16}
 - {id: TST-001, version: 7}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
-updated: '2026-12-09'
+updated: '2026-12-10'
 approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-09
+approved_at: 2026-12-10
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -2214,4 +2214,8 @@ changelog:
     on 2026-12-08 by Tiberiu Gradinariu'}
 - {version: 26, date: '2026-12-09', author: 'Claude (chat), for the tech lead', change: 'Parent DES-001 v14 → v15 (REV-TASK-46-r1
     F-1, DES-001 Q-12: the calendar dot colours). No change to tasks, scope, coverage, dependencies or numbering. v25 was approved
+    on 2026-12-09 by Tiberiu Gradinariu'}
+- {version: 27, date: '2026-12-10', author: 'Claude (planning agent, sdlc/run revise), for the tech lead', change: 'Parent DES-001
+    v15 → v16 (TASK-54''s Q-TASK-54-3, answered with option (b), DES-001 Q-13: a 1 dp #1C1B1F outline on every calendar dot
+    and legend dot, already built by TASK-54). No change to tasks, scope, coverage, dependencies or numbering. v26 was approved
     on 2026-12-09 by Tiberiu Gradinariu'}
