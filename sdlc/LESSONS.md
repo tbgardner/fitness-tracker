@@ -159,7 +159,7 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
   not a tested fact.
 - Steps 7–9 (acceptance, release, feedback) have templates but haven't run yet.
 - Human time isn't logged consistently, so the human vs. agent effort split is unreliable.
-- Follow-up Plan versions after a Design or Test-design change are still drafted by hand.
+- Design revisions drafted by `sdlc/run revise` (L-003) haven't run on a real answer yet.
 
 ## Log
 
@@ -180,3 +180,7 @@ Oldest first. Add new entries at the end, with the next free ID, in this form:
   - Evidence: PLAN-001/TASK-48 (pass TC-3.1.1 end to end): the coder found the controls already built and could not run the e2e case (no dev stack, Android SDK or browser). It handed over `status: done` with no commits and `covers: []`, and `sdlc/run task` stopped at S3 with "no commits to push". The proof was the post-deployment and nightly runs of main, which no step could read.
   - Lesson: when a task's definition of done is "this case passes against dev", the proof lives in the protected branch's pipeline runs, not in a change request. A hand-over must not say `done` when nothing was delivered.
   - Change: hand-over status `no_change` (_shared.md v9 §11; coder.md v6 "Nothing to change"); `done` needs something delivered. `sdlc/run task` stops on a hand-over without commits and names the runs to wait for. New `sdlc/run close TASK-n --evidence RUN … [--approve]` reads the runs' JUnit results (platform adapter `run_info`, `download_test_results`), requires each case in `tests` to pass on a main commit that contains the task's start, and after human approval merges "PLAN-NNN/TASK-n: … (no code change)" with sdlc/reviews/<plan>/<task>/no-change.yaml and the usage entries; check_change.py accepts exactly that change.
+- **L-003** (2026-12-10) An answer that changed the Design stopped the task by hand
+  - Evidence: PLAN-001/TASK-54, Q-TASK-54-3 option b (a 1 dp outline on the calendar dots, DES-001 §7). The fix step announced "needs a new PLAN-001 version", and `sdlc/run revise` then refused because the answer changed DES-001 ("only Plan revisions are drafted by sdlc/run"). DES-001 had already gone through 15 versions, most of them hand-drafted from task questions, each followed by a hand-made Plan version moving its parent pin.
+  - Lesson: when an answer amends an approved Design or Test design, let the step's own agent draft the amendment within limits a tool can check, and ship it with the Plan version that pins it, under one approval. Escalate to the full step only for a real design decision.
+  - Change: `sdlc/run revise` drafts DES → TST → PLAN on one branch, each by its owning agent (design.md v3, test-design.md v3 and planning.md v6 "Revision from a task question"; _shared.md v10 §2; orchestrator.md v8): the Design only in the sections its hand-over declares, with its checklist unticked; the Test design only its strategy and levels; the Plan always moves to the new parents (also to a Design version approved by hand). Hand-over `needs_design_step` sends a real design decision back to the human. The change request lists tasks whose context names a changed section and merged work to follow up. `revise --approve` approves every artifact in order in one change request. The fix step names the artifacts and who drafts them.

@@ -1,6 +1,6 @@
 ---
 card: test-design
-version: 2
+version: 3
 step: 3a (test cases) and 3c (test strategy)
 status: extracted   # from templates/test.yaml and conventions; used informally on TST-001
 ---
@@ -37,6 +37,12 @@ You write the Test design (`TST-NNN`) in two separate runs with different inputs
 **Must not:** change a case's given / when / then. A needed change goes back to the PM through an open question.
 
 **Gate:** the tech lead approves the strategy (`approvals.strategy`).
+
+## Revision from a task question
+`sdlc/run revise TASK-n` starts you on an approved Test design when the human's answer to a task's question needs a new version (`changes_artifact: [TST-NNN]`, or the design agent's `test_design: yes`), after the Design and before the Plan, on one branch.
+- Change only the strategy part: `strategy`, `nfr_approach`, a case's `level` and `manual_reason`. A case's `given`, `when`, `then`, `verifies` and `examples` are the PM's: a needed change is `blocked`, with an open question for the Spec. `sdlc/run` refuses a draft that changes them.
+- Header: next `version`, `status: draft`, `approvals.strategy: { by: null, at: null }`, `approvals.cases` unchanged, the DES parent at the Design version the packet names. One `changelog` entry that says the cases are unchanged.
+- Nothing to change after all: `no_change`. Run `sdlc-validate.sh`, commit, don't push and don't approve.
 
 ## Checks
 `check_test.py <TST> <SPEC>` in both runs.

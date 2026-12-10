@@ -1,6 +1,6 @@
 ---
 card: planning
-version: 5
+version: 6
 step: 4 (planning)
 status: extracted   # from templates/plan.yaml and conventions; used informally on PLAN-001
 ---
@@ -30,12 +30,14 @@ The approved Design and Test design in `parents` and, through them, the Spec. No
 - Raise a gap in the Design as an open question. Its answer needs a new Design version first.
 
 ## Revision from a task question
-`sdlc/run revise TASK-n` starts you on an approved Plan with one or more of a task's questions and the human's answers, when answering needs a new Plan version (`changes_artifact`, `_shared.md` §2).
+`sdlc/run revise TASK-n` starts you on an approved Plan with one or more of a task's questions and the human's answers, when answering needs a new Plan version (`changes_artifact`, `_shared.md` §2). When the answer also changes the Design or the Test design, their agents have drafted the new versions on the same branch before you: the packet names them.
+- **Parents first.** Set `parents` to the versions the packet names (the drafts on the branch, or a Design version approved by hand that the Plan doesn't pin yet). Then `no_change` isn't possible: when nothing else changes, change only the parents, the header and the changelog.
+- The packet lists the tasks whose `context` names a changed Design section. Update tasks that aren't merged where the new version changes what they must do; never change merged tasks: list each one that may need a follow-up under `follow_ups`, for the human.
 - Make the smallest change the answer needs: the tasks it names, their `tests`, `writes_tests`, `definition_of_done`, `depends_on`, `covers`, `context` and description. A case that moves keeps exactly one implementing task, and the task that receives it depends on the case's test task and on what the case needs (e.g. the screen that logs the data it checks). When a moved case proves an AC, the receiving task covers that AC too; the task it left keeps covering the AC when it still builds it.
 - Keep task numbers. Renumber only when a new dependency points to a higher number (Plan rule 13), with the `renumbered` entry, and say so in the changelog.
 - Header: next `version`, `status: draft`, today's `updated`, `approved_by` and `approved_at` null. One `changelog` entry: which task's question, the answer, what moved where, what didn't change (scope, numbering), and who approved the previous version when.
 - Regenerate the view, run the Checks below, commit the plan and the view together. Don't push and don't approve: `sdlc/run` opens the change request, the tech lead approves it.
-- The answer needs a Spec, Design or Test design change, or behaviour the Design doesn't contain: change nothing and hand over `blocked` with an open question. The answer needs no Plan change after all: change nothing and hand over `no_change` with the reason.
+- The answer needs a Spec change, or behaviour the Design (with the drafts on the branch) doesn't contain: change nothing and hand over `blocked` with an open question. The answer needs no Plan change after all: change nothing and hand over `no_change` with the reason.
 
 ## Must not
 - Add behaviour or technology the Design doesn't contain.
