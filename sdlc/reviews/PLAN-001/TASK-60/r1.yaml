@@ -1,0 +1,67 @@
+id: REV-TASK-60-r1
+type: review
+task: PLAN-001/TASK-60
+change_request: "pull request #257"
+commit: "4e784f038ba17f21846947d68eb6033a1f4ff49a"
+round: 1
+date: 2026-12-10
+packet: "4b764c6106a466ab2d2500f393479d424bbc3c26a80120513437faebd32c1f58"
+agents:
+  author: "implementation-test@5 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success; "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; integration runs only in the dev post-deployment job
+  cases: pass              # pr-pipeline: success
+  contract: pass           # "Acceptance gate (unit, contract, ui, infra)": success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; diff is one new file under tests/acceptance/src/integration (COMP-11)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases:
+    - id: TC-3.1.2
+      verdict: proven
+      evidence:
+        - "DeletedAccountTokenTest.tc_3_1_2_stillValidTokenAfterAccountDeletionIsRefusedAsNotFound (tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/account/DeletedAccountTokenTest.kt:16)"
+        - "Name: underscore form of the case ID, tc_3_1_2_ (JVM method names can't hold dots)"
+        - "Level: integration. Runs in the integration source set through apiTest (support/ApiUser.kt:37), against DevStack.API_URL with a fresh verified, logged-in user per TST-001 test_data"
+        - "Given: requestAccountDeletion(email) at :18. The API client reads the token from the client's in-memory storage before each request (support/ApiUser.kt:48; DefaultCognitoClient.kt:200). The token was issued at sign-in moments earlier, so it is fresh and is the same token the user held before deletion. If a refresh were needed it would fail for a disabled user, the request would go without a token, and the test would fail with 401. That can't cause a false pass"
+        - "When: getProfile() at :21, then create(\"Sled Push\", \"legs\") at :22-24. That is the case's exact name, and MuscleGroup.LEGS (ExerciseSupport.kt:40) is Legs"
+        - "Then (404 for both): expectRejected(404, ...) asserts the status of both calls (ApiUser.kt:23-31). :27-28 also check NOT_FOUND, the contract's code for 404 (#/components/responses/NotFound; DES-001 §9 'answers 404 NOT_FOUND')"
+        - "Then (can't be retrieved afterwards): :31-38. The custom-exercise list doesn't contain \"Sled Push\", or the read is refused with 404. Any other failure fails the assertEquals at :34"
+  design_conformance:
+    - id: "DES-001 §9 Deleted accounts and tokens that are still valid"
+      verdict: met
+      evidence:
+        - "DeletedAccountTokenTest.kt:21-28 asserts 404 NOT_FOUND for getProfile and createExercise. That matches §9 ('otherwise answers 404 NOT_FOUND') and the contract's NotFound response ('for getProfile and the writes, also an account whose deletion has started')"
+        - "DeletedAccountTokenTest.kt:31-38. 'Reads after deletion find nothing (empty lists or 404)'"
+    - id: "TST-001 strategy test_data Removal"
+      verdict: met
+      evidence:
+        - "apiTest's finally block calls requestAccountDeletion again. DES-001 §9 says a disabled, not yet deleted account answers 202. Otherwise the fixture's admin delete is the fallback (support/ApiUser.kt:52-58)"
+  findings:
+    - id: F-1
+      severity: note
+      about: "TC-3.1.2 / DeletedAccountTokenTest.kt:31-35"
+      text: "The 'can't be retrieved' check also accepts a 404 on listExercises. The contract lists only 200 and 401 for listExercises (DES-001.openapi.yaml, operationId listExercises), but DES-001 §9 says 'empty lists or 404', and the case doesn't name a status. So accepting either answer stays within what the case states. Whether listExercises answers inside the contract is for the contract level to prove (SA-5), not for this case."
+      suggestion: "None needed. The author already pointed this out in the change request."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DeletedAccountTokenTest.kt:34"
+      text: "ApiException is referred to by its fully qualified name inside the code instead of through an import. This is only about readability."
+      suggestion: "Import io.github.tbgardner.fitness.shared.api.ApiException if the file is touched again."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
