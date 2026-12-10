@@ -1,0 +1,125 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent (sdlc/run flc) from an open
+# question of PLAN-001/TASK-55.
+
+id: FLC-013
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # pipeline and acceptance build only: no product behaviour changes
+title: "Add a workflow_dispatch release-matrix workflow and make the acceptance browser, time zone and iOS simulator selectable"
+status: done                        # draft | in_review | approved | done | rejected — done 2026-12-10: #251 merged (f3f99b4)
+origin: >
+  PLAN-001/TASK-55 open question Q-TASK-55-1 (blocking: yes, needs_change_in: [COMP-11]); TASK-55 has no change
+  request yet. TASK-55 must run the ui suite on the device and browser matrix (SPEC-001/NFR-6) and the date checks in
+  UTC+2 and UTC−5 (SPEC-001/NFR-10). TST-001's nfr_approach: "The ui and e2e suites run on the full device and browser
+  matrix before each release" (NFR-6) and "Time-zone cases (TC-4.2.1, TC-8.1.3) run with device time zones UTC+2 and
+  UTC−5" (NFR-10); DES-001 §8 names a "browser test matrix" for NFR-6. No workflow runs that matrix, and `.github/**`
+  is COMP-11's, outside TASK-55's paths (COMP-2, COMP-3). Evidence from the question and the earlier draft of this
+  record: the post-deployment job (deploy.yml, acceptance-dev) runs e2e only in Playwright Chromium and on one Android
+  emulator (API 34); the nightly iOS run uses the default simulator; the ui level runs only in Karma's headless Chrome;
+  and :acceptance:e2eBrowserTest passes only acceptance.artifactsDir to the test process, so -Pacceptance.timeZone
+  never reaches `deviceTimeZone` (tests/acceptance/src/e2eBrowser/.../support/HistoryJourney.kt:32).
+  The human answered "Q-TASK-55-1: option A. A workflow_dispatch release-matrix workflow in the dev environment, on
+  GitHub-hosted runners only, no paid device farm: ui and e2eBrowser in Playwright chromium, firefox, webkit and
+  msedge, each with acceptance.timeZone Etc/GMT-2 and Etc/GMT+5; Android emulators API 26 and latest; iOS simulators
+  16 and latest on a macOS runner. Safari and the previous version of each browser are checked by hand at release."
+  The earlier draft of this record stopped on Q-FLC-013-1 (the browser e2e support code starts only Chromium:
+  WebApp.kt:62, Journey.kt:196; and sets the zone with a Chromium-only call: HistoryJourney.kt:35-39). The human
+  answered "Q-FLC-013-1: A. FLC-013 does the COMP-11 part only (tests/acceptance/build.gradle.kts and
+  .github/workflows/release-matrix.yml). TASK-55 changes WebApp.kt, Journey.kt and HistoryJourney.kt as a harness fix,
+  reviewed by a human."
+created: 2026-12-10
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+resolves_questions:        # not in the template; `sdlc/run` keeps waiting tasks stopped until this record is done
+  - PLAN-001/Q-TASK-55-1
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []                 # NFR-6 and NFR-10 are verified by TASK-55; this record only adds the run that TASK-55 uses
+  test_cases: []           # no case, test or assertion changes
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # COMP-11 pipeline; DES-001 §8 already names the browser test matrix for NFR-6,
+                                            # §10's environment dev and test role are reused as the nightly iOS run uses them
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size M: one new workflow and one build file
+
+artifact_changes: []       # maintenance: no artifact changes
+
+task:
+  id: FLC-013/TASK-1
+  title: "Add the release-matrix workflow and the acceptance.browser, acceptance.timeZone and acceptance.iosDevice properties"
+  type: infra
+  executor: agent
+  size: M
+  review: human
+  covers: []
+  tests: []                # maintenance; the workflow's first manual run in dev is the check
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "PLAN-001/TASK-55 Q-TASK-55-1 and Q-FLC-013-1, with the human's answers (origin)"
+    - "SPEC-001/NFR-6, SPEC-001/NFR-10; TST-001 nfr_approach for both; DES-001 §8 (NFR-6), §10"
+    - ".github/workflows/nightly-ios-e2e.yml (pattern: environment dev, test role, acceptance helper, check_cases.py gate)"
+    - ".github/workflows/deploy.yml, job acceptance-dev (pattern for the browser and Android e2e steps)"
+    - "tests/acceptance/build.gradle.kts: generateKarmaConfig, e2eBrowserTest, installPlaywrightBrowsers"
+  change: >
+    (1) tests/acceptance/build.gradle.kts. Three optional Gradle properties, each checked at configuration:
+    `acceptance.browser` (one of chromium, firefox, webkit, msedge), `acceptance.timeZone` (a zone id, letters,
+    digits and `_+-/` only) and `acceptance.iosDevice` (a simulator name or UDID). Without them every task behaves as
+    today, so the pull-request pipeline, the post-deployment job and the nightly iOS run don't change.
+    (a) e2eBrowserTest passes `acceptance.browser` and `acceptance.timeZone` to the test process as system properties
+    of the same names, when they are set. Reading acceptance.browser and setting the zone in every browser is the
+    support code's, changed by TASK-55 (Q-FLC-013-1: A).
+    (b) installPlaywrightBrowsers installs the chosen browser (default chromium): `install --with-deps <browser>` on
+    Linux, `install <browser>` elsewhere; for msedge `install --force msedge`, because the runner image already has
+    Edge and Playwright refuses to install over it without --force (this updates it to the current stable).
+    (c) ui level: when acceptance.browser is set, wasmJsTest gets the npm dev dependency `playwright-core` at the
+    version of libs.versions.playwright (same browser builds as the Java Playwright that installPlaywrightBrowsers
+    runs), and generateKarmaConfig writes a second file, `playwright-browser.js`, into the generated Karma config
+    folder. It adds an inline Karma launcher `PlaywrightBrowser` that opens Karma's page with playwright-core in the
+    chosen engine, headless (msedge = chromium with channel "msedge"), in a browser context with `timezoneId` set to
+    acceptance.timeZone when that is set, and sets `config.browsers = ['PlaywrightBrowser']`. Without the property the
+    file is deleted and the ui level runs in headless Chrome as today. Both properties are inputs of
+    generateKarmaConfig.
+    (d) When acceptance.iosDevice is set, every KotlinNativeSimulatorTest task (iosSimulatorArm64Test) runs on that
+    simulator (`device`).
+    The header comment's table names the release-matrix run.
+    (2) New .github/workflows/release-matrix.yml, following nightly-ios-e2e.yml: `on: workflow_dispatch` only, never
+    pull_request_target, `permissions: contents: read` at the top, every job `if: github.ref == 'refs/heads/main'`,
+    GitHub-hosted runners only, one run at a time (concurrency group release-matrix, not cancelled). No step prints
+    codes, tokens, account ids or email addresses; results go to uploaded artifacts; each job ends with
+    .github/scripts/acceptance-gate.sh (check_cases.py) for its level. Jobs, all with `fail-fast: false`:
+    `ui` on ubuntu-latest, matrix browser [chromium, firefox, webkit, msedge] × zone [Etc/GMT-2 (UTC+2), Etc/GMT+5
+    (UTC−5)]: runs `:acceptance:installPlaywrightBrowsers :acceptance:uiTest` with -Pacceptance.browser,
+    -Pacceptance.timeZone and TZ set to the zone; fakes only, so no environment and no id-token;
+    `e2e-browser` on ubuntu-latest, environment dev, same matrix: the newest dev-stack artifact, build, test role,
+    acceptance helper, `:acceptance:e2eBrowserTest` with the two properties and TZ;
+    `e2e-android` on ubuntu-latest, environment dev, matrix api-level ['26' (Android 8.0, the app's minSdk), '37.0'
+    (the newest stable google_apis x86_64 image in the Android repository on 2026-12-10)]: the Android steps of
+    deploy.yml's acceptance-dev, with the same pinned emulator action and run-android-e2e.sh;
+    `e2e-ios` on macos-latest, environment dev, matrix ios ['16', 'latest']: the nightly iOS steps, plus a step that
+    picks the newest available iOS 16.x runtime (downloading iOS 16.4 with `xcodebuild -downloadPlatform iOS
+    -buildVersion 16.4` when the image has none) or the newest iOS runtime, creates an iPhone simulator for it with
+    simctl and passes its UDID as -Pacceptance.iosDevice.
+    Safari and the previous version of each browser are not in the workflow: they are checked by hand at release
+    (the human's answer). No other workflow, script, test or build file changes.
+  definition_of_done:
+    - "tests/acceptance/build.gradle.kts has acceptance.browser, acceptance.timeZone and acceptance.iosDevice as described; without them the tasks behave as before"
+    - "Locally: :acceptance:uiTest runs in Playwright chromium, firefox, webkit (and msedge where Edge is installed) with acceptance.browser set, and in headless Chrome without it"
+    - "The pull-request pipeline passes on this change request"
+    - "sdlc validators pass"
+    - "After this merges and TASK-55's harness fix (WebApp.kt, Journey.kt, HistoryJourney.kt) lands, a manual run of release-matrix in dev runs every job of the matrix; each failure is either a case failure for TASK-55 or a workflow fault for a new fast-lane change"
+    - "Q-TASK-55-1 is closed on PLAN-001/TASK-55's change request as \"resolved by FLC-013\""
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-10 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
