@@ -36,6 +36,10 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run flc TASK-n [--dry-run]  the fast-lane agent drafts the fast-lane change an answer needs (a blocking
                                   question with `needs_change_in: [COMP-n]`): the FLC record and its change, as one
                                   "FLC-nnn/TASK-1: …" change request; the task waits until the record is done
+  sdlc/run flc TASK-n --answer "Q-FLC-nnn-1: option a" [--answer ...]
+                                  answers to the fast-lane agent's own questions (it stopped with "needs a
+                                  decision first"): recorded on the pending change, sent with the next draft, and
+                                  passed to the task's agent when the record is done
   sdlc/run flc TASK-n --approve [--as NAME]
                                   you reviewed it: records your approval in the record, merges it once its pipeline
                                   passes, then runs `sdlc/run done FLC-nnn`
@@ -2746,6 +2750,11 @@ def _flc_packet(task, pending, fid, branch):
         asked.append(f"### {r['question']}\n\nThe question, as {task}'s agent raised it (its latest report):\n\n"
                      f"```\n{body or '(entry not found: see the change request)'}\n```\n\n"
                      f"The human's answer: **{r['answer']}**\n")
+    decided = list(dict.fromkeys(d for r in pending for d in r.get('decisions') or []))
+    if decided:   # answers to the fast-lane agent's own questions from an earlier draft (PLAN-001/TASK-55, Q-FLC-013-1)
+        asked.append("### Your earlier questions, answered by the human\n\nAn earlier draft stopped with these questions "
+                     "(its report is in .sdlc/tasks/). Apply the answers; don't ask them again.\n\n" +
+                     ''.join(f'- **{d}**\n' for d in decided))
     qrefs = ', '.join(f"{PLAN_ID}/{r['question']}" for r in pending)
     task_cr = ((load_state(task) or {}).get('change_request') or {}).get('url') or '(none yet)'
     shared = open(os.path.join(ROOT, 'sdlc', 'agents', '_shared.md'), encoding='utf-8').read().rstrip()
@@ -2881,6 +2890,12 @@ def cmd_flc(a):
     pending = _flcs(st, 'pending')
     if not pending:
         report(f"nothing: no answer of {a.task}'s waits for a fast-lane change.", ok=False)
+    answers = [x.strip() for x in getattr(a, 'answer', None) or [] if x.strip()]
+    if answers:   # the human's decisions on the fast-lane agent's own questions: kept on every pending change
+        for r in pending:
+            r['decisions'] = list(dict.fromkeys((r.get('decisions') or []) + answers))
+        save_state(a.task, st)
+        print(f"Recorded for the fast-lane agent: {'; '.join(answers)}", flush=True)
     plat = platform()
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     fid = _next_flc_id(plat)
@@ -2918,7 +2933,9 @@ def cmd_flc(a):
                found=[f"reason: {h.get('reason')}"] + [f'open question: {q}' for q in h.get('open_questions') or []] +
                      [f'its report: {os.path.relpath(out, ROOT)}'],
                nxt=('the full path applies: a new Spec, Design or Plan version for the other component\'s change' if
-                    status == 'not_eligible' else f'answer it, then `{rerun}`'), waiting='your decision', ok=False)
+                    status == 'not_eligible' else
+                    f'answer it: `{rerun} --answer "Q-…: …"` (one per question), then `sdlc/run task {a.task}`'),
+               waiting='your decision', ok=False)
     problems, rec = _flc_checks(wt, fid, pending)
     if problems and s.get('session_id'):   # one round to fix what the checks found
         msg = write_tmp('The checks of your fast-lane change failed:\n\n' + '\n'.join(f'- {p}' for p in problems) +
@@ -3166,7 +3183,9 @@ def cmd_task(a):
                 if ftodo:
                     parts.append(f"{', '.join(sorted({r['id'] for r in ftodo}))} is done and on {BASE}: it resolves "
                                  f"{', '.join(r['question'] for r in ftodo)}. Close those questions in your report "
-                                 f"(\"resolved by FLC-…\") and rerun what they blocked.")
+                                 f"(\"resolved by FLC-…\") and rerun what they blocked." +
+                                 ''.join(f" The human decided, for that change: {d}." for d in
+                                         dict.fromkeys(d for r in ftodo for d in r.get('decisions') or [])))
                 label = ' and '.join(([f'{PLAN_ID} v{v}'] if todo else []) + sorted({r['id'] for r in ftodo}))
                 msg = write_tmp(f"Merge {REMOTE}/{BASE} into this branch.\n\n" + '\n\n'.join(parts) +
                                 "\n\nCommit, don't push, and end with your hand-over report (with the complete change "
@@ -3600,6 +3619,8 @@ def main():
     p.add_argument('--approve', action='store_true', help='you reviewed the drafted change: approve it, merge it, mark it done')
     p.add_argument('--as', dest='as_', help='with --approve: approver name; default: git user.name')
     p.add_argument('--dry-run', action='store_true', help='print the fast-lane agent\'s packet; run nothing')
+    p.add_argument('--answer', action='append', metavar='TEXT',
+                   help='an answer to one of the fast-lane agent\'s own questions, e.g. "Q-FLC-013-1: A"; repeat for each')
     p.set_defaults(fn=cmd_flc)
     p = sub.add_parser('wave', help='every ready agent task of a Plan wave: test agents in parallel, then one task at a time')
     p.add_argument('wave', help='wave number (Wave column of the Plan view), or `next`')
