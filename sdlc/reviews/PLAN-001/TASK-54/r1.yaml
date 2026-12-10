@@ -1,0 +1,137 @@
+id: REV-TASK-54-r1
+type: review
+task: PLAN-001/TASK-54
+change_request: "pull request #242"
+commit: "37d016233e676e50854668940cfe5043bef10f9e"
+round: 1
+date: 2026-12-10
+packet: "455d897707fae4fc45664d129582f09a34530f52737ce06d526fac5967e617d7"
+agents:
+  author: "coder@6 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # pipeline jobs success; but the pipeline runs no :app tests (see F-2). Reviewer's local run: 1 of 5 AccessibilityTest tests fails (F-1)
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the task has no cases
+  contract: pass           # part of the acceptance gate
+  security_scan: not_run   # no security-scan job is reported for this pipeline run
+  scope: pass              # diff touches app/src/commonMain (Controls.kt) and app/src/commonTest only: COMP-2/COMP-3; no acceptance tests changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers list is empty; it verifies SPEC-001/NFR-7 through its definition of done
+  test_cases: []           # the task's tests and writes_tests lists are empty
+  design_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/AccessibilityTest.kt:43-52: the web UI is canvas-rendered, so the scan reads the Compose semantics tree, which is what screen readers read"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:70-71: the fix is in shared commonMain UI code, used by both COMP-2 and COMP-3"
+    - id: "DES-001 §3.2"
+      verdict: met
+      evidence: ["no label changed in the diff; the test finds controls by §3.2 words ('Calendar day 2026-12-03', 'Legend', 'Chest dot', 'Log workout', 'Add exercise', 'Delete account')"]
+    - id: "DES-001 §8 (SPEC-001/NFR-7)"
+      verdict: not_met
+      evidence: ["no definition-of-done item has passing evidence: F-1 (scan fails), F-2 (pipeline never runs it), F-3 (screens not scanned)"]
+  findings:
+    - id: F-1
+      severity: blocking
+      about: "AccessibilityTest.theCalendarDayViewHasLabelsAndALegend (AccessibilityTest.kt:126-139)"
+      text: >-
+        The delivered scan fails. The reviewer ran `./gradlew :app:wasmJsBrowserTest` at 37d0162 in headless Chrome for Testing 159
+        on macOS, twice, once with --rerun-tasks. Both runs gave 69 tests completed, 1 failed, and the failing test was
+        theCalendarDayViewHasLabelsAndALegend: "Error: Timeout of 2000ms exceeded" (Mocha's default timeout, which waitForNode's
+        500 × 10 ms loop can exceed). The other four AccessibilityTest tests pass. A second likely failure is waiting behind the
+        timeout. DayCell's `clickable` merges its children's semantics, so the "Chest dot" and "Arms dot" content descriptions
+        are merged into the day cell's description on the merged tree that `allNodes()` reads. That gives one joined string,
+        "Calendar day 2026-12-03 Chest dot Arms dot", so `"Chest dot" in labels` (line 138) would be false. The handover says
+        the scan was "not run here, the pipeline runs it". The pipeline does not run it (F-2).
+      suggestion: >-
+        Run the test locally (CHROME_BIN set to a Chrome or Chromium). Find why the day view never shows the expected node
+        within the timeout, or keep the test under Mocha's 2 s limit. Read the dot labels from the unmerged tree
+        (useUnmergedTree = true) or match them per element. Report the passing run as evidence.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "Definition of done, both items; .github/workflows/pr-pipeline.yml:100-108"
+      text: >-
+        The pipeline runs no tests of the :app module. Its unit-test step runs only :shared:jvmTest, :shared:testDebugUnitTest,
+        :shared:wasmJsNodeTest and :backend:test (pr-pipeline.yml:100). For :app it only builds (:app:assembleDebug,
+        :app:wasmJsBrowserDistribution, line 102). So "Kotlin (JVM, Android, wasmJs) and lint: success" says nothing about
+        AccessibilityTest or the other app/src/commonTest tests, and both DoD items lack pipeline evidence. Without a change,
+        the scan can't keep the app accessible as it changes. The fix is in .github/** (COMP-11), outside this task's paths.
+      suggestion: >-
+        Raise a question with needs_change_in: [COMP-11] that proposes adding `:app:wasmJsBrowserTest` (and
+        `:app:testDebugUnitTest` for Android) to the "Unit tests" step of pr-pipeline.yml. In the meantime, give a local passing
+        run as evidence.
+      waits_on: COMP-11
+    - id: F-3
+      severity: major
+      about: "Task description 'semantics on every screen'; DoD 'All touch targets ≥ 48 dp'"
+      text: >-
+        The scan doesn't cover every screen. Not scanned: Verify your email (VerifyYourEmailScreen.kt), the code and new-password
+        step of the reset (CodeEntryScreen.kt), Create exercise (CreateExerciseScreen.kt), Exercise details
+        (ExerciseDetailsScreen.kt), the workout opened from the calendar with its edit and "Remove <exercise name>" controls
+        (OpenedWorkout.kt), and the delete-workout confirmation (DeleteWorkoutConfirmation.kt). The log-workout scan
+        (AccessibilityTest.kt:142-149) runs before any exercise is added, so it never sees the per-set controls ("Add set to …",
+        "… set n reps", "… set n weight (kg)", Previous performance), which are the densest row at 360 dp
+        (LogWorkoutScreen.kt:351-375). The day-view scan also doesn't open a workout.
+      suggestion: >-
+        Add scan steps for each screen listed: add an exercise, then a set, before scanning log workout; open the workout from
+        the day view and enter edit and delete; open Create exercise and Details from the picker; reach Verify your email and
+        the code-entry step through the fake Cognito client.
+      waits_on: null
+    - id: F-4
+      severity: major
+      about: "DoD 'No WCAG 2.1 AA violations'; calendar dot colours (CalendarScreen.kt:57-64, DES-001 §7 / Q-12)"
+      text: >-
+        The scan doesn't check contrast, and the handover leaves it to manual review. The reviewer computed the ratios against
+        white. All text colours in Controls.kt pass 4.5:1 (#1C1B1F 17.1, #49454F 9.3, #1B5E9E 6.7, #B3261E 6.5; white on
+        #1B5E9E 6.7). The arms dot #E69F00 is 2.25:1 on white, under the 3:1 non-text contrast of WCAG 2.1 SC 1.4.11 (AA).
+        The 8 dp dot is the only visual sign that arms were trained that day. Shoulders #CC79A7 (3.06) and legs #009E73 (3.42)
+        barely pass. These colours are fixed by DES-001 §7 (Q-12), so changing them is a Design change.
+      suggestion: >-
+        Raise a question with changes_artifact: [DES-001] with the options: (a) keep the colours, and the human accepts that
+        1.4.11 is met by the dot's label and the legend text; (b) give each dot a dark outline (for example #1C1B1F, 1 dp), so
+        the shape has ≥ 3:1 whatever the fill; (c) use a darker arms colour.
+      waits_on: DES-001
+    - id: F-5
+      severity: major
+      about: "SPEC-001/NFR-7 'mobile touch targets ≥ 48 dp'; AccessibilityTest.kt:46, 86"
+      text: >-
+        The scan checks only a 360 dp wide screen and calls it "the narrowest common one". NFR-7 names no screen width.
+        Android 8.0+ (NFR-6) runs on 320 dp phones. There, the coder's own note shows the calendar's day cells come out about
+        43 dp wide ((320 − 16) / 7), under 48 dp. The test picked one reading of the NFR. Whether 320 dp phones are covered
+        is the human's call, and it may need a layout change.
+      suggestion: >-
+        Raise Q-TASK-54-1, blocking: yes: "Which narrowest width must meet 48 dp touch targets: (a) 360 dp, and the scan
+        documents it; (b) 320 dp, which needs a calendar layout change such as smaller side padding plus a horizontally
+        scrolling week, or a list view below a breakpoint (a Design/Spec change)?"
+      waits_on: Q-TASK-54-1
+    - id: F-6
+      severity: minor
+      about: "AccessibilityTest.kt:47"
+      text: >-
+        The KDoc cites WCAG 2.1 SC 2.5.5 as the source of the 48 dp rule. SC 2.5.5 (Target Size, 44 CSS px) is Level AAA, not
+        AA. The 48 dp rule comes from SPEC-001/NFR-7.
+      suggestion: "Cite SPEC-001/NFR-7 for 48 dp and drop 2.5.5, or say it is AAA."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Controls.kt:70-71"
+      text: >-
+        The ScreenFrame side padding drops from 24 dp to 8 dp on every screen, not only the calendar. It is a visual change
+        across the app. It is acceptable, and it is inside the task's paths.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
