@@ -1,0 +1,362 @@
+# Release matrix (FLC-013, answer to PLAN-001 Q-TASK-55-1; SPEC-001/NFR-6, NFR-10; TST-001 nfr_approach; DES-001 §8, §10).
+# Run by hand before a release, from main, on GitHub-hosted runners only (no device farm):
+#   ui           the ui level in Playwright chromium, firefox, webkit and msedge, each in UTC+2 and UTC−5 (fakes only)
+#   e2e-browser  the browser e2e level against dev, same browsers and time zones
+#   e2e-android  the Android e2e level against dev on emulators: API 26 (Android 8.0, the app's minSdk) and the latest API
+#   e2e-ios      the iOS e2e level against dev on simulators: iOS 16 and the latest iOS, on a macOS runner
+# Safari and the previous version of each browser are checked by hand at release (Q-TASK-55-1).
+# The browser and the time zone reach the tests through the Gradle properties acceptance.browser and acceptance.timeZone, the
+# simulator through acceptance.iosDevice (tests/acceptance/build.gradle.kts). Etc/GMT-2 is UTC+2, Etc/GMT+5 is UTC−5 (POSIX signs).
+# The e2e jobs work like the nightly iOS run (nightly-ios-e2e.yml): the GitHub environment dev, the test role, the newest dev
+# deployment's configuration, the acceptance helper on the runner. Each job gates its results with check_cases.py.
+# Public repository (DES-001 D-12, §9): never use pull_request_target, never print codes, tokens, account ids or email addresses.
+name: release-matrix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '21'
+
+# One release-matrix run at a time; never cancelled half-way.
+concurrency:
+  group: release-matrix
+  cancel-in-progress: false
+
+jobs:
+  # The ui level runs with faked clients (TST-001 levels: ui): it needs neither dev nor the test role.
+  ui:
+    name: ui in ${{ matrix.browser }}, ${{ matrix.zone.name }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit, msedge]
+        zone:
+          - { id: Etc/GMT-2, name: utc+2 }
+          - { id: Etc/GMT+5, name: utc-5 }
+    env:
+      TZ: ${{ matrix.zone.id }}
+      BROWSER: ${{ matrix.browser }}
+      TIME_ZONE: ${{ matrix.zone.id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # check_cases.py reads the merged titles from main's history
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+      - name: ui level
+        run: >-
+          ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:uiTest
+          -Pacceptance.browser="$BROWSER" -Pacceptance.timeZone="$TIME_ZONE"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-matrix-ui-${{ matrix.browser }}-${{ matrix.zone.name }}
+          path: tests/acceptance/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/setup-python@v6
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.12'
+      - if: ${{ !cancelled() }}
+        run: pip install pyyaml==6.0.3
+      - name: check_cases.py (ui)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results ui
+
+  e2e-browser:
+    name: e2e in ${{ matrix.browser }}, ${{ matrix.zone.name }}, against dev
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: dev
+    permissions:
+      contents: read
+      actions: read     # the dev-stack artifact of the newest dev deployment
+      id-token: write   # OIDC token for the test role (DES-001 §9)
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit, msedge]
+        zone:
+          - { id: Etc/GMT-2, name: utc+2 }
+          - { id: Etc/GMT+5, name: utc-5 }
+    env:
+      TZ: ${{ matrix.zone.id }}
+      BROWSER: ${{ matrix.browser }}
+      TIME_ZONE: ${{ matrix.zone.id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # check_cases.py reads the merged titles from main's history
+      - name: Newest dev deployment
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dev-stack&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')"
+          if [ -z "$run_id" ]; then echo "::error::No dev-stack artifact: deploy to dev first."; exit 1; fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          name: dev-stack
+          run-id: ${{ steps.deployment.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Dev stack properties
+        run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
+      # Build and install the browser before the test role's session starts, so the session covers only the test run.
+      - name: Build the tests and install the browser
+        run: >-
+          ./gradlew :acceptance-helper-server:installDist :acceptance:compileE2eBrowserKotlinJvm
+          :acceptance:installPlaywrightBrowsers -Pacceptance.browser="$BROWSER" $DEV_STACK_PROPERTIES
+      - name: Test role
+        env:
+          DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: .github/scripts/test-role-arn.sh "$DEPLOY_ROLE_ARN"
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ env.TEST_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+      - name: Start the acceptance helper
+        run: .github/scripts/start-acceptance-helper.sh dev-stack.json
+      - name: e2e level in a browser
+        run: >-
+          ./gradlew :acceptance:e2eBrowserTest
+          -Pacceptance.browser="$BROWSER" -Pacceptance.timeZone="$TIME_ZONE" $DEV_STACK_PROPERTIES
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-matrix-e2e-${{ matrix.browser }}-${{ matrix.zone.name }}
+          path: |
+            tests/acceptance/build/test-results/
+            tests/acceptance/build/e2e-artifacts/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/setup-python@v6
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.12'
+      - if: ${{ !cancelled() }}
+        run: pip install pyyaml==6.0.3
+      - name: check_cases.py (e2e)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results e2e
+
+  e2e-android:
+    name: e2e on the Android emulator, API ${{ matrix.api-level }}, against dev
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: dev
+    permissions:
+      contents: read
+      actions: read     # the dev-stack artifact of the newest dev deployment
+      id-token: write   # OIDC token for the test role (DES-001 §9)
+    strategy:
+      fail-fast: false
+      matrix:
+        # 26: Android 8.0, the app's minSdk (NFR-6). 37.0: the newest stable google_apis x86_64 image on 2026-12-10.
+        api-level: ['26', '37.0']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # check_cases.py reads the merged titles from main's history
+      - name: Newest dev deployment
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dev-stack&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')"
+          if [ -z "$run_id" ]; then echo "::error::No dev-stack artifact: deploy to dev first."; exit 1; fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          name: dev-stack
+          run-id: ${{ steps.deployment.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Dev stack properties
+        run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
+      # Build before the test role's session starts, so the session covers only the test run.
+      - name: Build the tests and the Android app under test
+        run: >-
+          ./gradlew :acceptance-helper-server:installDist :acceptance-android:assembleDebug
+          :acceptance-android-blackbox:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
+      - name: Test role
+        env:
+          DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: .github/scripts/test-role-arn.sh "$DEPLOY_ROLE_ARN"
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ env.TEST_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+      # Codes and the admin calls for the e2e tests, on the runner's loopback address; 10.0.2.2 from the emulator (Q-TASK-12-3).
+      - name: Start the acceptance helper
+        run: .github/scripts/start-acceptance-helper.sh dev-stack.json
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: e2e level on the Android emulator
+        # Pinned to a commit (v2.38.0), as in deploy.yml: this job holds the test role's credentials (REV-TASK-12-r1 F-4).
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: .github/scripts/run-android-e2e.sh $DEV_STACK_PROPERTIES
+      - name: Collect the results
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p acceptance-results/android/blackbox
+          cp -R tests/acceptance-android/build/outputs/androidTest-results/. acceptance-results/android/ 2>/dev/null || true
+          cp -R tests/acceptance-android-blackbox/build/outputs/androidTest-results/. acceptance-results/android/blackbox/ 2>/dev/null || true
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-matrix-android-api-${{ matrix.api-level }}
+          path: |
+            acceptance-results/
+            tests/acceptance-android/build/e2e-android-gradle.log
+            tests/acceptance-android-blackbox/build/e2e-android-gradle.log
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/setup-python@v6
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.12'
+      - if: ${{ !cancelled() }}
+        run: pip install pyyaml==6.0.3
+      - name: check_cases.py (e2e)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/acceptance-gate.sh acceptance-results e2e
+
+  e2e-ios:
+    name: e2e on the iOS simulator, iOS ${{ matrix.ios }}, against dev
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    environment: dev
+    permissions:
+      contents: read
+      actions: read     # the dev-stack artifact of the newest dev deployment
+      id-token: write   # OIDC token for the test role (DES-001 §9)
+    strategy:
+      fail-fast: false
+      matrix:
+        ios: ['16', latest]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # check_cases.py reads the merged titles from main's history
+      - name: Newest dev deployment
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dev-stack&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')"
+          if [ -z "$run_id" ]; then echo "::error::No dev-stack artifact: deploy to dev first."; exit 1; fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          name: dev-stack
+          run-id: ${{ steps.deployment.outputs.run_id }}
+          github-token: ${{ github.token }}
+      # The simulator: the newest iOS 16.x runtime (downloaded when the runner image has none) or the newest iOS runtime, with
+      # the first iPhone that runtime supports. Its UDID goes to the iOS test task as acceptance.iosDevice.
+      - name: Simulator for iOS ${{ matrix.ios }}
+        id: simulator
+        env:
+          IOS: ${{ matrix.ios }}
+        run: |
+          set -euo pipefail
+          runtime() {
+            xcrun simctl list -j runtimes available | jq -c --arg ios "$IOS" '
+              [.runtimes[] | select(.platform == "iOS" and .isAvailable)
+                | select($ios == "latest" or (.version | startswith($ios + ".")))]
+              | sort_by(.version | split(".") | map(tonumber)) | last // empty'
+          }
+          found="$(runtime)"
+          if [ -z "$found" ] && [ "$IOS" = "16" ]; then
+            echo "No iOS 16 runtime on the image: downloading iOS 16.4."
+            xcodebuild -downloadPlatform iOS -buildVersion 16.4
+            found="$(runtime)"
+          fi
+          if [ -z "$found" ]; then echo "::error::No iOS $IOS simulator runtime."; exit 1; fi
+          runtime_id="$(jq -r '.identifier' <<< "$found")"
+          device_type="$(jq -r '[.supportedDeviceTypes[] | select(.productFamily == "iPhone")] | first | .identifier' <<< "$found")"
+          udid="$(xcrun simctl create "release-matrix-ios-$IOS" "$device_type" "$runtime_id")"
+          echo "iOS $(jq -r '.version' <<< "$found") on ${device_type##*.}"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Dev stack properties
+        run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
+      # Build before the test role's session starts, so the session covers only the test run.
+      - name: Build the tests and the app under test
+        run: ./gradlew :acceptance-helper-server:installDist :acceptance:linkDebugTestIosSimulatorArm64 $DEV_STACK_PROPERTIES
+      - name: Test role
+        env:
+          DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: .github/scripts/test-role-arn.sh "$DEPLOY_ROLE_ARN"
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ env.TEST_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+      # The simulator shares the runner's loopback address, where the helper listens (Q-TASK-12-3).
+      - name: Start the acceptance helper
+        run: .github/scripts/start-acceptance-helper.sh dev-stack.json
+      - name: e2e level (iOS simulator)
+        env:
+          IOS_DEVICE: ${{ steps.simulator.outputs.udid }}
+        run: ./gradlew :acceptance:e2eIosTest -Pacceptance.iosDevice="$IOS_DEVICE" $DEV_STACK_PROPERTIES
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-matrix-ios-${{ matrix.ios }}
+          path: tests/acceptance/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/setup-python@v6
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.12'
+      - if: ${{ !cancelled() }}
+        run: pip install pyyaml==6.0.3
+      - name: check_cases.py (e2e)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results e2e
