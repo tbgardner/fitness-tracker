@@ -1,0 +1,93 @@
+id: REV-TASK-52-r2
+type: review
+task: PLAN-001/TASK-52
+change_request: "pull request #238"
+commit: "b4d06d9198ff6fd81a259ad275d05ecae076bde4"
+round: 2
+date: 2026-12-10
+packet: "1b840466bf8e17403a76c5c5e7e9d69852eb7ae7779f35896ea82cb6fd084c9e"
+agents:
+  author: "coder@6 (packet 9974d603f4ddd5fe6a0e5208e4f8ec629dd880e803ef3231bb8f6ceb52396a68)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # task has no cases (tests: [], writes_tests: [])
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # backend/** (COMP-6) and README.md (shared file); no acceptance test touched
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers no AC
+  test_cases: []           # task has no tests or writes_tests
+  design_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "LoadTest.kt:111-115 marks the first 3 requests of the first `concurrency` sessions as the cold window; LoadModel.kt:43 reports the cold p95 on its own"
+        - "LoadModel.kt:55-63 nfr1Verdict requires cold.p95 < 500 ms and fails a run with no cold window (Q-TASK-52-2, option a)"
+        - "LoadModelTest `NFR-1 also needs the cold window under 500 ms, and a cold window to judge`"
+    - id: "DES-001 §8 NFR-1"
+      verdict: met
+      evidence:
+        - "Pacing: LoadModel.kt:128-159 Pacer (default 10, at most 15 requests/second, below the 20/s steady rate in DES-001 §9); LoadTest.kt:88 calls pacer.await() before each request; LoadTest.kt:202-203 checks LOAD_TEST_RATE; the report names the rate (LoadTest.kt:163)"
+        - "LoadModelTest `the pacer spaces requests by the interval and starts at once`, `the pacer refuses a rate above the API's steady rate`"
+        - "Failures: LoadTest.kt:99 throws RequestFailed on any non-2xx answer after recording the sample; LoadTest.kt:115-121 and 129-135 record a bad body as 598; LoadTest.kt:212-222 catches every session exception, so the cleanup (232-243) and the report (247-258) always run; LoadModel.kt:46 counts every non-2xx except 429 as an error"
+        - "LoadModelTest `any answer that is not 2xx or 429 is a failure`"
+    - id: "DES-001 §11 / SPEC-001/NFR-4"
+      verdict: met
+      evidence:
+        - "LoadModel.kt:105-124 projectMonthlyCost; the SnapStart restore line is removed (Java has no SnapStart charge); the DynamoDB on-demand prices are the reduced ones (LoadModel.kt:71-74)"
+        - "LoadModelTest `a generous session stays inside the budget ...`, `the Design's own assumption of 100k requests at 200 ms fits the budget`"
+    - id: "Definition of done (both items)"
+      verdict: unclear
+      evidence:
+        - "No p95 or cost has been measured yet. The run waits for the dev job from the fast-lane change in Q-TASK-52-1 (COMP-11). See F-4 (note, waits_on COMP-11). This is allowed for a check that runs only against dev (_shared §11)."
+  findings:
+    - id: F-4
+      severity: note
+      about: "Definition of done"
+      text: >-
+        Carried over from round 1. Neither definition-of-done item has a measurement yet. The task can close only after
+        the fast-lane job from Q-TASK-52-1 has run and its report shows both PASS lines.
+      suggestion: "Attach the job's report to the record when the fast-lane change is done; close Q-TASK-52-1 as resolved by that FLC."
+      waits_on: "COMP-11"
+    - id: F-8
+      severity: minor
+      about: "LoadTest.kt:103-106, 119, 133, 220 (badAnswer and the generic catch)"
+      text: >-
+        badAnswer adds a second sample for a request that already has one: the 2xx sample stays, and a 598 sample with
+        0 ms is added. A generic exception adds a sample under the made-up operation "session". These samples raise
+        `requests` per session in the cost projection and add 0 ms values to the latency figures. The verdict is still
+        right, because any 598 fails NFR-1. Only the report's figures for a run that already failed are off.
+      suggestion: "Replace the request's sample instead of adding one, or keep failure markers out of the latency and usage figures."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "LoadModel.kt:128-159 Pacer and the cold window"
+      text: >-
+        Requests are now spaced 100 ms apart, so the 8 cold-window sessions no longer start at the same moment. A new
+        execution environment starts only while the earlier ones are still busy, usually during the first SnapStart
+        restores. The cold window has about 24 samples. Its nearest-rank p95 is the 23rd value, so if a run has only
+        one cold start, that request does not move the cold p95. The verdict matches the answer to Q-TASK-52-2 (a) as
+        written. Whether a real run got enough cold starts can be seen in the cold-window max in the report.
+      suggestion: "When the dev run is reviewed, check that the cold-window max shows a SnapStart restore; optionally print the count of cold samples above the warm p95."
+      waits_on: null
+    - id: F-10
+      severity: note
+      about: "LoadTest.kt:167-171"
+      text: "ktlint wrapped `if (possiblyLeaked > 0)` over three lines. It reads oddly but has no effect."
+      suggestion: "None required."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-5, F-6]
