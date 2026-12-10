@@ -1897,6 +1897,8 @@ def _outside_blockers(task):
                 data = yaml.safe_load(m.group(2))
             except yaml.YAMLError:
                 continue
+            if isinstance(data, dict) and isinstance(data.get('handover'), dict):   # the hand-over's own list
+                data = data['handover'].get('open_questions') or []                  # (PLAN-001/TASK-54's Q-TASK-54-2)
             for q in (data if isinstance(data, list) else [data]):
                 if isinstance(q, dict) and re.match(r'Q-TASK-\d+-\d+$', str(q.get('id', ''))):
                     comps = q.get('needs_change_in') or ([m.group(1)] if m.group(1) else [])
@@ -1906,8 +1908,9 @@ def _outside_blockers(task):
             n = re.search(r'needs_change_in:[ \t]*\[([^\]]*)\]', entry)
             if not n or not re.match(r'Q-TASK-\d+-\d+$', qid):
                 continue
-            st_ = re.search(r'^[ \t]*(?:-[ \t]*)?status:[ \t]*(\w+)', entry, re.M)
-            bl_ = re.search(r'^[ \t]*(?:-[ \t]*)?blocking:[ \t]*(\w+)', entry, re.M)
+            # as its own line ("  status: open") or inline ("- Q-… (status: open, blocking: yes, …): …")
+            st_ = re.search(r'(?:^[ \t]*(?:-[ \t]*)?|[(,;][ \t]*)status:[ \t]*(\w+)', entry, re.M)
+            bl_ = re.search(r'(?:^[ \t]*(?:-[ \t]*)?|[(,;][ \t]*)blocking:[ \t]*(\w+)', entry, re.M)
             latest[qid] = (st_.group(1) if st_ else '', bl_.group(1).lower() if bl_ else '',
                            [c for c in re.findall(r'COMP-\d+', n.group(1)) if c not in own])
     flcs = {}
