@@ -8,6 +8,7 @@ import com.microsoft.playwright.Playwright
 import com.microsoft.playwright.options.AriaRole
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.support.clickByMouse
+import io.github.tbgardner.fitness.acceptance.e2e.support.launchSelectedBrowser
 import java.io.File
 import java.nio.file.Paths
 import javax.xml.parsers.DocumentBuilderFactory
@@ -59,7 +60,7 @@ internal fun evidenceFolder(caseId: String): File {
 /** One browser with the web app of the dev stack (DevStack.WEB_APP_URL), driven with Playwright by what a user sees. */
 class WebApp : AutoCloseable {
     private val playwright = Playwright.create()
-    private val browser: Browser = playwright.chromium().launch()
+    private val browser: Browser = launchSelectedBrowser(playwright)
     private val context: BrowserContext = browser.newContext()
     var page: Page = context.newPage()
         private set
