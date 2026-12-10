@@ -5,7 +5,7 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 28
+version: 29
 status: approved
 parents:
 - {id: DES-001, version: 17}
@@ -609,7 +609,7 @@ tasks:
   verifies_nfr: []
   components: [COMP-2, COMP-3]
   tests: []
-  writes_tests: [TC-4.1.1, TC-4.2.1, TC-4.5.1, TC-4.6.1, TC-4.7.1, TC-4.10.1, TC-4.11.1]
+  writes_tests: [TC-4.2.1, TC-4.5.1, TC-4.6.1, TC-4.7.1, TC-4.10.1, TC-4.11.1]
   depends_on: [TASK-2, TASK-6, TASK-9, TASK-12]
   context: [DES-001 §3.2, TST-001 strategy, TST-001 cases in writes_tests, SPEC-001/US-4]
   definition_of_done: ['Executable tests exist for every case in writes_tests, each named after its case ID (check_change.py checks
@@ -1285,11 +1285,11 @@ tasks:
     decisions: []
   verifies_nfr: []
   components: [COMP-2, COMP-3]
-  tests: [TC-8.1.3, TC-8.3.1, TC-8.4.1, TC-4.1.1]
+  tests: [TC-8.1.3, TC-8.3.1, TC-8.4.1]
   writes_tests: []
   depends_on: [TASK-8, TASK-20, TASK-23, TASK-30, TASK-41, TASK-42]
   context: [DES-001 §3.2, SPEC-001/US-8, DES-001 §12, TST-001 cases in tests]
-  definition_of_done: ['Acceptance tests pass: TC-8.1.3, TC-8.3.1, TC-8.4.1, TC-4.1.1']
+  definition_of_done: ['Acceptance tests pass: TC-8.1.3, TC-8.3.1, TC-8.4.1']
 - id: TASK-47
   title: Make TC-3.1.1's Android and iOS tests find controls in the merged tree
   milestone: MS-4
@@ -1716,6 +1716,58 @@ tasks:
   depends_on: [TASK-58, TASK-33, TASK-34, TASK-48, TASK-51, TASK-52, TASK-55, TASK-56, TASK-59, TASK-62]
   context: [DES-001 §4 D-10, DES-001 §13]
   definition_of_done: [Apps approved and live in both stores, Prod deployment approved and live]
+- id: TASK-64
+  title: Make TC-4.1.1's browser test use the shared calendar dot helper
+  milestone: MS-3
+  type: test
+  executor: agent
+  size: S
+  description: 'PLAN-001/TASK-61 Q-TASK-61-4 (a): in TC-4.1.1''s browser test (LogWorkoutE2eTest, written by TASK-20), replace the
+    private seeChestDotInside with the shared seeDotInside(today, WorkoutTexts.CHEST_DOT) from the e2eBrowser support
+    (support/HistoryJourney.kt), which reads a day''s dots from the cell''s merged label (DES-001 §3.2). No step, data or assertion
+    of the case changes. TC-4.1.1 moves from TASK-20''s writes_tests to this task''s (one writer per case).
+
+    '
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-11]
+  tests: []
+  writes_tests: [TC-4.1.1]
+  depends_on: [TASK-61]
+  context: [TST-001 strategy, TST-001 cases in writes_tests, DES-001 §3.2, SPEC-001/US-4]
+  definition_of_done: ['TC-4.1.1''s browser test uses seeDotInside(today, WorkoutTexts.CHEST_DOT) and has no private seeChestDotInside;
+      no step, data or assertion of the case changes', 'TC-4.1.1''s tests compile and fail only on behaviour that isn''t built yet',
+    check_change.py passes]
+- id: TASK-65
+  title: Pass TC-4.1.1 (log a workout, see its dot on the calendar) end to end
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: S
+  description: 'PLAN-001/TASK-61 Q-TASK-61-4 (a): TC-4.1.1 leaves TASK-46 (tests and definition of done; TASK-46 still covers
+    US-4.AC-1) and comes here, after TASK-64 changes its browser test. The app already does what the case checks (TASK-41 logs
+    the workout, TASK-46 shows the dot), so the task changes no code: it is closed with `sdlc/run close` once TC-4.1.1 passes
+    against dev.
+
+    '
+  covers: [SPEC-001/US-4.AC-1]
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components: [COMP-2]
+  tests: [TC-4.1.1]
+  writes_tests: []
+  depends_on: [TASK-46, TASK-64]
+  context: [DES-001 §3.2, SPEC-001/US-4, TST-001 cases in tests]
+  definition_of_done: ['Acceptance tests pass: TC-4.1.1']
 renumbered:
 - plan_version: 5
   map: {TASK-1: TASK-2, TASK-2: TASK-1, TASK-4: TASK-9, TASK-5: TASK-4, TASK-6: TASK-29, TASK-7: TASK-30, TASK-8: TASK-31,
@@ -2232,3 +2284,9 @@ changelog:
     to read the day cell''s merged label (description and definition of done; its "no test file changes" item now allows that
     change only). No change to scope, coverage, tests, writes_tests, dependencies or numbering. v27 was approved on 2026-12-10
     by Tiberiu Gradinariu'}
+- {version: 29, date: '2026-12-10', author: 'Claude (planning agent, sdlc/run revise), for the tech lead', change: 'Answer to
+    TASK-61''s Q-TASK-61-4 (a) and to the planning agent''s Q-1 (a): new test task TASK-64 (MS-3, S) replaces LogWorkoutE2eTest''s
+    private seeChestDotInside with the shared seeDotInside(today, WorkoutTexts.CHEST_DOT); TC-4.1.1 moves from merged TASK-20''s
+    writes_tests to TASK-64''s. New TASK-65 (mobile, MS-3, S, COMP-2) covers US-4.AC-1 and passes TC-4.1.1 against dev with no
+    code change, depending on TASK-46 and TASK-64; TC-4.1.1 leaves merged TASK-46 (tests and definition of done; TASK-46 still
+    covers US-4.AC-1). No change to scope or numbering. v28 was approved on 2026-12-10 by Tiberiu Gradinariu'}
