@@ -18,10 +18,10 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 | 0 | [constitution](constitution.md) | extracted v1 | checklinks |
 | 1 | [intake](intake.md) | extracted v2 | Brief rules, checklinks |
 | 2 | [spec](spec.md) | extracted v2 | Spec rules, check_supersedes, checklinks |
-| 3a / 3c | [test-design](test-design.md) | extracted v2 | check_test |
-| 3b | [design](design.md) | extracted v2 | check_design, checklinks |
-| 4 | [planning](planning.md) | extracted v5 | check_plan, build_context (all tasks); revision mode: `sdlc/run revise` checks |
-| 5–7 | [orchestrator](orchestrator.md) | **ready v7** | merge rules, run log, usage ledger |
+| 3a / 3c | [test-design](test-design.md) | extracted v3 | check_test; revision mode: `sdlc/run revise` checks (cases unchanged) |
+| 3b | [design](design.md) | extracted v3 | check_design, checklinks; revision mode: `sdlc/run revise` checks (declared sections only) |
+| 4 | [planning](planning.md) | extracted v6 | check_plan, build_context (all tasks); revision mode: `sdlc/run revise` checks |
+| 5–7 | [orchestrator](orchestrator.md) | **ready v8** | merge rules, run log, usage ledger |
 | 5 | [implementation-test](implementation-test.md) | **ready v5** | check_change, the suite compiles and runs |
 | 5 | [coder](coder.md) | **ready v5** | pipeline, check_change, check_cases |
 | 6 | [reviewer](reviewer.md) | **ready v6** | review.yaml fields, merge rules |
