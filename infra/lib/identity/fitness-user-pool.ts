@@ -29,6 +29,8 @@ export interface CustomEmailSender {
 
 export interface FitnessUserPoolProps {
   readonly environmentName: EnvironmentName;
+  /** Both stacks: Cognito calls this pre-sign-up trigger, which rejects a sign-up without the privacy-notice attribute (D-7). */
+  readonly preSignUp?: IFunction;
   /** Dev stack only: Cognito calls this trigger instead of sending emails (DES-001 §10). Prod uses Cognito's built-in email. */
   readonly customEmailSender?: CustomEmailSender;
 }
@@ -70,10 +72,11 @@ export class FitnessUserPool extends Construct {
       },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
       email: UserPoolEmail.withCognito(),
-      ...(props.customEmailSender && {
-        customSenderKmsKey: props.customEmailSender.key,
-        lambdaTriggers: { customEmailSender: props.customEmailSender.function },
-      }),
+      ...(props.customEmailSender && { customSenderKmsKey: props.customEmailSender.key }),
+      lambdaTriggers: {
+        ...(props.preSignUp && { preSignUp: props.preSignUp }),
+        ...(props.customEmailSender && { customEmailSender: props.customEmailSender.function }),
+      },
     });
 
     this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`);

@@ -6,6 +6,7 @@ import { FitnessTable } from './database/fitness-table';
 import { backendLambdaCode } from './identity/email/backend-code';
 import { CodeCatcher } from './identity/email/code-catcher';
 import { FitnessUserPool } from './identity/fitness-user-pool';
+import { PreSignUp } from './identity/pre-sign-up';
 import { LogRetentionAspect } from './observability/log-retention';
 import { AccountDeletionFunction } from './service/account-deletion-function';
 import { API_HANDLER, ApiFunction } from './service/api-function';
@@ -43,6 +44,7 @@ export class FitnessStack extends Stack {
   readonly apiFunction: ApiFunction;
   readonly accountDeletion: AccountDeletionFunction;
   readonly webHosting: FitnessWebHosting;
+  readonly preSignUp: PreSignUp;
   /** Dev stack only. */
   readonly codeCatcher?: CodeCatcher;
   /** Dev stack only. */
@@ -56,8 +58,11 @@ export class FitnessStack extends Stack {
     if (props.environmentName === 'dev') {
       this.codeCatcher = new CodeCatcher(this, 'CodeCatcher', { code: backendLambdaCode(this) });
     }
+    // Both stacks: rejects a sign-up without the privacy-notice attribute (DES-001 D-7, PLAN-001/TASK-59).
+    this.preSignUp = new PreSignUp(this, 'PreSignUp', { code: backendLambdaCode(this) });
     this.identity = new FitnessUserPool(this, 'Identity', {
       environmentName: props.environmentName,
+      preSignUp: this.preSignUp.function,
       customEmailSender: this.codeCatcher && { function: this.codeCatcher.function, key: this.codeCatcher.key },
     });
     this.webHosting = new FitnessWebHosting(this, 'WebHosting', {
