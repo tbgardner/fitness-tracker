@@ -1,0 +1,141 @@
+id: REV-TASK-52-r1
+type: review
+task: PLAN-001/TASK-52
+change_request: "pull request #238"
+commit: "44f0e532ae5a3e5f61db524132f04321bdebc612"
+round: 1
+date: 2026-12-09
+packet: "1b840466bf8e17403a76c5c5e7e9d69852eb7ae7779f35896ea82cb6fd084c9e"
+agents:
+  author: "coder@6 (packet 9974d603f4ddd5fe6a0e5208e4f8ec629dd880e803ef3231bb8f6ceb52396a68)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # task has no cases (tests: [], writes_tests: [])
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # backend/** (COMP-6) and README.md (shared file in sdlc/scope.yaml:44); no acceptance test touched
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers no AC
+  test_cases: []           # task has no tests or writes_tests
+  design_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "backend/src/loadTest/kotlin/io/github/tbgardner/fitness/backend/loadtest/LoadTest.kt:91-110 marks the first 3 requests of the first `concurrency` sessions as the cold window; LoadModel.kt:38-46 reports a separate cold p95 (D-3: 'Cold start p95 is measured in the load test')"
+        - "infra/lib/service/api-function.ts:41-43 (1,024 MB, SnapStart ON_PUBLISHED_VERSIONS), from earlier tasks"
+        - "LoadModelTest `report groups by operation and flags cold requests`"
+        - "Whether the NFR-1 verdict must give cold starts their real weight at the target load is F-3"
+    - id: "DES-001 §8 NFR-1"
+      verdict: not_met
+      evidence:
+        - "LoadModel.kt:50-53 nfr1Verdict (p95 per operation and overall < 500 ms, no 5xx or 429); LoadModelTest `NFR-1 needs p95 under 500 ms and no 5xx or 429`"
+        - "The load is not 10x the target traffic and will be throttled: F-1"
+        - "A single error ends the run with no report: F-2"
+    - id: "DES-001 §11 / SPEC-001/NFR-4"
+      verdict: met
+      evidence:
+        - "LoadModel.kt:95-116 projectMonthlyCost: requests and Lambda time measured per session and scaled to targetWorkoutsPerMonth(); fixed costs from §11"
+        - "LoadModelTest `a generous session stays inside the budget ...`, `the Design's own assumption of 100k requests at 200 ms fits the budget`"
+    - id: "Definition of done (both items)"
+      verdict: unclear
+      evidence:
+        - "Neither p95 nor the cost has been measured. The run needs the dev job from the fast-lane change in Q-TASK-52-1 (COMP-11): F-4"
+  findings:
+    - id: F-1
+      severity: major
+      about: "LoadTest.kt:33, 157-175 (load profile) / DES-001 §8 NFR-1, §9 throttling"
+      text: >-
+        The runner plays 578 sessions (about 6,400 requests) back to back on 8 threads, with no pacing. Each thread sends
+        its next request as soon as the last one answers, so the request rate is 8 divided by the latency. At
+        100–200 ms that is 40–80 requests/second. A day at 10x the target is about 0.07 requests/second, so this is
+        hundreds of times the target rate, not 10x as DES-001 §8 says. It is also above the HTTP API's steady rate of
+        20 requests/second (DES-001 §9). Once the 50-request burst is used up, API Gateway answers 429, and
+        nfr1Verdict (LoadModel.kt:52) fails on any 429. NFR-1 would then be reported failed because of the test's own
+        rate, not the API's latency. The comment at LoadTest.kt:33 ("default 8, below the API's 20 requests/second
+        rate limit") confuses concurrent users with requests per second.
+      suggestion: >-
+        Pace the requests: either cap the rate to a stated value below 20 requests/second, or spread the sessions to
+        match a stated 10x arrival rate. Name the rate in the report, and have a unit test prove the pacing.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "LoadTest.kt:95, 104-105, 165-175 (error handling)"
+      text: >-
+        Only IOException is caught. A 429, 5xx, 401 or 403 answer has a JSON object body, or a body without "id". On
+        listExercises, `as JsonArray` (line 95) throws ClassCastException. On createWorkout, `getValue("id")`
+        (line 105) throws NoSuchElementException. Neither exception is caught at line 168, so `futures.forEach { it.get() }`
+        (line 174) throws ExecutionException and main ends. There is no report, the cleanup loop never runs (so the
+        workouts already logged stay in dev), and nobody sees the 5xx/429 counts. Combined with F-1, a run will most
+        likely end this way.
+      suggestion: >-
+        Treat a non-2xx answer as a failed request: record the sample, end that session, and continue. Always render
+        the report and run the cleanup (try/finally). The run should still exit non-zero.
+      waits_on: null
+    - id: F-3
+      severity: major
+      about: "D-3 / SPEC-001/NFR-1 / TST-001 nfr_approach NFR-1 ('including cold starts') — LoadTest.kt:45, 167; LoadModel.kt:50-53"
+      text: >-
+        Only 3 requests in each of the first 8 sessions count as cold: about 24 of about 6,400 samples, 8 of 578 per
+        operation (about 1.4%). They can never move an overall or per-operation p95, so the verdict effectively
+        ignores cold starts. At the real target rate (about 58 sessions a day), execution environments go idle
+        between sessions, so a large share of real requests would hit a SnapStart restore. Compressing a day into
+        minutes removes them. The sources don't settle whether the NFR-1 verdict must give cold starts the weight
+        they have at the target load, or whether reporting the cold window separately (D-3) is enough. The code
+        chose the second reading, and its comment (LoadModel.kt:49, "cold starts included") overstates it.
+      suggestion: >-
+        Raise an open question for the human with the options: (a) the verdict also requires cold-window p95
+        < 500 ms; (b) the run is shaped so that the cold-start share matches the target arrival rate; (c) the cold
+        p95 is reported only, as now. Until the answer, fix the comment.
+      waits_on: "Q-TASK-52-2 (to be raised by the author)"
+    - id: F-4
+      severity: note
+      about: "Definition of done"
+      text: >-
+        Neither DoD item has a measurement yet. Under _shared §11 that is acceptable for a check that runs only
+        against dev, and the human has answered Q-TASK-52-1 (option 1). The task can be closed only after the
+        fast-lane job has run and its report shows both PASS lines.
+      suggestion: "Attach the job's report to the record when the fast-lane change is done."
+      waits_on: "COMP-11"
+    - id: F-5
+      severity: minor
+      about: "LoadModel.kt:62-64 (prices)"
+      text: >-
+        SnapStart for the Java managed runtime has no restore or cache charge (that charge applies to Python and .NET).
+        The DynamoDB on-demand prices (1.4846 / 0.2969 per million) look like the prices before the late-2024 price cut,
+        roughly twice today's. Both errors only overestimate the cost, so the NFR-4 verdict is conservative, but
+        the report's line items are off.
+      suggestion: "Check the prices in the AWS Pricing Calculator (DES-001 §11) and drop the SnapStart restore line or set it to 0 with a comment."
+      waits_on: null
+    - id: F-6
+      severity: minor
+      about: "LoadTest.kt:79-82, 104-106"
+      text: >-
+        If createWorkout's answer is lost after the server has stored the workout (a timeout), the workout is never
+        added to `created` and stays in dev. Also, transport-failure samples round milliseconds down while answered
+        ones round up.
+      suggestion: "Note the leak in the report, or clean up by listing the test users' workouts in the date range used."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "LoadTest.kt:54-65 unitsOf"
+      text: >-
+        DynamoDB units are estimated from item counts, not measured, while TST-001 nfr_approach says 'cost projected
+        from load-test usage'. The change request lists this for the human to confirm, and the report says to
+        cross-check against ConsumedCapacity or Cost Explorer.
+      suggestion: "None required."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
