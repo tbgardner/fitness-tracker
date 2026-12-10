@@ -1,10 +1,9 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
-import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
-import io.github.tbgardner.fitness.acceptance.e2e.support.Visitor
 import io.github.tbgardner.fitness.acceptance.e2e.support.clickByMouse
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeDotInside
 import org.junit.Test
 
 /** The labels of the log-workout screen: proposals until the screen task answers (PLAN-001/TASK-20 Q-TASK-20-1). */
@@ -59,11 +58,7 @@ class LogWorkoutE2eTest {
         visitor.logIn(email, "Lift2026")
         // and today shows a chest dot on the calendar: the dot is inside today's day cell, today being the browser's date
         val today = visitor.page.evaluate("new Date().toLocaleDateString('sv-SE')") as String
-        visitor.seeChestDotInside(today)
+        visitor.seeDotInside(today, WorkoutTexts.CHEST_DOT)
         visitor.screenshot("calendar-with-chest-dot")
     }
 }
-
-private fun Visitor.seeChestDotInside(isoDate: String) =
-    page.getByLabel(WorkoutTexts.dayCell(isoDate), Page.GetByLabelOptions().setExact(true))
-        .getByLabel(WorkoutTexts.CHEST_DOT, Locator.GetByLabelOptions().setExact(false)).first().waitFor()
