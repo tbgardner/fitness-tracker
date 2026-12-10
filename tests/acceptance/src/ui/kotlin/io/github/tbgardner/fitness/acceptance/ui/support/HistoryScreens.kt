@@ -15,6 +15,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.app.App
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.workout_error_future_date
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -40,6 +42,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
+import org.jetbrains.compose.resources.getString
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -185,7 +188,11 @@ fun personalRecord(name: String, group: MuscleGroup, reps: Int, weightKg: Double
 )
 
 /** Starts the app root with the faked clients and a fixed clock (the time zone is UTC+2), and logs in. */
-fun ComposeUiTest.startHistoryApp(api: FakeHistoryApi, now: Instant): FakeCognitoClient {
+suspend fun ComposeUiTest.startHistoryApp(api: FakeHistoryApi, now: Instant): FakeCognitoClient {
+    // The app's message resources load asynchronously, and waitUntil blocks the browser's event loop, so a message the test
+    // waits for would never get its text: load the file once, here, where the test can suspend (the cases that check a
+    // message by its text do the same with getString).
+    getString(Res.string.workout_error_future_date)
     val cognito = FakeCognitoClient()
     val client = api.client()
     setContent {
