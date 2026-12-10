@@ -163,6 +163,10 @@ class AccessibilityTest {
         scan("opened workout")
         press("Remove Bench Press")
         scan("opened workout without exercises")
+        // A save with no exercise left is blocked and offers the delete instead (US-10.AC-3).
+        press("Save workout")
+        waitForNode(hasText("Delete workout instead") and hasClickAction())
+        scan("opened workout, save blocked")
         press("Delete workout instead")
         waitForNode(hasText("Confirm deletion") and hasClickAction())
         scan("delete workout confirmation")
@@ -212,12 +216,22 @@ class AccessibilityTest {
     @Test
     fun theVerifyYourEmailScreenIsAccessible() = runComposeUiTest {
         show()
+        press("Verify your email")
+        waitForNode(hasText("Send a new code") and hasClickAction())
+        scan("verify your email")
+    }
+
+    @Test
+    fun theCodeEntryScreenAfterSignUpIsAccessible() = runComposeUiTest {
+        show()
         press("Sign up")
         enter("Email", "new.user@example.com ")
         enter("Password", "Lift2026")
         onNodeWithText("privacy notice", substring = true).performClick()
         press("Sign up")
-        scan("verify your email")
+        // The code step; its texts are string resources, which load a moment after the screen is shown.
+        waitForNode(hasText("Send a new code") and hasClickAction())
+        scan("code entry after sign-up")
     }
 
     private fun descriptionIs(text: String) = SemanticsMatcher("has description $text") {
