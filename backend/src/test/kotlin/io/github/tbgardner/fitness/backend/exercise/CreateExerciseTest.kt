@@ -11,6 +11,7 @@ import io.github.tbgardner.fitness.backend.api.call
 import io.github.tbgardner.fitness.backend.api.event
 import io.github.tbgardner.fitness.backend.api.handler
 import io.github.tbgardner.fitness.backend.profile.Account
+import io.github.tbgardner.fitness.backend.profile.AccountDirectory
 import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.ExerciseDto
 import io.github.tbgardner.fitness.shared.api.ExerciseInputDto
@@ -65,10 +66,11 @@ class CreateExerciseTest {
         val accounts = FakeAccounts()
         val api = api(accounts)
         api.create("Landmine Press")
+        accounts.asked.clear()
 
         api.create("Sled Push")
 
-        assertEquals(listOf(USER_ID), accounts.asked)
+        assertEquals(emptyList<String>(), accounts.asked)
     }
 
     @Test
@@ -156,5 +158,18 @@ class CreateExerciseTest {
         // 60 characters outside the Basic Multilingual Plane are 120 UTF-16 units.
         assertEquals(201, api.create("\uD83C\uDFCB".repeat(60)).status)
         assertEquals(422, api.create("b".repeat(61)).status)
+    }
+
+    // DES-001 §9 "Deleted accounts": the user is disabled between ensure-profile's put and its second read (REV-TASK-32-r1 F-3).
+    @Test
+    fun aUserDisabledBetweenTheProfilePutAndTheSecondReadGets404AndNothingIsStored() {
+        val enabled = Account(true, EMAIL, "2026-11-01", SIGNED_UP_AT)
+        var reads = 0
+        val accounts = AccountDirectory { if (++reads == 1) enabled else enabled.copy(enabled = false) }
+
+        val answer = handler(profiles, accounts, exercises).create("Sled Push", MuscleGroup.LEGS)
+
+        assertEquals(404, answer.status)
+        assertTrue(profiles.items.isEmpty() && exercises.items.isEmpty() && exercises.nameKeys.isEmpty())
     }
 }

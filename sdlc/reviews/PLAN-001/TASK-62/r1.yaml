@@ -1,0 +1,117 @@
+id: REV-TASK-62-r1
+type: review
+task: PLAN-001/TASK-62
+change_request: "pull request #260"
+commit: "74dc24ba9173c9948a061f5871eaa70bda69f9bd"
+round: 1
+date: 2026-12-10
+packet: "40807a010430fa9ea7cb3420b2e3c1f9253a9a5ea765e14b3395fc51db6fb208"
+agents:
+  author: "coder@6 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-3.AC-1
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/profile/EnsureProfile.kt:48-54 (second AdminGetUser after the conditional put; deletes the created profile and answers 404)"
+        - "CreateExercise.kt:53-55, CreateWorkout.kt:51,90, UpdateWorkout.kt:63: every write goes through the same step before it retries, so the 404 comes before any second write"
+        - "GetProfileTest.aUserDisabledBetweenThePutAndTheSecondReadLosesTheProfileItCreatedAndGets404"
+        - "GetProfileTest.anAccountDeletedBetweenThePutAndTheSecondReadAlsoLosesTheProfile"
+        - "tests/acceptance/src/integration/.../account/DeletedAccountTokenTest.kt:16 tc_3_1_2_stillValidTokenAfterAccountDeletionIsRefusedAsNotFound (runs against dev after merge)"
+  test_cases:
+    - id: TC-3.1.2
+      verdict: proven
+      evidence:
+        - "DeletedAccountTokenTest.kt:16 tc_3_1_2_stillValidTokenAfterAccountDeletionIsRefusedAsNotFound: TASK-60's test, not changed here. It uses the case's data (\"Sled Push\", legs) and asserts 404 NOT_FOUND for getProfile and createExercise, and that the exercise can't be retrieved afterwards. It is an integration test and runs against dev after merge (same precedent as REV-TASK-27-r1)."
+        - "The server path it exercises: EnsureProfile.kt:39 (disabled user, 404) and EnsureProfile.kt:48-54 (the race closed by this task)"
+  design_conformance:
+    - id: "DES-001 §9 Deleted accounts (ensure-profile second read)"
+      verdict: met
+      evidence:
+        - "EnsureProfile.kt:48-54"
+        - "DynamoDbProfileStore.kt:28-30 DeleteItem on USER#u / PROFILE; AwsAdaptersTest.deleteRemovesTheProfileItemByItsKey"
+    - id: AP-8
+      verdict: not_met
+      evidence:
+        - "F-1: the on-failure destination is configured for $LATEST, but the deletion function is always invoked through its alias live, so a failed run never reaches the queue"
+    - id: requestAccountDeletion
+      verdict: not_met
+      evidence:
+        - "Start failure: RequestAccountDeletion.kt:87-94 logs one EMF line (namespace Fitness, AccountDeletionStartFailed, userId and username, no email) and rethrows, so the answer is 500 with the user disabled. RequestAccountDeletionContractTest.aDeletionThatCouldNotBeStartedLogsTheMetricWithTheUserIdAndUsernameButNoEmail and aDeletionThatStartsLogsNoMetric. This part is met."
+        - "Asynchronous invocation with an on-failure destination: not met, see F-1"
+    - id: "DES-001 §9 Failed account deletions (queue, 14 days, two alarms, README)"
+      verdict: not_met
+      evidence:
+        - "Queue fitness-account-deletion-failed-<env>, 14 days: account-deletion-function.ts:39-43; account-deletion.test.ts 'sends the events of failed runs to a queue that keeps them 14 days'"
+        - "Alarms: fitness-observability.ts:122-140; fitness-observability.test.ts 'alarms on a message in the failed-deletions queue' and 'alarms on any AccountDeletionStartFailed'"
+        - "README: infra/lib/service/README.md"
+        - "The queue never receives a failed run's event (F-1), so the queue alarm can't fire"
+  findings:
+    - id: F-1
+      severity: blocking
+      about: "infra/lib/service/account-deletion-function.ts:53 (AP-8, DES-001 §9 Failed account deletions)"
+      text: >-
+        `onFailure` is set on the Function. CDK then creates an AWS::Lambda::EventInvokeConfig with Qualifier "$LATEST".
+        I confirmed this with `cdk synth`: in fitness-dev.template.json, AccountDeletionFunctionEventInvokeConfig0488AD7E has
+        "Qualifier": "$LATEST". The API function starts deletions through the alias ARN:
+        fitness-stack.ts:84 sets DELETION_FUNCTION_NAME to accountDeletion.alias.functionArn, and LambdaDeletionStarter.kt:13
+        invokes that ARN with InvocationType EVENT. Lambda applies the async-invoke settings of the qualifier that was invoked
+        (here the alias `live`), and the alias has none. So a run that fails after Lambda's retries is dropped and never
+        queued. The queue alarm can never fire, and US-3.AC-3 is silently missed for that user, which is exactly the risk
+        DES-001 §13 lists. The CDK test in account-deletion.test.ts checks FunctionName and the destination but not the
+        Qualifier, so it passes anyway.
+      suggestion: >-
+        Configure the destination on the alias, inside this file. For example, pass `onFailure: new SqsDestination(this.failedQueue)`
+        to `new Alias(...)`, or call `this.alias.configureAsyncInvoke({ onFailure: ... })`, and remove it from the Function.
+        Then extend the CDK test to assert `Qualifier: 'live'` (or the alias reference) on the EventInvokeConfig. Also check
+        that the sqs:SendMessage grant still lands on the deletion function's role.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "DoD item 2; GetProfileTest.kt:110-134"
+      text: >-
+        The DoD asks for a unit test showing that "the write answers 404 without writing". Both race tests go through
+        getProfile, not through a write (createExercise, createWorkout, updateWorkout). None asserts that the write's item
+        isn't stored when the account is disabled between the put and the second read. The behaviour is right, because every
+        write calls the same EnsureProfile before its retry (CreateExercise.kt:54). Only the proof at the write level is
+        missing.
+      suggestion: "Add one race test through createExercise with the InMemory stores, asserting 404 NOT_FOUND, no profile and no exercise stored."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "infra/lib/service/README.md step A.1; fitness-observability.ts:124"
+      text: >-
+        Reading the message with `--visibility-timeout 600` hides it, so ApproximateNumberOfMessagesVisible drops to 0 and the
+        alarm returns to OK while the deletion is still unresolved. It fires again about 10 minutes later if the message is
+        not deleted. This is acceptable. A sentence in the README would avoid surprise.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "DoD item 4 (both alarms triggered in dev; manual rerun)"
+      text: >-
+        This is a post-deployment check by a human and can't be shown on the pull request. With F-1 unfixed, the forced failed
+        run in dev would not reach the queue and this DoD item would fail.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

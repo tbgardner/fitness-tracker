@@ -4,9 +4,15 @@ import com.fasterxml.jackson.databind.JsonNode
 import io.github.tbgardner.fitness.backend.deletion.AccountDeletion
 import io.github.tbgardner.fitness.backend.deletion.AccountDisabler
 import io.github.tbgardner.fitness.backend.deletion.DeletionStarter
+import io.github.tbgardner.fitness.backend.deletion.RequestAccountDeletion
 import io.github.tbgardner.fitness.backend.profile.Account
 import io.github.tbgardner.fitness.shared.api.AccountDeletionRequestDto
 import io.github.tbgardner.fitness.shared.api.ApiJson
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -107,6 +113,39 @@ class RequestAccountDeletionContractTest {
         val answer = handler(disabler = disabler, starter = { error("unavailable") }).delete(body(EMAIL))
 
         assertEquals(500, answer.status)
+    }
+
+    @Test
+    fun aDeletionThatCouldNotBeStartedLogsTheMetricWithTheUserIdAndUsernameButNoEmail() {
+        val lines = mutableListOf<String>()
+        val request = RequestAccountDeletion(FakeAccounts(), disabler, { error("unavailable") }, { lines += it })
+
+        val failure = runCatching {
+            request.operation().handle(ApiRequest(Caller(USER_ID, USER_ID), body(EMAIL), emptyMap(), emptyMap()))
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
+        val line = Json.parseToJsonElement(lines.single()).jsonObject
+        assertEquals(1, line.getValue("AccountDeletionStartFailed").jsonPrimitive.int)
+        assertEquals(USER_ID, line.getValue("userId").jsonPrimitive.content)
+        assertEquals(USER_ID, line.getValue("username").jsonPrimitive.content)
+        val metric = line.getValue("_aws").jsonObject.getValue("CloudWatchMetrics").jsonArray.single().jsonObject
+        assertEquals("Fitness", metric.getValue("Namespace").jsonPrimitive.content)
+        assertEquals(
+            "AccountDeletionStartFailed",
+            metric.getValue("Metrics").jsonArray.single().jsonObject.getValue("Name").jsonPrimitive.content,
+        )
+        assertTrue(EMAIL !in lines.single())
+    }
+
+    @Test
+    fun aDeletionThatStartsLogsNoMetric() {
+        val lines = mutableListOf<String>()
+
+        RequestAccountDeletion(FakeAccounts(), disabler, starter, { lines += it })
+            .operation().handle(ApiRequest(Caller(USER_ID, USER_ID), body(EMAIL), emptyMap(), emptyMap()))
+
+        assertEquals(emptyList<String>(), lines)
     }
 
     /** DES-001 §9 "Deleted accounts": the token is still valid, the profile is gone and the account disabled. */

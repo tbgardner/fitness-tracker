@@ -4,6 +4,7 @@ import {
   Alarm,
   ComparisonOperator,
   Dashboard,
+  Metric,
   GraphWidget,
   IMetric,
   MathExpression,
@@ -12,6 +13,7 @@ import {
 } from 'aws-cdk-lib/aws-cloudwatch';
 import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
 import { ITable } from 'aws-cdk-lib/aws-dynamodb';
+import { IQueue } from 'aws-cdk-lib/aws-sqs';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { Construct, IConstruct } from 'constructs';
@@ -49,6 +51,10 @@ export const ACCESS_LOG_FIELDS = {
   integrationError: '$context.integrationErrorMessage',
 };
 
+/** The metric requestAccountDeletion logs when it can't start the deletion function, in embedded metric format (DES-001 §9). */
+export const DELETION_START_FAILED_NAMESPACE = 'Fitness';
+export const DELETION_START_FAILED_METRIC = 'AccountDeletionStartFailed';
+
 export interface FitnessObservabilityProps {
   readonly environmentName: EnvironmentName;
   /** The environment's HTTP API and its stage (COMP-5). */
@@ -56,6 +62,8 @@ export interface FitnessObservabilityProps {
   readonly apiStage: IHttpStage;
   /** The environment's table (COMP-7), which dev's forced-5xx switch denies. */
   readonly table: ITable;
+  /** The deletion function's on-failure queue (COMP-6): a message in it is a deletion that failed for good. */
+  readonly deletionFailedQueue: IQueue;
 }
 
 /**
@@ -69,6 +77,10 @@ export class FitnessObservability extends Construct {
   readonly alertTopic: Topic;
   readonly serverErrorAlarm: Alarm;
   readonly latencyAlarm: Alarm;
+  /** A failed account deletion is queued (DES-001 §9 "Failed account deletions"). */
+  readonly deletionFailedAlarm: Alarm;
+  /** A deletion couldn't be started. */
+  readonly deletionStartFailedAlarm: Alarm;
   readonly dashboard: Dashboard;
 
   constructor(scope: Construct, id: string, props: FitnessObservabilityProps) {
@@ -104,6 +116,27 @@ export class FitnessObservability extends Construct {
       }),
       threshold: LATENCY_P95_MS,
       evaluationPeriods: LATENCY_PERIODS,
+    });
+    // SPEC-001/US-3.AC-3: a deletion that fails for good or never starts leaves the user's data in place until someone reruns it.
+    // A single occurrence alarms; a quiet queue or log has no data, which is fine.
+    this.deletionFailedAlarm = this.addAlarm('DeletionFailedAlarm', {
+      alarmName: `${name}-account-deletion-failed`,
+      alarmDescription: 'A message is in the failed account deletions queue: rerun it by hand within 14 days (DES-001 §9).',
+      metric: props.deletionFailedQueue.metricApproximateNumberOfMessagesVisible({ statistic: 'Maximum', period: Duration.minutes(5) }),
+      threshold: 0,
+      evaluationPeriods: 1,
+    });
+    this.deletionStartFailedAlarm = this.addAlarm('DeletionStartFailedAlarm', {
+      alarmName: `${name}-account-deletion-start-failed`,
+      alarmDescription: 'requestAccountDeletion could not start a deletion: rerun it by hand from the log (DES-001 §9).',
+      metric: new Metric({
+        namespace: DELETION_START_FAILED_NAMESPACE,
+        metricName: DELETION_START_FAILED_METRIC,
+        statistic: 'Sum',
+        period: Duration.minutes(5),
+      }),
+      threshold: 0,
+      evaluationPeriods: 1,
     });
     this.dashboard = new Dashboard(this, 'Dashboard', {
       dashboardName: `${name}-availability`,
@@ -168,6 +201,7 @@ export function addObservability(node: IConstruct): void {
     httpApi: stack.httpApi.api,
     apiStage: stack.httpApi.stage,
     table: stack.table.table,
+    deletionFailedQueue: stack.accountDeletion.failedQueue,
   });
 }
 

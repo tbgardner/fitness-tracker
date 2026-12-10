@@ -1,0 +1,83 @@
+id: REV-TASK-62-r2
+type: review
+task: PLAN-001/TASK-62
+change_request: "pull request #260"
+commit: "94a278268727c938e34a6ef2bdb6695a5a552fa8"
+round: 2
+date: 2026-12-10
+packet: "40807a010430fa9ea7cb3420b2e3c1f9253a9a5ea765e14b3395fc51db6fb208"
+agents:
+  author: "coder@6 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-3.AC-1
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/profile/EnsureProfile.kt:48-54 (second AdminGetUser after the conditional put; deletes the created profile and answers 404)"
+        - "GetProfileTest.aUserDisabledBetweenThePutAndTheSecondReadLosesTheProfileItCreatedAndGets404"
+        - "GetProfileTest.anAccountDeletedBetweenThePutAndTheSecondReadAlsoLosesTheProfile"
+        - "CreateExerciseTest.aUserDisabledBetweenTheProfilePutAndTheSecondReadGets404AndNothingIsStored (write level, new in 94a2782)"
+        - "infra/lib/service/account-deletion-function.ts:53-59 (on-failure destination on the live alias), so a run that fails for good is queued and alarmed"
+        - "tests/acceptance/src/integration/.../account/DeletedAccountTokenTest.kt:16 tc_3_1_2_stillValidTokenAfterAccountDeletionIsRefusedAsNotFound (runs against dev after merge)"
+  test_cases:
+    - id: TC-3.1.2
+      verdict: proven
+      evidence:
+        - "DeletedAccountTokenTest.kt:16 tc_3_1_2_stillValidTokenAfterAccountDeletionIsRefusedAsNotFound: TASK-60's test, not changed by this change request. It uses the case's data (\"Sled Push\", legs), asserts 404 NOT_FOUND for getProfile and for createExercise, and checks that the exercise can't be retrieved afterwards. It is an integration test and runs against dev after merge (same precedent as REV-TASK-27-r1)."
+        - "Server path it exercises: EnsureProfile.kt:39 (disabled user, 404) and EnsureProfile.kt:48-54 (the race this task closes)"
+  design_conformance:
+    - id: "DES-001 §9 Deleted accounts (ensure-profile second read)"
+      verdict: met
+      evidence:
+        - "EnsureProfile.kt:48-54"
+        - "DynamoDbProfileStore.kt:28-30 DeleteItem on USER#u / PROFILE; AwsAdaptersTest.deleteRemovesTheProfileItemByItsKey"
+    - id: AP-8
+      verdict: met
+      evidence:
+        - "account-deletion-function.ts:53-59: onFailure SqsDestination on Alias 'live'"
+        - "Reviewer cdk synth (output in /tmp/rev62r2, outside the repo): fitness-dev.template.json AccountDeletionLiveAliasEventInvokeConfig6B117E63 has Qualifier Fn::Select[7, Split(':', Ref AccountDeletionLiveAliasD71B359B)], which is the alias name, and OnFailure is the GetAtt Arn of AccountDeletionFailedQueue474959CC. It is the only EventInvokeConfig. The API function invokes this alias (fitness-stack.ts:84, LambdaDeletionStarter.kt:13)."
+        - "account-deletion.test.ts 'sends the events of failed runs to a queue that keeps them 14 days': asserts exactly one EventInvokeConfig, a Qualifier that is not $LATEST, and a Qualifier that references the alias"
+    - id: requestAccountDeletion
+      verdict: met
+      evidence:
+        - "RequestAccountDeletion.kt:87-94: on a start failure it logs one EMF line (namespace Fitness, AccountDeletionStartFailed, userId and username, no email) and rethrows, so the answer is 500 with the user already disabled"
+        - "RequestAccountDeletionContractTest.aDeletionThatCouldNotBeStartedLogsTheMetricWithTheUserIdAndUsernameButNoEmail; aDeletionThatStartsLogsNoMetric"
+        - "Asynchronous invocation with an on-failure destination: see AP-8"
+    - id: "DES-001 §9 Failed account deletions (queue, 14 days, two alarms, README)"
+      verdict: met
+      evidence:
+        - "Queue fitness-account-deletion-failed-<env>, 14 days: account-deletion-function.ts:39-43; account-deletion.test.ts"
+        - "sqs:SendMessage grant: in the synth output it is in AccountDeletionFunctionServiceRoleDefaultPolicy, on the deletion function's own role; account-deletion.test.ts asserts the action list"
+        - "Alarms: fitness-observability.ts:122-140; fitness-observability.test.ts 'alarms on a message in the failed-deletions queue' and 'alarms on any AccountDeletionStartFailed'"
+        - "README: infra/lib/service/README.md (rerun through the alias live, and the alarm behaviour while a message is held)"
+  findings: []
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - "REV-TASK-62-r1 F-1: the destination is now on the alias. Synth confirms the qualifier is the alias name, and the CDK test pins it."
+  - "REV-TASK-62-r1 F-2: CreateExerciseTest.aUserDisabledBetweenTheProfilePutAndTheSecondReadGets404AndNothingIsStored asserts 404 and that no profile, no exercise and no name key are stored."
+  - "REV-TASK-62-r1 F-3: README step A.1 now says the alarm returns to OK while the message is held."
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 94a278268727c938e34a6ef2bdb6695a5a552fa8
+  at: '2026-12-10T17:21:03Z'

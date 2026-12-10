@@ -36,11 +36,12 @@ class GetProfileTest {
         val accounts = FakeAccounts()
         val handler = handler(store, accounts)
         handler.call()
+        accounts.asked.clear()
 
         val answer = handler.call()
 
         assertEquals(answered, answer.body)
-        assertEquals(listOf(USER_ID), accounts.asked)
+        assertEquals(emptyList<String>(), accounts.asked)
     }
 
     @Test
@@ -52,7 +53,8 @@ class GetProfileTest {
 
         assertEquals(200, answer.status)
         assertEquals(setOf(USER_ID), store.items.keys)
-        assertEquals(listOf("name-1"), accounts.asked)
+        // Once to create the profile, once more to check that the account is still enabled.
+        assertEquals(listOf("name-1", "name-1"), accounts.asked)
     }
 
     @Test
@@ -95,11 +97,39 @@ class GetProfileTest {
                     stored = winner
                     return false
                 }
+
+                override fun delete(userId: String) = error("the winner's profile must stay")
             }
 
         val answer = handler(store).call()
 
         assertEquals(200, answer.status)
         assertEquals(answered, answer.body)
+    }
+
+    @Test
+    fun aUserDisabledBetweenThePutAndTheSecondReadLosesTheProfileItCreatedAndGets404() {
+        val store = InMemoryProfileStore()
+        val enabled = Account(true, EMAIL, "2026-11-01", SIGNED_UP_AT)
+        var reads = 0
+        // AdminDisableUser lands after the first read, which is before the put.
+        val accounts = AccountDirectory { if (++reads == 1) enabled else enabled.copy(enabled = false) }
+
+        val answer = handler(store, accounts).call()
+
+        assertEquals(404, answer.status)
+        assertEquals("""{"code":"NOT_FOUND","message":"Not found"}""", answer.body)
+        assertEquals(2, reads)
+        assertTrue(store.items.isEmpty())
+    }
+
+    @Test
+    fun anAccountDeletedBetweenThePutAndTheSecondReadAlsoLosesTheProfile() {
+        val store = InMemoryProfileStore()
+        var reads = 0
+        val accounts = AccountDirectory { if (++reads == 1) Account(true, EMAIL, "2026-11-01", SIGNED_UP_AT) else null }
+
+        assertEquals(404, handler(store, accounts).call().status)
+        assertTrue(store.items.isEmpty())
     }
 }
