@@ -1,10 +1,10 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
+import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import io.github.tbgardner.fitness.acceptance.e2e.support.Visitor
 import io.github.tbgardner.fitness.acceptance.e2e.support.clickByMouse
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
-import io.github.tbgardner.fitness.acceptance.e2e.support.seeDotInside
 import org.junit.Test
 
 /** The labels of the log-workout screen: proposals until the screen task answers (PLAN-001/TASK-20 Q-TASK-20-1). */
@@ -64,4 +64,6 @@ class LogWorkoutE2eTest {
     }
 }
 
-private fun Visitor.seeChestDotInside(isoDate: String) = seeDotInside(isoDate, WorkoutTexts.CHEST_DOT)
+private fun Visitor.seeChestDotInside(isoDate: String) =
+    page.getByLabel(WorkoutTexts.dayCell(isoDate), Page.GetByLabelOptions().setExact(true))
+        .getByLabel(WorkoutTexts.CHEST_DOT, Locator.GetByLabelOptions().setExact(false)).first().waitFor()
