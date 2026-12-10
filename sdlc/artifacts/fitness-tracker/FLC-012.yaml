@@ -5,7 +5,7 @@ id: FLC-012
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # pipeline only: no product behaviour changes
 title: "Run the app's own tests (wasmJs, in headless Chrome) in the pull-request pipeline"
-status: approved                 # draft | in_review | approved | done | rejected
+status: done                     # draft | in_review | approved | done | rejected — done 2026-12-10: #247 merged (fc6c1d3)
 origin: >
   PLAN-001/TASK-54 open question Q-TASK-54-2 (blocking: yes, needs_change_in: [COMP-11]), change request #242. The
   pull-request pipeline's "Unit tests" step of job `kotlin` (.github/workflows/pr-pipeline.yml) runs :shared's and
