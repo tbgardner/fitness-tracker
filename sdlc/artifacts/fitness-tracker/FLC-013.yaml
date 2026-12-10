@@ -5,7 +5,7 @@ id: FLC-013
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # pipeline and acceptance build only: no product behaviour changes
 title: "Add a workflow_dispatch release-matrix workflow and make the acceptance browser, time zone and iOS simulator selectable"
-status: draft                    # draft | in_review | approved | done | rejected
+status: approved                    # draft | in_review | approved | done | rejected
 origin: >
   PLAN-001/TASK-55 open question Q-TASK-55-1 (blocking: yes, needs_change_in: [COMP-11]); TASK-55 has no change
   request yet. TASK-55 must run the ui suite on the device and browser matrix (SPEC-001/NFR-6) and the date checks in
@@ -117,7 +117,7 @@ task:
     - "Q-TASK-55-1 is closed on PLAN-001/TASK-55's change request as \"resolved by FLC-013\""
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-10 }   # always
   # pm: not needed for maintenance
 
 links:
