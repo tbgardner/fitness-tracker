@@ -1,0 +1,93 @@
+id: REV-TASK-55-r1
+type: review
+task: PLAN-001/TASK-55
+change_request: "pull request #253"
+commit: "90648368c1150f5b2184a5e87b39b7b5b2ee7e05"
+round: 1
+date: 2026-12-10
+packet: "e0dd41ae18ecb9d9bc155b0f7bdfc078b0780177e6fd01ac3465d14b979a8cc5"
+agents:
+  author: "coder@6 (packet e726867f85f5f87f05c5886fd7f10aa9e41e49f6bfe2e62a6e14b3a633fcb481)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # pr-pipeline unit step incl. :app:wasmJsBrowserTest (runs app/src/commonTest, so TimeZoneDatesTest)
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; check_change.py passes with 3 harness-fix warnings (acceptance_support paths)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task has covers: []
+  test_cases: []           # the task has tests: [] and writes_tests: []
+  design_conformance:
+    - id: D-8
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:80-125 (local date-time plus the zone's offset at that moment)"
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/model/Time.kt:29-47 (localDate is the local date part; instant and byInstant give UTC ordering)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/AppTime.kt:20, App.kt:42 (zone = TimeZone.currentSystemDefault(), the device's zone)"
+        - "TimeZoneDatesTest.aNewWorkoutStartsAtTheLocalTimeOfTheDevice (16:30Z gives 18:30 at +02:00 and 11:30 at -05:00)"
+        - "TimeZoneDatesTest.aWorkoutLoggedLateInTheEveningKeepsItsLocalDate (23:30 on 1 March keeps localDate 2027-03-01 in both zones; at -05:00 the instant is 2027-03-02T04:30Z)"
+    - id: SPEC-001/NFR-6
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt:205-214 (launchSelectedBrowser: chromium, msedge channel, firefox, webkit; unknown values fail)"
+        - "WebApp.kt:63 and Journey.kt:226 both use launchSelectedBrowser"
+        - ".github/workflows/release-matrix.yml (FLC-013): ui and e2e-browser jobs in 4 browsers × Etc/GMT-2 and Etc/GMT+5; Android API 26 and 37.0; iOS 16 and latest"
+        - "Proof that the matrix passes is pending: the workflow_dispatch run on main (see F-1)"
+    - id: SPEC-001/NFR-10
+      verdict: met
+      evidence:
+        - "Journey.kt:195-199 restartInTimeZone and Journey.kt:217-220 newBrowserContext use Playwright's timezoneId, which works in every browser, in place of the Chromium-only CDP call"
+        - "HistoryJourney.kt:31,34 deviceTimeZone still defaults to Etc/GMT-2; HistoryE2eTest.kt:31 calls useTimeZone before sign-up, so dropping the context loses no state"
+        - "TimeZoneDatesTest covers UTC+2 and UTC−5 for the app's date logic"
+  findings:
+    - id: F-1
+      severity: note
+      about: "Definition of done: UI suite passes on the full matrix (NFR-6); dates correct in UTC+2 and UTC−5 (NFR-10)"
+      text: "Nothing has run the matrix yet. release-matrix.yml only runs from main (`if: github.ref == 'refs/heads/main'`) through workflow_dispatch, so this branch can't prove it. The DoD is met only when that run passes. By the author's account, Safari and the previous version of each browser are checked by hand at release."
+      suggestion: "After merge, run release-matrix on main and attach the run to the task's closing evidence."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "Change request description, Cases section"
+      text: "It lists TC-4.2.1 and TC-8.1.3 as 'unit test written here'. The task has tests: [] and writes_tests: []. TC-4.2.1 is level ui and TC-8.1.3 is level e2e. TimeZoneDatesTest is a supporting unit test for NFR-10: its names don't start with the case IDs and it doesn't prove those cases at their levels. The wording could make readers think the cases are proven by these tests."
+      suggestion: "Describe TimeZoneDatesTest as NFR-10 support evidence. Say that TC-4.2.1 (ui) and TC-8.1.3 (e2e) are proven by their existing tests in the release matrix."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/browser/WebApp.kt:64"
+      text: "WebApp still calls browser.newContext() without acceptance.timeZone, unlike Visitor (Journey.kt:120). Its users (VerifyYourEmailE2eTest) check no dates, and the matrix sets TZ for the runner, so behaviour is unaffected."
+      suggestion: "Optionally reuse newBrowserContext in WebApp for consistency."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Journey.kt:195-199, HistoryJourney.kt:34"
+      text: "When acceptance.timeZone is set, the visitor's first context is already in that zone, and useTimeZone opens the app a second time. This is harmless but redundant. restartInTimeZone drops state, which its KDoc states; its only caller runs before sign-up. The harness fix doesn't make TC-8.1.3 easier to pass: the zone is still applied before the app starts, still defaults to Etc/GMT-2, and no test, case data or assertion changed."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Recorded answers"
+      text: "The second human answer says 'resolved by FLC-03'. The description and history say FLC-013 (#251/#252), so this is a typo."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true           # harness fix in acceptance_support paths (sdlc/scope.yaml): review becomes human
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 90648368c1150f5b2184a5e87b39b7b5b2ee7e05
+  at: '2026-12-10T09:37:46Z'
