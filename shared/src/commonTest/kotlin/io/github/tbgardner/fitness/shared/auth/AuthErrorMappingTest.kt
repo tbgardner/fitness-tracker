@@ -94,16 +94,19 @@ class AuthErrorMappingTest {
         assertTrue(cognito.logged.isEmpty())
     }
 
-    /** TC-1.10.1: an expired code is the code-expired error, and nothing is verified, stored or signed in (US-1.AC-10). */
+    /**
+     * TC-1.10.1: an expired code is the one wrong-or-expired error, never ExpiredCode, and nothing is verified, stored or signed
+     * in (US-1.AC-10, SPEC-001 v6; FLC-014).
+     */
     @Test
-    fun tc_1_10_1_expiredCodeInVerifyYourEmailGivesExpiredCode() = runTest {
+    fun tc_1_10_1_expiredCodeInVerifyYourEmailGivesTheWrongOrExpiredCodeError() = runTest {
         val cognito = FakeCognito { Answer.Error("ExpiredCodeException", "Invalid code provided, please request a code again.") }
         val storage = InMemoryTokenStorage()
         val client = cognito.client(storage)
 
         val result = client.confirmSignUp("expired.user@example.com", "123456")
 
-        assertEquals(AuthResult.Failure(AuthError.ExpiredCode), result)
+        assertEquals(AuthResult.Failure(AuthError.InvalidCode), result)
         assertEquals(listOf("ConfirmSignUp"), cognito.actions)
         assertNull(storage.read())
         assertEquals(SessionState.SignedOut, client.session.value)

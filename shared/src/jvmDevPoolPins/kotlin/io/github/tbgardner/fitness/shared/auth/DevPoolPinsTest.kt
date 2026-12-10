@@ -152,12 +152,16 @@ class DevPoolPinsTest {
         Observed("${e.code}: ${e.serviceMessage.replace(email, "<email>")}", e.code, mapped)
     }
 
-    private fun assertSameForEveryEmail(what: String, observed: Map<Kind, Observed>) {
+    private fun assertSameForEveryEmail(call: Call, what: String, observed: Map<Kind, Observed>) {
         assertEquals(1, observed.values.map { it.mapped }.distinct().size, "$what differs between emails (DES-001 Q-9)")
-        assertTrue(
-            observed.filterKeys { it != Kind.PENDING }.values.none { it.code == "ExpiredCodeException" },
-            "$what: ExpiredCodeException for a verified or unknown email needs an open question",
-        )
+        // ConfirmSignUp answers ExpiredCodeException for a verified and an unknown email; the client maps it to InvalidCode
+        // (DES-001 §3.1, FLC-014). Anywhere else it still needs an open question.
+        if (call != Call.CONFIRM) {
+            assertTrue(
+                observed.filterKeys { it != Kind.PENDING }.values.none { it.code == "ExpiredCodeException" },
+                "$what: ExpiredCodeException for a verified or unknown email needs an open question",
+            )
+        }
     }
 
     @Test
@@ -182,7 +186,9 @@ class DevPoolPinsTest {
             observed.forEach { (kind, answer) -> report += "$call, $kind: ${answer.text}" }
             // TC-1.8.1, TC-1.9.1 and TC-2.2.1. confirmPasswordReset has no "same result" rule before the limit, and Cognito answers
             // a pending account there with ExpiredCodeException, others with CodeMismatchException (Q-TASK-27-4).
-            if (call != Call.CONFIRM_FORGOT) runCatching { assertSameForEveryEmail("$call", observed) }.onFailure { failures += "$it" }
+            if (call != Call.CONFIRM_FORGOT) {
+                runCatching { assertSameForEveryEmail(call, "$call", observed) }.onFailure { failures += "$it" }
+            }
         }
         report += "SIGN_IN with the right password, PENDING: ${observe(Call.SIGN_IN, accounts.getValue(Kind.PENDING), PASSWORD).text}"
         write("normal-answers")
@@ -207,7 +213,7 @@ class DevPoolPinsTest {
                     report += "$call, $kind, attempt $attempts: ${answer.text}"
                     answer
                 }
-            runCatching { assertSameForEveryEmail("$call at the limit", observed) }.onFailure { failures += "$it" }
+            runCatching { assertSameForEveryEmail(call, "$call at the limit", observed) }.onFailure { failures += "$it" }
         }
         write("limits")
         assertEquals(emptyList<String>(), failures)

@@ -13,7 +13,7 @@
 -->
 <resources>
     <string name="auth_error_invalid_credentials">The email or password is not correct.</string>
-    <string name="auth_error_invalid_code">The code is not correct.</string>
+    <string name="auth_error_invalid_code">The code is wrong or has expired.</string>
     <string name="auth_error_expired_code">The code has expired.</string>
     <string name="auth_action_send_new_code">Send a new code</string>
     <string name="auth_info_code_sent">If this email needs a code, we have sent one.</string>

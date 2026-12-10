@@ -5,16 +5,16 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 29
+version: 30
 status: approved
 parents:
-- {id: DES-001, version: 17}
-- {id: TST-001, version: 7}
+- {id: DES-001, version: 18}
+- {id: TST-001, version: 8}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
 updated: '2026-12-10'
-approved_by: "Tiberiu Gradinariu"
+approved_by: "Tiberiu Gradinariu, through FLC-014"
 approved_at: 2026-12-10
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
@@ -2290,3 +2290,6 @@ changelog:
     writes_tests to TASK-64''s. New TASK-65 (mobile, MS-3, S, COMP-2) covers US-4.AC-1 and passes TC-4.1.1 against dev with no
     code change, depending on TASK-46 and TASK-64; TC-4.1.1 leaves merged TASK-46 (tests and definition of done; TASK-46 still
     covers US-4.AC-1). No change to scope or numbering. v28 was approved on 2026-12-10 by Tiberiu Gradinariu'}
+- {version: 30, date: 2026-12-10, author: 'Claude (chat), for the tech lead', change: 'FLC-014: parents DES-001 v17 → v18 and
+    TST-001 v7 → v8 (an expired code in "Verify your email" gives the one wrong-or-expired error, SPEC-001 v6). No task changes:
+    the code and test change is FLC-014/TASK-1. v29 was approved on 2026-12-10 by Tiberiu Gradinariu'}
