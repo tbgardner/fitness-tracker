@@ -50,9 +50,13 @@ export class AccountDeletionFunction extends Construct {
       timeout: ACCOUNT_DELETION_TIMEOUT,
       snapStart: SnapStartConf.ON_PUBLISHED_VERSIONS,
       logGroup: new LogGroup(this, 'LogGroup', { retention: LOG_RETENTION }),
+    });
+    this.alias = new Alias(this, 'LiveAlias', {
+      aliasName: 'live',
+      version: this.function.currentVersion,
+      // On the alias, not the function: the API function invokes the alias, and Lambda applies the settings of the qualifier invoked.
       onFailure: new SqsDestination(this.failedQueue),
     });
-    this.alias = new Alias(this, 'LiveAlias', { aliasName: 'live', version: this.function.currentVersion });
   }
 }
 

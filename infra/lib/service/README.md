@@ -18,7 +18,8 @@ Lambda. The event is in `requestPayload`: `{"userId": "...", "username": "..."}`
 
 1. Read the message (do not delete it yet):
    `aws sqs receive-message --queue-url <url> --visibility-timeout 600 --region eu-central-1` (`<url>` from
-   `aws sqs get-queue-url --queue-name fitness-account-deletion-failed-<env>`).
+   `aws sqs get-queue-url --queue-name fitness-account-deletion-failed-<env>`). While you hold the message it is hidden, so the
+   alarm returns to OK; it fires again after the 10 minutes if you don't delete the message.
 2. Find why it failed in the deletion function's log group (search for the `userId`).
 
 **B) The start failed.** The API answered 500. The API function's log has a line with `"AccountDeletionStartFailed":1`, the

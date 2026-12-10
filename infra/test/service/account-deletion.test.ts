@@ -63,5 +63,10 @@ describe.each(['dev', 'prod'] as const)('account deletion in the %s stack', (env
       FunctionName: { Ref: logicalId(stack.accountDeletion.function) },
       DestinationConfig: { OnFailure: { Destination: { 'Fn::GetAtt': [logicalId(stack.accountDeletion.failedQueue), 'Arn'] } } },
     });
+    // The qualifier is the alias the API function invokes, not $LATEST: Lambda applies the settings of the qualifier invoked.
+    const configs = Object.values(template.findResources('AWS::Lambda::EventInvokeConfig'));
+    expect(configs).toHaveLength(1);
+    expect(configs[0].Properties.Qualifier).not.toBe('$LATEST');
+    expect(JSON.stringify(configs[0].Properties.Qualifier)).toContain(logicalId(stack.accountDeletion.alias));
   });
 });
