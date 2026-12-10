@@ -1,8 +1,8 @@
-# PLAN-001 v28 — Fitness tracker — workout logging, history, calendar and PRs
+# PLAN-001 v29 — Fitness tracker — workout logging, history, calendar and PRs
 
-> Generated from `PLAN-001.yaml` — do not edit. Status: **approved**. Parent: DES-001 v17, TST-001 v7.
+> Generated from `PLAN-001.yaml` — do not edit. Status: **draft**. Parent: DES-001 v17, TST-001 v7.
 
-**63 tasks** — 59 agent, 4 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
+**65 tasks** — 61 agent, 4 human — in 20 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
 
 ## MS-1: Walking skeleton
 
@@ -66,6 +66,8 @@ Calendar, PR dashboard, editing and deleting workouts.
 | TASK-49 | Complete TC-2.1.1's Given and its calendar check | agent | S | ai | 9 | TASK-14 | 0 |
 | TASK-50 | Build the PR dashboard screen | agent | S | ai | 15 | TASK-23, TASK-30, TASK-43, TASK-46, TASK-49 | 2 |
 | TASK-53 | Build editing and deleting of past workouts | agent | M | ai | 15 | TASK-23, TASK-41, TASK-44, TASK-46 | 4 |
+| TASK-64 | Make TC-4.1.1's browser test use the shared calendar dot helper | agent | S | ai | 12 | TASK-61 | 0 |
+| TASK-65 | Pass TC-4.1.1 (log a workout, see its dot on the calendar) end to end | agent | S | ai | 15 | TASK-46, TASK-64 | 1 |
 
 ## MS-4: Account and privacy
 
