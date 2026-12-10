@@ -2,7 +2,7 @@
 
 | File | What |
 |---|---|
-| `fitness-observability.ts` | Per environment: two alarms, the availability dashboard and the API access log. `LogRetentionAspect` adds it to the dev and prod stacks. |
+| `fitness-observability.ts` | Per environment: four alarms, the availability dashboard and the API access log. `LogRetentionAspect` adds it to the dev and prod stacks. |
 | `log-retention.ts` | 14-day retention on every log group (the period is in `retention-period.ts`); a function without a log group gets one. |
 | `retention-review.sh` | Checks a deployed environment's retention, and its logs for a deleted account's data. |
 | `budget-stack.ts` | The account's monthly budget alert. |
@@ -12,6 +12,10 @@
 |---|---|
 | `fitness-<env>-api-5xx-rate` | over 0.5% of requests, and at least 3, answered 5xx in 15 minutes |
 | `fitness-<env>-api-latency` | p95 latency above 500 ms in three 5-minute periods in a row; a period with under 20 requests never counts |
+| `fitness-<env>-account-deletion-failed` | a message is in the queue `fitness-account-deletion-failed-<env>`: a deletion failed after Lambda's retries |
+| `fitness-<env>-account-deletion-start-failed` | any `AccountDeletionStartFailed` (namespace `Fitness`): the API function couldn't start a deletion |
+
+For both deletion alarms, rerun the deletion by hand: `infra/lib/service/README.md`.
 
 Missing data never fires an alarm.
 

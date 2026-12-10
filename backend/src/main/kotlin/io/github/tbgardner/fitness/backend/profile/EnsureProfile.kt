@@ -20,13 +20,18 @@ interface ProfileStore {
 
     /** Stores [profile] unless its user already has one; false in that case, and nothing is changed. */
     fun create(profile: Profile): Boolean
+
+    /** Deletes the profile of [userId], if there is one. */
+    fun delete(userId: String)
 }
 
 /**
  * The ensure-profile step (DES-001 §5.1, §9 "Deleted accounts"), for getProfile and for the writes: the caller's profile, created
  * if there is none yet. It is created only for an account that exists and is enabled, so a token that is still valid after account
  * deletion started stores nothing and gets 404. Its email and privacy-notice version come from the account; the notice was
- * accepted at sign-up, when the account was created.
+ * accepted at sign-up, when the account was created. After its conditional put it reads the account again: if the account was
+ * disabled in between, the profile it created is deleted and the answer is 404, with nothing written (REV-TASK-32-r1 F-3). The
+ * profile then exists before the account is disabled, so the deletion function's sweep deletes it.
  */
 class EnsureProfile(private val profiles: ProfileStore, private val accounts: AccountDirectory, private val clock: Clock = Clock.System) {
     operator fun invoke(caller: Caller): Profile {
@@ -40,7 +45,13 @@ class EnsureProfile(private val profiles: ProfileStore, private val accounts: Ac
                 privacyAcceptedAt = account.createdAt,
                 createdAt = clock.now(),
             )
-        if (profiles.create(profile)) return profile
+        if (profiles.create(profile)) {
+            if (accounts.find(caller.username)?.enabled != true) {
+                profiles.delete(caller.userId)
+                throw ApiError.notFound()
+            }
+            return profile
+        }
         // Another first call stored the profile in the meantime: that one is the profile.
         return checkNotNull(profiles.find(caller.userId)) { "the profile exists but can't be read" }
     }

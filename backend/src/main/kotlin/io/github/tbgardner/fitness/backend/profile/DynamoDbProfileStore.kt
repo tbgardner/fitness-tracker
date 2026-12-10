@@ -25,6 +25,10 @@ class DynamoDbProfileStore(private val client: DynamoDbClient, private val table
         false
     }
 
+    override fun delete(userId: String) {
+        client.deleteItem { it.tableName(tableName).key(profileKey(userId)) }
+    }
+
     private fun itemOf(profile: Profile): Map<String, AttributeValue> = profileKey(profile.userId) +
         mapOf(
             "userId" to AttributeValue.fromS(profile.userId),

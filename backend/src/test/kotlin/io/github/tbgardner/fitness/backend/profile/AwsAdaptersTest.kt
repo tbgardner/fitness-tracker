@@ -13,6 +13,8 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoun
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException
+import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest
+import software.amazon.awssdk.services.dynamodb.model.DeleteItemResponse
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest
@@ -44,6 +46,14 @@ class AwsAdaptersTest {
             if (item != null) throw ConditionalCheckFailedException.builder().build()
             item = request.item()
             return PutItemResponse.builder().build()
+        }
+
+        val deletes = mutableListOf<DeleteItemRequest>()
+
+        override fun deleteItem(request: DeleteItemRequest): DeleteItemResponse {
+            deletes += request
+            item = null
+            return DeleteItemResponse.builder().build()
         }
 
         override fun serviceName() = "dynamodb"
@@ -78,6 +88,18 @@ class AwsAdaptersTest {
         assertFalse(store.create(profile.copy(privacyNoticeVersion = "2027-01-01")))
 
         assertEquals(profile, store.find(USER_ID))
+    }
+
+    @Test
+    fun deleteRemovesTheProfileItemByItsKey() {
+        val table = FakeTable()
+        val store = DynamoDbProfileStore(table, "fitness-dev")
+        store.create(profile)
+
+        store.delete(USER_ID)
+
+        assertEquals(mapOf("PK" to "USER#$USER_ID", "SK" to "PROFILE"), table.deletes.single().key().mapValues { it.value.s() })
+        assertNull(store.find(USER_ID))
     }
 
     private class FakeUserPool(private val response: AdminGetUserResponse?) : CognitoIdentityProviderClient {

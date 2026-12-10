@@ -20,9 +20,11 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
   const topic = { Ref: stack.getLogicalId(observability.alertTopic.node.defaultChild as never) };
   const apiId = { Ref: stack.getLogicalId(stack.httpApi.api.node.defaultChild as never) };
 
-  test('has two alarms, each notifying the alarm topic and quiet without traffic', () => {
+  test('has four alarms, each notifying the alarm topic and quiet without traffic', () => {
     const alarms = Object.values(template.findResources('AWS::CloudWatch::Alarm'));
     expect(alarms.map((a) => a.Properties.AlarmName).sort()).toEqual([
+      `fitness-${environmentName}-account-deletion-failed`,
+      `fitness-${environmentName}-account-deletion-start-failed`,
       `fitness-${environmentName}-api-5xx-rate`,
       `fitness-${environmentName}-api-latency`,
     ]);
@@ -31,6 +33,30 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
       expect(alarm.Properties.TreatMissingData).toBe('notBreaching');
       expect(alarm.Properties.ComparisonOperator).toBe('GreaterThanThreshold');
     }
+  });
+
+  // PLAN-001/TASK-62 (DES-001 §9 "Failed account deletions"): one alarm on the failed-deletions queue, one on the metric.
+  test('alarms on a message in the failed-deletions queue', () => {
+    const queueId = stack.getLogicalId(stack.accountDeletion.failedQueue.node.defaultChild as never);
+    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+      AlarmName: `fitness-${environmentName}-account-deletion-failed`,
+      Namespace: 'AWS/SQS',
+      MetricName: 'ApproximateNumberOfMessagesVisible',
+      Dimensions: [{ Name: 'QueueName', Value: { 'Fn::GetAtt': [queueId, 'QueueName'] } }],
+      Threshold: 0,
+      EvaluationPeriods: 1,
+    });
+  });
+
+  test('alarms on any AccountDeletionStartFailed', () => {
+    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+      AlarmName: `fitness-${environmentName}-account-deletion-start-failed`,
+      Namespace: 'Fitness',
+      MetricName: 'AccountDeletionStartFailed',
+      Statistic: 'Sum',
+      Threshold: 0,
+      EvaluationPeriods: 1,
+    });
   });
 
   /** The alarm's properties, its expression and the API Gateway metrics the expression reads. */

@@ -65,10 +65,11 @@ class CreateExerciseTest {
         val accounts = FakeAccounts()
         val api = api(accounts)
         api.create("Landmine Press")
+        accounts.asked.clear()
 
         api.create("Sled Push")
 
-        assertEquals(listOf(USER_ID), accounts.asked)
+        assertEquals(emptyList<String>(), accounts.asked)
     }
 
     @Test
