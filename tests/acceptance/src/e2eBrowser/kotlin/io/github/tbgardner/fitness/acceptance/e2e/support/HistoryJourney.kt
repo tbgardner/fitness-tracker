@@ -2,8 +2,10 @@ package io.github.tbgardner.fitness.acceptance.e2e.support
 
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
+import com.microsoft.playwright.options.AriaRole
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
 import java.time.LocalDate
+import java.util.regex.Pattern
 import kotlin.test.assertEquals
 
 /*
@@ -69,15 +71,36 @@ fun Visitor.showMonthOf(isoDate: String) {
     repeat(months) { click(HistoryTexts.PREVIOUS_MONTH) }
 }
 
-/** The dots inside the cell of [isoDate]. */
-fun Visitor.dotsInside(isoDate: String, dot: String): Locator =
-    page.getByLabel(WorkoutTexts.dayCell(isoDate), Page.GetByLabelOptions().setExact(true))
-        .getByLabel(dot, Locator.GetByLabelOptions().setExact(false))
+/** Playwright turns a Pattern into a JavaScript regular expression, which has no \Q...\E: escape the text by hand. */
+private fun jsEscape(text: String): String = text.replace(Regex("""[.*+?^${'$'}{}()|\[\]\\]""")) { "\\" + it.value }
+
+/**
+ * A day's dots are read from the day cell's merged label (DES-001 §3.2, Q-14): "Calendar day <date>, <Muscle group> dot, ...".
+ * The cell of [isoDate], with or without dots.
+ */
+fun Visitor.dayCellOf(isoDate: String): Locator = page.getByRole(
+    AriaRole.BUTTON,
+    Page.GetByRoleOptions().setName(
+        Pattern.compile(
+            "^" + jsEscape(WorkoutTexts.dayCell(isoDate)) + "(,.*)?$",
+        ),
+    ),
+)
+
+/** The cell of [isoDate] when its label names [dot]; no match when the day lacks it. */
+fun Visitor.dotsInside(isoDate: String, dot: String): Locator = page.getByRole(
+    AriaRole.BUTTON,
+    Page.GetByRoleOptions().setName(
+        Pattern.compile(
+            "^" + jsEscape(WorkoutTexts.dayCell(isoDate)) + "(,.*)?, " + jsEscape(dot) + "(,.*)?$",
+        ),
+    ),
+)
 
 fun Visitor.seeDotInside(isoDate: String, dot: String) = dotsInside(isoDate, dot).first().waitFor()
 
 /** The cell of the day is shown and has no such dot. */
 fun Visitor.seeNoDotInside(isoDate: String, dot: String) {
-    page.getByLabel(WorkoutTexts.dayCell(isoDate), Page.GetByLabelOptions().setExact(true)).first().waitFor()
+    dayCellOf(isoDate).first().waitFor()
     assertEquals(0, dotsInside(isoDate, dot).count(), "$isoDate shows no \"$dot\"")
 }
