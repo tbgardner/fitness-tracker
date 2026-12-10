@@ -134,7 +134,9 @@ describe('dev code catcher (DES-001 §9, §10)', () => {
     prodTemplate.resourceCountIs('AWS::DynamoDB::Table', 0);
     prodTemplate.resourceCountIs('AWS::DynamoDB::GlobalTable', 1);
     prodTemplate.hasResourceProperties('AWS::DynamoDB::GlobalTable', { TableName: 'fitness-prod' });
-    prodTemplate.hasResourceProperties('AWS::Cognito::UserPool', { LambdaConfig: Match.absent() });
+    prodTemplate.hasResourceProperties('AWS::Cognito::UserPool', {
+      LambdaConfig: Match.objectLike({ CustomEmailSender: Match.absent(), KMSKeyID: Match.absent() }),
+    });
   });
 
   test('the dev stack has all three: the trigger, the code table and the code KMS key', () => {
@@ -228,5 +230,44 @@ describe('dev code catcher (DES-001 §9, §10)', () => {
     expect(statements.map(actions)).toEqual([['dynamodb:PutItem'], ['kms:Decrypt'], ['logs:CreateLogStream', 'logs:PutLogEvents']]);
     expect(statements.map((s) => s.Effect)).toEqual(['Allow', 'Allow', 'Allow']);
     expect(statements.map((s) => s.Resource)).toEqual([[arn(dev, catcher.table)], arn(dev, catcher.key), arn(dev, catcher.logGroup)]);
+  });
+});
+
+// PLAN-001/TASK-59: the pre-sign-up trigger, in both stacks (DES-001 D-7, §8 NFR-3).
+describe.each(ENVIRONMENTS)('%s pre-sign-up trigger (D-7)', (env) => {
+  const s = stack(env);
+  const template = Template.fromStack(s);
+
+  test('the user pool calls the trigger, a Java 21 Lambda from the backend module, package presignup', () => {
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      LambdaConfig: Match.objectLike({ PreSignUp: arn(s, s.preSignUp.function) }),
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Runtime: 'java21',
+      Handler: 'io.github.tbgardner.fitness.backend.presignup.PreSignUpHandler::handleRequest',
+      Role: arn(s, s.preSignUp.role),
+    });
+    template.hasResourceProperties('AWS::Lambda::Permission', {
+      Action: 'lambda:InvokeFunction',
+      FunctionName: arn(s, s.preSignUp.function),
+      Principal: 'cognito-idp.amazonaws.com',
+      SourceArn: arn(s, s.identity.userPool),
+    });
+  });
+
+  test('its role has no permission beyond its own logs', () => {
+    const roleId = logicalId(s, s.preSignUp.role);
+    const role = template.findResources('AWS::IAM::Role')[roleId];
+    expect(role.Properties.ManagedPolicyArns).toBeUndefined();
+    expect(role.Properties.Policies).toBeUndefined();
+    const policies = Object.values(template.findResources('AWS::IAM::Policy')).filter((p) =>
+      JSON.stringify(p.Properties.Roles).includes(roleId),
+    );
+    expect(policies).toHaveLength(1);
+    type Statement = { Action: string | string[]; Effect: string; Resource: unknown };
+    const statements: Statement[] = policies[0].Properties.PolicyDocument.Statement;
+    expect(statements).toHaveLength(1);
+    expect([statements[0].Action].flat().sort()).toEqual(['logs:CreateLogStream', 'logs:PutLogEvents']);
+    expect(statements[0].Resource).toEqual(arn(s, s.preSignUp.logGroup));
   });
 });
