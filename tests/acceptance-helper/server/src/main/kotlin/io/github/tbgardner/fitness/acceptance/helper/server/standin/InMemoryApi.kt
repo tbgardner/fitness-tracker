@@ -49,9 +49,11 @@ class InMemoryApi(private val state: StandInState) {
         object : ProfileStore {
             override fun find(userId: String): Profile? = synchronized(this@InMemoryApi) { profiles[userId] }
 
-            override fun create(profile: Profile): Boolean = synchronized(this@InMemoryApi) {
-                profiles.putIfAbsent(profile.userId, profile) ==
-                    null
+            override fun create(profile: Profile): Boolean =
+                synchronized(this@InMemoryApi) { profiles.putIfAbsent(profile.userId, profile) == null }
+
+            override fun delete(userId: String) {
+                synchronized(this@InMemoryApi) { profiles.remove(userId) }
             }
         }
 
