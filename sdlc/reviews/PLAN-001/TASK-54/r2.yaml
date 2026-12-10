@@ -1,0 +1,76 @@
+id: REV-TASK-54-r2
+type: review
+task: PLAN-001/TASK-54
+change_request: "pull request #242"
+commit: "35dec6303ee4b5d0363079bbfda2e66cb4cf1f5f"
+round: 2
+date: 2026-12-10
+packet: "a98f5e67db909e7ca76daff1978edc41b94e329d67b7ffcb22a486193d904f9c"
+agents:
+  author: "coder@6 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # pipeline "Unit tests" step now runs :app:wasmJsBrowserTest (pr-pipeline.yml:103-104, FLC-012); reviewer's local run at 35dec63 in headless Chrome 159 with --rerun-tasks: 73 tests, 0 failures, 0 errors; AccessibilityTest 9 of 9 pass
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the task has no cases
+  contract: pass           # part of the acceptance gate
+  security_scan: not_run   # no security-scan job is reported for this pipeline run
+  scope: pass              # diff touches only app/src/commonMain (Controls.kt, CalendarScreen.kt) and app/src/commonTest (AccessibilityTest.kt): COMP-2/COMP-3; no acceptance tests changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers list is empty; it verifies SPEC-001/NFR-7 through its definition of done
+  test_cases: []           # the task's tests and writes_tests lists are empty
+  design_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/AccessibilityTest.kt:48-56: the UI is canvas-rendered, so the scan reads the Compose semantics tree that screen readers read"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:70-71 and calendar/CalendarScreen.kt:64-65,174,193: fixes are in shared commonMain UI code used by COMP-2 and COMP-3"
+    - id: "DES-001 §3.2"
+      verdict: met
+      evidence: ["no label changed; the scan finds controls by §3.2 words ('Calendar day 2026-12-03', 'Legend', 'Chest dot', 'Arms dot', 'Remove Bench Press', 'Delete workout instead', 'Confirm deletion', 'Add set to Bench Press', 'Create exercise', 'Back', 'Send reset code', 'Verify your email')"]
+    - id: "DES-001 §7 SPEC-001/BR-5 (v16, Q-13)"
+      verdict: met
+      evidence: ["CalendarScreen.kt:65 DotOutline = #1C1B1F; :174 day-cell dots and :193 legend dots have .border(1.dp, DotOutline, CircleShape); fills unchanged (CalendarScreen.kt:57-62), as DES-001.md:273 states"]
+    - id: "DES-001 §8 (SPEC-001/NFR-7)"
+      verdict: met
+      evidence:
+        - "DoD 'No WCAG 2.1 AA violations in the automated scan': AccessibilityTest (9 tests: name, role, size on every control of 18 screen states; dot labels and legend on the unmerged tree, AccessibilityTest.kt:154-158) passes locally (reviewer run) and is run by the pipeline (pr-pipeline.yml:104). Non-text contrast of the dots is met by the outline (#1C1B1F on white is about 17:1)"
+        - "DoD 'All touch targets ≥ 48 dp': AccessibilityTest.scan (AccessibilityTest.kt:~242-262) asserts every control ≥ 48 × 48 dp at 360 dp width, the width the human chose in Q-TASK-54-1 (option a), documented at AccessibilityTest.kt:51-52"
+  findings:
+    - id: F-8
+      severity: minor
+      about: "AccessibilityTest.theResetCodeScreenIsAccessible and theExerciseDetailsAndCreateExerciseScreensAreAccessible (new since round 1)"
+      text: >-
+        Some new scan steps don't wait for the screen they mean to scan. After press("Send reset code"), the test scans right away.
+        It never checks that the code and new-password step ("Code", "New password", "Change password") is shown. The same holds
+        for "exercise details" (no wait for "Main muscle group: …" or "Back") and "create exercise" (no wait for "Name"). The fake
+        client returns at once and the tests pass today, so these screens are most likely scanned. But if navigation ever lagged
+        or broke, the scan would quietly check the screen before. The day-view, verify-email and sign-up code steps already wait
+        for a node.
+      suggestion: "Add waitForNode(hasText(\"Change password\") and hasClickAction()) (and the like for details and create exercise) before each scan."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Controls.kt:70-71"
+      text: "Carried over from round 1: the ScreenFrame side padding is 8 dp on every screen, not only the calendar. Acceptable, and inside the task's paths."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # scan passes: reviewer's local headless-Chrome run, AccessibilityTest 9/9, 73/73 app tests; dot labels read from the unmerged tree (AccessibilityTest.kt:154-156)
+  - F-2   # pipeline runs :app:wasmJsBrowserTest (pr-pipeline.yml:103-104, FLC-012); pipeline green at 35dec63
+  - F-3   # scans added: verify your email, reset code step, code step after sign-up, exercise details, create exercise, opened workout, save blocked, delete confirmation, log workout with a set
+  - F-4   # Q-TASK-54-3 option b, DES-001 v16 §7 BR-5; outline built at CalendarScreen.kt:65,174,193
+  - F-5   # Q-TASK-54-1 answered option a (360 dp); documented at AccessibilityTest.kt:51-52
+  - F-6   # KDoc now cites SPEC-001/NFR-7 instead of WCAG SC 2.5.5
