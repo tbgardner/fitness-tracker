@@ -67,7 +67,8 @@ fun ScreenFrame(content: @Composable () -> Unit) {
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().padding(24.dp),
+            // 8 dp at the sides, so that the calendar's seven day cells are each at least 48 dp wide on a 360 dp phone (NFR-7).
+            modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().padding(horizontal = 8.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             content()
