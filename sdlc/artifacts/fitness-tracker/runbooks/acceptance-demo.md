@@ -10,6 +10,19 @@ Written 2026-12-10 for PLAN-001 v28, from SPEC-001, DES-001 §10 and the code on
 
 ## Part A: set up
 
+### A0. What you need
+
+Only the tools you install yourself. Gradle, Kotlin, Compose and the other libraries come with the build (the Gradle
+wrapper fetches them). The versions below follow files in the repository: when those change, check this list.
+
+| For | Tool | Version | Check | Follows |
+|---|---|---|---|---|
+| Android and iOS builds | JDK | 21 | `java -version` | `JAVA_VERSION` in `.github/workflows/deploy.yml` |
+| iOS (A4) | Xcode, the full app | 26.4 or later | `xcodebuild -version` | `kotlin` in `gradle/libs.versions.toml` (2.4.21 on 2026-12-10). A newer Xcode than Kotlin was tested with builds with a warning; if a new Xcode breaks the build, the fix is a newer Kotlin |
+| Android (A3) | Android Studio, SDK platform and an emulator image | the SDK platform of `android-compileSdk`; an emulator or phone at or above `android-minSdk` | Android Studio → SDK Manager | `android-compileSdk` (36) and `android-minSdk` (26) in `gradle/libs.versions.toml` |
+| Web (A2) | Browser | a current Chrome, Firefox or Safari | | The web app is WebAssembly; old browsers don't run it |
+| Codes (A5), dev values (A1) | AWS CLI v2 with credentials for the account; GitHub CLI `gh`, signed in | any current | `aws --version`, `gh auth status` | |
+
 ### A1. The dev stack's values
 
 The apps need four values of the stack `fitness-dev` (eu-central-1). Either:
