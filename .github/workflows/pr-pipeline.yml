@@ -96,8 +96,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Lint
         run: ./gradlew ktlintCheck :app:lintDebug
-      - name: Unit tests (shared on JVM, Android and wasmJs; backend)
-        run: ./gradlew :shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest :backend:test
+      # FLC-012 (Q-TASK-54-2): the app's own tests too; its wasmJs tests run in the runner's headless Chrome, as :acceptance:uiTest.
+      - name: Unit tests (shared on JVM, Android and wasmJs; app on Android and wasmJs; backend)
+        run: >-
+          ./gradlew :shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest :backend:test
+          :app:testDebugUnitTest :app:wasmJsBrowserTest
       - name: Build the Android and web apps
         run: ./gradlew :app:assembleDebug :app:wasmJsBrowserDistribution
       # PLAN-001/TASK-12: compile the integration, ui and e2e levels (browser and Android here, iOS in job `ios`), test the
