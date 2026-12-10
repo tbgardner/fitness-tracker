@@ -21,9 +21,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
-import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.SessionState
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -153,8 +153,7 @@ class AccessibilityTest {
         it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(text) == true
     }
 
-    private fun ComposeUiTest.allNodes(): List<SemanticsNode> =
-        onAllNodes(SemanticsMatcher("any") { true }).fetchSemanticsNodes()
+    private fun ComposeUiTest.allNodes(): List<SemanticsNode> = onAllNodes(SemanticsMatcher("any") { true }).fetchSemanticsNodes()
 
     /** Checks every control of the screen shown now; [screen] names it in the failure message. */
     private fun ComposeUiTest.scan(screen: String) {
@@ -205,9 +204,8 @@ class AccessibilityTest {
     }
 }
 
-private class AccessibilityClient(
-    private val state: MutableStateFlow<SessionState> = MutableStateFlow(SessionState.SignedOut),
-) : CognitoClient by FakeCognitoClient() {
+private class AccessibilityClient(private val state: MutableStateFlow<SessionState> = MutableStateFlow(SessionState.SignedOut)) :
+    CognitoClient by FakeCognitoClient() {
     override val session = state
 
     override suspend fun signIn(email: String, password: String): AuthResult.Success<AuthSuccess.SignedIn> {
