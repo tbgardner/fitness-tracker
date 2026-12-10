@@ -1,0 +1,68 @@
+id: REV-TASK-59-r1
+type: review
+task: PLAN-001/TASK-59
+change_request: "pull request #255"
+commit: "ce3e92962648bd25b6e7e9eb64445c02b5633243"
+round: 1
+date: 2026-12-10
+packet: "7e04cfc21bbb8a9a962d69e54101ef9a733e48a723aec3c806c1253d1b774c1d"
+agents:
+  author: "coder@6 (packet f98fec1e10d51c5550c4b223f279b9176415df49831588e1f6a2cb70967668ec)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # task has no cases; acceptance gate success
+  contract: pass           # acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed" success; all paths in COMP-4 (infra/lib/identity/**, infra/test/identity/**), may_change (infra/lib/fitness-stack.ts) and backend presignup; no tests/acceptance/src change
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers no AC
+  test_cases: []           # task has no tests or writes_tests
+  design_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/presignup/PreSignUpHandler.kt:45-54: rejects a missing, null, non-string or blank custom:privacy_version (and an unreadable event); checks presence only, not which version"
+        - "PreSignUpHandler.kt:31-40: on a pass writes the event back unchanged; on a reject throws SignUpRejectedException, so Cognito creates no user"
+        - "PreSignUpHandler.kt:19,36: fixed message and fixed log line; no email (D-12, §9); parse error text swallowed at :50-53"
+        - "infra/lib/identity/pre-sign-up.ts:28-44: Java 21 Lambda from the backend zip (backendLambdaCode, TASK-9 packaging), role with only logGroup.grantWrite"
+        - "infra/lib/fitness-stack.ts:61-65: created and wired in both stacks; infra/lib/identity/fitness-user-pool.ts:75-79 sets lambdaTriggers.preSignUp"
+        - "PreSignUpHandlerTest: aSignUpWithoutThePrivacyVersionIsRejected, aBlankPrivacyVersionIsRejected, aNonStringOrNullVersionIsRejected, anEventWithoutAttributesOrThatIsNotJsonIsRejectedWithoutQuotingIt, aSignUpWithAVersionPassesUnchanged"
+        - "infra/test/identity/identity.test.ts:236-273 'dev/prod pre-sign-up trigger (D-7)': LambdaConfig.PreSignUp, Lambda permission from cognito-idp scoped to the pool, role with one statement logs:CreateLogStream+PutLogEvents on its own log group"
+    - id: SPEC-001/NFR-3
+      verdict: met
+      evidence:
+        - "DES-001 §8 verification for NFR-3 (trigger unit tests + CDK test that both stacks' pools have the trigger): PreSignUpHandlerTest and identity.test.ts:236-273 (describe.each(ENVIRONMENTS))"
+  findings:
+    - id: F-1
+      severity: note
+      about: "infra/test/identity/identity.test.ts:137"
+      text: "The prod assertion changed from 'LambdaConfig absent' to 'LambdaConfig has no CustomEmailSender and no KMSKeyID'. This is a COMP-4 infra test, not an acceptance test (tests/acceptance/src/**), and it still proves the code catcher is dev only (§9). The change is listed in the change request."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DoD item 3; infra/lib/identity/pre-sign-up.ts:11"
+      text: "The trigger is an unsnapped JVM Lambda with a 5 s timeout, the same as the code catcher. Cognito allows a trigger only about 5 s. A cold start that runs over would fail a sign-up. The dev deployment and the sign-up integration and end-to-end tests (DoD item 3, not run here) will show this. All callers (SignUpFixture.kt:24,91; app SignUpScreen.kt:34,67; ui support AccountScreens.kt:71) send a non-blank version, so the trigger should not reject them."
+      suggestion: "Watch the post-deployment job. If sign-ups time out, raise it with the Design (SnapStart or more memory)."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: ce3e92962648bd25b6e7e9eb64445c02b5633243
+  at: '2026-12-10T10:35:14Z'
