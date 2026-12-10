@@ -9,6 +9,9 @@ kotlin {
     jvmToolchain(libs.versions.jvm.backend.get().toInt())
 }
 
+// PLAN-001/TASK-52: the load test (DES-001 §8 NFR-1, §11) is its own source set, so it never reaches the Lambda package.
+val loadTestSources: SourceSet = sourceSets.create("loadTest")
+
 dependencies {
     implementation(projects.shared)
     // PLAN-001/TASK-9: the dev code catcher (DES-001 §10).
@@ -25,6 +28,9 @@ dependencies {
     // PLAN-001/TASK-32: starts the account-deletion function (DES-001 AP-8).
     implementation(libs.awssdk.lambda)
     testImplementation(libs.kotlin.test)
+    // PLAN-001/TASK-52: the load test's measurement and cost code is unit-tested; the runner needs only the JDK and the JSON library.
+    "loadTestImplementation"(libs.kotlinx.serialization.json)
+    testImplementation(loadTestSources.output)
     // PLAN-001/TASK-28: contract tests validate the API's answers against the OpenAPI document.
     testImplementation(libs.json.schema.validator)
 }
@@ -63,4 +69,13 @@ val lambdaZip by tasks.registering(Zip::class) {
 
 tasks.assemble {
     dependsOn(lambdaZip)
+}
+
+// PLAN-001/TASK-52: `./gradlew :backend:loadTest` runs 10x the usage target against the deployed dev API (settings: see LoadTest.kt).
+// It needs the dev stack's ApiUrl and test users' tokens, so it runs after a dev deployment, never in the normal build.
+val loadTest by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Load-tests the dev API at 10x the usage target and projects the monthly cost (DES-001 §8, §11)."
+    classpath = loadTestSources.runtimeClasspath
+    mainClass.set("io.github.tbgardner.fitness.backend.loadtest.LoadTestKt")
 }
