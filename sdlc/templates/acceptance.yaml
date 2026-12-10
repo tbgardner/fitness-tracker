@@ -32,6 +32,11 @@ stories:
           - { id: TC-1.1.1, level: e2e, result: pass, run: "<pipeline run>", evidence: ["<screenshot or recording>"] }
         review: ["PLAN-000/TASK-0/r1"]
 
+demo:                      # how a person tries the milestone by hand; the agent writes it, the PM does it before signing off
+  runbook: "<runbooks/<file>.md: set-up (stack values, each client, test accounts and codes) and a check-through per milestone>"
+  sections: []             # the runbook's parts for this milestone, e.g. ["Part A", "MS-1"]
+  clients: []              # where the PM tried it, e.g. [web, android, ios]; filled in by the PM with pm_signoff
+
 issues:                    # every failed case or PM objection
   - id: I-1
     about: "<case or AC>"
