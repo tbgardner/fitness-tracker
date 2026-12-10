@@ -1,0 +1,128 @@
+id: REV-TASK-53-r1
+type: review
+task: PLAN-001/TASK-53
+change_request: "pull request #240"
+commit: "2beee02d8c08638da3cf71412ad91e3ca7513141"
+round: 1
+date: 2026-12-10
+packet: "93ed32540410882e2f4e14c82c29d2d267a921752243c2426460a9bd51bc46a5"
+agents:
+  author: "coder@6 (author packet 8a2df483708f7d9d4987ecb56b784a57bad09106a7512125bde24dbfd0bed9ff)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # check_cases.py inside the acceptance gate; TC-10.2.1 (e2e) runs in the post-deployment job
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # diff touches app/src/commonMain/** (COMP-2/COMP-3) and one acceptance_support file (harness fix)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-10.AC-1
+      verdict: not_met
+      evidence:
+        - "F-1: the edit screen has no way to remove a set; the AC lists 'adds, removes or changes sets'"
+        - "Date/time, adding exercises, adding and changing sets: app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:151-185"
+        - "Removing exercises: LogWorkoutScreen.kt:166-174, :295"
+        - "Same validation as logging: LogWorkoutScreen.kt:122-127 (WorkoutDraft.problems, WorkoutDraft.kt:125-137); updateWorkout at LogWorkoutScreen.kt:103"
+        - "EditWorkoutUiTest.tc_10_1_2 editing a set to 101 reps or moving the date to tomorrow blocks saving with the messages of logging"
+    - id: SPEC-001/US-10.AC-2
+      verdict: met
+      evidence:
+        - "Saved through updateWorkout (LogWorkoutScreen.kt:103). Closing the workout returns to the calendar, which fetches again (SignedInShell.kt:63)"
+        - "tests/acceptance/src/e2eBrowser/.../e2e/HistoryE2eTest.kt tc_10_2_1 (post-deployment job)"
+    - id: SPEC-001/US-10.AC-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:126 (offerDelete when no exercise is left), :133 (NoExercises problem blocks send), :189-195 ('Delete workout instead')"
+        - "EditWorkoutUiTest.tc_10_3_1 removing the only exercise blocks saving and offers to delete the workout"
+    - id: SPEC-001/US-11.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/DeleteWorkoutConfirmation.kt:37-38, :60-65 (date as '<day> <month> <yyyy>'; deleteWorkout only after 'Confirm deletion')"
+        - "LogWorkoutScreen.kt:130-133 (the confirmation replaces the screen; Cancel returns)"
+        - "EditWorkoutUiTest.tc_11_2_1 Delete workout asks for a confirmation showing the date and Cancel keeps the workout"
+  test_cases:
+    - id: TC-10.1.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/history/EditWorkoutUiTest.kt:67-109, ui level, by TASK-23, unchanged by this task; passes in 'Acceptance gate (unit, contract, ui, infra)'"
+    - id: TC-10.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/HistoryE2eTest.kt:47 (also e2eAndroid, e2e/ios), e2e level, by TASK-23. It isn't part of this pipeline; the post-deployment job runs it. The code it uses (OpenedWorkout and updateWorkout) didn't change in this diff, apart from the new optional onDeleted parameter"
+    - id: TC-10.3.1
+      verdict: proven
+      evidence:
+        - "EditWorkoutUiTest.kt:111-128, ui level; passes in the acceptance gate"
+    - id: TC-11.2.1
+      verdict: proven
+      evidence:
+        - "EditWorkoutUiTest.kt:130-154, ui level, with the date 3 March 2027; passes in the acceptance gate"
+  design_conformance:
+    - id: updateWorkout
+      verdict: met
+      evidence: ["LogWorkoutScreen.kt:103 apiClient.updateWorkout(existing.id, input); FUTURE_DATE handled at :108, other ApiException mapped to the catch-all"]
+    - id: deleteWorkout
+      verdict: met
+      evidence: ["DeleteWorkoutConfirmation.kt:45 apiClient.deleteWorkout(workout.id); failures mapped to the catch-all (SA-2) at :50-52 and the network message at :53-55"]
+    - id: "DES-001 §3.2 labels"
+      verdict: met
+      evidence: ["ScreenLabels.kt: 'Remove <exercise name>', 'Delete workout instead'; the date as '<day> <month> <yyyy>' at DeleteWorkoutConfirmation.kt:38. New words via SA-1 (Q-TASK-53-1): 'Delete workout', 'Delete this workout', the warning line"]
+    - id: "DES-001 §12 (US-10.AC-3, US-11.AC-2 in COMP-2/COMP-3)"
+      verdict: met
+      evidence: ["Both are app-only, in app/src/commonMain/**"]
+    - id: "Harness fix (SA-6)"
+      verdict: met
+      evidence: ["tests/acceptance/src/ui/kotlin/.../ui/support/HistoryScreens.kt:191-195 only loads the strings file with getString before setContent. It is in acceptance_support, changes no test, case data or assertion, and makes no case easier to pass. Review becomes human, as scope.yaml requires"]
+    - id: "Standing answers Q-TASK-53-1 (SA-1), Q-TASK-53-2 (SA-2)"
+      verdict: met
+      evidence: ["SA-1 is used for control labels and a heading only. SA-2 is used for a failure the Design maps to no message. Both apply"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "SPEC-001/US-10.AC-1; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:281-295"
+      text: >-
+        US-10.AC-1 says that on a saved workout the user 'adds, removes or changes sets'. The edit screen lets the user remove
+        exercises (onRemove) but has no way to remove a set (WorkoutDraft has no set removal either). Two failures follow.
+        First, a lifter can't remove a wrong set from a saved workout (for example a third Back Squat set that was never done).
+        Second, if they press 'Add set to Back Squat' by mistake while editing, the empty set makes WorkoutDraft.problems return
+        InvalidSet (WorkoutDraft.kt:135), so the workout can't be saved. Their only way out is to leave the screen, which
+        loses every other edit.
+      suggestion: >-
+        On the edit screen, add a remove control for each set. Renumber the remaining sets, because the order is the set
+        number (US-4.AC-3). Its label is a control label that §3.2 doesn't give, so use SA-1 (for example
+        "Remove <exercise name> set <n>", in the style of "<exercise name> set <n> reps") and list it under
+        "Decided by standing answer". Removing the last set of an exercise should then hit the existing NoSets problem.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "LogWorkoutScreen.kt:295"
+      text: "The 'Remove <exercise name>' button stays enabled while a save is in flight (saving = true), unlike 'Add exercise' and the delete buttons. Removing an exercise during an update then changes the draft after the request was built."
+      suggestion: "Pass enabled = !saving to the remove button."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DeleteWorkoutConfirmation.kt:50-52"
+      text: "A 404 from deleteWorkout (the workout was already deleted, for example on another device) shows the unexpected-error message, and the user stays on the confirmation. This follows SA-2 as Q-TASK-53-2 records. Treating 404 as already deleted would be a Design change, so it is only a note."
+      suggestion: null
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-10.2.1"
+      text: "The e2e case isn't run by this change request's pipeline. Its proof is the post-deployment job's run of HistoryE2eTest.tc_10_2_1 on web, Android and iOS."
+      suggestion: null
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: true            # the change includes a harness fix (acceptance_support), so review becomes human
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
