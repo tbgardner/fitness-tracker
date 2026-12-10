@@ -58,12 +58,18 @@ import kotlin.time.ExperimentalTime
 /**
  * The log-workout screen (SPEC-001/US-4): date and time, the exercises with their numbered sets, and "Save workout"
  * (createWorkout). [onSaved] is called once the API has stored the workout. With an [existing] workout, opened from the
- * calendar (SPEC-001/US-8.AC-4), it shows that workout and saves it with updateWorkout; removing exercises and deleting are
- * PLAN-001/TASK-53's. A save that fails leaves everything entered on
- * screen (US-4.AC-7).
+ * calendar (SPEC-001/US-8.AC-4), it shows that workout and saves it with updateWorkout (US-10), lets exercises be removed,
+ * and offers "Delete workout" (US-11), whose confirmation shows the date; [onDeleted] is called once deleteWorkout is done.
+ * Saving is blocked when the last exercise is removed, and "Delete workout instead" is offered (US-10.AC-3). A save that
+ * fails leaves everything entered on screen (US-4.AC-7).
  */
 @Composable
-internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, existing: WorkoutDto? = null) {
+internal fun LogWorkoutScreen(
+    apiClient: FitnessApiClient,
+    onSaved: () -> Unit,
+    existing: WorkoutDto? = null,
+    onDeleted: () -> Unit = onSaved,
+) {
     val excludeWorkoutId = existing?.id
     val clock = LocalClock.current
     val timeZone = LocalTimeZone.current
@@ -75,6 +81,9 @@ internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, 
     var problems by remember { mutableStateOf(emptyList<WorkoutProblem>()) }
     var failure by remember { mutableStateOf<SaveFailure?>(null) }
     var full by remember { mutableStateOf<Full?>(null) }
+    var confirmingDelete by remember { mutableStateOf(false) }
+    // A save was tried with no exercise left: the offer to delete instead (US-10.AC-3).
+    var offerDelete by remember { mutableStateOf(false) }
     // The entry to scroll to; a new value each time, so that the same entry can be asked for again.
     var opened by remember { mutableStateOf<Opened?>(null) }
     val scope = rememberCoroutineScope()
@@ -84,6 +93,7 @@ internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, 
         problems = emptyList()
         failure = null
         full = null
+        offerDelete = false
     }
 
     fun send(input: WorkoutInputDto) {
@@ -113,7 +123,13 @@ internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, 
         changed()
         draft.exercises.forEach { entry -> entry.sets.forEach { it.saveTried = true } }
         problems = draft.problems(clock.now())
+        offerDelete = existing != null && draft.exercises.isEmpty()
         if (problems.isEmpty()) draft.toInput()?.let(::send)
+    }
+
+    if (confirmingDelete && existing != null) {
+        DeleteWorkoutConfirmation(apiClient, existing, onDeleted = onDeleted, onCancel = { confirmingDelete = false })
+        return
     }
 
     if (picking) {
@@ -147,6 +163,26 @@ internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, 
             opened = opened?.takeIf { it.entry === entry },
             full = (full as? Full.Exercise)?.entry === entry,
             onChange = ::changed,
+            enabled = !saving,
+            onRemoveSet = if (existing == null) {
+                null
+            } else {
+                (
+                    { set ->
+                        changed()
+                        entry.sets.remove(set)
+                    }
+                    )
+            },
+            onRemove =
+            if (existing == null) {
+                null
+            } else {
+                {
+                    changed()
+                    draft.exercises.remove(entry)
+                }
+            },
             onAddSet = {
                 changed()
                 if (draft.addSet(entry)) opened = Opened(entry) else full = Full.Exercise(entry)
@@ -161,6 +197,13 @@ internal fun LogWorkoutScreen(apiClient: FitnessApiClient, onSaved: () -> Unit, 
         null -> Unit
     }
     PrimaryButton(ScreenLabels.SAVE_WORKOUT, enabled = !saving, onClick = ::save)
+    if (existing != null) {
+        if (offerDelete) {
+            TextButton(ScreenLabels.DELETE_WORKOUT_INSTEAD, enabled = !saving) { confirmingDelete = true }
+        } else {
+            TextButton(ScreenLabels.DELETE_WORKOUT, enabled = !saving) { confirmingDelete = true }
+        }
+    }
 }
 
 /**
@@ -204,7 +247,7 @@ private fun previousCellText(set: SetDto): String {
     return "${set.reps} × $text"
 }
 
-private val MONTH_NAMES =
+internal val MONTH_NAMES =
     listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
 /** "<day> <month>", for example "8 March" (DES-001 §3.2). */
@@ -246,6 +289,9 @@ private fun ExerciseEntry(
     opened: Opened?,
     full: Boolean,
     onChange: () -> Unit,
+    onRemove: (() -> Unit)?,
+    enabled: Boolean,
+    onRemoveSet: ((SetDraft) -> Unit)?,
     onAddSet: () -> Unit,
 ) {
     val name = entry.exercise.name
@@ -259,6 +305,7 @@ private fun ExerciseEntry(
     }
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Line(name)
+        if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
         when (previous) {
             PreviousState.Loading -> Unit
             PreviousState.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
@@ -270,7 +317,16 @@ private fun ExerciseEntry(
         repeat(maxOf(entry.sets.size, previousSets.size)) { index ->
             val set = entry.sets.getOrNull(index)
             if (set != null) {
-                SetRow(name, index + 1, set, previousSets.getOrNull(index), onChange)
+                SetRow(
+                    name,
+                    index + 1,
+                    set,
+                    previousSets.getOrNull(index),
+                    onChange,
+                    onRemoveSet?.takeIf {
+                        enabled
+                    }?.let { remove -> { remove(set) } },
+                )
             } else {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Spacer(Modifier.weight(2f))
@@ -292,7 +348,7 @@ private fun PreviousCell(number: Int, previous: SetDto?, modifier: Modifier) {
 }
 
 @Composable
-private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: SetDto?, onChange: () -> Unit) {
+private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: SetDto?, onChange: () -> Unit, onRemove: (() -> Unit)?) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LabelledField(
             ScreenLabels.reps(exerciseName, number),
@@ -318,6 +374,7 @@ private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: S
         )
         PreviousCell(number, previous, Modifier.weight(1f))
     }
+    if (onRemove != null) TextButton(ScreenLabels.removeSet(exerciseName, number), onClick = onRemove)
     if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
     if (set.weightError) Message(Res.string.workout_error_weight, isError = true)
 }

@@ -19,7 +19,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * with the workout's saved sets. [onSaved] is called once it is saved.
  */
 @Composable
-internal fun OpenedWorkout(apiClient: FitnessApiClient, workoutId: String, onSaved: () -> Unit) {
+internal fun OpenedWorkout(apiClient: FitnessApiClient, workoutId: String, onSaved: () -> Unit, onDeleted: () -> Unit = onSaved) {
     var workout by remember(workoutId) { mutableStateOf<WorkoutDto?>(null) }
     var failed by remember(workoutId) { mutableStateOf(false) }
     LaunchedEffect(workoutId) {
@@ -32,6 +32,6 @@ internal fun OpenedWorkout(apiClient: FitnessApiClient, workoutId: String, onSav
             failed = true
         }
     }
-    workout?.let { LogWorkoutScreen(apiClient, onSaved, existing = it) }
+    workout?.let { LogWorkoutScreen(apiClient, onSaved, existing = it, onDeleted = onDeleted) }
     if (failed) Message(Res.string.auth_error_unexpected, isError = true)
 }
