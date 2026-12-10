@@ -949,6 +949,19 @@ def cmd_merge(a):
 
 
 # ---------------------------------------------------------------- bookkeeping change requests (records, approve)
+def _await_head(plat, number, sha, timeout_s=180):
+    """The change request once the platform reports `sha` as its head. Right after a push GitHub can still report the
+    old head for a while: the pipeline wait then reads the old commit's finished checks and the merge, pinned to that
+    sha, fails with 409 "Head branch was modified" (PLAN-001/TASK-54, revise --approve of #244)."""
+    import time
+    start = time.time()
+    while True:
+        cr = plat.get_change_request(number)
+        if cr['sha'] == sha or time.time() - start > timeout_s:
+            return cr
+        time.sleep(5)
+
+
 def _finish_bookkeeping(plat, cr, title, wt, what, cmd):
     """Wait for a bookkeeping change request's pipeline and merge it. Always removes the worktree `wt`.
     On a failed pipeline: report how to resume (the change request stays open)."""
@@ -2643,7 +2656,7 @@ def _revise_approve(a, st):
             sh(['git', 'commit', '--quiet', '-m', f"Approve {' and '.join(done)}",
                 '-m', f'Approved by {who} on {today} with sdlc/run revise --approve.'], cwd=wt)
             sh(['git', 'push', '--quiet', REMOTE, branch], cwd=wt)
-            cr = plat.get_change_request(n)
+            cr = _await_head(plat, n, sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip())
         sha = _finish_bookkeeping(plat, cr, title, wt, f"revise — {label}", f'sdlc/run revise {a.task} --approve')
     for r in same:
         r.update(status='merged', merged_commit=sha)
@@ -3009,7 +3022,7 @@ def _flc_approve(a, st):
             sh(['git', 'commit', '--quiet', '-m', f"Approve {fid} v{rec.get('version', 1)} ({', '.join(parts)})",
                 '-m', f'Approved by {who} on {today} with sdlc/run flc --approve.'], cwd=wt)
             sh(['git', 'push', '--quiet', REMOTE, branch], cwd=wt)
-            cr = plat.get_change_request(n)
+            cr = _await_head(plat, n, sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip())
         _finish_bookkeeping(plat, cr, f"{cr['title']} (#{n})", wt, f'flc — {fid}', f'sdlc/run flc {a.task} --approve')
     for r in opened:
         if r.get('id') == fid:
