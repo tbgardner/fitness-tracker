@@ -53,6 +53,9 @@ object ScreenLabels {
 
     fun remove(exerciseName: String) = "Remove $exerciseName"
 
+    /** Removes a set while editing (SA-1, for DES-001 §3.2's next version). */
+    fun removeSet(exerciseName: String, set: Int) = "Remove $exerciseName set $set"
+
     const val PREVIOUS_MONTH = "Previous month"
     const val NEXT_MONTH = "Next month"
     const val LEGEND = "Legend"

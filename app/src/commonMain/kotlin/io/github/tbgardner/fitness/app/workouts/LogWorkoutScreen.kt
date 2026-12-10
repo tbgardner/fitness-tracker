@@ -163,6 +163,17 @@ internal fun LogWorkoutScreen(
             opened = opened?.takeIf { it.entry === entry },
             full = (full as? Full.Exercise)?.entry === entry,
             onChange = ::changed,
+            enabled = !saving,
+            onRemoveSet = if (existing == null) {
+                null
+            } else {
+                (
+                    { set ->
+                        changed()
+                        entry.sets.remove(set)
+                    }
+                    )
+            },
             onRemove =
             if (existing == null) {
                 null
@@ -279,6 +290,8 @@ private fun ExerciseEntry(
     full: Boolean,
     onChange: () -> Unit,
     onRemove: (() -> Unit)?,
+    enabled: Boolean,
+    onRemoveSet: ((SetDraft) -> Unit)?,
     onAddSet: () -> Unit,
 ) {
     val name = entry.exercise.name
@@ -292,7 +305,7 @@ private fun ExerciseEntry(
     }
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Line(name)
-        if (onRemove != null) TextButton(ScreenLabels.remove(name), onClick = onRemove)
+        if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
         when (previous) {
             PreviousState.Loading -> Unit
             PreviousState.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
@@ -304,7 +317,16 @@ private fun ExerciseEntry(
         repeat(maxOf(entry.sets.size, previousSets.size)) { index ->
             val set = entry.sets.getOrNull(index)
             if (set != null) {
-                SetRow(name, index + 1, set, previousSets.getOrNull(index), onChange)
+                SetRow(
+                    name,
+                    index + 1,
+                    set,
+                    previousSets.getOrNull(index),
+                    onChange,
+                    onRemoveSet?.takeIf {
+                        enabled
+                    }?.let { remove -> { remove(set) } },
+                )
             } else {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Spacer(Modifier.weight(2f))
@@ -326,7 +348,7 @@ private fun PreviousCell(number: Int, previous: SetDto?, modifier: Modifier) {
 }
 
 @Composable
-private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: SetDto?, onChange: () -> Unit) {
+private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: SetDto?, onChange: () -> Unit, onRemove: (() -> Unit)?) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LabelledField(
             ScreenLabels.reps(exerciseName, number),
@@ -352,6 +374,7 @@ private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: S
         )
         PreviousCell(number, previous, Modifier.weight(1f))
     }
+    if (onRemove != null) TextButton(ScreenLabels.removeSet(exerciseName, number), onClick = onRemove)
     if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
     if (set.weightError) Message(Res.string.workout_error_weight, isError = true)
 }
