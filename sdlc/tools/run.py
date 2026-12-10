@@ -21,15 +21,18 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run fix TASK-n --answer "Q-TASK-n-1: option a" [--answer ...] [--revise]
                                   S4: answers to the agent's open questions, typed inline (repeat --answer, one
                                   per question; with --message FILE too, the file follows the answers). An answer
-                                  to a question with `changes_artifact: [PLAN-nnn]` (or any answer, with --revise)
-                                  also queues a Plan revision: `sdlc/run revise TASK-n` drafts it
+                                  to a question with `changes_artifact: [DES-nnn|TST-nnn|PLAN-nnn]` (or any answer,
+                                  with --revise) also queues a revision: `sdlc/run revise TASK-n` drafts it
   sdlc/run revise TASK-n [--dry-run]
-                                  the planning agent drafts the new Plan version an answer needs (questions with
-                                  `changes_artifact: [PLAN-nnn]`, or answers given with --revise) and opens a
-                                  "Revise PLAN-nnn to vN" change request; the task waits for it (merge refuses)
+                                  the owning agents draft the new versions an answer needs, in order on one branch:
+                                  Design (design agent: only the sections the answer needs), Test design (test-design
+                                  agent: strategy and levels only), then the Plan (planning agent; it always moves to
+                                  the new parents). One "Revise DES-nnn to vN and PLAN-nnn to vM" change request; the
+                                  task waits for it (merge refuses). Spec and Brief changes stay with the PM's step
   sdlc/run revise TASK-n --approve [--as NAME]
-                                  you reviewed the revision: confirms the approval checklist, adds the approval
-                                  to the same change request, merges it, pulls; then `sdlc/run task TASK-n` goes on
+                                  you reviewed the revision: confirms each artifact's approval checklist in that
+                                  order, adds the approvals to the same change request, merges it, pulls; then
+                                  `sdlc/run task TASK-n` goes on
   sdlc/run flc TASK-n [--dry-run]  the fast-lane agent drafts the fast-lane change an answer needs (a blocking
                                   question with `needs_change_in: [COMP-n]`): the FLC record and its change, as one
                                   "FLC-nnn/TASK-1: …" change request; the task waits until the record is done
@@ -243,8 +246,8 @@ def cmd_status(_):
                        'open': f"{r.get('id')} {(r.get('change_request') or {}).get('url')} — `sdlc/run flc {tid} --approve`",
                        'merged': f"{r.get('id')} merged — `sdlc/run done {r.get('id')}`"}[r['status']])
             for r in _revisions(st, 'pending', 'open'):
-                print(f"        waits for a {PLAN_ID} revision ({r['question']}): " +
-                      (f"v{r['version']} {r['change_request']['url']} — `sdlc/run revise {tid} --approve`"
+                print(f"        waits for {_rev_label(r)} ({r['question']}): " +
+                      (f"{r['change_request']['url']} — `sdlc/run revise {tid} --approve`"
                        if r['status'] == 'open' else f'not drafted — `sdlc/run revise {tid}`'))
         else:
             print(f"Open:   {tid} — change request open on the platform (not started with sdlc/run)")
@@ -599,9 +602,10 @@ def cmd_review(a):
         report(f"nothing: {a.task} waits for a fast-lane change.",
                nxt=f'`sdlc/run flc {a.task}` (draft) or `sdlc/run flc {a.task} --approve`', waiting='the fast-lane change',
                ok=False)
-    if _revisions(st, 'pending', 'open'):   # a review now would only wait on the new Plan version
-        report(f"nothing: {a.task} waits for a {PLAN_ID} revision; review it against the new version.",
-               nxt=f'`sdlc/run revise {a.task}` (draft) or `sdlc/run revise {a.task} --approve`', waiting='the Plan revision',
+    if _revisions(st, 'pending', 'open'):   # a review now would only wait on the new versions
+        report(f"nothing: {a.task} waits for {_rev_label(_revisions(st, 'pending', 'open')[0])}; review it against the "
+               f"new versions.",
+               nxt=f'`sdlc/run revise {a.task}` (draft) or `sdlc/run revise {a.task} --approve`', waiting='the revision',
                ok=False)
     rounds = st.setdefault('rounds', [])
     n = len(rounds) + 1
@@ -779,8 +783,12 @@ def cmd_fix(a):
         queued = _queue_revisions(st, a.task, answers, getattr(a, 'revise', False))
         if queued:
             save_state(a.task, st)
-            print(f"The answer to {', '.join(r['question'] for r in queued)} needs a new {PLAN_ID} version: "
-                  f"`sdlc/run revise {a.task}` drafts it after this step.", flush=True)
+            for r in queued:   # say which artifacts, and who drafts them (PLAN-001/TASK-54: a Design change was
+                ours, other = _revise_targets(r['artifacts'])   # announced as a Plan revision, then refused)
+                print(f"The answer to {r['question']} needs new versions of {', '.join(ours + other)}: " +
+                      (f"`sdlc/run revise {a.task}` has the owning agents draft {' → '.join(ours)} after this step."
+                       if not other else f"{', '.join(other)} comes from its owning step (the PM's), so `sdlc/run "
+                       f"revise` will stop until that version is approved."), flush=True)
         if not getattr(a, 'no_post', False):   # on record where the reviewer looks
             how = ' and '.join(f for f, on in (('--answer', answers), ('--message', getattr(a, 'message', None))) if on)
             body = _answers_comment(a.task, how, message)
@@ -853,14 +861,14 @@ def cmd_fix(a):
         nxt = (f"sdlc/run flc {a.task} — the fast-lane agent drafts the change for "
                f"{', '.join(r['question'] for r in fpend)}; or `sdlc/run task {a.task}` (it does that, then waits for "
                f"your approval)")
-    elif pend:   # the answer needs a Plan version first: the change request can't merge before it (merge refuses)
-        nxt = (f"sdlc/run revise {a.task} — the planning agent drafts the new {PLAN_ID} version for "
+    elif pend:   # the answer needs new versions first: the change request can't merge before them (merge refuses)
+        nxt = (f"sdlc/run revise {a.task} — the owning agents draft {', '.join(_rev_label(r) for r in pend)} for "
                f"{', '.join(r['question'] for r in pend)}; or `sdlc/run task {a.task}` (it does that, then waits for "
                f"your approval of the revision)")
     report(f"S4 Fix — {a.task} ({kind}): agent finished; cost {s['cost_usd']} USD (estimate)\n"
            f"             new commits:\n" + '\n'.join(f'               {c}' for c in (new.splitlines() or ['(none)'])),
            found=([] if s['usage_logged'] else ['usage was NOT logged: the step counts as failed']) +
-                 [f"a {PLAN_ID} revision is pending for {r['question']} ({r['answer']})" for r in pend] +
+                 [f"{_rev_label(r)} is pending for {r['question']} ({r['answer']})" for r in pend] +
                  [f"a fast-lane change is pending for {r['question']} ({r['answer']})" for r in fpend],
            nxt=nxt, waiting='your go',
            ok=(bool(new) or bool(pend) or bool(fpend)) and s['usage_logged'] and not s['is_error'])
@@ -900,11 +908,11 @@ def cmd_merge(a):
     revs = _revisions(st, 'pending', 'open')
     if revs:   # the task's tests and definition of done change with that version: merging first breaks main
         r = revs[0]
-        report(f"nothing: {a.task} waits for the {PLAN_ID} revision that the answer to {r['question']} needs" +
-               (f" (v{r['version']}, {r['change_request']['url']})." if r['status'] == 'open' else ' (not drafted yet).'),
+        report(f"nothing: {a.task} waits for {_rev_label(r)}, which the answer to {r['question']} needs" +
+               (f" ({r['change_request']['url']})." if r['status'] == 'open' else ' (not drafted yet).'),
                nxt=(f"`sdlc/run revise {a.task} --approve` after reviewing it" if r['status'] == 'open'
                     else f'`sdlc/run revise {a.task}`') + f'; then `sdlc/run task {a.task}`',
-               waiting='the Plan revision', ok=False)
+               waiting='the revision', ok=False)
     last = rounds[-1] if rounds else None
     if not last or last['outcome'] not in ('approved', 'escalated'):
         report(f"nothing: {a.task} has no approved (or escalated) review round yet.", ok=False)
@@ -1932,8 +1940,15 @@ def stop_on_outside_blockers(task, stop_fn=None, skip=()):
     (stop_fn or report)(done, **args)
 
 
-# ---------------------------------------------------------------- revise (a Plan version an answer needs)
+# ---------------------------------------------------------------- revise (the artifact versions an answer needs)
 CHANGES_ART = 'changes_artifact'
+# `revise` drafts new versions of the Plan and of the Design and Test design it pins, each by the agent that owns it,
+# in this order and on one branch. The Plan pins their versions (build_context.py refuses a mismatch), so a new Design or
+# Test-design version always comes with a new Plan version, and one approval approves them together (as one FLC record
+# approves every version in its artifact_changes). Spec and Brief changes stay with their owning steps (the PM).
+REVISE_ROLE = {'DES': ('design', 'design'), 'TST': ('test-design', 'test_design'), 'PLAN': ('planning', 'planning')}
+DES_ALWAYS = ('Open questions', 'Approval checklist', 'Changelog')   # Design sections a revision may always touch
+TST_CASE_FIXED = ('id', 'verifies', 'kind', 'given', 'when', 'then', 'examples')   # the PM's part of a case
 
 
 def _task_reports(task):
@@ -1995,9 +2010,35 @@ def _revisions(st, *statuses):
     return [r for r in (st or {}).get('revisions') or [] if r.get('status') in statuses]
 
 
+def _parent_ids():
+    """{'DES': 'DES-001', 'TST': 'TST-001'}: the Design and Test design the Plan pins."""
+    return {p['id'].split('-')[0]: p['id'] for p in PLAN['parents']}
+
+
+def _revise_targets(arts):
+    """(the artifacts `revise` drafts for answers that change `arts`, in dependency order; the ones it can't draft).
+    The Plan comes along whenever its Design or Test design changes, because it pins their versions."""
+    par = _parent_ids()
+    order = [par.get('DES'), par.get('TST'), PLAN_ID]
+    want = {x for x in arts if x in order}
+    if want:
+        want.add(PLAN_ID)
+    return [x for x in order if x in want], sorted(set(arts) - set(order))
+
+
+def _rev_label(r):
+    """'DES-001 v16 + PLAN-001 v17' for a drafted revision; before that, the artifacts it will change."""
+    if r.get('versions'):
+        return ' + '.join(f'{k} v{v}' for k, v in r['versions'].items())
+    if r.get('version'):
+        return f"{PLAN_ID} v{r['version']}"
+    ours, other = _revise_targets(r.get('artifacts') or [PLAN_ID])
+    return ' + '.join(ours + other) + ' revision'
+
+
 def _revision_waits(task):
-    """Lines for the Plan revisions a task waits on (drafted, waiting for the human's approval)."""
-    return [f"waits for your approval of {PLAN_ID} v{r.get('version')} ({(r.get('change_request') or {}).get('url')}): "
+    """Lines for the revisions a task waits on (drafted, waiting for the human's approval)."""
+    return [f"waits for your approval of {_rev_label(r)} ({(r.get('change_request') or {}).get('url')}): "
             f"`sdlc/run revise {task} --approve`" for r in _revisions(load_state(task), 'open')]
 
 
@@ -2011,9 +2052,73 @@ def _plan_files():
     return rel, rel[:-len('.yaml')] + '.view.md', [f'{spec}.md', f'{des}.md', f'{des}.openapi.yaml', f'{tst}.yaml']
 
 
-def _revision_packet(task, pending, meta, new_v, branch):
-    rel, view, check_args = _plan_files()
-    art_rel = os.path.dirname(rel)
+def _art_rel(aid):
+    """An artifact's path relative to the repository: DES-001.md, TST-001.yaml, PLAN-001.yaml."""
+    ext = '.md' if aid.split('-')[0] in ('DES', 'SPEC', 'BRF') else '.yaml'
+    return os.path.relpath(os.path.join(ART_DIR, aid + ext), ROOT)
+
+
+def _text_meta(rel, text):
+    if rel.endswith('.md'):
+        m = re.match(r'---\n(.*?)\n---\n', text, re.S)
+        return yaml.safe_load(m.group(1)) if m else {}
+    return yaml.safe_load(text) or {}
+
+
+def _md_sections(text):
+    """{key: (title, text)} of a Markdown artifact: key '' for the front matter and what precedes the first section, then
+    one entry per `##` heading and per numbered `###` heading, keyed '§3', '§3.2', or by title when unnumbered
+    ('Changelog'). Unnumbered `###` headings (decisions D-n, sub-parts) stay in their section."""
+    out, key, title, buf = {}, '', '', []
+    for line in text.splitlines():
+        m = re.match(r'^(#{2,3})\s+(?:<a id="[^"]*"></a>)?(.*?)\s*$', line)
+        n = re.match(r'(\d+(?:\.\d+)*)\.?\s+(.*)$', m.group(2)) if m else None
+        if m and (m.group(1) == '##' or n):
+            out[key] = (title, '\n'.join(buf))
+            key, title = (f'§{n.group(1)}', n.group(2)) if n else (m.group(2), m.group(2))
+            buf = []
+        buf.append(line)
+    out[key] = (title, '\n'.join(buf))
+    return out
+
+
+def _changed_sections(old, new):
+    """Keys of the Markdown sections that differ between two texts (added and removed ones too)."""
+    a, b = _md_sections(old), _md_sections(new)
+    return sorted(k for k in set(a) | set(b) if (a.get(k) or ('', None))[1] != (b.get(k) or ('', None))[1])
+
+
+def _in_sections(key, declared):
+    """True when section `key` ('§3.2') is one of `declared` (['§3.2'], ['3'], ['§3.2 Screen labels']) or inside one."""
+    k = key[1:] if key.startswith('§') else None
+    for d in declared:
+        m = re.match(r'\s*§?\s*(\d+(?:\.\d+)*)', str(d))
+        if k and m and (k == m.group(1) or k.startswith(m.group(1) + '.')):
+            return True
+    return False
+
+
+def _section_impact(des, old_text, new_text):
+    """Tasks whose `context` names a Design section this revision changes: [(task, entry, 'merged'|'open'|'not started')]."""
+    changed = [c[1:] for c in _changed_sections(old_text, new_text) if c.startswith('§')]
+    if not changed:
+        return []
+    merged = merged_tasks()
+    opened = set(open_tasks(merged))
+    out = []
+    for t in PLAN['tasks']:
+        for e in t.get('context') or []:
+            m = re.match(re.escape(des) + r'\s+§(\d+(?:\.\d+)*)', str(e))
+            if m and any(c == m.group(1) or c.startswith(m.group(1) + '.') or m.group(1).startswith(c + '.')
+                         for c in changed):
+                out.append((t['id'], str(e), 'merged' if t['id'] in merged else 'open' if t['id'] in opened
+                            else 'not started'))
+                break
+    return out
+
+
+def _asked(task, pending):
+    """The questions and the human's answers, for a revision packet."""
     qs = _artifact_questions(task)
     asked = []
     for r in pending:
@@ -2026,11 +2131,26 @@ def _revision_packet(task, pending, meta, new_v, branch):
         asked.append(f"### {r['question']}\n\nThe question, as {task}'s agent raised it (its latest report):\n\n"
                      f"```\n{body or '(entry not found: see the change request)'}\n```\n\n"
                      f"The human's answer: **{r['answer']}**\n")
+    return '\n'.join(asked)
+
+
+def _revise_packet(kind, aid, task, pending, meta, new_v, branch, drafted, moved, impact):
+    """The packet of one revision stage: the owning agent's card in revision mode, the question(s) and answer(s), the
+    steps for its artifact, and the hand-over block that `sdlc/run revise` reads."""
+    role = REVISE_ROLE[kind][0]
+    rel = _art_rel(aid)
+    art_rel = os.path.dirname(rel)
     qids = ', '.join(r['question'] for r in pending)
-    card = open(os.path.join(ROOT, 'sdlc', 'agents', 'planning.md'), encoding='utf-8').read().rstrip()
-    shared = open(os.path.join(ROOT, 'sdlc', 'agents', '_shared.md'), encoding='utf-8').read().rstrip()
     today = datetime.date.today().isoformat()
-    return f"""# Context packet — {PLAN_ID} revision from {task}'s question(s)
+    card = open(os.path.join(ROOT, 'sdlc', 'agents', f'{role}.md'), encoding='utf-8').read().rstrip()
+    shared = open(os.path.join(ROOT, 'sdlc', 'agents', '_shared.md'), encoding='utf-8').read().rstrip()
+    author = f"Claude ({role.replace('-', ' ')} agent, sdlc/run revise), for the tech lead"
+    if isinstance(meta.get('approvals'), dict):   # a Test design: one approval per part
+        approved = f"v{meta.get('version')} was approved on " + '; '.join(
+            f"{k}: {(v or {}).get('at')} by {(v or {}).get('by')}" for k, v in meta['approvals'].items())
+    else:
+        approved = f"v{meta.get('version')} was approved on {meta.get('approved_at')} by {meta.get('approved_by')}"
+    head = f"""# Context packet — {aid} revision from {task}'s question(s)
 
 ## Instructions
 
@@ -2042,28 +2162,103 @@ def _revision_packet(task, pending, meta, new_v, branch):
 
 ## This run: revision mode
 
-You are in a git worktree of `{BASE}` on branch `{branch}`. `{rel}` is v{meta.get('version')} ({meta.get('status')}),
-approved by {meta.get('approved_by')} on {meta.get('approved_at')}. The human answered the question(s) below, and the
-answer needs a new Plan version. Make **v{new_v}**: the smallest change the answer needs, following your card's
-"Revision from a task question" section.
+You are in a git worktree of `{BASE}` on branch `{branch}`. `{rel}` is v{meta.get('version')} ({meta.get('status')}).
+The human answered the question(s) below, and the answer needs a new version of the approved artifacts. Make
+**{aid} v{new_v}**: the smallest change the answer needs, following your card's "Revision from a task question" section.
+""" + (f"\nThis branch already holds: {', '.join(f'{d} v{v}' for d, v, _ in drafted)} (drafted by the step before you, "
+       f"not approved yet). Build on it.\n" if drafted else '') + f"\n{_asked(task, pending)}\n### Steps\n"
 
-{chr(10).join(asked)}
-### Steps
+    if kind == 'DES':
+        des = aid
+        steps = f"""1. Read `sdlc/conventions.md` (Design rules) and the sections of `{rel}` the question and its follow-up name.
+2. Edit `{rel}` only, plus `{art_rel}/{des}.openapi.yaml` or a data file `{art_rel}/{des}-*.yaml` when the answer
+   changes them. Change only the sections the answer needs. Front matter: `version: {new_v}`, `status: draft`,
+   `updated: {today}`, `approved_by: null`, `approved_at: null`; nothing else in it. Untick every item of the approval
+   checklist (`- [ ]`): the tech lead confirms them again. Add one Changelog row for v{new_v} with author '{author}',
+   naming {task}'s {qids} and the answer, the sections you changed, what did not change (components, decisions, API,
+   data), and ending "{approved}". When the answer settles something §14 should record, add a row there, answered.
+3. Checks, all must pass: `bash .github/scripts/sdlc-validate.sh` (from the repository root).
+4. Commit the files you changed in one commit titled "Revise {des} to v{new_v} (answer to {task}'s {qids})". Don't push.
+
+**Amend, don't redesign.** If the answer needs a design decision rather than an amendment of the sections it names — a
+new component, screen, flow, operation or decision (D-n), a data-model or contract change it doesn't spell out, or
+anything users see that the Spec doesn't state — change nothing and hand over `status: needs_design_step` with the
+reason. If it needs a Spec change, hand over `blocked` with an open question. If the Design needs no change after all,
+change nothing and hand over `no_change` with the reason. The planning agent runs after you and moves the Plan to your
+version: don't edit the Plan.
+
+### Hand-over
+End your reply with this block:
+
+```yaml
+revision:
+  status: done            # done | no_change | needs_design_step | blocked
+  artifact: {des}
+  version: {new_v}
+  sections: []            # every section you changed, e.g. ["§7"] (front matter, §14, §15 and the Changelog don't count)
+  files: []               # every file you changed
+  changes: []             # one line per change
+  test_design: no         # yes when the Test design's strategy or levels must change with this version
+  reason: null            # for no_change, needs_design_step or blocked
+  open_questions: []
+```
+"""
+    elif kind == 'TST':
+        steps = f"""1. Read `sdlc/conventions.md` (Test design rules) and the cases and strategy the question names in `{rel}`.
+2. Edit `{rel}` only, and only the strategy part: `strategy`, `nfr_approach`, a case's `level` and `manual_reason`.
+   A case's {', '.join(f'`{k}`' for k in TST_CASE_FIXED)} are the PM's part: never change them. Header:
+   `version: {new_v}`, `status: draft`, `updated: '{today}'`, `approvals.strategy: {{ by: null, at: null }}` written
+   exactly so, `approvals.cases` unchanged; parents: {', '.join(f'{p} v{v}' for p, v in moved) or 'unchanged'}.
+   Append one `changelog` entry for version {new_v} with author '{author}', naming {task}'s {qids} and the answer,
+   saying the cases are unchanged, and ending "{approved}".
+3. Checks, all must pass: `bash .github/scripts/sdlc-validate.sh` (from the repository root).
+4. Commit `{rel}` in one commit titled "Revise {aid} to v{new_v} (answer to {task}'s {qids})". Don't push.
+
+If the answer needs a change to a case's given, when, then or verifies, change nothing and hand over `blocked`: that
+goes back to the PM through the Spec. If the Test design needs no change, change nothing and hand over `no_change`.
+
+### Hand-over
+End your reply with this block:
+
+```yaml
+revision:
+  status: done            # done | no_change | blocked
+  artifact: {aid}
+  version: {new_v}
+  changes: []             # one line per change
+  reason: null
+  open_questions: []
+```
+"""
+    else:
+        rel, view, check_args = _plan_files()
+        must_move = [f'{p} v{v}' for p, v in moved]
+        moving = (f"\n**Parents:** set `parents` to {', '.join(must_move)}. That change is required, so `no_change` is not "
+                  f"possible in this run: when the answer needs nothing else, change only the parents, the header and the "
+                  f"changelog (\"Parent … → …. No change to tasks, scope, coverage, dependencies or numbering.\").\n"
+                  if moved else '')
+        imp = ''
+        if impact:
+            imp = ("\n**Tasks whose context names a changed Design section:**\n" +
+                   ''.join(f'- {t} ({e}): {s}\n' for t, e, s in impact) +
+                   "Update the context, description or definition of done of tasks that are not merged when the new "
+                   "version changes what they must do. Don't change merged tasks: list each one that may need a follow-up "
+                   "under `follow_ups` with what it may need, for the human.\n")
+        steps = f"""{moving}{imp}
 1. Read `sdlc/conventions.md` (Plan rules) and the tasks the question names in `{rel}`.
 2. Edit `{rel}` only. Header: `version: {new_v}`, `status: draft`, `updated: '{today}'`, `approved_by: null`,
    `approved_at: null`. Append one `changelog` entry for version {new_v} in the style of the last ones, with author
-   'Claude (planning agent, sdlc/run revise), for the tech lead', naming {task}'s {qids} and the answer, and ending
-   "v{meta.get('version')} was approved on {meta.get('approved_at')} by {meta.get('approved_by')}".
+   '{author}', naming {task}'s {qids} and the answer, and ending "{approved}".
 3. Regenerate the view: `python3 sdlc/tools/render_plan.py {rel}` (never edit `{view}` by hand).
 4. Checks, all must pass:
    - `cd {art_rel} && python3 ../../tools/check_plan.py {os.path.basename(rel)} {' '.join(check_args)}`
    - for every task you changed and each role it has (coder and reviewer; implementation-test and reviewer for test
-     tasks): `python3 sdlc/tools/build_context.py {rel} TASK-n --role <role> --allow-draft -o /tmp/packet.md`
+     tasks), and for {task}: `python3 sdlc/tools/build_context.py {rel} TASK-n --role <role> --allow-draft -o /tmp/packet.md`
 5. Commit `{rel}` and `{view}` in one commit titled "Revise {PLAN_ID} to v{new_v} (answer to {task}'s {qids})",
    with one body line per change. Don't push.
 
-If the answer needs a change to the Spec, Design or Test design, or can't be done without adding behaviour, change
-nothing and hand over `status: blocked` with an open question. If it needs no Plan change after all, change nothing and
+If the answer needs a change to the Spec, or behaviour the Design doesn't contain, change nothing and hand over
+`status: blocked` with an open question. If it needs no Plan change after all (and no parent moves), change nothing and
 hand over `status: no_change` with the reason.
 
 ### Hand-over
@@ -2075,11 +2270,13 @@ revision:
   plan_version: {new_v}
   changed_tasks: []       # TASK-n
   changes: []             # one line per change, e.g. "TASK-41: TC-4.1.1 leaves tests and definition_of_done"
+  follow_ups: []          # merged tasks the new versions may affect, e.g. "TASK-46: dots need the outline (§7)"
   checks: []              # {{name, result}}
   reason: null            # for no_change or blocked
   open_questions: []
 ```
 """
+    return head + steps
 
 
 def _revision_handover(text):
@@ -2092,42 +2289,171 @@ def _revision_handover(text):
     return {}
 
 
-def _revision_checks(wt, rel, view, old, new_v):
-    """Deterministic checks of a drafted revision in worktree `wt`: only the plan and its view changed, the header,
-    the sdlc validators, and the context packets of every changed task. Returns (problems, changed tasks)."""
+def _validators(wt):
+    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    if v.returncode == 0:
+        return []
+    tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::group')][-8:]
+    return ['sdlc validators fail:\n' + '\n'.join('    ' + l for l in tail)]
+
+
+def _stage_checks(kind, aid, wt, base, old_text, new_v, h, moved, task):
+    """Deterministic checks of one drafted stage in worktree `wt` (its commits are base..HEAD): only the artifact's own
+    files changed, the header, the part the stage may change, the sdlc validators; for the Plan, its parents and the
+    context packets of the changed tasks. Returns (problems, changed tasks)."""
     problems = []
-    files = set(sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split())
+    rel = _art_rel(aid)
+    files = set(sh(['git', 'diff', '--name-only', f'{base}..HEAD'], cwd=wt).stdout.split())
     if not files:
         return ['no commit with the revision'], []
-    if files - {rel, view}:
-        problems.append(f"changes outside the plan and its view: {', '.join(sorted(files - {rel, view}))}")
+    art_dir = os.path.dirname(rel)
+    if kind == 'DES':
+        allowed = {rel, f'{art_dir}/{aid}.openapi.yaml'} | {f for f in files if re.fullmatch(
+            re.escape(f'{art_dir}/{aid}-') + r'[\w.-]+\.yaml', f)}
+    elif kind == 'TST':
+        allowed = {rel}
+    else:
+        allowed = {rel, rel[:-len('.yaml')] + '.view.md'}
+    if files - allowed:
+        problems.append(f"changes outside {aid}'s files: {', '.join(sorted(files - allowed))}")
     if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
         problems.append('uncommitted changes left in the worktree')
+    text = open(os.path.join(wt, rel), encoding='utf-8').read()
     try:
-        new = yaml.safe_load(open(os.path.join(wt, rel), encoding='utf-8'))
+        old, new = _text_meta(rel, old_text), _text_meta(rel, text)
     except yaml.YAMLError as e:
         return problems + [f'{rel} is not valid YAML: {e}'], []
-    for k, want in (('version', new_v), ('status', 'draft'), ('approved_by', None), ('approved_at', None)):
-        if new.get(k) != want:
-            problems.append(f'{rel}: {k} is {new.get(k)!r}, expected {want!r}')
-    olds = {t['id']: t for t in old['tasks']}
-    changed = [t['id'] for t in new['tasks'] if olds.get(t['id']) != t]
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
-    if v.returncode != 0:
-        tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::group')][-8:]
-        problems.append('sdlc validators fail:\n' + '\n'.join('    ' + l for l in tail))
-    nt = {t['id']: t for t in new['tasks']}
-    for tid in changed:
-        if nt[tid].get('executor') == 'human':
-            continue
-        roles = ['implementation-test', 'reviewer'] if role_for(nt[tid]) == 'implementation-test' else ['coder', 'reviewer']
-        for role in roles:
-            p = subprocess.run([sys.executable, os.path.join(wt, 'sdlc', 'tools', 'build_context.py'), os.path.join(wt, rel),
-                                tid, '--role', role, '--allow-draft', '-o', os.devnull], cwd=wt, capture_output=True, text=True)
-            if p.returncode != 0:
-                problems.append(f'build_context.py {tid} --role {role} fails: ' +
-                                ' '.join((p.stderr or p.stdout).strip().splitlines()[-2:]))
+    want = {'version': new_v, 'status': 'draft'}
+    if kind != 'TST':
+        want.update(approved_by=None, approved_at=None)
+    for k, v in want.items():
+        if new.get(k) != v:
+            problems.append(f'{rel}: {k} is {new.get(k)!r}, expected {v!r}')
+    changed = []
+    if kind == 'DES':
+        extra = sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k)
+                       and k not in ('version', 'status', 'updated', 'approved_by', 'approved_at'))
+        if extra:
+            problems.append(f"{rel}: front matter fields other than the header changed: {', '.join(extra)}")
+        titles = {k: t for k, (t, _) in {**_md_sections(old_text), **_md_sections(text)}.items()}
+        declared = [str(s) for s in h.get('sections') or []]
+        outside = [k for k in _changed_sections(old_text, text) if k and not _in_sections(k, declared)
+                   and not any(str(titles.get(k, '')).endswith(n) for n in DES_ALWAYS)]
+        if outside:
+            problems.append(f"{rel}: sections changed that the hand-over doesn't declare: {', '.join(outside)} "
+                            f"(declared: {', '.join(declared) or 'none'}). Change only what the answer needs, and "
+                            f"declare every section you changed")
+        checklist = next((b for k, (t, b) in _md_sections(text).items() if t.endswith('Approval checklist')), '')
+        if re.search(r'^- \[[xX]\]', checklist, re.M):
+            problems.append(f'{rel}: the approval checklist still has ticked items; untick them for the tech lead')
+    elif kind == 'TST':
+        o = {c['id']: {k: c.get(k) for k in TST_CASE_FIXED} for c in old.get('test_cases') or []}
+        n = {c['id']: {k: c.get(k) for k in TST_CASE_FIXED} for c in new.get('test_cases') or []}
+        if o != n:
+            diff = sorted(k for k in set(o) | set(n) if o.get(k) != n.get(k))
+            problems.append(f"{rel}: the PM's part of cases changed ({', '.join(diff[:8])}): only levels and the strategy "
+                            f"may change in a revision")
+        if (new.get('approvals') or {}).get('cases') != (old.get('approvals') or {}).get('cases'):
+            problems.append(f'{rel}: approvals.cases changed; it must stay as it was')
+        if not re.search(r'^\s*strategy:\s*\{\s*by:\s*null,\s*at:\s*null\s*\}', text, re.M):
+            problems.append(f'{rel}: approvals.strategy must read `strategy: {{ by: null, at: null }}`')
+    if kind in ('TST', 'PLAN'):
+        pins = {p['id']: p['version'] for p in new.get('parents') or []}
+        for pid, v in moved:
+            if pins.get(pid) != v:
+                problems.append(f'{rel}: parent {pid} is v{pins.get(pid)}, expected v{v}')
+    if kind == 'PLAN':
+        olds = {t['id']: t for t in old.get('tasks') or []}
+        changed = [t['id'] for t in new.get('tasks') or [] if olds.get(t['id']) != t]
+    problems += _validators(wt)
+    if kind == 'PLAN' and not problems:
+        nt = {t['id']: t for t in new['tasks']}
+        for tid in sorted(set(changed) | ({task} if task in nt else set()), key=lambda x: int(x[5:])):
+            if nt[tid].get('executor') == 'human':
+                continue
+            roles = ['implementation-test', 'reviewer'] if role_for(nt[tid]) == 'implementation-test' else ['coder', 'reviewer']
+            for role in roles:
+                p = subprocess.run([sys.executable, os.path.join(wt, 'sdlc', 'tools', 'build_context.py'),
+                                    os.path.join(wt, rel), tid, '--role', role, '--allow-draft', '-o', os.devnull],
+                                   cwd=wt, capture_output=True, text=True)
+                if p.returncode != 0 or re.search(r'expects \S+ v\d+, found', p.stderr or ''):
+                    problems.append(f'build_context.py {tid} --role {role}: ' +
+                                    ' '.join((p.stderr or p.stdout).strip().splitlines()[-2:]))
     return problems, changed
+
+
+def _revise_stage(a, kind, aid, wt, branch, pending, meta, old_text, new_v, drafted, moved, impact):
+    """Run one stage: the owning agent drafts `aid` v`new_v` in `wt`, then the checks (one round to fix what they find).
+    Returns ('done' | 'no_change', hand-over, report path). Stops the command when the agent can't make the revision or
+    the checks still fail."""
+    role, phase = REVISE_ROLE[kind]
+    role_at = f'{role}@{card_version(role)}'
+    rerun = f'sdlc/run revise {a.task}'
+    qids = ', '.join(r['question'] for r in pending)
+    packet = _revise_packet(kind, aid, a.task, pending, meta, new_v, branch, drafted, moved, impact)
+    pfile = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{a.task}-{role}-revise.md')
+    os.makedirs(os.path.dirname(pfile), exist_ok=True)
+    with open(pfile, 'w', encoding='utf-8') as f:
+        f.write(packet)
+    base = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()
+    s = run_agent({'worktree': wt}, a.task, phase, role_at, f'revise-{kind.lower()}', packet=pfile,
+                  packet_hash=hashlib.sha256(packet.encode('utf-8')).hexdigest(), step=f'Revise {aid}', rerun=rerun)
+    if not s:
+        report(f'revise — {a.task}: the agent adapter gave no result for {aid}.', ok=False)
+    n_out = len(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.revise-*.md'))) + 1
+    out = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.revise-{n_out}.md')
+    with open(out, 'w', encoding='utf-8') as f:
+        f.write(s['result'])
+    print(f'\n----- {role} agent ({aid}) -----\n' + s['result'] + '\n' + '-' * 30)
+    h = _revision_handover(s['result'])
+    status = str(h.get('status') or '').strip()
+
+    def give_up():
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+        sh(['git', 'branch', '-D', branch], check=False)
+
+    if status == 'no_change' and not (kind == 'PLAN' and moved):
+        sh(['git', 'reset', '--hard', '--quiet', base], cwd=wt)
+        return 'no_change', h, out
+    if status == 'needs_design_step':
+        give_up()
+        report(f"revise — {a.task}: the design agent found that the answer to {qids} needs a design decision, not an "
+               f"amendment of {aid}.",
+               found=[f"reason: {h.get('reason')}", f'its report: {os.path.relpath(out, ROOT)}'],
+               nxt=f"run the design step yourself for {aid} (design agent, full mode) and approve the new version with "
+                   f"`sdlc/run approve {aid}`; then `sdlc/run task {a.task}`: the revision finds the Design changed and "
+                   f"has the planning agent move {PLAN_ID} to it",
+               waiting='the design step', ok=False)
+    if status in ('blocked', '') or status not in ('done', 'no_change'):
+        give_up()
+        report(f"revise — {a.task}: the {role} agent can't make the {aid} revision" +
+               ('' if status else ' (no hand-over block)') + '.',
+               found=[f"reason: {h.get('reason')}"] + [f'open question: {q}' for q in h.get('open_questions') or []] +
+                     [f'its report: {os.path.relpath(out, ROOT)}'],
+               nxt=f"answer it (a Spec change goes to the PM's step first); then `{rerun}`",
+               waiting='your decision', ok=False)
+    if status == 'no_change':   # the Plan said no_change, but its parents must move
+        problems = [f"`no_change` isn't possible: {PLAN_ID}'s parents must move to " +
+                    ', '.join(f'{p} v{v}' for p, v in moved)]
+    else:
+        problems, _ = _stage_checks(kind, aid, wt, base, old_text, new_v, h, moved, a.task)
+    if problems and s.get('session_id'):   # one round to fix what the checks found
+        msg = write_tmp('The checks of your revision failed:\n\n' + '\n'.join(f'- {p}' for p in problems) +
+                        '\n\nFix them in new commits on the same branch (don\'t push), then end with the hand-over block again.')
+        s2 = run_agent({'worktree': wt}, a.task, phase, role_at, f'revise-{kind.lower()}', resume=s['session_id'],
+                       message=msg, step=f'Revise {aid} (checks)', rerun=rerun)
+        os.unlink(msg)
+        if s2:
+            with open(out, 'a', encoding='utf-8') as f:
+                f.write('\n\n----- after the checks -----\n\n' + s2['result'])
+            h = _revision_handover(s2['result']) or h
+        problems, _ = _stage_checks(kind, aid, wt, base, old_text, new_v, h, moved, a.task)
+    if problems:
+        report(f"revise — {a.task}: the drafted {aid} v{new_v} fails its checks; nothing was pushed.",
+               found=problems + [f'worktree: {os.path.relpath(wt, ROOT)}', f'agent report: {os.path.relpath(out, ROOT)}'],
+               nxt=f'fix it in the worktree and push it yourself, or run `{rerun}` again (it starts over)',
+               waiting='your decision', ok=False)
+    return 'done', h, out
 
 
 def cmd_revise(a):
@@ -2139,117 +2465,125 @@ def cmd_revise(a):
     waiting = _revisions(st, 'open')
     if waiting:
         r = waiting[0]
-        report(f"nothing: {PLAN_ID} v{r['version']} is drafted and waits for your approval.",
+        report(f"nothing: {_rev_label(r)} is drafted and waits for your approval.",
                nxt=f"review {(r.get('change_request') or {}).get('url')}, then `sdlc/run revise {a.task} --approve`",
                waiting='your review and approval', ok=False)
     pending = _revisions(st, 'pending')
     if not pending:
-        report(f"nothing: no answer of {a.task}'s waits for a Plan revision.", ok=False)
-    others = sorted({x for r in pending for x in r['artifacts']} - {PLAN_ID})
-    if others:
-        report(f"nothing: the answer to {', '.join(r['question'] for r in pending)} changes {', '.join(others)}: only Plan "
-               f"revisions are drafted by sdlc/run.",
-               nxt=f"start the owning step's agent for {', '.join(others)} yourself and approve its new version; then "
-                   f"`sdlc/run task {a.task}`", waiting='the other artifact', ok=False)
-    rel, view, _ = _plan_files()
+        report(f"nothing: no answer of {a.task}'s waits for a revision.", ok=False)
+    qids = ', '.join(r['question'] for r in pending)
+    targets, other = _revise_targets(sorted({x for r in pending for x in r['artifacts']}))
+    if other:
+        report(f"nothing: the answer to {qids} changes {', '.join(other)}. sdlc/run drafts new Design, Test design and "
+               f"Plan versions, not {', '.join(other)}: that is its owning step's (the Spec and the Brief are the PM's).",
+               nxt=f"start the owning step for {', '.join(other)} and approve its new version; then `sdlc/run task "
+                   f"{a.task}` drafts the rest", waiting='the other artifact', ok=False)
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
-    meta = yaml.safe_load(sh(['git', 'show', f'{REMOTE}/{BASE}:{rel}']).stdout)
-    if meta.get('status') != 'approved':
-        report(f"nothing: {PLAN_ID} v{meta.get('version')} on {REMOTE}/{BASE} is {meta.get('status')}: approve or finish "
-               f"that version first, so this revision starts from an approved one.", waiting='the open Plan version', ok=False)
+    texts, metas = {}, {}
+    par = _parent_ids()
+    for aid in dict.fromkeys(targets + [par.get('DES'), par.get('TST')]):
+        if not aid:
+            continue
+        rel = _art_rel(aid)
+        texts[aid] = sh(['git', 'show', f'{REMOTE}/{BASE}:{rel}']).stdout
+        metas[aid] = _text_meta(rel, texts[aid])
+    for aid in targets:
+        if metas[aid].get('status') != 'approved':
+            report(f"nothing: {aid} v{metas[aid].get('version')} on {REMOTE}/{BASE} is {metas[aid].get('status')}: approve "
+                   f"or finish that version first, so this revision starts from an approved one.",
+                   waiting=f'the open {aid} version', ok=False)
     other_cr = [c for c in plat.list_change_requests() if c['branch'].startswith(f'revise/{PLAN_ID}-')]
     if other_cr:
-        report(f"nothing: another Plan revision is open: {other_cr[0]['url']}. One at a time, so versions don't collide.",
+        report(f"nothing: another revision is open: {other_cr[0]['url']}. One at a time, so versions don't collide.",
                nxt='approve or close it; then run this again', waiting='the other revision', ok=False)
-    new_v = int(meta.get('version')) + 1
-    branch = f'revise/{PLAN_ID}-v{new_v}'
+    new_v = {aid: int(metas[aid].get('version')) + 1 for aid in metas}
+    branch = f'revise/{PLAN_ID}-v{new_v[PLAN_ID]}'
     wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
-    packet = _revision_packet(a.task, pending, meta, new_v, branch)
+    pins = {p['id']: p['version'] for p in metas[PLAN_ID].get('parents') or []}
+    # a parent already ahead of the Plan's pin (a Design version approved by hand): the Plan must move to it too
+    behind = [(p, int(metas[p]['version'])) for p in (par.get('DES'), par.get('TST'))
+              if p and p in metas and pins.get(p) != metas[p].get('version')]
     if a.dry_run:
-        print(packet)
-        report(f"revise — {a.task} (dry run): the packet for {PLAN_ID} v{new_v} is above; nothing ran.",
-               nxt=f'`sdlc/run revise {a.task}`', waiting='your go')
+        first = targets[0]
+        print(_revise_packet(first.split('-')[0], first, a.task, pending, metas[first], new_v[first], branch, [],
+                             behind if first == PLAN_ID else [], []))
+        report(f"revise — {a.task} (dry run): the packet for {first} v{new_v[first]} is above; nothing ran. The revision "
+               f"drafts {' → '.join(targets)} in that order.", nxt=f'`sdlc/run revise {a.task}`', waiting='your go')
     sh(['git', 'worktree', 'remove', '--force', wt], check=False)
     sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{BASE}'])
-    pfile = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{a.task}-planning.md')
-    os.makedirs(os.path.dirname(pfile), exist_ok=True)
-    with open(pfile, 'w', encoding='utf-8') as f:
-        f.write(packet)
-    phash = hashlib.sha256(packet.encode('utf-8')).hexdigest()
-    rerun = f'sdlc/run revise {a.task}'
-    role_at = f"planning@{card_version('planning')}"
-    s = run_agent({'worktree': wt}, a.task, 'planning', role_at, 'revise', packet=pfile, packet_hash=phash,
-                  step='Revise', rerun=rerun)
-    if not s:
-        report(f'revise — {a.task}: the agent adapter gave no result.', ok=False)
-    n_out = len(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.revise-*.md'))) + 1
-    out = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.revise-{n_out}.md')
-    with open(out, 'w', encoding='utf-8') as f:
-        f.write(s['result'])
-    print('\n----- planning agent -----\n' + s['result'] + '\n--------------------------')
-    h = _revision_handover(s['result'])
-    status = str(h.get('status') or '').strip()
-    if status in ('no_change', 'blocked'):
+
+    drafted, follow, impact, outs = [], [], [], []
+    stages = list(targets)
+    i = 0
+    while i < len(stages):
+        aid = stages[i]
+        kind = aid.split('-')[0]
+        versions_so_far = {d: v for d, v, _ in drafted}
+        moved = [(d, v) for d, v, _ in drafted] + [(p, v) for p, v in behind if p not in {d for d, _, _ in drafted}]
+        if kind == 'PLAN' and par.get('DES') in {d for d, _, _ in drafted}:
+            impact = _section_impact(par['DES'], texts[par['DES']],
+                                     open(os.path.join(wt, _art_rel(par['DES'])), encoding='utf-8').read())
+        if kind == 'TST':   # a Test design pins the Design too: always the current one (`approve` checks it)
+            des = par.get('DES')
+            moved = [(des, versions_so_far.get(des) or int(metas[des]['version']))] if des else []
+        result, h, out = _revise_stage(a, kind, aid, wt, branch, pending, metas[aid], texts[aid], new_v[aid], drafted,
+                                       moved if kind != 'DES' else [], impact if kind == 'PLAN' else [])
+        outs.append(out)
+        if result == 'done':
+            drafted.append((aid, new_v[aid], h))
+            follow += [str(x) for x in h.get('follow_ups') or []]
+            tst = par.get('TST')
+            if kind == 'DES' and str(h.get('test_design')).strip().lower() in ('yes', 'true') and tst not in stages:
+                stages.insert(stages.index(PLAN_ID), tst)
+        i += 1
+
+    if not drafted:   # every owning agent found nothing to change
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
         sh(['git', 'branch', '-D', branch], check=False)
-        if status == 'no_change':
-            for r in pending:
-                r['status'], r['reason'] = 'not_needed', h.get('reason')
-            save_state(a.task, st)
-            report(f"revise — {a.task}: the planning agent found that {PLAN_ID} needs no change for this answer.",
-                   found=[f"reason: {h.get('reason')}", f'its report: {os.path.relpath(out, ROOT)}'],
-                   nxt=f'`sdlc/run task {a.task}` goes on', waiting='your go')
-        report(f"revise — {a.task}: the planning agent can't make the revision.",
-               found=[f"reason: {h.get('reason')}"] + [f'open question: {q}' for q in h.get('open_questions') or []] +
-                     [f'its report: {os.path.relpath(out, ROOT)}'],
-               nxt=f"answer it (the owning step may need a new Spec, Design or Test design version); then `{rerun}`",
-               waiting='your decision', ok=False)
-    old = yaml.safe_load(sh(['git', 'show', f'{REMOTE}/{BASE}:{rel}']).stdout)
-    problems, changed = _revision_checks(wt, rel, view, old, new_v)
-    if problems and s.get('session_id'):   # one round to fix what the checks found
-        msg = write_tmp('The checks of your revision failed:\n\n' + '\n'.join(f'- {p}' for p in problems) +
-                        '\n\nFix them in new commits on the same branch (don\'t push), then end with the hand-over block again.')
-        s2 = run_agent({'worktree': wt}, a.task, 'planning', role_at, 'revise', resume=s['session_id'], message=msg,
-                       step='Revise (checks)', rerun=rerun)
-        os.unlink(msg)
-        if s2:
-            with open(out, 'a', encoding='utf-8') as f:
-                f.write('\n\n----- after the checks -----\n\n' + s2['result'])
-            h = _revision_handover(s2['result']) or h
-        problems, changed = _revision_checks(wt, rel, view, old, new_v)
-    if problems:
-        report(f"revise — {a.task}: the drafted {PLAN_ID} v{new_v} fails its checks; nothing was pushed.",
-               found=problems + [f'worktree: {os.path.relpath(wt, ROOT)}', f'agent report: {os.path.relpath(out, ROOT)}'],
-               nxt=f'fix it in the worktree and push it yourself, or run `{rerun}` again (it starts over)',
-               waiting='your decision', ok=False)
-    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
-    qids = ', '.join(r['question'] for r in pending)
-    title = f"Revise {PLAN_ID} to v{new_v} (answer to {a.task}'s {qids})"
+        for r in pending:
+            r['status'], r['reason'] = 'not_needed', 'no artifact needs a change (see the agents\' reports)'
+        save_state(a.task, st)
+        report(f"revise — {a.task}: the owning agents found that {' and '.join(targets)} need no change for this answer.",
+               found=[f'their reports: {", ".join(os.path.relpath(o, ROOT) for o in outs)}'],
+               nxt=f'`sdlc/run task {a.task}` goes on', waiting='your go')
+    versions = {d: v for d, v, _ in drafted}
+    label = ' + '.join(f'{d} v{v}' for d, v in versions.items())
+    # --force: no change request is open on this branch (checked above), so a remote copy is a leftover of an earlier try
+    sh(['git', 'push', '--quiet', '--force', '-u', REMOTE, branch], cwd=wt)
+    title = f"Revise {' and '.join(f'{d} to v{v}' for d, v in versions.items())} (answer to {a.task}'s {qids})"
     task_cr = st.get('change_request') or {}
     body = write_tmp(
-        f"**{PLAN_ID} v{new_v}**, drafted by the planning agent from the human's answer to {a.task}'s question(s):\n\n" +
-        ''.join(f"- {r['answer']}\n" for r in pending) +
-        '\n**Changes**\n\n' + ''.join(f'- {c}\n' for c in h.get('changes') or ['(see the diff)']) +
-        f"\n**Checks** (run by `sdlc/run revise`): only the plan and its view changed; header v{new_v}, draft; sdlc "
-        f"validators pass; context packets build for {', '.join(changed) or 'no task'}.\n\n" +
+        f"**{label}**, drafted by the owning agents from the human's answer to {a.task}'s question(s):\n\n" +
+        ''.join(f"- {r['answer']}\n" for r in pending) + '\n' +
+        ''.join(f"**{d} v{v}** ({REVISE_ROLE[d.split('-')[0]][0]} agent)" +
+                (f", sections {', '.join(map(str, h.get('sections') or []))}" if h.get('sections') else '') + '\n\n' +
+                ''.join(f'- {c}\n' for c in h.get('changes') or ['(see the diff)']) + '\n' for d, v, h in drafted) +
+        (('**Tasks whose context names a changed Design section**\n\n' +
+          ''.join(f'- {t} ({e}): {s}\n' for t, e, s in impact) + '\n') if impact else '') +
+        (('**Merged work that may need a follow-up** (for you to decide)\n\n' + ''.join(f'- {x}\n' for x in follow) + '\n')
+         if follow else '') +
+        f"**Checks** (run by `sdlc/run revise`): each artifact changed only its own files; headers draft at the new "
+        f"versions; the Design changed only the sections it declares and its checklist is unticked; the Test design kept "
+        f"every case's given, when and then; {PLAN_ID} pins the new versions; sdlc validators pass; context packets build.\n\n" +
         (f"{a.task}'s change request: {task_cr.get('url')}. It can't merge until this revision is approved and merged.\n\n"
          if task_cr.get('url') else '') +
-        f"**Next:** review the diff, then `sdlc/run revise {a.task} --approve` (confirms the approval checklist, adds "
-        f"the approval to this change request and merges it). To change the draft, push commits to `{branch}` first.\n\n"
-        f"Opened by `sdlc/run revise`.\n")
+        f"**Next:** review the diff, then `sdlc/run revise {a.task} --approve`: it approves {label} together (each "
+        f"artifact's checklist, in that order), adds the approval to this change request and merges it. To change the "
+        f"draft, push commits to `{branch}` first.\n\nOpened by `sdlc/run revise`.\n")
     cr = plat.open_change_request(branch, BASE, title, body)
     os.unlink(body)
     for r in pending:
-        r.update(status='open', version=new_v, branch=branch, worktree=wt,
+        r.update(status='open', versions=versions, version=versions.get(PLAN_ID), branch=branch, worktree=wt,
                  change_request={'number': cr['number'], 'url': cr['url']})
     save_state(a.task, st)
     if task_cr.get('number'):
-        note = write_tmp(f"Waiting on **{PLAN_ID} v{new_v}** ({cr['url']}), drafted from the answer to {qids}. "
+        note = write_tmp(f"Waiting on **{label}** ({cr['url']}), drafted from the answer to {qids}. "
                          f"This change request can't merge until it is approved and merged.\n")
         plat.comment(task_cr['number'], note)
         os.unlink(note)
-    report(f"revise — {a.task}: {PLAN_ID} v{new_v} drafted and opened as {cr['url']}; {a.task} waits for it.",
-           found=[f'changed: {c}' for c in h.get('changes') or []] + [f'cost {s.get("cost_usd")} USD (estimate)'],
+    report(f"revise — {a.task}: {label} drafted and opened as {cr['url']}; {a.task} waits for it.",
+           found=[f'{d} v{v}: {c}' for d, v, h in drafted for c in h.get('changes') or []] +
+                 [f'merged work to check: {x}' for x in follow],
            nxt=f"review {cr['url']}, then `sdlc/run revise {a.task} --approve`", waiting='your review and approval')
 
 
@@ -2257,62 +2591,74 @@ def _revise_approve(a, st):
     opened = _revisions(st, 'open')
     if not opened:
         pend = _revisions(st, 'pending')
-        report(f"nothing: no drafted Plan revision of {a.task}'s waits for approval." +
+        report(f"nothing: no drafted revision of {a.task}'s waits for approval." +
                (' Draft it first.' if pend else ''), nxt=f'`sdlc/run revise {a.task}`' if pend else None, ok=False)
     r0 = opened[0]
     plat = platform()
     n = r0['change_request']['number']
     cr = plat.get_change_request(n)
-    qids = ', '.join(r['question'] for r in opened if r.get('version') == r0['version'])
-    title = f"Revise {PLAN_ID} to v{r0['version']} and approve it (answer to {a.task}'s {qids}) (#{n})"
-    rel, view, _ = _plan_files()
+    same = [r for r in opened if r.get('change_request', {}).get('number') == n]
+    qids = ', '.join(r['question'] for r in same)
+    versions = r0.get('versions') or {PLAN_ID: r0['version']}
+    label = _rev_label(r0)
+    title = f"Revise {label} and approve (answer to {a.task}'s {qids}) (#{n})"
     sha = None
     if not cr['merged']:
         wt, branch = r0.get('worktree') or os.path.join(ROOT, '.sdlc', 'worktrees', r0['branch'].replace('/', '-')), r0['branch']
         sh(['git', 'fetch', '--quiet', REMOTE, BASE, branch])
         if not os.path.isdir(wt):
             sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{branch}'])
-        else:   # take commits the human pushed to the draft
+        else:   # drop a half-done approval of an earlier run, take commits the human pushed to the draft
+            sh(['git', 'checkout', '--quiet', '--', '.'], cwd=wt)
             sh(['git', 'merge', '--ff-only', '--quiet', f'{REMOTE}/{branch}'], cwd=wt)
         head = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()
         if head != cr['sha']:
             report(f"nothing: the revision's worktree is at {head[:7]}, its change request at {cr['sha'][:7]}.",
                    found=[f'worktree: {os.path.relpath(wt, ROOT)}'], nxt='push or drop the local commits, then run this again',
                    ok=False)
-        path = os.path.join(wt, rel)
-        meta, text = _artifact_meta(path)
-        if meta.get('status') != 'approved':   # an earlier run approved it and then its pipeline failed: just finish
+        who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+        today = datetime.date.today().isoformat()
+        done, files = [], []
+        for aid in versions:   # dependency order: a parent is approved on disk before its child checks it
+            rel = _art_rel(aid)
+            path = os.path.join(wt, rel)
+            meta, text = _artifact_meta(path)
+            if meta.get('status') == 'approved':   # an earlier run approved it and then its pipeline failed
+                continue
             problems = _approval_problems(meta, text, path, wt)
             if problems:
-                report(f"nothing: {PLAN_ID} v{meta.get('version')} can't be approved yet.", found=problems, ok=False)
-            who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
-            today = datetime.date.today().isoformat()
-            new = _approved_text(PLAN_ID, rel, meta, text, who, today)
+                sh(['git', 'checkout', '--quiet', '--', '.'], cwd=wt)
+                report(f"nothing: {aid} v{meta.get('version')} can't be approved yet.", found=problems, ok=False)
+            parts = ['strategy'] if isinstance(meta.get('approvals'), dict) else None
+            new = _approved_text(aid, rel, meta, text, who, today, parts)
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(new)
-            sh([sys.executable, os.path.join(wt, 'sdlc', 'tools', 'render_plan.py'), path], cwd=wt)
-            sh(['git', 'add', rel, view], cwd=wt)
-            sh(['git', 'commit', '--quiet', '-m', f"Approve {PLAN_ID} v{meta.get('version')}",
+            files.append(rel)
+            if aid == PLAN_ID:
+                sh([sys.executable, os.path.join(wt, 'sdlc', 'tools', 'render_plan.py'), path], cwd=wt)
+                files.append(rel[:-len('.yaml')] + '.view.md')
+            done.append(f"{aid} v{meta.get('version')}")
+        if done:
+            sh(['git', 'add', *files], cwd=wt)
+            sh(['git', 'commit', '--quiet', '-m', f"Approve {' and '.join(done)}",
                 '-m', f'Approved by {who} on {today} with sdlc/run revise --approve.'], cwd=wt)
             sh(['git', 'push', '--quiet', REMOTE, branch], cwd=wt)
             cr = plat.get_change_request(n)
-        sha = _finish_bookkeeping(plat, cr, title, wt, f"revise — {PLAN_ID} v{r0['version']}",
-                                  f'sdlc/run revise {a.task} --approve')
-    for r in opened:
-        if r.get('version') == r0['version']:
-            r.update(status='merged', merged_commit=sha)
-            r.pop('worktree', None)
+        sha = _finish_bookkeeping(plat, cr, title, wt, f"revise — {label}", f'sdlc/run revise {a.task} --approve')
+    for r in same:
+        r.update(status='merged', merged_commit=sha)
+        r.pop('worktree', None)
     save_state(a.task, st)
     sh(['git', 'branch', '-D', r0['branch']], check=False)
     pulled = f'not on {BASE}: pull it before going on'
     if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
         p = sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
         pulled = 'pulled' if p.returncode == 0 else 'pull failed: ' + ((p.stderr or p.stdout).strip().splitlines() or ['?'])[0]
-    report(f"revise — {PLAN_ID} v{r0['version']} is approved and merged to {BASE}" + (f' ({sha[:7]})' if sha else '') +
+    report(f"revise — {label} is approved and merged to {BASE}" + (f' ({sha[:7]})' if sha else '') +
            f"; {a.task} can go on.",
            found=[f'your checkout: {pulled}'],
            nxt=f"`sdlc/run task {a.task}`: it merges {BASE} into the task branch, has the agent check the task against "
-               f"v{r0['version']}, then pr, review and merge", waiting='your go')
+               f"{label}, then pr, review and merge", waiting='your go')
 
 
 # ---------------------------------------------------------------- flc (a fast-lane change an answer needs)
@@ -2772,16 +3118,16 @@ def cmd_task(a):
                 stop(f"task — {a.task}: {undone[0]['id']} is merged but not marked done (or your checkout is behind).",
                      nxt=f"`git pull`, `sdlc/run done {undone[0]['id']}`, then `sdlc/run task {a.task}`",
                      waiting='the fast-lane record to be done')
-            if _revisions(st, 'pending'):   # an answer needs a new Plan version: the planning agent drafts it
-                run('Plan revision (planning agent)', ['revise', a.task])
+            if _revisions(st, 'pending'):   # an answer needs new versions: the owning agents draft them
+                run('Revision (design / test-design / planning agents)', ['revise', a.task])
                 continue
             opened = _revisions(st, 'open')
             if opened:
                 r = opened[0]
-                stop(f"task — {a.task}: waits for your approval of {PLAN_ID} v{r['version']}, drafted from the answer to "
+                stop(f"task — {a.task}: waits for your approval of {_rev_label(r)}, drafted from the answer to "
                      f"{r['question']}.", found=[f"revision: {r['change_request']['url']}"],
                      nxt=f"review it, then `sdlc/run revise {a.task} --approve`; then `sdlc/run task {a.task}`",
-                     waiting='your review and approval of the Plan revision')
+                     waiting='your review and approval of the revision')
             todo = [r for r in _revisions(st, 'merged') if not r.get('applied')]
             ftodo = [r for r in _flcs(st, 'merged') if not r.get('applied')]
             if (todo or ftodo) and last in ('S2', 'S3', 'S4'):   # after a failed pipeline, its fix comes first
@@ -2793,9 +3139,14 @@ def cmd_task(a):
                         stop(f"task — {a.task}: {PLAN_ID} v{v} is merged, but your checkout has v{fresh.get('version')} "
                              f"({fresh.get('status')}).", nxt=f'`git pull` on {BASE}, then `sdlc/run task {a.task}`',
                              waiting='your pull')
-                    parts.append(f"{PLAN_ID} v{v} is approved and on {BASE}, made from the answer to "
-                                 f"{', '.join(r['question'] for r in todo)}. Check this task against it: its tests, "
-                                 f"definition_of_done and depends_on; change code or tests only where v{v} asks for it.")
+                    others = sorted({f'{k} v{x}' for r in todo for k, x in (r.get('versions') or {}).items()
+                                     if k != PLAN_ID})
+                    parts.append(f"{', '.join(others + [f'{PLAN_ID} v{v}'])} {'are' if others else 'is'} approved and on "
+                                 f"{BASE}, made from the answer to {', '.join(r['question'] for r in todo)}. Check this "
+                                 f"task against {'them' if others else 'it'}: its tests, definition_of_done and depends_on" +
+                                 (", and the changed Design sections it builds" if others else '') +
+                                 "; change code or tests only where the new versions ask for it, and close the "
+                                 "questions they answer.")
                 if ftodo:
                     parts.append(f"{', '.join(sorted({r['id'] for r in ftodo}))} is done and on {BASE}: it resolves "
                                  f"{', '.join(r['question'] for r in ftodo)}. Close those questions in your report "
@@ -3104,7 +3455,7 @@ def _blocker_text(qid, comps, fid, fst):
 
 
 def _park_reasons(t):
-    """Why an open task of a wave is parked: another component's change (FLC) or a Plan revision waiting for approval."""
+    """Why an open task of a wave is parked: another component's change (FLC) or a revision waiting for approval."""
     st = load_state(t)
     if not st:
         return []
@@ -3203,7 +3554,7 @@ def main():
             p.add_argument('--no-post', action='store_true', help='send --message or --answer to the agent without posting it')
             p.add_argument('--force', action='store_true', help='run the agent even when an open blocking question needs '
                                                                 'another component\'s change (see FLC)')
-            p.add_argument('--revise', action='store_true', help='these answers need a new Plan version, also for questions '
+            p.add_argument('--revise', action='store_true', help='these answers need new artifact versions (a Plan version by default), also for questions '
                                                                  'without `changes_artifact` (then `sdlc/run revise`)')
         if name == 'merge':
             p.add_argument('--approve', action='store_true', help='you reviewed the change request and approve the merge')
@@ -3219,14 +3570,14 @@ def main():
     p.add_argument('--no-post', action='store_true', help='send --answer or --message without posting it')
     p.add_argument('--force', action='store_true', help='with --answer: run the agent even when an open blocking question '
                                                         'needs another component\'s change')
-    p.add_argument('--revise', action='store_true', help='with --answer: the answers need a new Plan version (drafted by '
+    p.add_argument('--revise', action='store_true', help='with --answer: the answers need new artifact versions (drafted by '
                                                          '`sdlc/run revise`), also for questions without `changes_artifact`')
     p.set_defaults(fn=cmd_task)
-    p = sub.add_parser('revise', help='draft the Plan version an answer needs (planning agent), or approve and merge it')
+    p = sub.add_parser('revise', help='draft the Design, Test-design and Plan versions an answer needs (their owning agents), or approve and merge them')
     p.add_argument('task')
     p.add_argument('--approve', action='store_true', help='you reviewed the drafted revision: approve it and merge it')
     p.add_argument('--as', dest='as_', help='with --approve: approver name and role; default: git user.name')
-    p.add_argument('--dry-run', action='store_true', help='print the planning agent\'s packet; run nothing')
+    p.add_argument('--dry-run', action='store_true', help='print the first owning agent\'s packet; run nothing')
     p.set_defaults(fn=cmd_revise)
     p = sub.add_parser('flc', help='draft the fast-lane change an answer needs (fast-lane agent), or approve, merge and finish it')
     p.add_argument('task')
