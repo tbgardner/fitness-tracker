@@ -6,10 +6,12 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.ParcelFileDescriptor
 import android.util.Base64
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -110,15 +112,24 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         open()
     }
 
-    private fun field(label: String) = rule.onNode(hasSetTextAction() and hasText(label))
-
-    fun type(label: String, value: String) {
-        field(label).performTextClearance()
-        field(label).performTextInput(value)
+    /** The text field with this label, once it is shown. */
+    private fun field(label: String): SemanticsNodeInteraction {
+        val matcher = hasSetTextAction() and hasText(label)
+        waitFor(matcher)
+        return rule.onNode(matcher)
     }
 
+    fun type(label: String, value: String) {
+        val field = field(label)
+        field.performTextClearance()
+        field.performTextInput(value)
+    }
+
+    /** Presses the button with this text, once it is shown: a screen that loads over the network comes later (FLC-016). */
     fun press(text: String) {
-        rule.onNode(hasText(text) and hasClickAction()).performClick()
+        val button = hasText(text) and hasClickAction()
+        waitFor(button)
+        rule.onNode(button).performClick()
         rule.waitForIdle()
     }
 
@@ -141,6 +152,7 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     }
 
     fun chooseVerifyYourEmail() {
+        waitFor(hasText(ScreenText.VERIFY_YOUR_EMAIL))
         rule.onNode(hasText(ScreenText.VERIFY_YOUR_EMAIL)).performClick()
         rule.waitForIdle()
     }
@@ -194,7 +206,9 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
 
     /** Types into the field with this label (its text or its accessibility label). */
     fun typeInto(label: String, value: String) {
-        val field = rule.onNode(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))
+        val matcher = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
+        waitFor(matcher)
+        val field = rule.onNode(matcher)
         field.performTextClearance()
         field.performTextInput(value)
     }
@@ -228,6 +242,12 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     private companion object {
         /** The evidence folder of the sign-up screenshots, which every test's Given shares. */
         const val SIGN_UP_EVIDENCE = "sign-up"
+
+        /** Where [close] saves the screen each case ended on; run-android-e2e.sh pulls it (FLC-016). */
+        const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"
+
+        /** Screenshot file names stay short: the test names are long sentences. */
+        const val MAX_NAME = 80
     }
 
     /**
@@ -242,7 +262,22 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         }
     }
 
+    /** The test case that made this app: the first `tc_` method on the stack (the tests create the app in the case itself). */
+    private val caseName: String =
+        Throwable().stackTrace.firstOrNull { it.methodName.startsWith("tc_") }?.methodName?.take(MAX_NAME) ?: "unknown"
+
+    /**
+     * Saves the screen the case ended on to [SCREENS_DIR] (through the shell's screencap, so the file outlives the app, which
+     * the run uninstalls), then closes the app. run-android-e2e.sh pulls the folder into the uploaded results, so a failed case
+     * shows where it stopped (FLC-016). Saving it is never the case's failure.
+     */
     override fun close() {
+        runCatching {
+            val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            listOf("mkdir -p $SCREENS_DIR", "screencap -p $SCREENS_DIR/$caseName-last-screen.png").forEach { command ->
+                ParcelFileDescriptor.AutoCloseInputStream(uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+            }
+        }
         scenario?.close()
     }
 }

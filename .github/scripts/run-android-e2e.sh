@@ -7,6 +7,9 @@
 # with the results, like the JUnit XML that holds the same failures), and the console shows only the names of the failed tests.
 # Failing tests don't fail this script: check_cases.py is the gate on the results. A module with test sources whose run writes
 # no results does fail it. A module without test sources yet is skipped (AGP fails a connected run that finds no tests).
+# The tests save the screen a case ended on (and, in the blackbox module, the screen and accessibility tree of a failing step) to
+# /data/local/tmp/fitness-e2e-screens on the emulator, as the shell user, so the files outlive the uninstalled app; this script
+# pulls them into each module's build/e2e-screens/ for the uploaded results (FLC-016).
 # Usage: run-android-e2e.sh <Gradle properties...>
 # Environment: GRADLE (default: the repository's gradlew; set only to test this script).
 set -uo pipefail
@@ -20,14 +23,19 @@ modules=(
   "acceptance-android-blackbox e2eAndroidBlackbox"
 )
 
+screens_on_device="/data/local/tmp/fitness-e2e-screens"
+adb="${ADB:-adb}"
+
 status=0
 for entry in "${modules[@]}"; do
   read -r project sources <<< "$entry"
   dir="$root/tests/$project"
   results="$dir/build/outputs/androidTest-results/connected"
   log="$dir/build/e2e-android-gradle.log"
-  rm -rf "$results"
-  mkdir -p "$(dirname "$log")"
+  screens="$dir/build/e2e-screens"
+  rm -rf "$results" "$screens"
+  mkdir -p "$(dirname "$log")" "$screens"
+  "$adb" shell rm -rf "$screens_on_device" > /dev/null 2>&1 || true
 
   if [ -z "$(find "$root/tests/acceptance/src/$sources" -name '*.kt' 2>/dev/null | head -n 1)" ]; then
     echo ":$project: no tests yet (tests/acceptance/src/$sources is empty); skipped."
@@ -37,6 +45,7 @@ for entry in "${modules[@]}"; do
   echo "Running :$project on the emulator; Gradle's output goes to ${log#"$root"/}."
   "$gradle" -p "$root" ":$project:connectedDebugAndroidTest" "$@" > "$log" 2>&1
   gradle_status=$?
+  "$adb" pull "$screens_on_device/." "$screens/" > /dev/null 2>&1 || echo ":$project: no screens to pull."
 
   if [ -n "$(find "$results" -name '*.xml' 2>/dev/null | head -n 1)" ]; then
     # Test names only (they name cases, never data): no failure messages, no output.
