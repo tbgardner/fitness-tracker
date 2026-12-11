@@ -47,7 +47,7 @@ fun Visitor.logWorkout(exercise: String, reps: Int, weightKg: String, dateTime: 
     if (dateTime != null) fill(ExerciseTexts.DATE_TIME, dateTime)
     click(WorkoutTexts.ADD_EXERCISE)
     fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
-    page.getByText(exercise, Page.GetByTextOptions().setExact(true)).clickByMouse()
+    choose(exercise)
     click(WorkoutTexts.addSet(exercise))
     fill(WorkoutTexts.reps(exercise, 1), reps.toString())
     fill(WorkoutTexts.weight(exercise, 1), weightKg)
