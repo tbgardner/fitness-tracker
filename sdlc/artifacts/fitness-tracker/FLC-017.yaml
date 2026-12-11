@@ -5,7 +5,7 @@ id: FLC-017
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: small_change         # US-1.AC-8 changes: a new code may also reach a verified account
 title: "A new code asked for a verified account may be emailed to it, and changes nothing"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   TC-1.8.3 (row verified.user@example.com) fails on every deploy run on main since PLAN-001/TASK-27 merged (2026-12-07), last in
   the run of a9acbfe: "no code is emailed to it" fails because a new verification code is stored for the verified account after
@@ -84,8 +84,8 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # small_change
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-11 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-11 }          # small_change
 
 links:
   reviews: []
