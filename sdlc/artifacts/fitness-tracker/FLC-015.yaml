@@ -1,0 +1,80 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the failing
+# post-deployment acceptance runs on main and a diagnosis with the local stand-in (PLAN-001/TASK-61); not from a task's question.
+
+id: FLC-015
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the browser e2e helpers don't operate the app as the cases say; no behaviour or artifact changes
+title: "Choose exercises by their button and replace field text by keyboard in the browser e2e tests"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  Deploy run 48616118317 (main at 7786c1a) fails TC-3.1.1, TC-5.1.1, TC-8.1.3 and TC-10.2.1 at the browser e2e level with
+  Playwright timeouts; they have not passed against dev since they were written. With the local stand-in
+  (tests/acceptance-helper/run-browser-e2e-local.sh) they fail the same way, and a screenshot at the moment of failure shows two
+  causes, both in the test helpers, not in the app:
+  (1) Choosing an exercise clicks page.getByText(<name>, exact).first(). On the picker, the search field holds the same text and
+  can come first, so the click lands in the field and nothing is chosen ("Add set to <name>" never appears; no POST /workouts in
+  the stand-in's request log).
+  (2) Visitor.fill() calls Playwright's fill(), which adds to the text of a Compose text field instead of replacing it: the
+  "Date and time" field read "2026-03-10 18:002026-12-11 07:48" and a reps field "85" instead of "8". The app then refuses the date
+  (as it should) or saves the wrong values. Select-all (ControlOrMeta+A) doesn't reach Compose's field in headless Chromium, and
+  Locator.focus() doesn't move Compose's focus.
+  With both fixed (local edits, 2026-12-11), all 14 browser e2e tests pass against the stand-in, TC-2.5.1 included.
+  Not in this record: TC-2.5.1 and TC-1.8.3 on dev (the dev code catcher didn't receive a reset code; a code was stored for a
+  verified email), which need their own check.
+created: 2026-12-11
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-8.1.3, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true
+
+artifact_changes: []       # TST-001 v8 is unchanged: the cases' given/when/then stay; only how the tests operate the browser changes
+
+task:
+  id: FLC-015/TASK-1
+  title: "Fix how the browser e2e tests choose an exercise and type into fields"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-8.1.3, TC-10.2.1]
+  writes_tests: [TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-8.1.3, TC-10.2.1]   # helpers of their executable tests; no app code changes (independence rule)
+  components: []           # tests/acceptance/src is owned by the test tasks, not by a component of sdlc/scope.yaml
+  context:
+    - "Deploy run 48616118317, job \"Acceptance tests against dev (integration, e2e)\": the four timeouts and their stack traces"
+    - "tests/acceptance-helper/README.md: the local stand-in"
+    - "tests/acceptance/src/e2eBrowser/…/support/MouseClick.kt: why clicks go by mouse (FLC-006)"
+  change: >
+    tests/acceptance/src/e2eBrowser/…/support/MouseClick.kt: Locator.replaceTextByKeyboard(value) clicks the field with the mouse,
+    deletes up to 40 characters on each side of the caret and types the value. support/Journey.kt: Visitor.fill uses it;
+    Visitor.choose(name) clicks the button named exactly <name> (getByRole BUTTON, exact), by mouse; e2eTest takes a "failed"
+    screenshot of every visitor when a case fails. support/HistoryJourney.kt (logWorkout), support/AccountJourney.kt
+    (logWorkoutWithNewCustomExercise), ExerciseE2eTest (TC-5.1.1), HistoryE2eTest (TC-10.2.1) and LogWorkoutE2eTest (TC-4.1.1):
+    choose(<name>) instead of getByText(<name>, exact).clickByMouse(). support/AccountJourney.kt (UserIdentity): also captures
+    the token from requests to the web app's address, where the local stand-in serves the API, so TC-3.1.1 runs locally too;
+    against dev it is unchanged (execute-api). No assertion of a case changes.
+  definition_of_done:
+    - "All browser e2e tests pass against the local stand-in (run-browser-e2e-local.sh), with the output attached to the change request"
+    - "TC-3.1.1, TC-5.1.1, TC-8.1.3 and TC-10.2.1 pass in the post-deployment run of the merge commit"
+    - "The pull-request pipeline passes; ktlint passes"
+    - "No file outside tests/acceptance/src/e2eBrowser and this record changes"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # not needed for a bug
+
+links:
+  reviews: []
+  release: null
