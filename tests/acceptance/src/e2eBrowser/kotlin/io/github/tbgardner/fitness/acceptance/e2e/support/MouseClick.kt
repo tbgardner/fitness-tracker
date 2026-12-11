@@ -13,6 +13,7 @@ import com.microsoft.playwright.options.BoundingBox
 private const val SETTLE_MS = 5_000.0
 private const val POLL_MS = 100.0
 private const val MAX_SCROLLS = 10
+private const val MAX_FIELD_LENGTH = 40
 
 /**
  * Clicks this element with the mouse at the centre of its box: waits until the element is attached and its box is
@@ -59,3 +60,17 @@ private fun stableBox(element: Locator): BoundingBox {
 private fun BoundingBox.sameAs(o: BoundingBox) = x == o.x && y == o.y && width == o.width && height == o.height
 
 private fun BoundingBox.describe() = "x=$x y=$y w=$width h=$height"
+
+/**
+ * Replaces the text of this text field with [value] as a user would: a mouse click puts the caret in the field (Compose takes
+ * the focus from a click on its canvas, not from the DOM), the keys delete the text around the caret, and [value] is typed.
+ * Playwright's fill() adds to the text that is there instead of replacing it, and select-all doesn't reach Compose's field in
+ * headless Chromium (FLC-015). Every field of the app is shorter than [MAX_FIELD_LENGTH] characters.
+ */
+fun Locator.replaceTextByKeyboard(value: String) {
+    clickByMouse()
+    val keyboard = page().keyboard()
+    repeat(MAX_FIELD_LENGTH) { keyboard.press("Backspace") }
+    repeat(MAX_FIELD_LENGTH) { keyboard.press("Delete") }
+    keyboard.type(value)
+}

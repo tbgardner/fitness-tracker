@@ -2,6 +2,7 @@ package io.github.tbgardner.fitness.acceptance.e2e.support
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.options.RequestOptions
+import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
 import java.net.URI
 import java.util.concurrent.atomic.AtomicReference
@@ -25,7 +26,7 @@ fun Visitor.logWorkoutWithNewCustomExercise(name: String, reps: Int, weightKg: S
     createExercise(name, main = "shoulders", secondary = null)
     seePickerAfterSave()
     seeRowInPicker(name)
-    page.getByText(name, Page.GetByTextOptions().setExact(true)).clickByMouse()
+    choose(name)
     click(WorkoutTexts.addSet(name))
     fill(WorkoutTexts.reps(name, 1), reps.toString())
     fill(WorkoutTexts.weight(name, 1), weightKg)
@@ -59,7 +60,8 @@ class UserIdentity(visitor: Visitor) {
     init {
         visitor.page.onRequest { request ->
             val token = request.headers()["authorization"]
-            if (token != null && request.url().contains("execute-api")) {
+            // The dev API (execute-api) or the local stand-in, which serves the API from the web app's address (FLC-015)
+            if (token != null && (request.url().contains("execute-api") || request.url().startsWith(DevStack.WEB_APP_URL))) {
                 val uri = URI(request.url())
                 captured.set("${uri.scheme}://${uri.authority}" to token)
             }

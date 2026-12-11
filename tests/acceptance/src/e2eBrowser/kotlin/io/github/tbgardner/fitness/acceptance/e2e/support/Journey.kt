@@ -129,7 +129,14 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
 
     fun field(label: String) = page.getByLabel(label, Page.GetByLabelOptions().setExact(false)).first()
 
-    fun fill(label: String, value: String) = field(label).fill(value)
+    /** Replaces the text of the field [label] with [value], by keyboard (see [replaceTextByKeyboard]). */
+    fun fill(label: String, value: String) = field(label).replaceTextByKeyboard(value)
+
+    /**
+     * Chooses the row or button named exactly [name], such as an exercise in the picker. Not by its text: the search field that
+     * holds the same text can come first and take the click (FLC-015).
+     */
+    fun choose(name: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(name).setExact(true)).clickByMouse()
 
     /** Clicks the button with this text, with the mouse (Compose draws on a canvas; see [clickByMouse]). */
     fun click(text: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).clickByMouse()
@@ -228,6 +235,10 @@ fun e2eTest(caseId: String, block: suspend (Accounts, (String) -> Visitor) -> Un
         Accounts().use { accounts ->
             try {
                 withTimeout(10.minutes) { block(accounts) { id -> Visitor(id, browser).also { visitors += it } } }
+            } catch (e: Throwable) {
+                // The screen each visitor was on when the case failed, next to its other screenshots (FLC-015)
+                visitors.forEach { visitor -> runCatching { visitor.screenshot("failed") } }
+                throw e
             } finally {
                 visitors.forEach { it.close() }
             }
