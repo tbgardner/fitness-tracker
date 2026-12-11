@@ -136,8 +136,7 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
      * Chooses the row or button named exactly [name], such as an exercise in the picker. Not by its text: the search field that
      * holds the same text can come first and take the click (FLC-015).
      */
-    fun choose(name: String) =
-        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(name).setExact(true)).clickByMouse()
+    fun choose(name: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(name).setExact(true)).clickByMouse()
 
     /** Clicks the button with this text, with the mouse (Compose draws on a canvas; see [clickByMouse]). */
     fun click(text: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).clickByMouse()
