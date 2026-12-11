@@ -14,9 +14,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 /**
- * A new code asked for in "Verify your email" is emailed only to a pending account (SPEC-001/US-1.AC-8): one run per row of
- * TC-1.8.3. "No code is emailed" is no new code stored for the email, checked after a new code for a pending account in the same
- * test has been stored, so no fixed wait is needed (TST-001 test_data: Codes).
+ * A new code asked for in "Verify your email" changes nothing for a verified account or an email without one
+ * (SPEC-001/US-1.AC-8, v7): one run per row of TC-1.8.3. Cognito may email a code to the verified account (FLC-017); it must stay
+ * verified. An email without an account gets no code: no new code stored for it, checked after a new code for a pending account
+ * in the same test has been stored, so no fixed wait is needed (TST-001 test_data: Codes).
  */
 @RunWith(Parameterized::class)
 class NewCodeOnlyForPendingTest(private val row: Row) {
@@ -25,7 +26,7 @@ class NewCodeOnlyForPendingTest(private val row: Row) {
     }
 
     @Test
-    fun tc_1_8_3_noNewCodeIsEmailedToAVerifiedOrUnknownEmail() = signUpTest {
+    fun tc_1_8_3_aNewCodeChangesNothingForAVerifiedOrUnknownEmail() = signUpTest {
         // Given the email in the table
         val given = rowAccount(row.email, row.account)
         // (the pending account whose new code marks when the row's code would have been stored)
@@ -36,14 +37,18 @@ class NewCodeOnlyForPendingTest(private val row: Row) {
         // When the user asks for a new code for it in "Verify your email"
         app.client.resendCode(given.email)
 
-        // Then no code is emailed to it
+        // Then the account is as before (checked once the pending account's new code, asked for after it, has been stored)
         assertEquals(
             AuthResult.Success(AuthSuccess.CodeSent),
             app.client.resendCode(marker.email),
             "check: a new code is asked for the pending account",
         )
         CodeCatcher.awaitNewVerifyCode(marker.email, marker.signUpCode, "check: the pending account's new code")
-        assertFalse(CodeCatcher.hasNewVerifyCode(given.email, given.newestCode), "no code is emailed to it")
+        assertStatus(given.status, given.email, "after: the row's account is as before")
+        // and an email without an account gets no code (a verified account may get one, which changes nothing: FLC-017)
+        if (row.account == Account.NONE) {
+            assertFalse(CodeCatcher.hasNewVerifyCode(given.email, given.newestCode), "no code is emailed to an email without an account")
+        }
     }
 
     companion object {

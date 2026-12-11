@@ -5,24 +5,25 @@
 # v6: weights carry their unit in case data; TC-5.1.1 expects reps × weight on screen (DES-001 §3.2).
 # v7: TC-3.1.2, a still-valid token after account deletion (PLAN-001/TASK-32 Q-TASK-32-1 (a)).
 # v8: TC-1.10.1 and TC-1.10.2 expect the one "wrong or expired" error (FLC-014, SPEC-001 v6).
+# v9: TC-1.8.3 checks that a verified account stays verified, not that it gets no code (FLC-017, SPEC-001 v7).
 
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 8
+version: 9
 status: approved
 parents:
   - id: SPEC-001
-    version: 6
+    version: 7
   - id: DES-001
     version: 13
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test agent)"
 created: 2026-11-20
-updated: 2026-12-10
+updated: 2026-12-11
 approvals:
-  cases: { by: "Tiberiu Gradinariu, through FLC-014", at: 2026-12-10 }
-  strategy: { by: "Tiberiu Gradinariu, through FLC-014", at: 2026-12-10 }
+  cases: { by: "Tiberiu Gradinariu, through FLC-017", at: 2026-12-11 }
+  strategy: { by: "Tiberiu Gradinariu, through FLC-017", at: 2026-12-11 }
 
 strategy:
   levels:
@@ -191,7 +192,7 @@ test_cases:
     level: integration
     given: "the email in the table"
     when: "the user asks for a new code for it in \"Verify your email\""
-    then: "no code is emailed to it"
+    then: "the account is as before: a verified account stays verified (a code may be emailed to it, FLC-017), and no account is created for an email without one, which gets no code"
     examples:
       - { email: verified.user@example.com, account: verified }
       - { email: nobody@example.com, account: none }
@@ -888,3 +889,11 @@ changelog:
       InvalidCode for the faked ExpiredCodeException (never ExpiredCode); TC-1.10.2 expects auth_error_invalid_code with the offer
       auth_action_send_new_code. TC-1.9.1 is unchanged and is the case that fails before the change (deploy run 48616118317).
       Parent SPEC-001 v5 → v6. No other case changes. v7 was approved on 2026-12-07 (cases and strategy, Tiberiu Gradinariu).
+  - version: 9
+    date: 2026-12-11
+    author: "Claude (chat), for the PM and the tech lead"
+    change: >-
+      FLC-017 (SPEC-001 v7, US-1.AC-8): TC-1.8.3 then checks that the account is as before (a verified account stays verified;
+      an email without an account stays without one and gets no code), not that no code reaches a verified account, which
+      Cognito sends while it hides which emails have accounts. Parent SPEC-001 v6 → v7. No other case changes. v8 was approved on
+      2026-12-10 (cases and strategy, Tiberiu Gradinariu, through FLC-014).
