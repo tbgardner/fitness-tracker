@@ -2,7 +2,7 @@
 id: SPEC-001
 type: spec
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 6
+version: 7
 status: approved
 parents:
   - id: BRF-001
@@ -10,9 +10,9 @@ parents:
 owner: "Tiberiu (PM)"
 drafted_by: "AI (spec agent)"
 created: 2026-11-19
-updated: 2026-12-10
-approved_by: "Tiberiu Gradinariu (PM), through FLC-014"
-approved_at: 2026-12-10
+updated: 2026-12-11
+approved_by: "Tiberiu Gradinariu (PM), through FLC-017"
+approved_at: 2026-12-11
 ---
 
 # Fitness tracker — Specification
@@ -86,7 +86,7 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 - <a id="us-1-ac-8"></a>**US-1.AC-8** `source: answer:Q-7`
   - **Given** the "Verify your email" form
   - **When** the user enters an email and asks for a new code
-  - **Then** the same confirmation is shown whether the email has a pending account, a verified account or no account, and a new 6-digit code is emailed only if it has a pending account
+  - **Then** the same confirmation is shown whether the email has a pending account, a verified account or no account; a new 6-digit code is emailed if it has a pending account, never if it has no account, and may be emailed to a verified account, where it changes nothing: the account stays verified (FLC-017: Cognito sends it there while it hides which emails have accounts)
 - <a id="us-1-ac-9"></a>**US-1.AC-9** `source: answer:Q-7`
   - **Given** the "Verify your email" form
   - **When** the user enters the email of a pending account with a code that was not sent to it (000000), or an email with a verified account or no account with any code
@@ -480,3 +480,4 @@ A multi-user strength-training tracker with a native mobile app (Android, iOS) a
 | 4 | 2026-11-20 | AI (test agent) | [US-2.AC-6](#us-2-ac-6): login of an unverified account fails with the generic error (PM answer to TST-001 Q-1); v3 was approved on 2026-11-20 by Tiberiu (PM) |
 | 5 | 2026-11-30 | AI (spec agent) | PM answer to [DES-001/Q-7](DES-001.md#q-7) (from PLAN-001/TASK-39 question Q-TASK-39-1), option (1): new [US-1.AC-6](#us-1-ac-6), after an app restart between sign-up and entering the code, the account is verified and the login screen is shown instead of logging the user in; [US-1.AC-3](#us-1-ac-3) now applies when there was no app restart. PM answers to [Q-6](#q-6) (glossary term "App restart") and [Q-7](#q-7) ("Verify your email" on the login screen: [US-1.AC-7](#us-1-ac-7) … [US-1.AC-10](#us-1-ac-10), without revealing whether an email has an account); edge cases under [US-1](#us-1) updated. PM answer to PLAN-001/TASK-11 question Q-TASK-11-2: [BR-6](#br-6) also ignores leading and trailing spaces when comparing exercise names, inner spaces are not collapsed; new [US-7.AC-6](#us-7-ac-6) and [US-7.AC-7](#us-7-ac-7), edge cases added under [US-7](#us-7); PM answer to [Q-8](#q-8), option (1): the name is saved and shown without leading and trailing whitespace and a name empty after that is blocked ([US-7.AC-8](#us-7-ac-8), [US-7.AC-9](#us-7-ac-9)); PM decision that "spaces" means all whitespace, for comparing and for trimming (glossary "Whitespace", [BR-6](#br-6)); edge cases under [US-7](#us-7) updated. PM answer to [DES-001/Q-8](DES-001.md#q-8), option (1): too many attempts at entering codes, asking for new codes or logging in show an error that says so and to try again later, without verifying an account or logging the user in, and without revealing in "Verify your email" whether the email has an account ([US-1.AC-11](#us-1-ac-11), [US-2.AC-7](#us-2-ac-7)); the message text is a UI string; edge cases under [US-1](#us-1) and [US-2](#us-2) updated. PM extension of that answer: the login error for too many attempts is the same for every email ([US-2.AC-7](#us-2-ac-7)), and the rule also applies to password reset, without changing the password or revealing whether the email has an account ([US-2.AC-8](#us-2-ac-8)); edge cases under [US-2](#us-2) updated. PM answer to [Q-9](#q-9) (raised from a point the test design agent noticed): the code entry shown after sign-up also offers to send a new code ([US-1.AC-12](#us-1-ac-12)), and the newest code verifies the account and logs the user in when there was no app restart ([US-1.AC-13](#us-1-ac-13)); edge cases under [US-1](#us-1) updated; v4 was approved on 2026-11-20 by Tiberiu (PM) |
 | 6 | 2026-12-10 | Claude (chat), for the PM | FLC-014 (small_change), PM's choice of option 1: [US-1.AC-9](#us-1-ac-9) and [US-1.AC-10](#us-1-ac-10) show one error, "the code is wrong or has expired", with the offer to send a new code. Evidence: on the dev pool, ConfirmSignUp answers ExpiredCodeException for a verified and an unknown email (deploy run 48616118317, TC-1.9.1), the same answer as for an expired code, so AC-9 and the separate expired-code error of AC-10 could not both hold. v5 was approved on 2026-12-01 by Tiberiu (PM) |
+| 7 | 2026-12-11 | Claude (chat), for the PM | FLC-017 (small_change), PM's choice of option 1: [US-1.AC-8](#us-1-ac-8) no longer says a new code is emailed only to a pending account: it may also reach a verified account, where it changes nothing; an email without an account never gets one. Evidence: TC-1.8.3 fails on every deploy run since 2026-12-07 because a code is stored for verified.user@example.com after "send a new code"; the dev code catcher logged no error (2026-12-11, 3 hours: 306 sign-up, 60 resend, 19 reset codes stored), and AWS documents that with "prevent user existence errors" on, Cognito sends a confirmation code to an existing user's email. v6 was approved on 2026-12-10 by Tiberiu Gradinariu (PM), through FLC-014 |

@@ -1,0 +1,92 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the PM and the tech lead) from the
+# failing post-deployment acceptance runs on main and the dev code catcher's log; not from a task's open question.
+
+id: FLC-017
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: small_change         # US-1.AC-8 changes: a new code may also reach a verified account
+title: "A new code asked for a verified account may be emailed to it, and changes nothing"
+status: approved              # draft | in_review | approved | done | rejected
+origin: >
+  TC-1.8.3 (row verified.user@example.com) fails on every deploy run on main since PLAN-001/TASK-27 merged (2026-12-07), last in
+  the run of a9acbfe: "no code is emailed to it" fails because a new verification code is stored for the verified account after
+  "send a new code" in "Verify your email". The dev code catcher's log for the 3 hours to 2026-12-11 09:53 has no error (306
+  sign-up, 60 resend and 19 reset codes stored), so the code catcher works: Cognito sent the code. AWS documents that with
+  "prevent user existence errors" on (DES-001 §3.1), Cognito sends a confirmation code to an existing user's email for
+  ResendConfirmationCode. The app can't stop it, so US-1.AC-8 ("a new 6-digit code is emailed only if it has a pending account")
+  can't hold. The person who asks learns nothing (the same confirmation for every email, unchanged); the account's owner gets a
+  code that changes nothing. The PM chose option 1 on 2026-12-11: accept it. Option 2 (an email-sender Lambda and SES in prod that
+  drop the resend for a verified account: a new component, full path) and option 3 (turn "prevent user existence errors" off,
+  which reveals which emails have accounts, against US-1.AC-9) were not chosen.
+created: 2026-12-11
+drafted_by: "Claude (chat), for the PM and the tech lead"
+
+affects:
+  acceptance_criteria: [SPEC-001/US-1.AC-8]
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.8.3]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # DES-001 §3.1 resendCode text only
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one test and its fixture's checks
+
+artifact_changes:
+  - artifact: SPEC-001
+    from_version: 6
+    to_version: 7
+    change: >-
+      US-1.AC-8 Then: the same confirmation for every email (unchanged); a new 6-digit code is emailed if the email has a pending
+      account, never if it has no account, and may be emailed to a verified account, where it changes nothing: the account stays
+      verified.
+  - artifact: DES-001
+    from_version: 18
+    to_version: 19
+    change: "§3.1 resendCode: Cognito may also email a code to a verified account, never to an email without one. Parent SPEC-001 v7."
+  - artifact: TST-001
+    from_version: 8
+    to_version: 9
+    change: >-
+      TC-1.8.3 then: the account is as before (a verified account stays verified, a code may reach it; an email without an account
+      stays without one and gets no code). Parent SPEC-001 v7.
+  - artifact: PLAN-001
+    from_version: 30
+    to_version: 31
+    change: "Parents DES-001 v19 and TST-001 v9; no task changes."
+
+task:
+  id: FLC-017/TASK-1
+  title: "Check that a new code changes nothing for a verified or unknown email"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: [SPEC-001/US-1.AC-8]
+  tests: [TC-1.8.3]
+  writes_tests: [TC-1.8.3]                  # no app code changes (independence rule)
+  components: []                            # tests/acceptance/src has no component in sdlc/scope.yaml
+  context:
+    - "Deploy run of a9acbfe: TC-1.8.3 [verified.user@example.com, verified] \"no code is emailed to it\""
+    - "Dev code catcher log group fitness-dev-CodeCatcherLogGroup…, 2026-12-11 06:53–09:53 local: no error"
+  change: >
+    tests/acceptance/src/integration/…/signup/NewCodeOnlyForPendingTest.kt: TC-1.8.3 (renamed
+    tc_1_8_3_aNewCodeChangesNothingForAVerifiedOrUnknownEmail) still asks for a new code for the row's email and then for the
+    pending marker account, and waits for the marker's code; it then checks that the row's account status is as before (VERIFIED
+    or NONE) and, for the row without an account only, that no code was stored for it. The verified row no longer checks for no
+    code.
+  definition_of_done:
+    - "TC-1.8.3 failed before the change (deploy run of a9acbfe) and passes in the post-deployment run of the merge commit"
+    - "The pull-request pipeline passes; ktlint passes"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-11 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-11 }          # small_change
+
+links:
+  reviews: []
+  release: null
