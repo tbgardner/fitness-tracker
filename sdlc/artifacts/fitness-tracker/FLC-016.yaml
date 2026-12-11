@@ -1,0 +1,80 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the
+# post-deployment acceptance run of a9acbfe (FLC-015's merge); not from a task's open question.
+
+id: FLC-016
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the Android e2e helpers act before the screen is there; no behaviour or artifact changes
+title: "Android e2e tests wait for what they press or type into, and keep the screen a case ended on"
+status: approved              # draft | in_review | approved | done | rejected
+origin: >
+  The deploy run of a9acbfe (2026-12-11, the first in days in which the Android emulator started) runs the Android e2e level:
+  5 of its 9 tests pass, 4 fail without a picture of the screen.
+  :acceptance-android: TC-3.1.1 "could not find any node ... 'Log workout' && OnClick" at AndroidApp.press (AccountE2eTest.kt:55);
+  TC-10.2.1 "could not find any node ... SetText && 'Back Squat set 1 reps'" at AndroidApp.typeInto; TC-4.1.1 (TASK-65's
+  pending case) "'Chest dot' is shown inside 'Calendar day 2026-12-11' still not satisfied after 10000 ms". AndroidApp.press,
+  type and typeInto act at once, while see(), seeInside() and chooseResult() wait up to 10 s: after a login or a save the next
+  screen comes over the network, so the action comes too early on a slower run.
+  :acceptance-android-blackbox: TC-1.6.2 "no button Sign up" (BlackboxApp.press, the first step after `pm clear`). The logcat
+  shows the app displayed after 989 ms, then 10 s of "Node not found with selector [TEXT='Sign up', CLICKABLE='true']" and 10 s
+  for the label: UiAutomator never found a clickable node with that text. Likely the text is on a node inside the clickable one;
+  not proven without the screen and its accessibility tree.
+  The Android tests take screenshots into the app's external files folder, which is never pulled and goes with the app when the
+  run uninstalls it, so no run so far has shown an Android screen.
+created: 2026-12-11
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2, TC-3.1.1, TC-4.1.1, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true
+
+artifact_changes: []       # TST-001 v8 is unchanged: no case's given/when/then changes
+
+task:
+  id: FLC-016/TASK-1
+  title: "Make the Android e2e helpers wait, and pull the screen each case ended on"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-1.6.2, TC-3.1.1, TC-4.1.1, TC-10.2.1]
+  writes_tests: [TC-1.6.2, TC-3.1.1, TC-4.1.1, TC-10.2.1]   # helpers of their executable tests; no app code changes (independence rule)
+  components: [COMP-11]    # .github/scripts/run-android-e2e.sh and the two workflows' upload paths; tests/acceptance/src has no component
+  context:
+    - "Deploy run of a9acbfe, artifact acceptance-dev-results: the Android JUnit XML and logcat of the four tests"
+    - "tests/acceptance/src/e2eAndroid/…/AndroidApp.kt: see(), seeInside() and chooseResult() already wait (10 s)"
+  change: >
+    tests/acceptance/src/e2eAndroid/…/AndroidApp.kt: press, type (through field), typeInto and chooseVerifyYourEmail wait for their
+    node (waitFor, 10 s) before they act. close() saves the screen the case ended on with the shell's screencap to
+    /data/local/tmp/fitness-e2e-screens/<case method>-last-screen.png (the shell's folder outlives the app's uninstall); the case
+    is the first tc_ method on the stack when the app is made. A failed screenshot never fails the case.
+    tests/acceptance/src/e2eAndroidBlackbox/…/BlackboxApp.kt: press finds the text or label without requiring the node itself to be
+    clickable and taps its centre (the label lookup waits 2 s after the 10 s text lookup, not 10 s); a missing button or field
+    saves the screen and the accessibility tree (dumpWindowHierarchy, written as the shell user through tee) to the same folder
+    before the case fails. .github/scripts/run-android-e2e.sh: empties that folder on the emulator before each module and pulls
+    it to tests/<module>/build/e2e-screens/ after. deploy.yml and release-matrix.yml: upload both e2e-screens folders with the
+    results. Like the browser screenshots already uploaded, the screens can show a test user's @example.com address.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "In the post-deployment run of the merge commit, tests/acceptance-android*/build/e2e-screens/ are in the uploaded results"
+    - "TC-3.1.1 and TC-10.2.1 pass on Android in that run, or the pulled screens show a cause outside this record"
+    - "TC-1.6.2 passes on Android in that run, or its pulled screen and accessibility tree name the cause for a next record"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-11 }   # always
+  pm: { by: null, at: null }          # not needed for a bug
+
+links:
+  reviews: []
+  release: null

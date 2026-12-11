@@ -231,6 +231,8 @@ jobs:
             tests/acceptance/build/e2e-artifacts/
             tests/acceptance-android/build/e2e-android-gradle.log
             tests/acceptance-android-blackbox/build/e2e-android-gradle.log
+            tests/acceptance-android/build/e2e-screens/
+            tests/acceptance-android-blackbox/build/e2e-screens/
           if-no-files-found: ignore
           retention-days: 30
       - uses: actions/setup-python@v6

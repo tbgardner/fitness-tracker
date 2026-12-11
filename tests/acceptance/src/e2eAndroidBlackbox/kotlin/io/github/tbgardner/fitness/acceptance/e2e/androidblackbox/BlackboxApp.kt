@@ -1,5 +1,6 @@
 package io.github.tbgardner.fitness.acceptance.e2e.androidblackbox
 
+import android.os.ParcelFileDescriptor
 import android.util.Base64
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -7,6 +8,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipFile
 import kotlin.test.assertTrue
@@ -69,19 +71,45 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         if (substring) By.text(java.util.regex.Pattern.compile("(?i).*$label.*")) else By.text(label)
 
     private fun field(label: String): UiObject2 = device.wait(Until.findObject(By.clazz("android.widget.EditText").text(label)), TIMEOUT)
-        ?: device.wait(Until.findObject(By.clazz("android.widget.EditText").desc(label)), TIMEOUT)
-        ?: fail("no field $label")
+        ?: device.wait(Until.findObject(By.clazz("android.widget.EditText").desc(label)), SHORT_TIMEOUT)
+        ?: failWithScreen("no field $label")
 
     fun type(label: String, value: String) {
         field(label).text = value
     }
 
+    /**
+     * Presses the button with this text or label. Not only clickable nodes: Compose can give the text to a node inside the
+     * clickable one, and a click at the text's centre reaches the button like a user's tap (FLC-016).
+     */
     fun press(text: String) {
-        val button = device.wait(Until.findObject(By.text(text).clickable(true)), TIMEOUT)
-            ?: device.wait(Until.findObject(By.desc(text).clickable(true)), TIMEOUT)
-            ?: fail("no button $text")
+        val button = device.wait(Until.findObject(By.text(text)), TIMEOUT)
+            ?: device.wait(Until.findObject(By.desc(text)), SHORT_TIMEOUT)
+            ?: failWithScreen("no button $text")
         button.click()
         device.waitForIdle()
+    }
+
+    /**
+     * Fails with [message] after saving the screen and its accessibility tree to [SCREENS_DIR] on the device, which
+     * run-android-e2e.sh pulls into the uploaded results (FLC-016). Saving them is never the failure.
+     */
+    private fun failWithScreen(message: String): Nothing {
+        val name = "blackbox-${System.currentTimeMillis()}"
+        runCatching {
+            shell("mkdir -p $SCREENS_DIR")
+            shell("screencap -p $SCREENS_DIR/$name.png")
+            val tree = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toByteArray()
+            writeAsShell("$SCREENS_DIR/$name.xml", tree)
+        }
+        fail(message)
+    }
+
+    /** Writes [bytes] to [path] as the shell user (this test process may not write to /data/local/tmp), through `tee`. */
+    private fun writeAsShell(path: String, bytes: ByteArray) {
+        val (output, input) = instrumentation.uiAutomation.executeShellCommandRw("tee $path")
+        ParcelFileDescriptor.AutoCloseOutputStream(input).use { it.write(bytes) }
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 
     fun signUp(email: String, password: String) {
@@ -152,6 +180,10 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     companion object {
         const val APP_PACKAGE = "io.github.tbgardner.fitness"
         private const val TIMEOUT = 10_000L
+        private const val SHORT_TIMEOUT = 2_000L
+
+        /** Where a failing step saves the screen; run-android-e2e.sh pulls it (FLC-016). */
+        const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"
         private const val CVR = "assets/composeResources/io.github.tbgardner.fitness.app.resources/values/strings.commonMain.cvr"
     }
 }
