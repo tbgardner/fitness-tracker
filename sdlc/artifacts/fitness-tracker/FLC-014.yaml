@@ -5,7 +5,7 @@ id: FLC-014
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: small_change         # US-1.AC-9 and US-1.AC-10 change: one error for a wrong and an expired code
 title: "Show one \"wrong or expired code\" error in \"Verify your email\""
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-11: #268 merged (3826fa0)
 origin: >
   The post-deployment acceptance job of every deploy run on main since PLAN-001/TASK-27 merged (2026-12-07) fails TC-1.9.1.
   In deploy run 48616118317 (main at 7786c1a), the dev pool answers ConfirmSignUp with ExpiredCodeException for
