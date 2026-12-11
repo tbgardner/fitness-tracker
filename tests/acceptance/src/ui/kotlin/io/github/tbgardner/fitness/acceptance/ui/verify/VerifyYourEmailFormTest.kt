@@ -19,7 +19,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.type
 import io.github.tbgardner.fitness.acceptance.ui.support.waitForMessage
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_action_send_new_code
-import io.github.tbgardner.fitness.app.resources.auth_error_expired_code
 import io.github.tbgardner.fitness.app.resources.auth_error_invalid_code
 import io.github.tbgardner.fitness.app.resources.auth_info_code_sent
 import io.github.tbgardner.fitness.shared.auth.AuthError
@@ -95,15 +94,16 @@ class VerifyYourEmailFormTest {
     }
 
     @Test
-    fun tc_1_10_2_expiredCodeShowsTheExpiredErrorWithTheOfferAndANewCodeIsConfirmed() = runComposeUiTest {
+    fun tc_1_10_2_expiredCodeShowsTheWrongOrExpiredErrorWithTheOfferAndANewCodeIsConfirmed() = runComposeUiTest {
         // Given the "Verify your email" form with expired.user@example.com and a code entered
         val fake =
             ScriptedCognitoClient().apply {
-                onConfirmSignUp = { AuthResult.Failure(AuthError.ExpiredCode) }
+                // The Cognito client answers an expired code with InvalidCode (TC-1.10.1, FLC-014)
+                onConfirmSignUp = { AuthResult.Failure(AuthError.InvalidCode) }
                 onResendCode = { AuthResult.Success(AuthSuccess.CodeSent) }
             }
         AppHost(this).start(fake)
-        val expiredCode = getString(Res.string.auth_error_expired_code)
+        val wrongOrExpiredCode = getString(Res.string.auth_error_invalid_code)
         val sendNewCode = getString(Res.string.auth_action_send_new_code)
         val codeSent = getString(Res.string.auth_info_code_sent)
         chooseVerifyYourEmail()
@@ -111,9 +111,9 @@ class VerifyYourEmailFormTest {
         // When the code is rejected as expired
         enterEmailAndCode("expired.user@example.com", "123456")
 
-        // Then first the text and accessibility label of auth_error_expired_code are shown with the offer
-        // auth_action_send_new_code, and the user is not logged in
-        waitForMessage(expiredCode)
+        // Then first the text and accessibility label of auth_error_invalid_code (the code is wrong or has expired) are shown with
+        // the offer auth_action_send_new_code, and the user is not logged in
+        waitForMessage(wrongOrExpiredCode)
         waitForMessage(sendNewCode)
         assertNotLoggedIn(fake)
         assertNoMessage(codeSent)

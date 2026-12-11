@@ -4,24 +4,25 @@
 # v5: integration and e2e cases run on the dev stack's real clock (PLAN-001/TASK-18 Q-TASK-18-1).
 # v6: weights carry their unit in case data; TC-5.1.1 expects reps × weight on screen (DES-001 §3.2).
 # v7: TC-3.1.2, a still-valid token after account deletion (PLAN-001/TASK-32 Q-TASK-32-1 (a)).
+# v8: TC-1.10.1 and TC-1.10.2 expect the one "wrong or expired" error (FLC-014, SPEC-001 v6).
 
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 7
+version: 8
 status: approved
 parents:
   - id: SPEC-001
-    version: 5
+    version: 6
   - id: DES-001
     version: 13
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test agent)"
 created: 2026-11-20
-updated: 2026-12-07
+updated: 2026-12-10
 approvals:
-  cases: { by: "Tiberiu Gradinariu", at: 2026-12-07 }
-  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-07 }
+  cases: { by: "Tiberiu Gradinariu, through FLC-014", at: 2026-12-10 }
+  strategy: { by: "Tiberiu Gradinariu, through FLC-014", at: 2026-12-10 }
 
 strategy:
   levels:
@@ -218,11 +219,11 @@ test_cases:
   - { id: TC-1.10.1, verifies: [SPEC-001/US-1.AC-10], kind: negative, level: unit,
       given: "a pending account for expired.user@example.com whose last code has expired, simulated by a faked Cognito answer ExpiredCodeException to the confirm call (Q-3)",
       when: "the user enters expired.user@example.com and that code in \"Verify your email\"",
-      then: "the result is the code-expired error (ExpiredCode), not the wrong-code error; nothing is verified, no tokens are stored and the session stays signed out" }
+      then: "the result is the one wrong-or-expired error (InvalidCode), the same as for a wrong code, never ExpiredCode; nothing is verified, no tokens are stored and the session stays signed out" }
   - { id: TC-1.10.2, verifies: [SPEC-001/US-1.AC-10, SPEC-001/US-1.AC-8], kind: negative, level: ui,
       given: "the \"Verify your email\" form with expired.user@example.com and a code entered",
       when: "the code is rejected as expired, and the user then takes the offer to send a new code",
-      then: "first the text and accessibility label of auth_error_expired_code are shown with the offer auth_action_send_new_code, and the user is not logged in; then the confirmation auth_info_code_sent of US-1.AC-8 is shown" }
+      then: "first the text and accessibility label of auth_error_invalid_code (the code is wrong or has expired) are shown with the offer auth_action_send_new_code, and the user is not logged in; then the confirmation auth_info_code_sent of US-1.AC-8 is shown" }
   - { id: TC-1.11.1, verifies: [SPEC-001/US-1.AC-11], kind: negative, level: integration,
       given: "a pending account for busy.user@example.com with password Lift2026, no app restart since sign-up, and wrong codes entered on the code entry shown after sign-up until too many attempts",
       when: "the user enters the correct 6-digit code sent to busy.user@example.com on that code entry",
@@ -879,3 +880,11 @@ changelog:
       nor store a custom exercise ([SPEC-001/US-3.AC-1], "no longer retrievable by anyone"). It replaces the "test against dev" item
       of PLAN-001/TASK-32's definition of done (Q-TASK-32-1 (a)). Parent DES-001 v10 → v13. No other case changes. Both approvals
       cleared; v6 was approved on 2026-12-07 (cases and strategy, Tiberiu Gradinariu).
+  - version: 8
+    date: 2026-12-10
+    author: "Claude (chat), for the PM and the tech lead"
+    change: >-
+      FLC-014 (SPEC-001 v6): an expired code in "Verify your email" shows the same error as a wrong code. TC-1.10.1 expects
+      InvalidCode for the faked ExpiredCodeException (never ExpiredCode); TC-1.10.2 expects auth_error_invalid_code with the offer
+      auth_action_send_new_code. TC-1.9.1 is unchanged and is the case that fails before the change (deploy run 48616118317).
+      Parent SPEC-001 v5 → v6. No other case changes. v7 was approved on 2026-12-07 (cases and strategy, Tiberiu Gradinariu).

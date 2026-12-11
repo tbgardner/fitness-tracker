@@ -1,0 +1,108 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the PM and the tech lead) from the
+# failing post-deployment acceptance runs on main; not from a task's open question.
+
+id: FLC-014
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: small_change         # US-1.AC-9 and US-1.AC-10 change: one error for a wrong and an expired code
+title: "Show one \"wrong or expired code\" error in \"Verify your email\""
+status: approved              # draft | in_review | approved | done | rejected
+origin: >
+  The post-deployment acceptance job of every deploy run on main since PLAN-001/TASK-27 merged (2026-12-07) fails TC-1.9.1.
+  In deploy run 48616118317 (main at 7786c1a), the dev pool answers ConfirmSignUp with ExpiredCodeException for
+  verified.user@example.com (codes 000000 and the code that verified it) and for nobody@example.com (000000, 123456), so the
+  client gives ExpiredCode there and InvalidCode for the pending row: "expected:<Failure(error=InvalidCode)> but
+  was:<Failure(error=ExpiredCode)>". Cognito answers an expired code of a pending account with the same ExpiredCodeException,
+  so the client can't meet SPEC-001/US-1.AC-9 (the same error for every email) and US-1.AC-10 (a separate expired-code error)
+  together without revealing that an email has an account. The PM chose option 1 on 2026-12-10: one error, "the code is wrong
+  or has expired", with the offer to send a new code. Option 2 (keep the expired-code error and accept the leak) and option 3
+  (hide existence through a new backend operation, full path) were not chosen. TASK-27's pin run (review r3) had seen no
+  ExpiredCodeException for a verified or unknown email; Cognito's documentation says these answers may alternate, so the
+  mapping no longer depends on which one comes.
+  Not in this record: TC-1.8.3 (a code stored for a verified email after resendCode, same run) needs its own check first, and the
+  five browser e2e cases of the same run time out for reasons not yet known.
+created: 2026-12-10
+drafted_by: "Claude (chat), for the PM and the tech lead"
+
+affects:
+  acceptance_criteria: [SPEC-001/US-1.AC-9, SPEC-001/US-1.AC-10]
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.9.1, TC-1.10.1, TC-1.10.2]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # the HTTP API and its contract are unchanged; only the Cognito client's error mapping
+  no_data_model_change: true
+  no_new_component_or_decision: true        # DES-001 §3.1 mapping and message table edited; no component or D-n changes
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one mapping line, one string, three tests
+
+artifact_changes:
+  - artifact: SPEC-001
+    from_version: 5
+    to_version: 6
+    change: >-
+      US-1.AC-9 Then: "the same error is shown in every one of these cases: the code is wrong or has expired, with the offer to
+      send a new code (US-1.AC-8)". US-1.AC-10 Then: the account stays unverified, the user is not logged in, and the error of
+      US-1.AC-9 is shown, with the offer to send a new code; the app doesn't say which of the two it is (reason given in the AC).
+  - artifact: DES-001
+    from_version: 17
+    to_version: 18
+    change: >-
+      §3.1: confirmSignUp maps ExpiredCodeException to InvalidCode (operations table, "Verify your email", the mapping list with
+      the evidence, the auth-error table); ExpiredCode is left for confirmPasswordReset; message resources:
+      auth_error_invalid_code is "the code is wrong or has expired", auth_error_expired_code is the reset-code error,
+      auth_action_send_new_code is shown on "Verify your email" and both code entries. Parent SPEC-001 v6.
+  - artifact: TST-001
+    from_version: 7
+    to_version: 8
+    change: >-
+      TC-1.10.1 then: InvalidCode for the faked ExpiredCodeException, never ExpiredCode. TC-1.10.2 then: auth_error_invalid_code
+      (the code is wrong or has expired) with the offer auth_action_send_new_code. TC-1.9.1 unchanged. Parent SPEC-001 v6.
+  - artifact: PLAN-001
+    from_version: 29
+    to_version: 30
+    change: "Parents DES-001 v18 and TST-001 v8; no task changes."
+
+task:
+  id: FLC-014/TASK-1
+  title: "Map an expired sign-up code to the one wrong-or-expired error"
+  type: mobile
+  executor: agent
+  size: S
+  review: human
+  covers: [SPEC-001/US-1.AC-9, SPEC-001/US-1.AC-10]
+  tests: [TC-1.9.1, TC-1.10.1, TC-1.10.2]   # TC-1.9.1 fails before the change (deploy run 48616118317) and must pass after it
+  writes_tests: [TC-1.10.1, TC-1.10.2]      # written in the same chat as the code: the human reviewer checks them against TST-001 v8
+  components: [COMP-1, COMP-2, COMP-3]
+  context:
+    - "Deploy run 48616118317, job \"Acceptance tests against dev (integration, e2e)\": TC-1.9.1 rows and their messages"
+    - "DES-001 v18 §3.1 \"No account enumeration in 'Verify your email'\" and the auth-error table"
+    - "shared/src/jvmDevPoolPins: DevPoolPinsTest.answersForAPendingAVerifiedAndAnUnknownEmail (FLC-005, started by hand)"
+  change: >
+    shared/src/commonMain/…/auth/AuthErrorMapping.kt: for CognitoOperation.ConfirmSignUp (also the confirm step of
+    confirmSignUpAndSignIn), ExpiredCodeException gives InvalidCode, like UserNotFoundException, NotAuthorizedException and
+    InvalidParameterException; a constant EXPIRED_CODE replaces the literal; ConfirmPasswordReset still gives ExpiredCode.
+    shared/src/commonTest/…/AuthErrorMappingTest.kt: TC-1.10.1 expects InvalidCode (renamed
+    tc_1_10_1_expiredCodeInVerifyYourEmailGivesTheWrongOrExpiredCodeError). shared/src/jvmDevPoolPins/…/DevPoolPinsTest.kt:
+    the "ExpiredCodeException for a verified or unknown email" check no longer applies to ConfirmSignUp (still to every other
+    call); the "same mapped result for every email" check is unchanged. app/src/commonMain/composeResources/values/strings.xml:
+    auth_error_invalid_code "The code is not correct." → "The code is wrong or has expired." (shown for a wrong code on both
+    code entries and in the password reset too). tests/acceptance/src/ui/…/VerifyYourEmailFormTest.kt: TC-1.10.2 scripts
+    InvalidCode for the confirm call and expects auth_error_invalid_code with the offer. No other file changes; the
+    "Verify your email" screen already shows the offer to send a new code at all times.
+  definition_of_done:
+    - "TC-1.9.1 failed before the change (deploy run 48616118317) and passes in the post-deployment run of the merge commit"
+    - "TC-1.10.1 (unit) and TC-1.10.2 (ui) pass in the pull-request pipeline"
+    - "All existing tests pass; ktlint passes"
+    - "sdlc validators pass"
+    - "check_cases.py of the post-deployment run no longer lists TC-1.9.1 (other cases may still fail: TC-1.8.3 and the browser e2e cases are outside this record)"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-11 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-11 }          # small_change
+
+links:
+  reviews: []
+  release: null

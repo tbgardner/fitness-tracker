@@ -25,6 +25,7 @@ private const val LOCKOUT_MESSAGE = "Password attempts exceeded"
 private const val NOT_AUTHORIZED = "NotAuthorizedException"
 private const val USER_NOT_FOUND = "UserNotFoundException"
 private const val INVALID_PARAMETER = "InvalidParameterException"
+private const val EXPIRED_CODE = "ExpiredCodeException"
 
 /**
  * True when resendCode or startPasswordReset must answer *code sent*, so that the result never reveals whether the email has an
@@ -43,8 +44,12 @@ internal fun authErrorOf(operation: CognitoOperation, code: String, message: Str
                     return if (LOCKOUT_MESSAGE in message) AuthError.TooManyAttempts else AuthError.InvalidCredentials
                 USER_NOT_FOUND, "UserNotConfirmedException", "PasswordResetRequiredException" -> return AuthError.InvalidCredentials
             }
+        // ExpiredCodeException too: the dev pool answers it for a verified and an unknown email, the same as for an expired code,
+        // so an expired code shows the one wrong-or-expired error (SPEC-001/US-1.AC-9, US-1.AC-10; FLC-014).
         CognitoOperation.ConfirmSignUp ->
-            if (code == USER_NOT_FOUND || code == NOT_AUTHORIZED || code == INVALID_PARAMETER) return AuthError.InvalidCode
+            if (code == USER_NOT_FOUND || code == NOT_AUTHORIZED || code == INVALID_PARAMETER || code == EXPIRED_CODE) {
+                return AuthError.InvalidCode
+            }
         CognitoOperation.ConfirmPasswordReset ->
             if (code == USER_NOT_FOUND || code == NOT_AUTHORIZED) return AuthError.InvalidCode
         else -> Unit
@@ -53,7 +58,7 @@ internal fun authErrorOf(operation: CognitoOperation, code: String, message: Str
         "UsernameExistsException" -> AuthError.AccountExists
         "InvalidPasswordException" -> AuthError.PasswordRule
         "CodeMismatchException" -> AuthError.InvalidCode
-        "ExpiredCodeException" -> AuthError.ExpiredCode
+        EXPIRED_CODE -> AuthError.ExpiredCode
         "LimitExceededException", "TooManyRequestsException", "TooManyFailedAttemptsException" -> AuthError.TooManyAttempts
         else -> AuthError.Unexpected
     }
