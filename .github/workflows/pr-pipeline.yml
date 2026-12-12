@@ -251,7 +251,8 @@ jobs:
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
       - name: actionlint (deploy.yml, release.yml)
-        run: "$RUNNER_TEMP/actionlint" -color .github/workflows/deploy.yml .github/workflows/release.yml
+        run: |
+          "$RUNNER_TEMP/actionlint" -color .github/workflows/deploy.yml .github/workflows/release.yml
       - name: shellcheck (release scripts)
         run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/release-prepare.sh
       - name: Release gate decision (fixtures)
