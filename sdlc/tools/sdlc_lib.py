@@ -1,6 +1,6 @@
 """Shared helpers for the sdlc tools: load artifacts, extract Markdown sections and items, match path globs.
 Plain Python 3.9+ and PyYAML; no platform-specific code."""
-import hashlib, os, re, subprocess, yaml
+import glob, hashlib, os, re, subprocess, yaml
 
 
 def anchor(item_id):
@@ -335,6 +335,16 @@ def _parent(data, prefix):
     return None
 
 
+def _case_verifies(root, case_id):
+    """The first item a test case verifies (SPEC-NNN/US-n.AC-m), from the Test designs under sdlc/artifacts/, or None."""
+    for path in glob.glob(os.path.join(root, 'sdlc', 'artifacts', '**', 'TST-*.yaml'), recursive=True):
+        d = yaml.safe_load(open(path, encoding='utf-8')) or {}
+        for c in d.get('test_cases') or []:
+            if c.get('id') == case_id and c.get('verifies'):
+                return c['verifies'][0]
+    return None
+
+
 def brief_of(root, subject, _seen=None):
     """Brief ID that a subject belongs to, or None for product-level work (constitution, framework).
     subject: 'SPEC-001 v2', 'PLAN-001/TASK-7', 'ACC-001-MS-1', 'REL-001', 'FBK-002', 'FLC-003', 'CON', 'framework'."""
@@ -373,8 +383,11 @@ def brief_of(root, subject, _seen=None):
     else:  # FLC
         aff = d.get('affects') or {}
         items = [x for k in ('acceptance_criteria', 'rules', 'nfrs') for x in (aff.get(k) or [])]
-        if not items and aff.get('test_cases'):
-            raise LookupError(f'{art}: affects only test cases; add the AC they verify to `affects`')
+        if not items and aff.get('test_cases'):   # a test-only change (FLC-021): the AC its first case verifies
+            ac = _case_verifies(root, str(aff['test_cases'][0]).split('/')[-1])
+            if not ac:
+                raise LookupError(f'{art}: affects only test case {aff["test_cases"][0]}, which no Test design defines')
+            items = [ac]
         if not items:
             return None
         nxt = items[0].split('/')[0]

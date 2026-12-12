@@ -76,7 +76,7 @@ title text. Local state keeps the number it was started with: finish started tas
 Exit code 1 when the step failed or isn't allowed now."""
 import argparse, datetime, glob, hashlib, importlib.util, json, os, re, shlex, subprocess, sys, tempfile, yaml
 from concurrent.futures import ThreadPoolExecutor
-from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, renumbering_commits, task_from_title, sha256
+from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, renumbering_commits, task_from_title, sha256, brief_of
 
 ROOT = find_root(os.getcwd())
 os.chdir(ROOT)
@@ -3134,6 +3134,11 @@ def cmd_flc_record(a):
     role = 'implementation-test' if t.get('type') == 'test' else 'coder'
     role_at = f'{role}@{card_version(role)}'
     rerun = f'sdlc/run flc {fid}'
+    try:   # every agent run must be logged (Usage rule 2): find the ledger before the agent runs, not after (L-016)
+        brief_of(ROOT, fid)
+    except LookupError as e:
+        report(f'nothing: the usage of {fid} can\'t be attributed to a Brief, so its agent runs would not be logged.',
+               found=[str(e)], nxt=f'fix {rel} (`affects`) in a new version, or the attribution rule', ok=False)
     cr = plat.find_change_request(branch)
 
     if a.approve:
@@ -3149,7 +3154,28 @@ def cmd_flc_record(a):
         if a.minutes:
             sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'usage_log.py'), 'human', '--subject', fid,
                 '--phase', 'fastlane', '--who', who, '--activity', 'review', '--minutes', str(a.minutes)])
+        # The usage entries go to the protected branch with the change (Usage rule 6), as `close` and `confirm` do: before
+        # this, every fast-lane run's entries stayed in the local ledgers (FLC-018…FLC-021, L-017).
+        if not os.path.isdir(wt):
+            sh(['git', 'fetch', '--quiet', REMOTE, branch])
+            sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{branch}'])
+        sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+        sh(['git', 'merge', '--quiet', '--no-edit', f'{REMOTE}/{BASE}'], cwd=wt, check=False)   # the ledgers as main has them
+        ufiles, moved = _usage_entries(wt)
+        if ufiles:
+            sh(['git', 'add', *ufiles], cwd=wt)
+            sh(['git', 'commit', '--quiet', '-m', f'{fid}/TASK-1: usage entries ({moved})'], cwd=wt)
+        if sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip() != cr['sha']:
+            sh(['git', 'push', '--quiet', REMOTE, branch], cwd=wt)
+            cr = _await_head(plat, cr['number'], sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip())
+            print(f"{cr['url']}: usage entries added ({moved}) — waiting for the pipeline…", flush=True)
+            passed, checks = plat.wait_for_checks(cr['number'])
+            if not passed:
+                report(f"flc — {fid}: the pipeline failed after the usage entries were added to {cr['url']}.",
+                       nxt=f'`sdlc/run rerun {cr["number"]}` for a runner problem, then `{rerun} --approve` again', ok=False)
         sha = plat.merge_change_request(cr['number'], f"{title} (#{cr['number']})", cr['sha'])
+        sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+        sh(['git', 'checkout', f'{REMOTE}/{BASE}', '--', 'sdlc/usage'], check=False)   # the entries now live on main
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
         st['merged'] = {'change_request': cr['url'], 'commit': sha, 'by': who}
         save()
@@ -3241,6 +3267,7 @@ def cmd_flc_record(a):
     st['change_request'] = {'number': cr['number'], 'url': cr['url']}
     save()
     print(f"{cr['url']} — waiting for the pipeline…", flush=True)
+    _await_head(plat, cr['number'], sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip())   # not the old head's checks
     passed, checks = plat.wait_for_checks(cr['number'])
     report(f"flc — {fid}: pushed to {cr['url']}; pipeline {'PASSED' if passed else 'FAILED'}:\n" +
            '\n'.join(f'               {r:8} {n}' for n, r, _ in checks),
