@@ -1,0 +1,79 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the
+# post-deployment results of deploy run 48990065610 (commit 51ca4f5, FLC-023 merged), artifact acceptance-dev-results.
+
+id: FLC-024
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the Android e2e tests park the app's coroutines; no behaviour changes
+title: "Let the app's coroutines run in the Android e2e tests, and type into blackbox fields through the shell"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  FLC-023 (#299) creates every Android e2e rule with createEmptyComposeRule(StandardTestDispatcher() + MainThreadCheck.handler)
+  (AppComposeRule.kt). In deploy run 48990065610 the thread errors are gone, but the app's own coroutines no longer finish:
+  TC-4.1.1 enters all three sets, closes the keyboard, presses "Save workout", and the calendar home never comes back
+  (AndroidApp.saveWorkout, 10 s); TC-3.1.1 enters the code and "Verify" stays in its busy state (AccountE2eTest.kt:115,
+  assertLoggedIn); TC-10.2.1's edit screen never opens (HistoryE2eTest.kt:144, 20 s). A StandardTestDispatcher runs queued
+  coroutines only when the test scheduler is advanced, and its virtual time moves only as the rule advances it; an end-to-end
+  test against dev needs the app's coroutines to run as in the app, on the main thread, in real time. FLC-023's thread check
+  (MainThreadCheck) stays. TC-1.6.2, blackbox: FLC-023's retry didn't help: StaleObjectException again at BlackboxApp.type
+  (BlackboxApp.kt:91, retryWhenStale :102).
+created: 2026-12-12
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-4.1.1, TC-3.1.1, TC-10.2.1, TC-1.6.2]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size M: the rule's dispatchers, a scheduler check, the blackbox typing
+
+artifact_changes: []
+
+task:
+  id: FLC-024/TASK-1
+  title: "Run the app's coroutines in real time on the main thread in the Android e2e tests; type blackbox text via the shell"
+  type: test
+  executor: agent
+  size: M
+  review: human
+  covers: []
+  tests: [TC-4.1.1, TC-3.1.1, TC-10.2.1, TC-1.6.2]
+  writes_tests: [TC-4.1.1, TC-3.1.1, TC-10.2.1, TC-1.6.2]   # their executable tests and harness; no app code changes
+  components: [COMP-11]    # the Android e2e modules' build files; tests/acceptance/src has no component
+  context:
+    - "Deploy run 48990065610, artifact acceptance-dev-results (main checkout: .sdlc/tmp/acc-48990065610/): the Android JUnit XML and last screens (TC-4.1.1: sets entered, save never finishes; TC-3.1.1: Verify busy)"
+    - "FLC-023's AppComposeRule.kt and its KDoc (the ui-test sources it cites), and deploy run 48983274390 (the thread error it fixed)"
+  change: >
+    1. Find a rule setup for the Android e2e tests that both keeps the app's composition on the main thread (FLC-023's problem:
+    the default unconfined test dispatcher resumed it on a worker) and lets the app's coroutines run in real time, as in the
+    app (this record's problem: a StandardTestDispatcher parks them). Read the ui-test 1.10.x sources for how effectContext and
+    the composition dispatcher are chosen. Candidates to check against them: an effectContext whose dispatcher is the main
+    thread's (Dispatchers.Main / AndroidUiDispatcher) if the rule then composes on it; a StandardTestDispatcher whose
+    scheduler the helpers advance in real time; or, if no rule setup gives both, driving the app under test without a compose
+    test rule, like the blackbox module (UiAutomator), which is a larger change: then stop and raise an open question with the
+    options. Name the source of the choice in the change request. 2. Keep MainThreadCheck. Add a check that fails a case,
+    named, when the app's coroutines are still queued after a helper's wait times out (so a parked dispatcher shows as itself,
+    not as a timeout on the next screen). 3. BlackboxApp.type: tap the field, clear it and type through the device shell
+    (UiDevice.executeShellCommand("input text …"), with spaces and special characters escaped) instead of holding a UiObject2
+    across the typing; a press likewise re-finds its target right before tapping. 4. The cases' data and assertions stay as
+    they are.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "The change request names the source of the rule setup"
+    - "In the post-deployment run of the merge commit, TC-4.1.1, TC-3.1.1, TC-10.2.1 and TC-1.6.2 pass on Android, or fail with a cause the thread check, the queued-coroutine check or the saved screens name, for a next record"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null

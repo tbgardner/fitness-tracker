@@ -1,0 +1,70 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the nightly
+# iOS e2e run 48997054621 (commit 51ca4f5), artifact acceptance-ios-results, and the workflow's run history.
+
+id: FLC-025
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the iOS e2e tests never get past the start of sign-up; no behaviour changes known
+title: "Get the iOS e2e tests past sign-up, and save what an iOS case saw when it fails"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  nightly-ios-e2e has never passed: it failed on every run since 2026-12-07 (8 runs, last 48997054621 on 51ca4f5). In the last
+  run all 7 iOS cases fail at the same step: IosApp.signUp (IosApp.kt:96) waits 10 s for the privacy-notice checkbox of the
+  sign-up form and it never appears (TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1). The artifact holds
+  only JUnit XML and binary results: no screenshot or semantics tree, so the screen the case saw is unknown (IosApp.screenshot
+  exists but is not called on failure, and nightly-ios-e2e.yml uploads tests/acceptance/build/test-results/ only). Since FLC-020,
+  a store release needs a green iOS e2e run on the tagged commit, so this blocks every release.
+created: 2026-12-12
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size M: failure evidence, the sign-up step, the workflow's upload
+
+artifact_changes: []
+
+task:
+  id: FLC-025/TASK-1
+  title: "Save the iOS e2e evidence on failure, and fix the sign-up step it shows"
+  type: test
+  executor: agent
+  size: M
+  review: human
+  covers: []
+  tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+  writes_tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]   # tests and harness; no app code changes
+  components: [COMP-11]    # .github/workflows/nightly-ios-e2e.yml and release-matrix.yml (upload paths); tests/acceptance/src has no component
+  context:
+    - "nightly-ios-e2e run 48997054621, artifact acceptance-ios-results (main checkout: .sdlc/tmp/ios-48997054621/), and the workflow's run history"
+    - "tests/acceptance/src/e2e/kotlin/…/ios/IosApp.kt (signUp, waitFor, screenshot) and the Android helpers' failure evidence (FLC-016, FLC-019, FLC-023)"
+  change: >
+    1. Evidence first (it is what this run lacked): when an iOS case fails, save the screen it ended on (captureToImage) and its
+    semantics tree as text (printToString of the root), named after the case, and make nightly-ios-e2e.yml and release-matrix.yml
+    upload them with the results. 2. Run nightly-ios-e2e by hand on the change request's merge or, if it can only run from main,
+    read the first run after merge; then fix what the evidence shows at the start of sign-up (for instance the login screen's
+    "Sign up" press not reaching the form, the checkbox's text or role differing on iOS, a slow first launch, or the same
+    test-dispatcher problem as Android: FLC-023, FLC-024). If the cause is in the app, raise an open question; don't change it.
+    The cases' data and assertions stay as they are.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "A failing iOS case leaves its last screen and semantics tree in the uploaded results"
+    - "A nightly-ios-e2e run after merge passes, or its saved screens name a cause outside the tests, for a next record"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null
