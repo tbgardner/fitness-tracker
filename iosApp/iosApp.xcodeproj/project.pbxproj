@@ -172,6 +172,8 @@
 					"-framework",
 					App,
 				);
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.tbgardner.fitness;
 				PRODUCT_NAME = FitnessTracker;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -198,6 +200,8 @@
 					"-framework",
 					App,
 				);
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.tbgardner.fitness;
 				PRODUCT_NAME = FitnessTracker;
 				TARGETED_DEVICE_FAMILY = "1,2";

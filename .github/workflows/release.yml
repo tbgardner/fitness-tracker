@@ -1,0 +1,133 @@
+# Store releases (PLAN-001/TASK-58; DES-001 D-10, §10): on a version tag (vMAJOR.MINOR.PATCH) build the signed releases and upload
+# the Android App Bundle to Google Play internal testing and the iOS build to TestFlight, with fastlane (fastlane/Fastfile).
+# Promotion to production is a manual step in the stores (D-10): nothing here publishes to production.
+# The apps are built with the prod stack's configuration of the newest prod deployment (artifact prod-stack, deploy.yml) and the
+# mobile app client id (Q-TASK-6-1). The tag must point to a commit on main.
+# The store secrets are GitHub encrypted secrets of the environment `release` (PLAN-001/TASK-57), so only these jobs can read them.
+# Public repository (DES-001 D-12, §9): never use pull_request_target, never print secrets, tokens or email addresses.
+name: release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '21'
+
+# One release at a time; never cancelled half-way.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Play internal testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: read
+      actions: read   # the prod-stack artifact of the newest prod deployment
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # the tag's commit must be on main
+      - name: The tag is on main
+        run: .github/scripts/release-prepare.sh check-main
+      - name: Newest prod deployment
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/release-prepare.sh prod-run
+      - uses: actions/download-artifact@v7
+        with:
+          name: prod-stack
+          run-id: ${{ steps.deployment.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Version and prod configuration for Gradle
+        run: .github/scripts/release-prepare.sh gradle-properties prod-stack.json
+      - name: Fastlane
+        run: .github/scripts/release-prepare.sh install-fastlane
+      - name: Upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          echo "FITNESS_UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+      - name: Build and upload to Google Play internal testing
+        env:
+          FITNESS_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          FITNESS_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          FITNESS_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          PLAY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: bundle exec fastlane android internal
+      - if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
+  ios:
+    name: TestFlight
+    runs-on: macos-latest
+    timeout-minutes: 90
+    environment: release
+    permissions:
+      contents: read
+      actions: read   # the prod-stack artifact of the newest prod deployment
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # the tag's commit must be on main
+      - name: The tag is on main
+        run: .github/scripts/release-prepare.sh check-main
+      - name: Newest prod deployment
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/release-prepare.sh prod-run
+      - uses: actions/download-artifact@v7
+        with:
+          name: prod-stack
+          run-id: ${{ steps.deployment.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - uses: gradle/actions/setup-gradle@v5
+      # Xcode's build phase runs Gradle (iosApp.xcodeproj), which reads these from ~/.gradle/gradle.properties.
+      - name: Version and prod configuration for Gradle
+        run: .github/scripts/release-prepare.sh gradle-properties prod-stack.json
+      - name: Fastlane
+        run: .github/scripts/release-prepare.sh install-fastlane
+      - name: Signing files
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          umask 077
+          printf '%s' "$CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/distribution.p12"
+          printf '%s' "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/app.mobileprovision"
+          echo "IOS_CERTIFICATE_PATH=$RUNNER_TEMP/distribution.p12" >> "$GITHUB_ENV"
+          echo "IOS_PROFILE_PATH=$RUNNER_TEMP/app.mobileprovision" >> "$GITHUB_ENV"
+      - name: Build and upload to TestFlight
+        env:
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: bundle exec fastlane ios testflight_beta
+      - if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/distribution.p12" "$RUNNER_TEMP/app.mobileprovision"

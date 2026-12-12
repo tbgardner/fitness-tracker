@@ -1,0 +1,3 @@
+# PLAN-001/TASK-58 (DES-001 D-10): the app's identifiers in both stores. Not secrets (the apps ship them).
+package_name("io.github.tbgardner.fitness")
+app_identifier("io.github.tbgardner.fitness")

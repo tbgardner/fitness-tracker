@@ -314,3 +314,15 @@ jobs:
         run: >-
           npx cdk deploy fitness-prod --exclusively --ci --require-approval never --progress events
           -c "webAppDir:prod=$GITHUB_WORKSPACE/app/build/dist/wasmJs/productionExecutable"
+      # The prod stack's configuration for the store builds (PLAN-001/TASK-58, release.yml): the user pool, the mobile app client,
+      # the API address and the web app address. Not secrets (the apps ship them); no account id. Kept 90 days.
+      - name: Prod stack configuration for the store builds
+        run: |
+          jq '."fitness-prod" | {userPoolId: .UserPoolId, mobileAppClientId: .MobileAppClientId, apiUrl: .ApiUrl, webAppUrl: .WebAppUrl}' \
+            "$RUNNER_TEMP/cdk-outputs.json" > infra/prod-stack.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: prod-stack
+          path: infra/prod-stack.json
+          if-no-files-found: error
+          retention-days: 90
