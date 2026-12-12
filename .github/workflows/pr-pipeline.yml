@@ -258,10 +258,79 @@ jobs:
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
 
+  # FLC-018 (conventions: pipeline and release changes are proven in the pipeline): the release lanes on both release runners,
+  # with the Ruby and the locked gems of release.yml. No secrets, no environment, no upload keystore.
+  release-lanes:
+    name: Release lanes (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/fastlane/Gemfile
+      ACTIONLINT_VERSION: '1.7.12'
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8   # actionlint_1.7.12_linux_amd64.tar.gz
+    steps:
+      - uses: actions/checkout@v6
+      - name: Ruby and the locked fastlane gems
+        uses: ruby/setup-ruby@e5517072e87f198d9533967ae13d97c11b604005   # v1.99.0
+        with:
+          ruby-version: '3.3'
+          working-directory: fastlane
+          bundler-cache: true
+      # Until fastlane/Gemfile.lock is committed (Ruby 3.3 and its Bundler, platforms x86_64-linux and arm64-darwin), make it here
+      # and keep it as an artifact to commit; release.yml installs frozen, so it needs the file.
+      - name: Gemfile.lock for both platforms
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: fastlane
+        run: |
+          if [ -f Gemfile.lock ]; then
+            bundle lock --add-platform x86_64-linux arm64-darwin
+            git diff --exit-code Gemfile.lock || { echo "::error::Gemfile.lock lacks the platforms or is out of date."; exit 1; }
+          else
+            bundle lock --add-platform x86_64-linux arm64-darwin
+            echo "::warning::fastlane/Gemfile.lock is not committed: commit the artifact fastlane-gemfile-lock (release.yml needs it)."
+          fi
+      - if: matrix.os == 'ubuntu-latest' && always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: fastlane-gemfile-lock
+          path: fastlane/Gemfile.lock
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: The Fastfile loads and lists its lanes
+        run: |
+          bundle exec fastlane lanes | tee "$RUNNER_TEMP/lanes.txt"
+          grep -q 'android internal' "$RUNNER_TEMP/lanes.txt"
+          grep -q 'ios testflight_beta' "$RUNNER_TEMP/lanes.txt"
+      - name: Install actionlint
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/actionlint.tar.gz" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+      - name: actionlint (.github/workflows/)
+        if: matrix.os == 'ubuntu-latest'
+        run: '"$RUNNER_TEMP/actionlint" -color'
+      - uses: actions/setup-java@v5
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+        if: matrix.os == 'ubuntu-latest'
+      - name: The release bundle builds (unsigned)
+        if: matrix.os == 'ubuntu-latest'
+        run: ./gradlew :app:bundleRelease
+
   pr-pipeline:
     name: pr-pipeline
     if: always()
-    needs: [changes, sdlc, kotlin, ios, infra, acceptance-gate, delivery]
+    needs: [changes, sdlc, kotlin, ios, infra, acceptance-gate, delivery, release-lanes]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
