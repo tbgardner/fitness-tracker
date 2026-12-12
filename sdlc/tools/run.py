@@ -262,6 +262,11 @@ def cmd_status(_):
     print(f"Waiting for dependencies: {len(waiting)} tasks")
     if PLAN.get('status') != 'approved':
         print(f"Note: {PLAN_ID} is {PLAN.get('status')}; tasks can't start until it is approved.")
+    try:   # readiness check (conventions: PI rule 5, Constitution rule 5); never blocks status
+        from readiness import readiness
+        print('\n'.join(readiness(ROOT)[0]))
+    except Exception as e:
+        print(f'Readiness check failed: {e}')
 
 
 # ---------------------------------------------------------------- S1 start

@@ -7,7 +7,9 @@ status: draft            # draft | in_review | approved | superseded
 owner: "<tech lead or architect>"
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
-approved_by: null        # tech lead; PM too for §1 and §6
+cadence: flow            # flow | pi — how work is scheduled (§7 P-16, conventions: PI)
+planning_wip: 2          # flow only: Briefs between intake and an approved Plan at once
+approved_by: null        # tech lead; PM too for §1, §6 and the cadence
 approved_at: null
 ---
 
@@ -64,6 +66,10 @@ or Design. One constitution per product (repository). Each rule has an ID (P-n) 
 - **P-13 Review:** <which changes always need human review, in addition to the framework defaults>
 - **P-14 Environments:** <e.g. dev and prod; how deployments are approved>
 - **P-15 Definition of done:** <applies to every task, on top of its own definition of done>
+- **P-16 Cadence:** <the `cadence` in the front matter, and why. `flow`: each Brief goes through the steps when the PM
+  approves it, with at most `planning_wip` Briefs in steps 1–4 at once. `pi`: work is scheduled in PI records
+  (`sdlc/pi/PI-NNN.yaml`): PI length, sprint length, who attends PI planning, and the client's default for `release`
+  (per_milestone | per_pi). Changed only at a PI boundary, or between Briefs in flow.>
 
 ## 8. Standing answers
 <!-- Answers to questions that come back in every task, so agents apply them instead of stopping (conventions §4).

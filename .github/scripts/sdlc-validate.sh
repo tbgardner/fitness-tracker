@@ -51,6 +51,10 @@ done
 for spec in "$root"/sdlc/artifacts/*/SPEC-*.md; do
   run "$(basename "$spec" .md) changes to earlier Specs" python3 "$tools/check_supersedes.py" "$spec"
 done
+# PI records (conventions: PI), only with cadence: pi
+for pi in "$root"/sdlc/pi/PI-*.yaml; do
+  run "$(basename "$pi" .yaml) PI checks" python3 "$tools/check_pi.py" "$pi"
+done
 # Framework lessons: the Log's form (sdlc/README.md: Improving the framework)
 run "LESSONS.md log" python3 "$tools/check_lessons.py" "$root/sdlc/LESSONS.md"
 exit $status

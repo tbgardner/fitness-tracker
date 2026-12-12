@@ -160,6 +160,8 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
 - Steps 7–9 (acceptance, release, feedback) have templates but haven't run yet.
 - Human time isn't logged consistently, so the human vs. agent effort split is unreliable.
 - Design revisions drafted by `sdlc/run revise` (L-003) haven't run on a real answer yet.
+- PI mode (`cadence: pi`) hasn't run on a real PI yet; the capacity figures it needs depend on human minutes being
+  logged (L-008).
 
 ## Log
 
@@ -200,4 +202,11 @@ Oldest first. Add new entries at the end, with the next free ID, in this form:
   - Evidence: PLAN-001 MS-3 and MS-4 merged, MS-1 and MS-2 nearly. Asked how to test the apps by hand, the answer was spread over the README's build commands, DES-001 §10 (dev sends no email; codes only for `@example.com`, in `fitness-test-codes-dev`) and the deploy job's `dev-stack` artifact. TST-001 has no manual cases, and step 7's agent card is a stub, so nothing produced a demo.
   - Lesson: a product that runs on a test environment needs set-up instructions for a person as soon as the walking skeleton runs, not at the first sign-off; test-only environment details (no email, a code catcher) are exactly what a person doesn't know.
   - Change: runbooks/acceptance-demo.md for fitness-tracker (Part A set-up, Part B a check-through per milestone with the ACs each step shows); templates/acceptance.yaml gets `demo` (runbook, sections, clients); the acceptance card says where the demo script lives and when to extend it.
-
+- **L-008** (2026-12-11) Commercial projects plan in PIs; the framework had no scheduling layer
+  - Evidence: client work runs in PIs of 5 sprints with a few days of PI planning, but the framework knew only Brief → Plan → milestones → waves. On BRF-001, agents implemented fast (460 agent-minutes for 39 reviewed tasks) while upstream artifacts churned (PLAN-001 v26, DES-001 v15), so planning all 5 sprints up front at PI planning would have gone stale. The limit was human gate time, which was barely logged (about 5 minutes for the whole Brief).
+  - Lesson: keep the core cadence-free and put the schedule in its own artifact. Approve artifacts one sprint ahead instead of a whole PI up front, and size a PI by the PM's and tech lead's gate hours, not by agent capacity.
+  - Change: `cadence: flow | pi` and `planning_wip` in the constitution (template front matter, §7 P-16; conventions: Constitution rule 5); templates/pi.yaml; conventions: PI section (rules 1–11), PI IDs, gate row, Plan rule 9 (no sprints in Plans), Release rule 5 (`release: per_milestone | per_pi`), PI planning usage in product.yaml; tools/check_pi.py, run by sdlc-validate.sh for every sdlc/pi/PI-*.yaml; README "Cadence" section and folder layout. Design and next steps: sdlc/design/cadence.md.
+- **L-009** (2026-12-11) A one-sprint lookahead needs something that says what is due
+  - Evidence: with L-008's lookahead, a sprint goes well only if the Spec, Design, Test design and Plan for the next sprint are approved in time. Nothing showed that: the PI record holds the schedule and each artifact its status, but the humans would have had to join them by hand. On BRF-001, steps 1–4 were already the unmeasured, slow part (L-008).
+  - Lesson: a rule a human must keep in mind (approve one sprint ahead; at most `planning_wip` Briefs in planning) needs a check that reads the artifacts and says what to do next, where the human already looks.
+  - Change: tools/readiness.py (flow: Briefs in planning with what each still needs, warning above `planning_wip`; pi: current sprint and days left, what must be approved by its end for the next sprint, and anything overdue; exit 1 when something is overdue or over the limit), shown at the end of `sdlc/run status`; README "What to approve next".

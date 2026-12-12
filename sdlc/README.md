@@ -14,6 +14,7 @@ Detailed rules: [`conventions.md`](conventions.md) (v1.0). Templates: [`template
 | # | Step | Artifact | Template | Written by | Gate (approver) | Checker |
 |---|---|---|---|---|---|---|
 | 0 | Constitution (once per product) | `CON` | `constitution.md` | Tech lead / AI extraction | Tech lead, PM | — |
+| — | PI planning (only with `cadence: pi`) | `PI` | `pi.yaml` | PM + tech lead, AI drafts | PM, tech lead | `check_pi.py` |
 | 1 | Intake | Brief `BRF` | `brief.md` | PM, AI assists | PM | rules in conventions |
 | 2 | Specification | Spec `SPEC` | `spec.md` | Spec agent | PM | rules in conventions, `check_supersedes.py` |
 | 3a | Test design — cases | `TST` | `test.yaml` | Test agent (Spec only) | PM | `check_test.py` |
@@ -29,6 +30,26 @@ Detailed rules: [`conventions.md`](conventions.md) (v1.0). Templates: [`template
 | all | Usage, per Brief | `sdlc/usage/BRF-NNN.yaml` | `usage.yaml` | Adapter (from the runtime's own figures) + approvers' minutes | — | `usage_log.py`, `usage_report.py` |
 
 Every artifact also passes `linkify.py` / `checklinks.py` (Markdown) where relevant.
+
+## Cadence: flow or PI planning
+
+The constitution's `cadence` picks how work is scheduled (conventions: Constitution rule 5, PI). The steps above are the
+same in both; only the scheduling layer differs.
+- **`flow`** (default): each Brief goes through steps 1–4 as soon as the PM approves it, with at most `planning_wip`
+  Briefs between intake and an approved Plan at once. Implementation starts from an approved Plan.
+- **`pi`**: a short PI planning event writes a PI record (`sdlc/pi/PI-NNN.yaml`): objectives, sprints, which milestone
+  is done in which sprint, dependencies, risks, and the PM's and tech lead's gate hours per sprint. Only SPR-1's
+  artifacts are approved at PI planning; during each sprint the humans approve what the next sprint needs (one-sprint
+  lookahead). The client picks `release: per_milestone | per_pi`. The schedule never goes into a Plan, so moving work
+  between sprints doesn't create Plan versions.
+
+**What to approve next:** `sdlc/run status` ends with the readiness check (also `python3 sdlc/tools/readiness.py
+[--date D] [--pi PI-NNN]`). In `pi` it shows the current sprint and its days left, what must be approved by the end of
+it for the next sprint (each Plan, Spec, Design and Test design that isn't approved yet), and anything **overdue**. In
+`flow` it lists the Briefs in planning with what each still needs, and warns above `planning_wip`. It exits 1 when
+something is overdue or over the limit.
+
+Background and the next build steps (wave gating by sprint, gate-load report): [`design/cadence.md`](design/cadence.md).
 
 ## Rules that hold everywhere
 
@@ -58,9 +79,10 @@ The framework changes as we run it. Each change records what taught us to make i
 
 ```
 sdlc/
-  constitution.md
+  constitution.md          includes `cadence: flow | pi`
   scope.yaml               component → paths map (template: templates/scope.yaml)
   artifacts/<feature>/     BRF, SPEC, TST, DES (+ .openapi.yaml, data files), PLAN (+ view), FLC
+  pi/                      PI records (cadence: pi only)
   reviews/<PLAN>/<TASK>/   review records, written after merge
   releases/                REL, ACC, FBK
   usage/                   one usage ledger per Brief (+ product.yaml)
@@ -76,7 +98,7 @@ The orchestrator is a command. Each call does **one step**, prints **Done / Foun
 
 **One task, normal path:**
 ```bash
-sdlc/run status                  # what is ready
+sdlc/run status                  # what is ready, and what the humans must approve next (readiness check)
 sdlc/run start TASK-n            # S1 branch, worktree (.sdlc/worktrees/TASK-n), context packet
 sdlc/run implement TASK-n        # S2 coding or test agent (usage logged); read its hand-over
 sdlc/run pr TASK-n               # S3 local checks → push → change request → waits for the pipeline
@@ -132,4 +154,5 @@ The coding agent gets the reasons with the findings. A record it can't check, be
 - Usage per Brief: ledger template, `usage_log.py` (locked: safe for parallel agent runs), `usage_report.py` and the Claude Code adapter (`adapters/claude-code/log_usage.py`) done; BRF-001 steps 1–4 are recorded as not measured.
 - Orchestrator: `sdlc/run` (S1–S7, task, wave, adopt) with the Claude Code agent adapter (`adapters/claude-code/run_agent.py`) and the GitHub platform adapter (`adapters/github/platform.py`); every agent run logs its usage.
 - Lessons: `LESSONS.md` with a Log every framework change adds to (`check_lessons.py`).
+- Cadence: `cadence: flow | pi` in the constitution; PI record template, `check_pi.py` (run by `sdlc-validate.sh`) and the readiness check (`readiness.py`, in `sdlc/run status`) done, not yet run on a real PI. Wave gating by sprint and the gate-load report are next (`design/cadence.md`).
 - To build: the shared `sdlc validate` command, GitLab + Copilot adapters to prove portability, tracker sync.
