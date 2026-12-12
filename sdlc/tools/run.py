@@ -52,13 +52,18 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   (RUN = run link or id, e.g. the post-deployment and nightly runs); with --approve,
                                   merges a "PLAN-nnn/TASK-n: … (no code change)" change request that holds the close
                                   record (sdlc/reviews/…/no-change.yaml) and the usage entries
+  sdlc/run confirm TASK-n [--finding TEXT ...] [--as NAME] [--minutes M]
+                                  S6+S7 for a human task: you confirm each item of its definition of done; merges a
+                                  "PLAN-nnn/TASK-n: …" change request that holds the confirm record
+                                  (sdlc/reviews/…/human.yaml, with your findings) and the usage entries, so the task
+                                  counts as merged and the tasks that depend on it can start
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
   sdlc/run approve ARTIFACT-ID [--as NAME] [--part cases|strategy]
                                   the human approves a draft artifact: checks, checklist, approval change request
   sdlc/run done FLC-nnn [--cr N]  marks an approved fast-lane record done once its code is merged: confirm its
                                   definition of done; tasks waiting on its `resolves_questions` can then go on
   sdlc/run rerun TASK-n | N       re-run the failed or cancelled pipeline jobs of a task's (or #N's) change request
-`approve`, `done`, `records` and `close` resume: run again after a failed pipeline and they wait for and merge the open change request.
+`approve`, `done`, `records`, `close` and `confirm` resume: run again after a failed pipeline and they wait for and merge the open change request.
 
 Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/, .sdlc/locks/.
 Renumbered plans (Plan rule 13): merged titles map to current numbers by commit ancestry, open change requests by
@@ -292,6 +297,8 @@ def cmd_start(a):
         report(f"S1 Start — {a.task} is a human task: {t['title']}.\n"
                f"             Runbook: {os.path.relpath(runbook[0], ROOT) if runbook else 'none'}\n"
                f"             Definition of done:\n{dod}",
+               nxt=f'when you are done: `sdlc/run confirm {a.task} [--finding "…" ...] [--minutes M]` — confirms each '
+                   f'item and merges the confirm record',
                waiting='you to do the task and confirm each item')
 
     branch = f'task/{PLAN_ID}-{a.task}'
@@ -1305,6 +1312,85 @@ def _close_done(task, st, cr, sha, what):
     if st.get('branch'):
         sh(['git', 'worktree', 'remove', '--force', st['worktree']], check=False)
         sh(['git', 'branch', '-D', st['branch']], check=False)
+    _records_done(task, st, cr, sha, what)
+
+
+# ---------------------------------------------------------------- confirm (a human task is done)
+def cmd_confirm(a):
+    """S6 + S7 for a human task (executor: human). The human confirms each item of its definition of done and lists
+    the findings; a change request titled "PLAN-nnn/TASK-n: <title>" merges the confirm record
+    (sdlc/reviews/<plan>/<task>/human.yaml) with the usage entries. The title makes the task count as merged, so the
+    tasks that depend on it can start. Before this, a human task counted as done only when a task depending on it had
+    merged, so one whose dependents were all human tasks could never be done (PLAN-001/TASK-56 → TASK-57)."""
+    t = need_task(a.task)
+    if t.get('executor') != 'human':
+        report(f'nothing: {a.task} is an agent task; it is merged through `sdlc/run task {a.task}`.', ok=False)
+    plat = platform()
+    branch = f'confirm/{PLAN_ID}-{a.task}'
+    cwt = os.path.join(ROOT, '.sdlc', 'worktrees', f'confirm-{a.task}')
+    title = f"{PLAN_ID}/{a.task}: {t['title']}"
+    rerun = f'sdlc/run confirm {a.task}'
+    st = load_state(a.task)
+    cr = plat.find_change_request(branch)
+    if cr:   # resume after a failed pipeline
+        sh(['git', 'worktree', 'remove', '--force', cwt], check=False)
+        sha = _finish_bookkeeping(plat, cr, f"{title} (#{cr['number']})", None, f'confirm — {a.task} (resumed)', rerun)
+        _confirm_done(a.task, st, cr, sha, 'resumed: the confirm change request')
+    if st and 'S6' in st['steps'] or a.task in merged_tasks():
+        report(f'nothing: {a.task} is already done.', ok=False)
+    if not st:
+        report(f'nothing: {a.task} has not been started.',
+               nxt=f'`sdlc/run start {a.task}` — checks its dependencies and shows its runbook', ok=False)
+    who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+    dod = t.get('definition_of_done') or []
+    findings = [f.strip() for f in a.finding or [] if f.strip()]
+    print(f"Confirming {a.task}: {t['title']} as {who}.")
+    print('Answer y to confirm each item of its definition of done; anything else stops.\n')
+    for item in dod:
+        if input(f'{item}\n  done? [y/N] ').strip().lower() != 'y':
+            report(f'nothing: you did not confirm "{item[:80]}". {a.task} stays open.',
+                   nxt=f'finish it, then `{rerun}` again (a finding you logged elsewhere: `--finding "FLC-nnn: …"`)',
+                   ok=False)
+    print('\nFindings:' + (''.join(f'\n  - {f}' for f in findings) if findings else ' none (add them with --finding "…")'))
+    if input(f'\nConfirm {a.task} done? [y/N] ').strip().lower() != 'y':
+        report(f'nothing: not confirmed. {a.task} stays open.', ok=False)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if a.minutes:   # before the usage entries are copied, so this entry goes with them
+        sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'usage_log.py'), 'human', '--subject',
+            f'{PLAN_ID}/{a.task}', '--phase', 'implementation', '--who', who, '--activity', 'human_task',
+            '--minutes', str(a.minutes)])
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    sh(['git', 'worktree', 'add', '-B', branch, cwt, f'{REMOTE}/{BASE}'])
+    rel = os.path.join('sdlc', 'reviews', PLAN_ID, a.task, 'human.yaml')
+    os.makedirs(os.path.dirname(os.path.join(cwt, rel)), exist_ok=True)
+    runbook = glob.glob(os.path.join(os.path.dirname(PLAN_PATH), 'runbooks', f'{a.task}.*'))
+    record = {'id': f'CONFIRM-{a.task}', 'type': 'human_task_confirm', 'task': f'{PLAN_ID}/{a.task}',
+              'date': now.strftime('%Y-%m-%d'), 'plan_version': PLAN.get('version'),
+              'runbook': os.path.relpath(runbook[0], ROOT) if runbook else None,
+              'definition_of_done': [{'item': i, 'confirmed': True} for i in dod],
+              'findings': findings, 'minutes': a.minutes,
+              'human_decision': {'decision': 'done', 'by': who, 'at': now.strftime('%Y-%m-%dT%H:%M:%SZ')}}
+    with open(os.path.join(cwt, rel), 'w', encoding='utf-8') as f:
+        f.write(f"# {PLAN_ID}/{a.task}, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of "
+                f"done confirmed by the person who did it.\n" + yaml.safe_dump(record, sort_keys=False, allow_unicode=True))
+    ufiles, moved = _usage_entries(cwt)
+    files = [rel] + ufiles
+    sh(['git', 'add', *files], cwd=cwt)
+    sh(['git', 'commit', '--quiet', '-m', title, '-m', f'Human task confirmed by {who} with sdlc/run confirm.'], cwd=cwt)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=cwt)
+    body = write_tmp(f"**{who}** confirms {PLAN_ID}/{a.task}, a human task, done ({now:%Y-%m-%d}): every item of its "
+                     f"definition of done is confirmed.\n\n" + ''.join(f'- [x] {i}\n' for i in dod) +
+                     '\n**Findings:**' + (''.join(f'\n- {f}' for f in findings) if findings else ' none') +
+                     '\n\nOpened by `sdlc/run confirm`.\n\nFiles:\n' + ''.join(f'- `{f}`\n' for f in files))
+    cr = plat.open_change_request(branch, BASE, title, body)
+    os.unlink(body)
+    sha = _finish_bookkeeping(plat, cr, f"{title} (#{cr['number']})", cwt, f'confirm — {a.task}', rerun)
+    _confirm_done(a.task, st, cr, sha, f"the confirm record and {moved} usage entr{'y' if moved == 1 else 'ies'}")
+
+
+def _confirm_done(task, st, cr, sha, what):
+    st = st or {'task': task, 'plan_version': PLAN.get('version'), 'executor': 'human', 'steps': ['S1']}
+    st['steps'].append('S6'); st['merged'] = {'by': 'sdlc/run confirm (human task)', 'commit': sha}
     _records_done(task, st, cr, sha, what)
 
 
@@ -3649,6 +3735,13 @@ def main():
     p.add_argument('--as', dest='as_', help='approver name and role, e.g. "Tiberiu (PM)"; default: git user.name')
     p.add_argument('--part', choices=['cases', 'strategy'], help='for a test design: approve only this part')
     p.set_defaults(fn=cmd_approve)
+    p = sub.add_parser('confirm', help='confirm a human task done: its definition of done, findings, a merged record')
+    p.add_argument('task')
+    p.add_argument('--finding', action='append', metavar='TEXT',
+                   help='a finding and what happened to it, e.g. "FLC-018: VoiceOver skips the set list"; repeat')
+    p.add_argument('--as', dest='as_', help='your name; default: git user.name')
+    p.add_argument('--minutes', type=int, help='minutes you spent on the task (logged as human usage)')
+    p.set_defaults(fn=cmd_confirm)
     p = sub.add_parser('done', help='mark an approved fast-lane record done once its code is merged')
     p.add_argument('artifact', help='fast-lane record id, e.g. FLC-006')
     p.add_argument('--cr', help='the merged change request that holds its code (default: titles "FLC-nnn/TASK-1: …")')
