@@ -1,0 +1,83 @@
+id: REV-TASK-58-r2
+type: review
+task: PLAN-001/TASK-58
+change_request: "pull request #277"
+commit: "b54fa520cefbdbee83d01af8b538a945a2a2a7fb"
+round: 2
+date: 2026-12-12
+packet: "3074a14df878443a3550779a586f3e89d2b4afee11d08595cc008e5da8824113"
+agents:
+  author: "coder@6 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # the task has no cases
+  contract: pass           # part of the acceptance gate
+  security_scan: "not reported"   # no security scan job in the pipeline results given for this round
+  scope: pass              # "Which parts changed" success; the round-2 changes are in COMP-11 (.github/scripts/**, fastlane/**)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases: []           # the task has no tests or writes_tests
+  design_conformance:
+    - id: D-10
+      verdict: not_met
+      evidence:
+        - "fastlane/Gemfile.lock:72-80,233-234 with .github/scripts/release-prepare.sh:43-44 - bundle install fails in both release jobs, so no lane runs (F-6)"
+        - "resolved since r1: fastlane/Fastfile:26-30 (gradle defaults, F-1); fastlane/Fastfile:32 (json_key_data, F-2)"
+        - "met parts, unchanged since r1: tag trigger release.yml:10-12; tag on main release-prepare.sh:11-16; Play upload key signing app/build.gradle.kts:151-164; iOS signing and TestFlight lane Fastfile:44-100; no production lane, so promotion stays manual; secrets only in the environment release"
+    - id: "DES-001 §10 (Store testing row)"
+      verdict: met
+      evidence: [".github/workflows/release.yml:10-12 (push of tag v[0-9]+.[0-9]+.[0-9]+)", ".github/workflows/release.yml:30,81 (environment release)"]
+  findings:
+    - id: F-6
+      severity: blocking
+      about: "fastlane/Gemfile.lock:72-80,233-234 and .github/scripts/release-prepare.sh:43-44 (install-fastlane), DoD item 1"
+      text: >-
+        The new lockfile was made with macOS system Ruby 2.6 and Bundler 1.17.2 ("BUNDLED WITH 1.17.2"). It locks
+        fastlane 2.230.0, which depends on bundler (>= 1.12.0, < 3.0.0) (lockfile line 79, confirmed with
+        `gem specification --remote fastlane -v 2.230.0`). The install step runs `gem install bundler` with no version,
+        and that installs the newest Bundler, 4.1.2 today (`gem list --remote ^bundler$`). It then runs
+        `bundle install` with BUNDLE_FROZEN=true. Neither outcome works. If Bundler 4.1.2 runs, the locked fastlane
+        rejects the running Bundler, and a frozen install can't re-resolve. If Bundler switches to the locked
+        1.17.2, that version can't run on the runners' Ruby 3.2 or later. Bundler 1.17.2 uses `untaint` and
+        `File.exists?`, and Ruby 3.2 removed both. Either way, the "Fastlane" step fails in both jobs on every tag,
+        before any build. Without the lockfile (round 1), Bundler 4 would have picked a fastlane that accepts it
+        (2.243.0 allows bundler < 5.0.0). So the F-3 fix itself causes this break.
+      suggestion: >-
+        Generate fastlane/Gemfile.lock with a current Ruby (3.2 or later) and Bundler, for the platforms
+        arm64-darwin and x86_64-linux. That needs a fastlane version whose bundler range includes that Bundler, for
+        example 2.243.0 (raise the Gemfile's "~> 2.228" floor if needed). In install-fastlane, install exactly the
+        lockfile's Bundler: `gem install bundler -v "$(tail -n1 fastlane/Gemfile.lock | tr -d ' ')"`. Check it once
+        with `BUNDLE_FROZEN=true bundle install` on a Ruby like the runners'.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "fastlane/Gemfile:5, fastlane/Gemfile.lock"
+      text: >-
+        The gems are not yet reproducibly locked. A lockfile is committed and the install is frozen, but the lockfile
+        can't be installed (F-6), and the Bundler version itself isn't pinned. This stays open until F-6 is fixed.
+      suggestion: "Resolved together with F-6."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: ".github/scripts/release-prepare.sh:43 (unchanged since r1)"
+      text: >-
+        Not verified here, because there is no Linux runner image to test on. On ubuntu-latest, Ruby comes from apt,
+        and `gem install` without sudo may stop with a permission error on /var/lib/gems. If the Android job's
+        "Fastlane" step fails that way after F-6 is fixed, a user gem home (GEM_HOME under $RUNNER_TEMP) avoids it.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2]

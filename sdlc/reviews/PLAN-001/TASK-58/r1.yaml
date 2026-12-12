@@ -1,0 +1,98 @@
+id: REV-TASK-58-r1
+type: review
+task: PLAN-001/TASK-58
+change_request: "pull request #277"
+commit: "c6cc860e3c4a7280458c94a4e073b25c0be136ac"
+round: 1
+date: 2026-12-12
+packet: "3074a14df878443a3550779a586f3e89d2b4afee11d08595cc008e5da8824113"
+agents:
+  author: "coder@6 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # the task has no cases
+  contract: pass           # part of the acceptance gate
+  security_scan: "not reported"   # no security scan job in the pipeline results given for this round
+  scope: pass              # "Which parts changed" success; all paths are in COMP-11 (.github/**, fastlane/**, .gitignore) or COMP-2 (app/build.gradle.kts, iosApp/**)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases: []           # the task has no tests or writes_tests
+  design_conformance:
+    - id: D-10
+      verdict: not_met
+      evidence:
+        - "fastlane/Fastfile:28 - the Android lane can't find gradlew (F-1)"
+        - "fastlane/Fastfile:33 and .github/workflows/release.yml:71 - fastlane never receives the Play service-account key (F-2)"
+        - "met parts: tag trigger release.yml:10-12; the tag must be on main (release-prepare.sh:11-16); Play upload key signing app/build.gradle.kts:151-164; iOS signing and TestFlight upload Fastfile:46-100; no production lane, so promotion stays manual; secrets only in the environment release"
+    - id: "DES-001 §10 (Store testing row)"
+      verdict: met
+      evidence: [".github/workflows/release.yml:10-12 (push of tag v[0-9]+.[0-9]+.[0-9]+)", ".github/workflows/release.yml:30,81 (environment release)"]
+  findings:
+    - id: F-1
+      severity: blocking
+      about: "fastlane/Fastfile:28 (lane android internal), DoD item 1"
+      text: >-
+        The gradle action is called with project_dir "..". Fastlane runs actions from the project root, not from the
+        fastlane/ folder (runner.rb execute_action: custom_dir defaults to ".." of the fastlane folder). The gradle action
+        then joins project_dir and gradle_path into File.expand_path("../gradlew"), which points to the parent of the
+        repository (actions/gradle.rb:36-43). The lane fails with "Couldn't find gradlew at path ...", so no App Bundle
+        is built or uploaded on any tag. The iOS lane in the same file already uses paths relative to the root
+        ("iosApp/iosApp.xcodeproj"), so the two lanes disagree.
+      suggestion: "Drop project_dir and gradle_path (their defaults are \".\" and \"./gradlew\"), or set project_dir: \".\"."
+      waits_on: null
+    - id: F-2
+      severity: blocking
+      about: ".github/workflows/release.yml:71 and fastlane/Fastfile:33 (upload_to_play_store), DoD item 1"
+      text: >-
+        The workflow puts the Play service-account key in the environment variable PLAY_JSON_KEY_DATA, but fastlane
+        supply never reads that name. Its json_key_data option reads SUPPLY_JSON_KEY_DATA, or the Appfile's
+        json_key_data_raw (supply/options.rb:105-113). The Fastfile doesn't pass json_key_data, and the Appfile has no
+        json_key_file. Even after F-1 is fixed, upload_to_play_store has no credentials and the upload to internal
+        testing fails.
+      suggestion: >-
+        Pass json_key_data: required_env("PLAY_JSON_KEY_DATA") to upload_to_play_store (this also fails early with a
+        clear message), or rename the step's env variable to SUPPLY_JSON_KEY_DATA. The secret's name
+        PLAY_SERVICE_ACCOUNT_JSON (Q-TASK-58-1) stays the same.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "fastlane/Gemfile:5"
+      text: >-
+        There is no Gemfile.lock, and the range "~> 2.228" lets every release resolve a different fastlane and its
+        dependencies. These run in jobs that hold the signing keys and store credentials, so repeatability matters
+        (D-10's reason for automating is "repeatable").
+      suggestion: "Commit fastlane/Gemfile.lock, generated for both the Linux and macOS platforms, and install with BUNDLE_FROZEN=true."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "iosApp/iosApp/Info.plist"
+      text: >-
+        The author noted it under Noticed: there is no ITSAppUsesNonExemptEncryption key. The upload still succeeds,
+        but the build stays "Missing Compliance" in TestFlight until a human answers the export-compliance question.
+        That is a legal declaration for the human, not for this task.
+      suggestion: "The human answers the export-compliance question in App Store Connect on the first build, or decides on the plist key in a later change."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Decided by standing answer (SA-7)"
+      text: >-
+        Both SA-7 items match SA-7: the run number as build number and versionCode, and installing the gems with the
+        runner's Ruby. Both are choices inside the task's paths that no artifact covers. The answers to Q-TASK-58-1
+        and Q-TASK-58-2 match what was built (release.yml:59-71, 115-130; secrets in environment release).
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

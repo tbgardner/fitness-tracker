@@ -1,0 +1,83 @@
+id: REV-TASK-58-r3
+type: review
+task: PLAN-001/TASK-58
+change_request: "pull request #277"
+commit: "0bed2a08dc759991e7a15434d76decb48935d430"
+round: 3
+date: 2026-12-12
+packet: "3074a14df878443a3550779a586f3e89d2b4afee11d08595cc008e5da8824113"
+agents:
+  author: "coder@6 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # the task has no cases
+  contract: pass           # part of the acceptance gate
+  security_scan: "not reported"   # no security scan job in the pipeline results given for this round
+  scope: pass              # "Which parts changed" success; the round-3 changes are in COMP-11 (.github/scripts/**, fastlane/**)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases: []           # the task has no tests or writes_tests
+  design_conformance:
+    - id: D-10
+      verdict: not_met
+      evidence:
+        - "fastlane/Gemfile:7 with .github/workflows/release.yml:28 (runs-on ubuntu-latest) and .github/scripts/release-prepare.sh:45 - bundle install fails in the Android job, so no App Bundle reaches Play internal testing (F-8)"
+        - "resolved since r2: fastlane/Gemfile.lock removed and fastlane pinned to a version accepting Bundler < 5 (F-6); user gem home .github/scripts/release-prepare.sh:42-48 (F-7)"
+        - "met parts, unchanged: tag trigger release.yml:10-12; tag on main release-prepare.sh:11-16; Play upload key signing app/build.gradle.kts:151-164; gradle defaults and json_key_data Fastfile:26-32; iOS signing and TestFlight lane Fastfile:44-100 (macos-latest has Ruby 3.3.14, so the iOS install satisfies fastlane 2.243.0); no production lane, so promotion stays manual; secrets only in the environment release"
+    - id: "DES-001 §10 (Store testing row)"
+      verdict: met
+      evidence: [".github/workflows/release.yml:10-12 (push of tag v[0-9]+.[0-9]+.[0-9]+)", ".github/workflows/release.yml:30,81 (environment release)"]
+  findings:
+    - id: F-8
+      severity: blocking
+      about: "fastlane/Gemfile:7 and .github/scripts/release-prepare.sh:45 (install-fastlane), Android job release.yml:26-75, DoD item 1"
+      text: >-
+        fastlane 2.243.0 requires Ruby >= 3.3.0 (`gem specification --remote fastlane -v 2.243.0`, required_ruby_version).
+        The Android job runs on ubuntu-latest (Ubuntu 24.04), whose image has Ruby 3.2.3 (actions/runner-images
+        Ubuntu2404-Readme.md). With the exact pin and no other version allowed, `bundle install` stops with
+        "fastlane-2.243.0 requires ruby version >= 3.3.0, which is incompatible with the current version, ruby 3.2.3",
+        so the "Fastlane" step fails on every tag and nothing goes to Play internal testing. The iOS job is not affected
+        (macos-15-arm64 image: Ruby 3.3.14). The Gemfile comment checks only the Bundler range, not the Ruby range.
+      suggestion: >-
+        Pin a fastlane version that accepts both Ruby 3.2 and Bundler 4. fastlane 2.242.0 needs Ruby >= 3.2.0 and
+        bundler >= 2.4.0, < 5.0.0, and Bundler 4.1.2 runs on Ruby >= 3.2.0, so it installs on both runners. The other
+        option is to set up Ruby 3.3 or later in the Android job, for example ruby/setup-ruby pinned to a commit SHA.
+        Correct the Gemfile comment to name the Ruby requirement too.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "fastlane/Gemfile:7"
+      text: >-
+        Carried over. fastlane itself is pinned, but there is no lockfile, so its dependencies and Bundler can differ
+        between releases. The author raised Q-TASK-58-3 (open, blocking no) for this.
+      suggestion: "Commit a Gemfile.lock generated with Ruby 3.2 and the Bundler the runners install, for arm64-darwin and x86_64-linux, and install with BUNDLE_FROZEN=true (Q-TASK-58-3)."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: ".github/scripts/release-prepare.sh:44"
+      text: >-
+        `gem install bundler` still installs the newest Bundler, so a future Bundler 5 would fall outside fastlane's
+        "< 5.0.0" range. This is part of F-3, and not a defect today.
+      suggestion: "Optionally pin it: gem install bundler -v '~> 4.1'."
+      waits_on: null
+  outcome: escalated
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-6, F-7]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 0bed2a08dc759991e7a15434d76decb48935d430
+  at: '2026-12-12T08:06:10Z'
