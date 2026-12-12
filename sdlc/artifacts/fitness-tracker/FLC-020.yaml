@@ -5,7 +5,7 @@ id: FLC-020
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: small_change         # D-12 and D-10 gain a gate; the release flow changes, the apps' behaviour doesn't
 title: "Deploy to prod and release to the stores only from commits whose acceptance tests passed"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   In deploy.yml, `deploy-prod` needs only `deploy-dev`, so prod is deployed while "Acceptance tests against dev" fails: every
   deploy run on main since 2026-12-11 (e.g. 48947066933 on cc52ee5, 48954454249 on ac6b2e7) deployed prod with red acceptance
@@ -82,8 +82,8 @@ task:
     - "After merge: a tag on a commit without a green iOS e2e run stops at the Release gate with a message naming what is missing"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # small_change: the release flow the PM relies on changes
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-12 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-12 }          # small_change: the release flow the PM relies on changes
 
 links:
   reviews: []
