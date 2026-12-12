@@ -1,0 +1,75 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the
+# post-deployment results of deploy run 48967408523 (commit 602ddfb), artifact acceptance-dev-results.
+
+id: FLC-022
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the Android app crashes when the log-workout screen is torn down: SPEC-001/US-4.AC-1 fails
+title: "Stop the Android app crashing when the log-workout screen is torn down"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  Deploy run 48967408523 (602ddfb), TC-4.1.1 on Android: the test fails with
+  "java.lang.ArrayIndexOutOfBoundsException: length=2560; index=-881 at androidx.compose.runtime.SlotWriter.moveSlotGapTo
+  (SlotTable.kt:4351) … SlotWriter.removeGroup … CompositionImpl.dispose … WrappedComposition.onStateChanged … LifecycleRegistry
+  … Activity.performDestroy": Compose's slot table breaks while the activity's composition is disposed. The last screen shows the
+  log-workout form with Barbell Bench Press and an empty set 1 (the reps and weight typed by the test never landed). In the run
+  before (48947066933, before PLAN-001/TASK-65's dddba55) TC-4.1.1 on Android got past the sets and the save. dddba55 changed the
+  previous-performance line's loading state (LogWorkoutScreen.kt, PreviousState.Loading -> Line("")); it is a suspect, not proven.
+  A user who rotates the phone or leaves this screen may hit the same crash. Compose Multiplatform 1.10.3.
+created: 2026-12-12
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: [SPEC-001/US-4.AC-1]
+  rules: []
+  nfrs: []
+  test_cases: [TC-4.1.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S–M: find the cause in LogWorkoutScreen, fix it, prove it in the pipeline
+
+artifact_changes: []
+
+task:
+  id: FLC-022/TASK-1
+  title: "Stop the Android app crashing when the log-workout screen is torn down"
+  type: mobile
+  executor: agent
+  size: M
+  review: human
+  covers: [SPEC-001/US-4.AC-1]
+  tests: [TC-4.1.1]
+  writes_tests: []
+  components: [COMP-2]
+  context:
+    - "Deploy run 48967408523, artifact acceptance-dev-results (main checkout: .sdlc/tmp/acc-48967408523/): TC-4.1.1's Android JUnit XML with the full stack trace, and its last screen"
+    - DES-001 §3.2
+    - "Commit dddba55 (PLAN-001/TASK-65): PreviousState.Loading -> Line(\"\")"
+  change: >
+    1. Reproduce first, in a test the pull-request pipeline runs (conventions: "proven in the pipeline"; this machine has no
+    Android SDK): in the app's own tests (app/src/commonTest, run on wasmJs in headless Chrome by the PR pipeline, FLC-012), a
+    Compose UI test that shows the log-workout screen with a fake API client, adds an exercise and a set, types reps and weight,
+    then removes the screen from the composition (and, as a variant, while the previous-performance request is still pending).
+    If it doesn't reproduce off Android, raise an open question with what you found: an Android instrumented check in the PR
+    pipeline is the next option, and that is COMP-11. 2. Find the cause (state or remember keys that change shape between
+    composition passes, an effect or a key changed in dddba55, or a known Compose runtime bug in 1.10.3 and its fixed version) and
+    fix it in COMP-2. A Compose version change is a dependency change: list it under Dependencies added, with the reason. 3. The
+    test from step 1 fails before the fix and passes after.
+  definition_of_done:
+    - "A test in the app's own tests reproduced the crash before the fix and passes after it, in the pull-request pipeline"
+    - "The pull-request pipeline passes; ktlint passes"
+    - "In the post-deployment run of the merge commit, TC-4.1.1 passes on Android (with FLC-021 for the other Android cases)"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # not needed for a bug without a new test case
+
+links:
+  reviews: []
+  release: null
