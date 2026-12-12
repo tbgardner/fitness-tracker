@@ -1,0 +1,18 @@
+# PLAN-001/TASK-57, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-57
+type: human_task_confirm
+task: PLAN-001/TASK-57
+date: '2026-12-12'
+plan_version: 31
+runbook: null
+definition_of_done:
+- item: Both accounts active; app records created
+  confirmed: true
+- item: Secrets available only to the release workflow
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-12T07:27:22Z'
