@@ -1,0 +1,76 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the escalated
+# review of PLAN-001/TASK-58 (REV-TASK-58-r3), after TASK-58 was merged with the tech lead's approval.
+
+id: FLC-018
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: maintenance          # release tooling only: no behaviour of the apps changes
+title: "Pin Ruby for the release jobs and prove fastlane installs on both runners in every pull request"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  PLAN-001/TASK-58 (#277) escalated after 3 review rounds; each round found a new blocking problem with how fastlane installs on
+  the runners (F-1 gradle path, F-2 Play key variable, F-6 a lockfile made with Ruby 2.6, F-8), because the coding agent's
+  machine has Ruby 2.6 and nothing in the pull-request pipeline ran the release lanes. Still open at merge: F-8 (blocking) —
+  fastlane 2.243.0 needs Ruby >= 3.3, ubuntu-latest has Ruby 3.2.3, so `bundle install` fails in the Android release job on every
+  tag and nothing reaches Play internal testing (the iOS job is fine: macos-latest has Ruby 3.3.14); F-3 (minor) — fastlane's
+  dependencies are not locked (Q-TASK-58-3); F-9 (note) — Bundler isn't pinned. Merged anyway because the release workflow runs
+  only on a version tag, and no tag can be pushed before the TASK-57 secrets exist (runbooks/TASK-57.md).
+created: 2026-12-12
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # D-10 unchanged: fastlane from GitHub Actions; this pins its runtime
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: two workflows, one Gemfile.lock
+
+artifact_changes: []
+
+task:
+  id: FLC-018/TASK-1
+  title: "Pin Ruby for the release jobs and check the fastlane lanes in every pull request"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - DES-001 §4 D-10
+    - runbooks/TASK-57.md
+  change: >
+    1. .github/workflows/release.yml: in both jobs, set up Ruby with ruby/setup-ruby pinned to a commit SHA (ruby-version 3.3,
+    working-directory fastlane, bundler-cache true) instead of the runner's Ruby; install-fastlane in
+    .github/scripts/release-prepare.sh then has nothing left to do and goes. Keep the fastlane version pin. 2. Commit
+    fastlane/Gemfile.lock made with Ruby 3.3 and the Bundler it pins, with the platforms x86_64-linux and arm64-darwin, so both
+    jobs install exactly the same gems (answers Q-TASK-58-3, F-9). If no Ruby 3.3 is at hand locally, let the new check (3) run
+    `bundle lock --add-platform x86_64-linux arm64-darwin` once and upload the file as a workflow artifact, then commit that file.
+    3. .github/workflows/pr-pipeline.yml: a job "Release lanes" that runs when .github/workflows/, .github/scripts/release-*,
+    fastlane/ or app/build.gradle.kts change (the `changes` job), on ubuntu-latest and on macos-latest (a matrix): the same
+    ruby/setup-ruby step, `bundle exec fastlane lanes` (loads the Fastfile with the locked gems), and on ubuntu also actionlint
+    on .github/workflows/ and `./gradlew :app:bundleRelease` without the upload keystore (the release bundle builds). No secrets
+    and no environment. Add it to the aggregate check the merge rules require.
+  definition_of_done:
+    - "The new Release lanes check runs in this change request on ubuntu-latest and macos-latest, and passes: Ruby 3.3 set up, gems installed from Gemfile.lock, `fastlane lanes` lists android internal and ios testflight_beta"
+    - "On ubuntu it also passes actionlint on .github/workflows/ and builds :app:bundleRelease without signing"
+    - "Both jobs of release.yml use the same pinned Ruby setup and the committed Gemfile.lock (frozen); the iOS job still works on macos-latest"
+    - "The pull-request pipeline passes; sdlc validators pass"
+    - "After merge, with the TASK-57 secrets in place: tag v0.1.0 puts a build in Play internal testing and in TestFlight (the release run's link is recorded when FLC-018 is marked done)"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # not needed for maintenance
+
+links:
+  reviews: []
+  release: null

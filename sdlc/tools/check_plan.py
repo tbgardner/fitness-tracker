@@ -96,6 +96,11 @@ for t in plan['tasks']:
         if c in retirer: err.append(f"{c}: retired by both {retirer[c]} and {t['id']}")
         retirer[c] = t['id']
 err += [f'{c}: retired by {retired[c]} but no task has it in retires_tests (Plan rule 15)' for c in sorted(retired) if c not in retirer]
+# Plan rule 16: every human task has a runbook that names what it produces
+runbooks = os.path.join(os.path.dirname(os.path.abspath(plan_p)), 'runbooks')
+warn += [f"{t['id']}: human task with no runbook runbooks/{t['id']}.md (Plan rule 16): its steps and an Outputs table "
+         f"with the exact names of what it produces" for t in plan['tasks']
+         if t['executor'] == 'human' and not os.path.isfile(os.path.join(runbooks, f"{t['id']}.md"))]
 # Plan rule 14: harness first
 levels = set((tst.get('strategy') or {}).get('levels') or {})
 harness = {t['id']: set(t.get('harness_for') or []) for t in plan['tasks'] if t.get('harness_for')}

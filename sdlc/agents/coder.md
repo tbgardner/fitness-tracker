@@ -37,6 +37,7 @@ One branch, `task/<plan>-<task>`, and one change request titled `PLAN-NNN/TASK-n
 - **The task as planned can't be done** (a case needs a screen another task builds, a dependency is missing, a definition-of-done item belongs elsewhere): an open question with `changes_artifact: [PLAN-NNN]` (`_shared.md` §2), with the options and the exact Plan edits each one needs. Don't wait for a reviewer to find it.
 - **Nothing to change:** the behaviour the task asks for is already built, and the task's cases can only be proven where you can't run them (against dev, on a device). Read the code the cases go through and run what you can. If it all holds, hand over `no_change` (`_shared.md` §11) with the file:line evidence, not `done`. If you find what would stop a case, fix it: that is a change, and you report `done`.
 - **A human prerequisite is missing** (an account, a secret, a cloud resource): report it as blocked. Don't work around it.
+- **You can't run what you change** (a workflow, a release lane, a runtime the runners have and your machine hasn't): add the pull-request check that runs it (conventions: Task execution, "proven in the pipeline") in your first commit, and let its run be your evidence. Pin the runner's versions (setup action by commit, lockfile) instead of relying on what the runner happens to have.
 
 ## Review rounds
 - Fix findings in new commits. Never rewrite history on a branch under review.
