@@ -307,7 +307,8 @@ private fun ExerciseEntry(
         Line(name)
         if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
         when (previous) {
-            PreviousState.Loading -> Unit
+            // An empty line keeps the place of the line that follows, so the controls below don't move when the answer arrives.
+            PreviousState.Loading -> Line("")
             PreviousState.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
             PreviousState.FirstTime -> Message(Res.string.workout_first_time, isError = false)
             is PreviousState.Found -> Line(previousDate(previous.performance.performedAt.dateTime.date))
