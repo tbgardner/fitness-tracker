@@ -1,0 +1,80 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the
+# post-deployment results of deploy run 48967408523 (commit 602ddfb), artifact acceptance-dev-results.
+
+id: FLC-021
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # three Android e2e tests stop for reasons in the tests and their harness; no behaviour changes
+title: "Fix the Android e2e harness and steps that stop TC-1.6.2, TC-3.1.1 and TC-10.2.1"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  Deploy run 48967408523 (602ddfb): every browser case passes; four Android cases fail. Three of them stop in the tests:
+  (1) TC-1.6.2, blackbox (VerifyYourEmailBlackboxE2eTest.kt:20): "no field Email" at BlackboxApp.field (BlackboxApp.kt:75).
+  The saved accessibility tree (blackbox-1797075495790.xml) shows the sign-up form ("Create your account"), with two
+  android.widget.EditText nodes whose text and content-desc are empty; the labels "Email" and "Password" are separate
+  TextView nodes inside them. field() looks for an EditText whose own text or desc is the label, so it can never match.
+  Also: TestAccount.close → AcceptanceHelper.deleteUser fails with "java.net.SocketException: Operation not permitted": the
+  self-instrumenting blackbox app most likely lacks android.permission.INTERNET, which would also break reading the code.
+  (2) TC-3.1.1, Android (AccountE2eTest.kt:113): the deletion is now proven (status NONE, login refused); the extra evidence
+  at the end fails: after the refused login, signUp() presses "Sign up" and the sign-up form never appears within 10 s. The
+  last screen is the login screen with the keyboard up and no login error shown yet: the login request was probably still
+  running when "Sign up" was pressed.
+  (3) TC-10.2.1, Android (HistoryE2eTest.kt:139): the workout is saved (the last screen shows the calendar with a dot on
+  2026-12-12), then tap(day cell) and tap("Back Squat") pass (tap waits for the control), but the reps field of the edit
+  screen never appears; the last screen is the calendar. Cause not found.
+created: 2026-12-12
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2, TC-3.1.1, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: harness lookups, one manifest, two test steps
+
+artifact_changes: []
+
+task:
+  id: FLC-021/TASK-1
+  title: "Fix the Android e2e harness and steps that stop TC-1.6.2, TC-3.1.1 and TC-10.2.1"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-1.6.2, TC-3.1.1, TC-10.2.1]
+  writes_tests: [TC-1.6.2, TC-3.1.1, TC-10.2.1]   # their executable tests and harness; no app code changes
+  components: [COMP-11]    # tests/acceptance-android-blackbox/build.gradle.kts (the test app's manifest); tests/acceptance/src has no component
+  context:
+    - "Deploy run 48967408523, artifact acceptance-dev-results (main checkout: .sdlc/tmp/acc-48967408523/): Android JUnit XML, last screens, the blackbox accessibility tree"
+    - DES-001 §3.2
+  change: >
+    1. BlackboxApp.field(label): find the EditText that contains a node with the label as text (UiAutomator hasDescendant /
+    hasChild), keeping the own-text and desc lookups as fallbacks. 2. The blackbox test app gets android.permission.INTERNET:
+    a manifest under tests/acceptance/src/e2eAndroidBlackbox/ named in tests/acceptance-android-blackbox/build.gradle.kts
+    (that module has no src folder of its own); confirm from its merged manifest. 3. TC-3.1.1 (Android and iOS, same steps):
+    after the refused login, wait for the login error message (the generic one, DES-001 §3.1) before pressing "Sign up".
+    4. TC-10.2.1: find why the edit screen doesn't open, from the last screen and a screenshot after each tap (add them), and
+    fix it in the test or its helpers (for instance a tap that lands before the day's workout list has loaded, or a second
+    "Back Squat" node). If the cause is in the app (COMP-2), don't change it: raise an open question. The cases' data and
+    assertions stay as they are.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "The blackbox test app's merged manifest has android.permission.INTERNET"
+    - "In the post-deployment run of the merge commit, TC-1.6.2 (blackbox), TC-3.1.1 and TC-10.2.1 pass on Android, or the saved screens name a cause outside the tests for a next record"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null
