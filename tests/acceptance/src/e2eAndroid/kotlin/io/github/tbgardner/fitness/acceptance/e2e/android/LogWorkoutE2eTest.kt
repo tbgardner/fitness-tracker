@@ -49,10 +49,9 @@ class LogWorkoutE2eTest {
                     app.typeInto(WorkoutTexts.weight(exercise, index + 1), weight)
                 }
                 app.screenshot("TC-4.1.1", "android-workout-entered")
-                app.press(WorkoutTexts.SAVE_WORKOUT)
+                app.saveWorkout()
 
                 // Then the workout is stored (the user logs out and in again, so the calendar shows only what the API holds)
-                app.see("Calendar")
                 app.press("Log out")
                 app.assertLoginScreenShown()
                 app.logIn(account.email, account.password)

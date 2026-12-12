@@ -51,8 +51,7 @@ fun Visitor.logWorkout(exercise: String, reps: Int, weightKg: String, dateTime: 
     click(WorkoutTexts.addSet(exercise))
     fill(WorkoutTexts.reps(exercise, 1), reps.toString())
     fill(WorkoutTexts.weight(exercise, 1), weightKg)
-    click(WorkoutTexts.SAVE_WORKOUT)
-    see(Texts.CALENDAR)
+    saveWorkout()
 }
 
 /** Logs out and in again, so that what follows shows only what the API holds. */

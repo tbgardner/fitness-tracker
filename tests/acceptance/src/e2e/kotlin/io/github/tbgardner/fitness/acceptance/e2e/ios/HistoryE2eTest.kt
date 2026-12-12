@@ -68,8 +68,7 @@ class HistoryE2eTest {
         app.press(WorkoutTexts.addSet(exercise))
         app.typeInto(WorkoutTexts.reps(exercise, 1), reps.toString())
         app.typeInto(WorkoutTexts.weight(exercise, 1), weightKg)
-        app.press(WorkoutTexts.SAVE_WORKOUT)
-        app.see(HistoryTexts.CALENDAR)
+        app.saveWorkout()
     }
 
     @Test
@@ -91,8 +90,7 @@ class HistoryE2eTest {
             app.typeInto(WorkoutTexts.reps(squat, 1), "8")
             app.typeInto(HistoryTexts.DATE_TIME, HistoryTexts.dateTime("2026-03-05", "10:00"))
             app.screenshot("TC-10.2.1", "ios-workout-edited")
-            app.press(WorkoutTexts.SAVE_WORKOUT)
-            app.see(HistoryTexts.CALENDAR)
+            app.saveWorkout()
             app.press("Log out")
             app.assertLoginScreenShown()
             app.logIn(account.email, account.password)

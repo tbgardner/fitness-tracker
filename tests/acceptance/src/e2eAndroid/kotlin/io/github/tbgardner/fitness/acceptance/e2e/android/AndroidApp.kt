@@ -133,6 +133,23 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         rule.waitForIdle()
     }
 
+    /**
+     * Presses "Save workout" and waits until the save has finished: the app shows the calendar home only after the API stored the
+     * workout (FLC-019), so "Log workout" is shown and "Save workout" is gone. Fails after 10 s, with the screen saved by [close].
+     */
+    fun saveWorkout() {
+        press(SAVE_WORKOUT)
+        try {
+            rule.waitUntil("the calendar home is shown after Save workout", 10_000) {
+                rule.onAllNodes(hasText(LOG_WORKOUT) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() &&
+                    rule.onAllNodes(hasText(SAVE_WORKOUT)).fetchSemanticsNodes().isEmpty()
+            }
+        } catch (e: Throwable) {
+            signUpEvidence("save-not-finished")
+            throw e
+        }
+    }
+
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON) // from the login screen to the sign-up form
         // The login screen has "Email" and "Password" fields too: wait for what only the sign-up form has before typing.
@@ -248,6 +265,8 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
 
         /** Screenshot file names stay short: the test names are long sentences. */
         const val MAX_NAME = 80
+        const val SAVE_WORKOUT = "Save workout"
+        const val LOG_WORKOUT = "Log workout"
     }
 
     /**

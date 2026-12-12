@@ -30,8 +30,7 @@ fun Visitor.logWorkoutWithNewCustomExercise(name: String, reps: Int, weightKg: S
     click(WorkoutTexts.addSet(name))
     fill(WorkoutTexts.reps(name, 1), reps.toString())
     fill(WorkoutTexts.weight(name, 1), weightKg)
-    click(WorkoutTexts.SAVE_WORKOUT)
-    see(Texts.CALENDAR)
+    saveWorkout()
 }
 
 /** From a signed-in screen: the Profile screen, "Delete account", the email typed in the dialog, and "Confirm deletion". */
