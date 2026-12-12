@@ -134,8 +134,17 @@ class HistoryE2eTest {
                 val today = LocalDate.now().toString()
 
                 // When it is edited (8 reps, moved to 5 March 2026) and saved
+                // A screenshot after each tap shows where it led, for the case that the edit screen does not open (FLC-021)
                 tap(WorkoutTexts.dayCell(today))
+                app.screenshot("TC-10.2.1", "android-day-opened")
                 tap(squat)
+                app.screenshot("TC-10.2.1", "android-workout-tapped")
+                val repsLabel = WorkoutTexts.reps(squat, 1)
+                val repsField = hasSetTextAction() and (hasText(repsLabel) or hasContentDescription(repsLabel))
+                rule.waitUntil("the edit screen is open: the reps field is shown", 20_000) {
+                    rule.onAllNodes(repsField).fetchSemanticsNodes().isNotEmpty()
+                }
+                app.screenshot("TC-10.2.1", "android-edit-screen")
                 app.typeInto(WorkoutTexts.reps(squat, 1), "8")
                 app.typeInto(HistoryTexts.DATE_TIME, HistoryTexts.dateTime("2026-03-05", "10:00"))
                 app.screenshot("TC-10.2.1", "android-workout-edited")

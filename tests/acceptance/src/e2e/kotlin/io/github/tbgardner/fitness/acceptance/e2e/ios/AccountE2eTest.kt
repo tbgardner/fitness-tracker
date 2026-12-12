@@ -14,8 +14,11 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.auth_error_invalid_credentials
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -104,6 +107,7 @@ class AccountE2eTest {
             app.screenshot("TC-3.1.1", "ios-logged-out")
             // and can't log in again
             app.logIn(account.email, account.password)
+            app.assertMessage(getString(Res.string.auth_error_invalid_credentials)) // the login request is finished before the next step
             app.assertLoginScreenShown()
             app.assertNotLoggedIn()
             account.assertStatus(AccountStatus.NONE, "the account no longer exists")

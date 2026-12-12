@@ -70,9 +70,17 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     private fun byLabel(label: String, substring: Boolean = false): BySelector =
         if (substring) By.text(java.util.regex.Pattern.compile("(?i).*$label.*")) else By.text(label)
 
-    private fun field(label: String): UiObject2 = device.wait(Until.findObject(By.clazz("android.widget.EditText").text(label)), TIMEOUT)
-        ?: device.wait(Until.findObject(By.clazz("android.widget.EditText").desc(label)), SHORT_TIMEOUT)
-        ?: failWithScreen("no field $label")
+    /**
+     * The edit field of this label. The accessibility tree shows the label as a TextView inside the EditText, with the
+     * EditText's own text and description empty (FLC-021), so the lookups by own text and description are fallbacks.
+     */
+    private fun field(label: String): UiObject2 {
+        val editText = By.clazz("android.widget.EditText")
+        return device.wait(Until.findObject(editText.hasDescendant(By.text(label))), TIMEOUT)
+            ?: device.wait(Until.findObject(editText.text(label)), SHORT_TIMEOUT)
+            ?: device.wait(Until.findObject(editText.desc(label)), SHORT_TIMEOUT)
+            ?: failWithScreen("no field $label")
+    }
 
     fun type(label: String, value: String) {
         field(label).text = value

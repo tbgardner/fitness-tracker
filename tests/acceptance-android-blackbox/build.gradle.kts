@@ -42,6 +42,8 @@ android {
 
     sourceSets {
         named("main") {
+            // The test app asks for the network: the tests reach the acceptance helper through 10.0.2.2 (FLC-021).
+            manifest.srcFile("../acceptance/src/e2eAndroidBlackbox/AndroidManifest.xml")
             // The test sources live under the acceptance-test path, owned by the test tasks.
             kotlin.setSrcDirs(listOf("../acceptance/src/e2eAndroidBlackbox/kotlin"))
             java.setSrcDirs(listOf("../acceptance/src/e2eAndroidBlackbox/kotlin"))
