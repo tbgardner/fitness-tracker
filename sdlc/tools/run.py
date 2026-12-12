@@ -3154,7 +3154,28 @@ def cmd_flc_record(a):
         if a.minutes:
             sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'usage_log.py'), 'human', '--subject', fid,
                 '--phase', 'fastlane', '--who', who, '--activity', 'review', '--minutes', str(a.minutes)])
+        # The usage entries go to the protected branch with the change (Usage rule 6), as `close` and `confirm` do: before
+        # this, every fast-lane run's entries stayed in the local ledgers (FLC-018…FLC-021, L-017).
+        if not os.path.isdir(wt):
+            sh(['git', 'fetch', '--quiet', REMOTE, branch])
+            sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{branch}'])
+        sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+        sh(['git', 'merge', '--quiet', '--no-edit', f'{REMOTE}/{BASE}'], cwd=wt, check=False)   # the ledgers as main has them
+        ufiles, moved = _usage_entries(wt)
+        if ufiles:
+            sh(['git', 'add', *ufiles], cwd=wt)
+            sh(['git', 'commit', '--quiet', '-m', f'{fid}/TASK-1: usage entries ({moved})'], cwd=wt)
+        if sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip() != cr['sha']:
+            sh(['git', 'push', '--quiet', REMOTE, branch], cwd=wt)
+            cr = _await_head(plat, cr['number'], sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip())
+            print(f"{cr['url']}: usage entries added ({moved}) — waiting for the pipeline…", flush=True)
+            passed, checks = plat.wait_for_checks(cr['number'])
+            if not passed:
+                report(f"flc — {fid}: the pipeline failed after the usage entries were added to {cr['url']}.",
+                       nxt=f'`sdlc/run rerun {cr["number"]}` for a runner problem, then `{rerun} --approve` again', ok=False)
         sha = plat.merge_change_request(cr['number'], f"{title} (#{cr['number']})", cr['sha'])
+        sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+        sh(['git', 'checkout', f'{REMOTE}/{BASE}', '--', 'sdlc/usage'], check=False)   # the entries now live on main
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
         st['merged'] = {'change_request': cr['url'], 'commit': sha, 'by': who}
         save()
