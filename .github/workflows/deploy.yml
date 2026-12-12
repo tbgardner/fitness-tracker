@@ -182,9 +182,10 @@ jobs:
         run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
       # Build everything before the test role's session starts, so the session covers only the test runs.
       - name: Build the tests and the Android app under test
-        run: >-
-          ./gradlew :acceptance-helper-server:installDist :acceptance:compileAcceptanceTests
-          :acceptance-android:assembleDebug :acceptance-android-blackbox:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance-helper-server:installDist :acceptance:compileAcceptanceTests \
+            :acceptance-android:assembleDebug :acceptance-android-blackbox:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
       - name: Test role
         env:
           DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -200,11 +201,15 @@ jobs:
         run: .github/scripts/start-acceptance-helper.sh dev-stack.json
       - name: Integration level
         if: ${{ !cancelled() }}
-        run: ./gradlew :acceptance:integrationTest $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance:integrationTest $DEV_STACK_PROPERTIES
       # e2e in a browser: Playwright drives the web app deployed to dev at its CloudFront address (Q-TASK-12-2).
       - name: e2e level in a browser
         if: ${{ !cancelled() }}
-        run: ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eBrowserTest $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eBrowserTest $DEV_STACK_PROPERTIES
       # e2e on the Android emulator: tests/acceptance-android targets :app (Q-TASK-12-1); the helper is 10.0.2.2 from there.
       # tests/acceptance-android-blackbox drives the app from its own process, so it can end the app's process (FLC-002).
       - name: Allow the emulator to use KVM
