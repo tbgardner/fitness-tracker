@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runComposeUiTest
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.test.Test
@@ -72,7 +71,7 @@ class HistoryE2eTest {
     }
 
     @Test
-    fun tc_10_2_1_anEditedWorkoutWithTheSquatPrShowsTheEditedDataOnTheCalendarPrsAndPreviousPerformance() = runComposeUiTest {
+    fun tc_10_2_1_anEditedWorkoutWithTheSquatPrShowsTheEditedDataOnTheCalendarPrsAndPreviousPerformance() = runIosCase("TC-10.2.1") {
         withAccount("lifter@example.com", "Lift2026") { account ->
             // Given a saved workout that holds the squat PR: Back Squat 100 kg × 5, logged now
             val app = IosApp(this)

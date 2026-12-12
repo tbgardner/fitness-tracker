@@ -12,7 +12,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_invalid_credentials
@@ -79,7 +78,7 @@ class AccountE2eTest {
     ).fetchSemanticsNodes().size
 
     @Test
-    fun tc_3_1_1_aConfirmedAccountDeletionLogsTheUserOutAndRemovesTheAccountWorkoutsAndCustomExercise() = runComposeUiTest {
+    fun tc_3_1_1_aConfirmedAccountDeletionLogsTheUserOutAndRemovesTheAccountWorkoutsAndCustomExercise() = runIosCase("TC-3.1.1") {
         withAccount("user@example.com", "Lift2026") { account ->
             // Given a logged-in user with workouts and one custom exercise
             val app = IosApp(this)

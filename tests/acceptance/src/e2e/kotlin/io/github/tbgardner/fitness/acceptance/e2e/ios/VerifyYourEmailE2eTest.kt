@@ -3,7 +3,6 @@
 package io.github.tbgardner.fitness.acceptance.e2e.ios
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_action_send_new_code
@@ -14,7 +13,7 @@ import kotlin.test.Test
 /** The iOS client's rows of TC-1.6.2 and TC-1.13.2 (TST-001 levels: e2e), the full app on the iOS simulator against dev (nightly). */
 class VerifyYourEmailE2eTest {
     @Test
-    fun tc_1_6_2_verifyYourEmailAfterAnAppRestartVerifiesAndTheUserLogsIn() = runComposeUiTest {
+    fun tc_1_6_2_verifyYourEmailAfterAnAppRestartVerifiesAndTheUserLogsIn() = runIosCase("TC-1.6.2") {
         // The row "iOS: the user closes the app and opens it again"
         withAccount("restart.user@example.com", "Lift2026") { account ->
             // Given a visitor who signed up in the app as restart.user@example.com with password Lift2026, followed by the
@@ -46,7 +45,7 @@ class VerifyYourEmailE2eTest {
     }
 
     @Test
-    fun tc_1_13_2_newestCodeAfterANewCodeVerifiesAndLogsTheUserIn() = runComposeUiTest {
+    fun tc_1_13_2_newestCodeAfterANewCodeVerifiesAndLogsTheUserIn() = runIosCase("TC-1.13.2") {
         withAccount("again.user@example.com", "Lift2026") { account ->
             // Given a visitor who has just signed up in the app as again.user@example.com with password Lift2026, no app
             // restart since sign-up, and who chose auth_action_send_new_code on the code entry shown after sign-up

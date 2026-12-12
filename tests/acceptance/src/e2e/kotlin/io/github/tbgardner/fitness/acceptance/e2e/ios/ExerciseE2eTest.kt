@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
 import io.github.tbgardner.fitness.acceptance.helper.HelperSet
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
@@ -111,7 +110,7 @@ class ExerciseE2eTest {
     }
 
     @Test
-    fun tc_5_1_1_thePreviousPerformanceOfSquatIsShownNextToTheSetsBeingEntered() = runComposeUiTest {
+    fun tc_5_1_1_thePreviousPerformanceOfSquatIsShownNextToTheSetsBeingEntered() = runIosCase("TC-5.1.1") {
         withAccount("verified.user@example.com", "Lift2026") { account ->
             // Given squat logged on 1 March (100 × 5, 100 × 5) and on 8 March (105 × 5, 105 × 4), both of 2026
             val app = IosApp(this)
@@ -133,7 +132,7 @@ class ExerciseE2eTest {
     }
 
     @Test
-    fun tc_7_1_1_aCreatedCustomExerciseIsSavedAndAppearsInThePickerAtOnce() = runComposeUiTest {
+    fun tc_7_1_1_aCreatedCustomExerciseIsSavedAndAppearsInThePickerAtOnce() = runIosCase("TC-7.1.1") {
         withAccount("verified.user@example.com", "Lift2026") { account ->
             // Given a logged-in user
             val app = IosApp(this)
