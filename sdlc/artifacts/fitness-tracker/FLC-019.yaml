@@ -1,0 +1,76 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the answer to
+# PLAN-001 Q-TASK-65-1 (option a) and the deploy run 48947066933 (commit cc52ee5); not from `sdlc/run flc`.
+
+id: FLC-019
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the e2e tests go on before a save has finished; no behaviour or artifact changes
+title: "Make the e2e tests wait until a workout is saved before they go on"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  PLAN-001/TASK-65, Q-TASK-65-1 (answered: option a, in this test-only change) and Q-TASK-65-2 / REV-TASK-65-r2 F-1. After
+  "Save workout", the browser, Android and iOS e2e tests check the "Calendar" tab, which is shown on every screen, so the step
+  passes at once: while createWorkout is still running, or after it failed. The tests then log out, edit or delete straight
+  away. In run 48947066933 TC-4.1.1 on Android saved, logged out and in, and found no dot on any day of December 2026; nothing
+  in the run says whether createWorkout succeeded, and leaving the log-workout screen cancels a save still in flight
+  (rememberCoroutineScope, LogWorkoutScreen.kt:89). The app returns to the calendar home only after createWorkout succeeds
+  (onSaved), so the home's "Log workout" button is the sign that the save finished.
+created: 2026-12-12
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: [SPEC-001/US-4.AC-1]
+  rules: []
+  nfrs: []
+  test_cases: [TC-4.1.1, TC-3.1.1, TC-8.1.3, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one wait in the shared e2e helpers, the direct calls moved onto them
+
+artifact_changes: []
+
+task:
+  id: FLC-019/TASK-1
+  title: "Wait for the calendar home after Save workout in the e2e tests, and log the Android app's API calls"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-4.1.1, TC-3.1.1, TC-8.1.3, TC-10.2.1]
+  writes_tests: [TC-4.1.1, TC-3.1.1, TC-8.1.3, TC-10.2.1]   # their executable tests and helpers; no app code changes
+  components: [COMP-11]    # .github/scripts/run-android-e2e.sh and the upload paths; tests/acceptance/src has no component
+  context:
+    - "Deploy run 48947066933, artifact acceptance-dev-results: TC-4.1.1 Android JUnit XML and last screen (no dot, no error)"
+    - "PLAN-001/TASK-65 change request: Q-TASK-65-1, Q-TASK-65-2, REV-TASK-65-r2 F-1"
+    - DES-001 §3.2
+  change: >
+    1. Browser (tests/acceptance/src/e2eBrowser/…): one helper, e.g. `Visitor.saveWorkout()`, that clicks "Save workout" and
+    then waits until the calendar home is shown: the "Log workout" button is visible and "Save workout" is gone. If an error
+    message appears instead, the case fails at once with that message and a screenshot. LogWorkoutE2eTest, HistoryE2eTest,
+    HistoryJourney.kt:54 and AccountJourney.kt:33 use it instead of `click(SAVE_WORKOUT)` + `see(CALENDAR)`.
+    2. Android (tests/acceptance/src/e2eAndroid/…): the same helper on AndroidApp (press, then waitUntil "Log workout" is shown
+    and "Save workout" is gone, 10 s, the last screen saved on failure), used by LogWorkoutE2eTest, HistoryE2eTest and
+    AccountE2eTest instead of `press(SAVE_WORKOUT)` + `see("Calendar")`. 3. iOS (tests/acceptance/src/e2e/…/ios/): the same,
+    so the three platforms check the same thing. 4. Android API log for diagnosis: the Android e2e run writes each request
+    the app makes (method, path, status, duration; no bodies, no tokens) to logcat through the test's HTTP client hook, if
+    one exists in the acceptance support code; if it needs app code (COMP-2), don't add it: raise an open question.
+    The cases' data and what they assert stay as they are.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "No e2e test goes on after Save workout until the calendar home's \"Log workout\" button is shown (browser, Android, iOS)"
+    - "In the post-deployment run of the merge commit, TC-4.1.1 passes on the browser and on Android, or fails at the new wait with the app's error on the saved screen (then the cause goes back to COMP-2: TASK-65 or a new record)"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null
