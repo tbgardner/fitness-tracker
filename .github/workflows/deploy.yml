@@ -8,12 +8,21 @@
 # PLAN-001/TASK-12: after the dev deployment, the post-deployment test job (acceptance-dev) runs the integration level and the e2e
 # level in a browser (Playwright, the web app in dev) and on the Android emulator against dev with the test role and the
 # acceptance helper, and gates them with check_cases.py (DES-001 §10, Q-10, Q-TASK-12-1 to Q-TASK-12-3).
+# FLC-020 (D-12): deploy-prod needs acceptance-dev and runs only if it passed, or in a manual run from main with an override reason.
 # Public repository (D-12, §9): never use pull_request_target, never print secrets, account ids or emails.
 name: deploy
 
 on:
   push:
     branches: [main]
+  # FLC-020: an emergency deployment despite failing acceptance tests. A manual run from main with a written reason; the prod
+  # job still waits for the tech lead's approval. Without a reason, a manual run behaves like a push.
+  workflow_dispatch:
+    inputs:
+      override_reason:
+        description: 'Only for an emergency: deploy to prod although the acceptance tests failed. Why?'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -139,7 +148,7 @@ jobs:
           retention-days: 90
 
   # The post-deployment test job (DES-001 §10, Q-10; PLAN-001/TASK-12). Runs in the GitHub environment dev, the only one whose jobs
-  # may assume the test role (D-12, §9); never blocks the prod deployment. A failure of a required case here is a bug for the fast
+  # may assume the test role (D-12, §9); the prod deployment waits for it (FLC-020). A failure of a required case here is a bug for the fast
   # lane (DES-001 §13). CI logs are public: no step prints codes, tokens or email addresses (the test tasks print only failed test
   # names, check_cases.py only case ids and test names); the full results are uploaded as an artifact.
   acceptance-dev:
@@ -173,9 +182,10 @@ jobs:
         run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
       # Build everything before the test role's session starts, so the session covers only the test runs.
       - name: Build the tests and the Android app under test
-        run: >-
-          ./gradlew :acceptance-helper-server:installDist :acceptance:compileAcceptanceTests
-          :acceptance-android:assembleDebug :acceptance-android-blackbox:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance-helper-server:installDist :acceptance:compileAcceptanceTests \
+            :acceptance-android:assembleDebug :acceptance-android-blackbox:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
       - name: Test role
         env:
           DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -191,11 +201,15 @@ jobs:
         run: .github/scripts/start-acceptance-helper.sh dev-stack.json
       - name: Integration level
         if: ${{ !cancelled() }}
-        run: ./gradlew :acceptance:integrationTest $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance:integrationTest $DEV_STACK_PROPERTIES
       # e2e in a browser: Playwright drives the web app deployed to dev at its CloudFront address (Q-TASK-12-2).
       - name: e2e level in a browser
         if: ${{ !cancelled() }}
-        run: ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eBrowserTest $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eBrowserTest $DEV_STACK_PROPERTIES
       # e2e on the Android emulator: tests/acceptance-android targets :app (Q-TASK-12-1); the helper is 10.0.2.2 from there.
       # tests/acceptance-android-blackbox drives the app from its own process, so it can end the app's process (FLC-002).
       - name: Allow the emulator to use KVM
@@ -247,8 +261,13 @@ jobs:
 
   deploy-prod:
     name: Deploy to prod
-    needs: deploy-dev
-    if: github.ref == 'refs/heads/main'
+    needs: [deploy-dev, acceptance-dev]
+    # !cancelled() instead of success(), so the job still runs after a failed acceptance-dev in an override run. deploy-dev must
+    # have succeeded in every case: a failed, cancelled or skipped dev deployment stops prod.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.deploy-dev.result == 'success'
+      && (needs.acceptance-dev.result == 'success'
+      || (github.event_name == 'workflow_dispatch' && inputs.override_reason != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 60   # a first deployment creates the CloudFront distribution; the upload waits for its cache invalidation
     # Waits until the tech lead, the environment's required reviewer, approves the run; accepts main only (D-12).
@@ -261,6 +280,24 @@ jobs:
       contents: read
       id-token: write   # OIDC token for the deploy role (DES-001 §9)
     steps:
+      # The reason is untrusted text: it goes through the environment, never into the script.
+      - name: Override of the acceptance tests
+        if: needs.acceptance-dev.result != 'success'
+        env:
+          REASON: ${{ inputs.override_reason }}
+          ACCEPTANCE_RESULT: ${{ needs.acceptance-dev.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "### Emergency deployment: the acceptance tests did not pass"
+            echo
+            echo "Result of the acceptance tests against dev: \`$ACCEPTANCE_RESULT\`"
+            echo
+            echo "Reason: $REASON"
+            echo
+            echo "Run: $RUN_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::Deploying to prod although the acceptance tests did not pass (override reason in the run summary)."
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
         with:

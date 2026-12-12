@@ -23,8 +23,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # No secrets, no environment: it only reads workflow runs with the workflow's own token.
+  gate:
+    name: Release gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # the workflow runs of the tagged commit
+    steps:
+      - uses: actions/checkout@v6
+      - name: Deploy run and iOS end-to-end run of the tagged commit passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/release-gate.sh gate
+
   android:
     name: Play internal testing
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release
@@ -75,6 +91,7 @@ jobs:
 
   ios:
     name: TestFlight
+    needs: gate
     runs-on: macos-latest
     timeout-minutes: 90
     environment: release
