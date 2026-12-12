@@ -1,0 +1,81 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the
+# post-deployment results of deploy run 48983274390 (commit 2e64334), artifact acceptance-dev-results. Replaces FLC-022.
+
+id: FLC-023
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the Android e2e tests run the app's compositions off the main thread; no behaviour changes
+title: "Make the Android e2e tests compose on the main thread, and finish the blackbox field fix"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  Deploy run 48983274390 (2e64334), after FLC-021: four Android cases still fail. (1) TC-3.1.1: "android.view.ViewRootImpl$
+  CalledFromWrongThreadException: Only the original thread that created a view hierarchy can touch its views. Expected: main
+  Calling: DefaultDispatcher-worker-2". The stack shows Compose applying changes (Recomposer.runRecomposeAndApplyChanges →
+  CompositionImpl.applyChanges) through the test rule's TestMonotonicFrameClock, FrameDeferringContinuationInterceptor and
+  ApplyingContinuationInterceptor, resumed from DispatchedCoroutine.afterResume on a kotlinx LimitedDispatcher worker: the
+  continuation of a withContext(Dispatchers.Default) — the app's sign-in runs its SRP maths that way
+  (shared/…/CognitoSrpSignIn.kt:53, :78) — resumes the app's composition on that worker instead of the main thread. The tests
+  use createEmptyComposeRule() and launch the app's activity. (2) The same explains, as two threads composing at once, the
+  slot-table crash of TC-4.1.1 in run 48967408523 (rejected FLC-022), and, as lost updates, TC-4.1.1 not returning to the calendar
+  after "Save workout" (all three sets entered; the keyboard hides where an error would show) and TC-10.2.1's edit screen not
+  opening in 48983274390. The real app composes on the main thread. (3) TC-1.6.2, blackbox: FLC-021's lookup now finds the Email
+  field, then "androidx.test.uiautomator.StaleObjectException" at BlackboxApp.type (BlackboxApp.kt:86): the UiObject2 went stale
+  before its text was set.
+created: 2026-12-12
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-3.1.1, TC-4.1.1, TC-10.2.1, TC-1.6.2]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size M: the rule's setup in the Android e2e tests, a thread check, two helpers
+
+artifact_changes: []
+
+task:
+  id: FLC-023/TASK-1
+  title: "Compose on the main thread in the Android e2e tests, and set blackbox field text reliably"
+  type: test
+  executor: agent
+  size: M
+  review: human
+  covers: []
+  tests: [TC-3.1.1, TC-4.1.1, TC-10.2.1, TC-1.6.2]
+  writes_tests: [TC-3.1.1, TC-4.1.1, TC-10.2.1, TC-1.6.2]   # their executable tests and harness; no app code changes
+  components: [COMP-11]    # the Android e2e modules' build files; tests/acceptance/src has no component
+  context:
+    - "Deploy run 48983274390, artifact acceptance-dev-results (main checkout: .sdlc/tmp/acc-48983274390/): TC-3.1.1's full stack trace in the Android JUnit XML, the last screens"
+    - "Rejected FLC-022 (its `rejection`) and deploy run 48967408523 (the slot-table crash)"
+  change: >
+    1. Find, from the Compose UI test documentation and source for the versions in gradle/libs.versions.toml (Compose
+    Multiplatform 1.10.3 and its androidx.compose.ui:ui-test), how an Android e2e test that launches the real activity under a
+    Compose test rule keeps the app's composition and its coroutines on the main thread when app code resumes from another
+    dispatcher; apply it to the Android e2e tests (the rule's creation in each test class, or one shared rule factory). Name the
+    source in the change request. Don't change app code (COMP-2, shared): if the only fix is there, raise an open question.
+    2. A thread check that keeps this proven: the Android e2e harness fails a case when Compose applies a change off the main
+    thread (for instance an uncaught-exception handler that records CalledFromWrongThreadException and fails the case with it,
+    or a check in AndroidApp's helpers), with the case named. 3. BlackboxApp.type: look the field up again right before setting
+    the text and retry on StaleObjectException (a few times, short waits); same for press. 4. AndroidApp.saveWorkout: close the
+    keyboard before pressing "Save workout", so the last screen shows an error if the save fails. The cases' data and
+    assertions stay as they are.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "The change request names the source of the threading fix"
+    - "In the post-deployment run of the merge commit, TC-3.1.1, TC-4.1.1, TC-10.2.1 and TC-1.6.2 pass on Android, or fail with a cause their saved screens or the thread check name, for a next record"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null

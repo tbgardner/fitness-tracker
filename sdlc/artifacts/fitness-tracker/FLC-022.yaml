@@ -5,7 +5,7 @@ id: FLC-022
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the Android app crashes when the log-workout screen is torn down: SPEC-001/US-4.AC-1 fails
 title: "Stop the Android app crashing when the log-workout screen is torn down"
-status: approved              # draft | in_review | approved | done | rejected
+status: rejected              # 2026-12-12, before its task started: replaced by FLC-023 (the Android e2e tests compose off the main thread; not an app bug)
 origin: >
   Deploy run 48967408523 (602ddfb), TC-4.1.1 on Android: the test fails with
   "java.lang.ArrayIndexOutOfBoundsException: length=2560; index=-881 at androidx.compose.runtime.SlotWriter.moveSlotGapTo
@@ -73,3 +73,10 @@ approvals:
 links:
   reviews: []
   release: null
+rejection: >
+  Rejected by the tech lead on 2026-12-12, before its task started. Deploy run 48983274390 (2e64334) showed the likely cause:
+  TC-3.1.1 on Android failed with "CalledFromWrongThreadException … Expected: main Calling: DefaultDispatcher-worker-2", raised
+  while Compose applied changes (Recomposer, TestMonotonicFrameClock) on a background thread under the Compose test rule, after
+  the sign-in's withContext(Dispatchers.Default) (CognitoSrpSignIn.kt:53, :78). Two threads composing at once explains this
+  record's slot-table crash (run 48967408523), and lost updates explain TC-4.1.1's and TC-10.2.1's waits in 48983274390. The
+  real app composes on the main thread, so no change in COMP-2 is due until FLC-023's tests show otherwise.
