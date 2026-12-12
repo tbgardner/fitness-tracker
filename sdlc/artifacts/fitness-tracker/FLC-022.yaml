@@ -5,7 +5,7 @@ id: FLC-022
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the Android app crashes when the log-workout screen is torn down: SPEC-001/US-4.AC-1 fails
 title: "Stop the Android app crashing when the log-workout screen is torn down"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   Deploy run 48967408523 (602ddfb), TC-4.1.1 on Android: the test fails with
   "java.lang.ArrayIndexOutOfBoundsException: length=2560; index=-881 at androidx.compose.runtime.SlotWriter.moveSlotGapTo
@@ -67,8 +67,8 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # not needed for a bug without a new test case
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-12 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-12 }          # not needed for a bug without a new test case
 
 links:
   reviews: []
