@@ -351,6 +351,13 @@ tasks.named<Test>("jvmTest") {
 tasks.matching { it.name == "iosSimulatorArm64Test" }.configureEach {
     outputs.upToDateWhen { false }
 }
+// FLC-025: the failure evidence of an iOS case (screen, semantics tree) goes to build/e2e-artifacts/ios, which the workflows upload.
+// simctl hands the variables with the prefix SIMCTL_CHILD_ to the process it starts in the simulator.
+tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+    val evidenceDir = layout.buildDirectory.dir("e2e-artifacts/ios").get().asFile.absolutePath
+    environment("ACCEPTANCE_EVIDENCE_DIR", evidenceDir)
+    environment("SIMCTL_CHILD_ACCEPTANCE_EVIDENCE_DIR", evidenceDir)
+}
 // FLC-013: the release matrix's simulator (iOS 16 and the latest iOS), created by the workflow.
 if (acceptanceIosDevice != null) {
     tasks.withType<KotlinNativeSimulatorTest>().configureEach { device.set(acceptanceIosDevice) }

@@ -86,7 +86,10 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: acceptance-ios-results
-          path: tests/acceptance/build/test-results/
+          path: |
+            tests/acceptance/build/test-results/
+            tests/acceptance/build/e2e-artifacts/ios/
+            tests/acceptance/build/evidence/
           if-no-files-found: ignore
           retention-days: 30
       - uses: actions/setup-python@v6

@@ -3,7 +3,6 @@
 package io.github.tbgardner.fitness.acceptance.e2e.ios
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.runComposeUiTest
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.test.Test
@@ -31,7 +30,7 @@ object WorkoutTexts {
 /** Log a workout (SPEC-001/US-4.AC-1), the full app on the iOS simulator against dev (TST-001 levels: e2e, nightly), on its real clock. */
 class LogWorkoutE2eTest {
     @Test
-    fun tc_4_1_1_aSavedWorkoutShowsAChestDotOnTodayInTheCalendar() = runComposeUiTest {
+    fun tc_4_1_1_aSavedWorkoutShowsAChestDotOnTodayInTheCalendar() = runIosCase("TC-4.1.1") {
         withAccount("lifter@example.com", "Lift2026") { account ->
             // Given a logged-in user, on the device's real clock
             val app = IosApp(this)
