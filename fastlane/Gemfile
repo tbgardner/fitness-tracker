@@ -1,5 +1,7 @@
 # PLAN-001/TASK-58: the gems of the release workflow (.github/workflows/release.yml), installed with
 # BUNDLE_GEMFILE=fastlane/Gemfile bundle install. DES-001 D-10.
+# fastlane is pinned to one version; 2.243.0 accepts Bundler 2.4 up to 4.x, what the runners install. There is no lockfile: one made
+# with an older Ruby and Bundler can't be installed on the runners (REV-TASK-58-r2 F-6).
 source "https://rubygems.org"
 
-gem "fastlane", "~> 2.228"
+gem "fastlane", "2.243.0"
