@@ -5,7 +5,7 @@ id: FLC-023
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the Android e2e tests run the app's compositions off the main thread; no behaviour changes
 title: "Make the Android e2e tests compose on the main thread, and finish the blackbox field fix"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   Deploy run 48983274390 (2e64334), after FLC-021: four Android cases still fail. (1) TC-3.1.1: "android.view.ViewRootImpl$
   CalledFromWrongThreadException: Only the original thread that created a view hierarchy can touch its views. Expected: main
@@ -73,8 +73,8 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-12 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-12 }          # not needed: no new test case, no behaviour change
 
 links:
   reviews: []
