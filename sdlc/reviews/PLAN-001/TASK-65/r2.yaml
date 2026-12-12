@@ -1,0 +1,89 @@
+id: REV-TASK-65-r2
+type: review
+task: PLAN-001/TASK-65
+change_request: "pull request #281"
+commit: "dddba55f84b07409de0d0bf50811a1566348676d"
+round: 2
+date: 2026-12-12
+packet: "f6824bae7e7435291df6323632889fba64a40d09111c6c08b50177fbbea18323"
+agents:
+  author: "coder@6 (per the change request footer)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; e2e cases do not run on the change request
+  cases: pass              # check_cases.py within the acceptance gate: success
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # diff touches only app/src/commonMain/.../LogWorkoutScreen.kt (COMP-2); no acceptance test changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-4.AC-1
+      verdict: unclear
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:99-121 (send: createWorkout, then onSaved; FUTURE_DATE and other refusals keep the screen)"
+        - "Android leg of deploy run 48947066933: no dot on today after save, log out and log in. Cause not found; waits on Q-TASK-65-2 (F-1)"
+  test_cases:
+    - id: TC-4.1.1
+      verdict: not_proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LogWorkoutE2eTest.kt:31 `tc_4_1_1 a saved workout shows a chest dot on today in the calendar` (case data, Chest dot inside today's cell, level e2e)"
+        - "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/LogWorkoutE2eTest.kt:31 tc_4_1_1_aSavedWorkoutShowsAChestDotOnTodayInTheCalendar (same data: 60x10, 65x8, 70x6; seeInside today's cell 'Chest dot')"
+        - "Not yet passed against dev. The Android failure waits on Q-TASK-65-2 and the re-run after FLC-019 (F-1)"
+  design_conformance:
+    - id: "DES-001 §3.2"
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:337-339 'Add set to <exercise name>' (ScreenLabels.addSet), unchanged"
+        - "LogWorkoutScreen.kt:310-315: Loading adds only an unlabelled empty Line; no new screen text or accessibility label"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-4.1.1 on Android; SPEC-001/US-4.AC-1"
+      text: >-
+        Carried from round 1. The commit is unchanged, but the change request now reports what round 1 asked for
+        and raises Q-TASK-65-2. The coder reports that the emulator clock is in step with the runner, which argues
+        against the round-1 hypothesis of a FUTURE_DATE refusal (D-8). The default date and offset look correct.
+        The leading candidate is a race. Compose's idle wait doesn't track the createWorkout request, since the app
+        registers no IdlingResource (checked: no IdlingResource in app/src or tests/acceptance/src/e2eAndroid). The
+        save runs in rememberCoroutineScope (LogWorkoutScreen.kt:89). `app.see("Calendar")` passes at once, so
+        "Log out" can leave the screen and cancel the request. The coder rightly notes that this isn't confirmed:
+        the TC-8.1.3 helpers (HistoryE2eTest.kt:53-72) follow the same sequence and pass. The Android failure
+        still has no known cause. The next step is the human's choice in Q-TASK-65-2: re-run after the test-only
+        FLC-019, or add request logging in COMP-2. Nothing in the task's paths settles that without the answer.
+      suggestion: >-
+        Answer Q-TASK-65-2. If you choose (a), re-run TC-4.1.1 on Android against dev once FLC-019 merges. If the
+        save-completion wait then shows an error, fix the cause in COMP-2 in a new round.
+      waits_on: Q-TASK-65-2
+    - id: F-2
+      severity: note
+      about: "LogWorkoutScreen.kt:311"
+      text: >-
+        Carried from round 1, unchanged. The browser fix (an empty line of the same height while previous
+        performance loads) is plausible but wasn't reproduced with a delayed getPreviousPerformance response
+        against the local stand-in. Wrapped Failed messages and Found's previous-only rows can still move
+        "Add set to", but TC-4.1.1 needs neither.
+      suggestion: "Optional, as in round 1."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Q-TASK-65-2 blocking flag"
+      text: >-
+        Q-TASK-65-2 is marked `blocking: no`, but whether TC-4.1.1 passes, and so the task's only
+        definition-of-done item, depends on its answer. The task closes only after the dev run passes, so
+        the label doesn't change the outcome. Treating it as blocking would describe the state more accurately.
+      suggestion: "Optional: mark Q-TASK-65-2 blocking: yes in the next description."
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: [F-1]
+
+resolves: []

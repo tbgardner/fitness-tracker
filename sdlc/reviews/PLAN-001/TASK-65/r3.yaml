@@ -1,0 +1,72 @@
+id: REV-TASK-65-r3
+type: review
+task: PLAN-001/TASK-65
+change_request: "pull request #281"
+commit: "dddba55f84b07409de0d0bf50811a1566348676d"
+round: 3
+date: 2026-12-12
+packet: "f6824bae7e7435291df6323632889fba64a40d09111c6c08b50177fbbea18323"
+agents:
+  author: "coder@6 (per the change request footer)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; e2e cases run after deployment, not on the change request
+  cases: pass              # check_cases.py within the acceptance gate: success
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # git diff origin/main...dddba55 --stat: 1 file, app/src/commonMain/.../LogWorkoutScreen.kt (COMP-2); no acceptance test changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-4.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:99-121 (send: createWorkout, then onSaved), built by TASK-41; the calendar dot comes from TASK-46. The task description says the app already does what the case checks."
+        - "LogWorkoutScreen.kt:310-311 (dddba55): while previous performance loads, an empty Line keeps its place, so 'Add set to <exercise name>' doesn't move. This is the browser failure in deploy run 48947066933."
+        - "The human's answer on the change request (2026-12-12T08:49:56Z, Q-TASK-65-2 (a)) settles the Android leg outside this task: FLC-019 adds the save-completion wait, and TC-4.1.1 is proven in the post-deployment run after both merge. Any app error found after that becomes a new fast-lane bug in COMP-2."
+  test_cases:
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LogWorkoutE2eTest.kt:32 `tc_4_1_1 a saved workout shows a chest dot on today in the calendar`. The name starts with the case ID. It uses the case's data, Barbell Bench Press 10×60, 8×65, 6×70 (:46). It asserts 'Chest dot' inside today's cell (CHEST_DOT :17). Level e2e."
+        - "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/LogWorkoutE2eTest.kt:31 tc_4_1_1_aSavedWorkoutShowsAChestDotOnTodayInTheCalendar: same data (:46), same Chest dot assertion, level e2e."
+        - "The tests encode the case correctly. Per the human's decision on Q-TASK-65-2, the run against dev is the post-deployment job after this change and FLC-019 merge. It doesn't run on the change request (_shared §11: 'not run here')."
+  design_conformance:
+    - id: "DES-001 §3.2"
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:337-339 'Add set to <exercise name>' (ScreenLabels.addSet), unchanged"
+        - "LogWorkoutScreen.kt:310-311: Loading adds only an unlabelled empty Line; no new screen text or accessibility label"
+  findings:
+    - id: F-2
+      severity: note
+      about: "LogWorkoutScreen.kt:311"
+      text: >-
+        Carried from rounds 1 and 2, unchanged. The browser fix is plausible, but it wasn't reproduced against the
+        local stand-in with a delayed getPreviousPerformance response. A wrapped Failed message, or the previous-only
+        rows of Found, can still move "Add set to". TC-4.1.1 needs neither.
+      suggestion: "Optional. The post-deployment run will confirm the fix."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "F-1 / Q-TASK-65-2"
+      text: >-
+        F-1 is in `resolves` because the human settled it for this task in a recorded answer (Q-TASK-65-2 (a),
+        2026-12-12T08:49:56Z). The commit itself doesn't change the Android path. The Android cause is still
+        unconfirmed. If TC-4.1.1 fails on Android after FLC-019, it goes to a new fast-lane bug in COMP-2, as the
+        answer says. The task closes with `sdlc/run close` only once TC-4.1.1 passes against dev.
+      suggestion: "Close the task only after the post-deployment run of TC-4.1.1 passes on browser and Android with FLC-019 merged."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-3]
