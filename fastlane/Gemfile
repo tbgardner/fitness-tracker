@@ -1,0 +1,5 @@
+# PLAN-001/TASK-58: the gems of the release workflow (.github/workflows/release.yml), installed with
+# BUNDLE_GEMFILE=fastlane/Gemfile bundle install. DES-001 D-10.
+source "https://rubygems.org"
+
+gem "fastlane", "~> 2.228"

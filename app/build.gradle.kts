@@ -144,8 +144,23 @@ android {
         applicationId = "io.github.tbgardner.fitness"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        // PLAN-001/TASK-58: the release workflow passes the version of the tag and the run number (DES-001 D-10).
+        versionCode = providers.gradleProperty("fitness.versionCode").map { it.toInt() }.getOrElse(1)
+        versionName = providers.gradleProperty("fitness.versionName").getOrElse("0.1.0")
+    }
+    // PLAN-001/TASK-58 (DES-001 D-10): the upload key of Play App Signing. The release workflow gives the keystore through
+    // environment variables from GitHub encrypted secrets; without them the release build is unsigned, as before.
+    val uploadKeystore = providers.environmentVariable("FITNESS_UPLOAD_KEYSTORE").orNull
+    if (uploadKeystore != null) {
+        signingConfigs {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = providers.environmentVariable("FITNESS_UPLOAD_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("FITNESS_UPLOAD_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("FITNESS_UPLOAD_KEY_PASSWORD").get()
+            }
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("upload")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
