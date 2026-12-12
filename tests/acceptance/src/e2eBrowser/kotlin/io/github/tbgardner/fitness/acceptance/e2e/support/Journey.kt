@@ -7,6 +7,7 @@ import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
 import com.microsoft.playwright.options.AriaRole
 import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import io.github.tbgardner.fitness.acceptance.helper.CodeKind
@@ -149,6 +150,33 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     }
 
     fun see(text: String) = page.getByText(text).first().waitFor()
+
+    /**
+     * Clicks "Save workout" and waits until the save has finished: the app shows the calendar home only after the API stored the
+     * workout (FLC-019), so its "Log workout" button is shown and "Save workout" is gone. If the app shows an error instead, or
+     * nothing changes in 10 s, the case fails with a screenshot.
+     */
+    fun saveWorkout() {
+        click(WorkoutTexts.SAVE_WORKOUT)
+        val home = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.LOG_WORKOUT)).first()
+        val errors = listOf("workout_error_not_saved", "auth_error_unexpected").map { Messages[it] }
+        val deadline = System.currentTimeMillis() + 10_000
+        while (true) {
+            val shownError = errors.firstOrNull { page.getByText(it).count() > 0 }
+            if (shownError != null) {
+                screenshot("save-failed")
+                fail("Saving the workout failed: the app shows \"$shownError\"")
+            }
+            val saved = home.isVisible &&
+                page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.SAVE_WORKOUT)).count() == 0
+            if (saved) return
+            if (System.currentTimeMillis() > deadline) {
+                screenshot("save-not-finished")
+                fail("Saving the workout did not finish in 10 s: the calendar home (\"${WorkoutTexts.LOG_WORKOUT}\") is not shown")
+            }
+            page.waitForTimeout(200.0)
+        }
+    }
 
     /** The text and the accessibility label of the message are both shown (DES-001 §3.1). */
     fun seeMessage(key: String) {

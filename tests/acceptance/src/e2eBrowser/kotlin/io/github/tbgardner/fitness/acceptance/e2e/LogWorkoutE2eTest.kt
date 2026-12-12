@@ -47,10 +47,9 @@ class LogWorkoutE2eTest {
             visitor.fill(WorkoutTexts.weight(exercise, index + 1), weight)
         }
         visitor.screenshot("workout-entered")
-        visitor.click(WorkoutTexts.SAVE_WORKOUT)
+        visitor.saveWorkout()
 
         // Then the workout is stored (the user logs out and in again, so the calendar can show only what the API holds)
-        visitor.see(io.github.tbgardner.fitness.acceptance.e2e.support.Texts.CALENDAR)
         visitor.click(io.github.tbgardner.fitness.acceptance.e2e.support.Texts.LOG_OUT)
         visitor.seeLoginScreen()
         visitor.logIn(email, "Lift2026")

@@ -59,8 +59,7 @@ class HistoryE2eTest {
         app.press(WorkoutTexts.addSet(exercise))
         app.typeInto(WorkoutTexts.reps(exercise, 1), reps.toString())
         app.typeInto(WorkoutTexts.weight(exercise, 1), weightKg)
-        app.press(WorkoutTexts.SAVE_WORKOUT)
-        app.see(HistoryTexts.CALENDAR)
+        app.saveWorkout()
     }
 
     /** Logs out and in again, so that what follows shows only what the API holds. */
@@ -140,7 +139,7 @@ class HistoryE2eTest {
                 app.typeInto(WorkoutTexts.reps(squat, 1), "8")
                 app.typeInto(HistoryTexts.DATE_TIME, HistoryTexts.dateTime("2026-03-05", "10:00"))
                 app.screenshot("TC-10.2.1", "android-workout-edited")
-                app.press(WorkoutTexts.SAVE_WORKOUT)
+                app.saveWorkout()
                 logOutAndIn(app, account)
 
                 // Then the calendar shows the edited data: no dot today, a legs dot on 5 March 2026

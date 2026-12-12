@@ -67,8 +67,7 @@ class AccountE2eTest {
         app.press(WorkoutTexts.addSet(exercise))
         app.typeInto(WorkoutTexts.reps(exercise, 1), reps.toString())
         app.typeInto(WorkoutTexts.weight(exercise, 1), weightKg)
-        app.press(WorkoutTexts.SAVE_WORKOUT)
-        app.see("Calendar")
+        app.saveWorkout()
     }
 
     private fun dotsInside(isoDate: String, dot: String) = rule.onAllNodes(

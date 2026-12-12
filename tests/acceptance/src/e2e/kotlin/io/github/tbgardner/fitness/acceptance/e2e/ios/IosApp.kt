@@ -68,6 +68,18 @@ class IosApp(private val test: ComposeUiTest) {
         test.waitUntil("a node matching $matcher is shown", 10_000) { test.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /**
+     * Presses "Save workout" and waits until the save has finished: the app shows the calendar home only after the API stored the
+     * workout (FLC-019), so "Log workout" is shown and "Save workout" is gone.
+     */
+    fun saveWorkout() {
+        press(SAVE_WORKOUT)
+        test.waitUntil("the calendar home is shown after Save workout", 10_000) {
+            test.onAllNodes(hasText(LOG_WORKOUT) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() &&
+                test.onAllNodes(hasText(SAVE_WORKOUT)).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON) // from the login screen to the sign-up form
         // The login screen has "Email" and "Password" fields too: wait for what only the sign-up form has, or the typing goes to
@@ -90,6 +102,8 @@ class IosApp(private val test: ComposeUiTest) {
     private companion object {
         /** The evidence folder of the sign-up screenshots, which every test's Given shares. */
         const val SIGN_UP_EVIDENCE = "sign-up"
+        const val SAVE_WORKOUT = "Save workout"
+        const val LOG_WORKOUT = "Log workout"
     }
 
     /**

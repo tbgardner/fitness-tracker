@@ -59,7 +59,7 @@ class HistoryE2eTest {
             visitor.fill(WorkoutTexts.reps(squat, 1), "8")
             visitor.fill(ExerciseTexts.DATE_TIME, HistoryTexts.dateTime("2026-03-05", "10:00"))
             visitor.screenshot("workout-edited")
-            visitor.click(WorkoutTexts.SAVE_WORKOUT)
+            visitor.saveWorkout()
             visitor.logOutAndIn(email, "Lift2026")
 
             // Then the calendar shows the edited data: no dot today, a legs dot on 5 March 2026
