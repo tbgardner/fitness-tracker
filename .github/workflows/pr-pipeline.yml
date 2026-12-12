@@ -231,10 +231,36 @@ jobs:
           LOG_REF: ${{ github.event.pull_request.base.sha || github.sha }}
         run: .github/scripts/acceptance-gate.sh test-results unit contract ui infra
 
+  # FLC-020 (conventions: pipeline and release changes are proven in the pipeline): lint the workflows and the release scripts, and
+  # test the release gate's decision with fixture files. No secrets. actionlint is pinned by version and checked by sha256;
+  # shellcheck is the runner's.
+  delivery:
+    name: Workflows and release scripts (actionlint, shellcheck, release gate test)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ACTIONLINT_VERSION: '1.7.12'
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8   # actionlint_1.7.12_linux_amd64.tar.gz
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install actionlint
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/actionlint.tar.gz" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+      - name: actionlint (deploy.yml, release.yml)
+        run: "$RUNNER_TEMP/actionlint" -color .github/workflows/deploy.yml .github/workflows/release.yml
+      - name: shellcheck (release scripts)
+        run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/release-prepare.sh
+      - name: Release gate decision (fixtures)
+        run: .github/scripts/test-release-gate.sh
+
   pr-pipeline:
     name: pr-pipeline
     if: always()
-    needs: [changes, sdlc, kotlin, ios, infra, acceptance-gate]
+    needs: [changes, sdlc, kotlin, ios, infra, acceptance-gate, delivery]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
