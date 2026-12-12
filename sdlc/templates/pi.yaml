@@ -1,0 +1,51 @@
+# PI — Program Increment record (template). Only for a product whose constitution says `cadence: pi`
+# (conventions: PI). One per PI, in sdlc/pi/PI-NNN.yaml. Drafted at PI planning (AI may draft it from the Briefs
+# and Plans), approved by the PM and the tech lead. It is the only place the schedule lives: Plans never carry
+# sprints, so moving a milestone to another sprint is a new version of this record, never a new Plan version.
+# Checked by sdlc/tools/check_pi.py.
+#
+# Lookahead (one sprint): work scheduled in SPR-k starts from artifacts approved by the end of SPR-k-1. SPR-1's
+# Plans are approved at PI planning, before this record is. During SPR-k the humans approve what SPR-k+1 needs.
+
+id: PI-000
+type: pi
+version: 1
+status: draft                 # draft | in_review | approved | superseded
+product: "<product>"
+parents:
+  - { id: CON, version: 1 }   # the constitution version that sets cadence: pi
+release: per_milestone        # per_milestone | per_pi — the client's choice for this PI
+
+sprints:                      # SPR-1..SPR-n, in order, no overlap; dates are the team's
+  - { id: SPR-1, start: YYYY-MM-DD, end: YYYY-MM-DD }
+
+capacity:                     # human gate hours per sprint, per role: approvals, questions, reviews, demos.
+  pm: 0                       # This is the real limit on how much the PI can hold, not agent time.
+  tech_lead: 0
+
+objectives:                   # OBJ-1..n, highest business value first
+  - id: OBJ-1
+    text: ""                  # the outcome, in the PM's words
+    business_value: 0         # 1–10, the PM's
+    committed: true           # false = stretch
+    briefs: [BRF-000]
+    milestones: []            # PLAN-NNN/MS-n of these Briefs; empty while a Brief has no Plan yet
+
+schedule:
+  milestones:                 # every milestone in the objectives → the sprint it is done in
+    - { milestone: PLAN-000/MS-1, sprint: SPR-1 }
+  briefs_ready:               # a Brief with no Plan yet → the sprint by whose end its Spec, Design, Test design
+    - { brief: BRF-000, by: SPR-1 }   # and Plan are approved; its milestones go in SPR-(by+1) or later
+
+dependencies:                 # on people or systems outside the team
+  - { id: DEP-1, text: "", owner: "", needed_by: SPR-1, status: open }    # open | done
+
+risks:
+  - { id: R-1, text: "", owner: "", status: owned }    # resolved | owned | accepted | mitigated
+
+open_questions: []            # { id: Q-n, text, status: open | answered, answer }
+
+approved_by: []               # { name, role: pm | tech_lead, date } — written by each approver at the gate
+
+changelog:
+  - { version: 1, date: YYYY-MM-DD, author: "", change: Initial PI record }

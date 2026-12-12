@@ -1,0 +1,175 @@
+"""Readiness check (conventions: Constitution rule 5, PI rule 5): what the humans must approve next.
+Usage: readiness.py [--date YYYY-MM-DD] [--pi PI-NNN]     (run from anywhere inside the repository)
+`sdlc/run status` prints the same lines.
+
+cadence: flow — lists the Briefs between intake and an approved Plan, with what each still needs, and warns when
+               there are more than the constitution's `planning_wip`.
+cadence: pi   — reads the PI record whose sprints cover the date (or the next approved one; --pi picks one) and lists,
+               for the coming sprint, every scheduled milestone whose Plan isn't approved and every `briefs_ready`
+               Brief that is due by the end of the current sprint, with the artifacts still missing or unapproved.
+               Anything that should already be approved is listed as overdue.
+Exit code 0 when nothing is overdue or over the limit, 1 otherwise (so a pipeline or a script can use it)."""
+import argparse, datetime, glob, os, re, sys, yaml
+from sdlc_lib import find_root, front_matter
+
+ART_RE = re.compile(r'^(BRF|SPEC|DES|TST|PLAN)-\d{3}\.(md|yaml)$')
+STAGES = (('SPEC', 'Spec'), ('DES', 'Design'), ('TST', 'Test design'), ('PLAN', 'Plan'))
+
+
+def load_artifacts(root):
+    """id -> meta for every Brief, Spec, Design, Test design and Plan under sdlc/artifacts/."""
+    arts = {}
+    for p in glob.glob(os.path.join(root, 'sdlc', 'artifacts', '**', '*'), recursive=True):
+        if not ART_RE.match(os.path.basename(p)):
+            continue
+        text = open(p, encoding='utf-8').read()
+        meta = front_matter(text) if p.endswith('.md') else (yaml.safe_load(text) or {})
+        if isinstance(meta, dict) and meta.get('id'):
+            arts[meta['id']] = meta
+    return arts
+
+
+def parents(meta, prefix):
+    return [p['id'] for p in meta.get('parents') or [] if str(p.get('id', '')).startswith(prefix)]
+
+
+def children(arts, parent_id, kind):
+    return sorted(a for a, m in arts.items() if a.startswith(kind + '-') and parent_id in parents(m, ''))
+
+
+def brief_chain(arts, brief):
+    """(ready, [what is still missing or unapproved]) for one Brief: ready when it has at least one Spec and every
+    Spec has an approved Plan (through its Design)."""
+    def st(aid):
+        m = arts[aid]
+        return f"{aid} v{m.get('version')} is {m.get('status')}"
+    if brief not in arts:
+        return False, [f'{brief} not found']
+    todo = [] if arts[brief].get('status') == 'approved' else [st(brief)]
+    specs = [s for s in children(arts, brief, 'SPEC') if arts[s].get('status') != 'superseded']
+    if not specs:
+        return False, todo + ['no Spec yet']
+    ready = True
+    for s in specs:
+        des = [d for d in children(arts, s, 'DES') if arts[d].get('status') != 'superseded']
+        tst = [t for t in children(arts, s, 'TST') if arts[t].get('status') != 'superseded']
+        plans = [p for d in des for p in children(arts, d, 'PLAN') if arts[p].get('status') != 'superseded']
+        if any(arts[p].get('status') == 'approved' for p in plans):
+            continue
+        ready = False
+        for kind, label, ids in (('SPEC', 'Spec', [s]), ('DES', 'Design', des), ('TST', 'Test design', tst),
+                                 ('PLAN', 'Plan', plans)):
+            if not ids:
+                todo.append(f'no {label} yet' + (f' (for {s})' if len(specs) > 1 else ''))
+            todo += [st(i) for i in ids if arts[i].get('status') != 'approved']
+    return ready, todo
+
+
+def plan_brief(arts, plan_id):
+    d = next(iter(parents(arts.get(plan_id, {}), 'DES-')), None)
+    s = next(iter(parents(arts.get(d, {}), 'SPEC-')), None) if d else None
+    return next(iter(parents(arts.get(s, {}), 'BRF-')), None) if s else None
+
+
+def pick_pi(root, today, want=None):
+    recs = []
+    for p in sorted(glob.glob(os.path.join(root, 'sdlc', 'pi', 'PI-*.yaml'))):
+        r = yaml.safe_load(open(p, encoding='utf-8')) or {}
+        if r.get('sprints'):
+            recs.append(r)
+    if want:
+        return next((r for r in recs if r.get('id') == want), None)
+    live = [r for r in recs if r.get('status') == 'approved']
+    for r in live:
+        if r['sprints'][0]['start'] <= today <= r['sprints'][-1]['end']:
+            return r
+    later = [r for r in live if r['sprints'][0]['start'] > today]
+    return min(later, key=lambda r: r['sprints'][0]['start']) if later else None
+
+
+def flow_lines(arts, wip):
+    briefs = sorted(a for a, m in arts.items() if a.startswith('BRF-') and m.get('status') != 'superseded')
+    planning = [(b, brief_chain(arts, b)[1]) for b in briefs if not brief_chain(arts, b)[0]]
+    lines = [f'Cadence: flow — {len(planning)} Brief(s) between intake and an approved Plan (planning_wip {wip})']
+    lines += [f"  {b}: " + '; '.join(todo) for b, todo in planning]
+    bad = len(planning) > wip
+    if bad:
+        lines.append(f'  over the limit by {len(planning) - wip}: finish planning a Brief before starting intake on another')
+    return lines, bad
+
+
+def pi_lines(root, arts, today, want=None):
+    pi = pick_pi(root, today, want)
+    if not pi:
+        return ['Cadence: pi — no approved PI record covers or follows ' + today.isoformat() +
+                ' (sdlc/pi/PI-NNN.yaml; PI planning is due)'], True
+    sprints = pi['sprints']
+    k = next((i for i, s in enumerate(sprints, 1) if s['start'] <= today <= s['end']), 0)
+    if not k and today > sprints[-1]['end']:
+        return [f"Cadence: pi — {pi['id']} ended on {sprints[-1]['end']}; PI planning for the next PI is due"], True
+    if k:
+        left = (sprints[k - 1]['end'] - today).days
+        head = f"Cadence: pi — {pi['id']} v{pi.get('version')} ({pi.get('status')}), SPR-{k} of {len(sprints)}, ends {sprints[k - 1]['end']} ({left} day(s) left)"
+    else:
+        head = f"Cadence: pi — {pi['id']} v{pi.get('version')} ({pi.get('status')}) starts {sprints[0]['start']}: PI planning"
+    nxt = k + 1
+    sched = pi.get('schedule') or {}
+    overdue, coming = [], []
+    for e in sched.get('milestones') or []:
+        m, s = e.get('milestone'), e.get('sprint')
+        n = int(str(s).split('-')[1]) if re.fullmatch(r'SPR-\d+', str(s)) else None
+        pid = str(m).split('/')[0]
+        pm = arts.get(pid)
+        if n is None or (pm and pm.get('status') == 'approved'):
+            continue
+        what = f"{m}, scheduled in {s}: {pid}" + (f" v{pm.get('version')} is {pm.get('status')}" if pm else ' not found')
+        if n <= k or (k == 0 and n == 1):
+            overdue.append(what)
+        elif n == nxt:
+            coming.append(what)
+    for e in sched.get('briefs_ready') or []:
+        b, s = e.get('brief'), e.get('by')
+        n = int(str(s).split('-')[1]) if re.fullmatch(r'SPR-\d+', str(s)) else None
+        ready, todo = brief_chain(arts, b)
+        if n is None or ready:
+            continue
+        what = f"{b}, ready by the end of {s}: " + '; '.join(todo)
+        if n < k:
+            overdue.append(what)
+        elif n == k or (k == 0 and n == 1):
+            coming.append(what)
+    lines = [head]
+    lines += [f'  OVERDUE: {x}' for x in overdue]
+    if k < len(sprints):
+        due = max(k, 1)
+        lines.append(f'  Due by the end of SPR-{due}' + (f' (for SPR-{due + 1})' if due < len(sprints) else '') +
+                     (':' if coming else ': nothing'))
+        lines += [f'    {x}' for x in coming]
+    elif not overdue:
+        lines.append('  last sprint: nothing left to approve in this PI; prepare the next PI planning')
+    return lines, bool(overdue)
+
+
+def readiness(root, today=None, want_pi=None):
+    """(lines, problem) for the product at `root`; problem = something overdue or over the WIP limit."""
+    today = today or datetime.date.today()
+    cp = os.path.join(root, 'sdlc', 'constitution.md')
+    con = front_matter(open(cp, encoding='utf-8').read()) if os.path.isfile(cp) else {}
+    arts = load_artifacts(root)
+    if con.get('cadence', 'flow') == 'pi':
+        return pi_lines(root, arts, today, want_pi)
+    return flow_lines(arts, int(con.get('planning_wip', 2)))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--date', type=datetime.date.fromisoformat, help='check as of this date (default: today)')
+    ap.add_argument('--pi', help='this PI record instead of the current one')
+    a = ap.parse_args()
+    lines, problem = readiness(find_root(os.getcwd()), a.date, a.pi)
+    print('\n'.join(lines))
+    sys.exit(1 if problem else 0)
+
+
+if __name__ == '__main__':
+    main()
