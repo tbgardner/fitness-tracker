@@ -1,0 +1,90 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead and the PM) from the
+# tech lead's decision of 2026-12-12: nothing reaches prod or the stores while the acceptance tests are red.
+
+id: FLC-020
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: small_change         # D-12 and D-10 gain a gate; the release flow changes, the apps' behaviour doesn't
+title: "Deploy to prod and release to the stores only from commits whose acceptance tests passed"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  In deploy.yml, `deploy-prod` needs only `deploy-dev`, so prod is deployed while "Acceptance tests against dev" fails: every
+  deploy run on main since 2026-12-11 (e.g. 48947066933 on cc52ee5, 48954454249 on ac6b2e7) deployed prod with red acceptance
+  tests, gated only by the tech lead's approval. iOS e2e runs only nightly (TST-001 strategy) and gates nothing; the nightly run
+  failed on 2026-12-11 without consequence. The tech lead decided on 2026-12-12: prod waits for green acceptance tests, with a
+  recorded override for emergencies, and a store release needs a green iOS e2e run on the tagged commit.
+created: 2026-12-12
+drafted_by: "Claude (chat), for the tech lead and the PM"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # D-12 and D-10 are refined, not replaced; no new component
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: deploy.yml, release.yml, one helper script
+
+artifact_changes:
+  - artifact: DES-001
+    from_version: 19
+    to_version: 20
+    change: >-
+      D-12 Decision: the prod deployment job also waits for the post-deployment acceptance job (integration and e2e against dev)
+      of the same run, and runs only if it passed. An emergency deployment despite failing tests is a manual run of the deploy
+      workflow from main with a required written reason; it still waits for the tech lead's approval, and the reason is shown in
+      the run's summary. D-10 Consequences: a version tag releases to the stores only if, for the tagged commit, the deploy
+      workflow's run passed (acceptance tests and prod deployment) and an iOS end-to-end run on the simulator passed (the nightly
+      run, or the same workflow started by hand on that commit). §10: the post-deployment paragraph and the "Store testing" row say
+      so.
+  - artifact: PLAN-001
+    from_version: 31
+    to_version: 32
+    change: "Parent DES-001 v20; no task changes."
+
+task:
+  id: FLC-020/TASK-1
+  title: "Gate the prod deployment on the acceptance tests, and the store release on them and on iOS e2e"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - DES-001 §4 D-10
+    - DES-001 §4 D-12
+    - DES-001 §10
+  change: >
+    1. .github/workflows/deploy.yml: `deploy-prod` gets `needs: [deploy-dev, acceptance-dev]` and runs only when acceptance-dev
+    succeeded. 2. Override: a `workflow_dispatch` trigger with a required input `override_reason`; in a manual run from main with
+    a reason, deploy-prod runs even if acceptance-dev failed (`if: always()` plus that condition; a cancelled or skipped deploy-dev
+    still stops it), writes the reason and the run link to the job summary, and still runs in the environment `prod` (the tech
+    lead's approval). Without a reason, a manual run behaves like a push. 3. .github/workflows/release.yml: a first job
+    "Release gate" (no secrets, no environment) that, for the tagged commit, finds with the GitHub API (github.token, read
+    permissions only) a successful run of the deploy workflow and a successful run of nightly-ios-e2e (or release-matrix if it
+    runs iOS e2e), and otherwise fails with a message naming what is missing and how to start it (`gh workflow run
+    nightly-ios-e2e.yml --ref main`); both store jobs need it. The lookup goes in .github/scripts/release-prepare.sh (or a new
+    .github/scripts/release-gate.sh), so it is a script the "Release lanes" check (FLC-018) can lint. 4. The pull-request
+    pipeline proves what it can without secrets (conventions: "proven in the pipeline"): actionlint on both workflows, shellcheck
+    on the script, and a unit test of the gate's decision (passing and failing API answers from fixture files).
+  definition_of_done:
+    - "The pull-request pipeline passes, including actionlint, shellcheck and the gate's tests"
+    - "In deploy.yml, deploy-prod needs acceptance-dev and runs only when it passed, or in a manual run with a reason"
+    - "After merge: the deploy run of the merge commit deploys prod only if its acceptance tests passed (shown in the run's graph)"
+    - "After merge: a tag on a commit without a green iOS e2e run stops at the Release gate with a message naming what is missing"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # small_change: the release flow the PM relies on changes
+
+links:
+  reviews: []
+  release: null
