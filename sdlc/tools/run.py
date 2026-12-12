@@ -76,7 +76,7 @@ title text. Local state keeps the number it was started with: finish started tas
 Exit code 1 when the step failed or isn't allowed now."""
 import argparse, datetime, glob, hashlib, importlib.util, json, os, re, shlex, subprocess, sys, tempfile, yaml
 from concurrent.futures import ThreadPoolExecutor
-from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, renumbering_commits, task_from_title, sha256
+from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, renumbering_commits, task_from_title, sha256, brief_of
 
 ROOT = find_root(os.getcwd())
 os.chdir(ROOT)
@@ -3134,6 +3134,11 @@ def cmd_flc_record(a):
     role = 'implementation-test' if t.get('type') == 'test' else 'coder'
     role_at = f'{role}@{card_version(role)}'
     rerun = f'sdlc/run flc {fid}'
+    try:   # every agent run must be logged (Usage rule 2): find the ledger before the agent runs, not after (L-016)
+        brief_of(ROOT, fid)
+    except LookupError as e:
+        report(f'nothing: the usage of {fid} can\'t be attributed to a Brief, so its agent runs would not be logged.',
+               found=[str(e)], nxt=f'fix {rel} (`affects`) in a new version, or the attribution rule', ok=False)
     cr = plat.find_change_request(branch)
 
     if a.approve:
@@ -3241,6 +3246,7 @@ def cmd_flc_record(a):
     st['change_request'] = {'number': cr['number'], 'url': cr['url']}
     save()
     print(f"{cr['url']} — waiting for the pipeline…", flush=True)
+    _await_head(plat, cr['number'], sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip())   # not the old head's checks
     passed, checks = plat.wait_for_checks(cr['number'])
     report(f"flc — {fid}: pushed to {cr['url']}; pipeline {'PASSED' if passed else 'FAILED'}:\n" +
            '\n'.join(f'               {r:8} {n}' for n, r, _ in checks),
