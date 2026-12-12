@@ -250,9 +250,9 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/actionlint.tar.gz" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
-      - name: actionlint (deploy.yml, release.yml)
+      - name: actionlint (.github/workflows/)
         run: |
-          "$RUNNER_TEMP/actionlint" -color .github/workflows/deploy.yml .github/workflows/release.yml
+          "$RUNNER_TEMP/actionlint" -color
       - name: shellcheck (release scripts)
         run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/release-prepare.sh
       - name: Release gate decision (fixtures)
@@ -272,8 +272,6 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     env:
       BUNDLE_GEMFILE: ${{ github.workspace }}/fastlane/Gemfile
-      ACTIONLINT_VERSION: '1.7.12'
-      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8   # actionlint_1.7.12_linux_amd64.tar.gz
     steps:
       - uses: actions/checkout@v6
       - name: Ruby and the locked fastlane gems
@@ -307,15 +305,6 @@ jobs:
           bundle exec fastlane lanes | tee "$RUNNER_TEMP/lanes.txt"
           grep -q 'android internal' "$RUNNER_TEMP/lanes.txt"
           grep -q 'ios testflight_beta' "$RUNNER_TEMP/lanes.txt"
-      - name: Install actionlint
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          curl -sSfL -o "$RUNNER_TEMP/actionlint.tar.gz" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
-      - name: actionlint (.github/workflows/)
-        if: matrix.os == 'ubuntu-latest'
-        run: '"$RUNNER_TEMP/actionlint" -color'
       - uses: actions/setup-java@v5
         if: matrix.os == 'ubuntu-latest'
         with:
