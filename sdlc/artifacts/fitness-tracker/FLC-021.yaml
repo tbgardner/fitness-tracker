@@ -5,7 +5,7 @@ id: FLC-021
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # three Android e2e tests stop for reasons in the tests and their harness; no behaviour changes
 title: "Fix the Android e2e harness and steps that stop TC-1.6.2, TC-3.1.1 and TC-10.2.1"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   Deploy run 48967408523 (602ddfb): every browser case passes; four Android cases fail. Three of them stop in the tests:
   (1) TC-1.6.2, blackbox (VerifyYourEmailBlackboxE2eTest.kt:20): "no field Email" at BlackboxApp.field (BlackboxApp.kt:75).
@@ -72,8 +72,8 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-12 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-12 }          # not needed: no new test case, no behaviour change
 
 links:
   reviews: []
