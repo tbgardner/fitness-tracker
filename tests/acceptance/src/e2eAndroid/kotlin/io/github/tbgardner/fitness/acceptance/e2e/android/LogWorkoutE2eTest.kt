@@ -1,6 +1,5 @@
 package io.github.tbgardner.fitness.acceptance.e2e.android
 
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import org.junit.Rule
 import org.junit.Test
 
@@ -25,7 +24,7 @@ object WorkoutTexts {
 /** Log a workout (SPEC-001/US-4.AC-1), the full app on the Android emulator against dev (TST-001 levels: e2e), on its real clock. */
 class LogWorkoutE2eTest {
     @get:Rule
-    val rule = createEmptyComposeRule()
+    val rule = createAppComposeRule()
 
     @Test
     fun tc_4_1_1_aSavedWorkoutShowsAChestDotOnTodayInTheCalendar() {

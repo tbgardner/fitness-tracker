@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
@@ -32,7 +31,7 @@ private object AccountTexts {
 /** Deleting the account (SPEC-001/US-3.AC-1), the full app on the Android emulator against dev (TST-001 levels: e2e). */
 class AccountE2eTest {
     @get:Rule
-    val rule = createEmptyComposeRule()
+    val rule = createAppComposeRule()
 
     private fun waitForNode(what: String, matcher: SemanticsMatcher) {
         rule.waitUntil(what, 10_000) { rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }

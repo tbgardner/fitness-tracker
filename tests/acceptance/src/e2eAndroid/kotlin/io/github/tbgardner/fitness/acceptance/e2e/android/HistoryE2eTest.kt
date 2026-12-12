@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
@@ -41,7 +40,7 @@ object HistoryTexts {
  */
 class HistoryE2eTest {
     @get:Rule
-    val rule = createEmptyComposeRule()
+    val rule = createAppComposeRule()
 
     private fun tap(label: String) {
         val control = (hasText(label) or hasContentDescription(label)) and hasClickAction()

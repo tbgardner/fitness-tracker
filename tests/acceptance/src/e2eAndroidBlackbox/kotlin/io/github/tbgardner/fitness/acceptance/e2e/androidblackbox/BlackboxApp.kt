@@ -5,6 +5,7 @@ import android.util.Base64
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -82,8 +83,23 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
             ?: failWithScreen("no field $label")
     }
 
+    /**
+     * Looks the field up again right before setting its text and tries again when the object went stale in between: Compose
+     * redraws the screen while the keyboard or the previous field's change settles (FLC-023).
+     */
     fun type(label: String, value: String) {
-        field(label).text = value
+        retryWhenStale { field(label).text = value }
+    }
+
+    private fun retryWhenStale(action: () -> Unit) {
+        repeat(STALE_RETRIES - 1) {
+            try {
+                return action()
+            } catch (e: StaleObjectException) {
+                Thread.sleep(STALE_WAIT)
+            }
+        }
+        action()
     }
 
     /**
@@ -91,10 +107,12 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
      * clickable one, and a click at the text's centre reaches the button like a user's tap (FLC-016).
      */
     fun press(text: String) {
-        val button = device.wait(Until.findObject(By.text(text)), TIMEOUT)
-            ?: device.wait(Until.findObject(By.desc(text)), SHORT_TIMEOUT)
-            ?: failWithScreen("no button $text")
-        button.click()
+        retryWhenStale {
+            val button = device.wait(Until.findObject(By.text(text)), TIMEOUT)
+                ?: device.wait(Until.findObject(By.desc(text)), SHORT_TIMEOUT)
+                ?: failWithScreen("no button $text")
+            button.click()
+        }
         device.waitForIdle()
     }
 
@@ -189,6 +207,8 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         const val APP_PACKAGE = "io.github.tbgardner.fitness"
         private const val TIMEOUT = 10_000L
         private const val SHORT_TIMEOUT = 2_000L
+        private const val STALE_RETRIES = 4
+        private const val STALE_WAIT = 300L
 
         /** Where a failing step saves the screen; run-android-e2e.sh pulls it (FLC-016). */
         const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"
