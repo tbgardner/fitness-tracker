@@ -2987,7 +2987,7 @@ def _flc_checks(wt, fid, pending, want_status='draft'):
     return problems, rec
 
 
-def _flc_record_packet(fid, rel, text, t, role, branch):
+def _flc_record_packet(fid, rel, text, t, role, branch, meta=None):
     """Packet for the agent that makes an approved, hand-written fast-lane record's change."""
     scope = load_scope(ROOT) or {}
     paths = '\n'.join(f"- {c}: {', '.join(((scope.get('components') or {}).get(c) or {}).get('paths') or ['(not in scope.yaml)'])}"
@@ -3022,7 +3022,7 @@ its `change` says what to do, its `definition_of_done` what must hold, its `cont
 {paths}
 {chr(10).join(extra)}
 
-### Steps
+{_flc_artifact_steps(fid, meta)}### Steps
 1. Read the record's `context` and the files its `change` names.
 2. Make the change, inside those paths only. Run what you can locally (your card's step 7); a pipeline or release change
    follows "Pipeline and release changes are proven in the pipeline" (conventions: Task execution).
@@ -3033,7 +3033,21 @@ its `change` says what to do, its `definition_of_done` what must hold, its `cont
 """
 
 
-def _flc_record_checks(wt, rel, t):
+def _flc_artifact_steps(fid, meta):
+    """Packet section for the artifact versions a fast-lane record lists (Fast lane rule 3), or ''."""
+    changes = [x for x in (meta or {}).get('artifact_changes') or [] if isinstance(x, dict)]
+    if not changes:
+        return ''
+    who = (((meta or {}).get('approvals') or {}).get('tech_lead') or {}).get('by') or 'the tech lead'
+    rows = ''.join(f"- `{x['artifact']}` v{x.get('from_version')} → v{x.get('to_version')}: {x.get('change')}\n" for x in changes)
+    return (f"### The artifact versions this record approves (Fast lane rule 3)\n{rows}\n"
+            f"Write each one in this change, exactly as described and nothing more: `version` → the new number, the parents "
+            f"that move with it, a Changelog row naming {fid}, `status: approved`, `approved_by: \"{who}, through {fid}\"`, "
+            f"`approved_at: {datetime.date.today().isoformat()}`. A Plan's view is regenerated with "
+            f"`python3 sdlc/tools/render_plan.py <plan>`, never edited. Commit them before the code.\n\n")
+
+
+def _flc_record_checks(wt, rel, t, meta=None):
     """Deterministic checks of an agent's change for a hand-written fast-lane record. Returns problems."""
     problems = []
     files = set(sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split())
@@ -3047,7 +3061,22 @@ def _flc_record_checks(wt, rel, t):
     allowed = [p for c in t.get('components') or [] for p in ((scope.get('components') or {}).get(c) or {}).get('paths') or []]
     if t.get('writes_tests'):
         allowed += [scope.get('acceptance_tests', 'tests/acceptance/src/**')] + list(scope.get('acceptance_support') or [])
-    outside = sorted(f for f in files - {rel} if not matches(f, allowed))
+    arts = set()   # Fast lane rule 3: the artifact versions the record lists come with its change (FLC-017: SPEC, DES, TST, PLAN)
+    for x in (meta or {}).get('artifact_changes') or []:
+        ap = _artifact_file(str(x.get('artifact'))) if isinstance(x, dict) else None
+        if not ap:
+            problems.append(f"artifact_changes: {x.get('artifact') if isinstance(x, dict) else x} not found"); continue
+        arel = os.path.relpath(ap, ROOT)
+        arts.add(arel)
+        if arel.endswith('.yaml') and os.path.isfile(os.path.join(wt, arel[:-5] + '.view.md')):
+            arts.add(arel[:-5] + '.view.md')
+        if arel not in files:
+            problems.append(f"{arel}: artifact_changes lists v{x.get('to_version')}, but the change doesn't touch it"); continue
+        am, _ = _artifact_meta(os.path.join(wt, arel))
+        if am.get('version') != x.get('to_version') or am.get('status') != 'approved':
+            problems.append(f"{arel}: expected version {x.get('to_version')}, status approved (through {(meta or {}).get('id')}); "
+                            f"found version {am.get('version')}, status {am.get('status')}")
+    outside = sorted(f for f in files - {rel} - arts if not matches(f, allowed))
     if outside:
         problems.append(f"changes outside the record's paths: {', '.join(outside)}")
     v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
@@ -3144,7 +3173,7 @@ def cmd_flc_record(a):
     elif cr:
         message = open(a.message, encoding='utf-8').read() + '\n\nMake the changes in new commits on the same branch; ' \
             "don't push. Reply with the new commit(s) and what you changed." + BRANCH_RULE
-    packet = _flc_record_packet(fid, rel, text, t, role, branch) if not cr else None
+    packet = _flc_record_packet(fid, rel, text, t, role, branch, meta) if not cr else None
     if a.dry_run:
         print(packet or message)
         report(f'flc — {fid} (dry run): the {"packet" if packet else "message"} is above; nothing ran.', ok=True)
@@ -3182,7 +3211,7 @@ def cmd_flc_record(a):
         f.write(s['result'])
     save()
     print('\n----- agent -----\n' + s['result'] + '\n-----------------')
-    problems = _flc_record_checks(wt, rel, t)
+    problems = _flc_record_checks(wt, rel, t, meta)
     if problems and st.get('agent_session'):   # one round to fix what the checks found
         mfile = write_tmp('The checks of your change failed:\n\n' + '\n'.join(f'- {p}' for p in problems) +
                           '\n\nFix them in new commits on the same branch (don\'t push), then hand over again.')
@@ -3192,7 +3221,7 @@ def cmd_flc_record(a):
         if s2:
             with open(out, 'a', encoding='utf-8') as f:
                 f.write('\n\n----- after the checks -----\n\n' + s2['result'])
-        problems = _flc_record_checks(wt, rel, t)
+        problems = _flc_record_checks(wt, rel, t, meta)
     if problems:
         report(f'flc — {fid}: the change fails its checks; nothing was pushed.',
                found=problems + [f'worktree: {os.path.relpath(wt, ROOT)}', f'agent report: {os.path.relpath(out, ROOT)}'],
