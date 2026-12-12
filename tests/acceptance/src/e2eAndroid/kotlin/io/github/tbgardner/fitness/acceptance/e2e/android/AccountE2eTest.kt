@@ -104,6 +104,7 @@ class AccountE2eTest {
                 app.screenshot("TC-3.1.1", "android-logged-out")
                 // and can't log in again
                 app.logIn(account.email, account.password)
+                app.assertMessage(Messages.invalidCredentials) // the login request is finished before the next step
                 app.assertLoginScreenShown()
                 app.assertNotLoggedIn()
                 account.assertStatus(AccountStatus.NONE, "the account no longer exists")

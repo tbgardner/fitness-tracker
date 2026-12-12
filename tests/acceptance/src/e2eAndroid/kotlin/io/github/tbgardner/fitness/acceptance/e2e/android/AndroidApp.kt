@@ -65,6 +65,7 @@ object Messages {
     }
 
     val verifiedLogIn: String get() = value("auth_info_verified_log_in")
+    val invalidCredentials: String get() = value("auth_error_invalid_credentials")
     val sendNewCode: String get() = value("auth_action_send_new_code")
 
     private fun value(key: String): String = checkNotNull(values[key]) { "no string resource $key" }
