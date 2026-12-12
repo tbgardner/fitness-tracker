@@ -24,7 +24,7 @@ The approved Design and Test design in `parents` and, through them, the Spec. No
 - Renumbering an existing plan is a new plan version: renumber every reference in the plan (`depends_on`, `affects`, text), rename runbooks named after a task, and append `{plan_version, map: {old: new}}` to `renumbered` for every task whose number changed. Never edit earlier entries.
 - **Retire superseded tests** (Plan rule 15): when the Spec supersedes earlier items, put every retired case (`check_plan.py` lists them) in the `retires_tests` of one test task, ordered before the implementing task of the superseding item.
 - Assign every test case to exactly one implementing task (`tests`). Every case above unit level also goes to a test task (`writes_tests`), and the implementing task depends on that test task.
-- Use `executor: human` for accounts, payments, store submissions and approvals.
+- Use `executor: human` for accounts, payments, store submissions and approvals. Write each human task's runbook with the Plan (Plan rule 16): the steps, and an **Outputs** table with the exact name and place of everything it produces (secret names, environments, app ids, accounts). Pick the names yourself where the Design leaves them open; an agent task that uses them lists the runbook in its `context`.
 - Write a `context` list per task that points only at what the task needs. `build_context.py` must resolve every entry, so use the entry forms in `agents/context-packet.md`.
 - Set `review: human` explicitly on tasks touching identity, account deletion or permissions, so the default rule doesn't depend on `sdlc/scope.yaml` existing.
 - Raise a gap in the Design as an open question. Its answer needs a new Design version first.
