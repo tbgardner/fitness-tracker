@@ -1,0 +1,86 @@
+id: REV-TASK-65-r1
+type: review
+task: PLAN-001/TASK-65
+change_request: "pull request #281"
+commit: "dddba55f84b07409de0d0bf50811a1566348676d"
+round: 1
+date: 2026-12-12
+packet: "f6824bae7e7435291df6323632889fba64a40d09111c6c08b50177fbbea18323"
+agents:
+  author: "coder@6 (Claude Code / Claude Sonnet 5.5, per the commit trailer)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "Kotlin (iOS)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; e2e cases are not run on the change request
+  cases: pass              # check_cases.py within the acceptance gate: success
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # diff touches only app/src/commonMain/... (COMP-2); no acceptance test changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-001/US-4.AC-1
+      verdict: unclear
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:99-121 (send: createWorkout, then onSaved)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:108-122 (default performedAt is now, with the zone's offset)"
+        - "deploy run 48947066933 (human's answer on the change request, 2026-12-12T08:33:50Z): on Android a workout saved at the default 'now' shows no dot on today; not explained or addressed by this commit (F-1)"
+  test_cases:
+    - id: TC-4.1.1
+      verdict: not_proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LogWorkoutE2eTest.kt:31 `tc_4_1_1 a saved workout shows a chest dot on today in the calendar` (case data and then: Barbell Bench Press 60×10, 65×8, 70×6; Chest dot inside today's cell; level e2e)"
+        - "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/LogWorkoutE2eTest.kt:30 tc_4_1_1_aSavedWorkoutShowsAChestDotOnTodayInTheCalendar (same data)"
+        - "The last dev run (48947066933) failed on browser and Android. Head dddba55 has not run against dev, and the change request has no cause or fix for the Android failure (F-1)."
+  design_conformance:
+    - id: "DES-001 §3.2"
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:337-339 'Add set to <exercise name>' (ScreenLabels.addSet), unchanged"
+        - "LogWorkoutScreen.kt:310-315: the previous-performance line keeps its texts; Loading adds only an unlabelled empty Line, so no new screen text or accessibility label"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-4.1.1 on Android; SPEC-001/US-4.AC-1"
+      text: >-
+        The human's answer on the change request reports two separate failures in deploy run 48947066933. This commit
+        addresses only the browser one: the "Add set to" click lands where the button used to be after the layout shifts.
+        The Android leg fails at a different step. The sets were entered (Android presses by semantics node, not by a
+        mouse position recorded earlier), the save was pressed, and after logging out and in no dot is shown on today.
+        The layout shift doesn't explain that, and dddba55 changes nothing on that path. The answer asked for three
+        checks: createWorkout's response, the date-time and offset that the default "now" sends, and whether
+        listWorkouts for December returns the workout. The change request reports none of them, raises no question,
+        and doesn't mention Android. So the definition-of-done item "Acceptance tests pass: TC-4.1.1" has a known
+        failure with no cause found. One cause the code allows: the server refuses with 422 FUTURE_DATE when the
+        device clock is more than 5 minutes ahead of the server's (DES-001 D-8; LogWorkoutScreen.kt:107-109 then shows
+        the error and stays on the screen). The test's `app.see("Calendar")` passes anyway, and TC-8.1.3, which uses an
+        explicit past date, passes. This is a hypothesis, not a confirmed cause.
+      suggestion: >-
+        Run TC-4.1.1 on Android against the local stand-in, or reproduce the save on dev. Record createWorkout's response
+        and the performedAt sent. If the cause is in COMP-2, fix it there. If it is the emulator clock or test support
+        code, use a harness fix or raise an open question (with needs_change_in when another component owns the fix).
+        State the result in the change request description either way.
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "LogWorkoutScreen.kt:311"
+      text: >-
+        The browser fix is plausible but not reproduced. The description says the stand-in can't show the failure, but a
+        delayed getPreviousPerformance response in the stand-in would show it. BasicText("") measures one line in the Body
+        style, the same height as the "First time logging this exercise" Message, so the shift goes away for new
+        accounts. Two cases can still move "Add set to": the Failed message when it wraps to two lines, and Found, whose
+        previous-only set rows appear above the button. No case in TC-4.1.1 needs either.
+      suggestion: "Optional: show the race and its fix with a delayed previous-performance response against the local stand-in."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
