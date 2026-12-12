@@ -40,6 +40,11 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   answers to the fast-lane agent's own questions (it stopped with "needs a
                                   decision first"): recorded on the pending change, sent with the next draft, and
                                   passed to the task's agent when the record is done
+  sdlc/run flc FLC-nnn [--message FILE] [--dry-run]
+                                  the task of an approved fast-lane record written by hand: the coding or test agent
+                                  makes its change on branch flc/FLC-nnn and a "FLC-nnn/TASK-1: …" change request opens;
+                                  run again to send the pipeline failure (or --message FILE, your review) to the same agent
+  sdlc/run flc FLC-nnn --approve  merges it once the pipeline passes, after your review; then `sdlc/run done FLC-nnn`
   sdlc/run flc TASK-n --approve [--as NAME]
                                   you reviewed it: records your approval in the record, merges it once its pipeline
                                   passes, then runs `sdlc/run done FLC-nnn`
@@ -71,7 +76,7 @@ title text. Local state keeps the number it was started with: finish started tas
 Exit code 1 when the step failed or isn't allowed now."""
 import argparse, datetime, glob, hashlib, importlib.util, json, os, re, shlex, subprocess, sys, tempfile, yaml
 from concurrent.futures import ThreadPoolExecutor
-from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, renumbering_commits, task_from_title
+from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, renumbering_commits, task_from_title, sha256
 
 ROOT = find_root(os.getcwd())
 os.chdir(ROOT)
@@ -519,12 +524,12 @@ def stop_on_agent_error(s, task, step, summary, rerun):
 
 
 def run_agent(st, task, phase, role_at, out_name, packet=None, packet_hash=None, extra=None, resume=None,
-              message=None, round_=None, step=None, rerun=None):
+              message=None, round_=None, step=None, rerun=None, subject=None):
     """Run one agent through the agent adapter; returns its summary dict (or None if the adapter gave none)."""
     role = role_at.split('@')[0]
     summary = os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.{out_name}.json')
     cmd = [sys.executable, os.path.join(ROOT, CFG['adapters']['agent']), '--worktree', st['worktree'],
-           '--subject', f'{PLAN_ID}/{task}', '--phase', phase, '--role', role_at, '--summary-out', summary]
+           '--subject', subject or f'{PLAN_ID}/{task}', '--phase', phase, '--role', role_at, '--summary-out', summary]
     if resume:
         cmd += ['--resume', resume, '--message', message]
     else:
@@ -2982,7 +2987,244 @@ def _flc_checks(wt, fid, pending, want_status='draft'):
     return problems, rec
 
 
+def _flc_record_packet(fid, rel, text, t, role, branch):
+    """Packet for the agent that makes an approved, hand-written fast-lane record's change."""
+    scope = load_scope(ROOT) or {}
+    paths = '\n'.join(f"- {c}: {', '.join(((scope.get('components') or {}).get(c) or {}).get('paths') or ['(not in scope.yaml)'])}"
+                      for c in t.get('components') or []) or '- (none)'
+    extra = []
+    if t.get('writes_tests'):
+        extra.append(f"- acceptance tests: {scope.get('acceptance_tests', 'tests/acceptance/src/**')} (the tests of "
+                     f"{', '.join(t['writes_tests'])} and their support code)")
+    shared = open(os.path.join(ROOT, 'sdlc', 'agents', '_shared.md'), encoding='utf-8').read().rstrip()
+    card = open(os.path.join(ROOT, 'sdlc', 'agents', f'{role}.md'), encoding='utf-8').read().rstrip()
+    return f"""# Context packet — {fid}/TASK-1, the task of an approved fast-lane change
+
+## Instructions
+
+{shared}
+
+---
+
+{card}
+
+## This run
+
+You are in a git worktree of `{BASE}` on branch `{branch}`. Your task is the `task` of the fast-lane record **{fid}**
+(`{rel}`), written by hand and **approved** by the human. The record is your task definition, in place of a Plan task:
+its `change` says what to do, its `definition_of_done` what must hold, its `context` what to read. Don't edit the record.
+
+```yaml
+{text.rstrip()}
+```
+
+### The paths you may change
+{paths}
+{chr(10).join(extra)}
+
+### Steps
+1. Read the record's `context` and the files its `change` names.
+2. Make the change, inside those paths only. Run what you can locally (your card's step 7); a pipeline or release change
+   follows "Pipeline and release changes are proven in the pipeline" (conventions: Task execution).
+3. Commit with messages starting `{fid}/TASK-1:`. Don't push: `sdlc/run` pushes and opens the change request
+   "{fid}/TASK-1: {t.get('title')}".
+4. End with your hand-over block (`_shared.md`), with every definition-of-done item and its evidence, or why it can only be
+   checked after merge (a post-deployment run, a release tag).
+"""
+
+
+def _flc_record_checks(wt, rel, t):
+    """Deterministic checks of an agent's change for a hand-written fast-lane record. Returns problems."""
+    problems = []
+    files = set(sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split())
+    if not files:
+        return ['no commits']
+    if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
+        problems.append('uncommitted changes left in the worktree')
+    if rel in files:
+        problems.append(f'{rel} changed: the approved record is not the agent\'s to edit')
+    scope = load_scope(ROOT) or {}
+    allowed = [p for c in t.get('components') or [] for p in ((scope.get('components') or {}).get(c) or {}).get('paths') or []]
+    if t.get('writes_tests'):
+        allowed += [scope.get('acceptance_tests', 'tests/acceptance/src/**')] + list(scope.get('acceptance_support') or [])
+    outside = sorted(f for f in files - {rel} if not matches(f, allowed))
+    if outside:
+        problems.append(f"changes outside the record's paths: {', '.join(outside)}")
+    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    if v.returncode != 0:
+        tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::group')][-8:]
+        problems.append('sdlc validators fail:\n' + '\n'.join('    ' + l for l in tail))
+    for c in CFG.get('local_checks') or []:   # the repository's local checks that don't need a Plan task
+        if '{task}' in c['cmd'] or (c.get('when') and not any(matches(p, c['when']) for p in files)):
+            continue
+        print(f"Local check: {c['name']} …", flush=True)
+        p = subprocess.run(c['cmd'].format(plan=shlex.quote(CFG['plan'])), shell=True, cwd=wt, capture_output=True, text=True)
+        if p.returncode != 0:
+            problems.append(f"local check failed: {c['name']}\n    " + '\n    '.join((p.stdout + p.stderr).strip().splitlines()[-8:]))
+    return problems
+
+
+def cmd_flc_record(a):
+    """The task of an approved fast-lane record written by hand (not drafted by `sdlc/run flc TASK-n`). Before this,
+    such tasks had no command: FLC-015…FLC-017 were run outside sdlc/run, and FLC-018/019 waited (L-014).
+    First call: the coding or test agent (by the task's type) makes the change on branch flc/FLC-nnn, sdlc/run checks it,
+    pushes it and opens "FLC-nnn/TASK-1: …", and waits for the pipeline. Later calls: a failed pipeline, or your --message
+    (your review), goes to the same agent, then push and pipeline again. --approve: you reviewed it; it merges."""
+    fid = a.task
+    path = _artifact_file(fid)
+    if not path:
+        report(f'nothing: no record {fid} in {os.path.relpath(ART_DIR, ROOT)}.', ok=False)
+    meta, text = _artifact_meta(path)
+    rel = os.path.relpath(path, ROOT)
+    t = meta.get('task') if isinstance(meta.get('task'), dict) else None
+    if not t:
+        report(f'nothing: {fid} has no task.', ok=False)
+    if meta.get('status') == 'done':
+        report(f'nothing: {fid} is done.', ok=False)
+    if meta.get('status') != 'approved':
+        report(f"nothing: {fid} is {meta.get('status')}; its task starts once it is approved.",
+               nxt=f'`sdlc/run approve {fid}`', ok=False)
+    if t.get('executor') == 'human':
+        report(f'nothing: {fid}/TASK-1 is a human task: do it, then `sdlc/run done {fid}`.', ok=False)
+    plat = platform()
+    title = f"{fid}/TASK-1: {t.get('title') or meta.get('title')}"
+    if any(c['title'].startswith(f'{fid}/TASK-1:') for c in plat.list_merged_change_requests()):
+        report(f'nothing: {title} is merged.',
+               nxt=f'once the runs its definition of done names have passed: `sdlc/run done {fid}`', ok=False)
+    branch = f'flc/{fid}'
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    stp = os.path.join(STATE_DIR, f'{fid}.yaml')
+    os.makedirs(STATE_DIR, exist_ok=True)
+    st = (yaml.safe_load(open(stp, encoding='utf-8')) if os.path.isfile(stp) else None) or {}
+    st.update(worktree=wt, branch=branch)
+
+    def save():
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(stp, 'w', encoding='utf-8') as f:
+            yaml.safe_dump(st, f, sort_keys=False, allow_unicode=True)
+    role = 'implementation-test' if t.get('type') == 'test' else 'coder'
+    role_at = f'{role}@{card_version(role)}'
+    rerun = f'sdlc/run flc {fid}'
+    cr = plat.find_change_request(branch)
+
+    if a.approve:
+        if not cr:
+            report(f'nothing: {fid} has no open change request.', nxt=f'`{rerun}`', ok=False)
+        passed, checks = plat.wait_for_checks(cr['number'])
+        if not passed:
+            report(f"nothing: the pipeline of {cr['url']} doesn't pass.", nxt=f'`{rerun}` sends the failure to the agent',
+                   ok=False)
+        if input(f"You reviewed {cr['url']} ({title}). Merge it? [y/N] ").strip().lower() != 'y':
+            report('nothing: not merged.', ok=False)
+        who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+        if a.minutes:
+            sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'usage_log.py'), 'human', '--subject', fid,
+                '--phase', 'fastlane', '--who', who, '--activity', 'review', '--minutes', str(a.minutes)])
+        sha = plat.merge_change_request(cr['number'], f"{title} (#{cr['number']})", cr['sha'])
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+        st['merged'] = {'change_request': cr['url'], 'commit': sha, 'by': who}
+        save()
+        dod = [d for d in t.get('definition_of_done') or []]
+        report(f"flc — {title} merged ({sha[:7]}, {cr['url']}).",
+               found=[f'definition of done: {d}' for d in dod],
+               nxt=f"`git pull`; once every item above holds (the post-deployment run of {sha[:7]}, a release tag, …): "
+                   f"`sdlc/run done {fid}`", waiting='those runs')
+
+    if cr and not a.message:   # no message: a failed pipeline goes to the agent; otherwise it waits for the human
+        passed, checks = plat.wait_for_checks(cr['number'])
+        if passed:
+            report(f"flc — {fid}: {cr['url']} passes its pipeline and waits for your review.",
+                   nxt=f'`{rerun} --approve [--minutes M]`, or changes: `{rerun} --message <file>`',
+                   waiting='your review')
+        logs = plat.failed_check_logs(cr['number'])
+        message = (f"The pipeline failed on the change request: "
+                   f"{', '.join(n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral'))}.\n\n```\n{logs}\n```\n\n"
+                   f"Fix it within the record's paths, in new commits on the same branch; don't push. Reply with the new "
+                   f"commit(s) and what you changed." + BRANCH_RULE)
+    elif cr:
+        message = open(a.message, encoding='utf-8').read() + '\n\nMake the changes in new commits on the same branch; ' \
+            "don't push. Reply with the new commit(s) and what you changed." + BRANCH_RULE
+    packet = _flc_record_packet(fid, rel, text, t, role, branch) if not cr else None
+    if a.dry_run:
+        print(packet or message)
+        report(f'flc — {fid} (dry run): the {"packet" if packet else "message"} is above; nothing ran.', ok=True)
+
+    if not cr:
+        sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+        sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+        pfile = os.path.join(ROOT, '.sdlc', 'packets', f'{fid}-{role}.md')
+        os.makedirs(os.path.dirname(pfile), exist_ok=True)
+        with open(pfile, 'w', encoding='utf-8') as f:
+            f.write(packet)
+        s = run_agent(st, fid, 'fastlane', role_at, 'flc-task', packet=pfile,
+                      packet_hash=hashlib.sha256(packet.encode('utf-8')).hexdigest(), step=f'{fid}/TASK-1', rerun=rerun,
+                      subject=fid)
+    else:
+        if not os.path.isdir(wt):
+            sh(['git', 'fetch', '--quiet', REMOTE, branch])
+            sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{branch}'])
+        mfile = write_tmp(message)
+        if st.get('agent_session'):
+            s = run_agent(st, fid, 'fastlane', role_at, 'flc-task', resume=st['agent_session'], message=mfile,
+                          step=f'{fid}/TASK-1 (fix)', rerun=rerun, subject=fid)
+        else:
+            pfile = os.path.join(ROOT, '.sdlc', 'packets', f'{fid}-{role}.md')
+            s = run_agent(st, fid, 'fastlane', role_at, 'flc-task', packet=pfile,
+                          packet_hash=sha256(pfile), extra=mfile, step=f'{fid}/TASK-1 (fix)', rerun=rerun, subject=fid)
+        os.unlink(mfile)
+    if not s:
+        report(f'flc — {fid}: the agent adapter gave no result.', ok=False)
+    st['agent_session'] = st.get('agent_session') or s.get('session_id')
+    n_out = len(glob.glob(os.path.join(STATE_DIR, f'{fid}.agent-*.md'))) + 1
+    out = os.path.join(STATE_DIR, f'{fid}.agent-{n_out}.md')
+    with open(out, 'w', encoding='utf-8') as f:
+        f.write(s['result'])
+    save()
+    print('\n----- agent -----\n' + s['result'] + '\n-----------------')
+    problems = _flc_record_checks(wt, rel, t)
+    if problems and st.get('agent_session'):   # one round to fix what the checks found
+        mfile = write_tmp('The checks of your change failed:\n\n' + '\n'.join(f'- {p}' for p in problems) +
+                          '\n\nFix them in new commits on the same branch (don\'t push), then hand over again.')
+        s2 = run_agent(st, fid, 'fastlane', role_at, 'flc-task', resume=st['agent_session'], message=mfile,
+                       step=f'{fid}/TASK-1 (checks)', rerun=rerun, subject=fid)
+        os.unlink(mfile)
+        if s2:
+            with open(out, 'a', encoding='utf-8') as f:
+                f.write('\n\n----- after the checks -----\n\n' + s2['result'])
+        problems = _flc_record_checks(wt, rel, t)
+    if problems:
+        report(f'flc — {fid}: the change fails its checks; nothing was pushed.',
+               found=problems + [f'worktree: {os.path.relpath(wt, ROOT)}', f'agent report: {os.path.relpath(out, ROOT)}'],
+               nxt=f'`{rerun} --message <file>` with what to fix, or fix it in the worktree yourself',
+               waiting='your decision', ok=False)
+    _, open_q, _ = _agent_status(out)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    if not cr:
+        change_txt = re.sub(r'\s+', ' ', str(t.get('change') or '')).strip()
+        body = write_tmp(f"**{fid}** ({meta.get('type')}, approved): {meta.get('title')}\n\n**Change** "
+                         f"({', '.join(t.get('components') or [])}): {change_txt}\n\n**Definition of done**\n\n" +
+                         ''.join(f'- [ ] {d}\n' for d in t.get('definition_of_done') or []) +
+                         f"\nMade by the {role} agent with `sdlc/run flc {fid}`; its report is in .sdlc/tasks/. Review: "
+                         f"human. **Next:** review the diff, then `sdlc/run flc {fid} --approve`.\n")
+        cr = plat.open_change_request(branch, BASE, title, body)
+        os.unlink(body)
+    st['change_request'] = {'number': cr['number'], 'url': cr['url']}
+    save()
+    print(f"{cr['url']} — waiting for the pipeline…", flush=True)
+    passed, checks = plat.wait_for_checks(cr['number'])
+    report(f"flc — {fid}: pushed to {cr['url']}; pipeline {'PASSED' if passed else 'FAILED'}:\n" +
+           '\n'.join(f'               {r:8} {n}' for n, r, _ in checks),
+           found=([f"open questions: {', '.join(open_q)} — see {os.path.relpath(out, ROOT)}"] if open_q else []) +
+                 [f'cost {s.get("cost_usd")} USD (estimate)'],
+           nxt=(f'review {cr["url"]}, then `{rerun} --approve [--minutes M]` (or `{rerun} --message <file>` for changes)'
+                if passed else f'`{rerun}` sends the failure to the agent'),
+           waiting='your review' if passed else 'your go', ok=passed)
+
+
 def cmd_flc(a):
+    if re.fullmatch(r'FLC-\d+', a.task):   # an approved fast-lane record written by hand (L-014)
+        return cmd_flc_record(a)
     need_task(a.task)
     st = need_state(a.task, 'S1')
     if a.approve:
@@ -3721,13 +3963,15 @@ def main():
     p.add_argument('--as', dest='as_', help='with --approve: approver name and role; default: git user.name')
     p.add_argument('--dry-run', action='store_true', help='print the first owning agent\'s packet; run nothing')
     p.set_defaults(fn=cmd_revise)
-    p = sub.add_parser('flc', help='draft the fast-lane change an answer needs (fast-lane agent), or approve, merge and finish it')
+    p = sub.add_parser('flc', help='TASK-n: draft the fast-lane change an answer needs; FLC-nnn: run an approved record\'s task')
     p.add_argument('task')
     p.add_argument('--approve', action='store_true', help='you reviewed the drafted change: approve it, merge it, mark it done')
     p.add_argument('--as', dest='as_', help='with --approve: approver name; default: git user.name')
     p.add_argument('--dry-run', action='store_true', help='print the fast-lane agent\'s packet; run nothing')
     p.add_argument('--answer', action='append', metavar='TEXT',
                    help='an answer to one of the fast-lane agent\'s own questions, e.g. "Q-FLC-013-1: A"; repeat for each')
+    p.add_argument('--message', help='with FLC-nnn: a file sent to the agent (your review), with a new push and pipeline')
+    p.add_argument('--minutes', type=int, help='with FLC-nnn --approve: minutes you spent reviewing (human usage)')
     p.set_defaults(fn=cmd_flc)
     p = sub.add_parser('wave', help='every ready agent task of a Plan wave: test agents in parallel, then one task at a time')
     p.add_argument('wave', help='wave number (Wave column of the Plan view), or `next`')
