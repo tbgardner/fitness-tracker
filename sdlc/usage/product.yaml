@@ -1,0 +1,96 @@
+# Usage ledger — generated and appended by sdlc/tools/usage_log.py; do not edit by hand.
+# Format: sdlc/templates/usage.yaml. Report: sdlc/tools/usage_report.py product
+brief: null
+title: null
+not_measured: []
+entries:
+- kind: agent
+  at: '2026-12-12T09:33:31Z'
+  phase: fastlane
+  subject: FLC-020
+  round: null
+  role: coder@6
+  runtime: Claude Code 2.1.332
+  packet: f00848f0ea33d25d2daf1369dd1dec333238db7ae0454502695ccf31cc0734b4
+  duration_s: 122
+  models:
+    claude-sonnet-5-5:
+      input: 40
+      output: 16552
+      cache_read: 1357190
+      cache_write: 74269
+  cost: 0.598395
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-12T09:47:07Z'
+  phase: fastlane
+  subject: FLC-020
+  round: null
+  role: coder@6
+  runtime: Claude Code 2.1.332
+  packet: null
+  duration_s: 16
+  models:
+    claude-sonnet-5-5:
+      input: 48
+      output: 18558
+      cache_read: 1732047
+      cache_write: 87552
+  cost: 0.7090887
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-12T10:35:06Z'
+  phase: fastlane
+  subject: FLC-018
+  round: null
+  role: coder@6
+  runtime: Claude Code 2.1.332
+  packet: a893a7f8c4d6945f530bfeed3a86a631d47bc2500b306934d8d1e796d6a63f00
+  duration_s: 43
+  models:
+    claude-sonnet-5-5:
+      input: 16
+      output: 6053
+      cache_read: 277778
+      cache_write: 34149
+  cost: 0.22493580000000002
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-12T10:50:18Z'
+  phase: fastlane
+  subject: FLC-018
+  round: null
+  role: coder@6
+  runtime: Claude Code 2.1.332
+  packet: null
+  duration_s: 12
+  models:
+    claude-sonnet-5-5:
+      input: 24
+      output: 7210
+      cache_read: 472097
+      cache_write: 39921
+  cost: 0.2790417
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-12T10:53:30Z'
+  phase: fastlane
+  subject: FLC-018
+  round: null
+  role: coder@6
+  runtime: Claude Code 2.1.332
+  packet: null
+  duration_s: 33
+  models:
+    claude-sonnet-5-5:
+      input: 42
+      output: 11754
+      cache_read: 1007426
+      cache_write: 56110
+  cost: 0.4428066
+  unit: usd_estimate
+  outcome: done
