@@ -5,7 +5,7 @@ id: FLC-018
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # release tooling only: no behaviour of the apps changes
 title: "Pin Ruby for the release jobs and prove fastlane installs on both runners in every pull request"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   PLAN-001/TASK-58 (#277) escalated after 3 review rounds; each round found a new blocking problem with how fastlane installs on
   the runners (F-1 gradle path, F-2 Play key variable, F-6 a lockfile made with Ruby 2.6, F-8), because the coding agent's
@@ -68,8 +68,8 @@ task:
     - "After merge, with the TASK-57 secrets in place: tag v0.1.0 puts a build in Play internal testing and in TestFlight (the release run's link is recorded when FLC-018 is marked done)"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # not needed for maintenance
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-12 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-12 }          # not needed for maintenance
 
 links:
   reviews: []
