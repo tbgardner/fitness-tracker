@@ -16,6 +16,9 @@ permissions:
 
 env:
   JAVA_VERSION: '21'
+  # FLC-018: bundle exec reads the gems of fastlane/Gemfile and its lockfile; frozen, so both jobs install the same gems.
+  BUNDLE_GEMFILE: ${{ github.workspace }}/fastlane/Gemfile
+  BUNDLE_FROZEN: 'true'
 
 # One release at a time; never cancelled half-way.
 concurrency:
@@ -70,8 +73,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Version and prod configuration for Gradle
         run: .github/scripts/release-prepare.sh gradle-properties prod-stack.json
-      - name: Fastlane
-        run: .github/scripts/release-prepare.sh install-fastlane
+      - name: Ruby and the locked fastlane gems
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973   # v1.349.0
+        with:
+          ruby-version: '3.3'
+          working-directory: fastlane
+          bundler-cache: true
       - name: Upload key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
@@ -126,8 +133,12 @@ jobs:
       # Xcode's build phase runs Gradle (iosApp.xcodeproj), which reads these from ~/.gradle/gradle.properties.
       - name: Version and prod configuration for Gradle
         run: .github/scripts/release-prepare.sh gradle-properties prod-stack.json
-      - name: Fastlane
-        run: .github/scripts/release-prepare.sh install-fastlane
+      - name: Ruby and the locked fastlane gems
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973   # v1.349.0
+        with:
+          ruby-version: '3.3'
+          working-directory: fastlane
+          bundler-cache: true
       - name: Signing files
         env:
           CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}

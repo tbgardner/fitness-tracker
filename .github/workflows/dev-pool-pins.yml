@@ -87,6 +87,7 @@ jobs:
         run: |
           mkdir -p shared/build
           status=0
+          # shellcheck disable=SC2086  # PINS_PROPERTIES is several -P arguments: it must be split
           ./gradlew --console=plain :shared:devPoolPins $PINS_PROPERTIES > shared/build/dev-pool-pins-gradle.log 2>&1 || status=$?
           # Test names and results only: no failure messages, no output.
           set +e

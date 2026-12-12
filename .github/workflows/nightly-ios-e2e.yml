@@ -63,7 +63,9 @@ jobs:
         run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
       # Build before the test role's session starts, so the session covers only the test run.
       - name: Build the tests and the app under test
-        run: ./gradlew :acceptance-helper-server:installDist :acceptance:linkDebugTestIosSimulatorArm64 $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance-helper-server:installDist :acceptance:linkDebugTestIosSimulatorArm64 $DEV_STACK_PROPERTIES
       - name: Test role
         env:
           DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -77,7 +79,9 @@ jobs:
       - name: Start the acceptance helper
         run: .github/scripts/start-acceptance-helper.sh dev-stack.json
       - name: e2e level (iOS simulator)
-        run: ./gradlew :acceptance:e2eIosTest $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance:e2eIosTest $DEV_STACK_PROPERTIES
       - if: always()
         uses: actions/upload-artifact@v6
         with:

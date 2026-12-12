@@ -121,9 +121,10 @@ jobs:
         run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
       # Build and install the browser before the test role's session starts, so the session covers only the test run.
       - name: Build the tests and install the browser
-        run: >-
-          ./gradlew :acceptance-helper-server:installDist :acceptance:compileE2eBrowserKotlinJvm
-          :acceptance:installPlaywrightBrowsers -Pacceptance.browser="$BROWSER" $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance-helper-server:installDist :acceptance:compileE2eBrowserKotlinJvm \
+            :acceptance:installPlaywrightBrowsers -Pacceptance.browser="$BROWSER" $DEV_STACK_PROPERTIES
       - name: Test role
         env:
           DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -137,9 +138,10 @@ jobs:
       - name: Start the acceptance helper
         run: .github/scripts/start-acceptance-helper.sh dev-stack.json
       - name: e2e level in a browser
-        run: >-
-          ./gradlew :acceptance:e2eBrowserTest
-          -Pacceptance.browser="$BROWSER" -Pacceptance.timeZone="$TIME_ZONE" $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance:e2eBrowserTest \
+            -Pacceptance.browser="$BROWSER" -Pacceptance.timeZone="$TIME_ZONE" $DEV_STACK_PROPERTIES
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
@@ -200,9 +202,10 @@ jobs:
         run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
       # Build before the test role's session starts, so the session covers only the test run.
       - name: Build the tests and the Android app under test
-        run: >-
-          ./gradlew :acceptance-helper-server:installDist :acceptance-android:assembleDebug
-          :acceptance-android-blackbox:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance-helper-server:installDist :acceptance-android:assembleDebug \
+            :acceptance-android-blackbox:assembleDebug :app:assembleDebug $DEV_STACK_PROPERTIES
       - name: Test role
         env:
           DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -328,7 +331,9 @@ jobs:
         run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
       # Build before the test role's session starts, so the session covers only the test run.
       - name: Build the tests and the app under test
-        run: ./gradlew :acceptance-helper-server:installDist :acceptance:linkDebugTestIosSimulatorArm64 $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance-helper-server:installDist :acceptance:linkDebugTestIosSimulatorArm64 $DEV_STACK_PROPERTIES
       - name: Test role
         env:
           DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -345,7 +350,9 @@ jobs:
       - name: e2e level (iOS simulator)
         env:
           IOS_DEVICE: ${{ steps.simulator.outputs.udid }}
-        run: ./gradlew :acceptance:e2eIosTest -Pacceptance.iosDevice="$IOS_DEVICE" $DEV_STACK_PROPERTIES
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance:e2eIosTest -Pacceptance.iosDevice="$IOS_DEVICE" $DEV_STACK_PROPERTIES
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
