@@ -74,7 +74,7 @@ jobs:
       - name: Version and prod configuration for Gradle
         run: .github/scripts/release-prepare.sh gradle-properties prod-stack.json
       - name: Ruby and the locked fastlane gems
-        uses: ruby/setup-ruby@e5517072e87f198d9533967ae13d97c11b604005   # v1.99.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973   # v1.349.0
         with:
           ruby-version: '3.3'
           working-directory: fastlane
@@ -134,7 +134,7 @@ jobs:
       - name: Version and prod configuration for Gradle
         run: .github/scripts/release-prepare.sh gradle-properties prod-stack.json
       - name: Ruby and the locked fastlane gems
-        uses: ruby/setup-ruby@e5517072e87f198d9533967ae13d97c11b604005   # v1.99.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973   # v1.349.0
         with:
           ruby-version: '3.3'
           working-directory: fastlane
