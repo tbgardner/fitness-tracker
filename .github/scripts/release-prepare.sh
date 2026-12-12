@@ -4,7 +4,7 @@
 #   prod-run                        writes run_id=<the newest prod deployment's run> to $GITHUB_OUTPUT
 #   gradle-properties <stack.json>  writes ~/.gradle/gradle.properties: the version of the tag, the build number and the prod
 #                                   stack's configuration (fitness.*, app/build.gradle.kts); sets VERSION_NAME, BUILD_NUMBER
-#   install-fastlane                installs the gems of fastlane/Gemfile; sets BUNDLE_GEMFILE and BUNDLE_PATH
+#   install-fastlane                installs the gems of fastlane/Gemfile.lock (frozen); sets BUNDLE_GEMFILE, BUNDLE_PATH, BUNDLE_FROZEN
 set -euo pipefail
 
 case "${1:?step}" in
@@ -39,10 +39,10 @@ case "${1:?step}" in
     { echo "VERSION_NAME=$version"; echo "BUILD_NUMBER=$GITHUB_RUN_NUMBER"; } >> "$GITHUB_ENV"
     ;;
   install-fastlane)
-    export BUNDLE_GEMFILE="$GITHUB_WORKSPACE/fastlane/Gemfile" BUNDLE_PATH="$RUNNER_TEMP/bundle"
+    export BUNDLE_GEMFILE="$GITHUB_WORKSPACE/fastlane/Gemfile" BUNDLE_PATH="$RUNNER_TEMP/bundle" BUNDLE_FROZEN=true
     gem install bundler --no-document
     bundle install
-    { echo "BUNDLE_GEMFILE=$BUNDLE_GEMFILE"; echo "BUNDLE_PATH=$BUNDLE_PATH"; } >> "$GITHUB_ENV"
+    { echo "BUNDLE_GEMFILE=$BUNDLE_GEMFILE"; echo "BUNDLE_PATH=$BUNDLE_PATH"; echo "BUNDLE_FROZEN=true"; } >> "$GITHUB_ENV"
     ;;
   *)
     echo "unknown step" >&2; exit 2

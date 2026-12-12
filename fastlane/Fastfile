@@ -24,12 +24,12 @@ platform :android do
     version_name = required_env("VERSION_NAME")
     build_number = required_env("BUILD_NUMBER")
     gradle(
-      project_dir: "..",
-      gradle_path: "./gradlew",
+      # fastlane runs actions from the repository root, so the defaults (project_dir ".", gradle_path "./gradlew") fit.
       task: ":app:bundleRelease",
       properties: { "fitness.versionName" => version_name, "fitness.versionCode" => build_number }
     )
     upload_to_play_store(
+      json_key_data: required_env("PLAY_JSON_KEY_DATA"),
       track: "internal",
       aab: File.expand_path("../app/build/outputs/bundle/release/app-release.aab", __dir__),
       skip_upload_apk: true,
