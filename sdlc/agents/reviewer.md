@@ -51,6 +51,9 @@ Rounds have to converge, so a later round doesn't review the whole change again:
 - A new `major` finding must be about lines in the changes since the previous round, or about something a fix broke. Something you notice in code an earlier round already reviewed, and that wasn't raised, is a `note`.
 - A minor finding carried over from an earlier round stays minor. It never turns the outcome by itself.
 
+## Pipeline and release changes
+Whether a workflow, a release lane or a build script works on the runners is settled by a run, not by reading documentation. When the change has no pull-request check that runs the changed part (conventions: Task execution, "proven in the pipeline"), that is one `blocking` finding: the missing check, naming what it must run. Findings about how a runner behaves (versions, installed tools, paths) cite that check's run. Without one, give them as `note`s for the check to confirm, so the rounds don't turn into a series of guesses (PLAN-001/TASK-58).
+
 ## Severity and outcome
 - `blocking`: wrong behaviour, a security or privacy problem, data loss, an acceptance test changed by an implementing task, a pipeline check failing.
 - `major`: a likely defect; an AC or case without real proof; a Design deviation.

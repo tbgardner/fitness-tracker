@@ -626,8 +626,10 @@ def cmd_review(a):
     rounds = st.setdefault('rounds', [])
     n = len(rounds) + 1
     counted = _counted_rounds(rounds) + 1   # rounds that ended `waiting` (on a human answer) don't count toward 3
-    if counted > 3:
-        report(f'nothing: {a.task} already had 3 review rounds; it is escalated to you.', ok=False)
+    if counted > 3 + int(st.get('extra_rounds') or 0):   # the human may grant one more round per message (L-012)
+        report(f'nothing: {a.task} already had {counted - 1} review rounds; it is escalated to you.',
+               nxt=f'`sdlc/run merge {a.task} --approve`, or one more round with your diagnosis: '
+                   f'`sdlc/run task {a.task} --message <file>`', ok=False)
     plat = platform()
     cr = plat.get_change_request(st['change_request']['number'])
     wt = st['worktree']
@@ -698,7 +700,7 @@ def cmd_review(a):
             outcome = 'escalated'
     elif STRICTNESS.index(supported) > STRICTNESS.index(outcome):
         outcome = supported
-    if outcome == 'changes_requested' and counted == 3:
+    if outcome == 'changes_requested' and counted >= 3:   # the third counted round, and any extra round after it
         outcome = 'escalated'
     check = None
     if outcome != claimed:
@@ -727,7 +729,8 @@ def cmd_review(a):
     elif outcome == 'escalated':
         nxt, waiting = ('you decide: the record could not be checked (see Found); read it, then `sdlc/run merge '
                         f'{a.task} --approve` or `sdlc/run fix {a.task}`' if supported is None else
-                        'you decide: the task is escalated after 3 rounds'), 'your decision'
+                        f'you decide: `sdlc/run merge {a.task} --approve`, or one more round with your diagnosis: '
+                        f'`sdlc/run task {a.task} --message <file>`'), 'your decision'
     elif outcome == 'waiting':
         waited, nxt, waiting = _waiting_report(a.task, record)
     else:
@@ -779,6 +782,16 @@ def cmd_fix(a):
     if not getattr(a, 'force', False):
         stop_on_outside_blockers(a.task, skip={m.group(1) for x in answers if (m := re.match(r'\s*(' + QID + r')', x))})
     review_wait = last == 'S5' and rounds and rounds[-1]['outcome'] in ('waiting', 'changes_requested')
+    # Escalated: the human decides. With their message (a diagnosis, a direction) they may grant one more round instead
+    # of merging as is; without one, nothing new would reach the agent (PLAN-001/TASK-58: 3 rounds, each a new guess).
+    extra = last == 'S5' and rounds and rounds[-1]['outcome'] == 'escalated' and \
+        bool(getattr(a, 'message', None) or answers)
+    review_wait = review_wait or extra
+    if extra:
+        st['extra_rounds'] = int(st.get('extra_rounds') or 0) + 1
+        save_state(a.task, st)
+        print(f"{a.task} is escalated: your message starts one more round (extra round {st['extra_rounds']}); the next "
+              f"review that isn't approved escalates again.", flush=True)
     if getattr(a, 'message', None) or answers:
         # S3: stopped before the review for open questions. S3-failed: the pipeline still fails after the automatic fixes
         # and the human sends what they found (PLAN-001/TASK-46: the failure's cause was in the harness, not in the log).
@@ -817,7 +830,9 @@ def cmd_fix(a):
         if review_wait:   # the answers resolve findings of the last review round: send its record along
             r = rounds[-1]
             message += (f"\n\nReview round {r['n']} (REV-{a.task}-r{r['n']}, on {(r['commit'] or '')[:7]}) came back as "
-                        f"{r['outcome']}. Apply the answers above to its findings that wait on them, and address any other "
+                        f"{r['outcome']}" + (" and the human grants one more round: follow their message above first" if
+                                             r['outcome'] == 'escalated' else '') +
+                        f". Apply the answers above to its findings that wait on them, and address any other "
                         f"open finding. Commit on the same branch, don't push. Reply with the new commit(s) and a `resolves:` "
                         f"list mapping each finding to what you did.\n\n" + open(r['file'], encoding='utf-8').read())
             kind, round_ = f"answers to review round {r['n']}", r['n'] + 1
@@ -3419,8 +3434,9 @@ def cmd_task(a):
                 stop(f'task — {a.task}: the review waits on answers only a human can give (findings with `waits_on`).',
                      found=waited, nxt=nxt, waiting=waiting)
             if outcome == 'escalated':
-                stop(f'task — {a.task}: escalated after 3 review rounds.',
-                     nxt=f'review {st["change_request"]["url"]}; then `sdlc/run merge {a.task} --approve` or decide')
+                stop(f'task — {a.task}: escalated after {_counted_rounds(st.get("rounds") or [])} review rounds.',
+                     nxt=f'review {st["change_request"]["url"]}; then `sdlc/run merge {a.task} --approve`, or one more '
+                         f'round with your diagnosis: `sdlc/run task {a.task} --message <file>`')
             if outcome != 'approved':
                 stop(f'task — {a.task}: the review outcome is {outcome!r}.')
             if run('S6 Merge', ['merge', a.task]) != 0:
