@@ -1,6 +1,5 @@
 package io.github.tbgardner.fitness.acceptance.e2e.android
 
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import org.junit.Rule
 import org.junit.Test
@@ -8,7 +7,7 @@ import org.junit.Test
 /** The Android client's rows of TC-1.6.2 and TC-1.13.2 (TST-001 levels: e2e), the full app on the emulator against dev. */
 class VerifyYourEmailE2eTest {
     @get:Rule
-    val rule = createEmptyComposeRule()
+    val rule = createAppComposeRule()
 
     private enum class Restart(val label: String) {
         CloseAndOpen("the user closes the app and opens it again"),

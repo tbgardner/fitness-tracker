@@ -76,6 +76,7 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     private var scenario: ActivityScenario<Activity>? = null
 
     init {
+        MainThreadCheck.reset()
         startAsAFreshInstall()
     }
 
@@ -139,6 +140,8 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
      * workout (FLC-019), so "Log workout" is shown and "Save workout" is gone. Fails after 10 s, with the screen saved by [close].
      */
     fun saveWorkout() {
+        // The keyboard covers the screen's lower part: close it first, so the last screen shows an error if the save fails (FLC-023).
+        closeKeyboard()
         press(SAVE_WORKOUT)
         try {
             rule.waitUntil("the calendar home is shown after Save workout", 10_000) {
@@ -149,6 +152,19 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
             signUpEvidence("save-not-finished")
             throw e
         }
+    }
+
+    private fun closeKeyboard() {
+        // The keyboard is only closed when shown: the back key would leave the screen when it is not.
+        if (shell("dumpsys input_method").contains("mInputShown=true")) {
+            shell("input keyevent KEYCODE_BACK")
+            rule.waitForIdle()
+        }
+    }
+
+    private fun shell(command: String): String {
+        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes().toString(Charsets.UTF_8) }
     }
 
     fun signUp(email: String, password: String) {
@@ -299,5 +315,7 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
             }
         }
         scenario?.close()
+        // The thread check (FLC-023): Compose applied a change off the main thread, in this case.
+        MainThreadCheck.failure()?.let { throw AssertionError("$caseName: Compose applied a change off the main thread", it) }
     }
 }

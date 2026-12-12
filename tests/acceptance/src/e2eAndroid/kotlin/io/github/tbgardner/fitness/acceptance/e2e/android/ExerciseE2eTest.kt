@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
@@ -59,7 +58,7 @@ private suspend fun logSquatHistory(helper: AcceptanceHelper, email: String, pas
 /** Custom exercises and previous performance (SPEC-001/US-5.AC-1, US-7.AC-1), the full app on the emulator against dev (TST-001 levels: e2e). */
 class ExerciseE2eTest {
     @get:Rule
-    val rule = createEmptyComposeRule()
+    val rule = createAppComposeRule()
 
     private fun waitForNode(matcher: SemanticsMatcher) {
         rule.waitUntil("a node matching $matcher is shown", 10_000) { rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
