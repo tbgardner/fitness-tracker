@@ -5,7 +5,7 @@ id: FLC-019
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the e2e tests go on before a save has finished; no behaviour or artifact changes
 title: "Make the e2e tests wait until a workout is saved before they go on"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   PLAN-001/TASK-65, Q-TASK-65-1 (answered: option a, in this test-only change) and Q-TASK-65-2 / REV-TASK-65-r2 F-1. After
   "Save workout", the browser, Android and iOS e2e tests check the "Calendar" tab, which is shown on every screen, so the step
@@ -68,8 +68,8 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-12 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-12 }          # not needed: no new test case, no behaviour change
 
 links:
   reviews: []
