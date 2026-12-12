@@ -13,7 +13,8 @@ Checks:
   4. With sdlc/scope.yaml: every changed path belongs to one of the task's components or its `may_change` entries,
      or to `shared_paths` (warning). A `may_change` entry never allows a protected or acceptance-test path.
 A change of only the task's approved close record (sdlc/reviews/<plan>/<task>/no-change.yaml, written by
-`sdlc/run close`) and usage entries passes: the task needed no code change.
+`sdlc/run close`) and usage entries passes: the task needed no code change. So does a change of only a human
+task's confirm record (sdlc/reviews/<plan>/<task>/human.yaml, written by `sdlc/run confirm`) and usage entries.
 Exit code 1 on any error."""
 import argparse, os, re, sys, yaml
 from sdlc_lib import Artifacts, find_root, load_scope, matches, overlaps, case_source_re, task_from_title, retired_cases
@@ -70,6 +71,16 @@ def main():
             doc.get('task') == f'{plan["id"]}/{a.task}' and (doc.get('human_decision') or {}).get('decision') == 'approved'
         print(f'{plan["id"]}/{a.task}: {len(changed)} changed paths, a no-change close record')
         print('change checks passed' if ok else f'{record}: not an approved no_change_close record of {a.task}')
+        sys.exit(0 if ok else 1)
+    # A human task confirmed done (`sdlc/run confirm`): its confirm record and usage entries, nothing else.
+    record = f'sdlc/reviews/{plan["id"]}/{a.task}/human.yaml'
+    if record in changed and all(p == record or matches(p, ['sdlc/usage/*.yaml']) for p in changed):
+        rec = os.path.join(root, record)
+        doc = yaml.safe_load(open(rec, encoding='utf-8')) if os.path.isfile(rec) else None
+        ok = task.get('executor') == 'human' and isinstance(doc, dict) and doc.get('type') == 'human_task_confirm' and \
+            doc.get('task') == f'{plan["id"]}/{a.task}' and (doc.get('human_decision') or {}).get('decision') == 'done'
+        print(f'{plan["id"]}/{a.task}: {len(changed)} changed paths, a human task confirm record')
+        print('change checks passed' if ok else f'{record}: not a confirm record of human task {a.task}')
         sys.exit(0 if ok else 1)
     scope = load_scope(root)
     acc = [(scope or {}).get('acceptance_tests', 'tests/acceptance/**')]

@@ -44,7 +44,7 @@ A task goes through these steps. With `checkpoints: per_step`, you stop after ea
 ## Loop
 1. **Wait for the start signal.** With `start: on_signal`, don't pick up any task until the human says so ("start TASK-n", or "next" for the next ready task in plan order). Report the ready tasks when asked. Don't start one.
 2. **Pick ready tasks:** every dependency merged, and not already open or blocked. Among ready tasks, prefer test tasks, then plan order. With `max_parallel` above 1, run two tasks in parallel only if their `components` don't overlap. Exception, `sdlc/run wave` (settings in `sdlc/run.yaml → parallel`): only the agent runs of test tasks overlap, and they may share components when `allow_overlap` is true, because test tasks add test files only; their change requests, reviews and merges still go one at a time.
-3. **Human tasks** (`executor: human`): give the human the task, its runbook if one exists, and its definition of done. Wait for them to confirm each item. Don't do any of it yourself.
+3. **Human tasks** (`executor: human`): give the human the task, its runbook if one exists, and its definition of done. Wait for them to confirm each item. Don't do any of it yourself. They confirm with `sdlc/run confirm TASK-n` (each item, their findings, their minutes), which merges the confirm record; that is what makes the task count as merged.
 4. **Agent tasks:**
    1. Create the branch `task/<plan>-<task>` (for example `task/PLAN-001-TASK-7`) from the protected branch.
    2. Build the packet: `build_context.py <plan> <task> --role implementation-test` for `type: test` with `writes_tests`, otherwise `--role coder`. If the tool exits with an error, stop and report it.
