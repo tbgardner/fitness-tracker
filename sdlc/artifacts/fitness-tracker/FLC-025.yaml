@@ -5,7 +5,7 @@ id: FLC-025
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the iOS e2e tests never get past the start of sign-up; no behaviour changes known
 title: "Get the iOS e2e tests past sign-up, and save what an iOS case saw when it fails"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   nightly-ios-e2e has never passed: it failed on every run since 2026-12-07 (8 runs, last 48997054621 on 51ca4f5). In the last
   run all 7 iOS cases fail at the same step: IosApp.signUp (IosApp.kt:96) waits 10 s for the privacy-notice checkbox of the
@@ -62,8 +62,8 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-12 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-12 }          # not needed: no new test case, no behaviour change
 
 links:
   reviews: []
