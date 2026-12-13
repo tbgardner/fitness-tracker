@@ -8,6 +8,9 @@
 # PLAN-001/TASK-12: after the dev deployment, the post-deployment test job (acceptance-dev) runs the integration level and the e2e
 # level in a browser (Playwright, the web app in dev) and on the Android emulator against dev with the test role and the
 # acceptance helper, and gates them with check_cases.py (DES-001 §10, Q-10, Q-TASK-12-1 to Q-TASK-12-3).
+# FLC-032 (D-12, D-10): job `changes` classifies the push. A push that changes only records (sdlc/, adapters/, Markdown, .gitignore)
+# runs no other job. A push that changes only records and acceptance tests skips the build and both deployments, and runs the
+# post-deployment tests against the dev deployment already there. Anything else, and every manual run, is code and runs in full.
 # FLC-020 (D-12): deploy-prod needs acceptance-dev and runs only if it passed, or in a manual run from main with an override reason.
 # Public repository (D-12, §9): never use pull_request_target, never print secrets, account ids or emails.
 name: deploy
@@ -32,9 +35,48 @@ env:
   NODE_VERSION: '22'
 
 jobs:
+  # FLC-032: what the push changed, from the commits between the branch's previous head and the new one (a push can hold several).
+  # A new branch, a force push whose previous head is gone, a manual run and any event but a push count as code.
+  changes:
+    name: Which parts changed
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      class: ${{ steps.diff.outputs.class }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          class=code
+          if [ "$GITHUB_EVENT_NAME" != push ]; then
+            reason="not a push (a manual run always deploys)"
+          elif [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = 0000000000000000000000000000000000000000 ]; then
+            reason="no previous head (a new branch)"
+          elif ! git cat-file -e "$BEFORE_SHA^{commit}" 2> /dev/null; then
+            reason="the previous head is not in the history (a force push)"
+          else
+            class="$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" | .github/scripts/classify-paths.sh)"
+            reason="the paths changed between ${BEFORE_SHA:0:12} and ${GITHUB_SHA:0:12}"
+          fi
+          echo "class=$class" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Change class: \`$class\` ($reason)"
+            case "$class" in
+              records) echo "Only records changed: nothing is built or deployed." ;;
+              tests) echo "Only records and acceptance tests changed: nothing is built or deployed; the acceptance tests run against the dev deployment already there." ;;
+              *) echo "Code changed: build, deploy to dev, acceptance tests, deploy to prod." ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build:
     name: Build the backend and check the CDK app
-    if: github.ref == 'refs/heads/main'
+    needs: changes
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.class == 'code'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -67,8 +109,8 @@ jobs:
 
   deploy-dev:
     name: Deploy to dev
-    needs: build
-    if: github.ref == 'refs/heads/main'
+    needs: [changes, build]
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.class == 'code'
     runs-on: ubuntu-latest
     timeout-minutes: 60   # a first deployment creates the CloudFront distribution; the upload waits for its cache invalidation
     environment: dev
@@ -153,8 +195,13 @@ jobs:
   # names, check_cases.py only case ids and test names); the full results are uploaded as an artifact.
   acceptance-dev:
     name: Acceptance tests against dev (integration, e2e)
-    needs: deploy-dev
-    if: github.ref == 'refs/heads/main'
+    needs: [changes, deploy-dev]
+    # FLC-032: after a dev deployment of this run (code), or alone against the dev deployment already there (only tests changed).
+    # A failed or cancelled dev deployment stops the tests, as before.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main'
+      && ((needs.changes.outputs.class == 'code' && needs.deploy-dev.result == 'success')
+      || needs.changes.outputs.class == 'tests')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     environment: dev
@@ -175,8 +222,25 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
       - uses: gradle/actions/setup-gradle@v5
       - uses: actions/download-artifact@v7
+        if: needs.changes.outputs.class == 'code'
         with:
           name: dev-stack
+      # Only tests changed (FLC-032): the dev stack of the newest dev deployment, as the nightly iOS run finds it.
+      - name: Newest dev deployment
+        id: deployment
+        if: needs.changes.outputs.class == 'tests'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dev-stack&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')"
+          if [ -z "$run_id" ]; then echo "::error::No dev-stack artifact: deploy to dev first."; exit 1; fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        if: needs.changes.outputs.class == 'tests'
+        with:
+          name: dev-stack
+          run-id: ${{ steps.deployment.outputs.run_id }}
+          github-token: ${{ github.token }}
       # The dev stack's values for the tests and the apps under test (built with the mobile app client id, Q-TASK-6-1).
       - name: Dev stack properties
         run: echo "DEV_STACK_PROPERTIES=$(.github/scripts/dev-stack-properties.sh dev-stack.json | tr '\n' ' ')" >> "$GITHUB_ENV"
@@ -218,6 +282,36 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # FLC-032: the emulator's AVD snapshot is cached (as android-emulator-runner documents), so a run boots a saved device instead
+      # of creating one. The first run, or one after the cache expired, creates the snapshot and saves it before the tests start.
+      - name: AVD cache
+        id: avd-cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api34-google_apis-x86_64
+      - name: Create the AVD and its snapshot for the cache
+        if: ${{ !cancelled() && steps.avd-cache.outputs.cache-hit != 'true' }}
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "Generated the AVD snapshot for the cache."
+      - name: Save the AVD cache
+        if: ${{ !cancelled() && steps.avd-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api34-google_apis-x86_64
       - name: e2e level on the Android emulator
         if: ${{ !cancelled() }}
         # Pinned to a commit (v2.38.0): this job holds the test role's credentials (REV-TASK-12-r1 F-4).
@@ -226,6 +320,8 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot-save -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: .github/scripts/run-android-e2e.sh $DEV_STACK_PROPERTIES
       - name: Collect the results
@@ -261,11 +357,12 @@ jobs:
 
   deploy-prod:
     name: Deploy to prod
-    needs: [deploy-dev, acceptance-dev]
+    needs: [changes, deploy-dev, acceptance-dev]
     # !cancelled() instead of success(), so the job still runs after a failed acceptance-dev in an override run. deploy-dev must
-    # have succeeded in every case: a failed, cancelled or skipped dev deployment stops prod.
+    # have succeeded in every case: a failed, cancelled or skipped dev deployment stops prod. Only code is deployed (FLC-032).
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' && needs.deploy-dev.result == 'success'
+      !cancelled() && github.ref == 'refs/heads/main' && needs.changes.outputs.class == 'code'
+      && needs.deploy-dev.result == 'success'
       && (needs.acceptance-dev.result == 'success'
       || (github.event_name == 'workflow_dispatch' && inputs.override_reason != ''))
     runs-on: ubuntu-latest
