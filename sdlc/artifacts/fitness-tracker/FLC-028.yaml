@@ -1,0 +1,80 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the deploy run
+# 49062502860 (commit with FLC-026), artifact acceptance-results: e2e-screens/*-last-screen.png and the blackbox testlog.
+
+id: FLC-028
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the Android e2e harness taps controls it can't reach; no app behaviour changes known
+title: "Make the Android e2e taps reach controls below the screen, and type into the blackbox code field without going stale"
+status: approved           # draft | in_review | approved | done | rejected
+origin: >
+  After FLC-026 the Android e2e cases pass 6/8 (run 49062502860); integration 81/81 and browser 14/14 pass. The last screens of
+  the two failures show the same cause. TC-4.1.1: the log form is filled in (10×60, 8×65, 6×70 kg), the keyboard is closed and
+  "Save workout" is below the bottom of the screen; AndroidApp.press clicks it without scrolling, the touch lands outside the
+  window, and the 10 s wait for the calendar home fails. TC-10.2.1: the calendar shows today's dot and the day is selected; the
+  day's workout list is below the bottom of the screen; HistoryE2eTest.tap clicks the row without scrolling and the 20 s wait for
+  the edit screen fails (HistoryE2eTest.kt:144). The shared ui helpers already know this (WorkoutScreens.scrollToAndClick: "a
+  click is a touch at the node's place, which a node below the window never gets"), but the Android e2e helpers (AndroidApp.press,
+  the tap of HistoryE2eTest and AccountE2eTest) don't scroll. The browser passes because its window is tall enough. Blackbox
+  TC-1.6.2 (the OS ends the app): StaleObjectException at BlackboxApp.type (BlackboxApp.kt:91, from enterEmailAndCode:153) after
+  all 4 retries of 300 ms; the code screen is redrawn faster than the field can be found and set, and the failure saves no screen.
+created: 2026-12-13
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-4.1.1, TC-10.2.1, TC-1.6.2]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: three test helpers and the failure evidence
+
+artifact_changes: []
+
+task:
+  id: FLC-028/TASK-1
+  title: "Scroll to Android e2e controls before tapping them, save the semantics tree on failure, and type the blackbox code without a stale object"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-4.1.1, TC-10.2.1, TC-1.6.2]
+  writes_tests: [TC-4.1.1, TC-10.2.1, TC-1.6.2]   # tests and harness only; no app code changes
+  components: [COMP-11]    # tests/acceptance/src has no component
+  context:
+    - "deploy run 49062502860, artifact acceptance-results (main checkout: .sdlc/tmp/acc-49062502860/): tests/acceptance-android/build/e2e-screens/*-last-screen.png, android/blackbox/…/testlog/test-results.log"
+    - "tests/acceptance/src/e2eAndroid/kotlin/…/android/AndroidApp.kt (press, saveWorkout, close), HistoryE2eTest.kt and AccountE2eTest.kt (tap)"
+    - "tests/acceptance/src/ui/kotlin/…/ui/support/WorkoutScreens.kt (scrollToAndClick, reveal): the pattern to reuse"
+    - "tests/acceptance/src/e2eAndroidBlackbox/kotlin/…/androidblackbox/BlackboxApp.kt (type, retryWhenStale, failWithScreen)"
+  change: >
+    1. Android e2e (Compose): one helper that, once the node is shown, scrolls to it when it has a scrollable ancestor
+    (hasAnyAncestor(hasScrollAction()); performScrollTo throws without one) and then clicks it. AndroidApp.press and the tap of
+    HistoryE2eTest and AccountE2eTest use it; the waits that look for a control or a field (the reps field of TC-10.2.1, typeInto)
+    scroll to it the same way before acting on it. Keep FLC-019's wait for the calendar home and FLC-023's dispatcher as they are.
+    2. Evidence: when a case fails, AndroidApp.close also saves the root's semantics tree as text (printToString of onRoot,
+    useUnmergedTree = true) next to the last screen in SCREENS_DIR, so run-android-e2e.sh uploads it with the screenshot.
+    3. Blackbox: BlackboxApp.type stops holding a UiObject2 across the screen's redraws: wait for the device to be idle, find the
+    field, click it, and type the value with the shell's `input text` (as a keyboard does), then check the field's text; a case
+    that still fails saves its screen and tree through failWithScreen instead of ending on a bare StaleObjectException.
+    The cases' data and assertions stay as they are. If a failure's evidence shows a cause in the app, raise an open question;
+    don't change the app.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "A deploy run after merge passes TC-4.1.1 and TC-10.2.1 on Android and blackbox TC-1.6.2, with the other Android cases still passing, or its saved screens and trees name a cause for a next record"
+    - "A failing Android e2e case leaves its last screen and semantics tree in the uploaded results"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-13 }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null
