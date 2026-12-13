@@ -98,7 +98,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
                 field.click()
                 device.waitForIdle()
                 field.text = ""
-                shell("input text ${shellQuote(value)}")
+                shell("input text ${inputTextArgument(value)}")
                 device.waitForIdle()
                 // Compose reports a password field's masked text to accessibility: its text can never match, so it is not checked.
                 if (label == ScreenText.PASSWORD_FIELD) return
@@ -108,11 +108,15 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
                 Thread.sleep(STALE_WAIT)
             }
         }
-        failWithScreen("the field $label holds \"$shown\" instead of \"$value\"")
+        // The values are never printed (D-12): the field and the lengths only.
+        failWithScreen("the field $label holds ${shown?.length ?: "no"} characters instead of the ${value.length} typed")
     }
 
-    /** [value] as one word for the shell's `input text` (a space is `%s` there). */
-    private fun shellQuote(value: String): String = "'" + value.replace(" ", "%s").replace("'", "'\\''") + "'"
+    /**
+     * [value] as the argument of `input text` (a space is `%s` there). No shell quotes: executeShellCommand runs no shell, so
+     * quotes would be typed as characters (FLC-031).
+     */
+    private fun inputTextArgument(value: String): String = value.replace(" ", "%s")
 
     private fun retryWhenStale(action: () -> Unit) {
         repeat(STALE_RETRIES - 1) {

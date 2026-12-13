@@ -295,6 +295,7 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
 
         /** Where [close] saves the screen each case ended on; run-android-e2e.sh pulls it (FLC-016). */
         const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"
+        private val TYPED_VALUE = Regex("(EditableText|InputText) = '(.*)'")
 
         /** Screenshot file names stay short: the test names are long sentences. */
         const val MAX_NAME = 80
@@ -320,11 +321,18 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
 
     /** The root's semantics tree as text (unmerged) next to the last screen: what the screen holds below the window too. */
     private fun saveTree() {
-        val tree = rule.onRoot(useUnmergedTree = true).printToString(Int.MAX_VALUE)
-        val (output, input) = InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommandRw("sh -c 'mkdir -p $SCREENS_DIR && tee $SCREENS_DIR/$caseName-last-tree.txt'")
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val tree = redactTyped(rule.onRoot(useUnmergedTree = true).printToString(Int.MAX_VALUE))
+        // mkdir first, then `tee` directly: executeShellCommand runs no shell, so `sh -c '… && tee …'` left no file (FLC-031).
+        ParcelFileDescriptor.AutoCloseInputStream(uiAutomation.executeShellCommand("mkdir -p $SCREENS_DIR")).use { it.readBytes() }
+        val (output, input) = uiAutomation.executeShellCommandRw("tee $SCREENS_DIR/$caseName-last-tree.txt")
         ParcelFileDescriptor.AutoCloseOutputStream(input).use { it.write(tree.toByteArray()) }
         ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    }
+
+    /** The tree with the values of EditableText and InputText replaced, so that no typed value reaches the results (D-12). */
+    private fun redactTyped(tree: String): String = tree.replace(TYPED_VALUE) { match ->
+        "${match.groupValues[1]} = '<typed, ${match.groupValues[2].length} characters>'"
     }
 
     /**
