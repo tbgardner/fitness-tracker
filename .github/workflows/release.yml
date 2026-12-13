@@ -36,6 +36,8 @@ jobs:
       actions: read   # the workflow runs of the tagged commit
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 100   # the gate reads the commits between the tagged commit and its nearest deployed ancestor
       - name: Deploy run and iOS end-to-end run of the tagged commit passed
         env:
           GH_TOKEN: ${{ github.token }}
