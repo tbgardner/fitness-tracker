@@ -111,7 +111,7 @@ val generateIosAppConfiguration by tasks.registering {
     outputs.dir(outputDir)
     doLast {
         fun describe(name: String, value: String) = when {
-            value.isEmpty() -> "missing"
+            value.isEmpty() -> if (name == "region") "missing, the app uses eu-central-1" else "missing"
             name.endsWith("Url") -> "set, host " + value.substringAfter("://").substringBefore('/').substringBefore(':')
             name == "region" -> "set, $value"
             else -> "set"
