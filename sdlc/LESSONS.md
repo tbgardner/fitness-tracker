@@ -162,6 +162,7 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
 - Design revisions drafted by `sdlc/run revise` (L-003) haven't run on a real answer yet.
 - PI mode (`cadence: pi`) hasn't run on a real PI yet; the capacity figures it needs depend on human minutes being
   logged (L-008).
+- How a product looks has no artifact or gate yet, and acceptance has no outcome for new work (L-020).
 
 ## Log
 
@@ -250,3 +251,7 @@ Oldest first. Add new entries at the end, with the next free ID, in this form:
   - Evidence: FLC-032 (#329): every real check passed, Kotlin (iOS) was cancelled, so `pr-pipeline` (the aggregate) failed and the Acceptance gate was skipped. `sdlc/run flc FLC-032` reported FAILED with "Next: `sdlc/run flc FLC-032` sends the failure to the agent", after a $1.00 agent run. `sdlc/run task` already re-ran runner-only failures; the fast-lane path didn't, and an agent sent there gets no failing test to work from.
   - Lesson: a rule that decides what a failure is (runner problem or real failure) belongs in one helper that every path uses, not in the one command that met it first.
   - Change: `runner_only()` in sdlc/tools/run.py (leaves out `aggregate_checks`; cancelled, timed out, never started or missing only), used by `sdlc/run task` and by `sdlc/run flc FLC-nnn`, which now re-runs such jobs itself, once per call, and sends only a real failure to the agent; its reports and `--approve` name the re-run instead of the agent. README "When a pipeline fails".
+- **L-020** (2026-12-13) Nothing in the pipeline asked how the product should look
+  - Evidence: at BRF-001 acceptance (13 Dec 2026) every story's cases passed, but the PM found the app too basic to launch: a white page, a 400 dp column in the middle of a desktop browser, navigation as three outlined buttons at the top, a bare calendar grid. BRF-001, SPEC-001 and DES-001 (architecture, data, API, §3.2 Screen texts) say nothing about the look, so the coding agents built `app/…/ui/Controls.kt` from Compose foundation with four hardcoded colours and no theme: the least that passes the tests and NFR-7. Acceptance rule 4 could classify the objection only as `bug` or `spec_change`, and it was neither; Feedback rule 3 has `new_brief`, acceptance doesn't. It became a new Brief (BRF-003, visual refresh), with three visual directions mocked up after the fact.
+  - Lesson: agents deliver exactly what the artifacts ask for, so a product's look needs its own approved artifact before the screens are built, or it is decided by default in code; and every gate that can find new work needs an outcome that sends it to a new Brief.
+  - Change: none yet. Candidates: a visual-design output for products with a user interface (mockups for the key screens plus a theme data file with colours, type, spacing and shapes, approved by the PM like the catalogue) between Spec and Plan; a manual `human_judgement` case for visual quality, judged against the approved mockups from the screenshot evidence; acceptance rule 4 gains `new_brief`.
