@@ -1,0 +1,76 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the iOS e2e
+# run 49021677210 (commit 41aabb8, with FLC-025's evidence), artifact acceptance-ios-results.
+
+id: FLC-027
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the app under the iOS e2e tests can't reach the network; find out why
+title: "Record why the app under the iOS e2e tests can't connect"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  FLC-025's evidence (run 49021677210, e2e-artifacts/ios/<case>/failure-semantics.txt and failure.png): in all 7 iOS cases the
+  sign-up form is filled correctly (email, password, privacy notice on) and "Sign up" is pressed; the app then shows "Cannot
+  connect. Please check your connection and try again." and the code screen never comes (IosApp.kt:96). nightly-ios-e2e has
+  never passed (every run since 2026-12-07), so the iOS e2e tests have never reached Cognito or the API. The app's message hides
+  the cause. Candidates: the dev configuration (acceptance.userPoolId, acceptance.apiUrl and the app's fitness.* values from
+  DEV_STACK_PROPERTIES) not reaching the iOS test binary, which runs in the simulator through simctl (only SIMCTL_CHILD_*
+  variables reach it, tests/acceptance/build.gradle.kts:355); networking from the Kotlin/Native test executable (an
+  NSURLSession needing an app bundle, a run loop or App Transport Security settings); or the test framework holding the main
+  thread that the Darwin engine's replies are delivered on.
+created: 2026-12-13
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S–M: diagnostics in the iOS harness and the run's upload
+
+artifact_changes: []
+
+task:
+  id: FLC-027/TASK-1
+  title: "Record the iOS e2e run's configuration and the real network error behind \"Cannot connect\""
+  type: test
+  executor: agent
+  size: M
+  review: human
+  covers: []
+  tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+  writes_tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]   # harness and diagnostics only
+  components: [COMP-11]    # .github/workflows/nightly-ios-e2e.yml, tests/acceptance/build.gradle.kts; tests/acceptance/src has no component
+  context:
+    - "nightly-ios-e2e run 49021677210, artifact acceptance-ios-results (main checkout: .sdlc/tmp/ios-49021677210/): failure.png and failure-semantics.txt per case"
+    - "tests/acceptance/build.gradle.kts (how the iOS test task gets its properties; SIMCTL_CHILD_ at :355) and .github/workflows/nightly-ios-e2e.yml"
+    - DES-001 §9
+  change: >
+    Diagnostics only; no fix yet unless one is certain and inside these paths. 1. Configuration: at the start of the iOS test
+    run, write to the test output which configuration the app under test received (region, user pool id, app client id, API and
+    web URLs, each as "set" or "missing", and for URLs the host only; never codes, tokens or emails, DES-001 §9). 2. Network from
+    the test binary: before the first case, make one plain HTTPS request with the same Ktor client engine the app uses on iOS
+    (Darwin) to the Cognito endpoint of the region and one to the API URL, off and on the main thread, and record the outcome
+    (status, or the exception's class, message and underlying NSError domain and code). 3. The app's own error: if the app's
+    network layer already logs or exposes the underlying exception (for instance a println or a log in COMP-1/COMP-2), capture
+    that output in the run's results; if seeing it needs an app code change, raise an open question instead. 4. Upload the
+    diagnostics with the iOS results in nightly-ios-e2e.yml and release-matrix.yml. Then run nightly-ios-e2e by hand after merge.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "The first nightly-ios-e2e run after merge shows, in its uploaded results, the configuration the app received and the outcome of the direct requests"
+    - "That run names the cause of \"Cannot connect\" for a next record (or passes)"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null
