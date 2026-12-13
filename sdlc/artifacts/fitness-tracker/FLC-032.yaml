@@ -5,7 +5,7 @@ id: FLC-032
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: small_change         # D-12's "every merge to main deploys to dev" gets two exceptions; the apps don't change
 title: "Deploy only what a merge changed: no deploy for records-only merges, no redeploy for test-only merges"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-13: #329 merged (b6fa79e)
 origin: >
   The last 30 runs: every merge to main runs the whole deploy workflow (build, deploy to dev, acceptance tests, prod waiting for
   approval), 25 minutes typically and up to 40, even when the merge changes only sdlc records: FLC-028 v1, FLC-029 v1, FLC-030
