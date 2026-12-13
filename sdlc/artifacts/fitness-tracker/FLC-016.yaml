@@ -5,7 +5,7 @@ id: FLC-016
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the Android e2e helpers act before the screen is there; no behaviour or artifact changes
 title: "Android e2e tests wait for what they press or type into, and keep the screen a case ended on"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-13: #271 merged (447d5db)
 origin: >
   The deploy run of a9acbfe (2026-12-11, the first in days in which the Android emulator started) runs the Android e2e level:
   5 of its 9 tests pass, 4 fail without a picture of the screen.
