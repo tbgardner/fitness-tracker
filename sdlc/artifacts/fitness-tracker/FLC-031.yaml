@@ -1,0 +1,75 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the deploy run
+# 49112873443 (commit 1b41a08, with FLC-028), artifacts of the acceptance job: e2e-screens/*, blackbox-*.png/.xml, testlogs.
+
+id: FLC-031
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # three faults in the Android e2e harness that FLC-028 left; no app behaviour changes known
+title: "Fix the Android e2e harness after FLC-028: the PR score match, the blackbox typing, and the missing semantics trees"
+status: approved           # draft | in_review | approved | done | rejected
+origin: >
+  After FLC-028 (deploy run 49112873443), TC-4.1.1 passes on Android; 64 required cases pass and 2 don't. TC-10.2.1 now gets
+  through the edit, the save and the log-out and log-in, and fails at HistoryE2eTest.kt:159, app.see("800"): its last screen
+  shows the PR dashboard with "Back Squat / 8 × 100 kg / Score: 800 / 5 March 2026", so the PR is right, but `see` matches a
+  whole text exactly and the score's text is "Score: 800". Blackbox TC-1.6.2 fails with "the field Email holds "'…'" instead
+  of "…"": FLC-028's shellQuote wraps the value in single quotes, and UiAutomation.executeShellCommand runs no shell, so the
+  quotes are typed literally. The same message prints the test account's email address into the test log, against D-12.
+  Also, FLC-028's semantics trees (<case>-last-tree.txt) are missing from the uploaded results: the `sh -c '… tee …'` write
+  through executeShellCommandRw left no file, so the failing cases have screens only.
+created: 2026-12-13
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-10.2.1, TC-1.6.2]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: three harness fixes
+
+artifact_changes: []
+
+task:
+  id: FLC-031/TASK-1
+  title: "Match the PR score as shown, type the blackbox values without quotes and without printing them, and save the Android semantics trees"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-10.2.1, TC-1.6.2]
+  writes_tests: [TC-10.2.1, TC-1.6.2]   # tests and harness only; no app code changes
+  components: [COMP-11]    # tests/acceptance/src has no component
+  context:
+    - "deploy run 49112873443, its artifacts (main checkout: .sdlc/tmp/acc-49112873443/): e2e-screens/tc_10_2_1_*-last-screen.png, blackbox-*.png and .xml, the connected testlogs"
+    - "tests/acceptance/src/e2eAndroid/kotlin/…/android/HistoryE2eTest.kt (line 159) and AndroidApp.kt (see, close, saveTree)"
+    - "tests/acceptance/src/e2eAndroidBlackbox/kotlin/…/androidblackbox/BlackboxApp.kt (type, shellQuote, failWithScreen)"
+    - "D-12: CI logs are public; no step prints codes, tokens, passwords or email addresses"
+  change: >
+    1. TC-10.2.1: check the score as the dashboard shows it ("Score: 800", or "800" as part of the text), not as a whole text;
+    the case's data and assertion stay the same. 2. Blackbox: send the value to `input text` without shell quotes (executeShellCommand
+    runs no shell; spaces become %s, and characters `input text` can't take are escaped or the value is typed in parts), and no
+    failure message or log line holds a typed value: name the field and the lengths only. 3. Semantics trees: write
+    <case>-last-tree.txt where run-android-e2e.sh pulls it from (for instance to the app's external files folder and copy with the
+    shell, or another way that works without a shell), and replace the values of EditableText and InputText with a placeholder
+    such as '<typed, N characters>' before writing (D-12). If a failure's evidence shows a cause in the app, raise an open
+    question; don't change the app.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "A deploy run after merge passes TC-10.2.1 on Android and blackbox TC-1.6.2, with the other Android cases still passing, or its saved screens and trees name a cause for a next record"
+    - "A failing Android case leaves its last screen and a redacted semantics tree in the uploaded results; no test log or tree holds a typed value"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-13 }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null
