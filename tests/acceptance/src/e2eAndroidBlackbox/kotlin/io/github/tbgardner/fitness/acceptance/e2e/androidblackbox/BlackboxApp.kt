@@ -86,7 +86,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     /**
      * Types [value] into the field as a keyboard does (FLC-028). No UiObject2 is held across the screen's redraws: the device is
      * waited idle, the field found, clicked, and the value sent with the shell's `input text`; then the field is looked up again
-     * and its text checked. A stale object while looking is retried; a field that does not end up with the value saves the
+     * and its text checked (not for the password field). A stale object while looking is retried; a field that does not end up with the value saves the
      * screen and tree through [failWithScreen].
      */
     fun type(label: String, value: String) {
@@ -100,6 +100,8 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
                 field.text = ""
                 shell("input text ${shellQuote(value)}")
                 device.waitForIdle()
+                // Compose reports a password field's masked text to accessibility: its text can never match, so it is not checked.
+                if (label == ScreenText.PASSWORD_FIELD) return
                 shown = field(label).text
                 if (shown == value) return
             } catch (e: StaleObjectException) {
