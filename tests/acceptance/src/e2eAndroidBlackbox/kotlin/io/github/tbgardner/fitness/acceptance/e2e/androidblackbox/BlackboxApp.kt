@@ -84,12 +84,35 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     }
 
     /**
-     * Looks the field up again right before setting its text and tries again when the object went stale in between: Compose
-     * redraws the screen while the keyboard or the previous field's change settles (FLC-023).
+     * Types [value] into the field as a keyboard does (FLC-028). No UiObject2 is held across the screen's redraws: the device is
+     * waited idle, the field found, clicked, and the value sent with the shell's `input text`; then the field is looked up again
+     * and its text checked (not for the password field). A stale object while looking is retried; a field that does not end up with the value saves the
+     * screen and tree through [failWithScreen].
      */
     fun type(label: String, value: String) {
-        retryWhenStale { field(label).text = value }
+        var shown: String? = null
+        repeat(TYPE_ATTEMPTS) {
+            device.waitForIdle()
+            try {
+                val field = field(label)
+                field.click()
+                device.waitForIdle()
+                field.text = ""
+                shell("input text ${shellQuote(value)}")
+                device.waitForIdle()
+                // Compose reports a password field's masked text to accessibility: its text can never match, so it is not checked.
+                if (label == ScreenText.PASSWORD_FIELD) return
+                shown = field(label).text
+                if (shown == value) return
+            } catch (e: StaleObjectException) {
+                Thread.sleep(STALE_WAIT)
+            }
+        }
+        failWithScreen("the field $label holds \"$shown\" instead of \"$value\"")
     }
+
+    /** [value] as one word for the shell's `input text` (a space is `%s` there). */
+    private fun shellQuote(value: String): String = "'" + value.replace(" ", "%s").replace("'", "'\\''") + "'"
 
     private fun retryWhenStale(action: () -> Unit) {
         repeat(STALE_RETRIES - 1) {
@@ -208,6 +231,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         private const val TIMEOUT = 10_000L
         private const val SHORT_TIMEOUT = 2_000L
         private const val STALE_RETRIES = 4
+        private const val TYPE_ATTEMPTS = 3
         private const val STALE_WAIT = 300L
 
         /** Where a failing step saves the screen; run-android-e2e.sh pulls it (FLC-016). */
