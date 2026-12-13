@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
@@ -44,9 +43,7 @@ class HistoryE2eTest {
 
     private fun tap(label: String) {
         val control = (hasText(label) or hasContentDescription(label)) and hasClickAction()
-        rule.waitUntil("the control \"$label\" is shown", 10_000) { rule.onAllNodes(control).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNode(control).performClick()
-        rule.waitForIdle()
+        rule.scrollToAndClick(control)
     }
 
     /** Logs one workout with one exercise and one set, dated [dateTime] or now when null, and saves it. */
@@ -141,9 +138,7 @@ class HistoryE2eTest {
                 app.screenshot("TC-10.2.1", "android-workout-tapped")
                 val repsLabel = WorkoutTexts.reps(squat, 1)
                 val repsField = hasSetTextAction() and (hasText(repsLabel) or hasContentDescription(repsLabel))
-                rule.waitUntil("the edit screen is open: the reps field is shown", 20_000) {
-                    rule.onAllNodes(repsField).fetchSemanticsNodes().isNotEmpty()
-                }
+                rule.revealed(repsField, 20_000)
                 app.screenshot("TC-10.2.1", "android-edit-screen")
                 app.typeInto(WorkoutTexts.reps(squat, 1), "8")
                 app.typeInto(HistoryTexts.DATE_TIME, HistoryTexts.dateTime("2026-03-05", "10:00"))

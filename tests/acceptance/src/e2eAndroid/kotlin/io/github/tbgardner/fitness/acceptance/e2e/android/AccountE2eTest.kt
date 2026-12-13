@@ -39,9 +39,7 @@ class AccountE2eTest {
 
     private fun tap(label: String) {
         val control = (hasText(label) or hasContentDescription(label)) and hasClickAction()
-        waitForNode("the control \"$label\" is shown", control)
-        rule.onNode(control).performClick()
-        rule.waitForIdle()
+        rule.scrollToAndClick(control)
     }
 
     private fun chooseGroup(selector: String, group: String) {

@@ -13,16 +13,20 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -71,6 +75,26 @@ object Messages {
     private fun value(key: String): String = checkNotNull(values[key]) { "no string resource $key" }
 }
 
+/**
+ * Waits until a node matching [matcher] is shown, then scrolls to it when it has a scrollable ancestor (performScrollTo throws
+ * without one) and returns it. A click is a touch at the node's place, which a node below the window never gets (FLC-028).
+ */
+fun ComposeTestRule.revealed(matcher: SemanticsMatcher, timeoutMillis: Long = 10_000): SemanticsNodeInteraction {
+    waitUntil("a node matching $matcher is shown", timeoutMillis) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    val inScroll = matcher and hasAnyAncestor(hasScrollAction())
+    if (onAllNodes(inScroll).fetchSemanticsNodes().isNotEmpty()) {
+        onAllNodes(inScroll)[0].performScrollTo()
+        waitForIdle()
+    }
+    return onNode(matcher)
+}
+
+/** Scrolls to the node matching [matcher] when it needs it, clicks it, and waits for the screen to settle. */
+fun ComposeTestRule.scrollToAndClick(matcher: SemanticsMatcher, timeoutMillis: Long = 10_000) {
+    revealed(matcher, timeoutMillis).performClick()
+    waitForIdle()
+}
+
 /** The app on the Android emulator, driven through its Compose semantics by what a user sees. */
 class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     private var scenario: ActivityScenario<Activity>? = null
@@ -115,11 +139,7 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     }
 
     /** The text field with this label, once it is shown. */
-    private fun field(label: String): SemanticsNodeInteraction {
-        val matcher = hasSetTextAction() and hasText(label)
-        waitFor(matcher)
-        return rule.onNode(matcher)
-    }
+    private fun field(label: String): SemanticsNodeInteraction = rule.revealed(hasSetTextAction() and hasText(label))
 
     fun type(label: String, value: String) {
         val field = field(label)
@@ -129,10 +149,7 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
 
     /** Presses the button with this text, once it is shown: a screen that loads over the network comes later (FLC-016). */
     fun press(text: String) {
-        val button = hasText(text) and hasClickAction()
-        waitFor(button)
-        rule.onNode(button).performClick()
-        rule.waitForIdle()
+        rule.scrollToAndClick(hasText(text) and hasClickAction())
     }
 
     /**
@@ -241,8 +258,7 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     /** Types into the field with this label (its text or its accessibility label). */
     fun typeInto(label: String, value: String) {
         val matcher = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
-        waitFor(matcher)
-        val field = rule.onNode(matcher)
+        val field = rule.revealed(matcher)
         field.performTextClearance()
         field.performTextInput(value)
     }
@@ -302,12 +318,22 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     private val caseName: String =
         Throwable().stackTrace.firstOrNull { it.methodName.startsWith("tc_") }?.methodName?.take(MAX_NAME) ?: "unknown"
 
+    /** The root's semantics tree as text (unmerged) next to the last screen: what the screen holds below the window too. */
+    private fun saveTree() {
+        val tree = rule.onRoot(useUnmergedTree = true).printToString(Int.MAX_VALUE)
+        val (output, input) = InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommandRw("sh -c 'mkdir -p $SCREENS_DIR && tee $SCREENS_DIR/$caseName-last-tree.txt'")
+        ParcelFileDescriptor.AutoCloseOutputStream(input).use { it.write(tree.toByteArray()) }
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    }
+
     /**
      * Saves the screen the case ended on to [SCREENS_DIR] (through the shell's screencap, so the file outlives the app, which
      * the run uninstalls), then closes the app. run-android-e2e.sh pulls the folder into the uploaded results, so a failed case
      * shows where it stopped (FLC-016). Saving it is never the case's failure.
      */
     override fun close() {
+        runCatching { saveTree() }
         runCatching {
             val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
             listOf("mkdir -p $SCREENS_DIR", "screencap -p $SCREENS_DIR/$caseName-last-screen.png").forEach { command ->
