@@ -1,0 +1,73 @@
+---
+id: CON
+type: constitution
+product: "fitness-tracker"
+version: 1
+status: draft            # draft | in_review | approved | superseded
+owner: "Tiberiu (tech lead)"
+created: 2026-12-13
+updated: 2026-12-13
+cadence: flow            # flow | pi — how work is scheduled (§7 P-16, conventions: PI)
+planning_wip: 2          # flow only: Briefs between intake and an approved Plan at once (Q-1: kept at 2)
+approved_by: null        # tech lead; PM too for §1, §6 and the cadence
+approved_at: null
+---
+
+# fitness-tracker — Constitution
+
+> Version 1, extracted by the AI (constitution agent) from the code base and from BRF-001, SPEC-001 v5 and DES-001, as conventions Constitution rule 4 asks for an existing product. Every rule states what is true today and cites where it shows; proposals for change are open questions (§9), not rules. Feature-specific decisions stay in DES-001.
+
+## 1. Product context
+- **P-1:** A multi-user strength-training tracker: lifters log workouts set by set, see their previous performance while logging, a calendar coloured by muscle group and a PR per exercise, from Android, iOS and the web (BRF-001 §1, §6). Sign-up is open, so the users are third parties whose personal data the product holds (BRF-001 §7). It is online-only (DES-001 §2). Workout data is always stored as structured data that a future AI service can read, never as free text only (BRF-001 §7 "Future-proofing"). It must never become a product that shares or sells users' data, or that keeps it outside the EU (P-8).
+
+## 2. Platforms and adapters
+| Concern | Choice |
+|---|---|
+| Git platform | GitHub, public repository on the free plan (DES-001/D-12; `infra/lib/config.ts`) |
+| Pipeline | GitHub Actions (`.github/workflows/`: pr-pipeline, deploy, release, release-matrix, nightly-ios-e2e, dev-pool-pins) |
+| Tracker | GitHub Issues, in this repository ([Q-2](#q-2)); no tracker sync is built yet, so issues are opened and linked by hand |
+| Agent runtime(s) | Claude Code (`sdlc/run.yaml` → `adapters/claude-code/run_agent.py`); models per role in `sdlc/run.yaml` |
+| Cloud / hosting | AWS, region eu-central-1 (`infra/lib/config.ts`); mobile apps through Google Play and the Apple App Store (DES-001/D-10) |
+
+## 3. Technology stack
+- **P-2:** Kotlin end to end: Kotlin Multiplatform for the shared module, Compose Multiplatform for the Android, iOS and web (Wasm) clients, Kotlin/JVM 21 for the backend on AWS Lambda; infrastructure in AWS CDK with TypeScript (BRF-001 §7; DES-001 §3, D-2, D-3, D-9; `settings.gradle.kts`). Every library and plugin version is pinned in one catalog, `gradle/libs.versions.toml`, and AWS infrastructure is defined only in CDK (DES-001/D-9).
+- **P-3:** A new dependency enters through the task that needs it: it is added to `gradle/libs.versions.toml` (or `infra/package.json`) with a comment naming the Plan task or fast-lane change and the Design section that calls for it, as every entry added under PLAN-001 has, and its review checks it. No library is banned today. Once a month, one fast-lane maintenance change (`type: maintenance`) updates the pinned versions in `gradle/libs.versions.toml` and `infra/package.json` to their latest stable releases; it is done when the pull-request pipeline is green, and the tech lead reviews it. A version that breaks the build stays pinned, with a comment saying why ([Q-4](#q-4)).
+
+## 4. Architecture principles
+- **P-4:** Every business rule is implemented once, in the shared module, and used by every client and by the backend; clients validate for quick feedback, the backend validates again and decides (DES-001/D-1).
+- **P-5:** Every API is contract-first: the OpenAPI document is written and approved in the Design before any code, and contract tests check every request and response against it (DES-001 §6, `DES-001.openapi.yaml`; TST-001 strategy "contract").
+- **P-17:** Serverless and pay-per-use on AWS: no always-on servers or databases (BRF-001 §7; DES-001/D-3, D-5). Derived views are computed from current data, never stored as snapshots (DES-001/D-6).
+- **P-18:** Every repository path belongs to one Design component in `sdlc/scope.yaml`, and a change stays inside its task's components (`check_change.py`).
+
+## 5. Coding standards
+- **P-6:** UTF-8, LF line endings, 4-space indent (2 for YAML, JSON and TypeScript), as in `.editorconfig`. Kotlin follows ktlint with the `intellij_idea` style, maximum line length 140, Composable functions exempt from the function-naming rule (`.editorconfig`); Android lint runs too. Both run in the pipeline (`./gradlew ktlintCheck :app:lintDebug`, `.github/workflows/pr-pipeline.yml`). Code that implements an artifact item names it in a comment (`// PLAN-001/TASK-11 … SPEC-001/BR-4`). Logs carry the request id and user id and never passwords, tokens, codes or email addresses (SPEC-001/NFR-8; DES-001 §9, public CI logs).
+
+## 6. Baselines inherited by every Spec
+- **P-7 Security:** Sign-in through a managed identity service; HTTPS only; every API call authorised against the owning user, with 0 cross-user data access in the automated isolation tests (SPEC-001/NFR-2). No secrets in the code base: deployments reach AWS through GitHub OIDC roles, and store keys live in GitHub encrypted secrets available only to the release workflow (DES-001 §9). Pull-request code can never deploy and never reaches dev data (DES-001/D-12). Verified by: the isolation tests, CDK assertion tests on roles (`infra/test/`) and a security review.
+- **P-8 Privacy:** GDPR applies. All user data is stored and processed in AWS eu-central-1: 100% of resources there (SPEC-001/NFR-3; `infra/lib/config.ts`). A versioned privacy notice whose acceptance is recorded, and account deletion that removes the user's data (BRF-001 §7; SPEC-001/US-3). Verified by: infrastructure assertions and review of the privacy notice.
+- **P-9 Accessibility:** The web app meets WCAG 2.1 AA; mobile touch targets are at least 48 dp; information shown by colour is also given without colour (SPEC-001/NFR-7). Verified by: an automated accessibility scan in every UI test run, plus a manual screen-reader review before release.
+- **P-10 Performance and cost:** API p95 < 500 ms at the expected load (SPEC-001/NFR-1); AWS running cost of the whole product ≤ $10 / month at that load, with a budget alert at 80% (SPEC-001/NFR-4; `infra/lib/observability/budget-stack.ts`); backend availability ≥ 99.5% monthly (SPEC-001/NFR-5). Every Design shows its cost estimate stays inside the budget. Verified by: load test, AWS Budgets and the monthly Cost Explorer review, CloudWatch monitoring.
+- **P-11 Supported platforms:** Android 8.0+, iOS 16+, and the latest 2 versions of Chrome, Safari, Firefox and Edge (SPEC-001/NFR-6). Verified by: the device and browser test matrix (`.github/workflows/release-matrix.yml`).
+
+## 7. Quality and delivery
+- **P-12 Testing:** Test levels unit, contract, integration, ui, e2e, infra and manual, as TST-001's strategy defines them. At least 95% of test cases automated (framework default; TST-001 sets no other target). The shared module's validators and calculations keep 100% line and branch coverage (`shared/build.gradle.kts`, Kover `verify`; DES-001 §10). Acceptance tests at contract level and above are written before the code they judge (conventions: Test design rule 9).
+- **P-13 Review:** On top of the framework's defaults (conventions: Review rule 6), every change to identity (COMP-4) and email (COMP-9) is reviewed by a human (`sdlc/scope.yaml`). The reviewer agent runs on a different model from the coding agent (`sdlc/run.yaml` → `models`).
+- **P-14 Environments:** `dev` and `prod`, as separate CDK stacks plus an account-level budget stack (DES-001/D-9, §10). A merge to `main` that changes code deploys to dev, then the integration and end-to-end tests run against dev; a merge that changes only records (`sdlc/`, `adapters/`, Markdown files, `.gitignore`) deploys nothing, and one that changes only acceptance tests runs those tests against the dev deployment already there (FLC-032). Prod deploys from `main` only, after those tests passed and the tech lead approved the run in the GitHub environment `prod`; an emergency run despite failing tests needs a written reason (DES-001/D-12). Store releases are built by the release workflow from a version tag whose deploy and iOS end-to-end runs passed; promotion to store production is manual (DES-001/D-10).
+- **P-15 Definition of done:** On top of each task's own definition of done: the pull-request pipeline is green (build of every Kotlin target, ktlint and Android lint, unit and contract tests, `cdk synth` and diff, the sdlc artifact validators and the acceptance gate, `.github/workflows/pr-pipeline.yml`), and the task's assigned cases pass (conventions: Plan rule 7).
+- **P-16 Cadence:** `flow`. Each Brief goes through the steps when the PM approves it, with at most `planning_wip` = 2 Briefs between intake and an approved Plan at once (the framework's default). It fits one PM and one tech lead (the same person on BRF-001) with no client PI to plan around. Kept at 2 by the PM and tech lead ([Q-1](#q-1)).
+
+## 8. Standing answers
+- None yet: the framework's SA-1 … SA-7 (`sdlc/agents/_shared.md` §2a) apply unchanged.
+
+## 9. Open questions
+| ID | Question | Owner | Status | Answer |
+|---|---|---|---|---|
+| <a id="q-1"></a>Q-1 | Cadence `flow` with `planning_wip: 2`: BRF-002 (own domain) and BRF-003 (visual refresh) would then fill both planning slots, and any next Brief waits until one of them has an approved Plan. Keep 2, or change it? | PM, tech lead | answered | Keep 2 (Tiberiu, PM and tech lead, 2026-12-13) |
+| <a id="q-2"></a>Q-2 | Tracker: none today. Keep it that way, or use GitHub Issues (for example for acceptance issues and feedback findings)? | Tech lead | answered | GitHub Issues (Tiberiu, 2026-12-13); §2 updated |
+| <a id="q-3"></a>Q-3 | The product has no visual baseline (LESSONS.md L-020). Proposed: once BRF-003's theme is approved, a new version adds a P-rule "every screen takes its colours, type and shapes from the approved theme", checked in the pipeline. Agree? | PM, tech lead | answered | Yes (Tiberiu, 2026-12-13): the rule is added in the constitution version that follows BRF-003's approved theme |
+| <a id="q-4"></a>Q-4 | No library is banned and there is no update policy for pinned versions. Add one (for example a monthly dependency update as a fast-lane maintenance change), or leave it to each task? | Tech lead | answered | A monthly dependency update as one fast-lane maintenance change, reviewed by the tech lead; no ban list for now (Tiberiu, 2026-12-13); P-3 updated |
+
+## Changelog
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 1 | 2026-12-13 | AI (constitution agent) | Initial constitution, extracted from the code base, BRF-001, SPEC-001 v5 and DES-001 |
