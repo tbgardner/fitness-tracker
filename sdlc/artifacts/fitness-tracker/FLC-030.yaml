@@ -1,0 +1,79 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the nightly
+# iOS e2e run 49113947156 (commit 1b41a08, with FLC-029), artifact acceptance-ios-results and the run's failed-step log.
+
+id: FLC-030
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the iOS e2e cases never see the app logged in after "Verify"; slow or stuck is not known yet
+title: "Tell whether the iOS log-in after Verify is slow or stuck, and keep typed values out of the iOS evidence"
+status: approved           # draft | in_review | approved | done | rejected
+origin: >
+  After FLC-029, HTTPS works on the iOS simulator (diagnostics.txt: Cognito 400, API 404, on and off the main thread, the
+  expected answers to bare requests), and sign-up goes through for the first time. All 7 iOS cases now fail at the same later
+  step: IosApp.assertLoggedIn (IosApp.kt:182) waits 10 s for "Log out" after the code is entered and "Verify" pressed. The saved
+  semantics tree shows the "Check your email" screen with the 6-digit code entered, "Verify" and "Send a new code" both
+  disabled and no error: the app's verify-and-log-in request has not finished. That step runs the SRP sign-in, whose big-number
+  math runs in withContext(Dispatchers.Default) (shared CognitoSrpSignIn.kt:53, 78). Two causes fit: slow (the iOS test binary
+  is an unoptimized debug build) or stuck (the result never gets back to the UI under runComposeUiTest, as on Android before
+  FLC-023). Separately, D-12: saveFailureEvidence (Support.kt:104-110) prints each failure's semantics tree with println, which
+  reaches the public CI log, and saves it in the uploaded artifact; the tree holds the typed values (EditableText, InputText):
+  run 49113947156 published a verification code (one-time, already used) that way, and an email or password could follow.
+created: 2026-12-13
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: the iOS failure evidence and one wait
+
+artifact_changes: []
+
+task:
+  id: FLC-030/TASK-1
+  title: "Record how long the iOS log-in after Verify takes, if it ends at all, and redact typed values from the iOS evidence"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+  writes_tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]   # tests and harness only; no app code changes
+  components: [COMP-11]    # tests/acceptance/src has no component
+  context:
+    - "nightly-ios-e2e run 49113947156, artifact acceptance-ios-results (main checkout: .sdlc/tmp/ios-49113947156/): e2e-artifacts/ios/<case>/failure-semantics*.txt, failure.png, sign-up/*.png, diagnostics/diagnostics.txt"
+    - "tests/acceptance/src/e2e/kotlin/…/ios/IosApp.kt (enterCode, press, assertLoggedIn, waitFor) and Support.kt (runIosCase, saveFailureEvidence, saveText)"
+    - "shared/src/commonMain/kotlin/…/shared/auth/CognitoSrpSignIn.kt (the SRP sign-in and its withContext(Dispatchers.Default)); read only"
+    - "D-12: CI logs are public; no step prints codes, tokens, passwords or email addresses"
+  change: >
+    1. Redaction first (D-12): saveFailureEvidence stops printing the semantics trees to the log (a line naming the saved files is
+    enough), and every tree it saves has the values of EditableText and InputText replaced by a fixed placeholder such as
+    '<typed, N characters>', in the merged and unmerged trees alike. Check the other evidence and diagnostics writers of the iOS
+    tests for the same and redact there too. 2. Slow or stuck: when IosApp.assertLoggedIn's 10 s wait fails, keep waiting for
+    "Log out" up to 60 s more, saving the semantics tree (redacted) and a screenshot at +30 s and at the end, and record in the
+    case's evidence folder a line "logged in after N s" or "not logged in after 70 s". The case still fails (the 10 s limit stays
+    the case's limit); only the evidence grows. 3. Run nightly-ios-e2e by hand after merge and read the result: if the app logs in
+    late, name the time in a next record; if it never does, the next record looks at how the SRP result returns to the UI under
+    runComposeUiTest (compare FLC-023). If a cause is in the app, raise an open question; don't change the app. The cases' data
+    and assertions stay as they are.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "No semantics tree is printed to the log, and the saved trees hold no typed value (a search of a run's artifact and log for the test accounts' email domain and for 6-digit codes finds none)"
+    - "A nightly-ios-e2e run after merge records, per failing case, whether the app logged in after Verify and after how long"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-13 }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null
