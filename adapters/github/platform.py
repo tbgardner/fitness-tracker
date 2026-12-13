@@ -188,6 +188,12 @@ def latest_run(workflow, branch):
     return run_info(r[0]['id']) if r else None
 
 
+def recent_runs(workflow, branch, limit=10):
+    """The newest finished runs of a workflow on `branch`, newest first, as run_info gives them (at most `limit`)."""
+    runs = _api(f'{REPO}/actions/workflows/{workflow}/runs?branch={branch}&status=completed&per_page={min(limit, 100)}')
+    return [run_info(r['id']) for r in (runs or {}).get('workflow_runs') or []]
+
+
 def download_test_results(run_id, dest, patterns=('*results*',)):
     """Download a pipeline run's test-result artifacts (JUnit XML) into `dest`: `test-results-*` of the PR pipeline,
     `acceptance-dev-results` of the post-deployment job, `acceptance-ios-results` of the nightly run. Returns None, or

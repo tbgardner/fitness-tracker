@@ -1182,45 +1182,78 @@ def _records_done(task, st, cr, sha, what):
 ACCEPT_WORKFLOWS = ('deploy.yml', 'nightly-ios-e2e.yml', 'pr-pipeline.yml')
 
 
+def _accept_download(plat, rid, label):
+    """Download a run's test results and evidence once to .sdlc/acceptance/<run id>/. Returns (folder, problem):
+    problem when nothing could be downloaded or the download holds no test results (a run that tested nothing, such
+    as the deploy run of a records-only merge, FLC-032); the empty folder is removed then."""
+    import shutil
+    d = os.path.join(ROOT, '.sdlc', 'acceptance', rid)
+    if not (os.path.isdir(d) and os.listdir(d)):
+        os.makedirs(d, exist_ok=True)
+        print(f'Downloading the results of {label}…', flush=True)
+        note = plat.download_test_results(rid, d)
+        if note:
+            shutil.rmtree(d, ignore_errors=True)
+            return None, f'{label}: no test results to download ({note})'
+    if not any(f.endswith('.xml') for _, _, fs in os.walk(d) for f in fs):
+        shutil.rmtree(d, ignore_errors=True)
+        return None, f'{label}: its download holds no test results'
+    return d, None
+
+
 def _accept_runs(plat, refs, ms):
-    """Pipeline runs for an acceptance report: the runs given, or the newest finished run on the protected branch of
-    each workflow in run.yaml's `acceptance.workflows`. Each must be finished and on a commit of the protected branch;
-    its test results and evidence are downloaded once to .sdlc/acceptance/<run id>/. Returns (runs, problems, notes)."""
-    notes = []
-    if not refs:
-        wfs = (CFG.get('acceptance') or {}).get('workflows') or ACCEPT_WORKFLOWS
-        if not hasattr(plat, 'latest_run'):
-            return [], [f'the platform adapter has no latest_run: give the runs with --evidence'], []
-        refs = []
-        for wf in wfs:
-            info = plat.latest_run(wf, BASE)
-            if info:
-                refs.append(info['id'])
-            else:
-                notes.append(f'no finished run of {wf} on {BASE}: its cases count as not run. Start it on {BASE} '
-                             f'(a pull-request run doesn\'t count), then run this again')
-    runs, problems = [], []
-    for ref in refs:
-        rid = _run_id(ref)
-        if not rid:
-            problems.append(f'{ref}: not a pipeline run link or id'); continue
-        info = plat.run_info(rid)
-        label = f"run {rid} ({info.get('name')}, {(info.get('head_sha') or '?')[:7]})"
-        if info.get('status') != 'completed':
-            problems.append(f"{label} is {info.get('status')}: wait for it to finish"); continue
-        sha = info.get('head_sha') or ''
-        if sh(['git', 'merge-base', '--is-ancestor', sha, f'{REMOTE}/{BASE}'], check=False).returncode != 0:
-            problems.append(f'{label}: not a commit of {BASE} (a pull request run proves nothing on the test '
-                            f'environment; start the workflow on {BASE} instead)'); continue
-        d = os.path.join(ROOT, '.sdlc', 'acceptance', rid)
-        if not (os.path.isdir(d) and os.listdir(d)):
-            os.makedirs(d, exist_ok=True)
-            print(f'Downloading the results of {label}…', flush=True)
-            note = plat.download_test_results(rid, d)
-            if note:
-                problems.append(f'{label}: could not download its test results ({note})'); continue
-        runs.append({'id': rid, 'url': info.get('url'), 'workflow': info.get('name'), 'commit': sha,
-                     'conclusion': info.get('conclusion'), 'dir': d})
+    """Pipeline runs for an acceptance report, each finished, on a commit of the protected branch, with test results.
+    Runs given with --evidence must all qualify. By default, per workflow in run.yaml's `acceptance.workflows`, the
+    newest finished run on the protected branch that has test results: runs that tested nothing (the deploy run of a
+    records-only merge, FLC-032) are skipped and named. Returns (runs, problems, notes)."""
+    notes, runs, problems = [], [], []
+
+    def entry(info, d):
+        return {'id': info['id'], 'url': info.get('url'), 'workflow': info.get('name'),
+                'commit': info.get('head_sha') or '', 'conclusion': info.get('conclusion'), 'dir': d}
+
+    def on_base(info):
+        return sh(['git', 'merge-base', '--is-ancestor', info.get('head_sha') or '', f'{REMOTE}/{BASE}'],
+                  check=False).returncode == 0
+
+    def label(info):
+        return f"run {info['id']} ({info.get('name')}, {(info.get('head_sha') or '?')[:7]})"
+
+    if refs:
+        for ref in refs:
+            rid = _run_id(ref)
+            if not rid:
+                problems.append(f'{ref}: not a pipeline run link or id'); continue
+            info = plat.run_info(rid)
+            if info.get('status') != 'completed':
+                problems.append(f"{label(info)} is {info.get('status')}: wait for it to finish"); continue
+            if not on_base(info):
+                problems.append(f'{label(info)}: not a commit of {BASE} (a pull request run proves nothing on the test '
+                                f'environment; start the workflow on {BASE} instead)'); continue
+            d, why = _accept_download(plat, rid, label(info))
+            if why:
+                problems.append(why); continue
+            runs.append(entry(info, d))
+        return runs, problems, notes
+    if not hasattr(plat, 'recent_runs'):
+        return [], [f'the platform adapter has no recent_runs: give the runs with --evidence'], []
+    for wf in (CFG.get('acceptance') or {}).get('workflows') or ACCEPT_WORKFLOWS:
+        skipped, found = [], None
+        for info in plat.recent_runs(wf, BASE, 10):
+            if not on_base(info):
+                continue
+            d, why = _accept_download(plat, info['id'], label(info))
+            if why:
+                skipped.append(info['id']); continue
+            found = entry(info, d); break
+        if skipped:
+            notes.append(f"{wf}: skipped {len(skipped)} newer run(s) without test results ({', '.join(skipped)}), "
+                         f"e.g. merges that changed only records")
+        if found:
+            runs.append(found)
+        else:
+            notes.append(f'no recent run of {wf} on {BASE} has test results: its cases count as not run. Start it on '
+                         f'{BASE} (a pull-request run doesn\'t count), then run this again')
     return runs, problems, notes
 
 
