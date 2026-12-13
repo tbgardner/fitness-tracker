@@ -142,7 +142,7 @@ The coding agent gets the reasons with the findings. A record it can't check, be
 
 **Finishing a fast-lane change:** `sdlc/run done FLC-006 [--cr N]` marks an approved fast-lane record done once its code is merged. It finds the merged change request titled `FLC-006/TASK-1: …` (or uses `--cr N`), asks you to confirm the record's definition of done (items that can only follow it, such as closing its questions or a run after the waiting task merges, are checked later), writes `status: done` with the merge reference (`done 2026-12-07: #139 merged (abc1234)`), and merges a "Mark FLC-006 done" change request. Only a done record resolves the questions in its `resolves_questions`, so tasks parked on them can go on. The command prints the `sdlc/run fix … --answer` line for each of them.
 
-**When a pipeline fails:** on a task's change request, a real failure → `sdlc/run fix TASK-n`; a cancelled or abandoned job (runner problem) → `sdlc/run rerun TASK-n`. On an approval or records change request → `sdlc/run rerun <number>`, then run the same `approve` / `records` command again: it resumes, waits and merges.
+**When a pipeline fails:** on a task's change request, a real failure → `sdlc/run fix TASK-n`; a cancelled or abandoned job (runner problem) → `sdlc/run rerun TASK-n`. On a fast-lane record's change request, `sdlc/run flc FLC-nnn` re-runs cancelled jobs itself and sends only a real failure to the agent. On an approval or records change request → `sdlc/run rerun <number>`, then run the same `approve` / `records` command again: it resumes, waits and merges.
 
 **Taking over a change request opened without `sdlc/run`** (not part of the normal path): `sdlc/run adopt TASK-n --round N`, where N is the number of review rounds already done.
 

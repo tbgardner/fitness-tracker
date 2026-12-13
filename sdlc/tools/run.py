@@ -1685,6 +1685,21 @@ def _done_next(meta):
 
 
 # ---------------------------------------------------------------- rerun (runner problems)
+RUNNER_RESULTS = ('cancelled', 'timed_out', 'startup_failure', 'stale', 'missing')
+
+
+def runner_only(checks):
+    """True when a failed pipeline failed only for runner reasons: every check that didn't pass, leaving out the
+    aggregate checks (sdlc/run.yaml → aggregate_checks, which fail whenever any job does), was cancelled, timed out,
+    never started or went missing. That is a re-run, not a fix: an agent sent there gets no failing test to work from
+    (FLC-032, #329: only Kotlin (iOS) was cancelled, and `sdlc/run flc` offered the agent). `checks`: (name, result)
+    pairs or {'name', 'result'} dicts."""
+    aggregate = set(CFG.get('aggregate_checks') or ['pr-pipeline'])
+    pairs = [(c['name'], c['result']) if isinstance(c, dict) else (c[0], c[1]) for c in checks]
+    real = [r for n, r in pairs if n not in aggregate and r not in ('success', 'skipped', 'neutral')]
+    return bool(real) and all(r in RUNNER_RESULTS for r in real)
+
+
 def cmd_rerun(a):
     plat = platform()
     st = None
@@ -3157,7 +3172,9 @@ def cmd_flc_record(a):
             report(f'nothing: {fid} has no open change request.', nxt=f'`{rerun}`', ok=False)
         passed, checks = plat.wait_for_checks(cr['number'])
         if not passed:
-            report(f"nothing: the pipeline of {cr['url']} doesn't pass.", nxt=f'`{rerun}` sends the failure to the agent',
+            report(f"nothing: the pipeline of {cr['url']} doesn't pass.",
+                   nxt=(f'`{rerun}` re-runs the cancelled jobs (a runner problem, nothing for the agent)'
+                        if runner_only(checks) else f'`{rerun}` sends the failure to the agent'),
                    ok=False)
         if input(f"You reviewed {cr['url']} ({title}). Merge it? [y/N] ").strip().lower() != 'y':
             report('nothing: not merged.', ok=False)
@@ -3184,6 +3201,21 @@ def cmd_flc_record(a):
             report(f"flc — {fid}: {cr['url']} passes its pipeline and waits for your review.",
                    nxt=f'`{rerun} --approve [--minutes M]`, or changes: `{rerun} --message <file>`',
                    waiting='your review')
+        if runner_only(checks):   # cancelled or timed-out jobs only: re-run them once, spend no agent run (L-019)
+            if not plat.rerun_failed_jobs(cr['number']):
+                report(f"nothing: {cr['url']} has no failed or cancelled job to re-run.", nxt=f'`{rerun}` again', ok=False)
+            print(f"re-running the cancelled jobs of {cr['url']} (a runner problem) — waiting for the pipeline…", flush=True)
+            import time; time.sleep(20)   # let GitHub queue the new attempts before polling
+            passed, checks = plat.wait_for_checks(cr['number'])
+            again = runner_only(checks)
+            report(f"flc — {fid}: re-ran the cancelled jobs of {cr['url']}; pipeline {'PASSED' if passed else 'FAILED again'}:\n" +
+                   '\n'.join(f'               {r:8} {n}' for n, r, _ in checks),
+                   found=(['cancelled again: look at the runner (a timeout, a newer push, a concurrency group) before '
+                           'sending anything to the agent'] if not passed and again else []),
+                   nxt=(f'review {cr["url"]}, then `{rerun} --approve [--minutes M]` (or `{rerun} --message <file>` for changes)'
+                        if passed else f'`{rerun}` re-runs them once more' if again
+                        else f'`{rerun}` sends the failure to the agent'),
+                   waiting='your review' if passed else 'your decision', ok=passed)
         logs = plat.failed_check_logs(cr['number'])
         message = (f"The pipeline failed on the change request: "
                    f"{', '.join(n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral'))}.\n\n```\n{logs}\n```\n\n"
@@ -3267,7 +3299,8 @@ def cmd_flc_record(a):
            found=([f"open questions: {', '.join(open_q)} — see {os.path.relpath(out, ROOT)}"] if open_q else []) +
                  [f'cost {s.get("cost_usd")} USD (estimate)'],
            nxt=(f'review {cr["url"]}, then `{rerun} --approve [--minutes M]` (or `{rerun} --message <file>` for changes)'
-                if passed else f'`{rerun}` sends the failure to the agent'),
+                if passed else f'`{rerun}` re-runs the cancelled jobs (a runner problem, nothing for the agent)'
+                if runner_only(checks) else f'`{rerun}` sends the failure to the agent'),
            waiting='your review' if passed else 'your go', ok=passed)
 
 
@@ -3652,11 +3685,7 @@ def cmd_task(a):
         if last == 'S3-failed':
             checks = (st.get('pipeline') or {}).get('checks') or []
             local = (st.get('last_failure') or {}).get('kind') == 'local check'
-            aggregate = set(CFG.get('aggregate_checks') or ['pr-pipeline'])
-            real = [c['result'] for c in checks if c['name'] not in aggregate
-                    and c['result'] not in ('success', 'skipped', 'neutral')]
-            runner = (not local) and bool(real) and all(r in ('cancelled', 'timed_out', 'startup_failure', 'stale', 'missing')
-                                                        for r in real)
+            runner = (not local) and runner_only(checks)
             if runner and auto['reruns'] < limits['reruns']:
                 auto['reruns'] += 1
                 save_state(a.task, st)
