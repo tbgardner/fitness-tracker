@@ -156,7 +156,7 @@ class HistoryE2eTest {
                 tap(HistoryTexts.PRS)
                 val pr = textMatching(HistoryTexts.setPattern(8, 100))
                 waitForNode("the squat PR shows 8 × 100", pr)
-                app.see("800")
+                app.see("Score: 800")
                 app.screenshot("TC-10.2.1", "android-pr-dashboard-with-edited-pr")
                 // and previous performance shows the edited set
                 tap(HistoryTexts.CALENDAR)
