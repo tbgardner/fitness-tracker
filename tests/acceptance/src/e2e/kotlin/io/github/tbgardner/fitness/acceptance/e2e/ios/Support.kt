@@ -79,7 +79,13 @@ private fun evidenceRoot(): String = NSProcessInfo.processInfo.environment["ACCE
  * under the case's ID, then rethrows the failure unchanged (FLC-025). A failure to save is never the case's failure.
  */
 @OptIn(ExperimentalTestApi::class)
-internal fun runIosCase(caseId: String, body: suspend ComposeUiTest.() -> Unit) = runComposeUiTest {
+internal fun runIosCase(caseId: String, body: suspend ComposeUiTest.() -> Unit) {
+    Diagnostics.runOnce() // FLC-027: once per run, before the first case
+    runIosCaseBody(caseId, body)
+}
+
+@OptIn(ExperimentalTestApi::class)
+private fun runIosCaseBody(caseId: String, body: suspend ComposeUiTest.() -> Unit) = runComposeUiTest {
     try {
         body()
     } catch (e: Throwable) {
