@@ -84,20 +84,12 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     }
 
     /**
-     * Taps the field, clears it and types through the device shell (`input`), as the keyboard would: no UiObject2 is held while
-     * the text goes in, so a redraw while the keyboard or the previous field's change settles cannot make one stale (FLC-023,
-     * FLC-024). The field is found again right before the tap.
+     * Looks the field up again right before setting its text and tries again when the object went stale in between: Compose
+     * redraws the screen while the keyboard or the previous field's change settles (FLC-023).
      */
     fun type(label: String, value: String) {
-        retryWhenStale { field(label).click() }
-        device.waitForIdle()
-        shell("input keyevent KEYCODE_MOVE_END " + List(CLEAR_KEYS) { "KEYCODE_DEL" }.joinToString(" "))
-        if (value.isNotEmpty()) shell("input text ${escapeForInput(value)}")
-        device.waitForIdle()
+        retryWhenStale { field(label).text = value }
     }
-
-    /** `input text` reads %s as a space; the rest goes through the shell, so the text is single-quoted. */
-    private fun escapeForInput(value: String): String = "'" + value.replace(" ", "%s").replace("'", "'\\''") + "'"
 
     private fun retryWhenStale(action: () -> Unit) {
         repeat(STALE_RETRIES - 1) {
@@ -115,15 +107,12 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
      * clickable one, and a click at the text's centre reaches the button like a user's tap (FLC-016).
      */
     fun press(text: String) {
-        // Wait until the target is shown, then look it up again right before the tap: a UiObject2 found earlier can be stale.
-        val selector = if (device.wait(Until.hasObject(By.text(text)), TIMEOUT)) {
-            By.text(text)
-        } else if (device.wait(Until.hasObject(By.desc(text)), SHORT_TIMEOUT)) {
-            By.desc(text)
-        } else {
-            failWithScreen("no button $text")
+        retryWhenStale {
+            val button = device.wait(Until.findObject(By.text(text)), TIMEOUT)
+                ?: device.wait(Until.findObject(By.desc(text)), SHORT_TIMEOUT)
+                ?: failWithScreen("no button $text")
+            button.click()
         }
-        retryWhenStale { (device.findObject(selector) ?: failWithScreen("no button $text")).click() }
         device.waitForIdle()
     }
 
@@ -220,7 +209,6 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         private const val SHORT_TIMEOUT = 2_000L
         private const val STALE_RETRIES = 4
         private const val STALE_WAIT = 300L
-        private const val CLEAR_KEYS = 64
 
         /** Where a failing step saves the screen; run-android-e2e.sh pulls it (FLC-016). */
         const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"
