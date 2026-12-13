@@ -178,10 +178,60 @@ class IosApp(private val test: ComposeUiTest) {
 
     /** Logged in: the signed-in screen offers "Log out" (the label confirmed in Q-TASK-14-1); waits for it to appear. */
     fun assertLoggedIn() {
+        val start = NSDate().timeIntervalSinceReferenceDate
         try {
             waitFor(hasText(ScreenText.LOG_OUT))
+        } catch (e: Throwable) {
+            lateLoginEvidence(start)
+            throw e // the 10 s limit stays the case's limit
         } finally {
             signUpEvidence("logged-in-check") // shows the screen when "Log out" never comes
+        }
+    }
+
+    /**
+     * FLC-030: after the 10 s wait failed, keeps waiting up to 60 s more, saving the redacted semantics trees and a screenshot at
+     * +30 s and at the end, and records "logged in after N s" or "not logged in after 70 s" in the case's evidence folder.
+     * Never the case's failure.
+     */
+    private fun lateLoginEvidence(start: Double) {
+        val caseId = currentCaseId
+        fun elapsed() = NSDate().timeIntervalSinceReferenceDate - start
+        fun snapshot(name: String) {
+            try {
+                saveSemanticsTrees(test, caseId, name)
+                screenshot(caseId, name)
+            } catch (e: Throwable) {
+                println("$caseId: no $name evidence: ${e.message}")
+            }
+        }
+        try {
+            val loggedIn = { test.onAllNodes(hasText(ScreenText.LOG_OUT)).fetchSemanticsNodes().isNotEmpty() }
+            var saved30 = false
+            var result: String? = null
+            while (result == null) {
+                val seconds = elapsed()
+                if (loggedIn()) {
+                    result = "logged in after ${seconds.toLong()} s"
+                } else if (seconds >= 70) {
+                    result = "not logged in after 70 s"
+                } else {
+                    if (!saved30 && seconds >= 40) {
+                        saved30 = true
+                        snapshot("late-login-plus-30s")
+                    }
+                    try {
+                        test.waitUntil("late log-in", 1_000) { loggedIn() }
+                    } catch (_: Throwable) {
+                        // not yet: check the time and look again
+                    }
+                }
+            }
+            snapshot("late-login-end")
+            saveText(result, caseId, "late-login.txt")
+            println("$caseId: $result")
+        } catch (e: Throwable) {
+            println("$caseId: no late log-in evidence: ${e.message}")
         }
     }
 
