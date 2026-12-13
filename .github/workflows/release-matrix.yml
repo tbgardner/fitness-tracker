@@ -317,6 +317,9 @@ jobs:
           device_type="$(jq -r '[.supportedDeviceTypes[] | select(.productFamily == "iPhone")] | first | .identifier' <<< "$found")"
           udid="$(xcrun simctl create "release-matrix-ios-$IOS" "$device_type" "$runtime_id")"
           echo "iOS $(jq -r '.version' <<< "$found") on ${device_type##*.}"
+          # FLC-029: the test binary runs on a booted simulator, not in simctl's standalone mode, which has no trust store (KT-38317).
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v5
         with:
