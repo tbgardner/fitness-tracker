@@ -1,8 +1,8 @@
 ---
 card: acceptance
-version: 0
+version: 1
 step: 7 (acceptance, per milestone)
-status: stub
+status: tool built; agent part (demo script, issue proposals in words) still by hand
 ---
 
 # Acceptance agent (stub)
@@ -17,4 +17,4 @@ status: stub
 
 **Demo script:** one runbook per product, `runbooks/acceptance-demo.md` next to its artifacts: Part A sets up (the test environment's values, running each client against it, test accounts and how to get their codes, clean-up), Part B has one check-through per milestone, each step naming the acceptance criteria it shows and marking `inferred` ones. Extend Part B when a milestone is reached; change Part A when the environment changes. The report's `demo` names the runbook and its sections. First written by hand for PLAN-001 (fitness-tracker) on 2026-12-10.
 
-**To do:** Written in full before the MS-1 acceptance gate. A generator tool (`build_acceptance.py`) does most of the work; the agent writes only the demo script and the issue proposals. Until then, a human does this step with the template.
+**The generator:** `sdlc/run accept MS-n` runs `tools/build_acceptance.py` (conventions: Acceptance rules 5–7). It does everything that can be read from artifacts and runs: results and evidence per case, stories accepted, NFR checks, inferred ACs, demo sections, and a generated issue (`source: generated`) for each blocker. **What's left for the agent:** extend the demo script when a milestone is reached, and turn a generated issue into a proposal a PM can decide on (what the failure means for the AC, `bug` or `spec_change`), without classifying it.

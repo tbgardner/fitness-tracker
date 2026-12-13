@@ -1178,6 +1178,164 @@ def _records_done(task, st, cr, sha, what):
            waiting='your start signal for the next task')
 
 
+# ---------------------------------------------------------------- accept (step 7: milestone acceptance)
+ACCEPT_WORKFLOWS = ('deploy.yml', 'nightly-ios-e2e.yml', 'pr-pipeline.yml')
+
+
+def _accept_runs(plat, refs, ms):
+    """Pipeline runs for an acceptance report: the runs given, or the newest finished run on the protected branch of
+    each workflow in run.yaml's `acceptance.workflows`. Each must be finished and on a commit of the protected branch;
+    its test results and evidence are downloaded once to .sdlc/acceptance/<run id>/. Returns (runs, problems, notes)."""
+    notes = []
+    if not refs:
+        wfs = (CFG.get('acceptance') or {}).get('workflows') or ACCEPT_WORKFLOWS
+        if not hasattr(plat, 'latest_run'):
+            return [], [f'the platform adapter has no latest_run: give the runs with --evidence'], []
+        refs = []
+        for wf in wfs:
+            info = plat.latest_run(wf, BASE)
+            if info:
+                refs.append(info['id'])
+            else:
+                notes.append(f'no finished run of {wf} on {BASE}: its cases count as not run. Start it on {BASE} '
+                             f'(a pull-request run doesn\'t count), then run this again')
+    runs, problems = [], []
+    for ref in refs:
+        rid = _run_id(ref)
+        if not rid:
+            problems.append(f'{ref}: not a pipeline run link or id'); continue
+        info = plat.run_info(rid)
+        label = f"run {rid} ({info.get('name')}, {(info.get('head_sha') or '?')[:7]})"
+        if info.get('status') != 'completed':
+            problems.append(f"{label} is {info.get('status')}: wait for it to finish"); continue
+        sha = info.get('head_sha') or ''
+        if sh(['git', 'merge-base', '--is-ancestor', sha, f'{REMOTE}/{BASE}'], check=False).returncode != 0:
+            problems.append(f'{label}: not a commit of {BASE} (a pull request run proves nothing on the test '
+                            f'environment; start the workflow on {BASE} instead)'); continue
+        d = os.path.join(ROOT, '.sdlc', 'acceptance', rid)
+        if not (os.path.isdir(d) and os.listdir(d)):
+            os.makedirs(d, exist_ok=True)
+            print(f'Downloading the results of {label}…', flush=True)
+            note = plat.download_test_results(rid, d)
+            if note:
+                problems.append(f'{label}: could not download its test results ({note})'); continue
+        runs.append({'id': rid, 'url': info.get('url'), 'workflow': info.get('name'), 'commit': sha,
+                     'conclusion': info.get('conclusion'), 'dir': d})
+    return runs, problems, notes
+
+
+def cmd_accept(a):
+    """Step 7 (conventions: Acceptance): build the milestone's acceptance report from the Plan, the Test design, the
+    test results and evidence of pipeline runs on the protected branch, and the review records; with --signoff, record
+    the PM's decision and merge the report in an "Accept PLAN-NNN/MS-n" change request. Frozen once signed off."""
+    import build_acceptance as ba
+    ms = a.milestone
+    if ms not in {m['id'] for m in PLAN.get('milestones') or []}:
+        report(f'nothing: {ms} is not a milestone of {PLAN_ID}.', ok=False)
+    acc_id = f"ACC-{PLAN_ID.split('-')[1]}-{ms}"
+    rel = os.path.join('sdlc', 'releases', f'{acc_id}.yaml')
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    on_main = sh(['git', 'show', f'{REMOTE}/{BASE}:{rel}'], check=False)
+    main_doc = yaml.safe_load(on_main.stdout) if on_main.returncode == 0 else None
+    if main_doc and (main_doc.get('pm_signoff') or {}).get('decision'):
+        so = main_doc['pm_signoff']
+        report(f"nothing: {acc_id} is signed off ({so['decision']} by {so.get('by')} on {so.get('at')}) and frozen.",
+               nxt='a change after sign-off is a new issue: a fast-lane change or a new Spec version', ok=False)
+    plat = platform()
+    if not all(hasattr(plat, f) for f in ('run_info', 'download_test_results')):
+        report(f'nothing: the platform adapter ({CFG["adapters"]["platform"]}) has no run_info / '
+               f'download_test_results, which `accept` needs to read the runs.', ok=False)
+    runs, problems, notes = _accept_runs(plat, a.evidence, ms)
+    if problems or not runs:
+        report(f'accept — {ms}: no report; these runs can\'t be used.', found=problems or ['no runs'],
+               nxt=f'wait for a run to finish, or give the runs: `sdlc/run accept {ms} --evidence <run> …`',
+               waiting='your decision', ok=False)
+    local = os.path.join(ROOT, rel)
+    previous = yaml.safe_load(open(local, encoding='utf-8')) if os.path.isfile(local) else main_doc
+    q = {}
+    qp = os.path.join(ROOT, 'tests', 'quarantine.yaml')
+    if os.path.isfile(qp):
+        q = {x['case']: x for x in yaml.safe_load(open(qp, encoding='utf-8')) or []}
+    print('Reading the usage ledger (this takes a while on a long one)…', flush=True)
+    usage = ba.usage_to_date(ROOT, PLAN_ID)
+    doc = ba.build(PLAN_PATH, ms, merged_tasks(), runs, previous, q, ROOT, usage)
+    os.makedirs(os.path.dirname(local), exist_ok=True)
+    with open(local, 'w', encoding='utf-8') as f:
+        f.write(ba.dump(doc))
+    s = doc['summary']
+    ev = ' '.join(f"--evidence {r['id']}" for r in runs)
+    lines = notes + [f"{r['workflow']}: {r['url']} ({r['commit'][:7]}, {r['conclusion']})" for r in runs]
+    lines += [f"stories accepted {s['stories_accepted']}/{s['stories_total']}; cases " +
+              ', '.join(f'{k} {v}' for k, v in s['cases'].items())]
+    if s['inferred_acs']:
+        lines.append(f"inferred ACs, seen working for the first time in the demo: {', '.join(s['inferred_acs'])}")
+    lines += [f"{n['id']} ({n['task']}): {n['status']}" for n in s['nfr_checks'] if n['status'] != 'pass']
+    lines += [f"issue {i['id']} ({i['about']}): {i['text'][:110]}" for i in doc['issues']][:25]
+    if not a.signoff:
+        demo = doc['demo']
+        report(f"accept — {ms}: {rel} generated (not committed).",
+               found=lines + ([f"demo: {demo['runbook']}, sections: {'; '.join(demo['sections'])}"] if demo['runbook']
+                              else ['no demo runbook (runbooks/acceptance-demo.md next to the Plan)']),
+               nxt=(f"read the report and try the demo; classify your own objections in its `issues` (bug | "
+                    f"spec_change), then `sdlc/run accept {ms} {ev} --signoff --clients web,android,ios "
+                    f"[--decision rejected] [--notes \"…\"] [--as NAME] [--minutes M]`"),
+               waiting='your review')
+    decision = a.decision
+    blockers = ba.signoff_problems(doc, decision)
+    if blockers:
+        report(f'accept — {ms}: not signed off as {decision}.', found=blockers + lines,
+               nxt=('a failing case is a bug (fast lane) or a wrong AC (new Spec version): classify it, fix it, then run '
+                    f'`sdlc/run accept {ms}` again; or sign off with `--decision rejected`'),
+               waiting='your decision', ok=False)
+    if not a.clients:
+        report(f'nothing: say where you tried the demo: `--clients web,android,ios` (any of them).', ok=False)
+    who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+    print('\n'.join(lines))
+    if input(f"\nYou tried {doc['demo'].get('runbook') or 'the demo'} ({'; '.join(doc['demo']['sections'])}) on "
+             f"{a.clients}? [y/N] ").strip().lower() != 'y':
+        report(f'nothing: try the demo first. {acc_id} is not signed off.', ok=False)
+    if input(f'Sign off {ms} as {decision}, as {who}? [y/N] ').strip().lower() != 'y':
+        report(f'nothing: {acc_id} is not signed off.', ok=False)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    doc['pm_signoff'] = {'decision': decision, 'by': who, 'at': now.strftime('%Y-%m-%dT%H:%M:%SZ'),
+                         'notes': a.notes or ''}
+    doc['demo']['clients'] = [c.strip() for c in a.clients.split(',') if c.strip()]
+    if a.minutes:
+        sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'usage_log.py'), 'human', '--subject', acc_id,
+            '--phase', 'acceptance', '--who', who, '--activity', 'review', '--minutes', str(a.minutes)])
+    text = ba.dump(doc)
+    with open(local, 'w', encoding='utf-8') as f:
+        f.write(text)
+    verb = 'Accept' if decision == 'accepted' else 'Reject'
+    title = f'{verb} {PLAN_ID}/{ms} ({acc_id})'
+    branch = f'accept/{acc_id}'
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    cr = plat.find_change_request(branch)
+    if cr:   # resume after a failed pipeline
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+        sha = _finish_bookkeeping(plat, cr, f"{cr['title']} (#{cr['number']})", None, f'accept — {acc_id} (resumed)',
+                                  f'sdlc/run accept {ms} {ev} --signoff --clients {a.clients}')
+        report(f"accept — {cr['title']}: merged to {BASE} ({sha[:7]}, {cr['url']}).", nxt='run `git pull`')
+    sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+    os.makedirs(os.path.dirname(os.path.join(wt, rel)), exist_ok=True)
+    with open(os.path.join(wt, rel), 'w', encoding='utf-8') as f:
+        f.write(text)
+    ufiles, moved = _usage_entries(wt)
+    sh(['git', 'add', rel, *ufiles], cwd=wt)
+    sh(['git', 'commit', '--quiet', '-m', title, '-m', f'Signed off by {who} with sdlc/run accept.'], cwd=wt)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    body = write_tmp(f"**{who}** signs off **{PLAN_ID}/{ms}** as **{decision}** ({now:%Y-%m-%d}), after trying the "
+                     f"demo on {a.clients}.\n\n" + ''.join(f'- {l}\n' for l in lines) +
+                     f"\nReport: `{rel}`. Opened by `sdlc/run accept`.\n")
+    cr = plat.open_change_request(branch, BASE, title, body)
+    os.unlink(body)
+    sha = _finish_bookkeeping(plat, cr, f"{title} (#{cr['number']})", wt, f'accept — {acc_id}',
+                              f'sdlc/run accept {ms} {ev} --signoff --clients {a.clients}')
+    report(f"accept — {PLAN_ID}/{ms} signed off as {decision} by {who} and merged to {BASE} ({sha[:7]}, {cr['url']}), "
+           f"with {moved} usage entr{'y' if moved == 1 else 'ies'}.",
+           nxt='run `git pull`; then the next milestone, or `sdlc/run status`', waiting='your next command')
+
+
 # ---------------------------------------------------------------- close (a task that needs no code change)
 CLOSE_TITLE_TAIL = ' (no code change)'
 
@@ -4065,6 +4223,17 @@ def main():
     p.add_argument('--dry-run', action='store_true', help='show what would run; start nothing')
     p.add_argument('--no-parallel', action='store_true', help='no parallel agent runs')
     p.set_defaults(fn=cmd_wave)
+    p = sub.add_parser('accept', help='step 7: build a milestone\'s acceptance report; --signoff records the PM\'s decision')
+    p.add_argument('milestone', help='MS-n of the Plan in run.yaml')
+    p.add_argument('--evidence', action='append', metavar='RUN', help='a finished pipeline run of the protected branch '
+                   '(link or id); repeat. Default: the newest of each workflow in run.yaml acceptance.workflows')
+    p.add_argument('--signoff', action='store_true', help='record the PM\'s decision and merge the report')
+    p.add_argument('--decision', choices=['accepted', 'rejected'], default='accepted')
+    p.add_argument('--clients', help='with --signoff: where you tried the demo, e.g. web,android,ios')
+    p.add_argument('--notes', help='with --signoff: what you tried; reactions to inferred ACs')
+    p.add_argument('--as', dest='as_', help='with --signoff: your name and role; default: git user.name')
+    p.add_argument('--minutes', type=int, help='with --signoff: minutes you spent (logged as human usage)')
+    p.set_defaults(fn=cmd_accept)
     p = sub.add_parser('close', help='close a task that needs no code change, from pipeline runs where its cases pass')
     p.add_argument('task')
     p.add_argument('--evidence', action='append', metavar='RUN', help='a pipeline run of the protected branch (link or '

@@ -180,6 +180,14 @@ def run_info(run_id):
             'event': r.get('event')}
 
 
+def latest_run(workflow, branch):
+    """The newest finished run of a workflow (its file name, e.g. deploy.yml) on `branch`, as run_info gives it, or
+    None. Scheduled and manually started runs count too (the nightly run, a pipeline started on the branch)."""
+    runs = _api(f'{REPO}/actions/workflows/{workflow}/runs?branch={branch}&status=completed&per_page=1')
+    r = (runs or {}).get('workflow_runs') or []
+    return run_info(r[0]['id']) if r else None
+
+
 def download_test_results(run_id, dest, patterns=('*results*',)):
     """Download a pipeline run's test-result artifacts (JUnit XML) into `dest`: `test-results-*` of the PR pipeline,
     `acceptance-dev-results` of the post-deployment job, `acceptance-ios-results` of the nightly run. Returns None, or
