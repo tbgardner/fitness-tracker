@@ -13,7 +13,7 @@ while IFS= read -r f || [ -n "$f" ]; do
   any=1
   case "$f" in
     sdlc/*|adapters/*|*.md|.gitignore) ;;
-    tests/acceptance/*|tests/acceptance-*/*|tests/acceptance-helper/*) class=tests ;;
+    tests/acceptance/*|tests/acceptance-*/*) class=tests ;;   # tests/acceptance-*/ includes tests/acceptance-helper/
     *) echo code; exit 0 ;;
   esac
 done
