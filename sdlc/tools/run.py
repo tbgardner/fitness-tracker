@@ -1418,12 +1418,21 @@ def _confirm_done(task, st, cr, sha, what):
 ART_DIR = os.path.dirname(PLAN_PATH)
 
 
-def _artifact_file(aid):
+def _artifact_file(aid, root=None):
+    """The artifact's file in `root` (default: this checkout): the Plan's folder first, then any feature folder under
+    sdlc/artifacts/ (a Brief of another feature, e.g. sdlc/artifacts/visual-refresh/BRF-003.md); `CON` is the product
+    constitution, sdlc/constitution.md (L-022)."""
+    root = root or ROOT
+    if aid == 'CON':
+        p = os.path.join(root, 'sdlc', 'constitution.md')
+        return p if os.path.isfile(p) else None
     for ext in ('.md', '.yaml'):
-        p = os.path.join(ART_DIR, aid + ext)
+        p = os.path.join(root, os.path.relpath(ART_DIR, ROOT), aid + ext)
         if os.path.isfile(p):
             return p
-    return None
+    hits = sorted(p for ext in ('.md', '.yaml')
+                  for p in glob.glob(os.path.join(root, 'sdlc', 'artifacts', '**', aid + ext), recursive=True))
+    return hits[0] if len(hits) == 1 else None
 
 
 def _artifact_meta(path):
@@ -1447,9 +1456,8 @@ def _approval_problems(meta, text, path, root):
     oq = _open_questions(meta, text, path)
     if oq:
         problems.append(f"open questions: {', '.join(oq)}")
-    art_dir = os.path.join(root, os.path.relpath(ART_DIR, ROOT))
     for par in meta.get('parents') or []:
-        pp = next((p for p in (os.path.join(art_dir, par['id'] + e) for e in ('.md', '.yaml')) if os.path.isfile(p)), None)
+        pp = _artifact_file(par['id'], root)
         if not pp:
             continue
         pm, _ = _artifact_meta(pp)
@@ -1498,7 +1506,7 @@ def _approved_text(aid, rel, meta, text, who, today, parts=None):
 def cmd_approve(a):
     path = _artifact_file(a.artifact)
     if not path:
-        report(f'nothing: no artifact {a.artifact} in {os.path.relpath(ART_DIR, ROOT)}.', ok=False)
+        report(f'nothing: no artifact {a.artifact} under sdlc/artifacts/ (CON: sdlc/constitution.md), or more than one.', ok=False)
     meta, text = _artifact_meta(path)
     rel = os.path.relpath(path, ROOT)
     version, status = meta.get('version'), meta.get('status')
@@ -1564,7 +1572,7 @@ def cmd_done(a):
     its `resolves_questions` can then go on (see _outside_blockers)."""
     path = _artifact_file(a.artifact)
     if not path:
-        report(f'nothing: no artifact {a.artifact} in {os.path.relpath(ART_DIR, ROOT)}.', ok=False)
+        report(f'nothing: no artifact {a.artifact} under sdlc/artifacts/ (CON: sdlc/constitution.md), or more than one.', ok=False)
     meta, text = _artifact_meta(path)
     rel = os.path.relpath(path, ROOT)
     task = meta.get('task') if isinstance(meta.get('task'), dict) else None
@@ -4069,7 +4077,7 @@ def main():
     p.add_argument('target', help='TASK-n, or a change request number')
     p.set_defaults(fn=cmd_rerun)
     p = sub.add_parser('approve', help='approve a draft artifact (the human gate)')
-    p.add_argument('artifact', help='artifact id, e.g. SPEC-001')
+    p.add_argument('artifact', help='artifact id, e.g. SPEC-001, BRF-003, or CON for the constitution')
     p.add_argument('--as', dest='as_', help='approver name and role, e.g. "Tiberiu (PM)"; default: git user.name')
     p.add_argument('--part', choices=['cases', 'strategy'], help='for a test design: approve only this part')
     p.set_defaults(fn=cmd_approve)
