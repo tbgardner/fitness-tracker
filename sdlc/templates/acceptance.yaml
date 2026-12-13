@@ -8,16 +8,22 @@
 id: ACC-000-MS-1           # ACC-<plan number>-<milestone>
 type: acceptance
 plan: PLAN-000
+plan_version: 1
+test_design: "TST-000 v1"
 milestone: MS-1
 milestone_goal: "<copied from the Plan>"
 environment: dev
-build: "<commit or version deployed>"
+build: ["<commit(s) of the runs>"]
 generated: YYYY-MM-DDThh:mm
+runs:                      # finished pipeline runs on the protected branch the results come from (sdlc/run accept)
+  - { id: "<run id>", url: "", workflow: "", commit: "", conclusion: success }
 
 summary:
   stories_accepted: 0      # a story is accepted when all its cases pass on the environment
   stories_total: 0
   cases: { passed: 0, failed: 0, quarantined: 0, not_run: 0 }   # quarantined counts as not passing
+  tasks_not_merged: []     # tasks of this milestone not on the protected branch yet
+  inferred_acs: []         # ACs with `source: inferred`: seen working for the first time in the demo
   automation: "<% automated, from the Test design>"
   nfr_checks: []           # verifies_nfr tasks in this milestone: { id: SPEC-000/NFR-1, status: pass, evidence: "" }
   usage_to_date: {}        # usage_report.py <Brief> --format yaml, at generation time (AI usage per unit + human minutes)
@@ -28,8 +34,10 @@ stories:
     acceptance_criteria:
       - id: SPEC-000/US-1.AC-1
         source: brief      # copied from the Spec; `inferred` ones are highlighted for the PM
+        tasks: [TASK-0]    # the milestone's tasks that cover it
         cases:
-          - { id: TC-1.1.1, level: e2e, result: pass, run: "<pipeline run>", evidence: ["<screenshot or recording>"] }
+          - { id: TC-1.1.1, level: e2e, result: pass, run: ["<pipeline run>"], evidence: ["<run id>:<path of a screenshot or recording>"] }
+            # result: pass | fail | not_run | quarantined; failing_tests lists the tests that didn't pass
         review: ["PLAN-000/TASK-0/r1"]
 
 demo:                      # how a person tries the milestone by hand; the agent writes it, the PM does it before signing off
@@ -41,6 +49,8 @@ issues:                    # every failed case or PM objection
   - id: I-1
     about: "<case or AC>"
     text: ""
+    source: generated      # proposed by the tool; leave out for an issue the PM writes
+    proposed: bug          # the tool's proposal (failing case); the PM decides
     classification: null   # bug (code doesn't match the AC → fast-lane fix) | spec_change (the AC was wrong → new Spec version)
     follow_up: null        # change request, fast-lane item or new Spec version
 

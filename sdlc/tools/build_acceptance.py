@@ -1,0 +1,298 @@
+"""Build a milestone acceptance report, ACC-<plan>-<MS> (conventions: Acceptance; templates/acceptance.yaml).
+Usage: build_acceptance.py <PLAN-NNN.yaml> <MS-n> --merged <file with one TASK-n per line>
+                           --runs <runs.yaml> [--previous <ACC file>] [--quarantine tests/quarantine.yaml] [--out FILE]
+runs.yaml lists the pipeline runs on the test environment's branch, each downloaded into its own folder:
+  - {id: '48261187408', url: …, workflow: Deploy, commit: <sha>, conclusion: success, dir: <folder>}
+Results are the JUnit files in those folders (case IDs in test names, as check_cases.py reads them); evidence is every
+other file whose path names a case (a folder TC-1.1.1/, or a file name with TC-1.1.1 or tc_1_1_1). Paths in the report
+are '<run id>:<path in the run's download>'.
+
+Per milestone: the acceptance criteria its tasks cover, grouped by story; every case that verifies one of them (retired
+cases left out); per case its result over the runs: pass (it ran and every test named after it passed), fail, not_run or
+quarantined; a story is accepted when every AC has a case, all its cases pass and the tasks covering it are merged. A manual
+case passes on the human confirm record of the task that owns it. NFR checks: the milestone's `verifies_nfr` tasks, pass
+when the task is merged and its own cases pass.
+Never marks a case passed without a run (Acceptance card). Keeps what people wrote in a previous version of the report:
+pm_signoff, demo.clients, and every issue's classification and follow_up; issues the tool proposes carry
+`source: generated` and are proposals until the PM classifies them. Prints the YAML (or writes --out); exit 0."""
+import argparse, datetime, os, re, subprocess, sys, yaml
+from check_cases import junit_results
+from sdlc_lib import (case_in_name, case_owners, find_artifact, find_root, retired_cases, spec_items, brief_of,
+                      _plain)
+
+SOURCE = re.compile(r'`source:\s*([^`]+)`')
+RESULT_ORDER = ('fail', 'quarantined', 'not_run', 'pass')
+
+
+def case_key(cid):
+    return [int(x) for x in cid[3:].split('.')]
+
+
+def evidence_files(runs):
+    """case id -> ['<run id>:<relative path>'] for every non-XML file whose path names a case."""
+    out = {}
+    for r in runs:
+        top = r['dir']
+        for d, _, files in os.walk(top):
+            for f in files:
+                if f.endswith('.xml') or f.endswith('.bin'):
+                    continue
+                rel = os.path.relpath(os.path.join(d, f), top).replace(os.sep, '/')
+                ids = {c for part in rel.split('/') for c in [case_in_name(os.path.splitext(part)[0])] if c}
+                for c in ids:
+                    out.setdefault(c, []).append(f"{r['id']}:{rel}")
+    return {c: sorted(v) for c, v in out.items()}
+
+
+def review_refs(root, plan_id, task, merged):
+    """Review record references of a task: every r<n> round, a human confirm record, or a note."""
+    d = os.path.join(root, 'sdlc', 'reviews', plan_id, task)
+    refs = []
+    if os.path.isdir(d):
+        rounds = sorted((f for f in os.listdir(d) if re.fullmatch(r'r\d+\.(ya?ml|md)', f)),
+                        key=lambda f: int(re.match(r'r(\d+)', f).group(1)))
+        refs += [f"{plan_id}/{task}/{os.path.splitext(f)[0]}" for f in rounds]
+        if os.path.isfile(os.path.join(d, 'human.yaml')):
+            refs.append(f'{plan_id}/{task}/human')
+    if not refs:
+        refs.append(f'{plan_id}/{task}: merged, before review records were kept' if task in merged
+                    else f'{plan_id}/{task}: not merged')
+    return refs
+
+
+def human_confirmed(root, plan_id, task):
+    p = os.path.join(root, 'sdlc', 'reviews', plan_id, task, 'human.yaml')
+    if not os.path.isfile(p):
+        return False
+    rec = yaml.safe_load(open(p, encoding='utf-8')) or {}
+    return (rec.get('human_decision') or {}).get('decision') == 'done'
+
+
+def demo_sections(runbook_text, ms):
+    heads = [re.sub(r'^#+\s*', '', l).strip() for l in runbook_text.split('\n') if re.match(r'^#{1,4}\s', l)]
+    part_a = [h for h in heads if re.match(r'Part A\b', h)][:1]
+    mine = [h for h in heads if re.search(rf'\b{re.escape(ms)}\b', h)]
+    return part_a + mine
+
+
+def usage_to_date(root, plan_id):
+    """The Brief's usage totals so far (usage_report.py; slow on a long ledger, so callers building several reports
+    compute it once). The totals and what was not measured, or {'error': …}."""
+    try:
+        b = brief_of(root, plan_id)
+        out = subprocess.run([sys.executable, os.path.join(root, 'sdlc', 'tools', 'usage_report.py'), b, '--root', root,
+                              '--format', 'yaml'], capture_output=True, text=True)
+        if out.returncode != 0:
+            return {'error': (out.stderr or '').strip()[:200]}
+        full = yaml.safe_load(out.stdout) or {}
+        return {'brief': b, 'total': full.get('total'), 'not_measured': full.get('not_measured')}
+    except Exception as ex:                         # the report is still useful without the figures
+        return {'error': str(ex)[:200]}
+
+
+def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None, usage=None):
+    root = root or find_root(os.path.dirname(os.path.abspath(plan_path)))
+    plan = yaml.safe_load(open(plan_path, encoding='utf-8'))
+    pid = plan['id']
+    mil = next((m for m in plan['milestones'] if m['id'] == ms), None)
+    if not mil:
+        raise SystemExit(f'{ms} is not a milestone of {pid}')
+    tasks = [t for t in plan['tasks'] if t['milestone'] == ms]
+    tst_id = next(p['id'] for p in plan['parents'] if p['id'].startswith('TST-'))
+    tst = yaml.safe_load(open(find_artifact(root, tst_id), encoding='utf-8'))
+    tst_ver = tst.get('version')
+    spec_id = next(p['id'] for p in tst['parents'] if p['id'].startswith('SPEC-'))
+    spec_items_ = spec_items(open(find_artifact(root, spec_id), encoding='utf-8').read())
+    retired = retired_cases(root)
+    cases = {c['id']: c for c in tst['test_cases'] if f"{tst_id}/{c['id']}" not in retired}
+    impl, _ = case_owners(plan)
+    quarantine = quarantine or {}
+
+    per_run = {r['id']: junit_results([r['dir']]) for r in runs}
+    ev = evidence_files(runs)
+    by_url = {r['id']: r.get('url') or r['id'] for r in runs}
+
+    def case_entry(cid):
+        c = cases[cid]
+        tests = [(rid, n, st) for rid, res in per_run.items() for n, st in res.get(cid, [])]
+        if cid in quarantine:
+            result = 'quarantined'
+        elif c.get('level') == 'manual':
+            owner = impl.get(cid)
+            result = 'pass' if owner and human_confirmed(root, pid, owner) else 'not_run'
+        elif any(st == 'fail' for _, _, st in tests):
+            result = 'fail'
+        elif any(st == 'pass' for _, _, st in tests):
+            result = 'pass'
+        else:
+            result = 'not_run'
+        e = {'id': cid, 'level': c.get('level'), 'result': result,
+             'run': sorted({by_url[rid] for rid, _, _ in tests})}
+        if c.get('level') == 'manual' and impl.get(cid):
+            e['run'] = [f"{pid}/{impl[cid]}/human"] if result == 'pass' else []
+        bad = sorted(f'{n} [{st}] (run {rid})' for rid, n, st in tests if st != 'pass')
+        if bad:
+            e['failing_tests'] = bad
+        e['evidence'] = ev.get(cid, [])
+        return e
+
+    # ACs this milestone's tasks cover, grouped by story, in Spec order
+    covering = {}
+    for t in tasks:
+        for ac in t.get('covers') or []:
+            covering.setdefault(ac, []).append(t['id'])
+    order = {f'{spec_id}/{iid}': n for n, iid in enumerate(spec_items_)}
+    acs = sorted(covering, key=lambda a: order.get(a, 10 ** 6))
+    stories, entries = {}, {}
+    for ac in acs:
+        story = ac.split('/')[-1].split('.')[0]
+        sid = f'{spec_id}/{story}' if not ac.startswith(spec_id) else ac.rsplit('.', 1)[0]
+        line = (spec_items_.get(ac.split('/', 1)[-1]) or {}).get('line', '')
+        m = SOURCE.search(_plain(line))
+        acc_cases = sorted((cid for cid, c in cases.items() if ac in (c.get('verifies') or [])), key=case_key)
+        for cid in acc_cases:
+            entries.setdefault(cid, case_entry(cid))
+        refs = [r for t in sorted(set(covering[ac]), key=lambda x: int(x.split('-')[1]))
+                for r in review_refs(root, pid, t, merged)]
+        stories.setdefault(sid, []).append({
+            'id': ac, 'source': m.group(1).strip() if m else 'unknown',
+            'tasks': sorted(set(covering[ac]), key=lambda x: int(x.split('-')[1])),
+            'cases': [entries[cid] for cid in acc_cases], 'review': refs})
+
+    story_list, problems = [], []
+    for sid, ac_list in stories.items():
+        ok = True
+        for a in ac_list:
+            if not a['cases']:
+                ok = False; problems.append((a['id'], f"{a['id']}: no test case verifies it"))
+            if any(c['result'] != 'pass' for c in a['cases']):
+                ok = False
+            if any(t not in merged for t in a['tasks']):
+                ok = False
+                problems.append((a['id'], f"{a['id']}: covering task(s) not merged: "
+                                          + ', '.join(t for t in a['tasks'] if t not in merged)))
+        story_list.append({'id': sid, 'status': 'accepted' if ok else 'not_accepted', 'acceptance_criteria': ac_list})
+
+    nfr_checks = []
+    for t in tasks:
+        own = [entries.get(c) or case_entry(c) for c in t.get('tests') or [] if c in cases]
+        for nfr in t.get('verifies_nfr') or []:
+            if t['id'] not in merged:
+                st = 'not_run'
+            elif any(c['result'] == 'fail' for c in own):
+                st = 'fail'
+            elif any(c['result'] != 'pass' for c in own):
+                st = 'not_run'
+            else:
+                st = 'pass'
+            nfr_checks.append({'id': nfr, 'task': t['id'], 'status': st,
+                               'evidence': review_refs(root, pid, t['id'], merged) + [c['id'] for c in own]})
+
+    unmerged = [t['id'] for t in tasks if t['id'] not in merged]
+    counts = {'passed': 0, 'failed': 0, 'quarantined': 0, 'not_run': 0}
+    key = {'pass': 'passed', 'fail': 'failed', 'quarantined': 'quarantined', 'not_run': 'not_run'}
+    for e in entries.values():
+        counts[key[e['result']]] += 1
+    auto = sum(1 for c in cases.values() if c.get('level') != 'manual')
+    if usage is None:
+        usage = usage_to_date(root, pid)
+    prev = previous or {}
+    runbook = os.path.join(os.path.dirname(plan_path), 'runbooks', 'acceptance-demo.md')
+    demo = {'runbook': os.path.relpath(runbook, os.path.dirname(plan_path)).replace(os.sep, '/') if os.path.isfile(runbook) else None,
+            'sections': demo_sections(open(runbook, encoding='utf-8').read(), ms) if os.path.isfile(runbook) else [],
+            'clients': (prev.get('demo') or {}).get('clients') or []}
+
+    # issues: what people wrote is kept; the tool proposes one per case or AC that keeps a story from being accepted
+    old = prev.get('issues') or []
+    kept = [i for i in old if i.get('source') != 'generated']
+    old_gen = {i.get('about'): i for i in old if i.get('source') == 'generated'}
+    gen = []
+    for e in sorted(entries.values(), key=lambda e: case_key(e['id'])):
+        if e['result'] == 'pass':
+            continue
+        text = {'fail': 'fails: ' + '; '.join(e.get('failing_tests') or []),
+                'not_run': 'no test result in these runs' if e['level'] != 'manual' else 'no human confirm record',
+                'quarantined': 'quarantined (counts as not passing)'}[e['result']]
+        gen.append((e['id'], text, 'bug' if e['result'] == 'fail' else None))
+    gen += [(about, text, None) for about, text in problems]
+    gen += [(t, f'{t} is not merged', None) for t in unmerged]
+    issues, n = [], 0
+    used = {i.get('id') for i in kept}
+    for about, text, proposal in gen:
+        o = old_gen.get(about) or {}
+        while True:
+            n += 1
+            if f'I-{n}' not in used:
+                break
+        issue = {'id': o.get('id') or f'I-{n}', 'about': about, 'text': text, 'source': 'generated',
+                 'proposed': proposal, 'classification': o.get('classification'), 'follow_up': o.get('follow_up')}
+        used.add(issue['id'])
+        issues.append(issue)
+    issues = kept + issues
+
+    num = pid.split('-')[1]
+    commits = sorted({r.get('commit', '')[:12] for r in runs if r.get('commit')})
+    report = {
+        'id': f'ACC-{num}-{ms}', 'type': 'acceptance', 'plan': pid, 'plan_version': plan.get('version'),
+        'test_design': f'{tst_id} v{tst_ver}', 'milestone': ms, 'milestone_goal': mil.get('goal', ''),
+        'environment': 'dev', 'build': commits,
+        'generated': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M'),
+        'runs': [{k: r.get(k) for k in ('id', 'url', 'workflow', 'commit', 'conclusion')} for r in runs],
+        'summary': {
+            'stories_accepted': sum(s['status'] == 'accepted' for s in story_list), 'stories_total': len(story_list),
+            'cases': counts, 'tasks_not_merged': unmerged,
+            'inferred_acs': [ac['id'] for st in story_list for ac in st['acceptance_criteria'] if ac['source'] == 'inferred'],
+            'automation': f"{round(100 * auto / max(len(cases), 1))}% of {tst_id}'s {len(cases)} cases",
+            'nfr_checks': nfr_checks, 'usage_to_date': usage},
+        'stories': story_list, 'demo': demo, 'issues': issues,
+        'pm_signoff': prev.get('pm_signoff') or {'decision': None, 'by': None, 'at': None, 'notes': ''},
+    }
+    return report
+
+
+def signoff_problems(report, decision='accepted'):
+    """Why the PM can't sign off with `decision` yet (conventions: Acceptance rule 2). [] when they can."""
+    out = []
+    if decision == 'accepted':
+        s = report['summary']
+        if s['stories_accepted'] != s['stories_total']:
+            out.append(f"{s['stories_total'] - s['stories_accepted']} of {s['stories_total']} stories not accepted")
+        out += [f"{n['id']} ({n['task']}): {n['status']}" for n in s['nfr_checks'] if n['status'] != 'pass']
+        out += [f'{t} is not merged' for t in s['tasks_not_merged']]
+    out += [f"{i['id']} ({i['about']}): not classified (bug | spec_change)" for i in report['issues']
+            if i.get('source') != 'generated' and not i.get('classification')]
+    return out
+
+
+HEADER = ('# {id}: acceptance report for {plan}/{milestone}, generated by sdlc/tools/build_acceptance.py\n'
+          '# (conventions: Acceptance). Regenerated by `sdlc/run accept {milestone}` until the PM signs off; frozen after.\n'
+          '# Only pm_signoff, demo.clients and issues[].classification / follow_up are written by people.\n')
+
+
+def dump(report):
+    return HEADER.format(**report) + yaml.safe_dump(report, sort_keys=False, allow_unicode=True, width=120)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('plan'); ap.add_argument('milestone')
+    ap.add_argument('--merged', required=True); ap.add_argument('--runs', required=True)
+    ap.add_argument('--previous'); ap.add_argument('--quarantine'); ap.add_argument('--out')
+    ap.add_argument('--usage', help="YAML file with the usage figures (usage_to_date's output); default: computed")
+    a = ap.parse_args()
+    merged = {l.strip() for l in open(a.merged) if l.strip()}
+    runs = yaml.safe_load(open(a.runs)) or []
+    prev = yaml.safe_load(open(a.previous)) if a.previous and os.path.isfile(a.previous) else None
+    q = {}
+    if a.quarantine and os.path.isfile(a.quarantine):
+        q = {x['case']: x for x in yaml.safe_load(open(a.quarantine)) or []}
+    usage = yaml.safe_load(open(a.usage)) if a.usage else None
+    text = dump(build(a.plan, a.milestone, merged, runs, prev, q, usage=usage))
+    if a.out:
+        open(a.out, 'w', encoding='utf-8').write(text)
+    else:
+        print(text)
+
+
+if __name__ == '__main__':
+    main()
