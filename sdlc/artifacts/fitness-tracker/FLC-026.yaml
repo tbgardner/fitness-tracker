@@ -5,7 +5,7 @@ id: FLC-026
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # FLC-024's change broke five Android cases that passed before it; revert it
 title: "Revert FLC-024: its main-thread pump keeps Espresso from ever seeing the app idle"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-13: #308 merged (e5f7abc)
 origin: >
   FLC-024/TASK-1 (#303, merged as 1a9cbef) added AppCoroutines, which posts a task to the main looper every 10 ms to advance the
   test scheduler. In deploy run 49014392504 nine Android cases fail, up from four in 48990065610: eight with
