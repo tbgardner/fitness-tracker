@@ -1,0 +1,76 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the nightly
+# iOS e2e run 49074057627 (with FLC-027's diagnostics), artifact acceptance-ios-results: e2e-artifacts/ios/diagnostics/diagnostics.txt.
+
+id: FLC-029
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the iOS e2e tests run where no HTTPS certificate can be trusted; the app is not at fault
+title: "Run the iOS e2e tests on a booted simulator, not in simctl's standalone mode, so HTTPS works"
+status: approved           # draft | in_review | approved | done | rejected
+origin: >
+  FLC-027's diagnostics (run 49074057627): the app's configuration is complete and points at dev (region, user pool, app client,
+  API and web hosts set; the tests' settings name the same stack). Every HTTPS request from the iOS test binary fails with
+  NSURLErrorDomain -1202 "The certificate for this server is invalid": Cognito and the API, on and off the main thread, with a
+  plain HttpClient(Darwin) and no pinning. The same hosts work from the browser and Android e2e, so the certificates are valid.
+  This is Kotlin/Native's known KT-38317: KotlinNativeSimulatorTest starts the test binary with `simctl spawn --standalone`,
+  a mode without the simulator's trust store, so no HTTPS server can be trusted. The usual fix (also aws-sdk-kotlin's) is to
+  turn standalone off and boot the simulator first. So the "Cannot connect" every iOS case ended on since 2026-12-07 (FLC-025)
+  came from how the tests are run, not from the app; all 7 iOS cases still fail. Since FLC-020 a store release needs a green
+  iOS e2e run, so this blocks every release.
+created: 2026-12-13
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one Gradle setting, a boot step in two workflows
+
+artifact_changes: []
+
+task:
+  id: FLC-029/TASK-1
+  title: "Turn off simctl's standalone mode for the iOS e2e tests and boot their simulator first"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+  writes_tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]   # test setup only; no app code, no case changes
+  components: [COMP-11]    # .github/workflows/nightly-ios-e2e.yml and release-matrix.yml; tests/acceptance/build.gradle.kts has no component
+  context:
+    - "nightly-ios-e2e run 49074057627, artifact acceptance-ios-results (main checkout: .sdlc/tmp/ios-49074057627/), e2e-artifacts/ios/diagnostics/diagnostics.txt"
+    - "Kotlin/Native KT-38317 (HTTPS fails in iOS simulator tests because of simctl's --standalone flag); aws-sdk-kotlin removes --standalone the same way"
+    - "tests/acceptance/build.gradle.kts: the KotlinNativeSimulatorTest configuration (FLC-025's evidence variables, FLC-013's acceptance.iosDevice)"
+    - ".github/workflows/release-matrix.yml: its iOS job already creates a simulator per runtime and passes its UDID as acceptance.iosDevice (FLC-013)"
+    - "tests/acceptance/src/e2e/kotlin/…/ios/Diagnostics.kt (FLC-027): keep it; it shows whether the fix works"
+  change: >
+    1. tests/acceptance/build.gradle.kts: for every KotlinNativeSimulatorTest of the module, turn simctl's standalone mode off
+    (the task's `standalone` property in Kotlin 2.4.21; check its name in the plugin's API). Without standalone the task needs a
+    booted simulator: it runs on the device acceptance.iosDevice names. 2. nightly-ios-e2e.yml: before the test step, create an
+    iPhone simulator on the runner's newest iOS runtime (as release-matrix.yml does), boot it, wait with `xcrun simctl bootstatus
+    <udid> -b`, and pass its UDID as -Pacceptance.iosDevice. 3. release-matrix.yml: boot each simulator it already creates and
+    wait for it the same way before its test step. Keep FLC-025's evidence, FLC-027's diagnostics and the cases as they are. If a
+    run after this still fails with a cause in the app, raise an open question; don't change the app.
+  definition_of_done:
+    - "The pull-request pipeline passes; actionlint and shellcheck pass on the changed workflows"
+    - "A nightly-ios-e2e run after merge shows the Cognito and API requests succeeding in diagnostics.txt"
+    - "That run passes the 7 iOS cases, or its saved screens and semantics trees name a cause for a next record"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-13 }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null
