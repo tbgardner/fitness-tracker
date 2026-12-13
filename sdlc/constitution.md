@@ -3,14 +3,14 @@ id: CON
 type: constitution
 product: "fitness-tracker"
 version: 1
-status: draft            # draft | in_review | approved | superseded
+status: approved            # draft | in_review | approved | superseded
 owner: "Tiberiu (tech lead)"
 created: 2026-12-13
 updated: 2026-12-13
 cadence: flow            # flow | pi — how work is scheduled (§7 P-16, conventions: PI)
 planning_wip: 2          # flow only: Briefs between intake and an approved Plan at once (Q-1: kept at 2)
-approved_by: null        # tech lead; PM too for §1, §6 and the cadence
-approved_at: null
+approved_by: "Tiberiu (tech lead, PM)"
+approved_at: 2026-12-13
 ---
 
 # fitness-tracker — Constitution
