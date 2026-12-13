@@ -1579,6 +1579,7 @@ def cmd_done(a):
            check=False)
         sha = _finish_bookkeeping(plat, cr, f"{cr['title']} (#{cr['number']})", None, f'done — {a.artifact} (resumed)',
                                   f'sdlc/run done {a.artifact}')
+        _reset_usage()
         report(f"done — {cr['title']}: merged to {BASE} ({sha[:7]}, {cr['url']}).",
                nxt=_done_next(meta), waiting='your next command')
     status = meta.get('status')
@@ -1641,9 +1642,12 @@ def cmd_done(a):
     with open(target, 'w', encoding='utf-8') as f:
         f.write(new)
     who = sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
-    sh(['git', 'add', rel], cwd=wt)
+    # The usage entries the protected branch doesn't have go with it: this change request runs the validators only, so they
+    # cost no build (L-018). Fast-lane runs are logged here, not in `sdlc/run flc FLC-nnn --approve`.
+    ufiles, moved = _usage_entries(wt)
+    sh(['git', 'add', rel, *ufiles], cwd=wt)
     sh(['git', 'commit', '--quiet', '-m', f'Mark {a.artifact} done', '-m', f'{refs}. Confirmed by {who} on {today} with '
-        f'sdlc/run done.'], cwd=wt)
+        f'sdlc/run done.' + (f' Usage entries: {moved}.' if moved else '')], cwd=wt)
     sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
     qs = meta.get('resolves_questions') or []
     body = write_tmp(f"**{who}** marks **{a.artifact}** done ({today}): its code is on `{BASE}` ({refs}), and every item "
@@ -1654,8 +1658,15 @@ def cmd_done(a):
     os.unlink(body)
     sha = _finish_bookkeeping(plat, cr, f"Mark {a.artifact} done (#{cr['number']})", wt, f'done — {a.artifact}',
                               f'sdlc/run done {a.artifact}')
+    _reset_usage()
     report(f"done — {a.artifact} is done and merged to {BASE} ({sha[:7]}, {cr['url']}).",
            nxt=_done_next(meta), waiting='your next command')
+
+
+def _reset_usage():
+    """The usage entries now live on the protected branch: drop the local copies so `git pull` brings them back cleanly."""
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    sh(['git', 'checkout', f'{REMOTE}/{BASE}', '--', 'sdlc/usage'], check=False)
 
 
 def _done_next(meta):
@@ -3154,28 +3165,10 @@ def cmd_flc_record(a):
         if a.minutes:
             sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'usage_log.py'), 'human', '--subject', fid,
                 '--phase', 'fastlane', '--who', who, '--activity', 'review', '--minutes', str(a.minutes)])
-        # The usage entries go to the protected branch with the change (Usage rule 6), as `close` and `confirm` do: before
-        # this, every fast-lane run's entries stayed in the local ledgers (FLC-018…FLC-021, L-017).
-        if not os.path.isdir(wt):
-            sh(['git', 'fetch', '--quiet', REMOTE, branch])
-            sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{branch}'])
-        sh(['git', 'fetch', '--quiet', REMOTE, BASE])
-        sh(['git', 'merge', '--quiet', '--no-edit', f'{REMOTE}/{BASE}'], cwd=wt, check=False)   # the ledgers as main has them
-        ufiles, moved = _usage_entries(wt)
-        if ufiles:
-            sh(['git', 'add', *ufiles], cwd=wt)
-            sh(['git', 'commit', '--quiet', '-m', f'{fid}/TASK-1: usage entries ({moved})'], cwd=wt)
-        if sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip() != cr['sha']:
-            sh(['git', 'push', '--quiet', REMOTE, branch], cwd=wt)
-            cr = _await_head(plat, cr['number'], sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip())
-            print(f"{cr['url']}: usage entries added ({moved}) — waiting for the pipeline…", flush=True)
-            passed, checks = plat.wait_for_checks(cr['number'])
-            if not passed:
-                report(f"flc — {fid}: the pipeline failed after the usage entries were added to {cr['url']}.",
-                       nxt=f'`sdlc/run rerun {cr["number"]}` for a runner problem, then `{rerun} --approve` again', ok=False)
+        # The usage entries are not added here: a commit of usage only would run the whole pipeline again (7–22 min per
+        # record, L-018). They stay in the local ledgers and reach the protected branch with `sdlc/run done FLC-nnn`, whose
+        # records-only change request runs the validators only (Usage rule 6; L-017 put them here before).
         sha = plat.merge_change_request(cr['number'], f"{title} (#{cr['number']})", cr['sha'])
-        sh(['git', 'fetch', '--quiet', REMOTE, BASE])
-        sh(['git', 'checkout', f'{REMOTE}/{BASE}', '--', 'sdlc/usage'], check=False)   # the entries now live on main
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
         st['merged'] = {'change_request': cr['url'], 'commit': sha, 'by': who}
         save()
