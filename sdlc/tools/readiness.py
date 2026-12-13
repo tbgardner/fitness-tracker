@@ -8,7 +8,8 @@ cadence: pi   — reads the PI record whose sprints cover the date (or the next 
                for the coming sprint, every scheduled milestone whose Plan isn't approved and every `briefs_ready`
                Brief that is due by the end of the current sprint, with the artifacts still missing or unapproved.
                Anything that should already be approved is listed as overdue.
-Exit code 0 when nothing is overdue or over the limit, 1 otherwise (so a pipeline or a script can use it)."""
+Both: a product with Briefs but no sdlc/constitution.md is a problem; a constitution not yet approved is listed first.
+Exit code 0 when nothing is overdue, over the limit or missing, 1 otherwise (so a pipeline or a script can use it)."""
 import argparse, datetime, glob, os, re, sys, yaml
 from sdlc_lib import find_root, front_matter
 
@@ -157,8 +158,25 @@ def readiness(root, today=None, want_pi=None):
     con = front_matter(open(cp, encoding='utf-8').read()) if os.path.isfile(cp) else {}
     arts = load_artifacts(root)
     if con.get('cadence', 'flow') == 'pi':
-        return pi_lines(root, arts, today, want_pi)
-    return flow_lines(arts, int(con.get('planning_wip', 2)))
+        lines, problem = pi_lines(root, arts, today, want_pi)
+    else:
+        lines, problem = flow_lines(arts, int(con.get('planning_wip', 2)))
+    c_lines, c_problem = constitution_lines(os.path.isfile(cp), con, arts)
+    return c_lines + lines, problem or c_problem
+
+
+def constitution_lines(exists, con, arts):
+    """Constitution rule 4 (L-021): a product whose Briefs go through the framework has a constitution, approved
+    before the features that inherit it. Missing while any Brief exists = a problem; not yet approved = a to-do."""
+    if not any(a.startswith('BRF-') for a in arts):
+        return [], False
+    if not exists:
+        return ['No constitution: sdlc/constitution.md is missing. Write version 1 (step 0; for an existing product,'
+                ' extracted from the code base: conventions Constitution rule 4) before the next Brief goes further.'], True
+    if con.get('status') != 'approved':
+        return [f"Constitution v{con.get('version')} is {con.get('status')}: approve it first (tech lead; PM for §1,"
+                ' §6 and the cadence). Specs, Designs and Plans inherit it.'], False
+    return [], False
 
 
 def main():
