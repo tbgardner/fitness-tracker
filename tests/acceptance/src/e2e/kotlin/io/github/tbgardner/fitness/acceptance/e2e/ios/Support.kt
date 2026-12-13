@@ -75,7 +75,7 @@ suspend fun withAccount(base: String, password: String, block: suspend (TestAcco
 private fun evidenceRoot(): String = NSProcessInfo.processInfo.environment["ACCEPTANCE_EVIDENCE_DIR"] as? String ?: "build/evidence"
 
 /**
- * Runs an iOS e2e case. When it fails, saves the screen it ended on and its semantics tree (as text, and in the test's output)
+ * Runs an iOS e2e case. When it fails, saves the screen it ended on and its semantics trees (as text, typed values redacted, never printed)
  * under the case's ID, then rethrows the failure unchanged (FLC-025). A failure to save is never the case's failure.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -86,11 +86,42 @@ internal fun runIosCase(caseId: String, body: suspend ComposeUiTest.() -> Unit) 
 
 @OptIn(ExperimentalTestApi::class)
 private fun runIosCaseBody(caseId: String, body: suspend ComposeUiTest.() -> Unit) = runComposeUiTest {
+    currentCaseId = caseId
     try {
         body()
     } catch (e: Throwable) {
         saveFailureEvidence(this, caseId)
         throw e
+    }
+}
+
+/** The ID of the case that is running, for evidence that a helper (IosApp) saves under the case's folder (FLC-030). */
+internal var currentCaseId: String = "unknown-case"
+
+private val typedValue = Regex("""(EditableText|InputText)\s*=\s*(.*)""")
+
+/**
+ * D-12 (FLC-030): replaces the value of every EditableText and InputText line of a semantics tree by a placeholder, so that no typed
+ * code, email or password reaches the evidence.
+ */
+internal fun redactTypedValues(tree: String): String = typedValue.replace(tree) { match ->
+    val raw = match.groupValues[2].trim()
+    val length = if (raw.length >= 2 && raw.startsWith("'") && raw.endsWith("'")) raw.length - 2 else raw.length
+    "${match.groupValues[1]} = <typed, $length characters>"
+}
+
+/** Saves the redacted semantics tree (merged and unmerged) under [caseId]; the log gets only a line naming the files. */
+@OptIn(ExperimentalTestApi::class)
+internal fun saveSemanticsTrees(test: ComposeUiTest, caseId: String, prefix: String) {
+    for ((suffix, unmerged) in listOf("" to false, "-unmerged" to true)) {
+        val fileName = "$prefix-semantics$suffix.txt"
+        try {
+            val tree = test.onRoot(useUnmergedTree = unmerged).printToString(maxDepth = Int.MAX_VALUE)
+            saveText(redactTypedValues(tree), caseId, fileName)
+            println("$caseId: saved $fileName")
+        } catch (e: Exception) {
+            println("$caseId: no $fileName: ${e.message}")
+        }
     }
 }
 
@@ -101,18 +132,10 @@ private fun saveFailureEvidence(test: ComposeUiTest, caseId: String) {
     } catch (e: Exception) {
         println("$caseId: no failure screenshot: ${e.message}")
     }
-    for ((name, unmerged) in listOf("failure-semantics" to false, "failure-semantics-unmerged" to true)) {
-        try {
-            val tree = test.onRoot(useUnmergedTree = unmerged).printToString(maxDepth = Int.MAX_VALUE)
-            println("$caseId $name:\n$tree")
-            saveText(tree, caseId, "$name.txt")
-        } catch (e: Exception) {
-            println("$caseId: no $name: ${e.message}")
-        }
-    }
+    saveSemanticsTrees(test, caseId, "failure")
 }
 
-private fun saveText(text: String, caseId: String, fileName: String) {
+internal fun saveText(text: String, caseId: String, fileName: String) {
     val folder = "${evidenceRoot()}/$caseId"
     NSFileManager.defaultManager.createDirectoryAtPath(folder, withIntermediateDirectories = true, attributes = null, error = null)
     @Suppress("CAST_NEVER_SUCCEEDS")
