@@ -50,6 +50,23 @@ jobs:
           name: dev-stack
           run-id: ${{ steps.deployment.outputs.run_id }}
           github-token: ${{ github.token }}
+      # FLC-029: the test binary runs on a booted simulator, not in simctl's standalone mode, which has no trust store (KT-38317).
+      # The newest iOS runtime of the runner image, with the first iPhone that runtime supports.
+      - name: Boot a simulator
+        id: simulator
+        run: |
+          set -euo pipefail
+          found="$(xcrun simctl list -j runtimes available | jq -c '
+            [.runtimes[] | select(.platform == "iOS" and .isAvailable)]
+            | sort_by(.version | split(".") | map(tonumber)) | last // empty')"
+          if [ -z "$found" ]; then echo "::error::No iOS simulator runtime."; exit 1; fi
+          runtime_id="$(jq -r '.identifier' <<< "$found")"
+          device_type="$(jq -r '[.supportedDeviceTypes[] | select(.productFamily == "iPhone")] | first | .identifier' <<< "$found")"
+          udid="$(xcrun simctl create nightly-ios-e2e "$device_type" "$runtime_id")"
+          echo "iOS $(jq -r '.version' <<< "$found") on ${device_type##*.}"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -79,9 +96,11 @@ jobs:
       - name: Start the acceptance helper
         run: .github/scripts/start-acceptance-helper.sh dev-stack.json
       - name: e2e level (iOS simulator)
+        env:
+          IOS_DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
           # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
-          ./gradlew :acceptance:e2eIosTest $DEV_STACK_PROPERTIES
+          ./gradlew :acceptance:e2eIosTest -Pacceptance.iosDevice="$IOS_DEVICE" $DEV_STACK_PROPERTIES
       - if: always()
         uses: actions/upload-artifact@v6
         with:

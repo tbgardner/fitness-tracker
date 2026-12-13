@@ -396,6 +396,10 @@ tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     val evidenceDir = layout.buildDirectory.dir("e2e-artifacts/ios").get().asFile.absolutePath
     environment("ACCEPTANCE_EVIDENCE_DIR", evidenceDir)
     environment("SIMCTL_CHILD_ACCEPTANCE_EVIDENCE_DIR", evidenceDir)
+    // FLC-029 (KT-38317): `simctl spawn --standalone`, the default, starts the test binary without the simulator's trust store, so
+    // no HTTPS server can be trusted (NSURLErrorDomain -1202). Without it the task needs a booted simulator: the workflows boot
+    // the device that acceptance.iosDevice names.
+    standalone.set(false)
 }
 // FLC-013: the release matrix's simulator (iOS 16 and the latest iOS), created by the workflow.
 if (acceptanceIosDevice != null) {
