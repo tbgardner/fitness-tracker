@@ -6,7 +6,7 @@ id: FLC-035
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: small_change         # where the iOS jobs run changes; no case, no behaviour and no app code changes
 title: "Run the iOS jobs of the pull-request pipeline only when it is started by hand"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   The pull-request pipeline has two macOS jobs on every code change: "Kotlin (iOS)" (shared unit tests on the iOS simulator, the
   iOS app framework, the acceptance tests compiled for iOS; 4-5 min) and the macos-latest leg of "Release lanes". macOS runners
@@ -92,8 +92,8 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # needed for small_change (conventions: gates)
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-14 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-14 }          # needed for small_change (conventions: gates)
 
 links:
   reviews: []
