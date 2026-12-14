@@ -6,11 +6,12 @@
 # v7: TC-3.1.2, a still-valid token after account deletion (PLAN-001/TASK-32 Q-TASK-32-1 (a)).
 # v8: TC-1.10.1 and TC-1.10.2 expect the one "wrong or expired" error (FLC-014, SPEC-001 v6).
 # v9: TC-1.8.3 checks that a verified account stays verified, not that it gets no code (FLC-017, SPEC-001 v7).
+# v10: the iOS e2e run is on demand only, not part of milestone acceptance (FLC-034).
 
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 9
+version: 10
 status: approved
 parents:
   - id: SPEC-001
@@ -20,10 +21,10 @@ parents:
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test agent)"
 created: 2026-11-20
-updated: 2026-12-11
+updated: 2026-12-14
 approvals:
   cases: { by: "Tiberiu Gradinariu, through FLC-017", at: 2026-12-11 }
-  strategy: { by: "Tiberiu Gradinariu, through FLC-017", at: 2026-12-11 }
+  strategy: { by: "Tiberiu Gradinariu, through FLC-034", at: 2026-12-14 }
 
 strategy:
   levels:
@@ -43,13 +44,13 @@ strategy:
       checked by its string-resource key (DES-001 §3.1 "Message resources"): the shown text and accessibility label equal
       that resource's value, whatever its wording (Q-4). Texts the Spec gives ("Log in", "Forgot password", "Verify your
       email") are checked as written. The same applies at e2e level.
-    e2e: Full app against dev for the critical journeys — Android emulator and a browser on every merge, iOS simulator nightly.
+    e2e: Full app against dev for the critical journeys — Android emulator and a browser on every merge. The iOS simulator run (nightly-ios-e2e) runs on demand only and is not part of milestone acceptance (FLC-034); iOS is covered by the shared unit and ui tests on iOS in the pull-request pipeline and by the PM's demo on iOS at sign-off.
     infra: CDK assertion tests on the synthesised templates.
     manual: Human checks where automation can't prove the outcome.
   environments:
     - >-
       dev — integration and e2e tests, run by the post-deployment test job in the GitHub environment `dev` after each dev
-      deployment from `main`, with the test role (DES-001 §9, §10, Q-10); the nightly iOS e2e run uses the same environment
+      deployment from `main`, with the test role (DES-001 §9, §10, Q-10); an on-demand iOS e2e run uses the same environment
       and role. Pull requests run only unit, contract, ui and infra tests, never tests against dev. Every test user is
       removed after its test
     - prod — smoke test after every deployment (log in with a dedicated test account, read profile)
@@ -897,3 +898,10 @@ changelog:
       an email without an account stays without one and gets no code), not that no code reaches a verified account, which
       Cognito sends while it hides which emails have accounts. Parent SPEC-001 v6 → v7. No other case changes. v8 was approved on
       2026-12-10 (cases and strategy, Tiberiu Gradinariu, through FLC-014).
+  - version: 10
+    date: 2026-12-14
+    author: "Claude (chat), for the tech lead"
+    change: >-
+      FLC-034: strategy.levels.e2e: the iOS simulator run is on demand only and not part of milestone acceptance; environments
+      entry for dev says "an on-demand iOS e2e run". Cases, their levels and nfr_approach unchanged. v9 was approved on 2026-12-11
+      by Tiberiu Gradinariu, through FLC-017.

@@ -1,4 +1,6 @@
-# Nightly iOS end-to-end run (DES-001 §10, TST-001 levels: e2e; PLAN-001/TASK-12): the e2e level of the acceptance tests on the
+# On demand only (FLC-034): no schedule; started by hand (workflow_dispatch) and not part of milestone acceptance
+# (sdlc/run.yaml acceptance.workflows). Kept as it was so it can be run by hand and brought back.
+# iOS end-to-end run (DES-001 §10, TST-001 levels: e2e; PLAN-001/TASK-12): the e2e level of the acceptance tests on the
 # iOS simulator against dev, in the GitHub environment dev with the test role, like the post-deployment test job in deploy.yml.
 # Gated with check_cases.py. Uses the dev stack's configuration from the newest dev deployment (artifact dev-stack): the app under
 # test is built with it and the mobile app client id (Q-TASK-6-1); codes and the admin calls come from the acceptance helper on
@@ -7,8 +9,6 @@
 name: nightly-ios-e2e
 
 on:
-  schedule:
-    - cron: '0 2 * * *'   # 02:00 UTC
   workflow_dispatch:
 
 permissions:
