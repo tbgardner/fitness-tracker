@@ -5,7 +5,7 @@ id: FLC-030
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the iOS e2e cases never see the app logged in after "Verify"; slow or stuck is not known yet
 title: "Tell whether the iOS log-in after Verify is slow or stuck, and keep typed values out of the iOS evidence"
-status: approved           # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-14: #324 merged (2e10320)
 origin: >
   After FLC-029, HTTPS works on the iOS simulator (diagnostics.txt: Cognito 400, API 404, on and off the main thread, the
   expected answers to bare requests), and sign-up goes through for the first time. All 7 iOS cases now fail at the same later
