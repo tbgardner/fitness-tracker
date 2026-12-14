@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI SDLC progress report</title>
+<meta name="claude:search" content="A slide deck presenting an AI-driven software delivery framework and its progress. Each slide covers one lifecycle step with its inputs, outputs, validators and human gate, followed by slides on the orchestrator command, fast-lane changes, agent usage and cost, and lessons learned. White slides with dark ink, yellow highlights and arrow-key navigation, like a management progress review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--sl:light-dark(#56616d,#9aa6b2);--ln:light-dark(#e2e6ea,#28313a);--pn:light-dark(#f4f6f8,#171d23);--y:#ffd84a;--yi:#101418}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{margin:0;line-height:1.08;font-weight:800}
+h2{font-size:clamp(28px,3.6vw,46px);max-width:24ch}
+h3{font-size:15px;font-weight:700;color:var(--sl);margin-bottom:8px}
+p{margin:0}
+code{font:600 .88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.k{background:var(--y);color:var(--yi);padding:0 .25em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+.deck{display:flex;height:calc(100% - 60px);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.s{flex:0 0 100%;scroll-snap-align:start;overflow-y:auto;padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto;display:grid;gap:clamp(18px,2.4vw,30px)}
+.lead{font-size:clamp(16px,1.5vw,19px);color:var(--sl);max-width:70ch}
+.lead b{color:var(--ink)}
+.g2,.g3,.g4{display:grid;gap:clamp(14px,2vw,26px)}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.box{background:var(--pn);padding:18px 20px}
+ul.l{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+ul.l li{padding-left:16px;position:relative}
+ul.l li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;background:var(--ink)}
+.fig b{display:block;font-size:clamp(30px,3.6vw,48px);font-weight:800;line-height:1}
+.fig span{font-size:14px;color:var(--sl)}
+.fig.y{background:var(--y);color:var(--yi);padding:16px 18px}
+.fig.y span{color:var(--yi)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border:1.5px solid var(--ink)}
+.tag.p{background:var(--ink);color:var(--bg)}
+.tag.b{background:var(--y);color:var(--yi);border-color:var(--y)}
+.small{font-size:14px;color:var(--sl)}
+nav{height:60px;display:flex;align-items:center;gap:10px;padding:0 max(5vw,16px);border-top:1px solid var(--ln);background:var(--bg)}
+nav button,nav select{height:44px;font:700 15px Manrope,sans-serif;background:var(--pn);color:var(--ink);border:1px solid var(--ln);padding:0 16px;cursor:pointer}
+nav select{flex:1;max-width:420px;font-size:16px;font-weight:500}
+nav button:focus-visible,nav select:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+#cnt{font-weight:700;color:var(--sl);margin-left:auto;font-size:14px}
+</style>
+
+<div class="deck" id="deck">
+
+<!-- 1 cover -->
+<style>
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:6px}
+.st{padding:12px 12px 14px;background:var(--pn);border-top:5px solid var(--ln);display:grid;gap:4px;align-content:start}
+.st.p{border-color:var(--ink)}.st.b{border-color:var(--y)}
+.st i{font-style:normal;font-size:13px;color:var(--sl);font-weight:700}
+.st b{font-size:15px;line-height:1.2}
+.st code{font-size:12px;color:var(--sl)}
+.leg{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--sl)}
+.leg span::before{content:"";display:inline-block;width:18px;height:5px;margin-right:6px;vertical-align:middle;background:var(--c)}
+</style>
+<section class="s" data-t="AI SDLC framework: where we are">
+<div class="in">
+<p class="small">Progress report · 14 December 2026 · first product through it: the fitness tracker (BRF-001)</p>
+<h1 style="font-size:clamp(34px,4.6vw,56px);max-width:22ch">From one PM Brief to six built milestones, with agents doing the work and humans at the gates</h1>
+<p class="lead">A PM writes a Brief. Agents draft each step's artifact, <b>scripts check it</b>, and a human approves it at the gates that matter. Every step's approved output is the next step's only input.</p>
+<div class="flow" id="flow"></div>
+<div class="leg"><span style="--c:var(--ink)">Run end to end on BRF-001</span><span style="--c:var(--y)">Built, first real use under way</span><span style="--c:var(--ln)">Template and rules only</span></div>
+<div class="g4">
+<div class="fig y"><b>63</b><span>task change requests merged across MS-1 to MS-6</span></div>
+<div class="fig"><b>110</b><span>test cases, 100% automated</span></div>
+<div class="fig"><b>$520</b><span>agent cost at API prices, 374 runs</span></div>
+<div class="fig"><b>335</b><span>commits since 28 Nov, framework and product</span></div>
+</div>
+</div>
+</section>
+
+<!-- 2 idea -->
+<style>
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chain span{background:var(--pn);padding:8px 12px;font-weight:700;font-size:15px}
+.chain span:nth-child(odd){}
+.chain em{font-style:normal;color:var(--sl);font-weight:800}
+.rules{counter-reset:r;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.rules div{border-left:3px solid var(--ink);padding:2px 0 2px 14px}
+.rules b{display:block}
+.rules p{color:var(--sl);font-size:15px}
+</style>
+<section class="s" data-t="The idea: determinism from artifacts, not the model">
+<div class="in">
+<h2>Determinism comes from artifacts and checkers, not from the model</h2>
+<p class="lead">Any agent (Claude Code today, Copilot next) on any git platform is judged by <b>the same validators</b>. The model can vary; what it must produce, and how it is checked, can't.</p>
+<div>
+<h3>Every item has a stable ID and points to what it covers, so scripts find gaps and orphans</h3>
+<div class="chain"><span>Goal</span><em>←</em><span>Capability</span><em>←</em><span>Story</span><em>←</em><span>Acceptance criterion</span><em>←</em><span>Test case</span><em>←</em><span>Task</span><em>←</em><span>Executable test</span><em>←</em><span>Change request</span></div>
+</div>
+<div class="rules">
+<div><b>Ask, don't guess</b><p>Agents raise open questions instead of inventing behaviour. AI-proposed criteria are tagged <code>inferred</code> and accepted explicitly.</p></div>
+<div><b>Immutable approvals</b><p>An approved artifact is never edited. A change is a new version, and downstream work on the old one is flagged.</p></div>
+<div><b>Gaps flow upstream</b><p>A gap found late is answered in a new version of the earlier artifact first.</p></div>
+<div><b>Independence</b><p>The agent that writes code never writes the tests that judge it, and never reviews its own work.</p></div>
+<div><b>Automation</b><p>At least 95% of test cases automated. The PM reviews evidence instead of re-testing.</p></div>
+<div><b>Platform-agnostic core</b><p>The <code>sdlc/</code> folder depends on no agent or git platform; thin adapters connect them.</p></div>
+</div>
+</div>
+</section>
+
+<!-- 3 map -->
+<style>
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--sl);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:9px 10px;border-bottom:1px solid var(--ln);vertical-align:top}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sl);font-weight:700}.stack td:empty{display:none}}
+</style>
+<section class="s" data-t="The steps at a glance">
+<div class="in">
+<h2>Ten steps, each with an artifact, a checker and a human gate</h2>
+<table class="stack"><thead><tr><th>Step</th><th>Artifact</th><th>Drafted by</th><th>Checked by</th><th>Approved by</th><th>Status</th></tr></thead><tbody id="map"></tbody></table>
+<p class="small">Plus two layers across all steps: the <b>fast lane</b> for small changes, and <b>usage</b> logged per Brief. Optional PI cadence (sprints, one-sprint approval lookahead) is built and checked, not yet run on a real PI.</p>
+</div>
+</section>
+
+<!-- workflow diagram -->
+<style>
+.wf{overflow-x:auto}
+.wf svg{display:block;width:100%;min-width:1060px;height:auto}
+.wf text{fill:var(--ink);font-family:Manrope,sans-serif}
+.wf .sub{fill:var(--sl);font-size:13px}
+.wf .lb{fill:var(--sl);font-size:13px;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.wf .ln{fill:none;stroke:var(--ink);stroke-width:2}
+.wf .rw{fill:none;stroke:var(--sl);stroke-width:2;stroke-dasharray:6 4}
+.wkey{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--sl);align-items:center}
+.wkey i{display:inline-block;width:28px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px}
+.wkey i.d{border-top:2px dashed var(--sl)}
+.wkey i.n{width:16px;height:16px;border:0;background:var(--y);vertical-align:-3px}
+.wkey i.ap{width:16px;height:16px;border:0;background:var(--ink);vertical-align:-3px}.wkey i.hu{width:16px;height:16px;border:1.5px solid var(--sl);background:var(--pn);vertical-align:-3px}.wkey i.ck{width:16px;height:16px;border:1.5px solid var(--ink);vertical-align:-3px}.wkey i.nr{width:16px;height:12px;border:1.5px dashed var(--ink);vertical-align:-1px}
+</style><!-- high-level workflow -->
+<style>
+.hl{overflow-x:auto}
+.hl svg{display:block;width:100%;max-width:1180px;min-width:760px;height:auto}
+.hl .lb{fill:var(--sl);paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+.hl text{font-family:Manrope,sans-serif;fill:var(--ink)}
+.mm{display:flex;flex-wrap:wrap;gap:4px 0;align-items:center;font-size:13px;color:var(--sl)}
+.mm span{background:var(--pn);padding:5px 10px}
+.mm span+span::before{content:"→";margin:0 8px 0 -4px;color:var(--sl);display:none}
+.mm span:not(:last-child){margin-right:14px;position:relative}
+.mm span:not(:last-child)::after{content:"";position:absolute;right:-11px;top:50%;border:4px solid transparent;border-left:6px solid var(--sl);transform:translateY(-50%)}
+.mm span.on{background:var(--y);color:var(--yi);font-weight:800;outline:2px solid var(--ink)}
+.io{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,.85fr) 34px minmax(0,1fr);align-items:center;gap:0}
+.io .col{display:grid;gap:6px}
+.cd{background:var(--pn);padding:10px 14px;display:grid;gap:1px}
+.cd b{font-size:15px}.cd span{font-size:14px;color:var(--sl)}
+.ar{height:2px;background:var(--ink);position:relative;margin:0 6px}
+.ar::after{content:"";position:absolute;right:-2px;top:-5px;border:6px solid transparent;border-left:9px solid var(--ink);border-right:0}
+.core{border:2.5px solid var(--ink);padding:18px 20px;display:grid;gap:8px;background:var(--bg)}
+.core>b{font-size:clamp(22px,2.2vw,30px);line-height:1.1}
+.core dl{margin:0;display:grid;gap:2px;font-size:15px}
+.core dt{color:var(--sl);font-size:13px;font-weight:700;margin-top:6px}.core dd{margin:0;font-weight:600}
+.chk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;align-items:baseline;border-top:1px solid var(--ln);padding-top:14px}
+.chk>div{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:15px}
+.chk p{color:var(--sl)}.chk code{color:var(--ink)}
+@media(max-width:760px){.io{grid-template-columns:1fr}.ar{width:2px;height:26px;margin:4px auto}.ar::after{right:-5px;top:auto;bottom:-2px;border:6px solid transparent;border-top:9px solid var(--ink);border-bottom:0}.chk{grid-template-columns:1fr}}
+</style>
+<section class="s" data-t="The workflow">
+<div class="in">
+<h2 style="max-width:none">Ten steps; open questions loop back as new versions</h2>
+<p class="lead">Steps 0–4 define the work, steps 5–9 deliver it. When a task's question needs an earlier artifact to change, <b>that artifact gets a new version</b>, drafted by its owning agent and approved at the same gate, and the task resumes from it.</p>
+<div class="hl"><svg id="hl" viewBox="0 0 1184 460" role="img" aria-label="Workflow diagram: Constitution, Brief, Spec, Test design and Design, Plan on the first row; Build, Review, Acceptance, Release and Feedback on the second row, right to left; open questions from Build and Review loop back to new versions of the Spec, Design, Test design and Plan"></svg></div>
+<div class="wkey"><span><i></i>normal path</span><span><i class="d"></i>open-question loop</span><span><i class="nr"></i>not run yet</span></div>
+</div>
+</section>
+
+<!-- constitution: fresh project -->
+<style>
+.ag{display:grid;gap:10px}
+.ag .row{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;font-size:14.5px;line-height:1.4}
+.io.w{grid-template-columns:minmax(0,1fr) 34px minmax(0,1.25fr) 34px minmax(0,1fr)}
+.io.w .cd{padding:8px 12px}
+.ag .row span:first-child{color:var(--sl);font-weight:700;font-size:13px;padding-top:2px}
+.vt td:first-child{white-space:nowrap}
+.vt tr.gap td{background:var(--y);color:var(--yi)}
+.vt tr.gap td code{color:var(--yi)}
+.use{display:grid;gap:8px}
+.use .r{display:grid;grid-template-columns:minmax(0,.9fr) 34px minmax(0,1.6fr);align-items:center}
+.use .sec{border:2px solid var(--ink);padding:10px 14px;font-weight:700;font-size:15px;background:var(--bg)}
+.use .sec span{display:block;font-weight:500;font-size:13px;color:var(--sl)}
+.use .to{background:var(--pn);padding:10px 14px;font-size:15px;color:var(--sl)}
+.use .to b{color:var(--ink)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-right:6px;vertical-align:1px}
+.chips i{font-style:normal;font-size:12.5px;font-weight:800;background:var(--y);color:var(--yi);padding:1px 7px}
+@media(max-width:760px){.use .r{grid-template-columns:1fr}.use .ar{width:2px;height:16px;margin:2px auto}.use .ar::after{right:-5px;top:auto;bottom:-2px;border:6px solid transparent;border-top:9px solid var(--ink);border-bottom:0}}
+</style>
+<section class="s" data-t="Step 0: Constitution, fresh project">
+<div class="in">
+<div class="mm"><span class="on">Constitution</span><span>Brief</span><span>Spec</span><span>Test design</span><span>Design</span><span>Plan</span><span>Build</span><span>Review</span><span>Acceptance</span><span>Release · Feedback</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 style="margin-right:6px">Constitution</h2><span class="tag b">Fresh project: no code, no Brief, no Spec, no Design</span></div>
+<p class="lead">Decided once, before the first Brief leaves intake. With nothing to extract, the agent turns the template into <b>questions for the PM and the tech lead</b>, proposes options, and writes each answer as a rule <code>P-n</code>.</p>
+<div class="io w">
+<div class="col"><h3>Input</h3>
+<div class="cd"><b>PM: the product idea</b><span>what it is, for whom, what it must never become</span></div>
+<div class="cd"><b>PM: non-negotiables</b><span>privacy, accessibility, budget, supported platforms, cadence</span></div>
+<div class="cd"><b>Tech lead: technical choices</b><span>git platform, pipeline, cloud, agent runtime, stack, architecture, coding standards, environments</span></div>
+<div class="cd"><b>Framework defaults</b><span>standing answers SA-1–SA-7, 95% automation, default review rules</span></div>
+</div>
+<div class="ar"></div>
+<div class="core ag"><span class="small">Step 0 · once per product</span><b>Constitution agent</b>
+<div class="row"><span>Instructions</span><span>role card <code>constitution.md</code> v1 + <code>_shared.md</code></span></div>
+<div class="row"><span>Skills</span><span>none packaged: the role card is the skill, the template its form</span></div>
+<div class="row"><span>Runs in</span><span>an agent session (Claude Code); no <code>sdlc/run</code> command drafts it yet</span></div>
+<div class="row"><span>Usage</span><span>product ledger (<code>usage/product.yaml</code>), not a Brief's</span></div>
+<div class="row"><span>Approved by</span><span>tech lead; PM too for §1, §6 and the cadence</span></div>
+</div>
+<div class="ar"></div>
+<div class="col"><h3>Output: <code>sdlc/constitution.md</code></h3>
+<div class="cd"><b>§1 Product context · §6 Baselines</b><span>security, privacy, accessibility, performance and cost, platforms</span></div>
+<div class="cd"><b>§2 Platforms · §3 Stack · §4 Architecture</b><span>the only place platform names appear</span></div>
+<div class="cd"><b>§5 Coding standards · §7 Quality and delivery</b><span>testing, review, environments, definition of done</span></div>
+<div class="cd"><b>§8 Standing answers · cadence</b><span>product overrides of SA-n; flow or PI, planning_wip</span></div>
+</div>
+</div>
+<div><h3>Scripts and validators</h3>
+<div class="scroll"><table class="vt stack"><thead><tr><th>Script</th><th>When</th><th>What it validates</th></tr></thead><tbody>
+<tr><td><code>sdlc/run approve CON</code></td><td>at the gate</td><td>The file is merged to main; no open questions; the approver confirms each checklist item; writes status, approver and date; merges "Approve CON v1"</td></tr>
+<tr><td><code>readiness.py</code></td><td>every <code>sdlc/run status</code></td><td>A product with Briefs but no constitution is a problem (exit 1); an unapproved one is the first thing to approve</td></tr>
+<tr><td><code>check_change.py</code></td><td>every task change request</td><td>No task may edit the constitution: it changes only through a new approved version</td></tr>
+<tr><td><code>check_pi.py</code></td><td>only with <code>cadence: pi</code></td><td>A PI record pins the current constitution version, which says <code>cadence: pi</code> and is approved</td></tr>
+<tr class="gap"><td>Not checked yet</td><td>to build</td><td>Every rule has a <code>P-n</code> ID; §6 baselines have a threshold and a method; platform names only in §2; no baseline loosened unasked; links (<code>checklinks.py</code> isn't run on it by <code>sdlc-validate.sh</code>)</td></tr>
+</tbody></table></div></div>
+</div>
+</section>
+
+<section class="s" data-t="Step 0: how the constitution is used">
+<div class="in">
+<div class="mm"><span class="on">Constitution</span><span>Brief</span><span>Spec</span><span>Test design</span><span>Design</span><span>Plan</span><span>Build</span><span>Review</span><span>Acceptance</span><span>Release · Feedback</span></div>
+<h2 style="max-width:none">Every later step reads the constitution instead of deciding again</h2>
+<p class="lead">Each section has a consumer. A rule decided here never comes back as a question in a Brief, a Design or a task, and <b>Design and Plan pin the constitution version</b> they follow.</p>
+<div class="use" id="use"></div>
+<p class="small">Changing it: a new version, approved by the tech lead and the PM; the cadence changes only between Briefs or at a PI boundary. Today agents read it from the repository as their cards say; the context packet doesn't include it yet.</p>
+</div>
+</section>
+
+<!-- intake -->
+<section class="s" data-t="Step 1: Intake">
+<div class="in">
+<div class="mm"><span>Constitution</span><span class="on">Brief</span><span>Spec</span><span>Test design</span><span>Design</span><span>Plan</span><span>Build</span><span>Review</span><span>Acceptance</span><span>Release · Feedback</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 style="margin-right:6px">Intake</h2><span class="tag b">Fresh project: the first Brief, BRF-001</span></div>
+<p class="lead">The Brief belongs to the PM. The intake agent <b>structures, questions and checks, but never decides</b>: whatever the PM hasn't decided becomes an open question with options, and nothing the PM didn't give is filled in.</p>
+<div class="io w">
+<div class="col"><h3>Input</h3>
+<div class="cd"><b>PM: the request</b><span>in any form: notes, tickets, research, user quotes</span></div>
+<div class="cd"><b>PM: answers</b><span>to the agent's questions, one round at a time</span></div>
+<div class="cd"><b>Constitution v1</b><span>§1 product context and §6 baselines, inherited, not restated</span></div>
+<div class="cd"><b>Earlier Briefs</b><span>none in a fresh project; later ones go in <code>related</code></span></div>
+</div>
+<div class="ar"></div>
+<div class="core ag"><span class="small">Step 1 · once per request</span><b>Intake agent</b>
+<div class="row"><span>Instructions</span><span>role card <code>intake.md</code> v2 + <code>_shared.md</code></span></div>
+<div class="row"><span>Skills</span><span>none packaged: the role card is the skill, <code>templates/brief.md</code> its form</span></div>
+<div class="row"><span>Runs in</span><span>an agent session with the PM; no <code>sdlc/run</code> command drafts it yet</span></div>
+<div class="row"><span>Usage</span><span>the Brief's own ledger (<code>usage/BRF-001.yaml</code>), phase intake</span></div>
+<div class="row"><span>Never</span><span>writes stories, criteria or solutions; invents a metric, baseline or target</span></div>
+<div class="row"><span>Approved by</span><span>PM</span></div>
+</div>
+<div class="ar"></div>
+<div class="col"><h3>Output: <code>BRF-001.md</code></h3>
+<div class="cd"><b>Problem · Target users</b><span>what is wrong today, for whom; no solutions</span></div>
+<div class="cd"><b>Goals G-n · Metrics M-n</b><span>each metric: baseline (or unknown), target, how measured</span></div>
+<div class="cd"><b>Capabilities CAP-n · Non-goals</b><span>each capability serves a goal or is an enabler</span></div>
+<div class="cd"><b>Constraints · Assumptions · Risks</b><span>open questions all answered before approval</span></div>
+</div>
+</div>
+<div><h3>Scripts and validators</h3>
+<div class="scroll"><table class="vt stack"><thead><tr><th>Script</th><th>When</th><th>What it validates</th></tr></thead><tbody>
+<tr><td><code>check_brief.py</code></td><td>by the agent; <code>sdlc-validate.sh</code> on every change request</td><td>Every goal measured by a metric with baseline, target and method; every capability serves a goal or is an enabler; every goal served; at least one non-goal; related and changes; vague words flagged</td></tr>
+<tr><td><code>sdlc/run approve BRF-001</code></td><td>at the gate</td><td>The file is merged to main; no open question in §10; the validators pass; the PM confirms; writes status, approver and date; merges "Approve BRF-001 v1"</td></tr>
+<tr><td><code>readiness.py</code></td><td>every <code>sdlc/run status</code></td><td>Lists the Brief while it is in planning with what it still needs (Spec, Design, Test design, Plan); warns above the constitution's <code>planning_wip</code></td></tr>
+<tr><td><code>linkify.py</code></td><td>while drafting</td><td>Turns IDs such as G-1 and CAP-2 into links, so every reference can be followed</td></tr>
+<tr><td><code>check_supersedes.py</code></td><td>later Briefs only</td><td>A Brief with <code>related</code> declares in <code>changes</code> what it may change; its Spec may change nothing else</td></tr>
+<tr class="gap"><td>Not checked yet</td><td>to build</td><td>Whether the goals are the right ones, and links, until the feature has a Plan</td></tr>
+</tbody></table></div></div>
+</div>
+</section>
+
+<section class="s" data-t="Step 1: how the Brief is used">
+<div class="in">
+<div class="mm"><span>Constitution</span><span class="on">Brief</span><span>Spec</span><span>Test design</span><span>Design</span><span>Plan</span><span>Build</span><span>Review</span><span>Acceptance</span><span>Release · Feedback</span></div>
+<h2 style="max-width:none">The Brief is where the traceability chain starts, and where it is judged at the end</h2>
+<p class="lead">Every story traces back to a capability, and every capability to a goal. After release, <b>the same goals and metrics are what the product is measured against</b>.</p>
+<div class="use" id="useB"></div>
+<p class="small">Changing it: a new version, approved by the PM. A later answer that changes the Brief's scope makes a new Brief version first; the Spec then moves to it (Spec rule 9).</p>
+</div>
+</section>
+
+<!-- step slides inserted here by script -->
+<div id="steps" style="display:contents"></div>
+
+<style>
+.rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:6px}
+.rk div{background:var(--pn);padding:16px 18px;display:grid;gap:6px;align-content:start;font-size:15px}
+.rk b{font-size:16px;display:flex;gap:10px;align-items:baseline}
+.rk b span{flex:none;background:var(--y);color:var(--yi);font-size:13px;padding:1px 7px}
+.rk p{color:var(--sl)}
+.rk p em{font-style:normal;font-weight:700;color:var(--ink)}
+</style>
+<section class="s" data-t="Rework scenarios in detail">
+<div class="in">
+<h2>Eight rework scenarios, each with its own command and approver</h2>
+<div class="rk" id="rk"></div>
+</div>
+</section>
+
+
+<section class="s" data-t="All loops in one view">
+<div class="in">
+<h2>All loops in one view</h2>
+<p class="lead">Solid arrows are the normal path. Dashed arrows are rework. <b>Nothing approved is edited</b>: an answer that changes an earlier artifact produces its next version, approved at the same gate, and the task resumes from it.</p>
+<div class="wf"><svg id="wf" viewBox="0 0 1320 580" role="img" aria-label="Workflow diagram: approved artifacts from Constitution to Feedback, the per-task loop from context packet to merge, and the rework loops R1 to R8 between them"></svg></div>
+<div class="wkey"><span><i></i>normal path</span><span><i class="d"></i>rework</span><span><i class="n"></i>rework step, or scenario number (previous slide)</span><span><i class="nr"></i>not run yet</span><span>Small grey text under a box: who approves</span></div>
+</div>
+</section>
+
+<!-- orchestrator -->
+<style>
+.evo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:6px}
+.evo div{background:var(--pn);padding:16px 18px;display:grid;gap:6px;align-content:start}
+.evo div:last-child{background:var(--y);color:var(--yi)}
+.evo div:last-child .small{color:var(--yi)}
+.cmd{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:6px 16px;font-size:15px}
+.cmd code{white-space:nowrap}
+@media(max-width:600px){.cmd{grid-template-columns:1fr}.cmd span{margin-bottom:6px}}
+</style>
+<section class="s" data-t="The orchestrator: sdlc/run">
+<div class="in">
+<h2>One command runs a step, a task or a whole wave</h2>
+<p class="lead"><code>sdlc/run</code> (about 4,300 lines of Python) is the orchestrator. Each call prints <b>Done / Found / Next / Waiting for</b>. Nothing runs on its own, and every agent run writes its own usage entry.</p>
+<div class="evo">
+<div><b>v1: one step per command</b><p class="small">Stop after every step. Showed us where things go wrong.</p></div>
+<div><b>v2: one command per task</b><p class="small"><code>sdlc/run task TASK-n</code> runs start → implement → pr → review → merge → records, with the fix loops.</p></div>
+<div><b>v3: one signal per Plan wave</b><p class="small"><code>sdlc/run wave N</code>: up to 2 test agents in parallel worktrees; merges stay serial.</p></div>
+</div>
+<div class="g2">
+<div><h3>It stops only for a person</h3><ul class="l">
+<li>Blocking open questions after one round in which the agent decides them itself (its picks listed for confirmation)</li>
+<li>Human review, or escalation after 3 review rounds</li>
+<li>A pipeline still failing after a re-run of cancelled jobs and two fixes</li>
+<li>Anything a step's checks refuse</li>
+</ul>
+<p class="small" style="margin-top:10px">Each stop names the one command that answers it, e.g. <code>sdlc/run task TASK-n --answer "Q-…: option a"</code>.</p></div>
+<div><h3>Commands people use</h3><div class="cmd">
+<code>status</code><span>what is ready, and what humans must approve next</span>
+<code>approve SPEC-001</code><span>gate: checks, checklist, merges the approval</span>
+<code>revise TASK-n</code><span>agents draft new Design / Test design / Plan versions from an answer</span>
+<code>flc …</code><span>runs a fast-lane change end to end</span>
+<code>confirm TASK-n</code><span>records a human task as done</span>
+<code>accept MS-n</code><span>builds and signs the acceptance report</span>
+</div></div>
+</div>
+<p class="small">Models per role are pinned in <code>run.yaml</code>: coder and test agent on Sonnet 5.5, reviewer on Opus 5.5, so writer and reviewer don't share blind spots.</p>
+</div>
+</section>
+
+<!-- fast lane -->
+<style>
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:12px;align-items:center;font-size:15px}
+.bar i{display:block;height:22px;background:var(--ink)}
+.bar.y i{background:var(--y)}
+.bar span:last-child{font-weight:700;text-align:right}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4em;font-size:14px}}
+</style>
+<section class="s" data-t="Fast-lane changes">
+<div class="in">
+<h2>32 fast-lane changes kept small fixes off the full path, at $8 in total</h2>
+<p class="lead">A fast-lane change (<code>FLC</code>) is one record, one task, one approval. It is <b>eligible only if all 7 checks hold</b>: no new story, no API or schema change, no data-model change, no new component or decision, no NFR threshold change, no constitution exception, fits one S/M task. Otherwise the full path applies.</p>
+<div class="g2">
+<div><h3>What the 32 records changed</h3><div class="bars" id="flcWhat"></div>
+<h3 style="margin-top:18px">By type</h3><div class="bars" id="flcType"></div>
+<p class="small" style="margin-top:10px">Status: 20 done, 11 approved (code merged or in progress, not yet marked done), 1 rejected (FLC-022).</p></div>
+<div class="box"><h3>How it works</h3><ul class="l">
+<li><b>Types:</b> <code>bug</code> (code doesn't match an approved AC), <code>small_change</code> (small edit to approved behaviour), <code>maintenance</code> (no behaviour change).</li>
+<li><b>One approval covers every artifact version it lists</b>, e.g. FLC-032 moved DES-001 to v21 in the same change.</li>
+<li><b>A bug fix needs a test that fails before and passes after</b>; a new case needs the PM.</li>
+<li><b>Raised by agents too:</b> a task blocked on another component's code queues an FLC; <code>sdlc/run flc TASK-n</code> drafts, checks and opens it, and the task resumes once it's done.</li>
+<li><b>Same rules as any task:</b> scope check, validators, pipeline, human review; <code>sdlc/run done FLC-nnn</code> closes it with its usage entries.</li>
+</ul></div>
+</div>
+<p class="small">Examples: FLC-020 deploys to prod only from commits whose acceptance tests passed · FLC-032 skips the 25-minute deploy for records-only merges · FLC-015 to FLC-031 stabilised the Android and iOS end-to-end harness.</p>
+</div>
+</section>
+
+<!-- usage -->
+<section class="s" data-t="Usage and cost">
+<div class="in">
+<h2>BRF-001 has cost $520 in agent runs so far; 82% of it is implementation</h2>
+<p class="lead">Measured, never self-reported: an adapter turns the runtime's own usage report into a ledger entry after every run, attributed to the Brief through the artifact chain. <b>Costs are estimates at API prices</b>; the agents actually ran on a subscription plan.</p>
+<div class="g4">
+<div class="fig y"><b>$520.52</b><span>374 runs, 6 failed</span></div>
+<div class="fig"><b>602</b><span>agent-minutes</span></div>
+<div class="fig"><b>20</b><span>human-minutes logged (under-logged)</span></div>
+<div class="fig"><b>985M</b><span>cache-read tokens against 11.3M output</span></div>
+</div>
+<div class="g2">
+<div><h3>By phase</h3><div class="bars" id="uPhase"></div>
+<p class="small" style="margin-top:8px">Intake, spec, test design, design and first planning ran before logging started: not measured, never estimated.</p></div>
+<div><h3>Implementation and review, by milestone</h3><div class="bars" id="uMs"></div>
+<p class="small" style="margin-top:8px">MS-1 (walking skeleton) cost most: infrastructure, test harness and the framework's teething problems. Costliest tasks: TASK-12 $51, TASK-9 $44, TASK-61 $35.</p></div>
+</div>
+<div class="g2">
+<div><h3>Review rounds per task (58 reviewed tasks)</h3><div class="bars" id="uRev"></div></div>
+<div class="box"><h3>What drives cost</h3><ul class="l">
+<li><b>Open questions.</b> Tasks without questions cost $1–3; a screen with questions (TASK-41) cost $15.</li>
+<li><b>Context size and session length:</b> cache reads are 99% of tokens.</li>
+<li><b>Early milestones:</b> MS-1 and MS-2 are 72% of build cost; MS-3 to MS-5 ran at about $37–51 each.</li>
+</ul></div>
+</div>
+</div>
+</section>
+
+<!-- lessons -->
+<style>
+.ls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:6px}
+.ls div{background:var(--pn);padding:16px 18px;display:grid;gap:4px;align-content:start}
+.ls b{font-size:17px}
+.ls p{color:var(--sl);font-size:15px}
+.lg{display:grid;gap:10px}
+.lg div{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;font-size:15px}
+.lg code{font-weight:800}
+</style>
+<section class="s" data-t="Lessons learned">
+<div class="in">
+<h2>24 lessons logged, each one tied to a change in the framework</h2>
+<p class="lead">Every change request that changes the framework adds a <code>LESSONS.md</code> entry: <b>Evidence → Lesson → Change</b>. <code>check_lessons.py</code> enforces it in the pipeline. The short version:</p>
+<div class="ls">
+<div><b>Open questions cost the most</b><p>Tasks without questions took 15–30 minutes; with questions, hours. Ask everything in the first hand-over; standing answers cover the recurring ones.</p></div>
+<div><b>Build the test harness before the tests</b><p>Most fast-lane changes fixed test harness or tooling, not product code. Now a rule: one harness task per test level, proven by a smoke test.</p></div>
+<div><b>Review loops only converge with rules</b><p>Early on, 6 of 12 reviewed tasks escalated after 3 rounds. A "waiting" outcome, focused later rounds and a different review model fixed it.</p></div>
+<div><b>Check agent output with code</b><p>Every time we trusted prose or a self-reported status, it broke. The review outcome is now re-checked by rules.</p></div>
+<div><b>Tight control first, then loosen</b><p>Step by step → one command per task → one per wave.</p></div>
+<div><b>Log lessons and usage from day one</b><p>Steps 1–4 were never measured, and the first lessons list had to be rebuilt from 220 commits.</p></div>
+</div>
+<div><h3>Most recent</h3><div class="lg">
+<div><code>L-020</code><span>Agents build exactly what the artifacts ask for: with nothing on the look, the PM found the app too basic at acceptance. A visual-design artifact is the next candidate; the refresh became BRF-003.</span></div>
+<div><code>L-021</code><span>The once-per-product constitution was skipped because no task depended on it. <code>readiness.py</code> now flags it; v1 was extracted from the code base and approved.</span></div>
+<div><code>L-024</code><span>Once the pipeline can skip work, "the newest run" must mean the newest run that actually tested something.</span></div>
+</div></div>
+</div>
+</section>
+
+<!-- next -->
+<section class="s" data-t="What's next">
+<div class="in">
+<h2>Next: sign off the milestones and run the next two Briefs with everything measured</h2>
+<div class="g3">
+<div><h3>Now</h3><ul class="l">
+<li>PM sign-off of MS-1 to MS-5 with <code>sdlc/run accept</code> on fresh runs</li>
+<li>MS-6 store release: first real run of step 8 (release)</li>
+<li>Log human gate time consistently</li>
+</ul></div>
+<div><h3>Next Briefs</h3><ul class="l">
+<li>BRF-002 (custom domain) and BRF-003 (visual refresh) through steps 1–4 with the constitution in place and usage logged from intake</li>
+<li>Validates the intake, spec, design, test-design and planning agent cards, so far only extracted</li>
+<li>A visual-design artifact and gate between Spec and Plan (L-020)</li>
+</ul></div>
+<div><h3>To prove</h3><ul class="l">
+<li>Portability: GitLab and Copilot adapters (today "platform-agnostic" is a design goal, not a tested fact)</li>
+<li>PI cadence on a real PI, sized by PM and tech-lead gate hours</li>
+<li>Step 9 feedback reports after release</li>
+<li>Automate the follow-up Plan version each upstream change forces</li>
+</ul></div>
+</div>
+<div class="fig y" style="max-width:720px"><span style="font-size:16px">Where the work goes today: agents logged <b style="display:inline;font-size:inherit">602 minutes</b> of work on BRF-001 while the Plan reached v33 and the Design v21. The limit on throughput is no longer agent capacity but human gate time and how early questions get answered.</span></div>
+</div>
+</section>
+
+</div>
+
+<nav>
+<button id="prev" aria-label="Previous slide">←</button>
+<button id="next" aria-label="Next slide">→</button>
+<select id="jump" aria-label="Go to slide"></select>
+<span id="cnt"></span>
+</nav>
+
+<script>
+{
+const flow=[
+['0','Constitution','CON','p'],['1','Intake','BRF','p'],['2','Spec','SPEC','p'],['3a·3c','Test design','TST','p'],['3b','Design','DES','p'],['4','Planning','PLAN','p'],['5','Implementation','code','p'],['6','Review','REV','p'],['7','Acceptance','ACC','b'],['8','Release','REL',''],['9','Feedback','FBK','']];
+document.getElementById('flow').innerHTML=flow.map(f=>`<div class="st ${f[3]}"><i>${f[0]}</i><b>${f[1]}</b><code>${f[2]}</code></div>`).join('');
+
+const map=[
+['0 Constitution','CON','Tech lead / AI extraction','checklinks, readiness.py','Tech lead, PM','Run (v1, 13 Dec)'],
+['1 Intake','BRF','PM, AI assists','Brief rules','PM','Run (BRF-001 v4)'],
+['2 Spec','SPEC','Spec agent','Spec rules, check_supersedes.py','PM','Run (SPEC-001 v7)'],
+['3a Test design: cases','TST','Test agent, from the Spec only','check_test.py','PM','Run (TST-001 v9)'],
+['3b Design','DES + OpenAPI + data','Design agent','check_design.py','Tech lead (+ PM for data)','Run (DES-001 v21)'],
+['3c Test design: strategy','TST','Test agent','check_test.py','Tech lead','Run'],
+['4 Planning','PLAN + view','Planning agent','check_plan.py, build_context.py','Tech lead','Run (PLAN-001 v33)'],
+['5 Implementation','code + tests','Test agent first, then coding agent','check_change.py, check_cases.py, pipeline','Review step','Run (63 merged)'],
+['6 Review','REV per round','Pipeline + review agent (+ human)','outcome check, merge rules','Merge rules','Run'],
+['7 Acceptance','ACC per milestone','Generated: sdlc/run accept','build_acceptance.py','PM','Built, not signed yet'],
+['8 Release','REL','Generated + agent','to build','Tech lead, PM','Template'],
+['9 Feedback','FBK','Generated + agent','to build','PM, tech lead','Template']];
+document.getElementById('map').innerHTML=map.map(r=>`<tr>${r.map((c,i)=>`<td>${i==0?'<b>'+c+'</b>':i==3?'<code>'+c+'</code>':c}</td>`).join('')}</tr>`).join('');
+
+const N=[
+[20,60,116,'Constitution','CON v1'],[160,60,116,'Brief','BRF v4'],[300,60,116,'Spec','SPEC v7'],[440,10,116,'Test cases','TST, black-box'],
+[440,110,116,'Design','DES v21'],[580,110,116,'Test strategy','TST v9'],[720,60,116,'Plan','PLAN v33'],[900,60,116,'Acceptance','ACC per milestone'],
+[1040,60,116,'Release','REL','s'],[1180,60,116,'Feedback','FBK','s'],
+[40,250,170,'Open question','in the agent hand-over','q'],[290,250,150,'PM step','new SPEC or BRF','r'],[560,250,150,'sdlc/run revise','drafts DES, TST, PLAN','r'],[800,250,150,'Fast lane','FLC record + task','r'],
+[60,420,130,'Context packet','build_context.py'],[230,420,130,'Agent works','tests first, then code'],[400,420,130,'Local checks','scope, validators'],
+[570,420,130,'Change request','CI pipeline'],[740,420,130,'Review','another model'],[910,420,130,'Merge','+ review records']];
+const P=['M136 88H160','M276 88H300','M416 80H428V38H440','M416 96H428V138H440','M556 138H580','M556 38H708V76H720','M696 138H708V100H720','M1016 88H1040','M1156 88H1180',
+'M778 116V380H125V420','M190 448H230','M360 448H400','M530 448H570','M700 448H740','M870 448H910','M975 420V116'];
+const D=[['M465 476V515'],['M635 476V515'],['M805 476V515'],['M805 515H295V476',1],['M610 420C610 394 660 394 660 420',1],['M270 420V340H110V306',1,1],
+['M210 278H290',1],['M150 250V228H585V250',1],['M180 306V326H875V306',1],['M365 250V116',1],['M600 250V200H452V166',1],['M680 250V166',1],['M700 250V210H740V116',1],
+['M830 250V116',1],['M650 306V360H320V420',1],['M1000 116V278H950',1],['M1238 60V-18H218V60',1]];
+const G=[[78,132,'tech lead + PM'],[218,132,'PM'],[350,132,'PM','end'],[498,84,'PM'],[498,182,'tech lead'],[638,182,'tech lead'],[842,132,'tech lead','start'],[948,132,'PM','end'],[1098,132,'tech lead + PM'],[1238,132,'PM + tech lead']];
+const L=[[440,400,'start one task, or a whole wave'],[300,534,'fix: the failure or the findings go back to the same agent'],[668,404,'rerun'],[282,404,'answered: agent goes on'],
+[375,222,'changes DES, TST or PLAN'],[380,320,'needs another component'],[838,200,'artifact_changes'],[330,354,'approved: the task merges main and resumes'],[1008,200,'bug'],
+[983,404,'milestone done'],[728,-5,'finding needs a new Brief','middle']];
+const M=[[550,515,1],[805,496,2],[110,323,3],[585,238,4],[330,326,5],[250,278,6],[1000,232,7],[1238,22,8]];
+const tx=(x,y,t,c,a)=>`<text x="${x}" y="${y}" class="${c||''}" text-anchor="${a||'middle'}">${t}</text>`;
+document.getElementById('wf').innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker><marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--sl)"/></marker></defs>
+<g transform="translate(0,30)">
+${P.map(d=>`<path class="ln" d="${d}" marker-end="url(#ah)"/>`).join('')}
+${D.map(([d,e,s])=>`<path class="rw" d="${d}"${e?' marker-end="url(#ad)"':''}${s?' marker-start="url(#ad)"':''}/>`).join('')}
+${N.map(([x,y,w,t,s,k])=>`<rect x="${x}" y="${y}" width="${w}" height="56" rx="4" fill="${k=='r'?'var(--y)':k=='q'?'var(--bg)':'var(--pn)'}" stroke="${k=='r'?'none':k=='q'?'var(--sl)':'var(--ink)'}" stroke-width="1.5"${k=='s'||k=='q'?' stroke-dasharray="5 4"':''}/>
+<text x="${x+w/2}" y="${y+24}" text-anchor="middle" font-size="15" font-weight="700"${k=='r'?' style="fill:var(--yi)"':''}>${t}</text>
+<text x="${x+w/2}" y="${y+43}" text-anchor="middle" class="sub"${k=='r'?' style="fill:var(--yi)"':''}>${s}</text>`).join('')}
+${G.map(([x,y,t,a])=>tx(x,y,t,'sub',a)).join('')}
+${L.map(([x,y,t,a])=>tx(x,y,t,'lb',a||'start')).join('')}
+${M.map(([x,y,n])=>`<circle cx="${x}" cy="${y}" r="11" fill="var(--y)"/><text x="${x}" y="${y+4.5}" text-anchor="middle" font-size="12" font-weight="800" style="fill:var(--yi)">R${n}</text>`).join('')}
+${tx(1300,282,'rework','sub','end')}${tx(1300,452,'each Plan task','sub','end')}${tx(1300,160,'approved artifacts','sub','end')}
+</g>`;
+
+const R=[
+['A check or the pipeline fails','<code>sdlc/run fix</code> sends the failing test\'s message and stack trace to the same agent. Cancelled or timed-out jobs are re-run, never sent to the agent.','Stops for a human after a re-run and two fixes.','No new versions.'],
+['Review asks for changes','A fix makes a new commit and a new review round. The outcome is re-checked by rules; findings that wait on someone else don\'t count toward the limit.','After round 3: escalated. The human merges as is (follow-up in the fast lane) or grants one more round with a diagnosis.','No new versions. 58 tasks reviewed: 22 in 1 round, 21 in 2, 12 in 3, 3 in 4.'],
+['A question answered inside the task','The agent decides its own open questions for one round and lists its picks. The human confirms or answers with <code>sdlc/run task TASK-n --answer</code>; answers are posted on the change request for the reviewer.','Whoever owns the answer: usually the tech lead.','No new versions. Standing answers SA-1 to SA-7 cover recurring questions.'],
+['The answer changes the Design, Test strategy or Plan','<code>sdlc/run revise</code> has each owning agent draft its next version, in order, on one branch: the design agent (declared sections only), the test-design agent (strategy only, never a case) and the planning agent (moves to the new parents). Each stage is checked before the next. A real design decision is handed back as <code>needs_design_step</code>.','Tech lead, once for all of them: <code>sdlc/run revise TASK-n --approve</code>.','DES vN+1, TST vN+1, PLAN vM+1 in one change request. Why DES-001 is at v21 and PLAN-001 at v33.'],
+['The answer needs another component\'s change','The fast-lane agent writes an FLC record and the change in that component\'s paths. Checked for eligibility, paths and validators. In a wave the task is parked and the rest go on.','Tech lead; also the PM for a small_change. <code>sdlc/run flc TASK-n --approve</code>, then <code>done</code>.','Any DES or PLAN versions the record lists, under its one approval (FLC-032 moved DES-001 to v21).'],
+['The answer changes the Spec or the Brief','It goes to the PM\'s step first: a new Brief or Spec version. The change then flows down: test cases, Design, test strategy, Plan. Work on the old versions is flagged; superseded tests are retired by a test task.','PM for Brief, Spec and cases; tech lead for the rest.','New versions all the way down from the changed artifact (SPEC-001 is at v7).'],
+['An issue at milestone acceptance','The PM classifies each failed case or objection: <code>bug</code> goes to the fast lane, <code>spec_change</code> to scenario R6.','PM.','Gap found (L-020): acceptance has no outcome for new work yet; the "looks too basic" objection became BRF-003.'],
+['A finding after release','Each feedback finding gets one outcome: bug, spec_change, a new Brief (with <code>related</code> and <code>changes</code>, checked by <code>check_supersedes.py</code>) or a process change to the framework, logged as a lesson.','PM and tech lead.','Not run yet: first release is MS-6.']];
+document.getElementById('rk').innerHTML=R.map((r,i)=>`<div><b><span>R${i+1}</span>${r[0]}</b><p>${r[1]}</p><p><em>Approves:</em> ${r[2]}</p><p><em>Versions:</em> ${r[3]}</p></div>`).join('');
+
+const U=[
+['§1 Product context, §6 Baselines','security, privacy, accessibility, cost, platforms',['Brief','Spec'],'Inherited by every Brief and Spec without restating them. A Spec may <b>tighten</b> a baseline, never loosen it without an approved exception.'],
+['§2 Platforms and adapters','git platform, pipeline, cloud, agent runtime',['sdlc/run'],'Decides which adapters <code>run.yaml</code> points to. The framework core stays platform-free.'],
+['§3 Stack, §4 Architecture principles','',['Design','Plan'],'The Design must follow every rule; breaking one is a decision with <code>exception_to: CON/P-n</code> that the <b>tech lead approves explicitly</b>. Design and Plan pin the CON version in <code>parents</code>.'],
+['§5 Coding standards, §7 Definition of done','P-6, P-15',['Build','Review'],'The coding agent applies them to <b>every task</b>, on top of the task\'s own definition of done; the review agent judges against them; lint runs in the local checks.'],
+['§7 Testing, review, environments','P-12 to P-14',['Test design','Plan'],'Sets the automation target for the test strategy, which tasks always get <b>human review</b>, and the environments deployments go through.'],
+['§8 Standing answers','product additions to SA-1–SA-7',['Build','Review'],'Agents apply them <b>instead of stopping</b> with a question, the costliest thing in the build; the reviewer checks each one cited really matches.'],
+['Cadence, planning_wip','front matter',['sdlc/run status'],'<code>readiness.py</code> limits how many Briefs are in planning at once (flow) or turns on PI records checked by <code>check_pi.py</code> (pi).'],
+['Every rule','',['Fast lane'],'A change that needs a constitution exception is never eligible for the fast lane: it takes the full path.']];
+document.getElementById('use').innerHTML=U.map(([s,sub,to,t])=>`<div class="r"><div class="sec">${s}${sub?`<span>${sub}</span>`:''}</div><div class="ar"></div><div class="to"><span class="chips">${to.map(x=>`<i>${x}</i>`).join('')}</span>${t}</div></div>`).join('');
+const UB=[
+['§6 Capabilities CAP-n','what users must be able to do',['Spec'],'Every capability must be covered by at least one user story (Spec rule 2); goals are covered through their capabilities.'],
+['§1 Problem, §2 Target users','',['Spec'],'Who the stories are written for, and the problem they must solve.'],
+['§4 Non-goals','at least one',['Spec','Design','Build'],'A fence for every agent: work that covers nothing upstream is <b>scope creep</b>, and agents don\'t do it.'],
+['§7 Constraints','deadline, budget, platforms, compliance, mandated tech',['Spec','Design'],'The Spec and Design must respect them, on top of the constitution\'s baselines, which the Brief doesn\'t restate.'],
+['§8 Assumptions, §9 Risks','',['Spec','Design'],'Context for the next steps; one that turns out wrong comes back as an open question and a <b>new Brief version</b>.'],
+['§3 Goals, §5 Metrics','baseline, target, method',['Feedback'],'Measured after release: every metric against its target, <b>a verdict per goal</b> (step 9).'],
+['The Brief as a whole','',['Usage','sdlc/run status'],'The unit of cost: every agent run from Spec to Feedback is attributed to this Brief\'s ledger. Counts toward <code>planning_wip</code> until its Plan is approved.'],
+['related, changes','empty in a fresh project',['Spec','Plan'],'Later Briefs: the Spec marks what it <code>supersedes</code>, <code>check_supersedes.py</code> rejects undeclared changes, and the Plan retires the old tests.']];
+document.getElementById('useB').innerHTML=UB.map(([s,sub,to,t])=>`<div class="r"><div class="sec">${s}${sub?`<span>${sub}</span>`:''}</div><div class="ar"></div><div class="to"><span class="chips">${to.map(x=>`<i>${x}</i>`).join('')}</span>${t}</div></div>`).join('');
+const MM=['Constitution','Brief','Spec','Test design','Design','Plan','Build','Review','Acceptance','Release · Feedback'];
+const T=[
+{m:2,id:'Step 2: Specification',t:'Specification',tag:'Fresh project: SPEC-001 from BRF-001',
+lead:`The spec agent turns the approved Brief into user stories with testable criteria. <b>The Brief is its only source of requirements</b>: where the Brief is silent, it asks the PM, or writes an <code>inferred</code> criterion the PM must accept.`,
+i:[['Approved Brief','BRF-001 at its pinned version; nothing else adds requirements'],['Constitution v1','§1 and §6 baselines, inherited, not restated'],['PM answers','to this Spec\'s open questions'],['Questions from later steps','answered here first: gaps flow upstream']],
+c:['Step 2 · per Brief','Spec agent',[['Instructions','role card <code>spec.md</code> v2 + <code>_shared.md</code>'],['Skills','none packaged: the role card is the skill, <code>templates/spec.md</code> its form'],['Runs in','an agent session with the PM; no <code>sdlc/run</code> command drafts it yet'],['Usage','the Brief\'s ledger, phase spec'],['Never','invents behaviour; names a technology the Brief doesn\'t mandate'],['Approved by','PM']]],
+ot:'SPEC-001.md',o:[['Glossary · Coverage table','every capability mapped to stories'],['User stories US-n','acceptance criteria in Given / When / Then, each with a source'],['Business rules BR-n · NFR-n','every NFR: threshold and verification method'],['Out of scope · Approval checklist','every inferred criterion listed for the PM']],
+v:[['check_spec.py','by the agent; <code>sdlc-validate.sh</code> on every change request','Every Brief capability covered by a story, and the Coverage table matches the stories; every story has criteria; every criterion has Given / When / Then and a source; inferred ones on the checklist; every NFR has a threshold and a method; IDs unique; business rules apply to real stories; vague words flagged'],['sdlc/run approve SPEC-001','at the gate','The file is merged to main; no open question; the validators pass; the parent Brief is approved at the pinned version; the PM ticks every checklist item, including each inferred criterion'],['check_supersedes.py','every change request (<code>sdlc-validate.sh</code>), for every Spec','Every <code>supersedes</code> mark is declared in the Brief\'s <code>changes</code> and points at an approved earlier Spec; nothing superseded twice. Empty in a fresh project'],['linkify.py','while drafting','Turns IDs (US-1.AC-3, BR-2) into links']],
+gap:`Whether every business rule is really exercised by a criterion: the PM confirms it on the checklist. Links, until the feature has a Plan.`,
+u:{h:'Every later artifact is judged against the Spec\'s criteria',lead:`Acceptance criteria are the unit everything else counts: <b>test cases verify them, the API covers them, tasks deliver them, reviews and acceptance give a verdict on each</b>.`,
+r:[['Acceptance criteria US-n.AC-m','Given / When / Then',['Test design','Design','Plan'],'Every criterion gets at least one test case (IDs match: TC-4.2.1 verifies US-4.AC-2), is covered by an API operation or listed outside the API, and is in some task\'s <code>covers</code>.'],
+['Acceptance criteria','',['Review','Acceptance'],'The reviewer gives each covered criterion a verdict with evidence; a story is accepted when all its criteria\'s cases pass on the test environment.'],
+['inferred criteria','proposed by the AI',['Acceptance'],'Highlighted for the PM at the milestone demo, the first time they are seen working.'],
+['Business rules BR-n','',['Design','Plan','Review'],'Each gets a row in the Design\'s rule enforcement, a task that implements it, and a conformance verdict in review.'],
+['NFR-n','threshold + method',['Test design','Plan','Acceptance','Feedback'],'A strategy entry in the Test design, a hardening task that verifies it, an NFR check at acceptance, and a measurement after release.'],
+['Glossary','exact words',['Design','Build'],'Later agents use its words; screen texts and test names depend on them.'],
+['supersedes marks','later Specs only',['Plan','Build'],'The earlier criteria\'s cases are retired: <code>check_cases.py</code> stops requiring them and a test task removes their tests.']],
+f:'Changing it: a new version, approved by the PM. A PM answer that changes the Brief\'s scope makes a new Brief version first (Spec rule 9).'}},
+
+{m:3,id:'Step 3a · 3c: Test design',t:'Test design',tag:'Fresh project: TST-001 from SPEC-001, then DES-001',
+lead:`One agent, two runs with different inputs. <b>The cases are written from the Spec alone</b>, before any Design exists, so they test what the PM meant, not what was built. The strategy follows once the Design is approved.`,
+i:[['3a: approved Spec only','not the Design, not the code'],['3c: approved cases + approved Design','to choose a level for each case'],['Constitution §7','automation target and test levels'],['PM and tech-lead answers','to the Test design\'s open questions']],
+c:['Steps 3a and 3c · per Spec','Test-design agent',[['Instructions','role card <code>test-design.md</code> v3 + <code>_shared.md</code>'],['Skills','none packaged: the role card is the skill, <code>templates/test.yaml</code> its form'],['Runs in','an agent session; revisions of the strategy by <code>sdlc/run revise</code>'],['Usage','the Brief\'s ledger, phase test_design'],['Never','invents an expected result the Spec doesn\'t state; the strategy run never changes a case'],['Approved by','PM: the cases · tech lead: the strategy']]],
+ot:'TST-001.yaml',o:[['Test cases TC-n.m.k','concrete data; positive, negative, boundary'],['A level per case','the lowest level that proves the criterion'],['Strategy','levels, environments, test data, exit criteria'],['NFR approach · automation','an entry per NFR; ≥ 95% automated']],
+v:[['check_test.py','by the agent in both runs; by <code>sdlc-validate.sh</code> once a Plan exists','Every criterion has a case; every <code>verifies</code> exists; each case ID matches its first criterion; kind and level valid; every NFR has a strategy entry; reports the automated share'],['sdlc/run approve TST-001 --part cases | strategy','at each gate','No open question; parents approved at their versions; the approver ticks the checklist; records the part\'s approval; approved when both parts are'],['sdlc/run revise','on a revision','Only the strategy part changed; every case\'s given / when / then left as the PM approved it']],
+gap:`At the gate before a Plan exists, <code>check_test.py</code> runs only if the agent ran it: <code>sdlc-validate.sh</code> checks a Test design through its Plan. The 95% target is reported, not enforced.`,
+u:{h:'Test cases decide when every task is done',lead:`A case ID travels from the Test design into a test name, a task, a pipeline gate, a review verdict and the acceptance report. <b>That is how a result traces back to what the PM approved.</b>`,
+r:[['Test cases','one per behaviour',['Plan'],'Each case goes to exactly one implementing task (<code>tests</code>) and, above unit level, to the test task that writes it (<code>writes_tests</code>); the implementing task depends on that test task.'],
+['Cases above unit level','contract, integration, UI, e2e',['Build'],'The test agent writes each as an executable test named after its ID, <b>before the code exists</b>; the coding agent may not change it.'],
+['Case IDs in test names','TC-4.2.1 or tc_4_2_1',['Build','Review'],'<code>check_cases.py</code> maps pipeline results to cases: required ones must pass; the reviewer marks each case proven or not.'],
+['Case results','pass, fail, not run, quarantined',['Acceptance'],'The acceptance report shows each case with its evidence; a story is accepted when all its cases pass.'],
+['Strategy: levels','',['Plan'],'Each level above unit gets a harness task first, proven by a smoke test (Plan rule 14).'],
+['NFR approach','',['Plan','Acceptance'],'Becomes the hardening tasks that verify each NFR, and the NFR checks at acceptance.'],
+['Automation and evidence','≥ 95%, screenshots per case',['Acceptance'],'The PM reviews evidence and tries the demo instead of re-testing by hand.']],
+f:'Changing it: the cases only with the PM (a new Spec version if the Spec was wrong); the strategy through <code>sdlc/run revise</code>, approved by the tech lead.'}},
+
+{m:4,id:'Step 3b: Design',t:'Design',tag:'Fresh project: DES-001 from SPEC-001',
+lead:`In parallel with the test cases, the design agent turns the Spec into components, decisions, data and an API contract, plus <b>the exact words on every screen</b>, so UI tests can be written before the screens exist.`,
+i:[['Approved Spec','and through it the Brief\'s constraints'],['Constitution v1','stack, architecture rules, baselines, environments'],['Tech-lead answers','to the Design\'s open questions'],['Existing code base','none in a fresh project']],
+c:['Step 3b · per Spec','Design agent',[['Instructions','role card <code>design.md</code> v3 + <code>_shared.md</code>'],['Skills','none packaged: the role card is the skill, <code>templates/design.md</code> its form'],['Runs in','an agent session with the tech lead; revisions by <code>sdlc/run revise</code>'],['Usage','the Brief\'s ledger, phase design'],['Never','changes behaviour; leaves an architecture, data or contract choice to the coder'],['Approved by','tech lead; PM too for data files with product content']]],
+ot:'DES-001.md + .openapi.yaml + data files',o:[['Components · decisions D-n','each decision with alternatives and consequences'],['Data model · access patterns AP-n','every read and write the API needs'],['OpenAPI 3.1 contract','every operation lists the criteria it covers'],['Screen texts · environments · cost','every label tests look for; cost within the NFR']],
+v:[['check_design.py','by the agent; by <code>sdlc-validate.sh</code> once a Plan exists','Valid OpenAPI; every criterion covered by an operation or listed outside the API; every rule and NFR has a row; every operation listed; screen texts complete for each UI component; data file ids and names unique'],['sdlc/run approve DES-001','at the gate','No open question; the Spec approved at its version; the tech lead ticks the checklist'],['sdlc/run revise','on a revision','Only the sections the hand-over declares changed; checklist unticked; header at the next version'],['checklinks.py','once a Plan exists','Internal links resolve']],
+gap:`Before a Plan exists, <code>check_design.py</code> runs only if the agent ran it. Constitution conformance (and that every exception has an <code>exception_to</code>) is checked by the tech lead, not by a script.`,
+u:{h:'The Design becomes paths, packets and contract tests',lead:`Agents in later steps get <b>slices of the Design</b> in their context packets, and the scripts enforce its components and contract.`,
+r:[['Components COMP-n','',['Plan','Build'],'<code>sdlc/scope.yaml</code> maps each to repository paths; <code>check_change.py</code> keeps every task inside its components.'],
+['API operations','with x-sdlc-covers',['Plan','Build','Review'],'Each operation is implemented by a task; the packet carries its contract slice; contract tests check it; the reviewer flags error codes the contract doesn\'t have.'],
+['Decisions D-n, access patterns AP-n','',['Build','Review'],'Copied verbatim into the packet of every task that implements them; the reviewer checks every query follows an access pattern.'],
+['Screen texts §3.2','every label and message',['Build'],'UI and end-to-end tests find elements by these words before the screens exist; a missing word is standing answer SA-1, added in the next Design version.'],
+['Rule and NFR rows §7, §8','with a verification method',['Plan','Test design'],'Tell the planner and the test strategy how each rule and NFR is enforced and proven.'],
+['Data files','e.g. the exercise catalogue',['Build'],'Approved by the PM as product content; the app uses them as approved.'],
+['Environments, cost estimate','§10, §11',['Build','Release'],'What deploys where and how; the cost NFR the hardening tasks check.']],
+f:'Changing it: a new version. From a task\'s question, <code>sdlc/run revise</code> has the design agent amend only the sections the answer needs; a real design decision goes back to this step in full.'}},
+
+{m:5,id:'Step 4: Planning',t:'Planning',tag:'Fresh project: PLAN-001 from DES-001 and TST-001',
+lead:`The planning agent splits the work into tasks small enough for one agent and one review each. <b>Test tasks come before the code they judge</b>, a harness before any test at its level, and the walking skeleton first.`,
+i:[['Approved Design','at its pinned version'],['Approved Test design','both parts, at its pinned version'],['Through them, the Spec','nothing else adds scope'],['Constitution v1','review rules, definition of done']],
+c:['Step 4 · per Spec','Planning agent',[['Instructions','role card <code>planning.md</code> v6 + <code>_shared.md</code> + <code>context-packet.md</code>'],['Skills','none packaged: the role card is the skill, <code>templates/plan.yaml</code> its form'],['Runs in','an agent session; revisions by <code>sdlc/run revise</code>'],['Usage','the Brief\'s ledger, phase planning'],['Never','adds behaviour or technology; records progress in the Plan'],['Approved by','tech lead']]],
+ot:'PLAN-001.yaml + view',o:[['Milestones MS-n','skeleton, features, hardening, release'],['Tasks TASK-n','size S/M, agent or human, coverage, tests, dependencies, context, review mode'],['Runbooks for human tasks','an Outputs table with exact names'],['PLAN-001.view.md','generated, with the waves']],
+v:[['check_plan.py','by the agent; <code>sdlc-validate.sh</code> on every change request','Every criterion, operation, rule, NFR, component and case is assigned; no orphan task; no cycle; test tasks before implementing tasks; a harness task per level; retired tests; tasks numbered in run order; runbooks for human tasks'],['build_context.py','by the agent, for every task and role','Every context entry resolves; every input approved; the packet builds'],['render_plan.py','<code>sdlc-validate.sh</code>','The view is up to date with the Plan'],['sdlc/run approve PLAN-001','at the gate','Design and Test design approved at the pinned versions; validators pass; the tech lead ticks the checklist']],
+gap:`Whether tasks are really size S or M, and whether a task\'s context is enough, is judged by the tech lead, not checked.`,
+u:{h:'The Plan is what sdlc/run executes',lead:`From here on, <b>every command reads the Plan</b>: which tasks are ready, what each may change, which cases it must make pass, and who reviews it.`,
+r:[['Tasks + depends_on','numbered in run order',['Build'],'<code>sdlc/run status</code> shows what is ready; <code>sdlc/run wave N</code> starts a wave, with test tasks in parallel.'],
+['context','per task',['Build','Review'],'<code>build_context.py</code> turns it into the task\'s packet: only the Spec, Design and contract parts it names.'],
+['tests, writes_tests','',['Build','Review'],'Which tests the test agent writes and which cases the coder must make pass; a case turns from pending to required when its task merges.'],
+['components, may_change','',['Build'],'The paths <code>check_change.py</code> allows the task to change.'],
+['review: human | ai','',['Review'],'Whether the merge needs a person; human by default for infra, release, identity and each milestone\'s first task.'],
+['executor: human + runbooks','',['Build'],'<code>sdlc/run confirm</code> records a human task; agent tasks read the exact names from its runbook.'],
+['Milestones','',['Acceptance','Usage'],'One acceptance report per milestone; cost reported per milestone.']],
+f:'Changing it: a new version, approved by the tech lead; <code>sdlc/run revise</code> drafts it from a task\'s answer and moves it to new Design and Test design versions. PLAN-001 is at v33.'}},
+
+{m:6,id:'Step 5: Implementation',t:'Implementation',tag:'Per task, from the approved Plan',
+lead:`One task is one branch, one worktree and one change request. <b>A test agent writes the acceptance tests first; a different coding agent makes them pass.</b> Both start from the same packet, built by a script, never by hand.`,
+i:[['Context packet','the task, its cases, the Design items and contract slices it names'],['The repository','the harness and, for the coder, the tests it must pass'],['Constitution §5, §7','coding standards and definition of done'],['Answers','to its questions, and the standing answers']],
+c:['Step 5 · per task','Test agent, then coding agent',[['Instructions','<code>implementation-test.md</code> v5 · <code>coder.md</code> v6 · <code>_shared.md</code>'],['Model','Sonnet 5.5, pinned in <code>run.yaml</code>'],['Skills','none packaged: role cards + the packet'],['Runs in','<code>sdlc/run implement</code>, <code>task</code> or <code>wave</code>, through the Claude Code adapter'],['Usage','logged automatically for every run; a run without an entry counts as failed'],['Gate','none here: review and the merge rules decide']]],
+ot:'per task',o:[['Acceptance tests','test task: one per case, named after its ID'],['Code + unit tests','implementing task: only inside its components'],['Change request + pipeline run','screenshots per UI and e2e case'],['Hand-over','status, evidence, open questions, decisions to confirm']],
+v:[['build_context.py','<code>sdlc/run start</code>','Byte-identical packet; refuses an unapproved Plan or parent, or a context entry that doesn\'t resolve'],['check_change.py','local checks and the pipeline','Inside the task\'s components; no protected path; a test task changes only tests, a coder none; every case named in a test; harness fixes make the review human'],['Local checks','<code>sdlc/run pr</code>, before push','sdlc validators, lint and unit tests, infrastructure tests, for the paths changed'],['Pipeline + check_cases.py','on the change request','Build and tests; every required case passes, pending ones may fail; quarantine at most 5 working days'],['Hand-over reading','<code>sdlc/run</code>','Status and open questions read from structured fields, not prose; a blocking question stops the task']],
+gap:`The constitution isn\'t in the context packet yet: agents read it from the repository as their cards say. Coding standards beyond lint are judged only in review.`,
+u:{h:'Each task\'s output feeds review, acceptance and the loops back',lead:`What a task hands over decides the next command: <b>review, a fix, a question for a person, or a new version of an earlier artifact</b>.`,
+r:[['Change request + pipeline results','',['Review'],'The review agent judges exactly this commit against the packet.'],
+['Open questions','in the hand-over',['Spec','Design','Plan'],'Answered with one command; an answer that changes an artifact makes its next version (<code>sdlc/run revise</code>), another component\'s change goes to the fast lane.'],
+['Decided by standing answer','listed for confirmation',['Review'],'The reviewer checks each matches the standing answer it cites.'],
+['Acceptance tests','',['Build','Acceptance'],'Required for every later change once their task merges; their results and screenshots are the acceptance evidence.'],
+['Pipeline failures','',['Build'],'<code>sdlc/run fix</code> sends the failing test\'s message and stack trace to the same agent; cancelled jobs are re-run instead.'],
+['Usage entries','per run',['Usage'],'Merged to main with the review records; cost per task and milestone.']],
+f:'63 task change requests merged for PLAN-001, across 6 milestones.'}},
+
+{m:7,id:'Step 6: Review',t:'Review',tag:'Per round, per change request',
+lead:`A fresh review agent, <b>on a different model from the coder</b>, gives a verdict with evidence for everything the task claims. Then <code>sdlc/run</code> re-checks that verdict against the rules before anything merges.`,
+i:[['Context packet','role reviewer: the same task, cases and Design items'],['The commit and its diff','against the protected branch'],['Pipeline results','build, tests per case, scope and case checks'],['Earlier rounds, human answers','and the changes since the last round']],
+c:['Step 6 · per round','Review agent',[['Instructions','role card <code>reviewer.md</code> v6 + <code>_shared.md</code>'],['Model','Opus 5.5, so writer and reviewer don\'t share blind spots'],['Skills','none packaged: role card + packet'],['Runs in','<code>sdlc/run review</code> (or <code>task</code>), through the Claude Code adapter'],['Never','changes the code; judges by its own preferences'],['Gate','merge rules; a person for infra, release, identity, harness fixes, escalations']]],
+ot:'review record REV-…-r<n>',o:[['Verdict per criterion, case and design item','with file:line and test names'],['Findings','blocking, major, minor, note; waits_on when someone else must act'],['Outcome','approved, changes requested, waiting, escalated'],['Summary','posted on the change request']],
+v:[['Outcome check','<code>sdlc/run review</code>','An open blocking or major finding, a failed check or a negative verdict turns "approved" into changes requested; a record it can\'t read is escalated to a person'],['Merge rules','<code>sdlc/run merge</code>','All checks pass on the newest run of the current head; every criterion met and case proven; a person\'s approval on the same commit where the task needs it'],['Round limit','<code>sdlc/run review</code>','After 3 counted rounds: escalated; "waiting" rounds don\'t count'],['sdlc/run records','after merge','Closed rounds and usage entries committed to main']],
+gap:null,
+u:{h:'Review findings go back to the coder; records go forward',lead:`A round ends in <b>a merge, a fix, a question or a person</b>, and its record stays on main as evidence.`,
+r:[['changes requested','findings',['Build'],'<code>sdlc/run fix</code> sends the findings to the same coding agent; a new commit starts the next round.'],
+['waiting','a finding waits on an answer',['Spec','Design','Plan'],'The person answers; the round doesn\'t count toward the limit.'],
+['escalated','after round 3',['Review'],'A person merges as is (follow-up in the fast lane) or grants one more round with a diagnosis.'],
+['Review records','sdlc/reviews/PLAN-001/TASK-n/',['Acceptance'],'Show which tasks merged and back the NFR checks in the acceptance report.'],
+['Recurring findings','',['Lessons'],'Fixed in the role card, not just the code; logged as a lesson.']],
+f:'58 tasks reviewed: 22 merged after 1 round, 21 after 2, 12 after 3, 3 after 4.'}},
+
+{m:8,id:'Step 7: Acceptance',t:'Acceptance',tag:'Per milestone',
+lead:`<code>sdlc/run accept MS-n</code> builds the report from <b>real pipeline runs on main</b>. The PM reviews the evidence and tries the demo instead of re-testing, then signs off.`,
+i:[['Plan and Test design','what the milestone promised'],['Test results and screenshots','newest main runs that actually ran tests'],['Review and confirm records','which tasks merged'],['Demo runbook','set-up and a check-through per milestone']],
+c:['Step 7 · per milestone','sdlc/run accept',[['Generator','<code>build_acceptance.py</code>: everything that can be read from artifacts and runs'],['Agent','<code>acceptance.md</code> v1: extends the demo script, words the proposed issues; still by hand'],['Skills','none packaged'],['Runs in','<code>sdlc/run accept MS-n</code>; sign-off with <code>--signoff</code>'],['Never','marks a case passed without a run; classifies an issue itself'],['Approved by','PM']]],
+ot:'ACC-001-MS-n.yaml',o:[['Result per story, criterion and case','pass, fail, not run, quarantined, with evidence'],['NFR checks · inferred criteria','highlighted for the PM'],['Proposed issues','for whatever blocks a story'],['PM sign-off · usage to date','frozen once signed']],
+v:[['build_acceptance.py','<code>sdlc/run accept</code>','A case passes only if it ran and every test named after it passed; no result is "not run", never a pass; quarantined counts as not passing; merged tasks followed through renumberings'],['Run selection','<code>sdlc/run accept</code>','Uses the newest run of each workflow that actually holds test results, and names the runs it skipped'],['Sign-off rules','<code>--signoff</code>','Refuses "accepted" while a story, NFR check, task or PM issue blocks it; merges the report, which is then frozen']],
+gap:`How the product looks has no artifact and no check yet: the PM found the app too basic although every case passed (L-020). Acceptance has no outcome for new work.`,
+u:{h:'Each issue the PM classifies goes back into the flow',lead:`The report is the PM\'s decision record: <b>every blocker becomes a classified issue</b>, and signed reports are what a release needs.`,
+r:[['Issue: bug','code doesn\'t match a criterion',['Fast lane'],'A fast-lane change, with a test that fails before the fix and passes after.'],
+['Issue: spec change','the criterion was wrong',['Spec'],'A new Spec version, flowing down through Test design, Design and Plan.'],
+['Signed reports','one per milestone',['Release'],'A release needs a signed report for every milestone it contains.'],
+['Usage to date, human minutes','',['Usage'],'Shown next to the results for the milestone.']],
+f:'First reports, not signed yet: MS-1 23 cases pass, 2 fail, 13 not run; MS-2 4 of 7 stories accepted.'}},
+
+{m:9,id:'Step 8: Release',t:'Release',tag:'Not run yet · first with MS-6',inline:1,
+lead:`Defined, not yet run. <b>The release pipeline already exists</b> from the Plan; since FLC-020 production deploys only from commits whose acceptance tests passed.`,
+i:[['Signed acceptance reports','every milestone in the release'],['NFR check results, open issues','each issue accepted by the PM'],['Merged change requests','what is in it'],['Pipeline definitions','deploy and store lanes']],
+c:['Step 8 · per release','Release agent',[['Instructions','role card <code>release.md</code> v0 (stub; a person uses the template until MS-6)'],['Skills','none packaged; <code>templates/release.yaml</code>'],['Never','approves or triggers a production deployment'],['Approved by','tech lead + PM']]],
+ot:'REL-NNN.yaml',o:[['Contents and evidence','stories, signed reports, NFR results'],['Rollout','staged for mobile: store releases can\'t be pulled back'],['Rollback plan','backend, web and data'],['Release notes','from the delivered stories, in user language']],
+v:[['Release gate','deploy pipeline (FLC-020)','Production deploys only from a commit whose acceptance tests passed'],['Release lanes check','every pull request (FLC-018)','The store lanes load and install on the runners'],['Release rules','at the gate, by people','Signed reports, NFR checks pass, no quarantined test, open issues accepted, rollback plan present']],
+gap:`No script checks the release record yet; it is written when the step first runs.`,
+u:{r:[['Production smoke test','after every deployment',['Release'],'A failure triggers the rollback plan.'],['Release record','',['Feedback'],'Starts the feedback clock: reports at 2 and 6 weeks.']]}},
+
+{m:9,id:'Step 9: Feedback',t:'Feedback',tag:'Not run yet · 2 and 6 weeks after release',inline:1,
+lead:`Closes the loop on the Brief: <b>every goal\'s metrics are measured against the targets the PM set at intake</b>, and every finding gets exactly one outcome.`,
+i:[['The Brief','goals, metrics, baselines, targets'],['The Spec\'s NFRs','the observable ones'],['Release records','what went out when'],['Monitoring, store reviews, support','measured values with their source']],
+c:['Step 9 · per release','Feedback agent',[['Instructions','role card <code>feedback.md</code> v0 (stub)'],['Skills','none packaged; <code>templates/feedback.yaml</code>'],['Never','estimates a value: no data is "unknown"'],['Approved by','PM and tech lead review it']]],
+ot:'FBK-NNN.yaml',o:[['Each metric vs its target','with the data source'],['Each observable NFR','measured'],['A verdict per goal',''],['Findings','each with one outcome']],
+v:[['Feedback rules','at review, by people','Every Brief metric and observable NFR measured or marked unknown; one outcome per finding'],['Usage report','last feedback report','Carries the Brief\'s total cost, from request to monitored feature']],
+gap:`No script checks the feedback report yet.`,
+u:{r:[['bug · spec_change','',['Fast lane','Spec'],'A fast-lane fix, or a new Spec version.'],['new_brief','',['Brief'],'A new Brief, with <code>related</code> and <code>changes</code> pointing at this one.'],['process','',['Lessons'],'A change to the framework itself, logged as a lesson.']]}}];
+
+const rowsH=r=>r.map(([s,sub,to,t])=>`<div class="r"><div class="sec">${s}${sub?`<span>${sub}</span>`:''}</div><div class="ar"></div><div class="to"><span class="chips">${to.map(x=>`<i>${x}</i>`).join('')}</span>${t}</div></div>`).join('');
+const mm=k=>`<div class="mm">${MM.map((x,i)=>`<span${i==k?' class="on"':''}>${x}</span>`).join('')}</div>`;
+const cards=a=>a.map(([t,s])=>`<div class="cd"><b>${t}</b>${s?`<span>${s}</span>`:''}</div>`).join('');
+document.getElementById('steps').outerHTML=T.map(s=>`<section class="s" data-t="${s.id}"><div class="in">
+${mm(s.m)}
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 style="margin-right:6px">${s.t}</h2><span class="tag b">${s.tag}</span></div>
+<p class="lead">${s.lead}</p>
+<div class="io w"><div class="col"><h3>Input</h3>${cards(s.i)}</div><div class="ar"></div>
+<div class="core ag"><span class="small">${s.c[0]}</span><b>${s.c[1]}</b>${s.c[2].map(([k,v])=>`<div class="row"><span>${k}</span><span>${v}</span></div>`).join('')}</div><div class="ar"></div>
+<div class="col"><h3>Output: <code>${s.ot}</code></h3>${cards(s.o)}</div></div>
+<div><h3>Scripts and validators</h3><div class="scroll"><table class="vt stack"><thead><tr><th>Script</th><th>When</th><th>What it validates</th></tr></thead><tbody>
+${s.v.map(r=>`<tr><td>${/[._\/]/.test(r[0])?`<code>${r[0]}</code>`:`<b>${r[0]}</b>`}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}${s.gap?`<tr class="gap"><td>Not checked yet</td><td>to build</td><td>${s.gap}</td></tr>`:''}</tbody></table></div></div>
+${s.inline?`<div><h3>Used next</h3><div class="use">${rowsH(s.u.r)}</div></div>`:''}
+</div></section>`+(s.inline?'':`<section class="s" data-t="${s.id.split(':')[0]}: how it is used"><div class="in">
+${mm(s.m)}
+<h2 style="max-width:none">${s.u.h}</h2><p class="lead">${s.u.lead}</p>
+<div class="use">${rowsH(s.u.r)}</div><p class="small">${s.u.f}</p></div></section>`)).join('');
+
+{
+const B=[
+[20,20,140,'Step 0','Constitution','CON v1','tech lead + PM approve'],
+[256,20,140,'Step 1','Brief','BRF v4','PM writes and approves'],
+[492,20,140,'Step 2','Spec','SPEC v7','PM approves'],
+[728,20,66,'3a·c','Test design','TST v9 · PM + tech lead'],
+[728,94,66,'3b','Design','DES v21 · tech lead'],
+[964,20,140,'Step 4','Plan','PLAN v33','tech lead approves'],
+[964,300,140,'Step 5','Build','test agent, then coder','one task at a time, or a wave'],
+[728,300,140,'Step 6','Review','review agent, other model','merge rules decide'],
+[492,300,140,'Step 7','Acceptance','ACC per milestone','PM signs off'],
+[256,300,140,'Step 8','Release','REL','tech lead + PM',1],
+[20,300,140,'Step 9','Feedback','FBK','PM + tech lead',1]];
+const mk=(id,c)=>`<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`;
+let o=`<defs>${mk('h1','var(--ink)')}${mk('h2','var(--sl)')}</defs>`;
+const solid=['M220 90H256','M456 90H492','M692 90H710V53H728','M692 90H710V127H728','M928 53H946V90H964','M928 127H946V90','M1064 160V300','M964 370H928','M728 370H692','M492 370H456','M256 370H220'];
+const dash=[['M1000 300V230H880',1,1],['M828 300V260',1,1],['M600 200V160',1],['M828 200V160',1],['M860 200V180H1000V160',1]];
+o+=solid.map(d=>`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2.5"${d.startsWith('M928 127')?'':' marker-end="url(#h1)"'}/>`).join('');
+o+=dash.map(([d,e,s])=>`<path d="${d}" fill="none" stroke="var(--sl)" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#h2)"${s?' marker-start="url(#h2)"':''}/>`).join('');
+o+=B.map(([x,y,h,n,t,a,g,st])=>{const w=200,cx=x+w/2,big=h>100;
+return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="var(--pn)" stroke="var(--ink)" stroke-width="2"${st?' stroke-dasharray="7 5"':''}/>`+
+(big?`<text x="${cx}" y="${y+30}" text-anchor="middle" font-size="14" style="fill:var(--sl)">${n}</text><text x="${cx}" y="${y+62}" text-anchor="middle" font-size="24" font-weight="800">${t}</text><text x="${cx}" y="${y+92}" text-anchor="middle" font-size="15" font-weight="600">${a}</text><text x="${cx}" y="${y+116}" text-anchor="middle" font-size="14" style="fill:var(--sl)">${g}</text>`
+:`<text x="${cx}" y="${y+29}" text-anchor="middle" font-size="19" font-weight="800">${t}</text><text x="${cx}" y="${y+51}" text-anchor="middle" font-size="14" style="fill:var(--sl)">${a}</text>`)}).join('');
+o+=`<rect x="380" y="200" width="500" height="60" rx="6" fill="var(--y)"/><text x="630" y="224" text-anchor="middle" font-size="17" font-weight="800" style="fill:var(--yi)">Open question → revised artifact</text><text x="630" y="246" text-anchor="middle" font-size="14" style="fill:var(--yi)">new version of the Spec (via the PM), Design, Test design or Plan</text>`;
+o+=`<text x="990" y="262" text-anchor="end" font-size="14" class="lb">asks, then resumes</text><text x="838" y="288" font-size="14" class="lb">findings</text>`;
+document.getElementById('hl').innerHTML=o;
+
+}
+
+const bars=(id,rows,max,fmt,y)=>document.getElementById(id).innerHTML=rows.map(r=>`<div class="bar${y&&y(r)?' y':''}"><span>${r[0]}</span><span><i style="width:${Math.max(r[1]/max*100,0.8)}%"></i></span><span>${fmt(r[1])}</span></div>`).join('');
+const usd=v=>'$'+(v<10?v.toFixed(2):Math.round(v));
+bars('flcWhat',[['Test harness and tooling',23],['Pipeline and deploy',4],['Product behaviour',5]],23,v=>v,r=>r[0][0]=='T');
+bars('flcType',[['bug',14],['maintenance',13],['small_change',5]],14,v=>v);
+bars('uPhase',[['Implementation',427.59],['Review',81.33],['Fast lane',8.45],['Planning',2.10],['Design',1.04]],427.59,usd,r=>r[0]=='Implementation');
+bars('uMs',[['MS-1 Walking skeleton',233.48],['MS-2 Logging workouts',138.93],['MS-3 History and PRs',36.78],['MS-4 Account and privacy',50.26],['MS-5 Hardening',51.01],['MS-6 Store release',5.04]],233.48,usd,r=>r[0].startsWith('MS-1'));
+bars('uRev',[['1 round',22],['2 rounds',21],['3 rounds',12],['4 rounds',3]],22,v=>v,r=>r[0]=='1 round');
+
+const deck=document.getElementById('deck'),sl=[...deck.querySelectorAll('.s')],jump=document.getElementById('jump'),cnt=document.getElementById('cnt');
+jump.innerHTML=sl.map((s,i)=>`<option value="${i}">${i+1}. ${s.dataset.t}</option>`).join('');
+let cur=0;
+const go=i=>{i=Math.max(0,Math.min(sl.length-1,i));sl[i].scrollIntoView({block:'nearest',inline:'start'})};
+const upd=()=>{const i=Math.round(deck.scrollLeft/deck.clientWidth);if(i!==cur||!cnt.textContent){cur=i;jump.value=i;cnt.textContent=`${i+1} / ${sl.length}`}};
+deck.addEventListener('scroll',upd,{passive:true});
+document.getElementById('prev').onclick=()=>go(cur-1);
+document.getElementById('next').onclick=()=>go(cur+1);
+jump.onchange=()=>go(+jump.value);
+document.addEventListener('keydown',e=>{if(e.target===jump)return;if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}else if(e.key==='Home'){go(0)}else if(e.key==='End'){go(sl.length-1)}});
+const ro=new ResizeObserver(()=>go(cur));ro.observe(deck);
+upd();
+}
+</script>
+</body>
+</html>
