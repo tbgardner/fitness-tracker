@@ -1,0 +1,84 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from the nightly
+# iOS e2e run 49211544062 (commit c854abc, the first with FLC-030's evidence), artifact acceptance-ios-results, downloaded by
+# `sdlc/run accept MS-2` to .sdlc/acceptance/49211544062/.
+
+id: FLC-033
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # the iOS e2e cases can't sign in: the test binary can't use the Keychain
+title: "Let the iOS e2e test binary use the Keychain, so sign-in can store its tokens"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  FLC-030 answered its question: stuck, not slow. In all 7 iOS cases late-login.txt says "not logged in after 70 s", and the
+  saved screens show why: Verify succeeds, the sign-in after it does not. After sign-up and a code (TC-3.1.1, TC-4.1.1, TC-5.1.1,
+  TC-7.1.1, TC-10.2.1, TC-1.13.2) the app shows the login screen with "Your email is verified. Please log in."
+  (auth_info_verified_log_in), which CodeEntryScreen shows only when the confirmation succeeded and the sign-in failed
+  (onVerifiedWithoutSignIn); logging in after "Verify your email" (TC-1.6.2) ends in "Something went wrong. Please try again."
+  The test output has the cause: "Cognito client: unexpected error TokenStorage" 26 times and "unexpected error
+  IllegalStateException" 14 times. DefaultCognitoClient.signIn writes the tokens to the iOS Keychain right after Cognito answers
+  (DES-001 D-11), and KeychainValue's check() throws IllegalStateException ("Keychain write failed: <status>") when SecItemAdd
+  fails. The iOS e2e cases run as a Kotlin/Native test binary (linkDebugTestIosSimulatorArm64, started by simctl spawn), not as
+  a signed app: it has no entitlements, and the iOS Keychain refuses a process without them (typically errSecMissingEntitlement,
+  -34018). The installed, signed app is not affected: PLAN-001/TASK-56's screen-reader review signed in on iOS. HTTPS and
+  Cognito work (diagnostics.txt), and no typed value is in the evidence (searched for the test accounts' domain and for 6-digit
+  codes: none), so FLC-030's redaction holds.
+created: 2026-12-14
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the apps keep the Keychain (D-11); only the test binary is signed
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one probe, one signing step
+
+artifact_changes: []
+
+task:
+  id: FLC-033/TASK-1
+  title: "Sign the iOS e2e test binary with a Keychain entitlement and record the Keychain status in the iOS diagnostics"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+  writes_tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]   # harness and build only; no app code
+  components: [COMP-11]    # tests/acceptance/build.gradle.kts; tests/acceptance/src has no component
+  context:
+    - "nightly-ios-e2e run 49211544062, artifact acceptance-ios-results (main checkout: .sdlc/acceptance/49211544062/): e2e-artifacts/ios/<case>/late-login*.txt and *-semantics.txt, diagnostics/diagnostics.txt, test-results/iosSimulatorArm64Test/*.xml"
+    - "shared/src/iosMain/kotlin/…/shared/auth/SecureTokenStorage.ios.kt (KeychainValue: SecItemAdd, SecItemUpdate, the check() messages); read only"
+    - "shared/src/commonMain/kotlin/…/shared/auth/DefaultCognitoClient.kt (signIn writes the tokens; logUnexpected logs only the exception's class); read only"
+    - "tests/acceptance/build.gradle.kts (linkDebugTestIosSimulatorArm64, the KotlinNativeSimulatorTest tasks, e2eIosTest, simctl spawn) and the iOS diagnostics writer in tests/acceptance/src/e2e/kotlin/…/ios/"
+    - "D-12: CI logs are public; no step prints codes, tokens, passwords or email addresses"
+  change: >
+    1. Evidence first: the iOS diagnostics (diagnostics.txt) get one Keychain probe, run in the test binary before the cases:
+    write, read back and delete one item under a test-only service name, and record each step's OSStatus (numbers only, never the
+    value). 2. Sign the test binary: before the iOS simulator test tasks run, sign the linked test binary ad hoc (`codesign
+    --force --sign -`) with an entitlements file that grants it an application identifier and a Keychain access group (a
+    test-only identifier, kept next to the iOS e2e sources). Do it in tests/acceptance/build.gradle.kts, so the nightly workflow,
+    and a developer running :acceptance:e2eIosTest, get it the same way; the workflow file needs no change. 3. Run nightly-ios-e2e
+    by hand after merge and read the result. If the probe still fails, don't change the app or replace the Keychain in the tests
+    (that would stop the e2e level from testing D-11's storage): raise an open question for the tech lead with the status and the
+    options (a hosted test app; an in-memory token storage for the e2e level only, as a Design decision). The cases' data and
+    assertions stay as they are; FLC-030's 70 s evidence wait can stay.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "A nightly-ios-e2e run after merge shows the Keychain probe succeeding in diagnostics.txt, and TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1 and TC-10.2.1 passing, or an open question with the probe's status"
+    - "No value of a token, code, password or email address in the run's log or artifact"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null
