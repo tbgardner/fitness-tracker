@@ -1,0 +1,76 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) from deploy run
+# 49325286804 (commit 3fe2108), artifact acceptance-dev-results, downloaded by `sdlc/run accept MS-1` to
+# .sdlc/acceptance/49325286804/, and the earlier deploy runs 48261187408 and 49153201276 there.
+
+id: FLC-036
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: bug                  # TC-1.6.2's Android blackbox test types its email into a field that is leaving the screen
+title: "The Android blackbox harness types only into the field of the screen that is shown"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  `sdlc/run accept MS-1` (14 Dec) finds one case not passing: TC-1.6.2. Its browser and Android tests pass in deploy run
+  49325286804; its Android blackbox test (tc_1_6_2_verifyYourEmailAfterTheOsEndsTheAppInTheBackground…) fails, and it failed the
+  same way in every deploy run on hand (48261187408, 49153201276, 49325286804): it has never passed. It fails in sign-up, before
+  the case's own steps: "the field Email holds no characters instead of the 38 typed" (BlackboxApp.type, line 112, from signUp,
+  line 170), after 3.9 s. signUp presses "Sign up" on the login screen, which has an Email field too, and type() looks for the
+  Email field at once: logcat shows UiObject2 "Clicking on non-clickable object … boundsInScreen Rect(0, 0 - 0, 0)" and "Failed
+  to refresh AccessibilityNodeInfo", i.e. the login screen's field while it leaves. The click focuses nothing and `input text`
+  types into nothing; the retries follow within the same second. The saved screen (failWithScreen, blackbox-1797264529164.xml)
+  shows the sign-up screen with its Email field empty and not focused. The app is not at fault: the same case passes in the
+  browser and in the instrumented Android test.
+created: 2026-12-14
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: BlackboxApp only
+
+artifact_changes: []
+
+task:
+  id: FLC-036/TASK-1
+  title: "Make the Android blackbox harness wait for the shown screen and a focused field before it types"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-1.6.2]
+  writes_tests: [TC-1.6.2]   # harness only; no app code changes
+  components: [COMP-11]    # tests/acceptance/src has no component
+  context:
+    - "deploy run 49325286804, artifact acceptance-dev-results (main checkout: .sdlc/acceptance/49325286804/): acceptance-results/android/blackbox/connected/debug/ (JUnit and logcat of tc_1_6_2), tests/acceptance-android-blackbox/build/e2e-screens/blackbox-1797264529164.{png,xml}"
+    - "tests/acceptance/src/e2eAndroidBlackbox/kotlin/…/androidblackbox/BlackboxApp.kt (signUp, type, field, press, failWithScreen) and VerifyYourEmailBlackboxE2eTest.kt"
+    - "DES-001 §3.2 Screen texts: what only the sign-up screen shows (its privacy-notice checkbox), what only the login screen shows (Forgot password, Verify your email)"
+  change: >
+    1. A screen change waits for the new screen: after signUp's first press of "Sign up", wait until the sign-up screen shows
+    (its privacy-notice checkbox label, which the login screen doesn't have) before typing; the same for every press in
+    BlackboxApp that moves to a screen with a field of the same label (Verify your email, the code entry). 2. type() types only
+    into a focused field: after the click, wait until the EditText is focused (UiAutomator's Until on a fresh lookup), and only
+    then clear it and send `input text`; when a check finds the wrong text, wait for the device to be idle and look the field up
+    again before the next attempt, instead of retrying within the same second. 3. Keep FLC-028's no-held-object rule and FLC-031's
+    unquoted typing, and D-12: the values are never printed. The case's data and assertions stay as they are.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "In the deploy run after merge, tc_1_6_2's Android blackbox test passes"
+    - "No typed value in the run's log or artifact"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null
