@@ -1,0 +1,80 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) at the tech lead's
+# request of 2026-12-14: take the iOS e2e run out of milestone acceptance for faster feedback while the framework is tried out.
+
+id: FLC-034
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: small_change         # TST-001's strategy for the e2e level changes; no case, no behaviour and no app code changes
+title: "Take the iOS e2e run out of milestone acceptance; run it only on demand"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  Every nightly-ios-e2e run since 12 Dec has failed (49231778235 on b2c3dd0, with FLC-033, failed in the "e2e level (iOS
+  simulator)" step itself), and FLC-027 to FLC-033 have gone into making the iOS e2e level run at all. Under TST-001 v9 ("iOS
+  simulator nightly" at e2e level) and `sdlc/run accept`, a case passes only when it passes on every platform it ran on, so
+  MS-1 to MS-4 can't be accepted while web and Android pass every case. The tech lead decided (2026-12-14) to take the iOS e2e
+  run out of acceptance to get faster feedback on the framework. iOS stays covered by the shared unit and ui tests that the
+  pull-request pipeline runs on iOS, and by the PM's demo on iOS at sign-off (`--clients … ios`). FLC-033 stays approved: its
+  last item (a passing iOS run) waits until the iOS e2e level is brought back. Not changed here: DES-001/D-10 and the release
+  workflow still require a passing iOS e2e run for a store release; that is decided before the launch (PLAN-001/TASK-63), which
+  waits for BRF-002 and BRF-003 anyway.
+created: 2026-12-14
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # D-10 unchanged; only where the e2e level runs for acceptance
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one strategy line, one setting, one schedule
+
+artifact_changes:
+  - artifact: TST-001
+    from_version: 9
+    to_version: 10
+    change: >
+      strategy.levels.e2e: "Full app against dev for the critical journeys — Android emulator and a browser on every merge.
+      The iOS simulator run (nightly-ios-e2e) runs on demand only and is not part of milestone acceptance (FLC-034); iOS is
+      covered by the shared unit and ui tests on iOS in the pull-request pipeline and by the PM's demo on iOS at sign-off."
+      The environments entry for dev drops "the nightly iOS e2e run uses the same environment" for "an on-demand iOS e2e run
+      uses the same environment". Cases, their levels and nfr_approach unchanged. approvals.strategy: the tech lead, through
+      FLC-034; approvals.cases unchanged.
+
+task:
+  id: FLC-034/TASK-1
+  title: "Take nightly-ios-e2e out of the acceptance workflows and off its nightly schedule"
+  type: small_change
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]    # .github/workflows/nightly-ios-e2e.yml; sdlc/run.yaml
+  context:
+    - "sdlc/run.yaml → acceptance.workflows"
+    - ".github/workflows/nightly-ios-e2e.yml (on: schedule, workflow_dispatch)"
+    - "TST-001 strategy.levels.e2e and strategy.environments"
+  change: >
+    1. sdlc/run.yaml: acceptance.workflows becomes [deploy.yml, pr-pipeline.yml], with a comment naming FLC-034.
+    2. nightly-ios-e2e.yml: remove the schedule trigger, keep workflow_dispatch, and say in its header comment that it runs on
+    demand only (FLC-034). Its name and steps stay, so it can be run by hand and brought back. 3. TST-001 v10 as listed in
+    artifact_changes. Nothing else changes: release.yml keeps its iOS gate (D-10).
+  definition_of_done:
+    - "The pull-request pipeline passes; sdlc validators pass"
+    - "`sdlc/run accept MS-1` after merge reads only deploy and pr-pipeline runs"
+    - "nightly-ios-e2e no longer runs on a schedule and can still be started by hand"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # needed for small_change (conventions: gates)
+
+links:
+  reviews: []
+  release: null
