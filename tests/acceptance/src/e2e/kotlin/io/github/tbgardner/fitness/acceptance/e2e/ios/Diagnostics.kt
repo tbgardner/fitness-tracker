@@ -11,15 +11,40 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import platform.CoreFoundation.CFDictionaryCreateMutable
+import platform.CoreFoundation.CFDictionaryRef
+import platform.CoreFoundation.CFDictionarySetValue
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFTypeRef
+import platform.CoreFoundation.CFTypeRefVar
+import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
+import platform.Foundation.CFBridgingRetain
+import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSString
 import platform.Foundation.NSThread
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.writeToFile
+import platform.Security.SecItemAdd
+import platform.Security.SecItemCopyMatching
+import platform.Security.SecItemDelete
+import platform.Security.kSecAttrAccessible
+import platform.Security.kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+import platform.Security.kSecAttrAccount
+import platform.Security.kSecAttrService
+import platform.Security.kSecClass
+import platform.Security.kSecClassGenericPassword
+import platform.Security.kSecReturnData
+import platform.Security.kSecValueData
 
 /**
  * FLC-027: why does the app under the iOS e2e tests say "Cannot connect"? Before the first case this writes, to the test output and
@@ -64,9 +89,55 @@ internal object Diagnostics {
             line("diagnostics failed: ${e::class.simpleName}: ${e.message}")
         }
         try {
+            line("keychain probe (FLC-033): ${keychainProbe()}")
+        } catch (e: Throwable) {
+            line("keychain probe failed: ${e::class.simpleName}")
+        }
+        try {
             save(report.toString())
         } catch (e: Throwable) {
             println("FLC-027 diagnostics: not saved: ${e.message}")
+        }
+    }
+
+    /**
+     * FLC-033: one Keychain item under a test-only service name: add, find, delete. Records each OSStatus as a number (0 is
+     * success; -34018 is errSecMissingEntitlement), never the item's value.
+     */
+    private fun keychainProbe(): String = memScoped {
+        val service = CFBridgingRetain("io.github.tbgardner.fitness.acceptance.keychain-probe")
+        val account = CFBridgingRetain("probe")
+        val data = CFBridgingRetain(NSData())
+        try {
+            fun <T> query(vararg more: Pair<CFTypeRef?, CFTypeRef?>, block: (CFDictionaryRef?) -> T): T {
+                val dictionary =
+                    CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
+                try {
+                    val entries =
+                        listOf<Pair<CFTypeRef?, CFTypeRef?>>(
+                            kSecClass to kSecClassGenericPassword,
+                            kSecAttrService to service,
+                            kSecAttrAccount to account,
+                        ) + more
+                    entries.forEach { (key, value) -> CFDictionarySetValue(dictionary, key, value) }
+                    return block(dictionary)
+                } finally {
+                    CFRelease(dictionary)
+                }
+            }
+            query { SecItemDelete(it) } // a leftover of an earlier run
+            val added =
+                query(
+                    kSecValueData to data,
+                    kSecAttrAccessible to kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+                ) { SecItemAdd(it, null) }
+            val found = query(kSecReturnData to kCFBooleanTrue) { SecItemCopyMatching(it, alloc<CFTypeRefVar>().ptr) }
+            val deleted = query { SecItemDelete(it) }
+            "add OSStatus $added, read OSStatus $found, delete OSStatus $deleted"
+        } finally {
+            CFRelease(service)
+            CFRelease(account)
+            CFRelease(data)
         }
     }
 
