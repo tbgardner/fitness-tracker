@@ -1270,9 +1270,9 @@ def cmd_accept(a):
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     on_main = sh(['git', 'show', f'{REMOTE}/{BASE}:{rel}'], check=False)
     main_doc = yaml.safe_load(on_main.stdout) if on_main.returncode == 0 else None
-    if main_doc and (main_doc.get('pm_signoff') or {}).get('decision'):
+    if main_doc and (main_doc.get('pm_signoff') or {}).get('decision') == 'accepted':   # rejected: a new round (L-027)
         so = main_doc['pm_signoff']
-        report(f"nothing: {acc_id} is signed off ({so['decision']} by {so.get('by')} on {so.get('at')}) and frozen.",
+        report(f"nothing: {acc_id} is accepted ({so.get('by')}, {so.get('at')}) and frozen.",
                nxt='a change after sign-off is a new issue: a fast-lane change or a new Spec version', ok=False)
     plat = platform()
     if not all(hasattr(plat, f) for f in ('run_info', 'download_test_results')):
@@ -1285,6 +1285,9 @@ def cmd_accept(a):
                waiting='your decision', ok=False)
     local = os.path.join(ROOT, rel)
     previous = yaml.safe_load(open(local, encoding='utf-8')) if os.path.isfile(local) else main_doc
+    if main_doc and (main_doc.get('pm_signoff') or {}).get('decision') == 'rejected' and \
+            ((previous or {}).get('round') or 0) <= (main_doc.get('round') or 1):
+        previous = main_doc   # the rejected round on the protected branch starts the next one; a later local round is kept
     q = {}
     qp = os.path.join(ROOT, 'tests', 'quarantine.yaml')
     if os.path.isfile(qp):
@@ -1306,7 +1309,8 @@ def cmd_accept(a):
     lines += [f"issue {i['id']} ({i['about']}): {i['text'][:110]}" for i in doc['issues']][:25]
     if not a.signoff:
         demo = doc['demo']
-        report(f"accept — {ms}: {rel} generated (not committed).",
+        report(f"accept — {ms}: {rel} generated (not committed)" +
+               (f", round {doc['round']} (round(s) {', '.join(str(r['round']) for r in doc['rounds'])} rejected)" if doc['rounds'] else '') + '.',
                found=lines + ([f"demo: {demo['runbook']}, sections: {'; '.join(demo['sections'])}"] if demo['runbook']
                               else ['no demo runbook (runbooks/acceptance-demo.md next to the Plan)']),
                nxt=(f"read the report and try the demo; classify your own objections in its `issues` (bug | "
@@ -1341,7 +1345,7 @@ def cmd_accept(a):
         f.write(text)
     verb = 'Accept' if decision == 'accepted' else 'Reject'
     title = f'{verb} {PLAN_ID}/{ms} ({acc_id})'
-    branch = f'accept/{acc_id}'
+    branch = f"accept/{acc_id}-r{doc['round']}"
     wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
     cr = plat.find_change_request(branch)
     if cr:   # resume after a failed pipeline
@@ -3280,7 +3284,7 @@ def _flc_record_checks(wt, rel, t, meta=None):
         return ['no commits']
     if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
         problems.append('uncommitted changes left in the worktree')
-    if rel in files:
+    if rel in files and _read(os.path.join(wt, rel)) != _read(os.path.join(ROOT, rel)):
         problems.append(f'{rel} changed: the approved record is not the agent\'s to edit')
     scope = load_scope(ROOT) or {}
     allowed = [p for c in t.get('components') or [] for p in ((scope.get('components') or {}).get(c) or {}).get('paths') or []]
@@ -3318,9 +3322,61 @@ def _flc_record_checks(wt, rel, t, meta=None):
     return problems
 
 
+def _read(path):
+    return open(path, encoding='utf-8').read() if os.path.isfile(path) else None
+
+
+def _flc_approve_here(fid, path, rel, meta, text, a):
+    """The human gate of a draft fast-lane record, inside `sdlc/run flc` (L-026): the checks of `sdlc/run approve`, then
+    the approval asked for and written into the local file. The record reaches the protected branch with the change, as
+    the first commit of its change request, so record and change are one change request and one pipeline."""
+    problems = _approval_problems(meta, text, path, ROOT)
+    if problems:
+        report(f"nothing: {fid} v{meta.get('version')} can't be approved yet.", found=problems, ok=False)
+    who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+    parts = ([k for k, v in meta['approvals'].items() if not (v or {}).get('by')]
+             if isinstance(meta.get('approvals'), dict) else None)
+    new = _approved_text(fid, rel, meta, text, who, datetime.date.today().isoformat(), parts)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(new)
+    print(f'{fid} v{meta.get("version")} approved by {who}; it goes to {BASE} with its change, in one change request.',
+          flush=True)
+    return _artifact_meta(path)
+
+
+def _flc_record_into_branch(wt, rel, path, meta):
+    """Commit the approved record as the branch's first commit when the protected branch doesn't have this version
+    (a draft approved by `sdlc/run flc`, L-026). A record approved on the protected branch adds nothing."""
+    mine = _read(path)
+    committed = sh(['git', 'show', f'HEAD:{rel}'], cwd=wt, check=False)   # what the branch has, not what a failed try left
+    if mine is None or (committed.returncode == 0 and committed.stdout == mine):
+        return
+    os.makedirs(os.path.dirname(os.path.join(wt, rel)), exist_ok=True)
+    with open(os.path.join(wt, rel), 'w', encoding='utf-8') as f:
+        f.write(mine)
+    who = ', '.join(sorted({str((v or {}).get('by')) for v in (meta.get('approvals') or {}).values() if (v or {}).get('by')}))
+    sh(['git', 'add', rel], cwd=wt)
+    sh(['git', 'commit', '--quiet', '-m', f"{meta.get('id')} v{meta.get('version')}: {meta.get('title')}",
+        '-m', f'Approved by {who or meta.get("approved_by")} with sdlc/run flc; the change follows in this change request.'],
+       cwd=wt)
+
+
+def _flc_local_record_done(path, rel):
+    """After the merge: a local copy of the record that the protected branch now has (untracked, or with the approval
+    written in) makes way, so `git pull` brings the merged one instead of refusing to overwrite it."""
+    if not os.path.isfile(path):
+        return
+    if sh(['git', 'ls-files', '--error-unmatch', rel], check=False).returncode != 0:
+        os.remove(path)
+    elif sh(['git', 'diff', '--quiet', '--', rel], check=False).returncode != 0:
+        sh(['git', 'checkout', '--', rel])
+
+
 def cmd_flc_record(a):
     """The task of an approved fast-lane record written by hand (not drafted by `sdlc/run flc TASK-n`). Before this,
     such tasks had no command: FLC-015…FLC-017 were run outside sdlc/run, and FLC-018/019 waited (L-014).
+    A draft record (on disk only, or on the protected branch) is approved here first: the checks of `sdlc/run approve`,
+    then your approval, and the record goes with the change as the first commit of one change request (L-026).
     First call: the coding or test agent (by the task's type) makes the change on branch flc/FLC-nnn, sdlc/run checks it,
     pushes it and opens "FLC-nnn/TASK-1: …", and waits for the pipeline. Later calls: a failed pipeline, or your --message
     (your review), goes to the same agent, then push and pipeline again. --approve: you reviewed it; it merges."""
@@ -3335,9 +3391,6 @@ def cmd_flc_record(a):
         report(f'nothing: {fid} has no task.', ok=False)
     if meta.get('status') == 'done':
         report(f'nothing: {fid} is done.', ok=False)
-    if meta.get('status') != 'approved':
-        report(f"nothing: {fid} is {meta.get('status')}; its task starts once it is approved.",
-               nxt=f'`sdlc/run approve {fid}`', ok=False)
     if t.get('executor') == 'human':
         report(f'nothing: {fid}/TASK-1 is a human task: do it, then `sdlc/run done {fid}`.', ok=False)
     plat = platform()
@@ -3365,6 +3418,14 @@ def cmd_flc_record(a):
         report(f'nothing: the usage of {fid} can\'t be attributed to a Brief, so its agent runs would not be logged.',
                found=[str(e)], nxt=f'fix {rel} (`affects`) in a new version, or the attribution rule', ok=False)
     cr = plat.find_change_request(branch)
+    if meta.get('status') != 'approved':   # one change request for record and change (L-026): approve the draft here
+        if cr or meta.get('status') not in ('draft', 'in_review') or a.approve:
+            report(f"nothing: {fid} is {meta.get('status')}" + (f" and has a change request ({cr['url']})" if cr else '') +
+                   '; its task starts once it is approved.', nxt=f'`{rerun}` approves a draft and runs the task', ok=False)
+        if a.dry_run:
+            report(f'flc — {fid} (dry run): {fid} is {meta.get("status")}; `{rerun}` would ask you to approve it first.')
+        meta, text = _flc_approve_here(fid, path, rel, meta, text, a)
+        t = meta['task']
 
     if a.approve:
         if not cr:
@@ -3386,6 +3447,7 @@ def cmd_flc_record(a):
         # records-only change request runs the validators only (Usage rule 6; L-017 put them here before).
         sha = plat.merge_change_request(cr['number'], f"{title} (#{cr['number']})", cr['sha'])
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+        _flc_local_record_done(path, rel)
         st['merged'] = {'change_request': cr['url'], 'commit': sha, 'by': who}
         save()
         dod = [d for d in t.get('definition_of_done') or []]
@@ -3432,6 +3494,7 @@ def cmd_flc_record(a):
         sh(['git', 'fetch', '--quiet', REMOTE, BASE])
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
         sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+        _flc_record_into_branch(wt, rel, path, meta)
         pfile = os.path.join(ROOT, '.sdlc', 'packets', f'{fid}-{role}.md')
         os.makedirs(os.path.dirname(pfile), exist_ok=True)
         with open(pfile, 'w', encoding='utf-8') as f:
