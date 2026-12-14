@@ -6,7 +6,7 @@ id: FLC-036
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # TC-1.6.2's Android blackbox test types its email into a field that is leaving the screen
 title: "The Android blackbox harness types only into the field of the screen that is shown"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-14: #351 merged (960cb9a)
 origin: >
   `sdlc/run accept MS-1` (14 Dec) finds one case not passing: TC-1.6.2. Its browser and Android tests pass in deploy run
   49325286804; its Android blackbox test (tc_1_6_2_verifyYourEmailAfterTheOsEndsTheAppInTheBackground…) fails, and it failed the
