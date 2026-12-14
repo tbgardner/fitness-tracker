@@ -5,16 +5,16 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 34
+version: 35
 status: approved
 parents:
-- {id: DES-001, version: 21}
-- {id: TST-001, version: 10}
+- {id: DES-001, version: 22}
+- {id: TST-001, version: 11}
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
 updated: '2026-12-10'
-approved_by: "Tiberiu Gradinariu, through FLC-034"
+approved_by: "Tiberiu Gradinariu, through FLC-035"
 approved_at: 2026-12-14
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
@@ -2303,3 +2303,4 @@ changelog:
     changes only records deploys nothing; one that changes only acceptance tests does not redeploy). No task changes: the change is
     FLC-032/TASK-1. v32 was approved on 2026-12-12 by Tiberiu Gradinariu, through FLC-020'}
 - {version: 34, date: 2026-12-14, author: 'Claude (chat), for the tech lead', change: 'FLC-034: parent TST-001 v9 → v10 (the iOS e2e run is on demand only, not part of milestone acceptance). No task changes: the change is FLC-034/TASK-1. v33 was approved on 2026-12-13 by Tiberiu Gradinariu, through FLC-032'}
+- {version: 35, date: 2026-12-14, author: 'Claude (chat), for the tech lead', change: 'FLC-035: parents DES-001 v21 → v22 (the iOS jobs run only when the pipeline is started by hand), TST-001 v10 → v11. No task changes: the change is FLC-035/TASK-1. v34 was approved on 2026-12-14 by Tiberiu Gradinariu, through FLC-034'}

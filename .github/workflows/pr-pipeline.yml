@@ -4,6 +4,7 @@
 # tests against dev, DES-001 §10, Q-10); the job `acceptance-gate` gates the unit, contract, ui and infra cases with check_cases.py.
 # Test jobs don't fail on failing tests: a failing test of a case whose implementing task is not merged (and is not this change
 # request's task) is PENDING, not an error.
+# FLC-035: the iOS jobs (job `ios`, the macOS release-lane leg) run only when the pipeline is started by hand (workflow_dispatch).
 # The `pr-pipeline` job at the end is the single required status check on main.
 # A pull request that changes only sdlc artifacts, framework tools, adapters or Markdown (for example approval and
 # records change requests) runs only the sdlc validators: the build jobs are skipped (job `changes`).
@@ -127,7 +128,8 @@ jobs:
   ios:
     name: Kotlin (iOS)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # FLC-035: macOS runners queue on the free plan, so the iOS jobs run only when the pipeline is started by hand.
+    if: needs.changes.outputs.code == 'true' && github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
@@ -210,7 +212,9 @@ jobs:
   acceptance-gate:
     name: Acceptance gate (unit, contract, ui, infra)
     needs: [changes, kotlin, ios, infra]
-    if: needs.changes.outputs.code == 'true'
+    # FLC-035: `ios` is skipped on pull requests, and a job whose needed job was skipped is skipped too, so the status function
+    # always() keeps the gate running; it still doesn't run when a needed job failed or was cancelled.
+    if: ${{ always() && needs.changes.outputs.code == 'true' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -269,7 +273,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # FLC-035: the macOS leg runs only when the pipeline is started by hand.
+        os: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["ubuntu-latest", "macos-latest"]') || fromJSON('["ubuntu-latest"]') }}
     env:
       BUNDLE_GEMFILE: ${{ github.workspace }}/fastlane/Gemfile
     steps:

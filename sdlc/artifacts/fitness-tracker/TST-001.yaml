@@ -11,7 +11,7 @@
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 10
+version: 11
 status: approved
 parents:
   - id: SPEC-001
@@ -24,11 +24,11 @@ created: 2026-11-20
 updated: 2026-12-14
 approvals:
   cases: { by: "Tiberiu Gradinariu, through FLC-017", at: 2026-12-11 }
-  strategy: { by: "Tiberiu Gradinariu, through FLC-034", at: 2026-12-14 }
+  strategy: { by: "Tiberiu Gradinariu, through FLC-035", at: 2026-12-14 }
 
 strategy:
   levels:
-    unit: Shared module tests (COMP-1, commonTest) run on JVM, Android, iOS and wasmJs. Business rules, and the Cognito client's mapping of Cognito answers to auth error cases, with faked Cognito answers (TC-1.10.1). Time comes from an injectable clock.
+    unit: Shared module tests (COMP-1, commonTest) run on JVM, Android and wasmJs on every pull request; on iOS only when the pull-request pipeline is started by hand (FLC-035). Business rules, and the Cognito client's mapping of Cognito answers to auth error cases, with faked Cognito answers (TC-1.10.1). Time comes from an injectable clock.
     contract: Every request and response checked against DES-001.openapi.yaml (schemas, status codes, error codes).
     integration: >
       API tests against the deployed dev stack (real DynamoDB, real Cognito dev pool), each test with its own fresh users.
@@ -44,7 +44,7 @@ strategy:
       checked by its string-resource key (DES-001 §3.1 "Message resources"): the shown text and accessibility label equal
       that resource's value, whatever its wording (Q-4). Texts the Spec gives ("Log in", "Forgot password", "Verify your
       email") are checked as written. The same applies at e2e level.
-    e2e: Full app against dev for the critical journeys — Android emulator and a browser on every merge. The iOS simulator run (nightly-ios-e2e) runs on demand only and is not part of milestone acceptance (FLC-034); iOS is covered by the shared unit and ui tests on iOS in the pull-request pipeline and by the PM's demo on iOS at sign-off.
+    e2e: Full app against dev for the critical journeys — Android emulator and a browser on every merge. The iOS simulator run (nightly-ios-e2e) runs on demand only and is not part of milestone acceptance (FLC-034); iOS is covered by the PM's demo on iOS at sign-off and by pipeline runs started by hand (the shared unit tests on iOS, the iOS e2e run), not by the pull-request pipeline (FLC-035).
     infra: CDK assertion tests on the synthesised templates.
     manual: Human checks where automation can't prove the outcome.
   environments:
@@ -905,3 +905,10 @@ changelog:
       FLC-034: strategy.levels.e2e: the iOS simulator run is on demand only and not part of milestone acceptance; environments
       entry for dev says "an on-demand iOS e2e run". Cases, their levels and nfr_approach unchanged. v9 was approved on 2026-12-11
       by Tiberiu Gradinariu, through FLC-017.
+  - version: 11
+    date: 2026-12-14
+    author: "Claude (chat), for the tech lead"
+    change: >-
+      FLC-035: strategy.levels.unit: iOS unit tests run only when the pull-request pipeline is started by hand; strategy.levels.e2e:
+      iOS is covered by the PM's demo and by runs started by hand, not by the pull-request pipeline. Cases unchanged. v10 was
+      approved on 2026-12-14 by Tiberiu Gradinariu, through FLC-034.
