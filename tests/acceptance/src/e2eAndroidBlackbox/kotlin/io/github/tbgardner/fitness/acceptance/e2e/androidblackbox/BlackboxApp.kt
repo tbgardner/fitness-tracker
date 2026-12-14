@@ -75,9 +75,11 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
      * The edit field of this label. The accessibility tree shows the label as a TextView inside the EditText, with the
      * EditText's own text and description empty (FLC-021), so the lookups by own text and description are fallbacks.
      */
+    private fun fieldSelector(label: String): BySelector = By.clazz("android.widget.EditText").hasDescendant(By.text(label))
+
     private fun field(label: String): UiObject2 {
         val editText = By.clazz("android.widget.EditText")
-        return device.wait(Until.findObject(editText.hasDescendant(By.text(label))), TIMEOUT)
+        return device.wait(Until.findObject(fieldSelector(label)), TIMEOUT)
             ?: device.wait(Until.findObject(editText.text(label)), SHORT_TIMEOUT)
             ?: device.wait(Until.findObject(editText.desc(label)), SHORT_TIMEOUT)
             ?: failWithScreen("no field $label")
@@ -94,22 +96,35 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         repeat(TYPE_ATTEMPTS) {
             device.waitForIdle()
             try {
-                val field = field(label)
-                field.click()
+                field(label).click()
                 device.waitForIdle()
-                field.text = ""
-                shell("input text ${inputTextArgument(value)}")
-                device.waitForIdle()
-                // Compose reports a password field's masked text to accessibility: its text can never match, so it is not checked.
-                if (label == ScreenText.PASSWORD_FIELD) return
-                shown = field(label).text
-                if (shown == value) return
+                // Only a focused field takes the keys: a field that is leaving the screen takes the click and focuses nothing.
+                // A fresh lookup, not the clicked object, which may be stale by now.
+                val focused = device.wait(Until.findObject(fieldSelector(label).focused(true)), FOCUS_TIMEOUT)
+                if (focused != null) {
+                    focused.text = ""
+                    shell("input text ${inputTextArgument(value)}")
+                    device.waitForIdle()
+                    // Compose reports a password field's masked text to accessibility: its text can never match, so it is not checked.
+                    if (label == ScreenText.PASSWORD_FIELD) return
+                    shown = field(label).text
+                    if (shown == value) return
+                }
             } catch (e: StaleObjectException) {
-                Thread.sleep(STALE_WAIT)
+                // Looked up again in the next attempt.
             }
+            // Not the same second again: let the screen settle before the next attempt.
+            device.waitForIdle()
+            Thread.sleep(STALE_WAIT)
         }
         // The values are never printed (D-12): the field and the lengths only.
         failWithScreen("the field $label holds ${shown?.length ?: "no"} characters instead of the ${value.length} typed")
+    }
+
+    /** Waits until the screen with this selector is shown: a screen change is finished before the next step looks for a field. */
+    private fun waitForScreen(selector: BySelector, what: String) {
+        if (!device.wait(Until.hasObject(selector), TIMEOUT)) failWithScreen("the $what screen was not shown")
+        device.waitForIdle()
     }
 
     /**
@@ -167,14 +182,20 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
 
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON)
+        // The login screen has an Email field too: wait for what only the sign-up screen shows.
+        waitForScreen(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true), "sign-up")
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
         find(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true)).click()
         press(ScreenText.SIGN_UP_BUTTON)
-        field(ScreenText.CODE_FIELD)
+        waitForScreen(fieldSelector(ScreenText.CODE_FIELD), "code entry")
     }
 
-    fun chooseVerifyYourEmail() = press(ScreenText.VERIFY_YOUR_EMAIL)
+    fun chooseVerifyYourEmail() {
+        press(ScreenText.VERIFY_YOUR_EMAIL)
+        // The login screen has an Email field too: wait for the Code field, which only this screen has.
+        waitForScreen(fieldSelector(ScreenText.CODE_FIELD), "verify your email")
+    }
 
     fun enterEmailAndCode(email: String, code: String) {
         type(ScreenText.EMAIL_FIELD, email)
@@ -234,6 +255,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         const val APP_PACKAGE = "io.github.tbgardner.fitness"
         private const val TIMEOUT = 10_000L
         private const val SHORT_TIMEOUT = 2_000L
+        private const val FOCUS_TIMEOUT = 3_000L
         private const val STALE_RETRIES = 4
         private const val TYPE_ATTEMPTS = 3
         private const val STALE_WAIT = 300L
