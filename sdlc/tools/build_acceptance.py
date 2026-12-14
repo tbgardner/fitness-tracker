@@ -242,6 +242,19 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
                        'stories_accepted': f"{ps.get('stories_accepted')}/{ps.get('stories_total')}"})
         signoff = {}
     signoff = signoff if signoff.get('decision') else {'decision': None, 'by': None, 'at': None, 'notes': ''}
+    # UX review (L-029): with a UX design in the Plan's parents, the PM also judges the screens against its mockups
+    ux_review = None
+    upar = next((p for p in plan['parents'] if str(p['id']).startswith('UXD-')), None)
+    if upar:
+        ut = open(find_artifact(root, upar['id']), encoding='utf-8').read()
+        um = re.match(r'---\n(.*?)\n---\n', ut, re.S)
+        ufm = yaml.safe_load(um.group(1)) if um else {}
+        sec = re.search(r'^## 3\. Screens\s*$(.*?)(?=^## )', ut, re.M | re.S)
+        rows = [[c.strip() for c in l.strip().strip('|').split('|')] for l in (sec.group(1) if sec else '').splitlines()
+                if l.strip().startswith('|') and not re.match(r'^\|[-\s|:]+\|$', l.strip())][1:]
+        ux_review = {'ux_design': f"{upar['id']} v{upar.get('version')}",
+                     'mockups': [m for m in ufm.get('mockups') or [] if isinstance(m, dict)],
+                     'screens': [r[0] for r in rows if r and r[0]]}
     num = pid.split('-')[1]
     commits = sorted({r.get('commit', '')[:12] for r in runs if r.get('commit')})
     report = {
@@ -256,7 +269,7 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
             'inferred_acs': [ac['id'] for st in story_list for ac in st['acceptance_criteria'] if ac['source'] == 'inferred'],
             'automation': f"{round(100 * auto / max(len(cases), 1))}% of {tst_id}'s {len(cases)} cases",
             'nfr_checks': nfr_checks, 'usage_to_date': usage},
-        'stories': story_list, 'demo': demo, 'issues': issues,
+        'stories': story_list, 'demo': demo, 'ux_review': ux_review, 'issues': issues,
         'rounds': rounds, 'round': len(rounds) + 1,
         'pm_signoff': signoff,
     }
@@ -272,8 +285,8 @@ def signoff_problems(report, decision='accepted'):
             out.append(f"{s['stories_total'] - s['stories_accepted']} of {s['stories_total']} stories not accepted")
         out += [f"{n['id']} ({n['task']}): {n['status']}" for n in s['nfr_checks'] if n['status'] != 'pass']
         out += [f'{t} is not merged' for t in s['tasks_not_merged']]
-    out += [f"{i['id']} ({i['about']}): not classified (bug | spec_change)" for i in report['issues']
-            if i.get('source') != 'generated' and not i.get('classification')]
+    out += [f"{i['id']} ({i['about']}): not classified (bug | spec_change | new_brief)" for i in report['issues']
+            if i.get('source') != 'generated' and i.get('classification') not in ('bug', 'spec_change', 'new_brief')]
     return out
 
 

@@ -13,7 +13,7 @@ Exit code 0 when nothing is overdue, over the limit or missing, 1 otherwise (so 
 import argparse, datetime, glob, os, re, sys, yaml
 from sdlc_lib import find_root, front_matter
 
-ART_RE = re.compile(r'^(BRF|SPEC|DES|TST|PLAN)-\d{3}\.(md|yaml)$')
+ART_RE = re.compile(r'^(BRF|SPEC|UXD|DES|TST|PLAN)-\d{3}\.(md|yaml)$')
 STAGES = (('SPEC', 'Spec'), ('DES', 'Design'), ('TST', 'Test design'), ('PLAN', 'Plan'))
 
 
@@ -26,6 +26,8 @@ def load_artifacts(root):
         text = open(p, encoding='utf-8').read()
         meta = front_matter(text) if p.endswith('.md') else (yaml.safe_load(text) or {})
         if isinstance(meta, dict) and meta.get('id'):
+            if meta['id'].startswith('DES-'):   # a Design with screens: ui_components, or §3.2 Screen texts (older ones)
+                meta['_screens'] = bool(meta.get('ui_components')) or bool(re.search(r'^### 3\.2 Screen', text, re.M))
             arts[meta['id']] = meta
     return arts
 
@@ -40,7 +42,7 @@ def children(arts, parent_id, kind):
 
 def brief_chain(arts, brief):
     """(ready, [what is still missing or unapproved]) for one Brief: ready when it has at least one Spec and every
-    Spec has an approved Plan (through its Design)."""
+    Spec has an approved Plan (through its Design). A Spec of a product with screens also needs a UX design (L-029)."""
     def st(aid):
         m = arts[aid]
         return f"{aid} v{m.get('version')} is {m.get('status')}"
@@ -51,13 +53,19 @@ def brief_chain(arts, brief):
     if not specs:
         return False, todo + ['no Spec yet']
     ready = True
+    product_has_screens = any(m.get('_screens') for a, m in arts.items() if a.startswith('DES-'))
     for s in specs:
         des = [d for d in children(arts, s, 'DES') if arts[d].get('status') != 'superseded']
         tst = [t for t in children(arts, s, 'TST') if arts[t].get('status') != 'superseded']
         plans = [p for d in des for p in children(arts, d, 'PLAN') if arts[p].get('status') != 'superseded']
+        uxd = [u for u in children(arts, s, 'UXD') if arts[u].get('status') != 'superseded']
         if any(arts[p].get('status') == 'approved' for p in plans):
             continue
         ready = False
+        if uxd:   # UX design rules (L-029): approved by the PM, with the Design
+            todo += [st(u) for u in uxd if arts[u].get('status') != 'approved']
+        elif any(arts[d].get('_screens') for d in des) or (not des and product_has_screens):
+            todo.append('no UX design yet (needed if it changes screens)' + (f' (for {s})' if len(specs) > 1 else ''))
         for kind, label, ids in (('SPEC', 'Spec', [s]), ('DES', 'Design', des), ('TST', 'Test design', tst),
                                  ('PLAN', 'Plan', plans)):
             if not ids:

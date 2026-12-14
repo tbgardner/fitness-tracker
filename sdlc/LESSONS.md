@@ -162,7 +162,7 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
 - Design revisions drafted by `sdlc/run revise` (L-003) haven't run on a real answer yet.
 - PI mode (`cadence: pi`) hasn't run on a real PI yet; the capacity figures it needs depend on human minutes being
   logged (L-008).
-- How a product looks has no artifact or gate yet, and acceptance has no outcome for new work (L-020).
+- The UX design step (L-029) hasn't run on a feature yet; BRF-003 is the first.
 
 ## Log
 
@@ -287,3 +287,7 @@ Oldest first. Add new entries at the end, with the next free ID, in this form:
   - Evidence: after `sdlc/run accept MS-2 --signoff` (#352) and `MS-3 --signoff` (#353), `git pull` stopped: the untracked local reports sdlc/releases/ACC-001-MS-2.yaml and MS-3.yaml would be overwritten by the merged ones, and sdlc/usage/BRF-001.yaml had local changes. Nothing was lost (the local reports were identical to the merged ones; all 382 local usage entries were on main, laid out differently), but the PM had to check that by hand. `sdlc/run records` and `close` reset the ledgers after merging (`_records_done`); `accept` (L-023) didn't, and left its report behind.
   - Lesson: every command that merges something on the human's behalf must leave the checkout so that `git pull` just works; a new command copies the bookkeeping of the existing ones, not only their main step.
   - Change: `sdlc/run accept --signoff` resets the local ledgers to the protected branch's after merging and removes its untracked local report (`_accept_local_done`), on the first run and on a resumed one.
+- **L-029** (2026-12-14) How a product looks gets its own step and gate
+  - Evidence: L-020 recorded that nothing asked how the product should look; BRF-003 (visual refresh) is the first Brief that needs the answer, and its Design would otherwise have improvised a place for the theme. Building the step showed three things the framework couldn't express: a PM-approved artifact next to the tech lead's Design; colour contrast as a checked rule (direction A passes every pair, its muscle-group colours on dark cards included; a muted grey of #5A6270 fails at 3.1:1); and a way for screen tasks to receive the approved look. PLAN-001 and DES-001 predate the step (DES-001 has no `ui_components`, only §3.2), so the rules had to leave them valid.
+  - Lesson: when a gap is found after the fact, close it as a step with its own owner, artifact and checker, and make it reach the agents that act on it; a rule nobody's context carries is not followed.
+  - Change: step 3d UX design (`UXD-NNN`, PM): templates/ux.md and ux-theme.yaml, agents/ux.md, tools/check_ux.py (front matter, screens and mockups, WCAG contrast of every theme pair; in sdlc-validate.sh). Conventions: UX design rules 1–7, Design rule 7b, Plan rule 17 (`check_plan.py`: the UX design in parents and cited by screen tasks; a warning for a Plan with screens and none), Acceptance rule 4 `new_brief` (L-020's second candidate) and rule 8 UX review (`build_acceptance.py` `ux_review`; `sdlc/run accept --signoff` asks). `readiness.py` lists a missing or unapproved UX design; usage attribution knows `UXD`. L-020's first candidate (a manual visual-quality test case) became the sign-off question instead.

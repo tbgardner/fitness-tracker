@@ -6,6 +6,8 @@ Plan rule 15: every case retired by this Plan's Spec (its AC superseded, Spec ru
 test task, and `retires_tests` holds only such cases.
 Plan rule 14: every test level above unit that a test task writes has a `harness_for` task, and every test task writing
 cases at that level depends on it (errors); a plan with no `harness_for` at all, from before the rule, gets a warning.
+Plan rule 17: a feature with a UX design lists it in parents, and its agent tasks that build UI components cite it in
+`context`; a Design with UI components and no UX design gets a warning.
 Exit code 1 on any error."""
 import os, re, sys, yaml
 from sdlc_lib import find_root, load_scope, matches, overlaps, context_form_ok, retired_cases
@@ -150,6 +152,34 @@ def visit(n, path):
 for n in tasks: visit(n, [])
 if plan['status'] == 'approved':
     err += [f"open question {q['id']}" for q in plan.get('open_questions', []) if q['status'] == 'open']
+# Plan rule 17 (L-029): a feature with screens has an approved UX design; its Plan lists it in parents, and every agent task
+# that builds a UI component cites it (a UXD section or its theme file) in `context`. A Plan from before the UX step whose
+# Design has UI components and no UX design gets a warning.
+dfm = re.match(r'---\n(.*?)\n---\n', D, re.S)
+ui = set((yaml.safe_load(dfm.group(1)) or {}).get('ui_components') or []) if dfm else set()
+fdir = os.path.dirname(os.path.abspath(plan_p))
+uxds = []
+for f in sorted(os.listdir(fdir)):
+    m = re.fullmatch(r'(UXD-\d+)\.md', f)
+    if m:
+        ut = open(os.path.join(fdir, f), encoding='utf-8').read()
+        um = re.match(r'---\n(.*?)\n---\n', ut, re.S)
+        ufm = yaml.safe_load(um.group(1)) if um else {}
+        if any(p.get('id') == sid for p in ufm.get('parents') or []):
+            uxds.append((m.group(1), ufm))
+has_screens = bool(ui) or bool(re.search(r'^### 3\.2 Screen (texts|labels)\b', D, re.M))   # older Designs: §3.2 only
+if has_screens and not uxds:
+    warn.append(f"the Design has screens ({', '.join(sorted(ui)) or '§3.2 Screen texts'}) but {sid} has no UX design "
+                f"(Plan rule 17): how the screens look is left to the coding agents (L-020)")
+for uid, ufm in uxds:
+    if uid not in parents:
+        err.append(f'parents missing {uid} (the UX design of {sid}, Plan rule 17)')
+    elif parents[uid] != ufm.get('version') or ufm.get('status') != 'approved':
+        err.append(f"parent {uid} v{parents[uid]} is not its approved version (it is v{ufm.get('version')}, {ufm.get('status')})")
+    for t in plan['tasks']:
+        if t['executor'] == 'agent' and set(t['components']) & ui and not t.get('writes_tests') and \
+                not any(str(c).startswith(uid) for c in t.get('context') or []):
+            err.append(f"{t['id']}: builds {', '.join(sorted(set(t['components']) & ui))} but its context cites no {uid} section or theme")
 print(f"{len(tasks)} tasks ({sum(t['executor'] == 'human' for t in tasks.values())} human, "
       f"{sum(bool(t.get('writes_tests')) for t in tasks.values())} test-writing); cases assigned {len(impl_of)}/{len(cases)}; "
       f"ACs {len(used['ac'] & acs)}/{len(acs)}, ops {len(used['op'] & ops)}/{len(ops)}, APs {len(used['ap'] & aps)}/{len(aps)}, "
