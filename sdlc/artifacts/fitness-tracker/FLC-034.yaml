@@ -5,7 +5,7 @@ id: FLC-034
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: small_change         # TST-001's strategy for the e2e level changes; no case, no behaviour and no app code changes
 title: "Take the iOS e2e run out of milestone acceptance; run it only on demand"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   Every nightly-ios-e2e run since 12 Dec has failed (49231778235 on b2c3dd0, with FLC-033, failed in the "e2e level (iOS
   simulator)" step itself), and FLC-027 to FLC-033 have gone into making the iOS e2e level run at all. Under TST-001 v9 ("iOS
@@ -72,8 +72,8 @@ task:
     - "nightly-ios-e2e no longer runs on a schedule and can still be started by hand"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # needed for small_change (conventions: gates)
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-14 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-14 }          # needed for small_change (conventions: gates)
 
 links:
   reviews: []
