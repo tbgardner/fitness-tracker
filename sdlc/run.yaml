@@ -29,7 +29,7 @@ aggregate_checks: [pr-pipeline]
 # `sdlc/run accept MS-n` (step 7): the workflows whose newest finished run on the protected branch provides the test
 # results and evidence for an acceptance report. One that runs only on pull requests must be started on the branch first.
 acceptance:
-  workflows: [deploy.yml, nightly-ios-e2e.yml, pr-pipeline.yml]
+  workflows: [deploy.yml, pr-pipeline.yml]   # FLC-034: the iOS e2e run is on demand only, not part of acceptance
 
 # Model per role; leave a role out to use the CLI's default model. Full model ids, not aliases: an alias moves to a
 # new model on release. The reviewer runs on a different model from the coder, so they don't share blind spots.
