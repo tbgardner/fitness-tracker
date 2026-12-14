@@ -16,8 +16,8 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 | Step | Role card | Status | Checked by |
 |---|---|---|---|
 | 0 | [constitution](constitution.md) | extracted v1 | checklinks |
-| 1 | [intake](intake.md) | extracted v2 | Brief rules, checklinks |
-| 2 | [spec](spec.md) | extracted v2 | Spec rules, check_supersedes, checklinks |
+| 1 | [intake](intake.md) | extracted v3 | check_brief, checklinks |
+| 2 | [spec](spec.md) | extracted v3 | check_spec, check_supersedes, checklinks |
 | 3a / 3c | [test-design](test-design.md) | extracted v3 | check_test; revision mode: `sdlc/run revise` checks (cases unchanged) |
 | 3b | [design](design.md) | extracted v3 | check_design, checklinks; revision mode: `sdlc/run revise` checks (declared sections only) |
 | 4 | [planning](planning.md) | extracted v6 | check_plan, build_context (all tasks); revision mode: `sdlc/run revise` checks |

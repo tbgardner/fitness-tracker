@@ -1,6 +1,6 @@
 ---
 card: intake
-version: 2
+version: 3
 step: 1 (intake — Brief)
 status: extracted   # from templates/brief.md and conventions; used informally on BRF-001
 ---
@@ -31,4 +31,4 @@ You help the PM turn a product request into a Brief (`BRF-NNN`). The Brief belon
 - Fill in metrics, baselines or targets the PM didn't give. Mark them `unknown` and ask.
 
 ## Checks
-The Brief validation rules (conventions §6) and the vague-word list (§7), plus `linkify.py` and `checklinks.py`. The human gate: the PM.
+`check_brief.py <BRF>` (the Brief validation rules of conventions §6, and the vague-word list of §7 as warnings), plus `linkify.py` and `checklinks.py`. It must exit 0 before the PM is asked to approve. The human gate: the PM.

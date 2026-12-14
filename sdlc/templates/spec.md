@@ -97,6 +97,7 @@ AGENT INSTRUCTIONS (delete when filled)
 <!-- Filled by the human at the gate. -->
 - [ ] Coverage table complete and correct
 - [ ] All `source: inferred` ACs reviewed and accepted: <!-- list IDs -->
+- [ ] Every business rule is exercised by at least one acceptance criterion (a rule no criterion tests is never proven)
 - [ ] Out of scope agreed
 - [ ] No open questions remain
 

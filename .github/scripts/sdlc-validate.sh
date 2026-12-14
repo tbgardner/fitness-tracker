@@ -47,6 +47,13 @@ for plan in "$root"/sdlc/artifacts/*/PLAN-*.yaml; do
   run "$(basename "$view") is up to date" bash -c "python3 '$tools/render_plan.py' '$plan' && git -C '$root' diff --exit-code -- '$view'"
   cd "$root"
 done
+# Brief rules 1–7 and Spec rules 1–8, for every Brief and Spec (also those without a Plan yet; L-025)
+for brief in "$root"/sdlc/artifacts/*/BRF-*.md; do
+  run "$(basename "$brief" .md) brief checks" python3 "$tools/check_brief.py" "$brief"
+done
+for spec in "$root"/sdlc/artifacts/*/SPEC-*.md; do
+  run "$(basename "$spec" .md) spec checks" python3 "$tools/check_spec.py" "$spec"
+done
 # Spec rule 10: changes to earlier Specs, for every Spec (also those without a Plan yet)
 for spec in "$root"/sdlc/artifacts/*/SPEC-*.md; do
   run "$(basename "$spec" .md) changes to earlier Specs" python3 "$tools/check_supersedes.py" "$spec"

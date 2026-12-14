@@ -54,6 +54,8 @@ issues:                    # every failed case or PM objection
     classification: null   # bug (code doesn't match the AC → fast-lane fix) | spec_change (the AC was wrong → new Spec version)
     follow_up: null        # change request, fast-lane item or new Spec version
 
+rounds: []                # earlier rejected sign-offs: { round, decision: rejected, by, at, notes, runs, stories_accepted }
+round: 1                   # this round; only an accepted sign-off freezes the report
 pm_signoff:
   decision: null           # accepted | rejected
   by: null
