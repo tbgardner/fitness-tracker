@@ -2,10 +2,10 @@
 # request of 2026-12-14: take the iOS e2e run out of milestone acceptance for faster feedback while the framework is tried out.
 
 id: FLC-034
-version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+version: 2                 # not in the template; `sdlc/run approve` names its branch after it
 type: small_change         # TST-001's strategy for the e2e level changes; no case, no behaviour and no app code changes
 title: "Take the iOS e2e run out of milestone acceptance; run it only on demand"
-status: approved              # draft | in_review | approved | done | rejected
+status: draft              # draft | in_review | approved | done | rejected — v2: v1 left out PLAN-001 and gave sdlc/run.yaml to the agent
 origin: >
   Every nightly-ios-e2e run since 12 Dec has failed (49231778235 on b2c3dd0, with FLC-033, failed in the "e2e level (iOS
   simulator)" step itself), and FLC-027 to FLC-033 have gone into making the iOS e2e level run at all. Under TST-001 v9 ("iOS
@@ -45,6 +45,12 @@ artifact_changes:
       The environments entry for dev drops "the nightly iOS e2e run uses the same environment" for "an on-demand iOS e2e run
       uses the same environment". Cases, their levels and nfr_approach unchanged. approvals.strategy: the tech lead, through
       FLC-034; approvals.cases unchanged.
+  - artifact: PLAN-001
+    from_version: 33
+    to_version: 34
+    change: >
+      parents: TST-001 v9 → v10 (the Plan pins its Test design's version); a changelog row naming FLC-034; the view regenerated.
+      No task changes. (v2: v1 left this out, so `sdlc/run flc` refused the agent's Plan edit.)
 
 task:
   id: FLC-034/TASK-1
@@ -56,24 +62,24 @@ task:
   covers: []
   tests: []
   writes_tests: []
-  components: [COMP-11]    # .github/workflows/nightly-ios-e2e.yml; sdlc/run.yaml
+  components: [COMP-11]    # .github/workflows/nightly-ios-e2e.yml; sdlc/run.yaml is the human's and changes with this record (v2)
   context:
-    - "sdlc/run.yaml → acceptance.workflows"
+    - "sdlc/run.yaml → acceptance.workflows (already changed on main with FLC-034 v2; read only)"
     - ".github/workflows/nightly-ios-e2e.yml (on: schedule, workflow_dispatch)"
     - "TST-001 strategy.levels.e2e and strategy.environments"
   change: >
-    1. sdlc/run.yaml: acceptance.workflows becomes [deploy.yml, pr-pipeline.yml], with a comment naming FLC-034.
-    2. nightly-ios-e2e.yml: remove the schedule trigger, keep workflow_dispatch, and say in its header comment that it runs on
-    demand only (FLC-034). Its name and steps stay, so it can be run by hand and brought back. 3. TST-001 v10 as listed in
-    artifact_changes. Nothing else changes: release.yml keeps its iOS gate (D-10).
+    1. nightly-ios-e2e.yml: remove the schedule trigger, keep workflow_dispatch, and say in its header comment that it runs on
+    demand only (FLC-034). Its name and steps stay, so it can be run by hand and brought back. 2. TST-001 v10 and PLAN-001 v34 as
+    listed in artifact_changes. sdlc/run.yaml is not part of the task: the human changed acceptance.workflows to [deploy.yml,
+    pr-pipeline.yml] with this record (v2). Nothing else changes: release.yml keeps its iOS gate (D-10).
   definition_of_done:
     - "The pull-request pipeline passes; sdlc validators pass"
     - "`sdlc/run accept MS-1` after merge reads only deploy and pr-pipeline runs"
     - "nightly-ios-e2e no longer runs on a schedule and can still be started by hand"
 
 approvals:
-  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-14 }   # always
-  pm: { by: "Tiberiu Gradinariu", at: 2026-12-14 }          # needed for small_change (conventions: gates)
+  tech_lead: { by: null, at: null }   # always; v1 was approved on 2026-12-14
+  pm: { by: null, at: null }          # needed for small_change (conventions: gates); v1 was approved on 2026-12-14
 
 links:
   reviews: []
