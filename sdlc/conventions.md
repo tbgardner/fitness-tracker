@@ -141,6 +141,8 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 6. `status: approved` ⇒ no open questions with status `open`, and `approved_by` set.
 7. **Changes to earlier work.** A Brief with `related` also has `changes`: the earlier capabilities (`BRF-NNN/CAP-n`) or Spec items (`SPEC-NNN/BR-n`, `SPEC-NNN/NFR-n`, `SPEC-NNN/US-n.AC-m`) whose behaviour it changes, or `[]` when it only builds on them. It is the PM's statement of what may change: a later Spec may supersede only what it declares (Spec rule 10).
 
+8. Rules 1–6 are checked by `sdlc/tools/check_brief.py`, the vague words as warnings (L-025). An approved Brief gets warnings only: fix them in its next version.
+
 ### Spec (`SPEC`)
 1. Front matter has all required fields; `type: spec`; `parents` points to an **approved** Brief at the stated version.
 2. Coverage: every Brief `CAP-n` is covered by ≥1 user story (Coverage table complete, no empty cells). Goals are covered transitively via the Brief's capability → goal links.
@@ -152,6 +154,8 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 8. `status: approved` ⇒ no open questions with status `open`, and `approved_by` set.
 9. Parent consistency: no answered question or AC may contradict the parent Brief version. If a PM answer changes Brief scope, the Brief gets a new version first and `parents.version` is updated before the Spec can be approved.
 10. **Superseding earlier items.** An AC, BR or NFR that replaces one of an earlier approved Spec carries `supersedes: SPEC-NNN/<item>` as inline code on its definition line. The earlier Spec is never edited; once the later Spec is approved, the later item is the source of truth and the earlier one is **superseded**. Every target must be declared in the Brief's `changes` (itself, or a capability its story covers), belong to a Spec of a Brief in `related`, and be superseded only once; every `changes` entry must be superseded by an item of the Brief's Specs. The spec agent compares every new item with the related Specs, so an unmarked change is a question at the Spec gate, not a failing test after merge. Checked by `sdlc/tools/check_supersedes.py`.
+
+11. Rules 1–8 are checked by `sdlc/tools/check_spec.py`, coverage against the parent Brief included, and the vague words as warnings (L-025); rule 10 by `check_supersedes.py`. Both run in `sdlc-validate.sh` for every Spec, so `sdlc/run approve` refuses a Spec that fails them. An approved Spec gets warnings only: fix them in its next version.
 
 ### Design (`DES`)
 1. Front matter has all required fields; `type: design`; `parents` points to an **approved** Spec at the stated version; every file in `contracts` and `data_files` exists.

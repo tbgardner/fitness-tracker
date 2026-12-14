@@ -15,8 +15,8 @@ Detailed rules: [`conventions.md`](conventions.md) (v1.0). Templates: [`template
 |---|---|---|---|---|---|---|
 | 0 | Constitution (once per product) | `CON` | `constitution.md` | Tech lead / AI extraction | Tech lead, PM | — |
 | — | PI planning (only with `cadence: pi`) | `PI` | `pi.yaml` | PM + tech lead, AI drafts | PM, tech lead | `check_pi.py` |
-| 1 | Intake | Brief `BRF` | `brief.md` | PM, AI assists | PM | rules in conventions |
-| 2 | Specification | Spec `SPEC` | `spec.md` | Spec agent | PM | rules in conventions, `check_supersedes.py` |
+| 1 | Intake | Brief `BRF` | `brief.md` | PM, AI assists | PM | `check_brief.py` |
+| 2 | Specification | Spec `SPEC` | `spec.md` | Spec agent | PM | `check_spec.py`, `check_supersedes.py` |
 | 3a | Test design — cases | `TST` | `test.yaml` | Test agent (Spec only) | PM | `check_test.py` |
 | 3b | Design (parallel with 3a) | `DES` + OpenAPI + data files | `design.md` | Design agent | Tech lead (+ PM for data files) | `check_design.py` |
 | 3c | Test design — strategy | `TST` | `test.yaml` | Test agent | Tech lead | `check_test.py` |

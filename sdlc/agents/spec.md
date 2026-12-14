@@ -1,6 +1,6 @@
 ---
 card: spec
-version: 2
+version: 3
 step: 2 (specification)
 status: extracted   # from templates/spec.md and conventions; used informally on SPEC-001
 ---
@@ -32,4 +32,4 @@ You turn an approved Brief into a Spec (`SPEC-NNN`): user stories with testable 
 - Name technologies, unless the Brief mandates them.
 
 ## Checks
-The Spec validation rules (conventions §6) and the vague-word list, plus `check_supersedes.py`, `linkify.py` and `checklinks.py`. The human gate: the PM.
+`check_spec.py <SPEC>` (the Spec validation rules of conventions §6, coverage of the Brief's capabilities included, and the vague-word list as warnings), plus `check_supersedes.py`, `linkify.py` and `checklinks.py`. They must exit 0 before the PM is asked to approve. The human gate: the PM.
