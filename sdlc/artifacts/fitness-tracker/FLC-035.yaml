@@ -1,0 +1,100 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead) at the tech lead's
+# request of 2026-12-14: no iOS jobs on pull requests; iOS builds and tests run only when started by hand. Builds on FLC-034
+# (TST-001 v10, PLAN-001 v34): approve and run it after FLC-034's task has merged.
+
+id: FLC-035
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: small_change         # where the iOS jobs run changes; no case, no behaviour and no app code changes
+title: "Run the iOS jobs of the pull-request pipeline only when it is started by hand"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  The pull-request pipeline has two macOS jobs on every code change: "Kotlin (iOS)" (shared unit tests on the iOS simulator, the
+  iOS app framework, the acceptance tests compiled for iOS; 4-5 min) and the macos-latest leg of "Release lanes". macOS runners
+  queue on GitHub's free plan: on 14 Dec FLC-034's pipeline waited on "Release lanes (macos-latest)", a 15-second job, after every
+  other job had passed. The tech lead decided (2026-12-14) to take iOS off pull requests for faster feedback while the framework
+  is tried out, and to run it by hand. Android needs no macOS (its build and emulator tests run on Linux). The pipeline keeps
+  `workflow_dispatch`, so `gh workflow run pr-pipeline.yml --ref <branch>` runs everything, iOS included. Also corrects FLC-034:
+  TST-001 v10 says iOS stays covered by "shared unit and ui tests on iOS" in the pull-request pipeline; only the shared unit tests
+  ran there, and after this change they run only by hand. Not changed: release.yml and release-matrix.yml keep their iOS jobs,
+  so a store release still builds and tests iOS (DES-001/D-10).
+created: 2026-12-14
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # where jobs run; D-10's release jobs unchanged
+  no_nfr_threshold_change: true
+  no_constitution_exception: true           # P-15 changes in a new constitution version instead
+  fits_one_task: true                       # size S: one workflow file
+
+artifact_changes:
+  - artifact: DES-001
+    from_version: 21
+    to_version: 22
+    change: >
+      §10, "Pipeline on every pull request": "build all Kotlin targets" becomes "build the JVM, Android and wasmJs targets"; add:
+      "The iOS jobs (the shared unit tests on the iOS simulator, the iOS app framework, the acceptance tests compiled for iOS, the
+      macOS leg of the release-lane check) run only when the pipeline is started by hand (workflow_dispatch) (FLC-035)." A
+      changelog row naming FLC-035.
+  - artifact: TST-001
+    from_version: 10
+    to_version: 11
+    change: >
+      strategy.levels.unit: "run on JVM, Android and wasmJs on every pull request; on iOS only when the pull-request pipeline is
+      started by hand (FLC-035)". strategy.levels.e2e: correct FLC-034's sentence: iOS is covered by the PM's demo on iOS at
+      sign-off and by pipeline runs started by hand (the shared unit tests on iOS, the iOS e2e run), not by the pull-request
+      pipeline. approvals.strategy: the tech lead, through FLC-035; cases unchanged.
+  - artifact: PLAN-001
+    from_version: 34
+    to_version: 35
+    change: "parents: DES-001 v22, TST-001 v11; a changelog row naming FLC-035; the view regenerated. No task changes."
+  - artifact: CON
+    from_version: 1
+    to_version: 2
+    change: >
+      P-15: "build of every Kotlin target" becomes "build of the JVM, Android and wasmJs targets; the iOS jobs run when the
+      pipeline is started by hand (FLC-035)". §2 Pipeline row unchanged. A changelog row naming FLC-035. Approved by the tech
+      lead (§7).
+
+task:
+  id: FLC-035/TASK-1
+  title: "Run the iOS jobs of the pull-request pipeline only when it is started by hand"
+  type: small_change
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]    # .github/workflows/pr-pipeline.yml
+  context:
+    - ".github/workflows/pr-pipeline.yml: jobs ios, acceptance-gate (needs ios), release-lanes (matrix os), pr-pipeline (needs all)"
+    - "DES-001 §10 (Pipeline on every pull request); TST-001 strategy.levels.unit and .e2e; constitution P-15"
+  change: >
+    1. Job `ios`: run only on workflow_dispatch (its `if` adds github.event_name == 'workflow_dispatch'). 2. Job `release-lanes`:
+    the matrix is [ubuntu-latest, macos-latest] on workflow_dispatch and [ubuntu-latest] otherwise. 3. Job `acceptance-gate`: it
+    must still run on every pull request with code changes although `ios` is skipped (a job whose `needs` was skipped is skipped
+    too unless its `if` uses a status function): run it when `changes` says code, unless a needed job failed or was cancelled; on
+    a manual run it includes the iOS results. 4. Job `pr-pipeline` keeps counting skipped as passed. 5. The artifact versions in
+    artifact_changes. Prove it in the change request's own pipeline run: no macOS job runs, the acceptance gate runs and passes;
+    then start the pipeline by hand on the branch once and show that the iOS jobs run there.
+  definition_of_done:
+    - "The pull-request pipeline passes with no macOS job, and its acceptance gate ran"
+    - "A run started by hand on the branch runs Kotlin (iOS) and the macOS release-lane check"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # needed for small_change (conventions: gates)
+
+links:
+  reviews: []
+  release: null
