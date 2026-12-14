@@ -54,6 +54,11 @@ done
 for spec in "$root"/sdlc/artifacts/*/SPEC-*.md; do
   run "$(basename "$spec" .md) spec checks" python3 "$tools/check_spec.py" "$spec"
 done
+# UX design rules 1–7 (L-029), for every UX design, against its parent Spec in the same folder
+for ux in "$root"/sdlc/artifacts/*/UXD-*.md; do
+  uxspec="$(parent "$ux" SPEC-)"
+  run "$(basename "$ux" .md) ux checks" python3 "$tools/check_ux.py" "$ux" "$(dirname "$ux")/$uxspec.md"
+done
 # Spec rule 10: changes to earlier Specs, for every Spec (also those without a Plan yet)
 for spec in "$root"/sdlc/artifacts/*/SPEC-*.md; do
   run "$(basename "$spec" .md) changes to earlier Specs" python3 "$tools/check_supersedes.py" "$spec"

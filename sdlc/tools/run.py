@@ -1325,7 +1325,7 @@ def cmd_accept(a):
                found=lines + ([f"demo: {demo['runbook']}, sections: {'; '.join(demo['sections'])}"] if demo['runbook']
                               else ['no demo runbook (runbooks/acceptance-demo.md next to the Plan)']),
                nxt=(f"read the report and try the demo; classify your own objections in its `issues` (bug | "
-                    f"spec_change), then `sdlc/run accept {ms} {ev} --signoff --clients web,android,ios "
+                    f"spec_change | new_brief), then `sdlc/run accept {ms} {ev} --signoff --clients web,android,ios "
                     f"[--decision rejected] [--notes \"…\"] [--as NAME] [--minutes M]`"),
                waiting='your review')
     decision = a.decision
@@ -1342,6 +1342,12 @@ def cmd_accept(a):
     if input(f"\nYou tried {doc['demo'].get('runbook') or 'the demo'} ({'; '.join(doc['demo']['sections'])}) on "
              f"{a.clients}? [y/N] ").strip().lower() != 'y':
         report(f'nothing: try the demo first. {acc_id} is not signed off.', ok=False)
+    ux = doc.get('ux_review')
+    if ux and decision == 'accepted' and input(
+            f"The screens ({', '.join(ux['screens'])}) match the approved UX design {ux['ux_design']} "
+            f"({'; '.join(m.get('link', '') for m in ux['mockups'])})? [y/N] ").strip().lower() != 'y':
+        report(f'nothing: {acc_id} is not signed off. A screen that doesn\'t match is an issue: add it to `issues` and '
+               f'classify it (bug | spec_change | new_brief), or sign off with `--decision rejected`.', ok=False)
     if input(f'Sign off {ms} as {decision}, as {who}? [y/N] ').strip().lower() != 'y':
         report(f'nothing: {acc_id} is not signed off.', ok=False)
     now = datetime.datetime.now(datetime.timezone.utc)

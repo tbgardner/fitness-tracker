@@ -19,6 +19,7 @@ Detailed rules: [`conventions.md`](conventions.md) (v1.0). Templates: [`template
 | 2 | Specification | Spec `SPEC` | `spec.md` | Spec agent | PM | `check_spec.py`, `check_supersedes.py` |
 | 3a | Test design — cases | `TST` | `test.yaml` | Test agent (Spec only) | PM | `check_test.py` |
 | 3b | Design (parallel with 3a) | `DES` + OpenAPI + data files | `design.md` | Design agent | Tech lead (+ PM for data files) | `check_design.py` |
+| 3d | UX design (with 3b; products with screens) | `UXD` + theme file + mockups | `ux.md`, `ux-theme.yaml` | UX agent | PM | `check_ux.py` |
 | 3c | Test design — strategy | `TST` | `test.yaml` | Test agent | Tech lead | `check_test.py` |
 | 4 | Planning | `PLAN` (+ generated view) | `plan.yaml` | Planning agent | Tech lead | `check_plan.py`, `render_plan.py` |
 | 5 | Implementation | Code + tests per task | — | Orchestrator; test agent (acceptance tests first), coding agent | Review step | `build_context.py`, `check_change.py`, `check_cases.py`, pipeline |

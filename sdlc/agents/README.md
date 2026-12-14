@@ -19,6 +19,7 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 | 1 | [intake](intake.md) | extracted v3 | check_brief, checklinks |
 | 2 | [spec](spec.md) | extracted v3 | check_spec, check_supersedes, checklinks |
 | 3a / 3c | [test-design](test-design.md) | extracted v3 | check_test; revision mode: `sdlc/run revise` checks (cases unchanged) |
+| 3d | [ux](ux.md) | ready v1 | check_ux, checklinks; mockups on a design canvas, 2–3 directions for a product's first theme |
 | 3b | [design](design.md) | extracted v3 | check_design, checklinks; revision mode: `sdlc/run revise` checks (declared sections only) |
 | 4 | [planning](planning.md) | extracted v6 | check_plan, build_context (all tasks); revision mode: `sdlc/run revise` checks |
 | 5–7 | [orchestrator](orchestrator.md) | **ready v8** | merge rules, run log, usage ledger |

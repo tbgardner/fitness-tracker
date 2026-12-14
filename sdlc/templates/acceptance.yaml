@@ -45,13 +45,15 @@ demo:                      # how a person tries the milestone by hand; the agent
   sections: []             # the runbook's parts for this milestone, e.g. ["Part A", "MS-1"]
   clients: []              # where the PM tried it, e.g. [web, android, ios]; filled in by the PM with pm_signoff
 
+ux_review: null            # with a UX design in the Plan: { ux_design, mockups, screens }; sign-off asks whether the screens match
+
 issues:                    # every failed case or PM objection
   - id: I-1
     about: "<case or AC>"
     text: ""
     source: generated      # proposed by the tool; leave out for an issue the PM writes
     proposed: bug          # the tool's proposal (failing case); the PM decides
-    classification: null   # bug (code doesn't match the AC → fast-lane fix) | spec_change (the AC was wrong → new Spec version)
+    classification: null   # bug (code doesn't match the AC → fast-lane fix) | spec_change (the AC was wrong → new Spec version) | new_brief (new work → candidate Brief)
     follow_up: null        # change request, fast-lane item or new Spec version
 
 rounds: []                # earlier rejected sign-offs: { round, decision: rejected, by, at, notes, runs, stories_accepted }

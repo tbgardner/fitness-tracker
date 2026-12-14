@@ -44,6 +44,7 @@ Rules every artifact in the pipeline follows. Templates live in `sdlc/templates/
 | Fast-lane change | `FLC-NNN` (`FLC-NNN.yaml`) | `FLC-012` |
 | Brief | `BRF-NNN` | `BRF-007` |
 | Spec | `SPEC-NNN` | `SPEC-012` |
+| UX design | `UXD-NNN` (+ `UXD-NNN-theme.yaml`) | `UXD-002` |
 | Design | `DES-NNN` (+ `DES-NNN.openapi.yaml`, `DES-NNN-<name>.yaml`) | `DES-003` |
 | Goal (in brief) | `G-n` | `G-2` |
 | Capability (in brief) | `CAP-n` | `CAP-3` |
@@ -119,6 +120,7 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 | Fast-lane change | AI from an acceptance issue, feedback finding, incident or request | Eligibility validator + human | Tech lead always; PM for small_change and new test cases |
 | Brief | PM (AI may assist) | Validator + human | PM / PO |
 | Spec | AI from approved Brief, PM answers questions | Validator + human | PM / PO |
+| UX design | AI from approved Spec (mockups on a design canvas), PM answers questions and picks a direction | Validator + human | PM |
 | Design | AI from approved Spec, tech lead answers questions | Validator + human | Tech lead; PM for data files with product content |
 | Test design — cases | Test agent from approved Spec only (black-box) | Validator + human | PM |
 | Test design — strategy | Test agent from approved Design | Validator + human | Tech lead |
@@ -166,8 +168,18 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 6. No behaviour change: a user-visible technical limit is an Open question until the Spec has a new version that includes it (rule 9 of the Spec).
 7. Data files have their own `status` and `approved_by`; the Design can't be approved before its data files are.
 7a. **Screen texts.** A Design with a user interface names its UI components in the front matter (`ui_components`) and lists in §3.2 the words its screens and its UI and end-to-end tests share: per screen, its name and the visible text or accessibility label of every control, field, heading and fixed line a user sees, with a pattern and an example where the text varies (`"Add set to <exercise name>"`). Texts the Spec gives are copied as written; messages stay string resources. Tests are written before the screens (Test design rule 9), so a missing word becomes a guess in a test and a question in a task: §3.2 is complete before approval.
+7b. **With a UX design.** When the Spec has a UX design, §3.2's screens are the UX design's §3 screens, by the same names; the UX design decides how they look, §3.2 the words on them.
 8. `status: approved` ⇒ no open questions with status `open`, and `approved_by` set.
 9. Checked by `sdlc/tools/check_design.py` plus `checklinks.py`.
+
+### UX design (`UXD`) — template `templates/ux.md`, theme `templates/ux-theme.yaml`
+1. **When.** A Spec whose stories change what users see on screens has a UX design, drafted with the Design (step 3d) and approved by the PM. A product's first UX design shows the PM 2–3 directions on a design canvas and records the one chosen (§2); later ones keep its theme unless the Brief asks for a change. Why: agents build exactly what the artifacts ask for, and without this step nobody asks how the product should look (L-020).
+2. Front matter has all required fields; `type: ux`; `parents` points to the **approved** Spec at the stated version; `theme` names the theme file next to it; `mockups` has at least one entry with a label and a link the PM can open and comment on.
+3. §3 Screens: one row per screen, with the Spec stories it serves (each an existing story) and a mockup that `mockups` names; every screen's empty, loading and error states are in §5.
+4. **No behaviour change.** The UX design decides how screens look and are laid out, never what the product does: an element the Spec doesn't ask for (a statistic, a control, a screen) is an open question for the PM, and accepting it is a new Spec version. The words on screens are the Spec's and the Design's §3.2 (Design rule 7a).
+5. **Theme.** Every colour, type size, spacing and corner value the screens use comes from the theme file; screen code writes none of its own. Every theme meets the constitution's accessibility baseline: text 4.5:1, controls, focus and meaningful graphics 3:1 (WCAG 2.1), computed by the checker.
+6. `status: approved` ⇒ no open questions with status `open`, `approved_by` set, and the theme file approved.
+7. Checked by `sdlc/tools/check_ux.py` (run by `sdlc-validate.sh` for every UX design) and `checklinks.py`; approved with `sdlc/run approve UXD-NNN`. `readiness.py` lists a missing or unapproved UX design for a Spec of a product with screens.
 
 ### Test design (`TST`)
 1. Required fields present; `type: test`; `parents` point to an **approved** Spec and Design at the stated versions.
@@ -210,6 +222,7 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 14. **Harness first.** For every test level above unit that the Test design's cases use, one task has `harness_for: [<level>]`. It builds that level's driver and support code and proves it with one smoke test that runs the way the level's cases will run (against the walking skeleton, the app's first screen or the deployed service), so a broken harness is found once, before any test is written on it. Every test task that writes cases at that level depends on it, directly or indirectly. For a level whose cases run only against a deployed environment, the harness task also commits a **local stand-in** (a server that serves the app's local build and fakes the services it calls) so that test and implementing tasks can run those cases before review. A plan with no `harness_for` at all, from before this rule, gets a warning.
 15. **Retire superseded tests.** Every case retired by the Plan's Spec (its AC superseded, Spec rule 10) is in the `retires_tests` of exactly one test task of this Plan, written with its Test design (`TST-001/TC-4.10.1`: case ids are unique per Test design only), which removes its executable test or rewrites it under the new case; `retires_tests` holds only such cases. Put the retiring task before the implementing task of the superseding item.
 16. **Human tasks have a runbook.** Every task with `executor: human` has `runbooks/<TASK-n>.md` next to the Plan, written with the Plan: its steps, and an **Outputs** table naming everything it produces with the exact name and place another task will use (accounts and app records, environments, secret names, file paths, ids). Its definition of done refers to those Outputs. An agent task that uses them lists the runbook in `context` (`runbooks/TASK-n.md`), so its agent reads the names instead of guessing them. `sdlc/run start` shows the runbook; `check_plan.py` warns when one is missing.
+17. **The UX design reaches the screen tasks.** A Plan whose Spec has a UX design lists it in `parents` at its approved version, and every agent task that builds a UI component (`ui_components`) has a `context` entry citing it (a section, e.g. `UXD-002 §3`, or its theme file). A Plan whose Design has screens and no UX design gets a warning (`check_plan.py`).
 
 ### Task execution (after the Plan is approved)
 - An orchestrator picks tasks whose dependencies are merged, assembles the context packet (task + referenced Spec items + Design sections + contract slices + conventions) and hands it to an implementing agent.
@@ -233,10 +246,11 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 1. One report per milestone, generated after every deployment to the test environment; frozen when the PM signs off.
 2. A story is accepted when all its cases pass on the test environment (quarantined = not passing). A milestone is accepted when all its stories are accepted, its NFR checks pass, and the PM signs off.
 3. ACs with `source: inferred` are highlighted for the PM: the demo is the first time they are seen working.
-4. Every failed case or PM objection is an issue classified as `bug` (code doesn't match the AC → fast-lane fix) or `spec_change` (the AC itself was wrong → new Spec version, flowing down through Test design, Design and Plan).
+4. Every failed case or PM objection is an issue classified as `bug` (code doesn't match the AC → fast-lane fix), `spec_change` (the AC itself was wrong → new Spec version, flowing down through Test design, Design and Plan) or `new_brief` (new work the Spec never asked for, such as "the app looks too basic" → a candidate Brief with `related` set, as in Feedback rule 3; L-020).
 5. **Built by a command.** `sdlc/run accept MS-n` builds `sdlc/releases/ACC-<plan>-MS-n.yaml` (`tools/build_acceptance.py`) from the Plan, the Test design, the review records and the test results and evidence of finished pipeline runs on the protected branch: by default the newest run of each workflow in `run.yaml` → `acceptance.workflows`, or the runs given with `--evidence`. A pull-request run doesn't count. A case passes only when it ran and every test named after it passed; a case with no result is `not_run`, never passed. A manual case passes on the human confirm record of its task. A task merged before review records were kept is named as such, not as missing.
 6. The tool proposes an issue (`source: generated`, with `proposed: bug` for a failing case) for every case, AC or task that keeps a story from being accepted; the PM classifies. Issues the PM writes have no `source`. A regenerated report keeps `pm_signoff`, `demo.clients` and every issue's classification and follow-up.
 7. **Sign-off.** `sdlc/run accept MS-n --signoff --clients … [--decision rejected]` refuses `accepted` while a story isn't accepted, an NFR check doesn't pass, a task isn't merged or one of the PM's issues isn't classified; it asks the PM to confirm they tried the demo, writes `pm_signoff` and merges the report in an "Accept PLAN-NNN/MS-n (ACC-…)" change request. An **accepted** report is frozen: the command refuses to rebuild it. A **rejected** sign-off ends a round, not the milestone (L-027): it is kept in `rounds` (decision, approver, notes, runs, stories accepted), the next `sdlc/run accept MS-n` starts the next round, and each round's sign-off merges on its own branch (`accept/ACC-…-MS-n-r<round>`). A release needs the milestone accepted, not a rejected round.
+8. **UX review.** When the Plan has a UX design, the report lists its mockups and screens (`ux_review`), and signing off as accepted asks the PM to confirm the screens match it; a screen that doesn't is an issue.
 
 ### Release (`REL`) — template `templates/release.yaml`
 1. Approval requires: signed acceptance reports for every included milestone; NFR checks passing; no quarantined tests (or a written exception); known open issues each accepted by the PM; a rollback plan for backend, web and data.

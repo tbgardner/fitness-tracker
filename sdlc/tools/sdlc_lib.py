@@ -361,7 +361,7 @@ def brief_of(root, subject, _seen=None):
     m = re.fullmatch(r'ACC-(\d+)-MS-\d+', s)
     if m:
         return brief_of(root, f'PLAN-{m.group(1)}', seen)
-    m = re.fullmatch(r'(SPEC|DES|TST|PLAN|BRF|REL|FBK|FLC)-\d+(?:/.*)?', s)
+    m = re.fullmatch(r'(SPEC|UXD|DES|TST|PLAN|BRF|REL|FBK|FLC)-\d+(?:/.*)?', s)
     if not m:
         raise LookupError(f'unrecognised subject: {subject!r}')
     art = s.split('/')[0]
@@ -372,7 +372,7 @@ def brief_of(root, subject, _seen=None):
     d = _load(find_artifact(root, art))
     if kind == 'SPEC':
         nxt = _parent(d, 'BRF-')
-    elif kind in ('DES', 'TST'):
+    elif kind in ('DES', 'TST', 'UXD'):
         nxt = _parent(d, 'SPEC-')
     elif kind == 'PLAN':
         nxt = _parent(d, 'DES-')
