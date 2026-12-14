@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- FLC-033: entitlements for the iOS e2e test binary, which is not a signed app. Without an application identifier and a
+     Keychain access group, SecItemAdd fails (errSecMissingEntitlement, -34018) and sign-in cannot store its tokens (D-11).
+     Test-only identifiers; the apps' own signing is not touched. -->
+<plist version="1.0">
+<dict>
+    <key>application-identifier</key>
+    <string>FLCTEST000.io.github.tbgardner.fitness.acceptance.e2e</string>
+    <key>keychain-access-groups</key>
+    <array>
+        <string>FLCTEST000.io.github.tbgardner.fitness.acceptance.e2e</string>
+    </array>
+</dict>
+</plist>

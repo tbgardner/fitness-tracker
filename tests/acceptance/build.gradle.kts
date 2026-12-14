@@ -420,6 +420,32 @@ val copyAppComposeResourcesForIosTest by tasks.registering(Copy::class) {
 tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" }.configureEach { finalizedBy(copyAppComposeResourcesForIosTest) }
 tasks.matching { it.name == "iosSimulatorArm64Test" }.configureEach { dependsOn(copyAppComposeResourcesForIosTest) }
 copyAppComposeResourcesForIosTest.configure { mustRunAfter(tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" }) }
+// FLC-033: the iOS e2e cases run as a Kotlin/Native test binary, not as a signed app. It has no entitlements, so the iOS Keychain
+// refuses it (typically errSecMissingEntitlement, -34018) and sign-in cannot store its tokens (D-11). The linked binary is signed
+// ad hoc with an application identifier and a Keychain access group (test-only, src/e2e/ios/TestBinary.entitlements). The apps
+// keep the Keychain; only the test binary is signed. Signing runs after every link, so the workflow and :acceptance:e2eIosTest
+// get it the same way.
+val signIosTestBinary by tasks.registering {
+    description = "Signs the linked iOS e2e test binary ad hoc with a Keychain entitlement (FLC-033)."
+    val entitlements = layout.projectDirectory.file("src/e2e/ios/TestBinary.entitlements").asFile
+    val binaryDir = layout.buildDirectory.dir("bin/iosSimulatorArm64/debugTest").get().asFile
+    inputs.file(entitlements)
+    doLast {
+        val binaries = binaryDir.listFiles { f -> f.isFile && f.extension == "kexe" }.orEmpty()
+        check(binaries.isNotEmpty()) { "FLC-033: no iOS test binary (*.kexe) in $binaryDir to sign" }
+        binaries.forEach { binary ->
+            val process =
+                ProcessBuilder(
+                    listOf("codesign", "--force", "--sign", "-", "--entitlements", entitlements.absolutePath, binary.absolutePath),
+                ).redirectErrorStream(true).start()
+            val output = process.inputStream.bufferedReader().readText()
+            check(process.waitFor() == 0) { "FLC-033: codesign of ${binary.name} failed: $output" }
+        }
+    }
+}
+tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" }.configureEach { finalizedBy(signIosTestBinary) }
+tasks.matching { it.name == "iosSimulatorArm64Test" }.configureEach { dependsOn(signIosTestBinary) }
+signIosTestBinary.configure { mustRunAfter(tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" }) }
 val e2eIosTest by tasks.registering {
     group = "verification"
     description = "Runs the e2e level on the iOS simulator against dev (needs the test role's credentials and acceptance.*)."
