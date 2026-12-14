@@ -1257,6 +1257,17 @@ def _accept_runs(plat, refs, ms):
     return runs, problems, notes
 
 
+def _accept_local_done(rel):
+    """After an acceptance report is merged (L-028): the local ledgers and the local copy of the report make way for the
+    merged ones, so `git pull` doesn't refuse to overwrite them. The usage entries went with the change request
+    (_usage_entries); the report on the protected branch is the one that was signed."""
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    sh(['git', 'checkout', f'{REMOTE}/{BASE}', '--', 'sdlc/usage'], check=False)
+    local = os.path.join(ROOT, rel)
+    if os.path.isfile(local) and sh(['git', 'ls-files', '--error-unmatch', rel], check=False).returncode != 0:
+        os.remove(local)
+
+
 def cmd_accept(a):
     """Step 7 (conventions: Acceptance): build the milestone's acceptance report from the Plan, the Test design, the
     test results and evidence of pipeline runs on the protected branch, and the review records; with --signoff, record
@@ -1352,6 +1363,7 @@ def cmd_accept(a):
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
         sha = _finish_bookkeeping(plat, cr, f"{cr['title']} (#{cr['number']})", None, f'accept — {acc_id} (resumed)',
                                   f'sdlc/run accept {ms} {ev} --signoff --clients {a.clients}')
+        _accept_local_done(rel)
         report(f"accept — {cr['title']}: merged to {BASE} ({sha[:7]}, {cr['url']}).", nxt='run `git pull`')
     sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
     os.makedirs(os.path.dirname(os.path.join(wt, rel)), exist_ok=True)
@@ -1368,6 +1380,7 @@ def cmd_accept(a):
     os.unlink(body)
     sha = _finish_bookkeeping(plat, cr, f"{title} (#{cr['number']})", wt, f'accept — {acc_id}',
                               f'sdlc/run accept {ms} {ev} --signoff --clients {a.clients}')
+    _accept_local_done(rel)
     report(f"accept — {PLAN_ID}/{ms} signed off as {decision} by {who} and merged to {BASE} ({sha[:7]}, {cr['url']}), "
            f"with {moved} usage entr{'y' if moved == 1 else 'ies'}.",
            nxt='run `git pull`; then the next milestone, or `sdlc/run status`', waiting='your next command')
