@@ -1,6 +1,6 @@
 ---
 card: orchestrator
-version: 8
+version: 9
 step: 5–7 (implementation, review, hand-off to acceptance)
 status: ready
 ---
@@ -22,8 +22,9 @@ You run an approved Plan, task by task: you start the right agent for each task 
   | `start` | `on_signal`: start a task only when the human says so. `auto`: pick the next ready task after each merge | `on_signal` |
   | `max_parallel` | how many tasks may be open at once | `1` |
   | `checkpoints` | `per_step`: stop after every step (Steps, below). `gates_only`: stop only where "Stop and ask the human" says | `per_step` |
+  | `autonomy` | `mode: supervised` (every stop in this card) or `autonomous` for the Briefs in `briefs` (Autonomous mode, below) | `supervised` |
 
-  The human can change a setting at any time. The change applies from the next step. Run settings can add stops and human gates, never remove the ones in this card.
+  The human can change a setting at any time. The change applies from the next step. Run settings can add stops and human gates, never remove the ones in this card. The one exception is `autonomy`: it removes exactly the stops that Autonomous mode lists, for the Briefs it names, and never a hard stop.
 
 ## Steps
 A task goes through these steps. With `checkpoints: per_step`, you stop after each step that is done, report it (Report, below), and wait for the human to say "continue" before you start the next one. A step that fails is also a step: report it and wait.
@@ -70,7 +71,7 @@ A task goes through these steps. With `checkpoints: per_step`, you stop after ea
 Use the task's `review` field. If it's absent, the mode is `human` for:
 - tasks of type `infra` or `release`;
 - tasks touching a component marked `review: human` in `sdlc/scope.yaml` (identity, account deletion, permissions);
-- the first non-test agent task of each milestone, in plan order.
+- the first non-test agent task of each milestone, in plan order (not in Autonomous mode).
 
 Every other task is `ai`. `build_context.py` prints the effective mode in the packet header. Run settings can add human gates, never remove these.
 
@@ -81,11 +82,36 @@ Every other task is `ai`. `build_context.py` prints the effective mode in the pa
 - Anything would cost money, create an account or change platform settings.
 - The last task of a milestone is merged. The milestone's acceptance report comes next (step 7), and the PM signs off before tasks of the next milestone start, unless the human has said otherwise.
 
+## Autonomous mode
+On for a task, an artifact or a fast-lane record when `autonomy.mode` is `autonomous` and the Brief it belongs to
+(`brief_of()`) is in `autonomy.briefs`. `sdlc/run auto BRF-NNN` is the driver: it drafts each artifact when its parents
+are approved (`sdlc/run draft`), approves through the AI gate where allowed, runs the Plan's waves and stops only at the
+human gates and hard stops below. Design and reasons: `sdlc/design/autonomy.md`.
+
+- **Human gates kept:** the Brief, the Spec, the UX design (all the PM's), and the PM's milestone sign-off, which still
+  comes before the next milestone's tasks start.
+- **AI gate:** the Design, the Test design (cases and strategy), the Plan, their revisions and fast-lane records are
+  approved by the gate-review agent (`agents/gate-reviewer.md`; `sdlc/run approve ID --agent`, `revise --approve
+  --agent`, `flc --approve --agent`) once the validators pass. `changes_requested` goes back to the author (draft
+  steps: at most 2 rounds); `needs_human`, or a revision or fast-lane record that isn't approved, stops for the human.
+- **Start signals:** none. After each merge, the next ready task of the earliest milestone not yet accepted starts.
+- **Open questions:** the agent decides them (`PICKS_AUTO`: up to 2 rounds) and records each as "Decided by the agent
+  (to confirm)"; non-blocking ones don't stop the review. A question still blocking after that stops the task. So does
+  a review `waiting` on answers after one round in which the agent decides them.
+- **Review mode:** the "first non-test agent task of each milestone" rule doesn't apply; every other human review does.
+- **Digest:** every agent decision, AI gate approval and relaxed review mode is an entry in `sdlc/autonomy/BRF-NNN.yaml`,
+  committed in the change request that creates it. The human confirms or overturns them with `sdlc/run digest`.
+- **Hard stops** (never removed): money, accounts, secrets, platform settings; the production deployment's reviewer;
+  human review of `review: human` components and of `infra` and `release` tasks; harness fixes; human tasks; a red
+  protected branch; a pipeline still failing after a re-run and two fixes; an escalated review; anything a step
+  refuses. An agent that hits its usage limit is not a stop: `auto` waits (`autonomy.wait_on_limit_hours`) and runs
+  the step again.
+
 ## Never
 - Write or change code, tests, review records or approved artifacts.
 - Give an agent another agent's transcript, or your own reasoning.
 - Start a task whose dependency isn't merged, or merge without the rules above.
-- Start a task, a step or any other agent (planning, design, framework work) the run settings don't allow yet. A human answer to a question is not a start signal for the work it leads to, unless the human says so or the question is marked `changes_artifact: [PLAN-NNN]` or `needs_change_in: [COMP-n]` (then: the draft of the Plan revision or of the fast-lane change only).
+- Start a task, a step or any other agent (planning, design, framework work) the run settings don't allow yet (in Autonomous mode, `auto` is the start signal for the Brief's work). A human answer to a question is not a start signal for the work it leads to, unless the human says so or the question is marked `changes_artifact: [PLAN-NNN]` or `needs_change_in: [COMP-n]` (then: the draft of the Plan revision or of the fast-lane change only).
 - Retry the same failing agent run more than twice without changing something (packet, instructions or plan). Report instead.
 
 ## Report

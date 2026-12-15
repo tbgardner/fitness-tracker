@@ -22,6 +22,7 @@ Detailed rules: [`conventions.md`](conventions.md) (v1.0). Templates: [`template
 | 3d | UX design (with 3b; products with screens) | `UXD` + theme file + mockups | `ux.md`, `ux-theme.yaml` | UX agent | PM | `check_ux.py` |
 | 3c | Test design — strategy | `TST` | `test.yaml` | Test agent | Tech lead | `check_test.py` |
 | 4 | Planning | `PLAN` (+ generated view) | `plan.yaml` | Planning agent | Tech lead | `check_plan.py`, `render_plan.py` |
+| 2–4 | AI gate (autonomous mode only) | `GATE` record per round | `gate.yaml` | Gate-review agent | Stands in for the tech lead (and the PM for Test design cases) | `sdlc/run approve --agent` |
 | 5 | Implementation | Code + tests per task | — | Orchestrator; test agent (acceptance tests first), coding agent | Review step | `build_context.py`, `check_change.py`, `check_cases.py`, pipeline |
 | 6 | Review | `REV` per round | `review.yaml` | Pipeline + review agent (+ human) | Merge rules | outcome check in `sdlc/run review`, merge rules in `sdlc/run merge` |
 | 7 | Acceptance | `ACC` per milestone | `acceptance.yaml` | Generated (`sdlc/run accept`) | PM | `build_acceptance.py` |
@@ -86,6 +87,8 @@ sdlc/
   artifacts/<feature>/     BRF, SPEC, TST, DES (+ .openapi.yaml, data files), PLAN (+ view), FLC
   pi/                      PI records (cadence: pi only)
   reviews/<PLAN>/<TASK>/   review records, written after merge
+  reviews/gates/           AI gate records (autonomous run mode)
+  autonomy/                one digest per autonomous Brief: what agents decided and AI gates approved
   releases/                REL, ACC, FBK
   usage/                   one usage ledger per Brief (+ product.yaml)
   templates/  tools/  agents/  conventions.md  README.md   (the framework itself)
@@ -156,6 +159,40 @@ The coding agent gets the reasons with the findings. A record it can't check, be
 
 **Taking over a change request opened without `sdlc/run`** (not part of the normal path): `sdlc/run adopt TASK-n --round N`, where N is the number of review rounds already done.
 
+## Autonomous runs: `sdlc/run auto`
+
+For the Briefs listed in `sdlc/run.yaml → autonomy` (`mode: autonomous`, `briefs: [BRF-003]`), one command takes the
+Brief from its approved version to accepted milestones and stops only where a human is needed. Every other Brief runs
+supervised, as above. Design and reasons: [`design/autonomy.md`](design/autonomy.md); the rules: orchestrator card v9,
+Autonomous mode.
+
+```bash
+caffeinate -i sdlc/run auto BRF-003     # keep the Mac awake; run it again after each stop
+sdlc/run auto BRF-003 --dry-run          # what it would do next, and why
+sdlc/run digest BRF-003                  # what the agents decided and the AI gates approved, waiting for you
+sdlc/run digest BRF-003 --confirm all    # or --confirm D-1,D-4; --overturn D-3 --message answer.md
+```
+
+- **What it does by itself:** drafts the Spec, the Test design (cases, then strategy), the Design and the Plan as soon as
+  their parents are approved (`sdlc/run draft STEP BRF-NNN`, the step's agent through the adapter; its checker and the
+  validators run, then the draft is merged as `status: draft`); approves the Design, the Test design and the Plan through
+  the AI gate (`sdlc/run approve ID --agent`: the gate-review agent, `agents/gate-reviewer.md`; `changes_requested` goes
+  back to the drafting agent, at most `max_gate_rounds` times); then runs the Plan's tasks, milestone by milestone, as
+  `sdlc/run wave` does, without start signals. Agents decide their own open questions; revisions and fast-lane records
+  an answer needs are approved through the AI gate.
+- **Where it stops for you:** the Brief, the Spec and the UX design gates (`sdlc/run approve SPEC-nnn`, and the UX
+  step, which runs in a Claude chat because its mockups go on a design canvas); each milestone's acceptance report
+  (`sdlc/run accept MS-n --signoff`); and the hard stops: money, accounts, secrets and platform settings, human review of
+  identity, infra and release tasks, harness fixes, human tasks, repeated pipeline failures, escalated reviews,
+  `needs_human` from a gate, and anything a step refuses. Each stop says what to run; then `sdlc/run auto BRF-NNN` again.
+- **What it never hides:** every agent decision, AI gate approval and relaxed review mode is a digest entry in
+  `sdlc/autonomy/BRF-NNN.yaml`, committed with the change request it belongs to. `sdlc/run status` shows how many wait for
+  you. An overturn records your answer and says which command acts on it.
+- **Bounds:** `max_actions` and `max_hours` per invocation. An agent that hits its usage limit makes `auto` wait (up to
+  `wait_on_limit_hours`) and run the same step again. Log: `.sdlc/auto/BRF-NNN.log`.
+- **Unattended on a Mac:** `caffeinate -i` keeps it awake. A locked screen locks the keychain and pushes fail with
+  -25308: run `gh auth setup-git` once, so git uses the GitHub CLI's token.
+
 ## Status
 
 - Steps 0–4: templates and checkers done; tried end to end on the fitness tracker (BRF-001 → PLAN-001, all approved).
@@ -165,4 +202,5 @@ The coding agent gets the reasons with the findings. A record it can't check, be
 - Orchestrator: `sdlc/run` (S1–S7, task, wave, adopt) with the Claude Code agent adapter (`adapters/claude-code/run_agent.py`) and the GitHub platform adapter (`adapters/github/platform.py`); every agent run logs its usage.
 - Lessons: `LESSONS.md` with a Log every framework change adds to (`check_lessons.py`).
 - Cadence: `cadence: flow | pi` in the constitution; PI record template, `check_pi.py` (run by `sdlc-validate.sh`) and the readiness check (`readiness.py`, in `sdlc/run status`) done, not yet run on a real PI. Wave gating by sprint and the gate-load report are next (`design/cadence.md`).
+- Autonomous run mode: `sdlc/run auto`, `draft`, `approve --agent`, `digest`, the gate-review agent card and the gate record template (L-032); first run on BRF-003.
 - To build: the shared `sdlc validate` command, GitLab + Copilot adapters to prove portability, tracker sync.

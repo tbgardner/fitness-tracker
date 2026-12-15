@@ -130,6 +130,8 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 | Release | Generated; rollout and rollback written by agent | Evidence complete + human | Tech lead and PM |
 | Feedback | Generated metrics + agent analysis | Human review | PM and tech lead |
 
+**Autonomous run mode** (`sdlc/run.yaml → autonomy`, orchestrator card: Autonomous mode): for the Briefs it names, the gates of the Design, both parts of the Test design, the Plan, their revisions and fast-lane records are "Validator + AI gate": the gate-review agent (`agents/gate-reviewer.md`) approves in the human's place, `approved_by` records it as `AI gate (gate-reviewer@n, <model>)`, its record is committed under `sdlc/reviews/gates/`, and the human can overturn it afterwards from the digest (`sdlc/autonomy/BRF-NNN.yaml`). An overturn is an answer like any other: a new version or a fast-lane change. The Brief, the Spec, the UX design, acceptance, release and feedback gates stay human in every mode, and the gate-review agent hands an artifact to the human (`needs_human`) when it changes an approved Brief, Spec or UX design, adds cost, an account, a secret or a platform setting, or touches identity, account deletion or permissions.
+
 ## 6. Validation rules
 
 ### Brief (`BRF`)
@@ -240,7 +242,7 @@ The ID is the source of truth; links are the clickable layer on top (renders on 
 3. Merge only when: all `checks` pass; the latest round's `ai_review.outcome` is `approved`; no blocking or major finding is open; every covered AC is `met` and every assigned case `proven`; and, when the task's `review` is `human`, the human decision is `approved` on that same commit. The orchestrator doesn't take the recorded outcome on trust: it applies this rule to the record and keeps the stricter outcome, and a record it can't check (YAML that doesn't parse, a covered AC or assigned case without a verdict) never leads to a merge without a human.
 4. After 3 rounds without approval the outcome is `escalated` and a human takes over: they merge as is (with their approval, a follow-up in a fast-lane change) or grant one more round with a message to the author, a diagnosis or a direction (`sdlc/run task TASK-n --message <file>`). A round after that which isn't approved escalates again.
 5. Storage: while open, rounds are pipeline outputs plus a summary comment on the change request — never committed to its branch (that would create a new commit and void approvals). After merge, an adapter commits closed rounds to the protected branch under `sdlc/reviews/<PLAN>/<TASK>/r<n>.yaml`. Rounds of change requests closed without merging are not kept.
-6. Each Plan task has `review: human | ai`. If absent: `human` for tasks of type infra or release, tasks touching identity, account deletion or permissions, and the first implementing task of each milestone; `ai` otherwise.
+6. Each Plan task has `review: human | ai`. If absent: `human` for tasks of type infra or release, tasks touching identity, account deletion or permissions, and the first implementing task of each milestone (not in the autonomous run mode); `ai` otherwise.
 
 ### Acceptance (`ACC`) — template `templates/acceptance.yaml`
 1. One report per milestone, generated after every deployment to the test environment; frozen when the PM signs off.
