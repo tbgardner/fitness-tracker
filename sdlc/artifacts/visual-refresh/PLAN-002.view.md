@@ -1,4 +1,4 @@
-# PLAN-002 v1 — Fitness tracker — visual refresh
+# PLAN-002 v2 — Fitness tracker — visual refresh
 
 > Generated from `PLAN-002.yaml` — do not edit. Status: **approved**. Parent: DES-002 v1, TST-002 v2, UXD-002 v1.
 

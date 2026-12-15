@@ -1,0 +1,33 @@
+id: GATE-PLAN-002-v2-r1
+type: gate
+artifact: PLAN-002
+version: 2
+part: null
+round: 1
+date: 2026-12-15
+stands_in_for: tech_lead
+agent: gate-reviewer@1 (Claude Code / claude-opus-5-5)
+author: planning@6
+outcome: approve
+summary: 'v2 changes only TASK-17 and TASK-19 (diff against v1, commit c72aebc). It applies the answer to Q-TASK-17-1: TC-1.2.1
+  moves from TASK-17''s tests to TASK-19''s, because the browser run of the case needs allowWide, which TASK-19 adds to App
+  (D-4). Checked against Plan rules 2a, 3, 7, 7a and 9 and the TC-1.2.1 test file. TC-1.2.1 has exactly one implementing task
+  (TASK-19) and one writing task (TASK-6). US-1.AC-2, which TASK-17 covers, is proven by TASK-19, which depends on TASK-17.
+  TASK-19 depends on TASK-6. Both definitions of done can be checked. No scope, cost, account, secret, platform setting or
+  human-review component changes, and no change to the Brief, Spec or UX design. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: TASK-17 / definition_of_done[0]
+  text: 'TASK-17 now has tests: [], so the case tooling won''t require its phone run. The definition-of-done line is still
+    checkable: the phone run is its own test, `tst_002_tc_1_2_1 login and calendar are shown in the dark theme on a phone
+    set to a light appearance` (tests/acceptance/src/ui/.../theme/DarkThemeUiTest.kt). The TASK-17 reviewer has to check that
+    it passes, and that only the browser-run test (allowWide = true) is still failing.
+
+    '
+  fix: None needed in the Plan. The TASK-17 review checks it.
+earlier_findings: []
+needs_human: null
