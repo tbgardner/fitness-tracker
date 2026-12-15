@@ -93,11 +93,11 @@ Terms of SPEC-001 keep their meaning here (User, Exercise, Muscle group, Workout
 - <a id="us-2-ac-2"></a>**US-2.AC-2** `source: brief`
   - **Given** a logged-in user on a phone, on Calendar
   - **When** they choose "PRs" in the navigation bar
-  - **Then** the PR dashboard of [SPEC-001/US-9](SPEC-001.md#us-9) is shown and "PRs" is the marked entry
+  - **Then** the PR dashboard of [SPEC-001/US-9](../fitness-tracker/SPEC-001.md#us-9) is shown and "PRs" is the marked entry
 - <a id="us-2-ac-3"></a>**US-2.AC-3** `source: brief`
   - **Given** a logged-in user on Profile
   - **When** they choose "Log out"
-  - **Then** the session ends and any screen with user data requires logging in again, as in [SPEC-001/US-2.AC-3](SPEC-001.md#us-2-ac-3)
+  - **Then** the session ends and any screen with user data requires logging in again, as in [SPEC-001/US-2.AC-3](../fitness-tracker/SPEC-001.md#us-2-ac-3)
 - <a id="us-2-ac-4"></a>**US-2.AC-4** `source: brief`
   - **Given** a logged-in user on Calendar or PRs
   - **When** the screen is shown
@@ -125,7 +125,7 @@ Terms of SPEC-001 keep their meaning here (User, Exercise, Muscle group, Workout
 - <a id="us-3-ac-2"></a>**US-3.AC-2** `source: brief`
   - **Given** a logged-in user on Calendar
   - **When** they choose "Log workout"
-  - **Then** a new workout opens, as [SPEC-001/US-4.AC-2](SPEC-001.md#us-4-ac-2) describes, with the date and time of now
+  - **Then** a new workout opens, as [SPEC-001/US-4.AC-2](../fitness-tracker/SPEC-001.md#us-4-ac-2) describes, with the date and time of now
 
 **Edge cases & errors**
 - "Log workout" in an empty month: shown next to the message of [US-5.AC-3](#us-5-ac-3); the button of this story stays visible as well.
@@ -140,15 +140,15 @@ Terms of SPEC-001 keep their meaning here (User, Exercise, Muscle group, Workout
 - <a id="us-4-ac-1"></a>**US-4.AC-1** `source: brief`
   - **Given** the user's most recent earlier workout has Barbell Bench Press set 1 of 5 reps × 105 kg and set 2 of 5 reps × 100 kg
   - **When** they add Barbell Bench Press to a new workout
-  - **Then** each set row has three separate columns: previous performance, reps and weight; set 1 shows "5 × 105" and set 2 shows "5 × 100" in the previous-performance column, and the previous workout's date is shown, as [SPEC-001/US-5.AC-1](SPEC-001.md#us-5-ac-1) requires
+  - **Then** each set row has three separate columns: previous performance, reps and weight; set 1 shows "5 × 105" and set 2 shows "5 × 100" in the previous-performance column, and the previous workout's date is shown, as [SPEC-001/US-5.AC-1](../fitness-tracker/SPEC-001.md#us-5-ac-1) requires
 - <a id="us-4-ac-2"></a>**US-4.AC-2** `source: brief`
   - **Given** previous performance has 3 sets and the user enters 4
   - **When** the sets are shown
-  - **Then** the rows are aligned by set number and set 4 has an empty cell in the previous-performance column, as [SPEC-001/US-5.AC-2](SPEC-001.md#us-5-ac-2) requires
+  - **Then** the rows are aligned by set number and set 4 has an empty cell in the previous-performance column, as [SPEC-001/US-5.AC-2](../fitness-tracker/SPEC-001.md#us-5-ac-2) requires
 - <a id="us-4-ac-3"></a>**US-4.AC-3** `source: brief`
   - **Given** the user has never logged an exercise before the workout's date
   - **When** they add it
-  - **Then** the previous-performance column shows "First time logging this exercise", as [SPEC-001/US-5.AC-3](SPEC-001.md#us-5-ac-3) requires
+  - **Then** the previous-performance column shows "First time logging this exercise", as [SPEC-001/US-5.AC-3](../fitness-tracker/SPEC-001.md#us-5-ac-3) requires
 - <a id="us-4-ac-4"></a>**US-4.AC-4** `source: inferred`
   - **Given** a phone 360 dp wide and a set row with previous performance "5 × 105"
   - **When** the log-workout screen is shown
@@ -183,11 +183,11 @@ Terms of SPEC-001 keep their meaning here (User, Exercise, Muscle group, Workout
 - <a id="us-5-ac-5"></a>**US-5.AC-5** `source: inferred`
   - **Given** the user has no workout in March 2027
   - **When** the Calendar shows March 2027
-  - **Then** the month's days, the weekday headers, "Previous month", "Next month" and the legend are still shown, as [SPEC-001/US-8.AC-3](SPEC-001.md#us-8-ac-3) requires
+  - **Then** the month's days, the weekday headers, "Previous month", "Next month" and the legend are still shown, as [SPEC-001/US-8.AC-3](../fitness-tracker/SPEC-001.md#us-8-ac-3) requires
 
 **Edge cases & errors**
 - Today inside an empty month (a new user): the day cell is marked and the message is shown ([US-5.AC-1](#us-5-ac-1), [US-5.AC-3](#us-5-ac-3)).
-- Today with workouts: the day shows its dots and the today mark ([US-5.AC-1](#us-5-ac-1), [SPEC-001/US-8.AC-1](SPEC-001.md#us-8-ac-1)).
+- Today with workouts: the day shows its dots and the today mark ([US-5.AC-1](#us-5-ac-1), [SPEC-001/US-8.AC-1](../fitness-tracker/SPEC-001.md#us-8-ac-1)).
 
 ### <a id="us-6"></a>US-6: Month and day side by side in a wide browser window
 - **Covers:** [BRF-003/CAP-6](BRF-003.md#cap-6)
@@ -203,14 +203,14 @@ Terms of SPEC-001 keep their meaning here (User, Exercise, Muscle group, Workout
 - <a id="us-6-ac-2"></a>**US-6.AC-2** `source: inferred`
   - **Given** the wide layout with March 2026 shown and workouts on 2026-03-08 and 2026-03-10
   - **When** the user clicks 2026-03-10
-  - **Then** the workouts of that day are listed next to the month, and each can be opened to view or edit, as [SPEC-001/US-8.AC-4](SPEC-001.md#us-8-ac-4) requires
+  - **Then** the workouts of that day are listed next to the month, and each can be opened to view or edit, as [SPEC-001/US-8.AC-4](../fitness-tracker/SPEC-001.md#us-8-ac-4) requires
 - <a id="us-6-ac-3"></a>**US-6.AC-3** `source: inferred`
   - **Given** a logged-in user in a browser window 400 px wide, on Calendar
   - **When** the screen is shown
   - **Then** the phone layout is used: the month and the selected day's workout are not side by side ([BR-4](#br-4))
 
 **Edge cases & errors**
-- A workout too large to be fully visible (up to 40 exercises, [SPEC-001/BR-11](SPEC-001.md#br-11)), a selected day with no workout and the day selected when the screen opens: [Q-2](#q-2).
+- A workout too large to be fully visible (up to 40 exercises, [SPEC-001/BR-11](../fitness-tracker/SPEC-001.md#br-11)), a selected day with no workout and the day selected when the screen opens: [Q-2](#q-2).
 - The size at which the wide layout starts: [BR-4](#br-4), [Q-2](#q-2).
 
 ### <a id="us-7"></a>US-7: An app icon on the home screen
@@ -302,19 +302,19 @@ Terms of SPEC-001 keep their meaning here (User, Exercise, Muscle group, Workout
 ## 5. Business rules
 | ID | Rule | Applies to |
 |---|---|---|
-| <a id="br-1"></a>BR-1 | The muscle-group colours keep [SPEC-001/BR-5](SPEC-001.md#br-5)'s order (chest, back, legs, shoulders, arms, core), one distinct colour each, and stay distinct from each other and from the dark background. | [US-1](#us-1) |
+| <a id="br-1"></a>BR-1 | The muscle-group colours keep [SPEC-001/BR-5](../fitness-tracker/SPEC-001.md#br-5)'s order (chest, back, legs, shoulders, arms, core), one distinct colour each, and stay distinct from each other and from the dark background. | [US-1](#us-1) |
 | <a id="br-2"></a>BR-2 | The app is dark only: there is no light theme and the device's light or dark setting is ignored. | [US-1](#us-1) |
 | <a id="br-3"></a>BR-3 | Every colour of every screen comes from the theme; screen code writes no colour value of its own. | [US-1](#us-1) |
 | <a id="br-4"></a>BR-4 | The wide layout is used in the web app when the window is at least 1024 px wide; narrower windows use the phone layout. *(inferred, [Q-2](#q-2))* | [US-6](#us-6) |
 | <a id="br-5"></a>BR-5 | The product's name is "Liftbook", written like that everywhere the name shows. | [US-9](#us-9) |
 
 ## 6. Non-functional requirements
-SPEC-001's NFRs keep applying, among them [SPEC-001/NFR-1](SPEC-001.md#nfr-1) (API speed), [SPEC-001/NFR-4](SPEC-001.md#nfr-4) (cost), [SPEC-001/NFR-6](SPEC-001.md#nfr-6) (supported clients) and [SPEC-001/NFR-7](SPEC-001.md#nfr-7) (accessibility); this Spec does not change them.
+SPEC-001's NFRs keep applying, among them [SPEC-001/NFR-1](../fitness-tracker/SPEC-001.md#nfr-1) (API speed), [SPEC-001/NFR-4](../fitness-tracker/SPEC-001.md#nfr-4) (cost), [SPEC-001/NFR-6](../fitness-tracker/SPEC-001.md#nfr-6) (supported clients) and [SPEC-001/NFR-7](../fitness-tracker/SPEC-001.md#nfr-7) (accessibility); this Spec does not change them.
 
 | ID | Category | Requirement | Threshold | Verification |
 |---|---|---|---|---|
 | <a id="nfr-1"></a>NFR-1 | accessibility | The theme meets the accessibility baseline in the dark theme, the only one | Text contrast ≥ 4.5:1; controls, focus marks and meaningful graphics (muscle-group dots) ≥ 3:1 (WCAG 2.1) | Contrast computed by `check_ux.py` on the theme file |
-| <a id="nfr-2"></a>NFR-2 | accessibility | The restyled screens keep [SPEC-001/NFR-7](SPEC-001.md#nfr-7): WCAG 2.1 AA on the web, touch targets ≥ 48 dp, calendar dots distinguishable without colour | 0 violations found by the automated accessibility scan ([BRF-003/M-4](BRF-003.md#m-4)); every navigation bar entry ≥ 48 dp | Automated accessibility scan in every UI test run, as in TST-001, plus the manual screen-reader review before release |
+| <a id="nfr-2"></a>NFR-2 | accessibility | The restyled screens keep [SPEC-001/NFR-7](../fitness-tracker/SPEC-001.md#nfr-7): WCAG 2.1 AA on the web, touch targets ≥ 48 dp, calendar dots distinguishable without colour | 0 violations found by the automated accessibility scan ([BRF-003/M-4](BRF-003.md#m-4)); every navigation bar entry ≥ 48 dp | Automated accessibility scan in every UI test run, as in TST-001, plus the manual screen-reader review before release |
 | <a id="nfr-3"></a>NFR-3 | maintainability | No colour value is written in screen code outside the theme *(inferred)* | 0 colour values (baseline 21, `Color(0x…)`, `Color.White` and `Color.Black` in app/src/commonMain on 13 December 2026) | Check in the pipeline ([BRF-003/M-2](BRF-003.md#m-2)) |
 | <a id="nfr-4"></a>NFR-4 | performance | The web app's download size after the restyle *(inferred, [Q-5](#q-5))* | At most 110% of its size before this Brief | Size of the web build measured before and after |
 
@@ -333,7 +333,7 @@ SPEC-001's NFRs keep applying, among them [SPEC-001/NFR-1](SPEC-001.md#nfr-1) (A
 | <a id="q-1"></a>Q-1 | [BRF-003/CAP-2](BRF-003.md#cap-2) puts the navigation bar at the bottom "on phones". How does a user move between Calendar, PRs and Profile in the wide web layout (and on a phone-sized web window)? Options: (1) the same bottom bar everywhere; (2) a bar or side rail on the left in the wide layout and the bottom bar below the breakpoint; (3) a top bar in the wide layout. Recommendation: (2), so the wide layout keeps its height for the month and the day; the UX design draws it. | Spec agent | [US-2](#us-2), [US-6](#us-6) | open | |
 | <a id="q-2"></a>Q-2 | The Brief gives only a 1280 × 800 px window for the wide layout. Four points need your decision. (a) From which width does the wide layout start? Recommendation: 1024 px ([BR-4](#br-4)); narrower windows use the phone layout. (b) Which day is selected when Calendar opens? Recommendation: today. (c) A workout of up to 40 exercises can't be fully visible in 800 px: is the "fully visible" rule of [BRF-003/M-3](BRF-003.md#m-3) only for workouts that fit (recommendation: the 5 exercises × 3 sets of [US-6.AC-1](#us-6-ac-1)), with a scrolling day panel for larger ones? (d) What does the day panel show for a selected day with no workout? Recommendation: a "Log workout" button, with no new text. | Spec agent | [US-6](#us-6), [BR-4](#br-4) | open | |
 | <a id="q-3"></a>Q-3 | Which store screenshots does [US-10](#us-10) deliver? Recommendation: Calendar, log workout (with previous performance) and PRs, in the sizes Google Play and the App Store require for one phone size each, taken from the Android and iOS end-to-end runs; the web app is not in the stores. Say if you want more screens (for example Profile) or a different count. | Spec agent | [US-10](#us-10) | open | |
-| <a id="q-4"></a>Q-4 | Where does the new name replace "Fitness tracker" besides the places [CAP-10](BRF-003.md#cap-10) lists? (a) The text of the account emails: which words? Recommendation: only the product name in the sender name and subject changes; the rest of the email stays. (b) The privacy notice, which names the product: a new notice version means users accept it again ([SPEC-001/US-1](SPEC-001.md#us-1)). Recommendation: leave it for the PM to decide with the store listings. (c) The web app icon in the tab: use the app icon. (d) Android package name and iOS bundle id: unchanged, because they can't change once an app is published; recommendation: keep. Which options do you accept? | Spec agent | [US-9](#us-9) | open | |
+| <a id="q-4"></a>Q-4 | Where does the new name replace "Fitness tracker" besides the places [CAP-10](BRF-003.md#cap-10) lists? (a) The text of the account emails: which words? Recommendation: only the product name in the sender name and subject changes; the rest of the email stays. (b) The privacy notice, which names the product: a new notice version means users accept it again ([SPEC-001/US-1](../fitness-tracker/SPEC-001.md#us-1)). Recommendation: leave it for the PM to decide with the store listings. (c) The web app icon in the tab: use the app icon. (d) Android package name and iOS bundle id: unchanged, because they can't change once an app is published; recommendation: keep. Which options do you accept? | Spec agent | [US-9](#us-9) | open | |
 | <a id="q-5"></a>Q-5 | The Brief says to measure the web download before and after, with no limit. Proposed limit: at most 110% of the size before ([NFR-4](#nfr-4)). Accept, or give another? | Spec agent | [NFR-4](#nfr-4) | open | |
 
 ## 9. Approval checklist

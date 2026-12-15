@@ -63,6 +63,10 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   (sdlc/reviews/…/human.yaml, with your findings) and the usage entries, so the task
                                   counts as merged and the tasks that depend on it can start
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
+  sdlc/run answer ARTIFACT-ID --answer "Q-1: …" [--answer …] | --accept-recommendations [--except Q-n,…] [--as NAME]
+                                  your answers to a draft artifact's open questions (Brief, Spec, Design, Test design,
+                                  Plan, UX design, CON): its authoring agent applies them, the checks run, it is merged
+                                  again as a draft; then its gate
   sdlc/run approve ARTIFACT-ID [--as NAME] [--part cases|strategy]
                                   the human approves a draft artifact: checks, checklist, approval change request
   sdlc/run done FLC-nnn [--cr N]  marks an approved fast-lane record done once its code is merged: confirm its
@@ -83,7 +87,7 @@ Autonomous run mode (run.yaml → autonomy; orchestrator card: Autonomous mode; 
                                   --approve --agent`, `done FLC-nnn --agent`); its record goes to sdlc/reviews/gates/
   sdlc/run digest BRF-nnn [--confirm D-1,D-2|all] [--overturn D-n --message FILE]
                                   what agents decided and AI gates approved (sdlc/autonomy/BRF-nnn.yaml), for you
-`approve`, `done`, `records`, `close`, `confirm`, `draft` and `digest` resume: run again after a failed pipeline and they wait for and merge the open change request.
+`approve`, `done`, `records`, `close`, `confirm`, `draft`, `answer` and `digest` resume: run again after a failed pipeline and they wait for and merge the open change request.
 
 Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/, .sdlc/locks/.
 Renumbered plans (Plan rule 13): merged titles map to current numbers by commit ancestry, open change requests by
@@ -1110,7 +1114,8 @@ def _finish_bookkeeping(plat, cr, title, wt, what, cmd):
 OWNED_BRANCHES = (('task/', 'sdlc/run task TASK-n'), ('flc/', 'sdlc/run flc FLC-nnn'), ('records/PLAN-', 'sdlc/run records TASK-n'),
                   ('close/', 'sdlc/run close TASK-n'), ('approve/', 'sdlc/run approve ARTIFACT'),
                   ('done/', 'sdlc/run done FLC-nnn'), ('revise/', 'sdlc/run revise TASK-n'), ('accept/', 'sdlc/run accept MS-n'),
-                  ('draft/', 'sdlc/run draft STEP BRF-nnn'), ('digest/', 'sdlc/run digest BRF-nnn'))
+                  ('draft/', 'sdlc/run draft STEP BRF-nnn'), ('digest/', 'sdlc/run digest BRF-nnn'),
+                  ('answer/', 'sdlc/run answer ARTIFACT'))
 
 
 def cmd_ship(a):
@@ -5155,7 +5160,8 @@ def _auto_next(brief):
     bid, bm = ch['BRF']
     if bm.get('status') != 'approved':
         return ('stop', f"{brief} is {bm.get('status')}: the Brief's gate is the PM's.", [],
-                f'answer its open questions; `sdlc/run approve {brief} --as "Name (PM)"`; then `sdlc/run auto {brief}`')
+                f'answer its open questions (`sdlc/run answer {brief} --answer "Q-n: …"` or --accept-recommendations); '
+                f'`sdlc/run approve {brief} --as "Name (PM)"`; then `sdlc/run auto {brief}`')
     if 'SPEC' not in ch:
         return ('run', 'Draft the Spec (spec agent)', ['draft', 'spec', brief], {})
     sid, sm = ch['SPEC']
@@ -5164,8 +5170,9 @@ def _auto_next(brief):
         oq = _open_questions(sm, _artifact_meta(path)[1], path) if path else []
         return ('stop', f"{sid} is {sm.get('status')}: the Spec's gate is the PM's.",
                 [f"open questions: {', '.join(oq)}"] if oq else [],
-                f'read {sid}, answer its open questions in it, then `sdlc/run approve {sid} --as "Name (PM)"`; '
-                f'then `sdlc/run auto {brief}`')
+                (f'read {sid}; answer its open questions: `sdlc/run answer {sid} --answer "Q-1: …" [--answer …]` (or '
+                 f'--accept-recommendations [--except Q-n,…]); then ' if oq else f'read {sid}, then ') +
+                f'`sdlc/run approve {sid} --as "Name (PM)"`; then `sdlc/run auto {brief}`')
     st = _auto_state(brief)
     if 'TST' not in ch:
         return ('run', 'Draft the Test design cases (test-design agent)', ['draft', 'test-design', brief, '--part', 'cases'], {})
@@ -5324,6 +5331,265 @@ def cmd_auto(a):
 
 
 
+# ---------------------------------------------------------------- answer: a human's answers to a draft artifact's questions
+# artifact type → (author's role card, usage phase)
+AUTHOR = {'BRF': ('intake', 'intake'), 'SPEC': ('spec', 'spec'), 'DES': ('design', 'design'),
+          'TST': ('test-design', 'test_design'), 'PLAN': ('planning', 'planning'), 'UXD': ('ux', 'design'),
+          'CON': ('constitution', 'constitution')}
+
+
+def _open_qids(path):
+    meta, text = _artifact_meta(path)
+    return [q.upper() for q in _open_questions(meta, text, path)]
+
+
+def _artifact_checks(aid, rel, wt):
+    """The checker of the artifact's type, links and the sdlc validators, in worktree `wt`. Returns failures."""
+    kind = aid.split('-')[0]
+    tools = os.path.join(wt, 'sdlc', 'tools')
+    path = os.path.join(wt, rel)
+    d = os.path.dirname(path)
+    meta, _ = _artifact_meta(path)
+    par = {str(p.get('id')).split('-')[0]: str(p.get('id')) for p in meta.get('parents') or [] if isinstance(p, dict)}
+
+    def spec_of(x):
+        m = _artifact_meta(os.path.join(d, x + ('.md' if x.startswith(('DES', 'SPEC', 'UXD')) else '.yaml')))[0]
+        return next(str(p['id']) for p in m.get('parents') or [] if str(p.get('id')).startswith('SPEC-'))
+    cmds = []
+    if kind == 'BRF':
+        cmds = [['check_brief.py', path, '--root', wt]]
+    elif kind == 'SPEC':
+        cmds = [['check_spec.py', path, '--root', wt], ['check_supersedes.py', path, '--root', wt]]
+    elif kind == 'DES':
+        cat = sorted(p for p in glob.glob(f'{d}/{aid}-*.yaml') if not p.endswith('.openapi.yaml'))
+        cmds = [['check_design.py', path, f"{d}/{par['SPEC']}.md", f'{d}/{aid}.openapi.yaml', *cat]]
+    elif kind == 'TST':
+        cmds = [['check_test.py', path, f"{d}/{par['SPEC']}.md"]]
+    elif kind == 'UXD':
+        cmds = [['check_ux.py', path, f"{d}/{par['SPEC']}.md"]]
+    elif kind == 'PLAN':
+        des, tst = par['DES'], par['TST']
+        cmds = [['check_plan.py', path, f'{d}/{spec_of(tst)}.md', f'{d}/{des}.md', f'{d}/{des}.openapi.yaml',
+                 f'{d}/{tst}.yaml'], ['render_plan.py', path]]
+    fails = []
+    for c in cmds:
+        p = subprocess.run([sys.executable, os.path.join(tools, c[0]), *c[1:]], cwd=d, capture_output=True, text=True)
+        if p.returncode != 0:
+            fails.append(f"{c[0]}: " + ' | '.join([l for l in (p.stdout + p.stderr).splitlines() if l.strip()][-8:]))
+    if path.endswith('.md'):   # agents write plain IDs; linkify adds anchors and links (format only)
+        subprocess.run([sys.executable, os.path.join(tools, 'linkify.py'), path], cwd=d, capture_output=True, text=True)
+        p = subprocess.run([sys.executable, os.path.join(tools, 'checklinks.py'), path], cwd=d, capture_output=True,
+                           text=True)
+        if p.stdout.strip() != 'all links resolve':
+            fails.append('checklinks.py: ' + ' | '.join(p.stdout.splitlines()[:8]))
+    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    if v.returncode != 0:
+        fails.append('sdlc-validate.sh: ' + ' | '.join([l for l in (v.stdout + v.stderr).splitlines()
+                                                         if l.strip() and not l.startswith('::')][-8:]))
+    return fails
+
+
+def cmd_answer(a):
+    """A human's answers to the open questions of a draft artifact: its authoring agent writes them in and applies them
+    (the items they change, their sources), the checks run, and the draft is merged again. Approval stays a separate step."""
+    kind = a.artifact.split('-')[0]
+    if kind == 'FLC':
+        report(f'nothing: a fast-lane record\'s questions are answered with `sdlc/run flc TASK-n --answer "Q-…: …"`.', ok=False)
+    if kind not in AUTHOR:
+        report(f'nothing: {a.artifact}: `sdlc/run answer` takes a Brief, Spec, Design, Test design, Plan, UX design or the '
+               f'constitution (CON). A task\'s questions: `sdlc/run task TASK-n --answer …`.', ok=False)
+    path = _artifact_file(a.artifact)
+    if not path:
+        report(f'nothing: no artifact {a.artifact} under sdlc/artifacts/ (CON: sdlc/constitution.md), or more than one.',
+               ok=False)
+    meta, text = _artifact_meta(path)
+    rel = os.path.relpath(path, ROOT)
+    version = meta.get('version', 1)
+    if meta.get('status') == 'approved':
+        report(f'nothing: {a.artifact} v{version} is approved, and an approved artifact never changes (conventions §3).',
+               nxt=('a new version through `sdlc/run revise TASK-n` (an answer to a task\'s question), or by its owner\'s '
+                    'step' if kind in ('DES', 'TST', 'PLAN') else 'a new version by its owner\'s step (the PM\'s, for a '
+                    'Brief or Spec)'), ok=False)
+    open_q = _open_qids(path)
+    if not open_q:
+        report(f'nothing: {a.artifact} v{version} has no open questions.',
+               nxt=f'its gate: `sdlc/run approve {a.artifact}' + (' --agent' if ai_gate_allowed(a.artifact) else '') + '`',
+               ok=False)
+    answers = {}
+    for x in a.answer or []:
+        m = re.match(r'\s*(Q-\d+)\s*:\s*(.+)$', x, re.S | re.I)
+        if not m:
+            report(f'nothing: an answer is "Q-n: your answer", not {x!r}.', ok=False)
+        answers[m.group(1).upper()] = m.group(2).strip()
+    if a.accept_recommendations:
+        skip = {x.strip().upper() for x in (a.except_ or '').split(',') if x.strip()}
+        for q in open_q:
+            if q not in answers and q not in skip:
+                answers[q] = 'Accepted as recommended in the question (the option it recommends, as written).'
+    if not answers:
+        report(f'nothing: no answers given. Open in {a.artifact}: {", ".join(open_q)}.',
+               nxt=f'`sdlc/run answer {a.artifact} --answer "Q-1: …" [--answer …]`, or --accept-recommendations '
+                   f'[--except Q-n,…]', ok=False)
+    unknown = [q for q in answers if q not in open_q]
+    if unknown:
+        report(f"nothing: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not open in {a.artifact} "
+               f"(open: {', '.join(open_q)}).", ok=False)
+    who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+    today = datetime.date.today().isoformat()
+    card, phase = AUTHOR[kind]
+    ids = sorted(answers, key=lambda q: int(q[2:]))
+    branch = f"answer/{a.artifact}-v{version}-{'-'.join(q.lower() for q in ids)}"
+    plat = platform()
+    cr = plat.find_change_request(branch)
+    if cr:   # resume after a failed pipeline
+        sha = _finish_bookkeeping(plat, cr, f"{cr['title']} (#{cr['number']})", None, f'answer — {a.artifact}',
+                                  f'sdlc/run answer {a.artifact}')
+        if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
+            sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
+        report(f"answer — {a.artifact}: merged to {BASE} ({sha[:7]}, {cr['url']}).", nxt=_answer_next(a.artifact))
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    if os.path.isdir(wt):
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+
+    def drop(done, found=None, nxt=None):
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+        sh(['git', 'branch', '-D', branch], check=False)
+        report(done, found=found, nxt=nxt, ok=False)
+    if open(os.path.join(wt, rel), encoding='utf-8').read() != text:
+        drop(f'nothing: {rel} on {REMOTE}/{BASE} differs from your copy.', nxt='`git pull`, then run this again')
+    template = {'BRF': 'brief.md', 'SPEC': 'spec.md', 'DES': 'design.md', 'TST': 'test.yaml', 'PLAN': 'plan.yaml',
+                'UXD': 'ux.md', 'CON': 'constitution.md'}[kind]
+    parents = '; '.join(f"{p['id']} v{p.get('version')}: `{os.path.relpath(_artifact_file(p['id'], wt) or p['id'], wt)}`"
+                        for p in meta.get('parents') or [] if isinstance(p, dict)) or '-'
+    folder = os.path.dirname(rel) if kind != 'CON' else None
+    scope = f'inside `{folder}/`' if folder else f'in `{rel}` only'
+    ux_note = ("\n- An answer that changes how a screen looks (a mockup, the theme's values) can't be applied here: the "
+               "mockups are on a design canvas. Leave that question open and list it under `needs_ux_step`.\n"
+               if kind == 'UXD' else '')
+    packet = f"""# Answer packet — {a.artifact} v{version} (draft)
+
+Read and follow, in order: `sdlc/agents/_shared.md`, `sdlc/agents/{card}.md`. You are the {card} agent: the author of
+`{rel}`. The human ({who}) has answered some of its open questions. Apply them.
+
+- the artifact: `{rel}` ({a.artifact}, version {version}, status {meta.get('status')}); template `sdlc/templates/{template}`;
+  rules `sdlc/conventions.md`
+- its parents: {parents}
+
+## The answers ({who}, {today})
+
+{chr(10).join(f'- **{q}:** {answers[q]}' for q in ids)}
+
+## What to do
+
+- For each answered question: set its status to `answered` and write the answer into its Answer field, in the human's
+  words (shortened only where it says "as recommended": then write out the option the question recommended), followed
+  by "({who}, {today})". Keep the question's text.
+- Apply each answer where it belongs, as your role card says: the items it changes or settles (for a Spec, the
+  acceptance criteria, rules and NFRs it affects, with `source: answer:Q-n`; for a Brief, the goals, capabilities,
+  non-goals and metrics it settles, with *(proposed)* removed where the answer confirms a proposal; for a Design, Test
+  design or Plan, the sections, cases or tasks it affects), the Coverage table and the approval checklist if they
+  change.
+- An answer that raises a new question: add it to Open questions (next free ID), status `open`, with your
+  recommendation. Don't guess.
+- Change nothing an answer doesn't touch. The artifact stays a draft at version {version}: no new version, no
+  Changelog row unless its template asks for one per draft change.
+- Questions not answered here stay open.{ux_note}
+- Write plain IDs (links are added later), {scope}. Run the artifact's checker yourself and fix what it finds.
+  Commit with a message starting "{a.artifact}: answers to {', '.join(ids)}"; don't push.
+
+## Hand-over (end your run with exactly this block)
+
+```
+status: done | blocked
+applied: [<question IDs you applied>]
+new_questions: [<IDs you added>]
+needs_ux_step: [<IDs, UX design only>]
+notes: <one or two lines>
+```
+"""
+    pfile = write_tmp(packet)
+    h = hashlib.sha256(packet.encode('utf-8')).hexdigest()
+    if a.dry_run:
+        print(packet)
+        os.unlink(pfile)
+        drop(f'dry run: the {card} agent would get the packet above.', nxt=None)
+    try:
+        subject = brief_of(ROOT, a.artifact) or a.artifact
+    except LookupError:
+        subject = a.artifact
+    if kind == 'CON':
+        subject = 'CON'
+    rerun = f'sdlc/run answer {a.artifact}'
+    st = {'worktree': wt}
+    s = run_agent(st, a.artifact, phase, f'{card}@{card_version(card)}', 'answer', packet=pfile, packet_hash=h,
+                  subject=subject, step=f'answer — {a.artifact}', rerun=rerun)
+    os.unlink(pfile)
+    result = (s or {}).get('result') or ''
+    if re.search(r'^\s*status:\s*blocked', result, re.M):
+        drop(f'answer — {a.artifact}: the {card} agent is blocked.', found=[result.strip()[-1500:]])
+    for attempt in (1, 2):
+        outside = [l[3:] for l in sh(['git', 'status', '--porcelain'], cwd=wt).stdout.splitlines() if l.strip()]
+        outside += sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.splitlines()
+        outside = sorted({f for f in outside if f and not (f == rel if kind == 'CON' else f.startswith(folder + '/'))})
+        if outside:
+            drop(f'nothing: the {card} agent changed files outside {folder or rel} — not merged.', found=outside[:10])
+        fails = _artifact_checks(a.artifact, rel, wt)
+        still = [q for q in _open_qids(os.path.join(wt, rel)) if q in answers]
+        if kind == 'UXD':   # answers that need the canvas stay open on purpose
+            ux = re.search(r'needs_ux_step:\s*\[(.*?)\]', result)
+            still = [q for q in still if q not in re.findall(r'Q-\d+', ux.group(1) if ux else '')]
+        if still:
+            fails.append(f"still open after your answers: {', '.join(still)}")
+        if not fails:
+            break
+        if attempt == 2 or not (s or {}).get('session_id'):
+            report(f'answer — {a.artifact}: the checks still fail; the change is in {os.path.relpath(wt, ROOT)} (not merged).',
+                   found=fails, nxt=f'fix it there and `sdlc/run ship` it, or run `{rerun} …` again', ok=False)
+        msg = write_tmp('The checks fail after your change. Fix every failure below, run the checks again, commit, and '
+                        'end with the hand-over block.\n\n' + '\n'.join(f'- {f}' for f in fails))
+        s = run_agent(st, a.artifact, phase, f'{card}@{card_version(card)}', 'answer-fix', resume=s['session_id'],
+                      message=msg, subject=subject, step=f'answer — {a.artifact} (checks)', rerun=rerun)
+        os.unlink(msg)
+        result = (s or {}).get('result') or result
+    sh(['git', 'add', '-A', folder or rel], cwd=wt)
+    if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
+        sh(['git', 'commit', '--quiet', '-m', f'{a.artifact}: links and generated view (sdlc/run answer)'], cwd=wt)
+    if not sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.strip():
+        drop(f'nothing: the {card} agent changed nothing in {a.artifact}.', found=[result.strip()[-800:]])
+    ufiles, _ = _usage_entries(wt)
+    if ufiles:
+        sh(['git', 'add', *ufiles], cwd=wt)
+        sh(['git', 'commit', '--quiet', '-m', f'{a.artifact}: usage of the answer run'], cwd=wt)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    title = f"Answer {', '.join(ids)} in {a.artifact} v{version}"
+    body = write_tmp(f"**{who}** answers {', '.join(ids)} in **{a.artifact}** v{version} (draft); the {card} agent applied "
+                     f"them (`sdlc/run answer`). Approval is a separate step.\n\n" +
+                     '\n'.join(f'- **{q}:** {answers[q]}' for q in ids) +
+                     f"\n\nAgent's hand-over:\n\n```\n{result.strip()[-1500:]}\n```\n")
+    cr = plat.open_change_request(branch, BASE, title, body)
+    os.unlink(body)
+    sha = _finish_bookkeeping(plat, cr, f"{title} (#{cr['number']})", wt, f'answer — {a.artifact}', rerun)
+    sh(['git', 'branch', '-D', branch], check=False)
+    _reset_usage()
+    if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
+        sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
+    left = _open_qids(path) if os.path.isfile(path) else []
+    report(f"answer — {', '.join(ids)} applied to {a.artifact} v{version} and merged to {BASE} ({sha[:7]}, {cr['url']}).",
+           found=([f"still open: {', '.join(left)}"] if left else []) +
+                 [f"agent's notes: {m.group(1).strip()}" for m in [re.search(r'^\s*notes:\s*(.+)$', result, re.M)] if m],
+           nxt=_answer_next(a.artifact, left), waiting='your next command')
+
+
+def _answer_next(aid, left=None):
+    if left:
+        return f'`sdlc/run answer {aid} --answer "{left[0]}: …"` for the rest; then its gate'
+    brief = autonomy_for(aid) if aid != 'CON' else None
+    gate = f"read it, then `sdlc/run approve {aid}" + (' --agent`' if ai_gate_allowed(aid) else ' --as "Name (role)"`')
+    return gate + (f'; then `sdlc/run auto {brief}`' if brief else '')
+
+
 def main():
     ap = argparse.ArgumentParser(prog='sdlc/run', description=__doc__.split('\n\n')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split('\n\n', 1)[1])
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -5434,6 +5700,15 @@ def main():
     p.add_argument('--findings', help='a gate record or findings file: the agent fixes them in the same draft')
     p.add_argument('--dry-run', action='store_true', help='build the packet only')
     p.set_defaults(fn=cmd_draft)
+    p = sub.add_parser('answer', help='your answers to a draft artifact\'s open questions: its author applies them; checks; merged')
+    p.add_argument('artifact', help='BRF-nnn, SPEC-nnn, DES-nnn, TST-nnn, PLAN-nnn, UXD-nnn or CON (a draft)')
+    p.add_argument('--answer', action='append', metavar='TEXT', help='"Q-n: your answer"; repeat for each question')
+    p.add_argument('--accept-recommendations', action='store_true',
+                   help='answer every other open question with the option it recommends')
+    p.add_argument('--except', dest='except_', metavar='Q-n,…', help='with --accept-recommendations: leave these open')
+    p.add_argument('--as', dest='as_', help='your name and role, e.g. "Tiberiu (PM)"; default: git user.name')
+    p.add_argument('--dry-run', action='store_true', help='print the agent\'s packet; run nothing')
+    p.set_defaults(fn=cmd_answer)
     p = sub.add_parser('digest', help='what agents decided and AI gates approved in an autonomous run, for you to confirm')
     p.add_argument('brief')
     p.add_argument('--confirm', help='D-1,D-2 or all')
