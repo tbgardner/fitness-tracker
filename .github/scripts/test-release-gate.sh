@@ -50,7 +50,9 @@ expect_override() {
   fi
 }
 expect_override 0 passed.json failed.json 'simulator broken' '::warning::.*simulator broken'
-grep -q 'simulator broken' "$summary" && grep -q "$sha" "$summary" && grep -q 'actions/runs/7' "$summary" || { echo "FAIL: summary lacks reason, commit or run link"; fail=1; }
+if ! { grep -q 'simulator broken' "$summary" && grep -q "$sha" "$summary" && grep -q 'actions/runs/7' "$summary"; }; then
+  echo "FAIL: summary lacks reason, commit or run link"; fail=1
+fi
 expect_override 0 passed.json none.json 'simulator broken' '::warning::'
 expect_override 1 failed.json failed.json 'simulator broken' 'No passed deploy run'
 expect_override 1 none.json passed.json 'simulator broken' 'No passed deploy run'
