@@ -1,0 +1,19 @@
+# Autonomous run digest (sdlc/design/autonomy.md; orchestrator card: Autonomous mode). Written by sdlc/run, one entry
+# per thing no human decided: an agent's decision on a question, an AI gate approval, a relaxed review mode, a fast-lane
+# record marked done. `sdlc/run digest <Brief>` lists the entries to confirm; --confirm / --overturn record your call.
+id: DIG-BRF-003
+type: autonomy_digest
+brief: BRF-003
+entries:
+- id: D-1
+  at: '2026-12-15T12:49:32Z'
+  kind: gate_approval
+  subject: TST-002 v1 (cases)
+  text: 'approved by the AI gate in place of the tech_lead: Checked the 61 cases of TST-002 v1 again against SPEC-002 v1,
+    conventions Test design rules 2, 3 and 6 and the test-design card''s run 3a Musts. check_test.py --part cases: 61 cases,
+    ACs covered 43/43, passed. Every AC has at least one case, IDs match their first `verifies` entry, data is concrete, `level`
+    is empty, and there are no open questions. NFRs without a case (NFR-4) are for the strategy part''s `nfr_approach` (rule
+    5), not the cases. All three round-1 findings are resolved, and the two new cases TC-9.5.2 and TC-9.5.3 assert only what
+    US-9.AC-5 states. Nothing adds cost, accounts, secrets or touches identity, account deletion or permissions. Approved.'
+  link: sdlc/reviews/gates/TST-002-v1-cases-r2.yaml
+  status: to_confirm

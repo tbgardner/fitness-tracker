@@ -148,3 +148,21 @@ entries:
   cost: 0.30301089999999997
   unit: usd_estimate
   outcome: done
+- kind: agent
+  at: '2026-12-15T12:49:32Z'
+  phase: test_design
+  subject: TST-002
+  round: null
+  role: gate-reviewer@1
+  runtime: Claude Code 2.1.332
+  packet: 2fc2e080c999b5d54243e27de7001e0c54f5650bb3be88d9247e3626bc76b37f
+  duration_s: 38
+  models:
+    claude-opus-5-5:
+      input: 23
+      output: 4099
+      cache_read: 517087
+      cache_write: 50231
+  cost: 0.5873374000000001
+  unit: usd_estimate
+  outcome: done
