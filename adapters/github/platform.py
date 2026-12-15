@@ -83,6 +83,24 @@ def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=30)
     return all(r[1] in ('success', 'skipped', 'neutral') for r in rows), rows
 
 
+def _ts(v):
+    import datetime
+    return datetime.datetime.fromisoformat(v.replace('Z', '+00:00')) if v else None
+
+
+def check_timings(number):
+    """Each check run on the change request's head commit (the newest per name), with when it started and how long it
+    ran: [{'name', 'result', 'started' (aware datetime or None), 'run_s' (seconds or None)}]. For measuring only
+    (sdlc/run's Timings lines, L-030); an adapter without it gives sdlc/run the wall-clock wait alone."""
+    sha = _cr(_api(f'{REPO}/pulls/{number}'))['sha']
+    rows = []
+    for r in _latest_check_runs(sha):
+        start, end = _ts(r.get('started_at')), _ts(r.get('completed_at'))
+        rows.append({'name': r['name'], 'result': r.get('conclusion') or r.get('status'), 'started': start,
+                     'run_s': (end - start).total_seconds() if start and end else None})
+    return rows
+
+
 def get_change_request(number):
     """{'number', 'title', 'url', 'branch', 'sha', 'body', 'state', 'merged', 'merge_sha'}"""
     p = _api(f'{REPO}/pulls/{number}')

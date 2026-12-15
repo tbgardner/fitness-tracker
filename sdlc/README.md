@@ -115,6 +115,8 @@ sdlc/run close TASK-n --evidence RUN [--approve]   # no-change task (hand-over n
 - a pipeline that still fails after a re-run of cancelled jobs and two fixes;
 - anything a step refuses.
 
+**Where the waiting goes.** Every local check, push and pipeline wait is timed: the step prints a `Timings:` line (pipeline wait, slowest job, how long until the first job started) and appends the figures to `.sdlc/timings.jsonl` (local, not committed). `python3 sdlc/tools/timings_report.py [--since YYYY-MM-DD] [--subject TASK-]` sums them per phase, per local check, per pipeline job and per subject (pipeline rounds) (L-030).
+
 Run the same command again to continue from where it stopped. Every agent run is logged in the usage ledger as usual.
 
 **Hands-off: one command per wave.** `sdlc/run wave N` (or `sdlc/run wave next`) is one start signal for every ready agent task of a Plan wave (the Wave column of the Plan view). Try it first with `--dry-run`.
