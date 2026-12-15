@@ -1,0 +1,79 @@
+id: REV-TASK-1-r1
+type: review
+task: PLAN-002/TASK-1
+change_request: "pull request #399"
+commit: "716ba11677cc7ff04ebd02644b0fdf84eda5ed5d"
+round: 1
+date: 2026-12-15
+packet: "420b3a930415f965ba4aa63e3b0bed577f101581c22355b11589138879707896"
+agents:
+  author: "coder@6 (Claude Agent SDK / claude-sonnet-5-5)"
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": skipped (not triggered by these paths)
+  tests: pass              # "Workflows and release scripts (actionlint, shellcheck, release gate test)": success, includes the new fixture step
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # task has no operations; gate success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # every changed path is under .github/** (COMP-11); no tests/acceptance/src/** changes
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests and no writes_tests
+  design_conformance:
+    - id: DES-002/D-10
+      verdict: met
+      evidence:
+        - ".github/scripts/check-visual-refresh.sh:14-29 (check_size: sum of file bytes under app/build/dist/wasmJs/productionExecutable, fails when above baseline*110/100)"
+        - ".github/workflows/pr-pipeline.yml:108-110 (step 'Check the web size (visual refresh)' in the existing kotlin build job, right after ':app:wasmJsBrowserDistribution'; no secret, no AWS role)"
+        - ".github/web-size-baseline.txt:1 (13922994); a local run of 'check-visual-refresh.sh size' on the unchanged distribution prints 'size: ok — 13922994 bytes, limit 15315293'"
+        - ".github/store-ids.txt:1-2 match app/build.gradle.kts:144 and iosApp/iosApp.xcodeproj/project.pbxproj:177,205 (io.github.tbgardner.fitness)"
+        - ".github/scripts/test-check-visual-refresh.sh:12-22 (fixtures at exactly 110%, just above, below, missing folder, bad baseline; run locally: 5 ok, exit 0; runs in the pipeline step 'Visual refresh size check (fixtures)', pr-pipeline.yml:267-268)"
+    - id: SPEC-002/NFR-4
+      verdict: met
+      evidence:
+        - ".github/scripts/check-visual-refresh.sh:23-27 (limit = 110% of the baseline recorded from the unchanged app)"
+        - "TST-002 nfr_approach SPEC-002/NFR-4: the fixture just above and just below 110% is .github/scripts/test-check-visual-refresh.sh:14-19"
+  findings:
+    - id: F-1
+      severity: minor
+      about: ".github/scripts/acceptance-gate.sh:32, .github/scripts/scope-results.py:1-5"
+      text: "The comment and the docstring say each Plan sees 'only the tests of its own cases'. That is not true for case ids that both Test designs use: TST-001 and TST-002 share 43 ids (TC-1.1.1, TC-1.2.1, TC-1.3.1, …). scope-results.py drops only ids in 'other - own', so a test named after a shared id stays in both Plans' results."
+      suggestion: "Say in the comment that a shared case id stays visible to both Plans (see F-3)."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: ".github/scripts/scope-results.py"
+      text: "The new gate filter has no fixture test of its own. It is exercised only through the acceptance gate run, which passed. A regression, such as dropping a Plan's own tests, would show only as a gate that passes too easily."
+      suggestion: "Add a small fixture test (two Test designs, one JUnit file holding an own id, a foreign id, a shared id and an unknown id) next to test-release-gate.sh, and run it in the 'Workflows and release scripts' job."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Acceptance gate across Plans (pre-existing; check_cases.py and the case ids of TST-001 and TST-002)"
+      text: "The problem existed before this change, and the change does not make it worse: the gate cannot tell which Plan a test belongs to when both Test designs share a case id. Once a PLAN-002 task that implements, say, TC-1.3.1 is merged, check_cases.py (sdlc/tools/check_cases.py:96-97) will count a passing TST-001 test named 'TC-1.3.1 …' as proof of TST-002/TC-1.3.1, even if no TST-002 test exists. The opposite also happens: a failing TST-002 test named TC-1.x.y fails PLAN-001's gate. This is outside COMP-11's paths: it needs check_cases.py, a test naming convention (the Test design id in the test name or class), or both."
+      suggestion: "Raise it to the human as a fast-lane change before the first PLAN-002 task whose cases become required. The agent's option A (change check_cases.py) has the same gap unless tests carry their Test design id."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Q-TASK-1-1, the acceptance-gate change (commit 716ba11)"
+      text: "The task description does not ask for the gate change. It is inside COMP-11, the gate needed it to pass (DoD item 4), and it keeps reporting ids that are in no Test design. The agent decided it on their own and listed it for confirmation. Q-TASK-1-1 is not a standing answer, so the human reviewer should confirm option B explicitly."
+      suggestion: "Human: confirm or overrule Q-TASK-1-1 in the approval."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: ".github/scripts/check-visual-refresh.sh:10-12, .github/web-size-baseline.txt"
+      text: "The measured size is the whole productionExecutable folder, including app.js.map (about 1.7 MB) and composeResources. That matches D-10's 'the distribution's total size'. In an incremental local build, stale hashed .wasm files can stay in the folder and inflate the size; CI builds from a clean checkout, so the pipeline is not affected."
+      suggestion: "None needed now."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
