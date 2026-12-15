@@ -4927,7 +4927,7 @@ def _approved(meta, part=None):
     return meta.get('status') == 'approved'
 
 
-def _draft_checks(step, target, folder, wt, chain):
+def _draft_checks(step, target, folder, wt, chain, part=None):
     """The step's checker, links and (for a Plan) the validators, in worktree `wt`. Returns a list of failures."""
     tools = os.path.join(wt, 'sdlc', 'tools')
     d = os.path.join(wt, folder)
@@ -4939,7 +4939,7 @@ def _draft_checks(step, target, folder, wt, chain):
         cat = sorted(p for p in glob.glob(f'{d}/{target}-*.yaml') if not p.endswith('.openapi.yaml'))
         cmds = [['check_design.py', f'{d}/{target}.md', f'{d}/{spec}.md', f'{d}/{target}.openapi.yaml', *cat]]
     elif step == 'test-design':
-        cmds = [['check_test.py', f'{d}/{target}.yaml', f'{d}/{spec}.md']]
+        cmds = [['check_test.py', f'{d}/{target}.yaml', f'{d}/{spec}.md'] + (['--part', 'cases'] if part == 'cases' else [])]
     elif step == 'plan':
         des, tst = chain['DES'][0], chain['TST'][0]
         cmds = [['check_plan.py', f'{d}/{target}.yaml', f'{d}/{spec}.md', f'{d}/{des}.md', f'{d}/{des}.openapi.yaml',
@@ -5063,7 +5063,7 @@ def cmd_draft(a):
         if outside:
             sh(['git', 'worktree', 'remove', '--force', wt]); sh(['git', 'branch', '-D', branch], check=False)
             report(f'nothing: the {role} agent changed files outside {folder}/ — not merged.', found=outside[:10], ok=False)
-        fails = _draft_checks(a.step, target, folder, wt, {**ch, kind: (target, {})})
+        fails = _draft_checks(a.step, target, folder, wt, {**ch, kind: (target, {})}, part)
         if not fails:
             break
         if attempt == 2 or not (s or {}).get('session_id'):
@@ -5248,6 +5248,22 @@ def _auto_tasks(brief, pid):
             [f'digest: {_digest_count(brief)} entries to confirm (`sdlc/run digest {brief}`)'], None, True)
 
 
+def _last_report(text):
+    """(Done, [Found…], Next) of the last Done/Found/Next block a step printed (report()), continuation lines joined."""
+    blocks = re.findall(r'^={20,}\n(Done:.*?)\n={20,}$', text, re.S | re.M)
+    if not blocks:
+        return None, [], None
+    fields = []
+    for line in blocks[-1].splitlines():
+        m = re.match(r'^(Done|Found|Next|Waiting for):\s*(.*)$', line)
+        if m:
+            fields.append([m.group(1), m.group(2).strip()])
+        elif fields and line.strip():
+            fields[-1][1] += ' ' + line.strip()
+    get = lambda k: [v for f, v in fields if f == k]
+    return ((get('Done') or [None])[0], get('Found'), (get('Next') or [None])[0])
+
+
 LIMIT_RE = re.compile(r'ended with an error[\s\S]{0,600}?(usage limit|hit your|rate limit|limit will reset|resets? at)', re.I)
 
 
@@ -5316,8 +5332,10 @@ def cmd_auto(a):
             actions -= 1
             continue
         if proc.returncode != 0:
-            stop(f'{label} stopped (its report is above).',
-                 nxt=f"do what its report's Next says, then `sdlc/run auto {a.brief}` again")
+            done_, found_, next_ = _last_report(text)
+            stop(f'{label} stopped: {done_ or "see its output above"}', found=found_,
+                 nxt=(f'{next_}; then `sdlc/run auto {a.brief}` again' if next_ else
+                      f'fix what it reports, then `sdlc/run auto {a.brief}` again'))
         st = _auto_state(a.brief)
         if effects.get('fixed'):
             st.setdefault('fixed', {})[effects['fixed'][0]] = effects['fixed'][1]
@@ -5364,7 +5382,8 @@ def _artifact_checks(aid, rel, wt):
         cat = sorted(p for p in glob.glob(f'{d}/{aid}-*.yaml') if not p.endswith('.openapi.yaml'))
         cmds = [['check_design.py', path, f"{d}/{par['SPEC']}.md", f'{d}/{aid}.openapi.yaml', *cat]]
     elif kind == 'TST':
-        cmds = [['check_test.py', path, f"{d}/{par['SPEC']}.md"]]
+        cmds = [['check_test.py', path, f"{d}/{par['SPEC']}.md"] +
+                ([] if ((meta.get('approvals') or {}).get('cases') or {}).get('by') else ['--part', 'cases'])]
     elif kind == 'UXD':
         cmds = [['check_ux.py', path, f"{d}/{par['SPEC']}.md"]]
     elif kind == 'PLAN':
