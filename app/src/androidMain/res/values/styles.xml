@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DES-002 D-3: dark only. The window shows the theme's background (theme_colors.xml, generated) before Compose draws, and
+     the system bar icons are light on dark (the dark parent theme has light bar icons; windowLightNavigationBar needs API 27, the
+     app starts at 26). -->
+<resources>
+    <style name="AppWindow" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:statusBarColor">@color/window_background</item>
+        <item name="android:navigationBarColor">@color/window_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
