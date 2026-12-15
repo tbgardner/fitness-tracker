@@ -115,6 +115,8 @@ sdlc/run close TASK-n --evidence RUN [--approve]   # no-change task (hand-over n
 - a pipeline that still fails after a re-run of cancelled jobs and two fixes;
 - anything a step refuses.
 
+**Shipping a change made by hand.** For a branch you made yourself (a framework fix, a runbook, a record), `sdlc/run ship` pushes it, opens its change request (title: the commit's subject, or `--title`; body: the commit messages) or uses the one already open, waits for the pipeline, squash-merges it, switches to the protected branch and pulls, and deletes the local branch. A failed pipeline leaves the change request open: fix, commit and run `sdlc/run ship` again. `--no-merge` stops after the pipeline, for a review first. It refuses the protected branch and branches an `sdlc/run` command made (`task/`, `flc/`, `approve/`, …), whose own command merges them and does the bookkeeping. Uncommitted changes are not shipped and stay in your checkout (L-031).
+
 **Where the waiting goes.** Every local check, push and pipeline wait is timed: the step prints a `Timings:` line (pipeline wait, slowest job, how long until the first job started) and appends the figures to `.sdlc/timings.jsonl` (local, not committed). `python3 sdlc/tools/timings_report.py [--since YYYY-MM-DD] [--subject TASK-]` sums them per phase, per local check, per pipeline job and per subject (pipeline rounds) (L-030).
 
 Run the same command again to continue from where it stopped. Every agent run is logged in the usage ledger as usual.
