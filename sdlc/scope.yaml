@@ -52,6 +52,18 @@ acceptance_support:          # harness code an implementing task may fix (conven
   - 'tests/acceptance/src/**/ios/IosApp.kt'
   - 'tests/acceptance/src/**/ios/Support.kt'
   - 'tests/acceptance/src/**/TestAccount.kt'
+  - 'tests/acceptance/src/e2e/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ios/AccountE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
+  - 'tests/acceptance/src/e2e/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ios/HistoryE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
+  - 'tests/acceptance/src/e2e/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ios/LogWorkoutE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
+  - 'tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/AccountE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
+  - 'tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/HistoryE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
+  - 'tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/LogWorkoutE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
+  - 'tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/AccountE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
+  - 'tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/HarnessSmokeE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
+  - 'tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/HistoryE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
+  - 'tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LogWorkoutE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
+  - 'tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LoginE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
+  - 'tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/SignUpE2eTest.kt'   # PLAN-002/TASK-3: moved to the sign-out and day-cell helpers (Q-1)
 
 protected:                   # no Plan task may change these
   - 'sdlc/artifacts/**'
