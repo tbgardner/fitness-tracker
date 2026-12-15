@@ -184,3 +184,21 @@ entries:
   cost: 1.4378271999999996
   unit: usd_estimate
   outcome: done
+- kind: agent
+  at: '2026-12-15T13:06:46Z'
+  phase: design
+  subject: BRF-003
+  round: null
+  role: design@3
+  runtime: Claude Code 2.1.332
+  packet: edfdf30357c30149437f23738f2f44359bd3a4cd5f95192ca1d56d355944aa6c
+  duration_s: 23
+  models:
+    claude-sonnet-5-5:
+      input: 19
+      output: 2678
+      cache_read: 304030
+      cache_write: 29816
+  cost: 0.176485
+  unit: usd_estimate
+  outcome: done
