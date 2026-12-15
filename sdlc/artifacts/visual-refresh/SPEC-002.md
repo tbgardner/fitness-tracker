@@ -290,7 +290,7 @@ Terms of SPEC-001 keep their meaning here (User, Exercise, Muscle group, Workout
 - <a id="us-10-ac-1"></a>**US-10.AC-1** `source: brief`
   - **Given** every screen is restyled
   - **When** the screenshots are made
-  - **Then** the PM has screenshots of restyled screens for the Google Play listing and for the App Store listing, taken from the screenshot evidence of the end-to-end runs ([BRF-003/§9](BRF-003.md#9-risks--dependencies), [Q-3](#q-3))
+  - **Then** the PM has screenshots of restyled screens for the Google Play listing and for the App Store listing, taken from the screenshot evidence of the end-to-end runs (BRF-003 §9, [Q-3](#q-3))
 - <a id="us-10-ac-2"></a>**US-10.AC-2** `source: brief`
   - **Given** the screenshots for both stores
   - **When** the PM reviews them
@@ -319,7 +319,7 @@ SPEC-001's NFRs keep applying, among them [SPEC-001/NFR-1](SPEC-001.md#nfr-1) (A
 | <a id="nfr-4"></a>NFR-4 | performance | The web app's download size after the restyle *(inferred, [Q-5](#q-5))* | At most 110% of its size before this Brief | Size of the web build measured before and after |
 
 ## 7. Out of scope
-- Changing what the app does: SPEC-001's stories, business rules, messages, the API and stored data stay as they are ([BRF-003/§4](BRF-003.md#4-non-goals)).
+- Changing what the app does: SPEC-001's stories, business rules, messages, the API and stored data stay as they are (BRF-003 §4).
 - The mockups' extras: the month's workout count, "muscle groups this week", the top-score card and the PR ranking ([BRF-003/Q-2](BRF-003.md#q-2)). Each could be a later Brief.
 - A light theme, or following the device's light or dark setting ([BR-2](#br-2)).
 - Changing the words the UI and end-to-end tests use, apart from where "Log out" is shown ([US-2](#us-2)) and the empty-month message ([US-5.AC-3](#us-5-ac-3)).
