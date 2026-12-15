@@ -7,6 +7,8 @@
     <style>
         /* The app draws into the body: without a height it gets only a strip of the window. */
         html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+        /* DES-002 D-3: dark only, the theme's background, so no light flash before the app draws (checked by `theme`). */
+        html { background: #0E1013; color-scheme: dark; }
     </style>
     <script type="application/javascript" src="app.js"></script>
 </head>
