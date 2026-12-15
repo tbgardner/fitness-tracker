@@ -2,8 +2,8 @@
 id: SPEC-002
 type: spec
 title: "Fitness tracker — visual refresh"
-version: 1
-status: approved
+version: 2
+status: draft
 parents:
   - id: BRF-003
     version: 1
@@ -11,8 +11,8 @@ owner: "Tiberiu (PM)"
 drafted_by: "AI (spec agent)"
 created: 2026-12-15
 updated: 2026-12-15
-approved_by: "Tiberiu (PM)"
-approved_at: 2026-12-15
+approved_by: null
+approved_at: null
 ---
 
 # Fitness tracker — visual refresh — Specification
@@ -287,14 +287,14 @@ Terms of SPEC-001 keep their meaning here (User, Exercise, Muscle group, Workout
   - **Given** the web app open in a browser
   - **When** the user looks at the browser tab
   - **Then** its title is "Liftbook" ([BR-5](#br-5))
-- <a id="us-9-ac-3"></a>**US-9.AC-3** `source: brief`
+- <a id="us-9-ac-3"></a>**US-9.AC-3** `source: answer:DES-002/Q-1`
   - **Given** a user who signs up, or asks for a new code or a password reset code
   - **When** the account email arrives
-  - **Then** the product's name in the email's sender name and subject is "Liftbook", and the text "Fitness tracker" does not appear in either ([BR-5](#br-5))
+  - **Then** the product's name in the email's subject is "Liftbook", and the text "Fitness tracker" does not appear in the subject ([BR-5](#br-5))
 - <a id="us-9-ac-5"></a>**US-9.AC-5** `source: answer:Q-4`
   - **Given** a user who signs up, or asks for a new code or a password reset code
   - **When** the account email arrives
-  - **Then** only the product name in the sender name and subject has changed; the rest of the email is as in SPEC-001
+  - **Then** only the product name in the subject has changed; the sender and the rest of the email are as in SPEC-001
 - <a id="us-9-ac-6"></a>**US-9.AC-6** `source: answer:Q-4`
   - **Given** the web app open in a browser
   - **When** the user looks at the icon in the browser tab
@@ -362,6 +362,7 @@ SPEC-001's NFRs keep applying, among them [SPEC-001/NFR-1](../fitness-tracker/SP
 - Changing the privacy notice's text, and with it the notice version users accept ([US-9](#us-9)).
 - Store listing artwork other than screenshots, such as Google Play's feature graphic.
 - Checking the name Liftbook in both stores and in the EUIPO and USPTO trademark databases: a PM task before the store listings (BRF-003 §9, PLAN-001/TASK-57).
+- A "Liftbook" sender name on the account emails: Cognito's built-in email has a fixed sender with no name, and a named sender needs Amazon SES with a verified address. It comes with BRF-002, which moves the account emails to a sender on the product's own domain ([DES-002/Q-1](DES-002.md#q-1)).
 - Landscape orientation on phones and layouts for tablets, other than the wide and phone layouts of [US-6](#us-6) *(inferred)*.
 
 ## 8. Open questions
@@ -374,13 +375,14 @@ SPEC-001's NFRs keep applying, among them [SPEC-001/NFR-1](../fitness-tracker/SP
 | <a id="q-5"></a>Q-5 | The Brief says to measure the web download before and after, with no limit. Proposed limit: at most 110% of the size before ([NFR-4](#nfr-4)). Accept, or give another? | Spec agent | [NFR-4](#nfr-4) | answered | Accepted: at most 110% of the size before. (Tiberiu (PM), 2026-12-15) |
 
 ## 9. Approval checklist
-- [x] Coverage table complete and correct
-- [x] All `source: inferred` ACs reviewed and accepted: [US-1.AC-4](#us-1-ac-4), [US-2.AC-5](#us-2-ac-5), [US-4.AC-4](#us-4-ac-4), [US-5.AC-5](#us-5-ac-5), [US-6.AC-2](#us-6-ac-2), [US-6.AC-3](#us-6-ac-3), [US-8.AC-2](#us-8-ac-2); and the inferred NFR [NFR-3](#nfr-3)
-- [x] Every business rule is exercised by at least one acceptance criterion (a rule no criterion tests is never proven)
-- [x] Out of scope agreed
-- [x] No open questions remain
+- [ ] Coverage table complete and correct
+- [ ] All `source: inferred` ACs reviewed and accepted: [US-1.AC-4](#us-1-ac-4), [US-2.AC-5](#us-2-ac-5), [US-4.AC-4](#us-4-ac-4), [US-5.AC-5](#us-5-ac-5), [US-6.AC-2](#us-6-ac-2), [US-6.AC-3](#us-6-ac-3), [US-8.AC-2](#us-8-ac-2); and the inferred NFR [NFR-3](#nfr-3)
+- [ ] Every business rule is exercised by at least one acceptance criterion (a rule no criterion tests is never proven)
+- [ ] Out of scope agreed
+- [ ] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-12-15 | AI (spec agent) | Initial draft from BRF-003 v1. Compared with SPEC-001 v7: no item supersedes another, as the Brief's `changes` is empty; the stories restate SPEC-001 behaviour only where the layout changes |
+| 2 | 2026-12-15 | AI (by hand, PM's answer) | [US-9.AC-3](#us-9-ac-3) and [US-9.AC-5](#us-9-ac-5): the product name changes in the account emails' subject only, not the sender name (PM's answer to [DES-002/Q-1](DES-002.md#q-1), option 1: Cognito's built-in sender has no name; the named sender comes with BRF-002). Out of scope: the sender name |
