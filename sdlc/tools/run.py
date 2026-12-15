@@ -74,7 +74,7 @@ Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/,
 Renumbered plans (Plan rule 13): merged titles map to current numbers by commit ancestry, open change requests by
 title text. Local state keeps the number it was started with: finish started tasks before a renumbered plan merges.
 Exit code 1 when the step failed or isn't allowed now."""
-import argparse, datetime, glob, hashlib, importlib.util, json, os, re, shlex, subprocess, sys, tempfile, yaml
+import argparse, datetime, glob, hashlib, importlib.util, json, os, re, shlex, subprocess, sys, tempfile, time, yaml
 from concurrent.futures import ThreadPoolExecutor
 from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, renumbering_commits, task_from_title, sha256, brief_of
 
@@ -416,6 +416,71 @@ def _description(st, task):
     return open(first, encoding='utf-8').read(), first
 
 
+
+# ---------------------------------------------------------------- timings (L-030)
+TIMINGS = os.path.join(ROOT, '.sdlc', 'timings.jsonl')
+
+
+def _fmt_s(sec):
+    m, s = divmod(int(round(sec)), 60)
+    return f'{m}m{s:02d}s'
+
+
+def _timing(subject, phase, name, seconds, **extra):
+    """Append one measurement to .sdlc/timings.jsonl (local, not committed; `tools/timings_report.py` sums it up).
+    phase: local_check | push | pipeline_wait | pipeline_job. Never stops a step: a measurement that can't be written is lost."""
+    row = {'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'subject': subject,
+           'phase': phase, 'name': name, 'seconds': round(seconds, 1), **extra}
+    try:
+        os.makedirs(os.path.dirname(TIMINGS), exist_ok=True)
+        with open(TIMINGS, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(row) + '\n')
+    except OSError:
+        pass
+
+
+def _local_check(subject, name, cmd, cwd):
+    """Run one local check, timed. Returns the CompletedProcess."""
+    print(f"Local check: {name} …", flush=True)
+    t0 = time.monotonic()
+    p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
+    took = time.monotonic() - t0
+    _timing(subject, 'local_check', name, took, result='pass' if p.returncode == 0 else 'fail')
+    print(f"Local check: {name}: {'pass' if p.returncode == 0 else 'FAIL'} in {_fmt_s(took)}", flush=True)
+    return p
+
+
+def _wait_pipeline(plat, number, subject, **kw):
+    """plat.wait_for_checks, timed: the wall-clock wait, and, where the adapter reports them, each job's queue and run
+    time. Prints one Timings line (so it reaches the task log) and returns what wait_for_checks returns."""
+    t0, wall0 = time.monotonic(), datetime.datetime.now(datetime.timezone.utc)
+    passed, checks = plat.wait_for_checks(number, **kw)
+    waited = time.monotonic() - t0
+    _timing(subject, 'pipeline_wait', f'#{number}', waited, result='pass' if passed else 'fail')
+    jobs = []
+    if hasattr(plat, 'check_timings'):
+        try:
+            jobs = plat.check_timings(number)
+        except Exception as e:   # measurement only: never stop the step
+            print(f'(job timings not available: {e})', flush=True)
+    aggregate = set(CFG.get('aggregate_checks') or [])
+    for j in jobs:
+        if j['run_s'] is not None:
+            _timing(subject, 'pipeline_job', j['name'], j['run_s'], result=j['result'], number=number,
+                    aggregate=j['name'] in aggregate)
+    real = [j for j in jobs if j['run_s'] is not None and j['name'] not in aggregate]
+    line = f'Timings: pipeline wait {_fmt_s(waited)}'
+    if real:
+        slow = max(real, key=lambda j: j['run_s'])
+        starts = [j['started'] for j in real if j['started']]
+        first = (min(starts) - wall0).total_seconds() if starts else None
+        line += f"; slowest job {slow['name']} {_fmt_s(slow['run_s'])}"
+        if first is not None and first >= 0:   # negative: the run started before this wait (a resumed step)
+            line += f'; first job started {_fmt_s(first)} after the wait began'
+    print(line, flush=True)
+    return passed, checks
+
+
 def cmd_pr(a):
     t = need_task(a.task)
     st = need_state(a.task, 'S2')
@@ -432,8 +497,7 @@ def cmd_pr(a):
             results.append((c['name'], 'skipped', ''))
             continue
         cmd = c['cmd'].format(plan=shlex.quote(CFG['plan']), task=a.task, changed=shlex.quote(changed_file))
-        print(f"Local check: {c['name']} …", flush=True)
-        p = subprocess.run(cmd, shell=True, cwd=wt, capture_output=True, text=True)
+        p = _local_check(a.task, c['name'], cmd, wt)
         results.append((c['name'], 'pass' if p.returncode == 0 else 'fail', (p.stdout + p.stderr).strip()[-3000:]))
         if p.returncode != 0:
             break
@@ -449,7 +513,9 @@ def cmd_pr(a):
                nxt=f'sdlc/run fix {a.task} — the same agent gets this output',
                waiting='your decision', ok=False)
 
+    t0 = time.monotonic()
     p = sh(['git', 'push', '--quiet', '-u', REMOTE, st['branch']], cwd=wt, check=False)
+    _timing(a.task, 'push', 'git push', time.monotonic() - t0, result='pass' if p.returncode == 0 else 'fail')
     if p.returncode != 0:
         remote = sh(['git', 'rev-parse', '--verify', '--quiet', f"{REMOTE}/{st['branch']}"], cwd=wt, check=False).stdout.strip()
         if 'non-fast-forward' in (p.stderr or '') or 'fetch first' in (p.stderr or ''):
@@ -488,7 +554,7 @@ def cmd_pr(a):
         st['pending_answers'] = []
         save_state(a.task, st)
     print(f"Change request {cr['url']} — waiting for the pipeline…", flush=True)
-    passed, checks = plat.wait_for_checks(cr['number'])
+    passed, checks = _wait_pipeline(plat, cr['number'], a.task)
     st['steps'].append('S3' if passed else 'S3-failed')
     st['pipeline'] = {'passed': passed, 'sha': plat.get_change_request(cr['number'])['sha'],
                       'checks': [{'name': n, 'result': r, 'link': l} for n, r, l in checks]}
@@ -578,7 +644,7 @@ def cmd_adopt(a):
     review = re.search(r'review_mode: (\w+)', open(packet, encoding='utf-8').read())
     rounds = [{'n': n, 'commit': None, 'outcome': 'changes_requested', 'file': None, 'adopted': True}
               for n in range(1, a.round + 1)]
-    passed, checks = plat.wait_for_checks(cr['number'], appear_timeout_s=10)
+    passed, checks = _wait_pipeline(plat, cr['number'], a.task, appear_timeout_s=10)
     st = {'task': a.task, 'plan_version': PLAN.get('version'), 'executor': 'agent', 'branch': cr['branch'], 'worktree': worktree,
           'role': f'{role}@{card_version(role)}', 'packet': packet, 'packet_hash': phash,
           'review_mode': review.group(1) if review else None, 'agent_session': None, 'change_request': cr,
@@ -1002,7 +1068,7 @@ def _finish_bookkeeping(plat, cr, title, wt, what, cmd):
     """Wait for a bookkeeping change request's pipeline and merge it. Always removes the worktree `wt`.
     On a failed pipeline: report how to resume (the change request stays open)."""
     print(f"{what}: {cr['url']} — waiting for the pipeline…", flush=True)
-    passed, checks = plat.wait_for_checks(cr['number'])
+    passed, checks = _wait_pipeline(plat, cr['number'], title)
     if wt:
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
     if not passed:
@@ -1938,7 +2004,7 @@ def cmd_rerun(a):
         report(f'nothing: no failed or cancelled jobs on change request #{number}.', ok=False)
     print(f're-running the failed jobs of {n} workflow run(s) on #{number} — waiting for the pipeline…', flush=True)
     import time; time.sleep(20)   # let GitHub queue the new attempts before polling
-    passed, checks = plat.wait_for_checks(number)
+    passed, checks = _wait_pipeline(plat, number, a.target)
     if st is not None:
         cr = plat.get_change_request(number)
         st['pipeline'] = {'passed': passed, 'sha': cr['sha'],
@@ -3228,8 +3294,7 @@ def _flc_checks(wt, fid, pending, want_status='draft'):
     for c in CFG.get('local_checks') or []:   # the repository's local checks that don't need a Plan task
         if '{task}' in c['cmd'] or (c.get('when') and not any(matches(p, c['when']) for p in changed)):
             continue
-        print(f"Local check: {c['name']} …", flush=True)
-        p = subprocess.run(c['cmd'].format(plan=shlex.quote(CFG['plan'])), shell=True, cwd=wt, capture_output=True, text=True)
+        p = _local_check(fid, c['name'], c['cmd'].format(plan=shlex.quote(CFG['plan'])), wt)
         if p.returncode != 0:
             problems.append(f"local check failed: {c['name']}\n    " + '\n    '.join((p.stdout + p.stderr).strip().splitlines()[-8:]))
     return problems, rec
@@ -3334,8 +3399,7 @@ def _flc_record_checks(wt, rel, t, meta=None):
     for c in CFG.get('local_checks') or []:   # the repository's local checks that don't need a Plan task
         if '{task}' in c['cmd'] or (c.get('when') and not any(matches(p, c['when']) for p in files)):
             continue
-        print(f"Local check: {c['name']} …", flush=True)
-        p = subprocess.run(c['cmd'].format(plan=shlex.quote(CFG['plan'])), shell=True, cwd=wt, capture_output=True, text=True)
+        p = _local_check(str(t.get('id') or os.path.basename(rel)).split('/')[0], c['name'], c['cmd'].format(plan=shlex.quote(CFG['plan'])), wt)
         if p.returncode != 0:
             problems.append(f"local check failed: {c['name']}\n    " + '\n    '.join((p.stdout + p.stderr).strip().splitlines()[-8:]))
     return problems
@@ -3449,7 +3513,7 @@ def cmd_flc_record(a):
     if a.approve:
         if not cr:
             report(f'nothing: {fid} has no open change request.', nxt=f'`{rerun}`', ok=False)
-        passed, checks = plat.wait_for_checks(cr['number'])
+        passed, checks = _wait_pipeline(plat, cr['number'], fid)
         if not passed:
             report(f"nothing: the pipeline of {cr['url']} doesn't pass.",
                    nxt=(f'`{rerun}` re-runs the cancelled jobs (a runner problem, nothing for the agent)'
@@ -3476,7 +3540,7 @@ def cmd_flc_record(a):
                    f"`sdlc/run done {fid}`", waiting='those runs')
 
     if cr and not a.message:   # no message: a failed pipeline goes to the agent; otherwise it waits for the human
-        passed, checks = plat.wait_for_checks(cr['number'])
+        passed, checks = _wait_pipeline(plat, cr['number'], fid)
         if passed:
             report(f"flc — {fid}: {cr['url']} passes its pipeline and waits for your review.",
                    nxt=f'`{rerun} --approve [--minutes M]`, or changes: `{rerun} --message <file>`',
@@ -3486,7 +3550,7 @@ def cmd_flc_record(a):
                 report(f"nothing: {cr['url']} has no failed or cancelled job to re-run.", nxt=f'`{rerun}` again', ok=False)
             print(f"re-running the cancelled jobs of {cr['url']} (a runner problem) — waiting for the pipeline…", flush=True)
             import time; time.sleep(20)   # let GitHub queue the new attempts before polling
-            passed, checks = plat.wait_for_checks(cr['number'])
+            passed, checks = _wait_pipeline(plat, cr['number'], fid)
             again = runner_only(checks)
             report(f"flc — {fid}: re-ran the cancelled jobs of {cr['url']}; pipeline {'PASSED' if passed else 'FAILED again'}:\n" +
                    '\n'.join(f'               {r:8} {n}' for n, r, _ in checks),
@@ -3574,7 +3638,7 @@ def cmd_flc_record(a):
     save()
     print(f"{cr['url']} — waiting for the pipeline…", flush=True)
     _await_head(plat, cr['number'], sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip())   # not the old head's checks
-    passed, checks = plat.wait_for_checks(cr['number'])
+    passed, checks = _wait_pipeline(plat, cr['number'], fid)
     report(f"flc — {fid}: pushed to {cr['url']}; pipeline {'PASSED' if passed else 'FAILED'}:\n" +
            '\n'.join(f'               {r:8} {n}' for n, r, _ in checks),
            found=([f"open questions: {', '.join(open_q)} — see {os.path.relpath(out, ROOT)}"] if open_q else []) +
