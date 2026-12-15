@@ -5055,6 +5055,9 @@ def cmd_draft(a):
         sh(['git', 'worktree', 'remove', '--force', wt]); sh(['git', 'branch', '-D', branch], check=False)
         report(f'draft — {target}: the {role} agent is blocked.', found=[result.strip()[-1500:]], ok=False)
     for attempt in (1, 2):
+        stray = _drop_stray(wt, folder)
+        if stray:
+            print(f"draft: not committed (not artifact files): {', '.join(stray)}", flush=True)
         sh(['git', 'add', '-A', folder], cwd=wt)
         outside = [l for l in sh(['git', 'status', '--porcelain'], cwd=wt).stdout.splitlines() if l.strip()
                    and not l[3:].startswith(folder + '/')]
@@ -5156,7 +5159,15 @@ def _gate_step(brief, aid, meta, step, part=None):
     last = yaml.safe_load(open(last_p, encoding='utf-8')) if os.path.isfile(last_p) else None
     fixed = (_auto_state(brief).get('fixed') or {}).get(f'{aid}-v{version}{sfx}', 0)
     if last and last['outcome'] == 'needs_human':
-        return ('stop', f"the AI gate hands {aid} v{version}{(' (' + part + ')') if part else ''} to a human.",
+        try:
+            rec = yaml.safe_load(open(os.path.join(ROOT, last['record']), encoding='utf-8')) or {}
+        except (OSError, yaml.YAMLError):
+            rec = {}
+        nh = rec.get('needs_human') or {}
+        return ('stop', f"the AI gate hands {aid} v{version}{(' (' + part + ')') if part else ''} to a human"
+                        f"{' (' + str(nh.get('who')) + ')' if nh.get('who') else ''}.",
+                ([f"to decide: {nh['decide']}"] if nh.get('decide') else []) +
+                ([f"gate summary: {re.sub(chr(10), ' ', str(rec['summary'])).strip()}"] if rec.get('summary') else []) +
                 [f"gate record: {last['record']}"],
                 f"read the record; decide and `sdlc/run approve {aid}" + (f' --part {part}' if part else '') +
                 f' --as "Name (role)"` (or fix the draft), then `sdlc/run auto {brief}`')
@@ -5390,6 +5401,26 @@ def _open_qids(path):
     return [q.upper() for q in _open_questions(meta, text, path)]
 
 
+ARTIFACT_FILE = re.compile(r'^[A-Z]+-\d{3}(?:[.-][\w.-]*)?\.(?:md|yaml)$|^runbooks/[\w.-]+\.(?:md|yaml)$')
+
+
+def _drop_stray(wt, folder):
+    """Remove files in `folder` of worktree `wt` that aren't artifact files (an agent's `sed -i -E` backup such as
+    TST-002.yaml-E, editor files), whether new or committed by the agent on this branch. Returns their names."""
+    base = os.path.join(wt, folder)
+    stray = [os.path.relpath(p, base) for p in glob.glob(os.path.join(base, '**', '*'), recursive=True)
+             if os.path.isfile(p) and not ARTIFACT_FILE.match(os.path.relpath(p, base))]
+    for f in stray:
+        tracked = sh(['git', 'ls-files', '--error-unmatch', os.path.join(folder, f)], cwd=wt, check=False).returncode == 0
+        on_base = sh(['git', 'cat-file', '-e', f'{REMOTE}/{BASE}:{os.path.join(folder, f)}'], cwd=wt, check=False).returncode == 0
+        if on_base:
+            continue   # already on the protected branch: not this run's to remove
+        if tracked:
+            sh(['git', 'rm', '--quiet', '--cached', os.path.join(folder, f)], cwd=wt)
+        os.unlink(os.path.join(base, f))
+    return stray
+
+
 def _artifact_checks(aid, rel, wt):
     """The checker of the artifact's type, links and the sdlc validators, in worktree `wt`. Returns failures."""
     kind = aid.split('-')[0]
@@ -5578,6 +5609,10 @@ notes: <one or two lines>
     if re.search(r'^\s*status:\s*blocked', result, re.M):
         drop(f'answer — {a.artifact}: the {card} agent is blocked.', found=[result.strip()[-1500:]])
     for attempt in (1, 2):
+        if folder:
+            stray = _drop_stray(wt, folder)
+            if stray:
+                print(f"answer: not committed (not artifact files): {', '.join(stray)}", flush=True)
         outside = [l[3:] for l in sh(['git', 'status', '--porcelain'], cwd=wt).stdout.splitlines() if l.strip()]
         outside += sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.splitlines()
         outside = sorted({f for f in outside if f and not (f == rel if kind == 'CON' else f.startswith(folder + '/'))})
