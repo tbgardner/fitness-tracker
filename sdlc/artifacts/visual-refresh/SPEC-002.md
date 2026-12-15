@@ -3,7 +3,7 @@ id: SPEC-002
 type: spec
 title: "Fitness tracker — visual refresh"
 version: 1
-status: draft
+status: approved
 parents:
   - id: BRF-003
     version: 1
@@ -11,8 +11,8 @@ owner: "Tiberiu (PM)"
 drafted_by: "AI (spec agent)"
 created: 2026-12-15
 updated: 2026-12-15
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu (PM)"
+approved_at: 2026-12-15
 ---
 
 # Fitness tracker — visual refresh — Specification
@@ -374,11 +374,11 @@ SPEC-001's NFRs keep applying, among them [SPEC-001/NFR-1](../fitness-tracker/SP
 | <a id="q-5"></a>Q-5 | The Brief says to measure the web download before and after, with no limit. Proposed limit: at most 110% of the size before ([NFR-4](#nfr-4)). Accept, or give another? | Spec agent | [NFR-4](#nfr-4) | answered | Accepted: at most 110% of the size before. (Tiberiu (PM), 2026-12-15) |
 
 ## 9. Approval checklist
-- [ ] Coverage table complete and correct
-- [ ] All `source: inferred` ACs reviewed and accepted: [US-1.AC-4](#us-1-ac-4), [US-2.AC-5](#us-2-ac-5), [US-4.AC-4](#us-4-ac-4), [US-5.AC-5](#us-5-ac-5), [US-6.AC-2](#us-6-ac-2), [US-6.AC-3](#us-6-ac-3), [US-8.AC-2](#us-8-ac-2); and the inferred NFR [NFR-3](#nfr-3)
-- [ ] Every business rule is exercised by at least one acceptance criterion (a rule no criterion tests is never proven)
-- [ ] Out of scope agreed
-- [ ] No open questions remain
+- [x] Coverage table complete and correct
+- [x] All `source: inferred` ACs reviewed and accepted: [US-1.AC-4](#us-1-ac-4), [US-2.AC-5](#us-2-ac-5), [US-4.AC-4](#us-4-ac-4), [US-5.AC-5](#us-5-ac-5), [US-6.AC-2](#us-6-ac-2), [US-6.AC-3](#us-6-ac-3), [US-8.AC-2](#us-8-ac-2); and the inferred NFR [NFR-3](#nfr-3)
+- [x] Every business rule is exercised by at least one acceptance criterion (a rule no criterion tests is never proven)
+- [x] Out of scope agreed
+- [x] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
