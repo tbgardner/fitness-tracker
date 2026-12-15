@@ -1,0 +1,54 @@
+@file:OptIn(ExperimentalTestApi::class)
+
+package io.github.tbgardner.fitness.acceptance.ui.theme
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.runComposeUiTest
+import io.github.tbgardner.fitness.acceptance.ui.support.AuthTexts
+import io.github.tbgardner.fitness.acceptance.ui.support.DeviceAppearance
+import io.github.tbgardner.fitness.acceptance.ui.support.FakeCognitoClient
+import io.github.tbgardner.fitness.acceptance.ui.support.FakeHistoryApi
+import io.github.tbgardner.fitness.acceptance.ui.support.FixedTime
+import io.github.tbgardner.fitness.acceptance.ui.support.HistoryTexts
+import io.github.tbgardner.fitness.acceptance.ui.support.WindowWidth
+import io.github.tbgardner.fitness.acceptance.ui.support.assertDarkTheme
+import io.github.tbgardner.fitness.acceptance.ui.support.assertShownText
+import io.github.tbgardner.fitness.acceptance.ui.support.loadAppMessages
+import io.github.tbgardner.fitness.acceptance.ui.support.logInAs
+import io.github.tbgardner.fitness.acceptance.ui.support.setAppContent
+import io.github.tbgardner.fitness.acceptance.ui.support.shown
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.time.ExperimentalTime
+
+/** The dark theme with a light device setting (SPEC-002/US-1.AC-2), on the shared screens with the clients faked (TST-002 ui). */
+@OptIn(ExperimentalTime::class)
+class DarkThemeUiTest {
+    @Test
+    fun `tc_1_2_1 login and calendar are shown in the dark theme with a light device setting`() = runComposeUiTest {
+        // Given the device is set to a light appearance (the browser case and the phone case differ only in the width)
+        loadAppMessages()
+        val cognito = FakeCognitoClient()
+        setAppContent(
+            cognito,
+            FakeHistoryApi().client(),
+            widthDp = WindowWidth.PHONE,
+            clock = FixedTime.clock(FixedTime.noonOf(FixedTime.TODAY)),
+            timeZone = FixedTime.UTC_PLUS_2,
+            appearance = DeviceAppearance.Light,
+        )
+
+        // When the user opens Login
+        assertTrue(shown(AuthTexts.LOG_IN), "Login is shown")
+
+        // Then it is shown in the dark theme
+        assertDarkTheme("Login")
+
+        // When they log in and Calendar is shown
+        logInAs("user@example.com", "Lift2026")
+        assertShownText(HistoryTexts.CALENDAR)
+
+        // Then Calendar is shown in the dark theme too
+        assertDarkTheme("Calendar")
+    }
+}
