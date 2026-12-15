@@ -5,7 +5,7 @@ id: FLC-037
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: small_change         # D-10's release gate gains a recorded override; the apps' behaviour doesn't change
 title: "Let a store release go ahead without a passed iOS end-to-end run, with a written reason and a manual TestFlight check"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   The release gate (FLC-020, DES-001 D-10) lets a version tag reach the stores only when the tagged commit has a passed deploy
   run and a passed nightly-ios-e2e run. Every iOS end-to-end run since 2026-12-12 has failed (e.g. 49231778235 on b2c3dd0, after
@@ -89,8 +89,8 @@ task:
     - "acceptance-demo.md has Part C, linked from the MS-5 and MS-6 section"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # small_change: the release flow the PM relies on changes
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-15 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-15 }          # small_change: the release flow the PM relies on changes
 
 links:
   reviews: []
