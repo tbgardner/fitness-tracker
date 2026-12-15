@@ -71,3 +71,43 @@ entries:
     A would still be the better long-term fix; it can replace B in a fast-lane change.'
   link: https://github.com/tbgardner/fitness-tracker/pull/399
   status: to_confirm
+- id: D-7
+  at: '2026-12-15T19:10:22Z'
+  kind: decision
+  subject: PLAN-002/TASK-6
+  text: (agent) **Q-TASK-6-2 (review F-3), how TC-1.2.1 asserts the dark theme.**
+  link: https://github.com/tbgardner/fitness-tracker/pull/408
+  status: to_confirm
+- id: D-8
+  at: '2026-12-15T19:10:22Z'
+  kind: decision
+  subject: PLAN-002/TASK-6
+  text: (agent) **Question:** TST-002's ui strategy says to assert colour on the `AppTheme` tokens, not on pixels. `AppTheme`
+    doesn't exist yet, so a token assertion would not compile.
+  link: https://github.com/tbgardner/fitness-tracker/pull/408
+  status: to_confirm
+- id: D-9
+  at: '2026-12-15T19:10:22Z'
+  kind: decision
+  subject: PLAN-002/TASK-6
+  text: (agent) **Options:** (A) keep a pixel check, but compare against the theme colours from UXD-002-theme.yaml (`background`
+    `#0E1013`, plus `bar` `#14171B` for the signed-in Calendar, where the bar is at the edge; within 2 of 255 per channel).
+    (B) write the token assertion now behind a guard that fails until the theme task supplies `AppTheme`.
+  link: https://github.com/tbgardner/fitness-tracker/pull/408
+  status: to_confirm
+- id: D-10
+  at: '2026-12-15T19:10:22Z'
+  kind: decision
+  subject: PLAN-002/TASK-6
+  text: (agent) **Pick:** A. It compiles today and fails for the right reason. It uses values an approved artifact gives.
+    It needs no new version of TST-002.
+  link: https://github.com/tbgardner/fitness-tracker/pull/408
+  status: to_confirm
+- id: D-11
+  at: '2026-12-15T19:10:22Z'
+  kind: decision
+  subject: PLAN-002/TASK-6
+  text: (agent) **Follow-up:** no PLAN-002 task moves `assertDarkTheme` onto `AppTheme.background` and `AppTheme.bar`. Once
+    the theme task is merged, a fast-lane change or a later test task can do it. I did not change the Plan.
+  link: https://github.com/tbgardner/fitness-tracker/pull/408
+  status: to_confirm

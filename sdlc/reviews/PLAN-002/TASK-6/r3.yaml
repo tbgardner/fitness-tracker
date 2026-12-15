@@ -1,0 +1,105 @@
+id: REV-TASK-6-r3
+type: review
+task: PLAN-002/TASK-6
+change_request: "pull request #408"
+commit: "314e85060539160cd7274ca06d28afd4efbc0d9e"
+round: 3
+date: 2026-12-15
+packet: "6ea64bd10ff32aa19e400a00902c37acdb4f3baf97e657da6843eea03fe26828"
+agents:
+  author: "implementation-test@6 (runtime and model not stated in the change request)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": skipped (no iOS change)
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the new cases are pending and expected to fail until the screens are built
+  cases: pass              # check_cases.py in the Acceptance gate: success
+  contract: pass           # in the Acceptance gate: success
+  security_scan: pass      # pr-pipeline: success (no separate scan job listed)
+  scope: pass              # "Which parts changed": success; the diff adds only 3 files under tests/acceptance/src/ui/** (COMP-11)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC (covers: [])
+  test_cases:
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "DarkThemeUiTest.kt:30-35 two tests 'tst_002_tc_1_2_1 login and calendar are shown in the dark theme on a phone set to a light appearance' (PHONE, allowWide false) and '... in a browser set to a light appearance' (WIDER, allowWide true), both with DeviceAppearance.Light (:46)"
+        - "DarkThemeUiTest.kt:52 Login must show background #0E1013 at all four corners of the Test window"
+        - "DarkThemeUiTest.kt:61 Calendar is checked with barAtEdge = true. NavigationAssertions.kt:126-134 accepts background #0E1013 or bar #14171B (UXD-002-theme.yaml:15, 'the navigation bar and the bottom action bar'). The phone's lower corners (bottom bar) and the browser's left corners (the rail, UXD-002.md:73) no longer fail a correct theme (F-10 resolved)"
+        - "The pixel check, not the AppTheme tokens, is Q-TASK-6-2 option A, decided by the agent and listed for the human to confirm (blocking: no)"
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:52 'tst_002_tc_2_1_1 the bar is at the bottom of a phone with three entries, Calendar marked, each at least 48 dp'. Bar at the bottom, three entries inside 'Navigation bar', Calendar marked, 48 dp, accessibility scan. Unchanged since round 2"
+    - id: TC-2.1.2
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:67 'tc_2_1_2 the bar is at the bottom on PRs and on Profile and marks the current screen'. Unchanged since round 2"
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:85 'tst_002_tc_2_2_1 choosing PRs in the bar shows the PR dashboard with PRs marked'. assertPrDashboardShown checks the seeded record and 'Legs filter'; PRs is marked. Unchanged since round 2"
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:103 'tst_002_tc_2_3_1 choosing Log out on Profile ends the session and Calendar can't be opened'. The session is SignedOut, assertNotSignedIn (D-5), and there is no clickable 'Calendar'. Unchanged since round 2"
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:122 'tst_002_tc_2_4_1 no Log out control on Calendar or on PRs'. Unchanged since round 2"
+    - id: TC-2.5.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:139 'tst_002_tc_2_5_1 sign-up, login, Verify your email and password reset show no navigation bar'. Each screen is confirmed as shown before assertNoBar. Unchanged since round 2"
+    - id: TC-2.6.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:179 'tst_002_tc_2_6_1 at 1280 px the bar is on the left with Calendar marked'. Waits on the TASK-19 allowWide guard. Unchanged since round 2"
+    - id: TC-2.6.2
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:189 'tc_2_6_2 at exactly 1024 px the bar is on the left on PRs'. Unchanged since round 2"
+    - id: TC-2.6.3
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:199 'tc_2_6_3 at 1280 px the bar is on the left on Profile with Profile marked'. Unchanged since round 2"
+    - id: TC-2.7.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:209 'tst_002_tc_2_7_1 at 400 px the bar is at the bottom with Calendar marked'. PHONE with allowWide. Unchanged since round 2"
+    - id: TC-2.7.2
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:218 'tst_002_tc_2_7_2 at 1023 px the bar is at the bottom, not on the left'. JUST_BELOW_WIDE with allowWide. Unchanged since round 2"
+  design_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "The width is set in the test window. allowWide is set only for the browser runs (TC-1.2.1 browser, TC-2.6.x, TC-2.7.x)"
+    - id: D-5
+      verdict: met
+      evidence:
+        - "Logged in means a navigation entry is shown. Not logged in means 'Log in' is shown and no entry is. TC-2.3.1 reaches 'Log out' through 'Profile'"
+    - id: "DES-002 §3.2"
+      verdict: met
+      evidence:
+        - "The tests use only §3.2's words and the selected state. The colours come from UXD-002-theme.yaml (background, bar)"
+  findings:
+    - id: F-13
+      severity: note
+      about: "NavigationAssertions.kt:126-134 (assertDarkTheme with barAtEdge, new since round 2)"
+      text: "With barAtEdge, each of the four corners may be either background or bar. In the browser's wide Calendar, the right-hand corners depend on whether the day panel (surface #181B20, 4 to 5 off bar per channel) reaches the window edge. UXD-002.md:64 puts the panel 'next to' the 560 px month, so the corners are most likely background, but the canvas doesn't settle it. Accepting bar at a corner that isn't the bar also loosens the check slightly. This doesn't matter for the case: a light theme fails it either way."
+      suggestion: "None now. Check the browser run's Calendar corners on the first run after TASK-19 and the screen tasks."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-10]
