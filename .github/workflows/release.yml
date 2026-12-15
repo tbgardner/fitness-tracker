@@ -10,6 +10,15 @@ name: release
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  # FLC-037: started by hand on the version tag, to go ahead without a passed iOS end-to-end run (DES-001 D-10):
+  #   gh workflow run release.yml --ref v1.0.0 -f override_ios_e2e="<reason>"
+  # The deploy-run check has no override. The gate fails a manual run whose ref is not a version tag.
+  workflow_dispatch:
+    inputs:
+      override_ios_e2e:
+        description: 'Why this release may go ahead without a passed iOS end-to-end run (shown in the run summary)'
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -41,6 +50,7 @@ jobs:
       - name: Deploy run and iOS end-to-end run of the tagged commit passed
         env:
           GH_TOKEN: ${{ github.token }}
+          OVERRIDE_IOS_E2E: ${{ inputs.override_ios_e2e }}   # through the environment, never interpolated into the script
         run: .github/scripts/release-gate.sh gate
 
   android:
