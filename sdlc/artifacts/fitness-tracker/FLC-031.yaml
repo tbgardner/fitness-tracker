@@ -5,7 +5,7 @@ id: FLC-031
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # three faults in the Android e2e harness that FLC-028 left; no app behaviour changes known
 title: "Fix the Android e2e harness after FLC-028: the PR score match, the blackbox typing, and the missing semantics trees"
-status: approved           # draft | in_review | approved | done | rejected
+status: done              # draft | in_review | approved | done | rejected — done 2026-12-13: #325 merged (b3a781d)
 origin: >
   After FLC-028 (deploy run 49112873443), TC-4.1.1 passes on Android; 64 required cases pass and 2 don't. TC-10.2.1 now gets
   through the edit, the save and the log-out and log-in, and fails at HistoryE2eTest.kt:159, app.see("800"): its last screen

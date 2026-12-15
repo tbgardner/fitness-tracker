@@ -5,7 +5,7 @@ id: FLC-028
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the Android e2e harness taps controls it can't reach; no app behaviour changes known
 title: "Make the Android e2e taps reach controls below the screen, and type into the blackbox code field without going stale"
-status: approved           # draft | in_review | approved | done | rejected
+status: done              # draft | in_review | approved | done | rejected — done 2026-12-13: #319 merged (400d225)
 origin: >
   After FLC-026 the Android e2e cases pass 6/8 (run 49062502860); integration 81/81 and browser 14/14 pass. The last screens of
   the two failures show the same cause. TC-4.1.1: the log form is filled in (10×60, 8×65, 6×70 kg), the keyboard is closed and

@@ -5,7 +5,7 @@ id: FLC-024
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the Android e2e tests park the app's coroutines; no behaviour changes
 title: "Let the app's coroutines run in the Android e2e tests, and type into blackbox fields through the shell"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                 # draft | in_review | approved | done | rejected — done 2026-12-12: #303 merged (1a9cbef); reverted by FLC-026 (#308, e5f7abc)
 origin: >
   FLC-023 (#299) creates every Android e2e rule with createEmptyComposeRule(StandardTestDispatcher() + MainThreadCheck.handler)
   (AppComposeRule.kt). In deploy run 48990065610 the thread errors are gone, but the app's own coroutines no longer finish:
