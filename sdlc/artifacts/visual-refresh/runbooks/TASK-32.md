@@ -1,6 +1,6 @@
 # PLAN-002/TASK-32 — runbook: name in the store listings, store screenshots
 
-Executor: human (Tiberiu, PM). Depends on TASK-27 (the checklists), TASK-21 (name) and TASK-28 (screenshots). Works with the store listings of PLAN-001/TASK-57; blocks the launch (PLAN-001/TASK-63).
+Executor: human (Tiberiu, PM). Depends on TASK-4 (the checklists), TASK-15 (name) and TASK-29 (screenshots). Works with the store listings of PLAN-001/TASK-57; blocks the launch (PLAN-001/TASK-63).
 Definition of done (PLAN-002): TC-9.4.1 and TC-10.2.1 confirmed with their evidence; the name search and the size rules recorded.
 
 ## Steps
