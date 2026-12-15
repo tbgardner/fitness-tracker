@@ -4,8 +4,8 @@
 id: UXD-002-theme
 type: theme
 version: 1
-status: draft            # draft | approved
-approved_by: null
+status: approved
+approved_by: "Tiberiu (SEFU)"
 
 themes:                  # dark only (SPEC-002/BR-2)
   dark:
