@@ -185,8 +185,63 @@ def case_in_name(name):
     return 'TC-' + '.'.join(m.groups()) if m else None
 
 
-def case_source_re(case_id):
-    """Regex finding a case ID in test source text, in the dotted form or the underscore form (tc_4_4_1)."""
+TST_CASE = re.compile(r'\b(TST-\d{3})[ /:_]+(TC-\d+\.\d+\.\d+)\b')        # TST-002 TC-1.2.1 (L-041)
+TST_CASE_US = re.compile(r'(?i)\btst_(\d{3})_tc_(\d+)_(\d+)_(\d+)(?!\d)')      # tst_002_tc_1_2_1
+
+
+def case_ref_in_name(name):
+    """(Test design id or None, case id) that a test name carries, or None. A name starts with its Test design
+    (`TST-002 TC-1.2.1 …`, or `tst_002_tc_1_2_1_…`) when its case ID also exists in an earlier Test design; a bare
+    ID means the Test design that defined it first (conventions: Task execution; L-041)."""
+    s = name.strip()
+    m = TST_CASE.search(s)
+    if m:
+        return m.group(1), m.group(2)
+    m = TST_CASE_US.search(s)
+    if m:
+        return f'TST-{m.group(1)}', 'TC-' + '.'.join(m.groups()[1:])
+    c = case_in_name(s)
+    return (None, c) if c else None
+
+
+def test_design_cases(root):
+    """{TST id: set of case ids} of every Test design under sdlc/artifacts/."""
+    out = {}
+    for p in glob.glob(os.path.join(root, 'sdlc', 'artifacts', '*', 'TST-*.yaml')):
+        d = yaml.safe_load(open(p, encoding='utf-8')) or {}
+        out[str(d.get('id') or os.path.basename(p)[:-5])] = {c['id'] for c in d.get('test_cases') or []}
+    return out
+
+
+def first_design(root):
+    """{case id: the lowest-numbered Test design that has it}: what a bare case ID in a test name means."""
+    out = {}
+    for tst, ids in sorted(test_design_cases(root).items()):
+        for c in ids:
+            out.setdefault(c, tst)
+    return out
+
+
+def resolve_case(ref, first):
+    """(Test design, case id) of a case_ref_in_name() result: a bare ID resolves to its first Test design (or None)."""
+    tst, cid = ref
+    return (tst or first.get(cid), cid)
+
+
+def needs_prefix(root, tst_id):
+    """Case ids of `tst_id` that an earlier Test design also has: their tests' names must carry `tst_id`."""
+    first = first_design(root)
+    return {c for c in test_design_cases(root).get(tst_id, set()) if first.get(c) != tst_id}
+
+
+def case_source_re(case_id, tst=None):
+    """Regex finding a case ID in test source text, in the dotted form or the underscore form (tc_4_4_1). With `tst`,
+    only the form that carries the Test design (TST-002 TC-1.2.1, tst_002_tc_1_2_1), for an ID an earlier Test design
+    also has (L-041)."""
+    if tst:
+        us = f'tst_{tst[4:]}_tc_' + case_id[3:].replace('.', '_')
+        return re.compile(r'(?<![\w.])' + re.escape(tst) + r'[ /:_]+' + re.escape(case_id) + r'(?!\.?\d)|(?i:(?<![\w.])'
+                          + re.escape(us) + r'(?!\d))')
     us = 'tc_' + case_id[3:].replace('.', '_')
     return re.compile(r'(?<![\w.])' + re.escape(case_id) + r'(?!\.?\d)|(?i:(?<![\w.])' + re.escape(us) + r'(?!\d))')
 

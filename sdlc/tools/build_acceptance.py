@@ -28,8 +28,10 @@ def case_key(cid):
     return [int(x) for x in cid[3:].split('.')]
 
 
-def evidence_files(runs):
-    """case id -> ['<run id>:<relative path>'] for every non-XML file whose path names a case."""
+def evidence_files(runs, own=None, root=None):
+    """case id -> ['<run id>:<relative path>'] for every non-XML file whose path names a case (of `own`, L-041)."""
+    from sdlc_lib import case_ref_in_name, first_design, resolve_case
+    first = first_design(root) if own and root else {}
     out = {}
     for r in runs:
         top = r['dir']
@@ -38,7 +40,9 @@ def evidence_files(runs):
                 if f.endswith('.xml') or f.endswith('.bin'):
                     continue
                 rel = os.path.relpath(os.path.join(d, f), top).replace(os.sep, '/')
-                ids = {c for part in rel.split('/') for c in [case_in_name(os.path.splitext(part)[0])] if c}
+                refs = [r_ for part in rel.split('/') for r_ in [case_ref_in_name(os.path.splitext(part)[0])] if r_]
+                ids = {cid for t_, cid in (resolve_case(x, first) if own else x for x in refs)
+                       if not own or t_ in (own, None)}
                 for c in ids:
                     out.setdefault(c, []).append(f"{r['id']}:{rel}")
     return {c: sorted(v) for c, v in out.items()}
@@ -108,8 +112,8 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
     impl, _ = case_owners(plan)
     quarantine = quarantine or {}
 
-    per_run = {r['id']: junit_results([r['dir']]) for r in runs}
-    ev = evidence_files(runs)
+    per_run = {r['id']: junit_results([r['dir']], tst_id, root) for r in runs}
+    ev = evidence_files(runs, tst_id, root)
     by_url = {r['id']: r.get('url') or r['id'] for r in runs}
 
     def case_entry(cid):

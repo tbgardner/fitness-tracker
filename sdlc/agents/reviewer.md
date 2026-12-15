@@ -1,6 +1,6 @@
 ---
 card: reviewer
-version: 6
+version: 7
 step: 6 (review)
 status: ready
 ---
@@ -20,7 +20,7 @@ One review record, `REV-<task>-r<n>`, filled exactly per `sdlc/templates/review.
 1. **Pipeline checks:** copy the results into `checks`. Any `fail` means `changes_requested`, whatever else you find.
 2. **Acceptance criteria:** for every AC in the task's `covers`, a verdict (`met`, `not_met` or `unclear`) with evidence: the code `file:line` that implements it and the test that proves it.
 3. **Test cases:** for every case in the task's `tests`, `proven` or `not_proven`. A passing test is not enough. Open it and check that:
-   - its name starts with the case ID (or its underscore form where names can't hold dots; conventions: Task execution);
+   - its name starts with the case ID (or its underscore form where names can't hold dots; with the Test design in front, `TST-002 TC-1.2.1`, when an earlier Test design has the same ID; conventions: Task execution);
    - it uses the case's exact data and examples;
    - it asserts every part of the case's `then`, and no expectation the case doesn't state;
    - it runs at the case's `level`.
