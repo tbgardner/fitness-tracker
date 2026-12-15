@@ -12,7 +12,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import io.github.tbgardner.fitness.app.App
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.ktor.client.engine.mock.MockEngine
@@ -22,6 +21,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import kotlin.test.assertTrue
 
 /*
  * How the ui tests find things on the auth screens.
@@ -53,7 +53,8 @@ object AuthTexts {
 
 /** Starts the app root with the faked clients (PLAN-001/TASK-6): the API client answers from a mock engine. */
 @OptIn(ExperimentalTestApi::class)
-fun ComposeUiTest.startApp(cognito: FakeCognitoClient): FitnessApiClient {
+suspend fun ComposeUiTest.startApp(cognito: FakeCognitoClient): FitnessApiClient {
+    loadAppMessages()
     val apiClient =
         FitnessApiClient(
             baseUrl = "https://api.example.com",
@@ -63,7 +64,7 @@ fun ComposeUiTest.startApp(cognito: FakeCognitoClient): FitnessApiClient {
                 respond("[]", headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
             },
         )
-    setContent { App(cognitoClient = cognito, apiClient = apiClient) }
+    setAppContent(cognito, apiClient)
     return apiClient
 }
 
@@ -83,6 +84,7 @@ fun ComposeUiTest.enter(label: String, value: String) {
 fun ComposeUiTest.click(text: String) {
     button(text).performClick()
     waitForIdle()
+    scanAccessibility()
 }
 
 /** The privacy-notice checkbox: the node whose text or label names the privacy notice. */
@@ -134,8 +136,6 @@ suspend fun ComposeUiTest.assertMessageNotShown(key: StringResource) {
     onAllNodes(hasContentDescription(value), useUnmergedTree = true).assertCountEquals(0)
 }
 
-/** No signed-in screen is shown: nothing offers "Log out" (the user is not logged in). */
+/** No signed-in screen is shown: no navigation entry is (the user is not logged in, DES-002 D-5). */
 @OptIn(ExperimentalTestApi::class)
-fun ComposeUiTest.assertNoSignedInScreen() {
-    onAllNodes(hasText(AuthTexts.LOG_OUT)).assertCountEquals(0)
-}
+fun ComposeUiTest.assertNoSignedInScreen() = assertTrue(!isSignedInShown(), "no navigation entry is shown")

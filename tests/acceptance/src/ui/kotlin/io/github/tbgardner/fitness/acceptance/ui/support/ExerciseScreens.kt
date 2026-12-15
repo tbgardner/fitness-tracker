@@ -198,7 +198,7 @@ fun ComposeUiTest.enterSets(exercise: String, sets: List<Pair<Int, Int>>) {
 /** Starts the app root with the faked Cognito client and the fake API, and logs in (the faked sign-in succeeds). */
 fun ComposeUiTest.startLoggedIn(api: FakeApi, email: String = "user@example.com", password: String = "Lift2026"): FakeCognitoClient {
     val cognito = FakeCognitoClient()
-    setContent { io.github.tbgardner.fitness.app.App(cognitoClient = cognito, apiClient = api.client) }
+    setAppContent(cognito, api.client)
     logInAs(email, password)
     return cognito
 }

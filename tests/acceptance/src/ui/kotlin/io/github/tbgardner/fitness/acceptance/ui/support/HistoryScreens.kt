@@ -14,7 +14,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import io.github.tbgardner.fitness.app.App
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.workout_error_future_date
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
@@ -39,13 +38,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
 import org.jetbrains.compose.resources.getString
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -195,16 +192,7 @@ suspend fun ComposeUiTest.startHistoryApp(api: FakeHistoryApi, now: Instant): Fa
     getString(Res.string.workout_error_future_date)
     val cognito = FakeCognitoClient()
     val client = api.client()
-    setContent {
-        App(
-            cognitoClient = cognito,
-            apiClient = client,
-            clock = object : Clock {
-                override fun now(): Instant = now
-            },
-            timeZone = TimeZone.of("UTC+2"),
-        )
-    }
+    setAppContent(cognito, client, clock = FixedTime.clock(now), timeZone = FixedTime.UTC_PLUS_2)
     logInAs("user@example.com", "Lift2026")
     return cognito
 }
@@ -228,14 +216,16 @@ fun ComposeUiTest.openScreen(name: String) {
     waitUntilControlShown(hasText(name) and hasClickAction(), "the screen name \"$name\"")
     onNode(hasText(name) and hasClickAction()).performClick()
     waitForIdle()
+    scanAccessibility()
 }
 
 /** Taps a day of the calendar by its cell's label. */
 fun ComposeUiTest.openDay(isoDate: String) {
-    val cell = labelled(HistoryTexts.dayCell(isoDate)) and hasClickAction()
+    val cell = dayCellMatcher(isoDate) and hasClickAction()
     waitUntilShown(cell, "the cell of $isoDate")
     onNode(cell).performClick()
     waitForIdle()
+    scanAccessibility()
 }
 
 /** A row of the day's workout list: a button whose text holds [time] ("HH:mm") and the names of its exercises. */
@@ -305,4 +295,5 @@ fun ComposeUiTest.pressControl(label: String) {
     waitUntilControlShown(labelled(label) and hasClickAction(), "the control \"$label\"")
     onNode(labelled(label) and hasClickAction()).performClick()
     waitForIdle()
+    scanAccessibility()
 }

@@ -85,6 +85,7 @@ fun ComposeUiTest.type(label: String, value: String) {
 fun ComposeUiTest.press(text: String) {
     onNode(hasText(text) and hasClickAction()).performClick()
     waitForIdle()
+    scanAccessibility()
 }
 
 /** On the login screen: chooses "Verify your email" (SPEC-001/US-1.AC-7). */

@@ -18,7 +18,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import io.github.tbgardner.fitness.app.App
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.allStringResources
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
@@ -40,12 +39,10 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
-import kotlinx.datetime.TimeZone
 import kotlinx.serialization.encodeToString
 import org.jetbrains.compose.resources.getString
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -160,19 +157,10 @@ suspend fun ComposeUiTest.startLoggedInApp(api: FakeWorkoutApi, clock: FixedCloc
     Res.allStringResources.values.forEach { getString(it) }
     val cognito = FakeCognitoClient()
     val client = api.client()
-    setContent {
-        if (clock == null) {
-            App(cognitoClient = cognito, apiClient = client)
-        } else {
-            App(
-                cognitoClient = cognito,
-                apiClient = client,
-                clock = object : Clock {
-                    override fun now(): Instant = clock.now
-                },
-                timeZone = TimeZone.of("UTC+2"),
-            )
-        }
+    if (clock == null) {
+        setAppContent(cognito, client)
+    } else {
+        setAppContent(cognito, client, clock = FixedTime.clock(clock.now), timeZone = FixedTime.UTC_PLUS_2)
     }
     enter(AuthTexts.EMAIL, "user@example.com")
     enter(AuthTexts.PASSWORD, "Lift2026")
