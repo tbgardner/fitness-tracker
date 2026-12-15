@@ -1081,6 +1081,93 @@ def _finish_bookkeeping(plat, cr, title, wt, what, cmd):
     return plat.merge_change_request(cr['number'], title, cr['sha'])
 
 
+# ---------------------------------------------------------------- ship (L-031)
+OWNED_BRANCHES = (('task/', 'sdlc/run task TASK-n'), ('flc/', 'sdlc/run flc FLC-nnn'), ('records/PLAN-', 'sdlc/run records TASK-n'),
+                  ('close/', 'sdlc/run close TASK-n'), ('approve/', 'sdlc/run approve ARTIFACT'),
+                  ('done/', 'sdlc/run done FLC-nnn'), ('revise/', 'sdlc/run revise TASK-n'), ('accept/', 'sdlc/run accept MS-n'))
+
+
+def cmd_ship(a):
+    """Ship the current branch: push it, open its change request (or use the open one), wait for the pipeline,
+    squash-merge it, switch to the protected branch and pull. For changes made by hand (framework fixes, records,
+    runbooks); a branch an sdlc/run command made stays with that command, which also does its bookkeeping."""
+    branch = sh(['git', 'branch', '--show-current']).stdout.strip()
+    if not branch:
+        report('nothing: HEAD is detached; check out the branch to ship.', ok=False)
+    if branch == BASE:
+        report(f'nothing: you are on {BASE}. Commit your change on a branch (`git switch -c <name>`), then ship it.', ok=False)
+    owner = next((cmd for prefix, cmd in OWNED_BRANCHES if branch.startswith(prefix)), None)
+    if owner and not a.force:
+        report(f"nothing: {branch} belongs to an sdlc/run command; `{owner}` waits, merges and does its bookkeeping.",
+               found=['--force ships it anyway, without that bookkeeping'], ok=False)
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    ahead = int(sh(['git', 'rev-list', '--count', f'{REMOTE}/{BASE}..HEAD']).stdout.strip() or 0)
+    if not ahead:
+        report(f'nothing: {branch} has no commits that {BASE} lacks.', ok=False)
+    dirty = [l[3:] for l in sh(['git', 'status', '--porcelain', '--untracked-files=no']).stdout.splitlines()]
+    if dirty:
+        print(f"Not shipped (uncommitted, stays in your checkout): {', '.join(dirty)}", flush=True)
+    head = sh(['git', 'rev-parse', 'HEAD']).stdout.strip()
+
+    t0 = time.monotonic()
+    p = sh(['git', 'push', '--quiet', '-u', REMOTE, branch], check=False)
+    _timing(branch, 'push', 'git push', time.monotonic() - t0, result='pass' if p.returncode == 0 else 'fail')
+    if p.returncode != 0:
+        out = (p.stderr or p.stdout or '').strip()
+        report(f'ship — {branch}: the push was refused; nothing was opened or merged.',
+               found=[out.splitlines()[-1] if out else 'no output'] + ([git_hint(['git', 'push'], out).strip()]
+                                                                      if git_hint(['git', 'push'], out) else []),
+               nxt='if the remote branch has commits you lack: `git pull --rebase`, then `sdlc/run ship` again',
+               waiting='your decision', ok=False)
+
+    plat = platform()
+    cr = plat.find_change_request(branch)
+    if not cr:
+        subjects = sh(['git', 'log', '--reverse', '--format=%s', f'{REMOTE}/{BASE}..HEAD']).stdout.splitlines()
+        title = a.title or (subjects[0] if len(subjects) == 1 else branch.replace('-', ' ').replace('/', ': ', 1))
+        body = sh(['git', 'log', '--reverse', '--format=### %s%n%n%b', f'{REMOTE}/{BASE}..HEAD']).stdout.strip()
+        with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False) as f:
+            f.write(f"{body[:60000]}\n\n---\nOpened by `sdlc/run ship` from {branch} ({ahead} commit(s)).\n")
+            body_file = f.name
+        cr = plat.open_change_request(branch, BASE, title, body_file)
+        os.unlink(body_file)
+        print(f"Opened {cr['url']}", flush=True)
+    else:
+        print(f"Using the open change request {cr['url']}", flush=True)
+    cr = _await_head(plat, cr['number'], head)   # not the previous head's finished checks
+    if cr['sha'] != head:
+        report(f"ship — {branch}: {cr['url']} still shows an older head after 3 minutes; nothing was merged.",
+               nxt='`sdlc/run ship` again in a minute', waiting='GitHub', ok=False)
+
+    print(f"{cr['url']} — waiting for the pipeline…", flush=True)
+    passed, checks = _wait_pipeline(plat, cr['number'], branch)
+    lines = '\n'.join(f'               {r:8} {n}' for n, r, _ in checks)
+    if not passed:
+        report(f"ship — {branch}: {cr['url']} is open, but its pipeline FAILED:\n{lines}",
+               found=['a cancelled job is usually a runner problem; a failing check means the change needs a fix'],
+               nxt=f"runner problem: `sdlc/run rerun {cr['number']}`, then `sdlc/run ship`; a real failure: fix, commit, "
+                   f"`sdlc/run ship` (it pushes and uses the same change request)",
+               waiting='your decision', ok=False)
+    if a.no_merge:
+        report(f"ship — {branch}: pipeline passed on {cr['url']}; not merged (--no-merge).",
+               nxt=f'`sdlc/run ship` to merge', waiting='your review')
+
+    sha = plat.merge_change_request(cr['number'], f"{cr['title']} (#{cr['number']})", head)
+    sw = sh(['git', 'switch', BASE], check=False)
+    pull = sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False) if sw.returncode == 0 else sw
+    found = []
+    if pull.returncode != 0:
+        found.append(f"`git switch {BASE} && git pull` failed: {((pull.stderr or pull.stdout or '').strip().splitlines() or ['?'])[-1]}")
+    elif not a.keep_branch:
+        sh(['git', 'branch', '-D', branch], check=False)   # squash-merged: git can't tell it is merged, -d would refuse
+        found.append(f'local branch {branch} deleted (its head {head[:7]} is what was merged)')
+    report(f"ship — {branch}: merged {cr['url']} into {BASE} ({sha[:7]})" +
+           (f'; on {BASE}, pulled' if pull.returncode == 0 else '') + f":\n{lines}",
+           found=found, ok=pull.returncode == 0,
+           nxt=None if pull.returncode == 0 else f'`git switch {BASE} && git pull` by hand',
+           waiting=None if pull.returncode == 0 else 'your checkout')
+
+
 # ---------------------------------------------------------------- S7 records
 def _review_yaml(text):
     """The review record as YAML: the fenced block that holds `id: REV-`, else the whole text."""
@@ -4413,6 +4500,13 @@ def main():
     p.add_argument('--as', dest='as_', help='with --signoff: your name and role; default: git user.name')
     p.add_argument('--minutes', type=int, help='with --signoff: minutes you spent (logged as human usage)')
     p.set_defaults(fn=cmd_accept)
+    p = sub.add_parser('ship', help='push this branch, open its change request, wait for the pipeline, merge, then pull '
+                                    f'{BASE}: for changes made by hand')
+    p.add_argument('--title', help="the change request's title (default: the commit's subject, or the branch name)")
+    p.add_argument('--no-merge', action='store_true', help='stop once the pipeline has passed, for a review first')
+    p.add_argument('--keep-branch', action='store_true', help='keep the local branch after the merge')
+    p.add_argument('--force', action='store_true', help='also ship a branch an sdlc/run command made (no bookkeeping)')
+    p.set_defaults(fn=cmd_ship)
     p = sub.add_parser('close', help='close a task that needs no code change, from pipeline runs where its cases pass')
     p.add_argument('task')
     p.add_argument('--evidence', action='append', metavar='RUN', help='a pipeline run of the protected branch (link or '
