@@ -121,3 +121,10 @@ entries:
     TASK-27, so it must still allow TC-1.4.1 to pass once the count is 0.'
   link: https://github.com/tbgardner/fitness-tracker/pull/411
   status: to_confirm
+- id: D-13
+  at: '2026-12-15T19:59:58Z'
+  kind: decision
+  subject: PLAN-002/TASK-14
+  text: (standing answer) none
+  link: https://github.com/tbgardner/fitness-tracker/pull/413
+  status: to_confirm

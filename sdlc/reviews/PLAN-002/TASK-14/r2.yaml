@@ -1,0 +1,99 @@
+id: REV-TASK-14-r2
+type: review
+task: PLAN-002/TASK-14
+change_request: "pull request #413"
+commit: "5b24a7a2b53d5fe7af9b44e498acce64047cc377"
+round: 2
+date: 2026-12-15
+packet: "b8f5c3ff915cd2c539da9b2389b7730dce962066a56df8270553e633dbc18050"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass            # Kotlin (JVM, Android, wasmJs) and lint: success
+  tests: pass            # Workflows and release scripts (incl. test-check-visual-refresh.sh): success
+  cases: pass            # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass         # Acceptance gate: success (no contract change)
+  security_scan: not_run # no security scan job in pr-pipeline; none in the pipeline results
+  scope: pass            # sdlc validators (check_change.py): success
+  sdlc_validators: pass  # sdlc validators: success (now also runs the theme step)
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-3
+      verdict: met
+      evidence:
+        - "check_ux.py runs on UXD-002-theme.yaml in the sdlc job (.github/scripts/sdlc-validate.sh), which runs on every pull request"
+        - "Theme.kt:29-48 carries every theme colour unchanged (D-2), so the computed contrast is the one on screen; check-visual-refresh.sh theme now enforces this on every pull request (pr-pipeline.yml:73-76)"
+        - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:60 'TST-002 TC-1.3.2 ...' passes in the Acceptance gate"
+    - id: SPEC-002/US-1.AC-4
+      verdict: met
+      evidence:
+        - "This task's share is the check that can fail; removing the 21 literals and wiring the step in (TC-1.4.1) is PLAN-002/TASK-27"
+        - ".github/scripts/check-visual-refresh.sh:34-48: local run on app/src reports 'colours: FAIL — 21 colour values …'; the fixture case finds 1 and exits 1"
+        - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:111 'TC-1.4.2 ...' passes in the Acceptance gate"
+  test_cases:
+    - id: TC-1.3.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:60 'TST-002 TC-1.3.2 every text colour is at least 4.5:1 and every control, focus mark and muscle-group dot colour at least 3:1'. Infra level, the case's data, every part of the then asserted (reviewed in round 1; unchanged). Passes in the Acceptance gate on 5b24a7a."
+    - id: TC-1.4.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:111 'TC-1.4.2 a screen source file with Color(0xFF123456) fails the colour check, which finds 1 colour value'. Infra level, the exact line Color(0xFF123456), asserts exit 1 and the count 1 (unchanged since round 1). Passes in the Acceptance gate on 5b24a7a."
+  design_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - ".github/scripts/generate-theme.py:47-118 writes AppTheme with the tokens of DES-002 §3.1, and LocalAppTheme"
+        - "app/build.gradle.kts:138 excludes the generated Theme.kt from ktlint; no UI library added"
+        - "The committed Theme.kt is now compared with a fresh generation on every pull request (pr-pipeline.yml:73-76, sdlc job, no path condition)"
+    - id: D-3
+      verdict: met
+      evidence:
+        - "app/src/androidMain/res/values/theme_colors.xml:4 window_background #0E1013 (generated)"
+        - "app/src/wasmJsMain/resources/index.html:11 'html { background: #0E1013; color-scheme: dark; }', checked by check-visual-refresh.sh:51-61"
+    - id: D-10
+      verdict: met
+      evidence:
+        - "colours and theme checks: .github/scripts/check-visual-refresh.sh:34-63"
+        - "theme runs in the job `kotlin` (pr-pipeline.yml:120-123) and in the job `sdlc validators` (pr-pipeline.yml:73-76), which runs on every pull request, also a theme-only one; it passed on 5b24a7a"
+        - "Fixture test in the pipeline: pr-pipeline.yml 'Visual refresh checks (fixtures)' -> test-check-visual-refresh.sh; local run: 13 ok, exit 0"
+        - "colours is not wired in yet; the task assigns that to TASK-27"
+    - id: SPEC-002/BR-3
+      verdict: met
+      evidence:
+        - "The colours check excludes only ui/theme/ (check-visual-refresh.sh:40) and fails on a literal elsewhere (test-check-visual-refresh.sh:31-34)"
+    - id: SPEC-002/NFR-1
+      verdict: met
+      evidence:
+        - "check_ux.py on every pull request through the sdlc job; TC-1.3.2 passes"
+  findings:
+    - id: F-4
+      severity: note
+      about: ".github/scripts/check-visual-refresh.sh:34"
+      text: >-
+        Carried over from round 1: the pattern doesn't catch Color.hsl(...), Color.hsv(...) or a bare 0xFF... Long.
+        TASK-27 may want a wider pattern when it makes the step blocking.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
+  - F-3
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 5b24a7a2b53d5fe7af9b44e498acce64047cc377
+  at: '2026-12-15T19:59:52Z'
