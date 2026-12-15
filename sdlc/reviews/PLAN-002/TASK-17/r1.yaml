@@ -1,0 +1,97 @@
+id: REV-TASK-17-r1
+type: review
+task: PLAN-002/TASK-17
+change_request: "pull request #415"
+commit: "dc44800d285902b53dbd6227998643c0d393aac1"
+round: 1
+date: 2026-12-15
+packet: "d46e4a4053c6de3ba04637f759648aacedff57e27771842aed86ce93d3b381f8"
+agents:
+  author: "coder@7 (packet 249d71f637f4b061c26ac30a7c6df7cc834fca35d71314d8c2412e37f8bf92c9)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": skipped (FLC-035, run by hand only) — compiled locally, see F-3
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # the task has tests: [] (PLAN-002 v2); acceptance gate green
+  contract: pass           # acceptance gate (contract level): success; no contract change in the diff
+  security_scan: "n/a"     # no security scan job in this head's pipeline results
+  scope: pass              # every changed path is in app/ (COMP-2/COMP-3) or iosApp/; no file under tests/acceptance/src changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-1
+      verdict: met
+      evidence:
+        - "This task's share (theme at the root, bundled fonts, dark background): app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:45 (ProvideAppTheme wraps the whole app)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/theme/AppThemeProvider.kt:31-44 (AppTheme and the bundled Barlow Condensed / Inter families provided by composition locals)"
+        - "AppThemeProvider.kt:51-59 (toTextStyle: theme family, size, weight, line height, tracking; fontFeatureSettings tnum)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:66 (ScreenFrame background = AppTheme.background); Controls.kt:170-252 (accent, onAccent, surface tokens)"
+        - "Restyling each screen and the PM sign-off are later PLAN-002 tasks (restyle tasks; PM sign-off of direction A)"
+    - id: SPEC-002/US-1.AC-2
+      verdict: met
+      evidence:
+        - "AppThemeProvider.kt:43 provides the single AppTheme; no read of isSystemInDarkTheme or the device setting anywhere in the app sources"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/theme/DarkThemeUiTest.kt: 'tst_002_tc_1_2_1 login and calendar are shown in the dark theme on a phone set to a light appearance' (DeviceAppearance.Light; asserts the background on Login and Calendar) — green in the acceptance gate"
+        - "The browser run (allowWide = true) belongs to PLAN-002/TASK-19 per PLAN-002 v2 (Q-TASK-17-1, option A)"
+  test_cases: []           # TASK-17 has tests: [] and writes_tests: [] in PLAN-002 v2
+  design_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "Theme.kt is the generated file from TASK-14; `check-visual-refresh.sh theme` run locally: 'generated files equal a fresh generation; index.html background is #0E1013, color-scheme dark'"
+        - "Controls.kt:53-60 — every colour literal is replaced by AppTheme tokens; no Color(0x...) left in Controls.kt"
+        - "Foundation components only (BasicText, Box); no new dependency (build files unchanged)"
+    - id: D-3
+      verdict: met
+      evidence:
+        - "Android window: app/src/androidMain/res/values/styles.xml:6-11 (windowBackground = @color/window_background, generated #0E1013); AndroidManifest.xml:7"
+        - "Android bars: MainActivity.kt:14-17 (enableEdgeToEdge with SystemBarStyle.dark → light icons)"
+        - "Web: app/src/wasmJsMain/resources/index.html:11 (background #0E1013, color-scheme dark; from TASK-14, verified by the theme check)"
+        - "iOS: app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/MainViewController.kt:17-19 (overrideUserInterfaceStyle Dark, view.backgroundColor from AppTheme.background); iosApp/iosApp/Info.plist:28-30 (UIUserInterfaceStyle Dark)"
+    - id: D-11
+      verdict: met
+      evidence:
+        - "app/src/commonMain/composeResources/font/: barlow_condensed_semibold/bold, inter_regular/medium/semibold (30–45 KB each, consistent with Latin subsets)"
+        - "OFL texts and source note: app/src/commonMain/font-licences/{Barlow-Condensed-OFL.txt,Inter-OFL.txt,README.md}; fonts load from Compose resources, no third-party host"
+        - "Size check: 'check-visual-refresh.sh size' step green in the pipeline (14155549 ≤ 15315293 as reported)"
+    - id: SPEC-002/BR-2
+      verdict: met
+      evidence:
+        - "AppThemeProvider.kt:27-43 — one token set, the device setting is never read; Info.plist and MainViewController force Dark on iOS"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt"
+      text: "Two comments are wrong after the change. Controls.kt:50-51 says every colour, size and corner is a token of AppTheme, but the file still has dp and sp literals (for example :71-72, :81, :93, :144-147, :165-174, :264, :272, :299-319). The KDoc at :62 still calls ScreenFrame 'the white, scrollable page'."
+      suggestion: "Say that the colours and the corner are tokens and that sizes move to tokens when the screens are restyled, and change 'white' to the theme background. No behaviour change."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Controls.kt:191 (PrimaryButton)"
+      text: "PrimaryButton asks for FontWeight.Bold in the body family (Inter). Only Inter 400, 500 and 600 are bundled, so the platform will use the nearest weight or a synthetic bold. The restyle tasks are expected to switch the button to the theme's `action` style (Barlow Condensed 700)."
+      suggestion: "None for this task."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/MainViewController.kt"
+      text: "The 'Kotlin (iOS)' job was skipped (FLC-035: it runs only when started by hand), so the pipeline did not compile the iOS entry point. The reviewer compiled it locally with `./gradlew :app:compileKotlinIosSimulatorArm64`, and it succeeded. Nothing here checked the no-flash and light status bar behaviour on a simulator."
+      suggestion: "Confirm with the next run of the iOS job started by hand."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "app/src/androidMain/res/values/styles.xml:8-9"
+      text: "enableEdgeToEdge in MainActivity overrides statusBarColor and navigationBarColor with transparent bars. The style values still cover the moment before onCreate runs, so they do no harm."
+      suggestion: "None."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
