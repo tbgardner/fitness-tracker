@@ -5,17 +5,22 @@ Usage: check_cases.py <PLAN-NNN.yaml> --results <JUnit XML files or folders ...>
 A case is REQUIRED when its implementing task (`tests`) is merged or is the current change request's task;
 otherwise PENDING (its acceptance test may fail, test-first). Required cases must have at least one test whose
 name starts with the case ID (TC-4.4.1, or tc_4_4_1 where names can't hold dots), and every such test must pass. Manual-level cases are skipped.
+A case ID that an earlier Test design also has is named with its Test design (TST-002 TC-1.2.1, tst_002_tc_1_2_1); a bare
+ID is the first Test design's. Tests of another Test design's cases are left out of this Plan's gate (L-041).
 Quarantined cases (max 5 working days, with an issue) are reported as not passing but don't fail the check;
 an expired quarantine does. A case whose acceptance criterion an approved later Spec supersedes (`supersedes:`,
 Spec rule 10) is RETIRED: never required; a test still named after it is reported. --levels limits the gate to the levels this pipeline runs (e.g. unit contract
 integration ui); cases at other levels are reported as not run here. Exit code 1 on any error."""
 import argparse, datetime, os, re, sys, yaml
 import xml.etree.ElementTree as ET
-from sdlc_lib import Artifacts, case_owners, case_in_name, find_root, retired_cases
+from sdlc_lib import (Artifacts, case_owners, case_ref_in_name, find_root, retired_cases, first_design, resolve_case,
+                      needs_prefix)
 
 
-def junit_results(paths):
-    """case id -> list of (test name, status) with status pass | fail | skip."""
+def junit_results(paths, own=None, root=None):
+    """case id -> list of (test name, status) with status pass | fail | skip. With `own` (a Test design id), only the
+    tests whose case resolves to `own` or to no Test design (so the gate still reports them) count (L-041)."""
+    first = first_design(root) if own and root else {}
     files = []
     for p in paths:
         if os.path.isdir(p):
@@ -26,8 +31,11 @@ def junit_results(paths):
     for f in sorted(files):
         for tc in ET.parse(f).getroot().iter('testcase'):
             name = tc.get('name', '')
-            cid = case_in_name(name)
-            if not cid:
+            ref = case_ref_in_name(name)
+            if not ref:
+                continue
+            tst, cid = resolve_case(ref, first) if own else ref
+            if own and tst not in (own, None):
                 continue
             if tc.find('failure') is not None or tc.find('error') is not None:
                 st = 'fail'
@@ -76,7 +84,9 @@ def main():
             quarantine[q['case']] = q
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
 
-    results = junit_results(a.results)
+    root = find_root(os.path.dirname(os.path.abspath(a.plan)))
+    results = junit_results(a.results, tst_id, root)
+    prefixed = needs_prefix(root, tst_id)
     err, counts = [], {'required_pass': 0, 'required_fail': 0, 'pending': 0, 'pending_pass': 0,
                        'quarantined': 0, 'manual': 0, 'not_run_here': 0, 'retired': 0}
     notes = []
@@ -111,7 +121,9 @@ def main():
         else:
             counts['required_fail'] += 1
             if not runs:
-                err.append(f'{cid}: required (implemented by {impl.get(cid)}) but no test is named after it')
+                err.append(f'{cid}: required (implemented by {impl.get(cid)}) but no test is named after it' +
+                           (f' (its name must start with "{tst_id} {cid}": an earlier Test design also has {cid})'
+                            if cid in prefixed else ''))
             else:
                 bad = [f'{n} [{st}]' for n, st in runs if st != 'pass']
                 err.append(f'{cid}: required (implemented by {impl.get(cid)}) and not passing: ' + '; '.join(bad))

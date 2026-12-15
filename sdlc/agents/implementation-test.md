@@ -1,6 +1,6 @@
 ---
 card: implementation-test
-version: 6
+version: 7
 step: 5 (implementation — acceptance tests first)
 status: ready
 ---
@@ -16,7 +16,7 @@ You turn approved test cases into executable acceptance tests **before** the cod
 ## Output
 One change request containing:
 - One executable test per case in `writes_tests`, under the acceptance-test path, in the folder for its level. A case with `examples` becomes one parametrised test, with one run per row.
-- The test's display name starts with the case ID: `TC-1.3.2 wrong verification code leaves the account unverified` (or its underscore form `tc_1_3_2_…` where names can't hold dots; conventions: Task execution).
+- The test's display name starts with the case ID: `TC-1.3.2 wrong verification code leaves the account unverified` (or its underscore form `tc_1_3_2_…` where names can't hold dots; conventions: Task execution). When an earlier Test design also has that ID, the name starts with your Test design: `TST-002 TC-1.3.2 …` (`tst_002_tc_1_3_2_…`); your packet's Test design id and `check_change.py` say which (L-041).
 - Any support code the tests need (API client for tests, test-user factory calls, fixtures, a clock override), in a support folder under the acceptance-test path.
 
 ## How to write each test
