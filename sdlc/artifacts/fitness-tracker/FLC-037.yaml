@@ -1,0 +1,97 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead and the PM) from the
+# tech lead's question of 2026-12-15: can a manual approval stand in for the iOS end-to-end run at the release gate?
+
+id: FLC-037
+version: 1                 # not in the template; `sdlc/run approve` names its branch after it
+type: small_change         # D-10's release gate gains a recorded override; the apps' behaviour doesn't change
+title: "Let a store release go ahead without a passed iOS end-to-end run, with a written reason and a manual TestFlight check"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  The release gate (FLC-020, DES-001 D-10) lets a version tag reach the stores only when the tagged commit has a passed deploy
+  run and a passed nightly-ios-e2e run. Every iOS end-to-end run since 2026-12-12 has failed (e.g. 49231778235 on b2c3dd0, after
+  FLC-033), and FLC-027 to FLC-033 went into getting the iOS e2e level to run at all: the failures so far are in the harness
+  (simctl's standalone mode, the test binary's Keychain access), not shown to be in the app. FLC-034 (2026-12-14) took the run
+  out of milestone acceptance and off its schedule, so MS-1 to MS-5 are accepted without it, but the release gate still needs
+  it: PLAN-001/TASK-63 (submit and launch) can't start. The tag push has no inputs and the gate runs before the `release`
+  environment, so an approval there can't help. This record gives the gate the same kind of recorded override deploy-prod got
+  in FLC-020, for the iOS check only, and puts a human check of the signed TestFlight build in its place.
+created: 2026-12-15
+drafted_by: "Claude (chat), for the tech lead and the PM"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # D-10 is refined, not replaced; no new component
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: release.yml, release-gate.sh and its test, the demo runbook
+
+artifact_changes:
+  - artifact: DES-001
+    from_version: 22
+    to_version: 23
+    change: >-
+      D-10 Consequences, after the sentence on the release gate: "The iOS end-to-end check has an override: the release workflow
+      started by hand on the version tag with a written reason (`override_ios_e2e`) goes ahead without a passed iOS end-to-end
+      run; the reason is shown in the run's summary. The deploy-run check has no override. A release made with the override
+      records the reason in its release record as an open issue accepted by the PM, and the iOS build is promoted from
+      TestFlight to the App Store only after a person has checked it on an iPhone with the acceptance demo runbook (Part C),
+      recorded in the same release record." §10 "Store testing" row: "…only for a commit whose deploy run and iOS end-to-end
+      run passed, or with a recorded iOS override and a manual TestFlight check ([D-10](#d-10))". §10 post-deployment
+      paragraph, last sentence: "…a store release needs the iOS end-to-end run of the tagged commit to have passed as well,
+      unless the iOS override is used ([D-10](#d-10))".
+  - artifact: PLAN-001
+    from_version: 35
+    to_version: 36
+    change: "Parent DES-001 v23; no task changes. TASK-63's check that the release record is complete includes the manual TestFlight check when the override was used."
+
+task:
+  id: FLC-037/TASK-1
+  title: "Add a recorded iOS end-to-end override to the release gate, and the TestFlight check to the demo runbook"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6); it changes a release gate
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - DES-001 §4 D-10
+    - DES-001 §10
+    - FLC-020.yaml
+    - FLC-034.yaml
+  change: >
+    1. .github/workflows/release.yml: a `workflow_dispatch` trigger with one input, `override_ios_e2e` (string, required). It is
+    started on the tag (`gh workflow run release.yml --ref v1.0.0 -f override_ios_e2e="..."`), so GITHUB_SHA is the tagged
+    commit; the gate fails a manual run whose ref isn't a version tag (`refs/tags/vMAJOR.MINOR.PATCH`). A tag push behaves as
+    today. The reason reaches the gate step through an environment variable, never interpolated into the script
+    (public repository, DES-001 §9). 2. .github/scripts/release-gate.sh: `decide` takes the reason as an optional argument; with
+    a non-empty reason, a missing or failed iOS run is a `::warning::` naming the reason, and the gate writes the reason, the
+    commit and the run link to $GITHUB_STEP_SUMMARY; the deploy-run check is unchanged and has no override. Without a reason,
+    the iOS error message also names the override command. 3. .github/scripts/test-release-gate.sh: cases for an override
+    with a failed and a missing iOS run (pass, with the warning), an override with a failed deploy run (still fails), and an
+    empty reason (same as no override). 4. sdlc/artifacts/fitness-tracker/runbooks/acceptance-demo.md: a Part C "iOS check of
+    a TestFlight build", for releases made with the override: install the build from TestFlight on an iPhone, then sign up,
+    verify, log in, log a workout, see it on the calendar and the PR dashboard, edit and delete it, delete the account, sign
+    in again (rejected), and note the build number, device, iOS version and result for the release record.
+  definition_of_done:
+    - "The pull-request pipeline passes, including actionlint, shellcheck and the release gate's tests with the new cases"
+    - "A tag push without a passed iOS end-to-end run still stops at the Release gate, and its message names the override"
+    - "A manual run with override_ios_e2e passes the gate when the deploy check passes, shows the reason in the summary, and still fails when the deploy check fails"
+    - "acceptance-demo.md has Part C, linked from the MS-5 and MS-6 section"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # small_change: the release flow the PM relies on changes
+
+links:
+  reviews: []
+  release: null
