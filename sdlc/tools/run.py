@@ -5331,6 +5331,12 @@ def cmd_auto(a):
             waited += 0.5
             actions -= 1
             continue
+        if proc.returncode != 0 and args[0] == 'approve' and '--agent' in args and \
+                re.search(r'the AI gate did not approve .*: (changes_requested|needs_human)', text):
+            # a gate round that didn't approve is part of the loop, not a stop: the next action is the author's fix
+            # round, or a stop for the human when the gate asks for one or the rounds are used up (_gate_step)
+            print(f'auto: the AI gate did not approve; its record decides the next action.', flush=True)
+            continue
         if proc.returncode != 0:
             done_, found_, next_ = _last_report(text)
             stop(f'{label} stopped: {done_ or "see its output above"}', found=found_,
