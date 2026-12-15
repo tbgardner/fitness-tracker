@@ -1,0 +1,40 @@
+id: GATE-TST-002-v1-cases-r2
+type: gate
+artifact: TST-002
+version: 1
+part: cases
+round: 2
+date: 2026-12-15
+stands_in_for: pm
+agent: gate-reviewer@1 (Claude Code / claude-opus-5-5)
+author: test-design@3
+outcome: approve
+summary: 'Checked the 61 cases of TST-002 v1 again against SPEC-002 v1, conventions Test design rules 2, 3 and 6 and the
+
+  test-design card''s run 3a Musts. check_test.py --part cases: 61 cases, ACs covered 43/43, passed. Every AC has at least
+
+  one case, IDs match their first `verifies` entry, data is concrete, `level` is empty, and there are no open questions.
+
+  NFRs without a case (NFR-4) are for the strategy part''s `nfr_approach` (rule 5), not the cases. All three round-1
+
+  findings are resolved, and the two new cases TC-9.5.2 and TC-9.5.3 assert only what US-9.AC-5 states. Nothing adds
+
+  cost, accounts, secrets or touches identity, account deletion or permissions. Approved.
+
+  '
+checklist: []
+findings: []
+earlier_findings:
+- id: GATE-TST-002-v1-cases-r1/G-1
+  resolved: true
+  evidence: 'TC-1.4.2 `then` is now "the check fails and finds 1 colour value written in screen code outside the theme": it
+    no longer asserts the file and line, only what US-1.AC-4 and NFR-3 state (threshold 0 colour values).'
+- id: GATE-TST-002-v1-cases-r1/G-2
+  resolved: true
+  evidence: TC-5.1.3 `then` is now "shows the muscle-group dots of that workout and the today mark", as the US-5 edge case
+    "Today with workouts" states.
+- id: GATE-TST-002-v1-cases-r1/G-3
+  resolved: true
+  evidence: TC-9.5.2 (new verification code) and TC-9.5.3 (password reset code) added, same then as TC-9.5.1, which US-9.AC-5
+    states for all three emails.
+needs_human: null
