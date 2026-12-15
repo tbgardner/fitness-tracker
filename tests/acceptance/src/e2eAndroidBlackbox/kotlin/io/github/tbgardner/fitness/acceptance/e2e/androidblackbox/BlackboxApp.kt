@@ -15,10 +15,13 @@ import java.util.zip.ZipFile
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
+private const val LOG_OUT = "Log out"
+private const val PROFILE = "Profile"
+private const val NAVIGATION_BAR = "Navigation bar"
+
 /** The texts of the screens (DES-001 §3.2; PLAN-001/TASK-14 Q-TASK-14-1). */
 object ScreenText {
     const val LOG_IN = "Log in"
-    const val LOG_OUT = "Log out"
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val EMAIL_FIELD = "Email"
     const val PASSWORD_FIELD = "Password"
@@ -213,12 +216,27 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         find(By.text(ScreenText.LOG_IN))
     }
 
+    private val signedInSelectors = listOf(By.text(PROFILE), By.text(LOG_OUT))
+
+    /**
+     * Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown. The unchanged app offers "Log out" on every
+     * signed-in screen and has the same "Profile" button, so the check holds on both; waits for either.
+     */
     fun assertLoggedIn() {
-        find(By.text(ScreenText.LOG_OUT))
+        val shown = signedInSelectors.any { device.wait(Until.hasObject(it), TIMEOUT / signedInSelectors.size) } ||
+            signedInSelectors.any { device.hasObject(it) }
+        assertTrue(shown, "a signed-in screen is shown")
     }
 
     fun assertNotLoggedIn() {
-        assertTrue(device.findObject(By.text(ScreenText.LOG_OUT)) == null, "no signed-in screen is shown")
+        assertTrue(signedInSelectors.none { device.hasObject(it) }, "no signed-in screen is shown")
+    }
+
+    /** Signs out. With the navigation bar shown "Log out" is on Profile (D-5, Q-1), so "Profile" is chosen first. */
+    fun signOut() {
+        assertLoggedIn()
+        if (device.hasObject(By.desc(NAVIGATION_BAR))) press(PROFILE)
+        press(LOG_OUT)
     }
 
     /** The text and the accessibility label of the message are shown: each equals [value] (waits for both). */

@@ -56,7 +56,7 @@ fun Visitor.logWorkout(exercise: String, reps: Int, weightKg: String, dateTime: 
 
 /** Logs out and in again, so that what follows shows only what the API holds. */
 fun Visitor.logOutAndIn(email: String, password: String) {
-    click(Texts.LOG_OUT)
+    signOut()
     seeLoginScreen()
     logIn(email, password)
     see(Texts.CALENDAR)

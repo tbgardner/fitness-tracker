@@ -1,6 +1,5 @@
 package io.github.tbgardner.fitness.acceptance.e2e.support
 
-import com.microsoft.playwright.Page
 import com.microsoft.playwright.options.RequestOptions
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
@@ -9,7 +8,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.fail
 
 /*
- * How the browser e2e tests find things on the account-deletion screens. DES-001 §3.2 gives the screen name "Profile" and "Log out"
+ * How the browser e2e tests find things on the account-deletion screens. DES-001 §3.2 gives the screen name "Profile"
  * (Texts). The words of the deletion dialog are a PROPOSAL (PLAN-001/TASK-25 Q-TASK-25-1), in this one object. The ui level
  * (AccountScreens.kt) and the Android and iOS tests have their own copies of the same words; one answer is applied to all of them.
  */
@@ -42,11 +41,8 @@ fun Visitor.deleteAccount(confirmEmail: String) {
     click(AccountTexts.CONFIRM_DELETION)
 }
 
-/** Not logged in: the login screen is shown ("Log in" shown) and "Log out" is absent. */
-fun Visitor.assertNotLoggedIn() {
-    seeLoginScreen()
-    kotlin.test.assertEquals(0, page.getByText(Texts.LOG_OUT, Page.GetByTextOptions().setExact(true)).count(), "\"Log out\" is not shown")
-}
+/** Not logged in: the login screen is shown ("Log in" shown) and no signed-in screen is (see [seeNotSignedIn]). */
+fun Visitor.assertNotLoggedIn() = seeNotSignedIn()
 
 /**
  * The means of retrieval of the signed-in user: the API address and the access token the app sent with its last API request
