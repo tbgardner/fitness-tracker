@@ -111,3 +111,13 @@ entries:
     the theme task is merged, a fast-lane change or a later test task can do it. I did not change the Plan.
   link: https://github.com/tbgardner/fitness-tracker/pull/408
   status: to_confirm
+- id: D-12
+  at: '2026-12-15T19:31:19Z'
+  kind: decision
+  subject: PLAN-002/TASK-12
+  text: '(standing answer) SA-7: the `colours` interface is `check-visual-refresh.sh colours [<source root>]`. With no root
+    it reads `app/src`. With a root it reads `<root>/app/src`. It exits 0 when it finds 0 colour values and 1 when it finds
+    any. The implementing task must match this. TASK-14''s DoD says the check reports today''s count without failing until
+    TASK-27, so it must still allow TC-1.4.1 to pass once the count is 0.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/411
+  status: to_confirm

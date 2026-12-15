@@ -1,0 +1,92 @@
+id: REV-TASK-12-r1
+type: review
+task: PLAN-002/TASK-12
+change_request: "pull request #411"
+commit: "b61921219298402b9f9ed9449ab22ba8b3e786e1"
+round: 1
+date: 2026-12-15
+packet: "7fc7fc8bd1b8cf2ea00307f97cb4c8f3363b6197652b45808425764157410587"
+agents:
+  author: "implementation-test@7 (packet 3f69c3e101deac56d82c8f2a3d22a2fde06cd601c6f3d7076667e5b20a184160)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin (JVM, Android, wasmJs) and lint: success; Kotlin (iOS): skipped
+  tests: pass              # Acceptance gate (unit, contract, ui, infra): success
+  cases: pass              # Acceptance gate: success (TC-1.4.1, TC-1.4.2 fail as the Plan expects, until TASK-14/TASK-27)
+  contract: pass
+  security_scan: pass
+  scope: pass              # diff adds only tests/acceptance/src/infra/visual-refresh-theme.test.ts; check_change.py passed per hand-over
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # TASK-12 covers no AC
+  test_cases:
+    - id: TC-1.3.2
+      verdict: not_proven
+      evidence:
+        - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:40 'TST-002 TC-1.3.2 every text colour is at least 4.5:1 and every control, focus mark and muscle-group dot colour at least 3:1'"
+        - "Name prefixed correctly (TC-1.3.2 also exists in TST-001, sdlc/artifacts/fitness-tracker/TST-001.yaml:138). Infra level, runs check_ux.py on UXD-002 (exit 0 and 'ux checks passed' verified locally)."
+        - "Controls (accent), focus and the six dots in order on surface are asserted correctly (lines 51-61)."
+        - "Not every text colour is asserted: see F-1 (text_secondary)."
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:70 'TST-002 TC-1.4.1 the colour check finds 0 colour values written in screen code outside the theme'"
+        - "Prefix correct (TST-001.yaml:142 has TC-1.4.1). Runs `check-visual-refresh.sh colours` on the repo's app/src and asserts exit 0 and '0 colour values'. That is the case's `then`. The interface matches PLAN-002.yaml:592 and :1170 ('`check-visual-refresh.sh colours` reports 0')."
+        - "Fails now only because the colours check is not built (TASK-14/TASK-27), as the DoD expects."
+    - id: TC-1.4.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:77 'TC-1.4.2 a screen source file with Color(0xFF123456) fails the colour check, which finds 1 colour value'"
+        - "Bare ID is right: TST-001 has no TC-1.4.2. The fixture tests/acceptance/src/infra/support/visual-refresh-script.ts:69-84 writes a screen file outside ui/theme/ containing 'Color(0xFF123456)' (exactly 1 literal). The test asserts exit 1 and '1 colour value'. That is the case's `then`, with nothing extra."
+  design_conformance:
+    - id: D-10
+      verdict: met
+      evidence:
+        - "The tests drive `.github/scripts/check-visual-refresh.sh colours` with the fixture holding a colour literal, as D-10 Consequences describe. The interface name comes from PLAN-002.yaml:592."
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-1.3.2 — tests/acceptance/src/infra/visual-refresh-theme.test.ts:43-47"
+      text: >-
+        The case's `then` is "every text colour is at least 4.5:1". UXD-002-theme.yaml has five text colours: text,
+        text_muted, text_secondary ("previous performance, legend names"), on_accent and error. The test only
+        checks the pairs that check_ux.py prints. check_ux.py's ROLES and PAIRS (sdlc/tools/check_ux.py:9-12) leave out
+        text_secondary, so the test's filter at line 43 never sees it. If a later theme version changed text_secondary
+        to a low-contrast value, TC-1.3.2 would still pass. Today the value passes (#C9CED6 is 10.92:1 on
+        surface and 12.05:1 on background), so this is a gap in the proof, not in the behaviour.
+      suggestion: >-
+        Inside the test's own paths: read UXD-002-theme.yaml (themes.dark) and work out text_secondary's contrast
+        against the backgrounds it is used on. That means surface for previous performance and the legend, and
+        background as well. Assert at least 4.5:1, or assert in another way that every text role in the theme file
+        has a checked pair. Keep the check_ux.py assertions as they are. A fast-lane change that adds
+        text_secondary to check_ux.py's PAIRS (framework code, outside this task) is another option, but this task
+        does not have to wait for it.
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-1.4.1 — visual-refresh-theme.test.ts:70-74"
+      text: >-
+        The case's `given` is app/src/commonMain. The test runs on the whole of app/src, which D-10 check 1 names
+        (app/src/** outside ui/theme/). That is a superset, so 0 there also means 0 in commonMain. No change needed.
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Pipeline dependency for TC-1.3.2"
+      text: >-
+        TC-1.3.2 needs PyYAML for check_ux.py. The Acceptance gate (unit, contract, ui, infra) passed on this head,
+        so the runner has it. The hand-over note about adding a pip install is not needed for now.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
