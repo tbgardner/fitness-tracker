@@ -25,7 +25,7 @@ import kotlin.time.ExperimentalTime
 @OptIn(ExperimentalTime::class)
 class DarkThemeUiTest {
     @Test
-    fun `tc_1_2_1 login and calendar are shown in the dark theme with a light device setting`() = runComposeUiTest {
+    fun `tst_002_tc_1_2_1 login and calendar are shown in the dark theme with a light device setting`() = runComposeUiTest {
         // Given the device is set to a light appearance (the browser case and the phone case differ only in the width)
         loadAppMessages()
         val cognito = FakeCognitoClient()

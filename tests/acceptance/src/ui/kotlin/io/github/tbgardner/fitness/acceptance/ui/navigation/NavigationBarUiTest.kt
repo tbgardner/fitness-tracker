@@ -42,18 +42,19 @@ class NavigationBarUiTest {
     }
 
     @Test
-    fun `tc_2_1_1 the bar is at the bottom of a phone with three entries, Calendar marked, each at least 48 dp`() = runComposeUiTest {
-        // Given a logged-in user on a phone, on Calendar
-        startSignedIn(WindowWidth.PHONE)
-        assertShownText(HistoryTexts.CALENDAR)
+    fun `tst_002_tc_2_1_1 the bar is at the bottom of a phone with three entries, Calendar marked, each at least 48 dp`() =
+        runComposeUiTest {
+            // Given a logged-in user on a phone, on Calendar
+            startSignedIn(WindowWidth.PHONE)
+            assertShownText(HistoryTexts.CALENDAR)
 
-        // Then the bar is at the bottom with the entries, "Calendar" is marked, every entry is at least 48 dp
-        assertBarAtBottom()
-        assertThreeEntries()
-        assertMarkedEntry(NavigationTexts.CALENDAR)
-        assertEntriesAtLeast48dp()
-        scanAccessibility()
-    }
+            // Then the bar is at the bottom with the entries, "Calendar" is marked, every entry is at least 48 dp
+            assertBarAtBottom()
+            assertThreeEntries()
+            assertMarkedEntry(NavigationTexts.CALENDAR)
+            assertEntriesAtLeast48dp()
+            scanAccessibility()
+        }
 
     @Test
     fun `tc_2_1_2 the bar is at the bottom on PRs and on Profile and marks the current screen`() = runComposeUiTest {
@@ -74,7 +75,7 @@ class NavigationBarUiTest {
     }
 
     @Test
-    fun `tc_2_2_1 choosing PRs in the bar shows the PR dashboard with PRs marked`() = runComposeUiTest {
+    fun `tst_002_tc_2_2_1 choosing PRs in the bar shows the PR dashboard with PRs marked`() = runComposeUiTest {
         // Given a logged-in user on a phone, on Calendar
         startSignedIn(WindowWidth.PHONE)
         assertMarkedEntry(NavigationTexts.CALENDAR)
@@ -90,7 +91,7 @@ class NavigationBarUiTest {
     }
 
     @Test
-    fun `tc_2_3_1 choosing Log out on Profile ends the session and Calendar can't be opened`() = runComposeUiTest {
+    fun `tst_002_tc_2_3_1 choosing Log out on Profile ends the session and Calendar can't be opened`() = runComposeUiTest {
         // Given a logged-in user on Profile (reached through the navigation bar, D-5)
         val cognito = startSignedIn(WindowWidth.PHONE)
         assertTrue(navigationBarShown(), "the navigation bar is shown")
@@ -114,7 +115,7 @@ class NavigationBarUiTest {
     }.getOrDefault(0)
 
     @Test
-    fun `tc_2_4_1 no Log out control on Calendar or on PRs`() = runComposeUiTest {
+    fun `tst_002_tc_2_4_1 no Log out control on Calendar or on PRs`() = runComposeUiTest {
         // Given a logged-in user
         startSignedIn(WindowWidth.PHONE)
 
@@ -128,7 +129,7 @@ class NavigationBarUiTest {
     }
 
     @Test
-    fun `tc_2_5_1 sign-up, login, Verify your email and password reset show no navigation bar`() = runComposeUiTest {
+    fun `tst_002_tc_2_5_1 sign-up, login, Verify your email and password reset show no navigation bar`() = runComposeUiTest {
         val host = AppHost(this)
         fun freshLogin() {
             loadedHost(host)
@@ -167,7 +168,7 @@ class NavigationBarUiTest {
     }
 
     @Test
-    fun `tc_2_6_1 at 1280 px the bar is on the left with Calendar marked`() = runComposeUiTest {
+    fun `tst_002_tc_2_6_1 at 1280 px the bar is on the left with Calendar marked`() = runComposeUiTest {
         // Given a logged-in user in a browser window 1280 px wide (the web entry point allows the wide layout), on Calendar
         startSignedIn(WindowWidth.WIDER, allowWide = true)
         // Then the bar is on the left, not at the bottom, with the three entries and "Calendar" marked
@@ -197,7 +198,7 @@ class NavigationBarUiTest {
     }
 
     @Test
-    fun `tc_2_7_1 at 400 px the bar is at the bottom with Calendar marked`() = runComposeUiTest {
+    fun `tst_002_tc_2_7_1 at 400 px the bar is at the bottom with Calendar marked`() = runComposeUiTest {
         // Given a logged-in user in a browser window 400 px wide, on Calendar
         startSignedIn(WindowWidth.PHONE, allowWide = true)
         // Then the bar is at the bottom of the screen, with "Calendar" marked
@@ -206,7 +207,7 @@ class NavigationBarUiTest {
     }
 
     @Test
-    fun `tc_2_7_2 at 1023 px the bar is at the bottom, not on the left`() = runComposeUiTest {
+    fun `tst_002_tc_2_7_2 at 1023 px the bar is at the bottom, not on the left`() = runComposeUiTest {
         // Given a logged-in user in a browser window 1023 px wide, on Calendar
         startSignedIn(WindowWidth.JUST_BELOW_WIDE, allowWide = true)
         // Then the bar is at the bottom of the screen, not on the left
