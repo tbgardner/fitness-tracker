@@ -37,6 +37,27 @@ expect 1 deploy-records-then-prod.json passed.json 'No passed deploy run'
 expect 1 deploy-records-then-prod.json none.json 'No passed iOS end-to-end run' ancestry-records.txt
 out="$(./release-gate.sh decide "$fx/none.json" "$fx/none.json" "$sha" 2>&1)"
 if ! { grep -q 'deploy run' <<< "$out" && grep -q 'iOS end-to-end' <<< "$out"; }; then echo "FAIL: both missing must name both"; fail=1; fi
+# FLC-037: the iOS override. expect_override <expected exit> <deploy> <ios> <reason> <message part or ''>
+summary="$(mktemp)"
+expect_override() {
+  local want="$1" out got
+  : > "$summary"
+  out="$(GITHUB_STEP_SUMMARY="$summary" GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=7 ./release-gate.sh decide "$fx/$2" "$fx/$3" "$sha" "" "$4" 2>&1)"; got=$?
+  if [ "$got" != "$want" ] || { [ -n "$5" ] && ! grep -q -- "$5" <<< "$out"; }; then
+    echo "FAIL: override deploy=$2 ios=$3 reason='$4': exit $got (want $want), output: $out"; fail=1
+  else
+    echo "ok: override deploy=$2 ios=$3 reason='$4' -> $want"
+  fi
+}
+expect_override 0 passed.json failed.json 'simulator broken' '::warning::.*simulator broken'
+grep -q 'simulator broken' "$summary" && grep -q "$sha" "$summary" && grep -q 'actions/runs/7' "$summary" || { echo "FAIL: summary lacks reason, commit or run link"; fail=1; }
+expect_override 0 passed.json none.json 'simulator broken' '::warning::'
+expect_override 1 failed.json failed.json 'simulator broken' 'No passed deploy run'
+expect_override 1 none.json passed.json 'simulator broken' 'No passed deploy run'
+expect_override 1 passed.json failed.json '' 'release.yml --ref'
+expect_override 1 passed.json none.json '' 'override_ios_e2e'
+expect_override 0 passed.json passed.json 'unneeded' ''
+rm -f "$summary"
 # The path classes the deploy workflow and the gate share (FLC-032).
 classify() { # <expected class> <paths, newline separated>
   local got
