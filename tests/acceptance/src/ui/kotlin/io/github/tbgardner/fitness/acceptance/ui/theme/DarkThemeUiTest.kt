@@ -58,6 +58,6 @@ class DarkThemeUiTest {
         assertShownText(HistoryTexts.CALENDAR)
 
         // Then Calendar is shown in the dark theme too
-        assertDarkTheme("Calendar")
+        assertDarkTheme("Calendar", barAtEdge = true)
     }
 }

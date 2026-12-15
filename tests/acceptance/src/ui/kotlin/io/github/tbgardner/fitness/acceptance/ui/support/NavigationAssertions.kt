@@ -110,21 +110,26 @@ fun ComposeUiTest.assertEntriesAtLeast48dp() {
     }
 }
 
-/** The background colour of the theme, UXD-002-theme.yaml `background` (#0E1013), as 8-bit channels. */
+/** The theme's `background` (#0E1013) and `bar` (#14171B, the navigation bar and rail) of UXD-002-theme.yaml, as 8-bit channels. */
 private val THEME_BACKGROUND = intArrayOf(0x0E, 0x10, 0x13)
+private val THEME_BAR = intArrayOf(0x14, 0x17, 0x1B)
 
 /**
  * The screen is drawn in the dark theme: the four corners of the app's window (not of the host) have the theme's background colour
- * (UXD-002-theme.yaml). Until `AppTheme` exists (the generated theme task), the tokens can't be read, so the colour drawn is checked.
+ * (UXD-002-theme.yaml), or, with [barAtEdge] (the signed-in screens), the colour of the navigation bar, which the theme paints at
+ * the bottom edge on a phone and the left edge in the wide layout. Until `AppTheme` exists, the tokens can't be read, so the colour
+ * drawn is checked.
  */
-fun ComposeUiTest.assertDarkTheme(what: String) {
+fun ComposeUiTest.assertDarkTheme(what: String, barAtEdge: Boolean = false) {
     val image = onNodeWithTag(TEST_WINDOW_TAG).captureToImage().toPixelMap()
+    val allowed = if (barAtEdge) listOf(THEME_BACKGROUND, THEME_BAR) else listOf(THEME_BACKGROUND)
     listOf(1 to 1, image.width - 2 to 1, 1 to image.height - 2, image.width - 2 to image.height - 2).forEach { (x, y) ->
         val colour: Color = image[x, y]
         val channels = intArrayOf((colour.red * 255).roundToInt(), (colour.green * 255).roundToInt(), (colour.blue * 255).roundToInt())
         assertTrue(
-            channels.indices.all { abs(channels[it] - THEME_BACKGROUND[it]) <= 2 },
-            "$what is shown in the dark theme: the pixel at ($x, $y) is $colour, not the theme background #0E1013",
+            allowed.any { expected -> channels.indices.all { abs(channels[it] - expected[it]) <= 2 } },
+            "$what is shown in the dark theme: the pixel at ($x, $y) is $colour, not a dark theme colour (background #0E1013" +
+                (if (barAtEdge) " or bar #14171B" else "") + ")",
         )
     }
 }
