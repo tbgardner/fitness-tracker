@@ -6,7 +6,7 @@ id: FLC-033
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the iOS e2e cases can't sign in: the test binary can't use the Keychain
 title: "Let the iOS e2e test binary use the Keychain, so sign-in can store its tokens"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                 # draft | in_review | approved | done | rejected — done 2026-12-14: #339 merged (b2c3dd0)
 origin: >
   FLC-030 answered its question: stuck, not slow. In all 7 iOS cases late-login.txt says "not logged in after 70 s", and the
   saved screens show why: Verify succeeds, the sign-in after it does not. After sign-up and a code (TC-3.1.1, TC-4.1.1, TC-5.1.1,

@@ -5,7 +5,7 @@ id: FLC-027
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the app under the iOS e2e tests can't reach the network; find out why
 title: "Record why the app under the iOS e2e tests can't connect"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                 # draft | in_review | approved | done | rejected — done 2026-12-13: #316 merged (c9fc027)
 origin: >
   FLC-025's evidence (run 49021677210, e2e-artifacts/ios/<case>/failure-semantics.txt and failure.png): in all 7 iOS cases the
   sign-up form is filled correctly (email, password, privacy notice on) and "Sign up" is pressed; the app then shows "Cannot

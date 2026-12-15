@@ -5,7 +5,7 @@ id: FLC-029
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: bug                  # the iOS e2e tests run where no HTTPS certificate can be trusted; the app is not at fault
 title: "Run the iOS e2e tests on a booted simulator, not in simctl's standalone mode, so HTTPS works"
-status: approved           # draft | in_review | approved | done | rejected
+status: done              # draft | in_review | approved | done | rejected — done 2026-12-13: #321 merged (1b41a08)
 origin: >
   FLC-027's diagnostics (run 49074057627): the app's configuration is complete and points at dev (region, user pool, app client,
   API and web hosts set; the tests' settings name the same stack). Every HTTPS request from the iOS test binary fails with

@@ -5,7 +5,7 @@ id: FLC-005
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # delivery tooling only: no product behaviour changes
 title: "Run the dev user pool pins (DES-001 §13) in CI, started by hand, with the test role"
-status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-07
+status: done              # draft | in_review | approved | done | rejected — done 2026-12-07: #124 merged (95d6b85)
 origin: >
   PLAN-001/TASK-27 Q-TASK-27-1 (who runs the pinning tests :shared:devPoolPins) and review finding REV-TASK-27-r1 F-1. The
   answer was that the tech lead runs them once by hand, which needs local AWS credentials for the dev account. Changed on
