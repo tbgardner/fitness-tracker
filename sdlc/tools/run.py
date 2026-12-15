@@ -1972,6 +1972,18 @@ def cmd_approve(a):
             raise
     with open(target, 'w', encoding='utf-8') as f:
         f.write(new)
+    if a.artifact.startswith('UXD-') and meta.get('theme'):   # UX design rule 6: the theme is approved with it (L-038)
+        trel = os.path.join(os.path.dirname(rel), str(meta['theme']))
+        tpath = os.path.join(wt, trel)
+        if not os.path.isfile(tpath):
+            sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+            report(f"nothing: {a.artifact}'s theme file {trel} is not on {BASE}.", ok=False)
+        tt = open(tpath, encoding='utf-8').read()
+        tt = re.sub(r'^status:[^\n]*$', 'status: approved', tt, count=1, flags=re.M)
+        tt = re.sub(r'^approved_by:[^\n]*$', f'approved_by: "{who}"', tt, count=1, flags=re.M)
+        with open(tpath, 'w', encoding='utf-8') as f:
+            f.write(tt)
+        extra.append(trel)
     sh(['git', 'add', rel, *extra], cwd=wt)
     view = target[:-len('.yaml')] + '.view.md' if target.endswith('.yaml') else None
     if view and os.path.isfile(view):   # a plan's readable view shows its status: regenerate it
