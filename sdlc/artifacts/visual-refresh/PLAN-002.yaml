@@ -81,8 +81,7 @@ tasks:
     and their selected state, the groups "Empty month" and "Day panel", and a day cell by its label prefix (DES-002 §3.2). Add the D-5 signed-in
     check (a navigation entry is shown) next to the existing "Log out" check, and a sign-out helper that first chooses "Profile" when the navigation
     bar is shown, so both the unchanged app and the restyled app pass; move the ui support code that checks or clicks "Log out" (tests/acceptance/src/ui/.../support/AuthScreens.kt)
-    to these helpers, and make the login-heading and day-cell locators accept the old and the new words; the implementing tasks remove each old
-    branch (Q-1). Prove it with one smoke test against the unchanged app.'
+    to these helpers, and make the ui day-cell locator (HistoryScreens.kt) accept "Calendar day <date>" with or without ", Today"; TASK-23 removes the old branch (Q-1). Prove it with one smoke test against the unchanged app.'
   covers: []
   implements:
     operations: []
@@ -123,8 +122,11 @@ tasks:
     the browser window size (1280 × 800), reading the tab title, and a screenshot per case (DES-002 D-11; the workflow step that copies the store
     screenshots is TASK-29''s). Add the signed-in check of DES-002 D-5 next to the old "Log out" check, and a sign-out helper that first chooses
     "Profile" when the navigation bar is shown (Q-1). Move every existing e2e test and support file that checks or clicks "Log out" to these helpers:
-    e2eBrowser (AccountE2eTest, HistoryE2eTest, LogWorkoutE2eTest, LoginE2eTest, SignUpE2eTest, WebApp.kt, Journey.kt, AccountJourney.kt), e2e/ios
-    (HistoryE2eTest, LogWorkoutE2eTest, IosApp.kt), e2eAndroid (LogWorkoutE2eTest, AndroidApp.kt) and e2eAndroidBlackbox (BlackboxApp.kt). This
+    e2eBrowser (AccountE2eTest, HistoryE2eTest, LogWorkoutE2eTest, LoginE2eTest, SignUpE2eTest, WebApp.kt, Journey.kt, AccountJourney.kt, support/HistoryJourney.kt:59 logOutAndIn), e2e/ios
+    (HistoryE2eTest, LogWorkoutE2eTest, IosApp.kt), e2eAndroid (LogWorkoutE2eTest, HistoryE2eTest.kt:64 logOutAndIn, AndroidApp.kt) and e2eAndroidBlackbox (BlackboxApp.kt). Also give
+    the Android and iOS e2e a day-cell locator that accepts "Calendar day <date>" with or without ", Today" (a prefix match, D-6; the browser
+    locators match by substring and need nothing), and move every e2e test that matches today''s cell to it: e2eAndroid (AccountE2eTest, HistoryE2eTest,
+    LogWorkoutE2eTest, and AndroidApp see and seeInside) and e2e/ios (AccountE2eTest, HistoryE2eTest, LogWorkoutE2eTest, and IosApp see). This
     is a harness fix of the existing tests'' support paths, listed in the change request; no case, data or assertion changes. Prove the level
     with one smoke test against the local stand-in for the browser e2e level and the first screen of the app.'
   covers: []
@@ -150,8 +152,10 @@ tasks:
   definition_of_done:
   - One smoke test (no case id) starts the browser at 1280 × 800 against the local stand-in, reads the tab title, checks the signed-in helper
     and saves a screenshot
-  - 'No existing e2e test or support file checks or clicks "Log out" directly any more (the files named in the description): they use the signed-in
-    check and the sign-out helper, which pass on the unchanged and on the restyled app'
+  - 'A search for "Log out" and LOG_OUT in tests/acceptance/src/e2e* finds it only inside the helpers: no e2e test or support file checks or clicks
+    "Log out" directly, and the helpers pass on the unchanged and on the restyled app'
+  - The Android and iOS e2e day-cell locator accepts the label with and without ", Today", and every e2e test that matches today's cell uses it
+    (named in the description); they pass on the unchanged app
   - Existing e2e tests still pass against the unchanged app
   - The pull-request pipeline passes
 - id: TASK-4
@@ -817,8 +821,8 @@ tasks:
   - SPEC-002/US-2
   definition_of_done:
   - 'Test cases pass: TC-2.1.1, TC-2.1.2, TC-2.2.1, TC-2.3.1, TC-2.4.1, TC-2.5.1, TC-2.6.1, TC-2.6.2, TC-2.6.3, TC-2.7.1, TC-2.7.2'
-  - Every existing ui and e2e test that signed out or checked "logged in" already uses the helpers of TASK-2 and TASK-3 and still passes; the
-    old "Log out" branch of the support code is gone and listed under Harness fixes
+  - 'A search for "Log out" and LOG_OUT in tests/acceptance/src finds it only inside the helpers of TASK-2 and TASK-3; every existing ui and e2e
+    test still passes; the old "Log out" branch of the helpers is gone and listed under Harness fixes'
   - Lint, type checks and existing tests pass; the pull-request pipeline is green
 - id: TASK-20
   title: 'Restyle log workout: previous performance in its own column'
@@ -936,7 +940,7 @@ tasks:
   description: 'On the Calendar screen (DES-002 §3.2, UXD-002 §3): the "Log workout" button outside the scrolling area, today''s ring plus ",
     Today" in the label (D-6), the group "Empty month" with "No workouts this month" and its own "Log workout" button when the loaded month is
     empty (AP-1), and the six dots in the theme''s categories on `surface` (D-7), in the order of SPEC-001/BR-5. Remove the old day-cell label
-    branch of the support code (Q-1).'
+    branch of the ui locator (TASK-2) and of the Android and iOS e2e locator (TASK-3) as harness fixes (Q-1).'
   covers:
   - SPEC-002/US-1.AC-3
   - SPEC-002/US-3.AC-1
@@ -987,6 +991,8 @@ tasks:
   - SPEC-002/US-5
   definition_of_done:
   - 'Test cases pass: TC-1.3.1, TC-3.1.1, TC-3.2.1, TC-5.1.1, TC-5.1.2, TC-5.1.3, TC-5.2.1, TC-5.3.1, TC-5.3.2, TC-5.4.1, TC-5.4.2, TC-5.5.1'
+  - The old day-cell label branch is gone from the ui and the Android and iOS e2e locators and listed under Harness fixes; every existing ui and
+    e2e test still passes
   - Lint, type checks and existing tests pass; the pull-request pipeline is green
 - id: TASK-24
   title: Restyle PRs and Profile, with the empty, loading and error states
@@ -1082,8 +1088,8 @@ tasks:
   size: M
   description: Add the wordmark (icon A's badge, then "Lift" in `text` and "book" in `accent`, upper case, display face) as one vector drawable
     in Compose resources with the accessibility label "Liftbook" (D-11), on Log in (replacing the heading "Fitness tracker"), Sign up, Verify
-    your email, Password reset and the top of the web rail. Remove the old "Fitness tracker" heading branch of the support code's login locator
-    (a harness fix, listed in the change request; Q-1).
+    your email, Password reset and the top of the web rail. Update the app's own unit test AppStartTest (app/src/commonTest, :49, :58 and :66), the only test that checks the
+    login heading, to the wordmark's label "Liftbook" (COMP-2 paths; no acceptance support code checks the heading).
   covers:
   - SPEC-002/US-8.AC-1
   - SPEC-002/US-8.AC-2
@@ -1115,7 +1121,7 @@ tasks:
   - SPEC-002/US-8
   definition_of_done:
   - 'Test cases pass: TC-8.1.1, TC-8.2.1'
-  - The old "Fitness tracker" heading branch of the login locator is gone and listed under Harness fixes; every ui and e2e test that opens the
+  - AppStartTest checks the wordmark "Liftbook" instead of the heading "Fitness tracker" and passes; every ui and e2e test that opens the
     login screen still passes
   - Lint, type checks and existing tests pass; the pull-request pipeline is green
 - id: TASK-27
@@ -1350,7 +1356,7 @@ tasks:
 renumbered: []
 open_questions:
 - id: Q-1
-  question: 'The Design (D-5, §13) moves "Log out" off most screens, changes the login heading and adds ", Today" to a day-cell label, so existing
+  question: 'The Design (D-5, §13) moves "Log out" off most screens, adds ", Today" to a day-cell label, so existing
     ui and e2e tests of merged PLAN-001 tasks would fail until the screens change, while test tasks may not run ahead of the app. How do they
     move? Options: (a) the harness tasks add the new checks next to the old ones and the implementing tasks remove the old branches as harness
     fixes; (b) a test task changes them after the screens (breaks Test design rule 9); (c) a failing pipeline until then.'
@@ -1363,11 +1369,10 @@ open_questions:
   - TASK-26
   status: answered
   answer: 'Decided by the agent (to confirm): (a). TASK-2 (ui) and TASK-3 (e2e) add the D-5 signed-in check, a sign-out that first chooses "Profile",
-    and locators that accept the old and the new login heading and day-cell label, and move every existing test and support file that checks or
+    and day-cell locators that accept the label with and without ", Today" (ui in TASK-2; Android and iOS e2e in TASK-3), and move every existing test and support file that checks or
     clicks "Log out" to those helpers, so the unchanged and the restyled app both pass; TASK-19 depends on TASK-3 and removes the old "Log out"
-    branch, TASK-23 the old day-cell branch and TASK-26 (which replaces the heading with the wordmark) the old "Fitness tracker" heading branch,
-    as harness fixes (conventions: Task execution; human review, listed in their change requests). Options: (b), (c). Why: keeps the pipeline
-    green and the tests ahead of the screens, and no case, data or assertion changes.'
+    branch, TASK-23 the old day-cell branch of both locators, as harness fixes (conventions: Task execution; human review, listed in their change requests). Options: (b), (c). Why: keeps the pipeline
+    green and the tests ahead of the screens, and no case, data or assertion changes. The login heading needs no locator: only the app''s own AppStartTest checks it, and TASK-26 updates it.'
 - id: Q-2
   question: Manual cases need a test task that writes them (Plan rule 2a) and a task that completes them. Who writes a manual case?
   raised_by: planning
