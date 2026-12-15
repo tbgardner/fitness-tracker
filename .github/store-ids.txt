@@ -1,0 +1,2 @@
+android.applicationId=io.github.tbgardner.fitness
+ios.PRODUCT_BUNDLE_IDENTIFIER=io.github.tbgardner.fitness
