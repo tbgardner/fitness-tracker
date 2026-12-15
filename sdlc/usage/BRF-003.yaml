@@ -1,0 +1,42 @@
+# Usage ledger — generated and appended by sdlc/tools/usage_log.py; do not edit by hand.
+# Format: sdlc/templates/usage.yaml. Report: sdlc/tools/usage_report.py BRF-003
+brief: BRF-003
+title: Fitness tracker — visual refresh
+not_measured: []
+entries:
+- kind: agent
+  at: '2026-12-15T12:12:09Z'
+  phase: spec
+  subject: BRF-003
+  round: null
+  role: spec@3
+  runtime: Claude Code 2.1.332
+  packet: 98097f8175538a69d3743226c617454632a87288f222c4ce5a0fd319fb751ff1
+  duration_s: 144
+  models:
+    claude-sonnet-5-5:
+      input: 21
+      output: 20159
+      cache_read: 840858
+      cache_write: 92498
+  cost: 0.6557097999999999
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-15T12:12:16Z'
+  phase: spec
+  subject: BRF-003
+  round: null
+  role: spec@3
+  runtime: Claude Code 2.1.332
+  packet: null
+  duration_s: 6
+  models:
+    claude-sonnet-5-5:
+      input: 25
+      output: 20834
+      cache_read: 1046100
+      cache_write: 96228
+  cost: 0.697912
+  unit: usd_estimate
+  outcome: done
