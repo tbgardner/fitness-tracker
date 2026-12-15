@@ -4,14 +4,23 @@ package io.github.tbgardner.fitness.acceptance.ui.support
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 
@@ -68,25 +77,31 @@ fun ComposeUiTest.assertBarAtLeft() {
 
 private fun ComposeUiTest.onTagBounds() = onNodeWithTag(TEST_WINDOW_TAG).getBoundsInRoot()
 
-/** Exactly the entry [name] reports the selected state; the other two entries do not. */
+private fun labelledEntry(name: String) = hasContentDescription(name) or hasText(name)
+
+/** The entry [name] inside the node labelled "Navigation bar" (an entry elsewhere on the screen doesn't count). */
+private fun ComposeUiTest.barEntry(name: String) = onNode(
+    labelledEntry(name) and hasClickAction() and hasAnyAncestor(hasContentDescription(NavigationTexts.BAR)),
+)
+
+/** Exactly the entry [name] of the navigation bar reports the selected state; the other two entries do not. */
 fun ComposeUiTest.assertMarkedEntry(name: String) {
     NavigationTexts.ENTRIES.forEach { entry ->
-        assertTrue(
-            navigationEntrySelected(entry) == (entry == name),
-            if (entry == name) "\"$entry\" is the marked entry" else "\"$entry\" is not marked",
-        )
+        val selected = barEntry(entry).fetchSemanticsNode("the entry \"$entry\" is in the navigation bar")
+            .config.getOrNull(SemanticsProperties.Selected) == true
+        assertTrue(selected == (entry == name), if (entry == name) "\"$entry\" is the marked entry" else "\"$entry\" is not marked")
     }
 }
 
 /** The three entries "Calendar", "PRs" and "Profile" are in the navigation bar. */
 fun ComposeUiTest.assertThreeEntries() {
-    NavigationTexts.ENTRIES.forEach { navigationEntry(it).assertExists("the entry \"$it\" is shown") }
+    NavigationTexts.ENTRIES.forEach { barEntry(it).assertExists("the entry \"$it\" is in the navigation bar") }
 }
 
 /** Every navigation entry is at least 48 dp high and wide (SPEC-002/NFR-2). */
 fun ComposeUiTest.assertEntriesAtLeast48dp() {
     NavigationTexts.ENTRIES.forEach { entry ->
-        val bounds = navigationEntry(entry).getBoundsInRoot()
+        val bounds = barEntry(entry).getBoundsInRoot()
         val min: Dp = 48.dp
         assertTrue(
             bounds.right - bounds.left >= min && bounds.bottom - bounds.top >= min,
@@ -95,12 +110,35 @@ fun ComposeUiTest.assertEntriesAtLeast48dp() {
     }
 }
 
-/** The screen is drawn in the dark theme: the corners of the window are dark (the observable effect of the dark background). */
+/** The background colour of the theme, UXD-002-theme.yaml `background` (#0E1013), as 8-bit channels. */
+private val THEME_BACKGROUND = intArrayOf(0x0E, 0x10, 0x13)
+
+/**
+ * The screen is drawn in the dark theme: the four corners of the app's window (not of the host) have the theme's background colour
+ * (UXD-002-theme.yaml). Until `AppTheme` exists (the generated theme task), the tokens can't be read, so the colour drawn is checked.
+ */
 fun ComposeUiTest.assertDarkTheme(what: String) {
-    val image = onRoot().captureToImage().toPixelMap()
+    val image = onNodeWithTag(TEST_WINDOW_TAG).captureToImage().toPixelMap()
     listOf(1 to 1, image.width - 2 to 1, 1 to image.height - 2, image.width - 2 to image.height - 2).forEach { (x, y) ->
         val colour: Color = image[x, y]
-        val luminance = 0.2126f * colour.red + 0.7152f * colour.green + 0.0722f * colour.blue
-        assertTrue(luminance < 0.2f, "$what is shown in the dark theme: the pixel at ($x, $y) is $colour, luminance $luminance")
+        val channels = intArrayOf((colour.red * 255).roundToInt(), (colour.green * 255).roundToInt(), (colour.blue * 255).roundToInt())
+        assertTrue(
+            channels.indices.all { abs(channels[it] - THEME_BACKGROUND[it]) <= 2 },
+            "$what is shown in the dark theme: the pixel at ($x, $y) is $colour, not the theme background #0E1013",
+        )
     }
+}
+
+/** The PR dashboard is shown: the record seeded by [seedPersonalRecord] is listed and its "<Muscle group> filter" is offered. */
+fun ComposeUiTest.assertPrDashboardShown() {
+    waitUntil("the PR dashboard lists $PR_EXERCISE", 5_000) { shown(PR_EXERCISE) }
+    assertShownText(HistoryTexts.filter(MuscleGroup.LEGS))
+}
+
+const val PR_EXERCISE = "Back Squat"
+
+/** A personal record for [PR_EXERCISE] (legs), for the fake API of a case that opens the PR dashboard. */
+fun seedPersonalRecord(api: FakeHistoryApi) {
+    api.records +=
+        personalRecord(PR_EXERCISE, MuscleGroup.LEGS, 5, 100.0, "00000000-0000-4000-8000-000000000091", "2026-12-08T08:00:00+02:00")
 }

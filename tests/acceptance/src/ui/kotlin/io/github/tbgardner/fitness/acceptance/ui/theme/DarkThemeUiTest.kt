@@ -24,15 +24,24 @@ import kotlin.time.ExperimentalTime
 /** The dark theme with a light device setting (SPEC-002/US-1.AC-2), on the shared screens with the clients faked (TST-002 ui). */
 @OptIn(ExperimentalTime::class)
 class DarkThemeUiTest {
+    // The case's given has two configurations; the browser is the run with the web entry point's allowWide flag (D-4)
     @Test
-    fun `tst_002_tc_1_2_1 login and calendar are shown in the dark theme with a light device setting`() = runComposeUiTest {
-        // Given the device is set to a light appearance (the browser case and the phone case differ only in the width)
+    fun `tst_002_tc_1_2_1 login and calendar are shown in the dark theme on a phone set to a light appearance`() =
+        darkWithLightSetting(WindowWidth.PHONE, allowWide = false)
+
+    @Test
+    fun `tst_002_tc_1_2_1 login and calendar are shown in the dark theme in a browser set to a light appearance`() =
+        darkWithLightSetting(WindowWidth.WIDER, allowWide = true)
+
+    private fun darkWithLightSetting(widthDp: Int, allowWide: Boolean) = runComposeUiTest {
+        // Given the device is set to a light appearance
         loadAppMessages()
         val cognito = FakeCognitoClient()
         setAppContent(
             cognito,
             FakeHistoryApi().client(),
-            widthDp = WindowWidth.PHONE,
+            widthDp = widthDp,
+            allowWide = allowWide,
             clock = FixedTime.clock(FixedTime.noonOf(FixedTime.TODAY)),
             timeZone = FixedTime.UTC_PLUS_2,
             appearance = DeviceAppearance.Light,

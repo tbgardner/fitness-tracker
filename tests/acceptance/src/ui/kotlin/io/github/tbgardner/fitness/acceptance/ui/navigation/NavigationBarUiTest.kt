@@ -3,10 +3,13 @@
 package io.github.tbgardner.fitness.acceptance.ui.navigation
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.ui.support.AppHost
 import io.github.tbgardner.fitness.acceptance.ui.support.AuthTexts
+import io.github.tbgardner.fitness.acceptance.ui.support.FakeHistoryApi
 import io.github.tbgardner.fitness.acceptance.ui.support.HistoryTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.NavigationTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.ScriptedCognitoClient
@@ -18,13 +21,17 @@ import io.github.tbgardner.fitness.acceptance.ui.support.assertMarkedEntry
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNoSignedInScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNotShownText
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNotSignedIn
+import io.github.tbgardner.fitness.acceptance.ui.support.assertPrDashboardShown
 import io.github.tbgardner.fitness.acceptance.ui.support.assertShownText
 import io.github.tbgardner.fitness.acceptance.ui.support.assertThreeEntries
+import io.github.tbgardner.fitness.acceptance.ui.support.button
 import io.github.tbgardner.fitness.acceptance.ui.support.chooseVerifyYourEmail
 import io.github.tbgardner.fitness.acceptance.ui.support.click
 import io.github.tbgardner.fitness.acceptance.ui.support.navigationBarShown
 import io.github.tbgardner.fitness.acceptance.ui.support.navigationEntry
+import io.github.tbgardner.fitness.acceptance.ui.support.privacyCheckbox
 import io.github.tbgardner.fitness.acceptance.ui.support.scanAccessibility
+import io.github.tbgardner.fitness.acceptance.ui.support.seedPersonalRecord
 import io.github.tbgardner.fitness.acceptance.ui.support.signOut
 import io.github.tbgardner.fitness.acceptance.ui.support.startSignedIn
 import io.github.tbgardner.fitness.shared.auth.SessionState
@@ -77,15 +84,17 @@ class NavigationBarUiTest {
     @Test
     fun `tst_002_tc_2_2_1 choosing PRs in the bar shows the PR dashboard with PRs marked`() = runComposeUiTest {
         // Given a logged-in user on a phone, on Calendar
-        startSignedIn(WindowWidth.PHONE)
+        val api = FakeHistoryApi()
+        seedPersonalRecord(api)
+        startSignedIn(WindowWidth.PHONE, api = api)
         assertMarkedEntry(NavigationTexts.CALENDAR)
 
         // When they choose "PRs" in the navigation bar
         assertTrue(navigationBarShown(), "the navigation bar is shown")
         choose(NavigationTexts.PRS)
 
-        // Then the PR dashboard is shown (no month header any more) and "PRs" is the marked entry
-        assertNotShownText(HistoryTexts.LEGEND)
+        // Then the PR dashboard is shown (its record and its filter; no month header any more) and "PRs" is the marked entry
+        assertPrDashboardShown()
         assertNotShownText(HistoryTexts.PREVIOUS_MONTH)
         assertMarkedEntry(NavigationTexts.PRS)
     }
@@ -104,26 +113,24 @@ class NavigationBarUiTest {
         assertEquals(SessionState.SignedOut, cognito.session.value, "the session has ended")
         assertNotSignedIn()
         assertTrue(
-            onAllNodesWithCalendarEntry() == 0,
+            onAllNodes(hasText(NavigationTexts.CALENDAR) and hasClickAction()).fetchSemanticsNodes().isEmpty(),
             "there is no entry \"${NavigationTexts.CALENDAR}\" to open Calendar with",
         )
     }
 
-    private fun androidx.compose.ui.test.ComposeUiTest.onAllNodesWithCalendarEntry(): Int = runCatching {
-        navigationEntry(NavigationTexts.CALENDAR).assertExists()
-        1
-    }.getOrDefault(0)
-
     @Test
     fun `tst_002_tc_2_4_1 no Log out control on Calendar or on PRs`() = runComposeUiTest {
         // Given a logged-in user
-        startSignedIn(WindowWidth.PHONE)
+        val api = FakeHistoryApi()
+        seedPersonalRecord(api)
+        startSignedIn(WindowWidth.PHONE, api = api)
 
         // When Calendar is shown, then PRs is shown
         assertShownText(HistoryTexts.CALENDAR)
         // Then no "Log out" control is shown on Calendar
         assertNotShownText(AuthTexts.LOG_OUT)
         choose(NavigationTexts.PRS)
+        assertPrDashboardShown()
         // and none on PRs
         assertNotShownText(AuthTexts.LOG_OUT)
     }
@@ -144,6 +151,7 @@ class NavigationBarUiTest {
 
         // When sign-up is shown
         click(AuthTexts.SIGN_UP)
+        privacyCheckbox().assertExists("the sign-up form is shown")
         assertNoBar()
 
         // When "Verify your email" is shown
@@ -155,6 +163,7 @@ class NavigationBarUiTest {
         // When password reset is shown
         freshLogin()
         click(AuthTexts.FORGOT_PASSWORD)
+        button(AuthTexts.SEND_RESET_CODE).assertExists("password reset is shown")
         assertNoBar()
     }
 
