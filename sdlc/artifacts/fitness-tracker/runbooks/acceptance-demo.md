@@ -185,4 +185,71 @@ Logged in with a verified account from MS-1.
 ### MS-5 and MS-6
 
 MS-5 (every NFR measured) is shown by the report's `nfr_checks`, not a demo. MS-6 (store release) gets its demo when its
-tasks exist: installing from Google Play, the App Store and the live web address.
+tasks exist: installing from Google Play, the App Store and the live web address. For a release made with the iOS override (FLC-037),
+Part C below is the check the release record needs before the iOS build is promoted.
+
+## Part C: iOS check of a TestFlight build
+
+For a store release made with the iOS end-to-end override (DES-001 D-10, FLC-037): the release workflow ran by hand with
+`override_ios_e2e`, so no automated end-to-end run proved this iOS build. A person checks the **signed TestFlight build**
+on a real iPhone before it is promoted to the App Store, and the result goes into the release record (`REL-NNN`). Until
+this is recorded, the iOS build stays in TestFlight. Google Play's internal testing build is not part of this check.
+
+**This build talks to prod, not dev.** The release workflow builds the apps with the newest prod deployment's
+configuration (`release.yml`), and prod has no code catcher (DES-001 §9): Cognito emails real codes. So:
+
+- Use a **real mailbox you can read**, not `@example.com` (A5 doesn't apply), and a new address or alias for each run,
+  for example `tibi+rel-1.0.0@gmail.com`. Not the store reviewer's account.
+- Every account you make here is a real prod account: **delete it at the end** (step 9). Its data is real users' data
+  as far as prod knows (US-3.AC-3 retention applies).
+- Cognito's default email sender sends only a few dozen emails a day per account: don't spend codes on retries.
+
+### C1. Install
+
+1. In App Store Connect → TestFlight, add yourself as an internal tester (once), then install **TestFlight** on the
+   iPhone and accept the invitation.
+2. Install the build the release run uploaded. Note its **version and build number** (TestFlight → the app → the build),
+   the **iPhone model** and the **iOS version** (Settings → General → About). Use the oldest iOS you support if you have
+   such a device; otherwise the iOS version you have, and note it.
+
+### C2. Check-through
+
+On the TestFlight build, in this order. Each step names the acceptance criteria it shows; the steps follow Part B, cut
+to what the iOS-only failures were about (sign-up, sign-in, storing the session in the Keychain) and one pass through
+each milestone.
+
+1. Open the app: the login screen with "Log in", "Sign up" and "Verify your email" (MS-1).
+2. Sign up with your address, the password `Lift2026` and the privacy notice ticked; open "Read the notice" once: the
+   published notice opens (US-1.AC-1, FLC-009). Enter the emailed code: you are logged in (US-1.AC-3).
+3. **Session after a restart (Keychain):** close the app from the app switcher and open it again: you are still logged in
+   (DES-001 D-11: the tokens are kept in the iOS Keychain). The iOS end-to-end runs failed around signing in and storing
+   the session (FLC-030, FLC-033).
+4. Log out, then log in again: your (empty) calendar, PRs and profile are shown (US-2.AC-1).
+5. Log a workout today with Barbell Bench Press 60 kg × 8 and a custom exercise of your own; save (MS-2: US-4, US-6,
+   US-7). Start a second workout with Bench Press: the previous performance shows 60 × 8 (US-5).
+6. The calendar shows today's dot(s), and tapping today lists the workout (US-8.AC-1, US-8.AC-4). The PR dashboard shows
+   Bench Press 60 kg × 8 (US-9.AC-1).
+7. Edit the workout (change a set) and save; then delete it: the calendar and the PRs follow both changes (US-10.AC-1,
+   US-11.AC-1).
+8. Forgot password: request a reset, enter the emailed code and a new password `Lift2027`, then log in with it (US-2.AC-5).
+9. Profile → Delete account: type your address and confirm. You are logged out and can't log in again (US-3.AC-1,
+   US-3.AC-2).
+
+Also note anything iOS-specific: layout on this screen size, the keyboard covering a field, Dynamic Type, VoiceOver on
+one screen, and dark mode if the phone uses it.
+
+### C3. Record it
+
+In the release record, under `evidence.open_issues`, next to the override reason and the PM's acceptance:
+
+```yaml
+- id: iOS-e2e-override
+  issue: "No automated iOS end-to-end run for <commit>; released with the override (release run <link>): <reason>"
+  manual_check: { runbook: "acceptance-demo.md Part C", build: "1.0.0 (42)", device: "iPhone 13, iOS 18.2",
+                  by: "<name>", at: YYYY-MM-DD, result: pass, notes: "" }
+  accepted_by_pm: { by: "<name>", at: YYYY-MM-DD }
+```
+
+A step that fails: don't promote the iOS build. Note the step and what you saw; it becomes an FLC (bug), and the next
+release goes through the gate again. Android and web can still go ahead (D-10 promotes each store by hand).
+
