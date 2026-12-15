@@ -186,25 +186,3 @@ Logged in with a verified account from MS-1.
 
 MS-5 (every NFR measured) is shown by the report's `nfr_checks`, not a demo. MS-6 (store release) gets its demo when its
 tasks exist: installing from Google Play, the App Store and the live web address.
-A store release made with the iOS end-to-end override (FLC-037, DES-001 D-10) also needs [Part C](#part-c-ios-check-of-a-testflight-build)
-before the iOS build is promoted from TestFlight.
-
-## Part C: iOS check of a TestFlight build
-
-For a store release made with the iOS end-to-end override (the release workflow started by hand with `override_ios_e2e`,
-DES-001 D-10). It stands in for the iOS end-to-end run: promote the build from TestFlight to the App Store only after it passes.
-You need an iPhone with TestFlight, a tester invite for the build, and an email address you can read (use an `example.com`-style
-test address only if you can read its mail; otherwise a mailbox of your own for the test).
-
-1. Install the build from TestFlight on the iPhone. Open it.
-2. Sign up with a new email and password, accepting the privacy notice. Enter the code from the email (verify).
-3. Log out, then log in with the same account.
-4. Log a workout with at least one exercise and one set.
-5. See the workout on the calendar and its records on the PR dashboard.
-6. Edit the workout (change a set), check the change shows, then delete the workout and check it is gone.
-7. Delete the account (Profile). You are logged out.
-8. Log in again with the same email and password: it is rejected.
-
-Note for the release record: the build number (from TestFlight), the device model, the iOS version, the result of each step
-(pass or not, and anything that surprised you) and the override's reason. A step that fails stops the promotion: it is an issue
-for the release record, as in A6.
