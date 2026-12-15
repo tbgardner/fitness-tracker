@@ -21,17 +21,20 @@ A change of only the task's approved close record (sdlc/reviews/<plan>/<task>/no
 task's confirm record (sdlc/reviews/<plan>/<task>/human.yaml, written by `sdlc/run confirm`) and usage entries.
 Exit code 1 on any error."""
 import argparse, os, re, sys, yaml
-from sdlc_lib import Artifacts, find_root, load_scope, matches, overlaps, case_source_re, task_from_title, retired_cases
+from sdlc_lib import (Artifacts, find_root, load_scope, matches, overlaps, case_source_re, task_from_title, retired_cases,
+                      needs_prefix)
 
 DEFAULT_PROTECTED = ['sdlc/artifacts/**', 'sdlc/templates/**', 'sdlc/tools/**', 'sdlc/agents/**',
                      'sdlc/conventions.md', 'sdlc/constitution.md', 'sdlc/reviews/**', 'sdlc/usage/**']
 TEXT_EXT = ('.kt', '.kts', '.java', '.ts', '.tsx', '.js', '.py', '.swift', '.yaml', '.yml', '.json', '.feature', '.md')
 
 
-def files_naming(root, case_ids, include, exclude):
-    """case id -> files (under include globs, not under exclude globs) whose text contains the id as a whole token."""
+def files_naming(root, case_ids, include, exclude, tst=None):
+    """case id -> files (under include globs, not under exclude globs) whose text contains the id as a whole token. An id
+    that an earlier Test design also has must appear with `tst` in front (TST-002 TC-1.2.1, L-041)."""
     found = {c: [] for c in case_ids}
-    pats = {c: case_source_re(c) for c in case_ids}
+    pre = needs_prefix(root, tst) if tst else set()
+    pats = {c: case_source_re(c, tst if c in pre else None) for c in case_ids}
     for d, dirs, files in os.walk(root):
         dirs[:] = [x for x in dirs if x not in ('.git', 'build', 'node_modules', '.gradle', 'cdk.out')]
         for f in files:
@@ -134,8 +137,11 @@ def main():
         # 2. test task: only acceptance paths; every written case named in a test
         err += [f'test task changed a non-acceptance path: {p}' for p in changed
                 if not matches(p, acc) and not matches(p, protected)]
-        found = files_naming(root, task.get('writes_tests') or [], acc, protected)
-        err += [f'{c}: no acceptance test names this case' for c, fs in found.items() if not fs]
+        found = files_naming(root, task.get('writes_tests') or [], acc, protected, tst_id)
+        pre = needs_prefix(root, tst_id)
+        err += [f'{c}: no acceptance test names this case' +
+                (f' (with its Test design: "{tst_id} {c}", as an earlier Test design also has {c})' if c in pre else '')
+                for c, fs in found.items() if not fs]
     elif is_harness_task:
         # 2 (harness task): acceptance paths allowed, tests and support alike; the rest is checked in 4
         moved = [p for p in changed if matches(p, acc)]
@@ -152,7 +158,7 @@ def main():
                 err.append(f'implementing task changed an acceptance test: {p}')
         unit = [c for c in task.get('tests', []) if levels.get(c) == 'unit']
         if unit:
-            found = files_naming(root, unit, ['**'], acc + protected)
+            found = files_naming(root, unit, ['**'], acc + protected, tst_id)
             err += [f'{c}: unit-level case not named in any test' for c, fs in found.items() if not fs]
 
     # 4. components

@@ -910,7 +910,7 @@ def cmd_fix(a):
             print(f"The answer to {', '.join(r['question'] for r in flcq)} needs a change in "
                   f"{', '.join(sorted({c for r in flcq for c in r['components']}))}: `sdlc/run flc {a.task}` drafts the "
                   f"fast-lane change after this step.", flush=True)
-        queued = _queue_revisions(st, a.task, answers, getattr(a, 'revise', False))
+        queued = [] if getattr(a, 'no_revise', False) else _queue_revisions(st, a.task, answers, getattr(a, 'revise', False))
         if queued:
             save_state(a.task, st)
             for r in queued:   # say which artifacts, and who drafts them (PLAN-001/TASK-54: a Design change was
@@ -4122,7 +4122,8 @@ def cmd_task(a):
     if answers or a.message:   # the human's answers first (the fix step, S4), then the task goes on from there
         args = ['fix', a.task] + [y for x in answers for y in ('--answer', x)]
         args += (['--message', a.message] if a.message else []) + (['--no-post'] if a.no_post else []) + \
-            (['--force'] if a.force else []) + (['--revise'] if a.revise else [])
+            (['--force'] if a.force else []) + (['--revise'] if a.revise else []) + \
+            (['--no-revise'] if getattr(a, 'no_revise', False) else [])
         if run('S4 Fix — your answers (agent)', args) != 0 and (load_state(a.task) or {}).get('steps', [''])[-1] != 'S4':
             stop(f'task — {a.task}: the fix with your answers did not run (see above).')
 
@@ -5728,6 +5729,8 @@ def main():
                                                                 'another component\'s change (see FLC)')
             p.add_argument('--revise', action='store_true', help='these answers need new artifact versions (a Plan version by default), also for questions '
                                                                  'without `changes_artifact` (then `sdlc/run revise`)')
+            p.add_argument('--no-revise', action='store_true', help='these answers need no new artifact version, even for a '
+                                                                    'question marked `changes_artifact` (L-041)')
         if name == 'merge':
             p.add_argument('--approve', action='store_true', help='you reviewed the change request and approve the merge')
             p.add_argument('--minutes', type=int, help='minutes you spent reviewing (logged as human usage)')
@@ -5744,6 +5747,8 @@ def main():
                                                         'needs another component\'s change')
     p.add_argument('--revise', action='store_true', help='with --answer: the answers need new artifact versions (drafted by '
                                                          '`sdlc/run revise`), also for questions without `changes_artifact`')
+    p.add_argument('--no-revise', action='store_true', help='with --answer: no new artifact version, even for a question '
+                                                            'marked `changes_artifact`')
     p.set_defaults(fn=cmd_task)
     p = sub.add_parser('revise', help='draft the Design, Test-design and Plan versions an answer needs (their owning agents), or approve and merge them')
     p.add_argument('task')
