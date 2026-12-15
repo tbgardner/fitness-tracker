@@ -1,0 +1,301 @@
+# TST-002 — acceptance test design for the visual refresh
+# Cases part (run 3a), written from SPEC-002 v1 only (black-box). The strategy part and each case's `level` are
+# added after the Design is approved (run 3c).
+
+id: TST-002
+type: test
+title: "Fitness tracker — visual refresh"
+version: 1
+status: draft
+parents:
+  - id: SPEC-002
+    version: 1
+owner: "Tiberiu (PM for cases, tech lead for strategy)"
+drafted_by: "AI (test-design agent)"
+created: 2026-12-15
+updated: 2026-12-15
+approvals:
+  cases: { by: null, at: null }
+  strategy: { by: null, at: null }
+
+strategy:
+  levels:
+    unit: ""
+    contract: ""
+    integration: ""
+    ui: ""
+    e2e: ""
+    infra: ""
+    manual: ""
+  environments: []
+  test_data: ""
+  ownership: ""
+  nfr_approach: {}
+  automation_target: 95
+  automation_exception: null
+  exit_criteria: []
+
+test_cases:
+  # ── US-1 Every screen in direction A's look ──
+  - { id: TC-1.1.1, verifies: [SPEC-002/US-1.AC-1], kind: positive, level: null,
+      given: "the app on Android, on iOS and on the web, signed in as a user with workouts",
+      when: "the PM opens sign-up, login, verify your email, password reset, Calendar, log workout, exercise picker, exercise details, create exercise, PRs and Profile",
+      then: "each screen shows the theme's dark background, lime accent, condensed headings and fixed-width numbers, and the PM signs off that each matches the approved direction-A mockups" }
+  - { id: TC-1.2.1, verifies: [SPEC-002/US-1.AC-2], kind: negative, level: null,
+      given: "a browser set to a light appearance, and the same on a phone set to a light appearance",
+      when: "the user opens Login and, once logged in, Calendar",
+      then: "both screens are shown in the dark theme" }
+  - { id: TC-1.3.1, verifies: [SPEC-002/US-1.AC-3, SPEC-002/NFR-1], kind: positive, level: null,
+      given: "a day on which the user trained chest, back, legs, shoulders, arms and core",
+      when: "the Calendar shows that month",
+      then: "the day shows six dots in the order chest, back, legs, shoulders, arms, core; no two of the six colours are the same; each dot's colour differs from the day cell's background by a contrast of at least 3:1" }
+  - { id: TC-1.3.2, verifies: [SPEC-002/US-1.AC-3, SPEC-002/NFR-1], kind: boundary, level: null,
+      given: "the theme file with the colours of the text, the controls, the focus mark and the six muscle-group dots",
+      when: "the contrast of each pair is computed against its background",
+      then: "every text colour is at least 4.5:1, and every control, focus mark and muscle-group dot colour is at least 3:1" }
+  - { id: TC-1.4.1, verifies: [SPEC-002/US-1.AC-4, SPEC-002/NFR-3], kind: positive, level: null,
+      given: "the source of the app's screens (app/src/commonMain), with colour values only in the theme",
+      when: "the pipeline check for colour values runs",
+      then: "it finds 0 colour values written in screen code outside the theme" }
+  - { id: TC-1.4.2, verifies: [SPEC-002/US-1.AC-4, SPEC-002/NFR-3], kind: negative, level: null,
+      given: "a screen source file that contains the line Color(0xFF123456)",
+      when: "the pipeline check for colour values runs",
+      then: "the check fails and names that file and line" }
+
+  # ── US-2 Bottom bar, log out from Profile ──
+  - { id: TC-2.1.1, verifies: [SPEC-002/US-2.AC-1, SPEC-002/NFR-2], kind: positive, level: null,
+      given: "a logged-in user on a phone (Android or iOS), on Calendar",
+      when: "the screen is shown",
+      then: "the navigation bar is at the bottom with the entries \"Calendar\", \"PRs\" and \"Profile\", \"Calendar\" is marked as the current entry, and every entry is at least 48 dp" }
+  - { id: TC-2.1.2, verifies: [SPEC-002/US-2.AC-1], kind: positive, level: null,
+      given: "a logged-in user on a phone, on PRs and then on Profile",
+      when: "each screen is shown",
+      then: "the navigation bar is at the bottom, and the marked entry is \"PRs\" on PRs and \"Profile\" on Profile" }
+  - { id: TC-2.2.1, verifies: [SPEC-002/US-2.AC-2], kind: positive, level: null,
+      given: "a logged-in user on a phone, on Calendar",
+      when: "they choose \"PRs\" in the navigation bar",
+      then: "the PR dashboard is shown and \"PRs\" is the marked entry" }
+  - { id: TC-2.3.1, verifies: [SPEC-002/US-2.AC-3], kind: positive, level: null,
+      given: "a logged-in user on Profile",
+      when: "they choose \"Log out\" and then try to open Calendar",
+      then: "the session has ended and the login screen is shown instead of Calendar" }
+  - { id: TC-2.4.1, verifies: [SPEC-002/US-2.AC-4], kind: negative, level: null,
+      given: "a logged-in user",
+      when: "Calendar is shown, then PRs is shown",
+      then: "no \"Log out\" control is shown on either screen" }
+  - { id: TC-2.5.1, verifies: [SPEC-002/US-2.AC-5], kind: negative, level: null,
+      given: "a visitor who is not logged in",
+      when: "sign-up, login, \"Verify your email\" and password reset are shown, one after the other",
+      then: "none of them shows the navigation bar" }
+  - { id: TC-2.6.1, verifies: [SPEC-002/US-2.AC-6], kind: positive, level: null,
+      given: "a logged-in user in a browser window 1280 × 800 px, on Calendar",
+      when: "the screen is shown",
+      then: "a navigation bar with \"Calendar\", \"PRs\" and \"Profile\" is on the left side of the screen, not at the bottom, and \"Calendar\" is marked" }
+  - { id: TC-2.6.2, verifies: [SPEC-002/US-2.AC-6], kind: boundary, level: null,
+      given: "a logged-in user in a browser window exactly 1024 px wide, on PRs",
+      when: "the screen is shown",
+      then: "the navigation bar is on the left side, not at the bottom, and \"PRs\" is marked" }
+  - { id: TC-2.6.3, verifies: [SPEC-002/US-2.AC-6], kind: positive, level: null,
+      given: "a logged-in user in a browser window 1280 × 800 px, on Profile",
+      when: "the screen is shown",
+      then: "the navigation bar is on the left side and \"Profile\" is marked" }
+  - { id: TC-2.7.1, verifies: [SPEC-002/US-2.AC-7], kind: boundary, level: null,
+      given: "a logged-in user in a browser window 400 px wide, on Calendar",
+      when: "the screen is shown",
+      then: "the navigation bar is at the bottom of the screen, with \"Calendar\" marked" }
+  - { id: TC-2.7.2, verifies: [SPEC-002/US-2.AC-7], kind: boundary, level: null,
+      given: "a logged-in user in a browser window 1023 px wide, on Calendar",
+      when: "the screen is shown",
+      then: "the navigation bar is at the bottom of the screen, not on the left" }
+
+  # ── US-3 Button that stays visible ──
+  - { id: TC-3.1.1, verifies: [SPEC-002/US-3.AC-1], kind: positive, level: null,
+      given: "a logged-in user on Calendar in a month with 20 days that each list a workout, so that the screen needs scrolling",
+      when: "they scroll to the end of the screen and back to the start",
+      then: "a \"Log workout\" button is fully visible at every scroll position" }
+  - { id: TC-3.2.1, verifies: [SPEC-002/US-3.AC-2], kind: positive, level: null,
+      given: "a logged-in user on Calendar",
+      when: "they choose \"Log workout\"",
+      then: "a new workout opens with the date and time of now" }
+
+  # ── US-4 Previous performance column ──
+  - { id: TC-4.1.1, verifies: [SPEC-002/US-4.AC-1], kind: positive, level: null,
+      given: "the user's most recent earlier workout, on 2026-12-08, has Barbell Bench Press set 1 of 5 reps × 105 kg and set 2 of 5 reps × 100 kg",
+      when: "they add Barbell Bench Press to a new workout",
+      then: "each set row has three separate columns: previous performance, reps and weight; set 1 shows \"5 × 105\" and set 2 shows \"5 × 100\" in the previous-performance column; the date 2026-12-08 is shown" }
+  - { id: TC-4.2.1, verifies: [SPEC-002/US-4.AC-2], kind: boundary, level: null,
+      given: "previous performance has 3 sets and the user enters 4 sets",
+      when: "the sets are shown",
+      then: "the rows are aligned by set number, sets 1 to 3 show their previous performance, and set 4 has an empty cell in the previous-performance column" }
+  - { id: TC-4.3.1, verifies: [SPEC-002/US-4.AC-3], kind: positive, level: null,
+      given: "the user has never logged Barbell Row before the workout's date",
+      when: "they add Barbell Row",
+      then: "the previous-performance column shows \"First time logging this exercise\"" }
+  - { id: TC-4.4.1, verifies: [SPEC-002/US-4.AC-4], kind: boundary, level: null,
+      given: "a phone 360 dp wide and a set row with previous performance \"5 × 105\"",
+      when: "the log-workout screen is shown",
+      then: "the previous-performance, reps and weight columns of every set row are fully visible without scrolling sideways" }
+  - { id: TC-4.4.2, verifies: [SPEC-002/US-4.AC-4], kind: boundary, level: null,
+      given: "a phone 360 dp wide and a set row with previous performance \"5 × 1000\"",
+      when: "the log-workout screen is shown",
+      then: "the previous-performance, reps and weight columns of every set row are fully visible without scrolling sideways" }
+
+  # ── US-5 Today and empty month ──
+  - { id: TC-5.1.1, verifies: [SPEC-002/US-5.AC-1], kind: positive, level: null,
+      given: "today is 2026-12-15 in the user's time zone",
+      when: "the Calendar shows December 2026",
+      then: "the day cell of 15 December is marked as today, by a mark that is not colour alone, and no other day cell is marked" }
+  - { id: TC-5.1.2, verifies: [SPEC-002/US-5.AC-1], kind: boundary, level: null,
+      given: "the user's time zone is UTC+2, and the time is 2026-12-15 23:30 there (2026-12-15 21:30 UTC)",
+      when: "the Calendar shows December 2026",
+      then: "the day cell of 15 December is marked as today" }
+  - { id: TC-5.1.3, verifies: [SPEC-002/US-5.AC-1], kind: positive, level: null,
+      given: "today is 2026-12-15 and the user has a workout on 2026-12-15 with Barbell Bench Press",
+      when: "the Calendar shows December 2026",
+      then: "the day cell of 15 December shows its chest dot and the today mark" }
+  - { id: TC-5.2.1, verifies: [SPEC-002/US-5.AC-2], kind: negative, level: null,
+      given: "today is 2026-12-15",
+      when: "the Calendar shows November 2026, then January 2027",
+      then: "no day cell is marked as today in either month" }
+  - { id: TC-5.3.1, verifies: [SPEC-002/US-5.AC-3], kind: positive, level: null,
+      given: "the user has no workout in March 2027",
+      when: "the Calendar shows March 2027",
+      then: "the message \"No workouts this month\" is shown, with a \"Log workout\" button next to it" }
+  - { id: TC-5.3.2, verifies: [SPEC-002/US-5.AC-3, SPEC-002/US-5.AC-1], kind: positive, level: null,
+      given: "a new user with no workout at all, and today is 2026-12-15",
+      when: "the Calendar shows December 2026",
+      then: "the day cell of 15 December is marked as today and the message \"No workouts this month\" is shown" }
+  - { id: TC-5.4.1, verifies: [SPEC-002/US-5.AC-4], kind: negative, level: null,
+      given: "the user has one workout in December 2026, on 2026-12-01",
+      when: "the Calendar shows December 2026",
+      then: "the message \"No workouts this month\" is not shown" }
+  - { id: TC-5.4.2, verifies: [SPEC-002/US-5.AC-4], kind: boundary, level: null,
+      given: "the user's only workout is on 2026-12-31 and none in January 2027",
+      when: "the Calendar shows December 2026, then January 2027",
+      then: "December 2026 does not show \"No workouts this month\"; January 2027 shows it" }
+  - { id: TC-5.5.1, verifies: [SPEC-002/US-5.AC-5], kind: positive, level: null,
+      given: "the user has no workout in March 2027",
+      when: "the Calendar shows March 2027",
+      then: "the month's days, the weekday headers, \"Previous month\", \"Next month\" and the legend are shown" }
+
+  # ── US-6 Wide layout ──
+  - { id: TC-6.1.1, verifies: [SPEC-002/US-6.AC-1], kind: positive, level: null,
+      given: "a logged-in user in a browser window of 1280 × 800 px, on Calendar, with a workout on 2026-03-08 of 5 exercises with 3 sets each, and 2026-03-08 selected",
+      when: "March 2026 is shown",
+      then: "the whole month and the whole workout of 2026-03-08 are visible side by side without scrolling" }
+  - { id: TC-6.1.2, verifies: [SPEC-002/US-6.AC-1], kind: boundary, level: null,
+      given: "the same user and workout, in a browser window of 1024 × 800 px",
+      when: "March 2026 is shown with 2026-03-08 selected",
+      then: "the month and the day's workout are side by side" }
+  - { id: TC-6.2.1, verifies: [SPEC-002/US-6.AC-2], kind: positive, level: null,
+      given: "the wide layout with March 2026 shown and workouts on 2026-03-08 (Barbell Bench Press) and 2026-03-10 (Back Squat)",
+      when: "the user clicks 2026-03-10",
+      then: "the workout with Back Squat is listed next to the month, the 2026-03-08 workout is not, and the workout can be opened to view or edit" }
+  - { id: TC-6.3.1, verifies: [SPEC-002/US-6.AC-3], kind: negative, level: null,
+      given: "a logged-in user in a browser window 400 px wide, on Calendar",
+      when: "the screen is shown",
+      then: "the phone layout is used: the month and the selected day's workout are not side by side" }
+  - { id: TC-6.3.2, verifies: [SPEC-002/US-6.AC-3], kind: boundary, level: null,
+      given: "a logged-in user in a browser window 1023 px wide, on Calendar",
+      when: "the screen is shown",
+      then: "the phone layout is used: the month and the selected day's workout are not side by side" }
+  - { id: TC-6.4.1, verifies: [SPEC-002/US-6.AC-4], kind: positive, level: null,
+      given: "a logged-in user in the wide layout, today is 2026-12-15, with a workout on 2026-12-15 and a workout on 2026-12-10",
+      when: "they have just opened Calendar",
+      then: "December 2026 is shown with 2026-12-15 selected, and the day panel shows the workout of 2026-12-15 only" }
+  - { id: TC-6.5.1, verifies: [SPEC-002/US-6.AC-5], kind: boundary, level: null,
+      given: "a logged-in user in a browser window of 1280 × 800 px, on Calendar, with a workout on 2026-03-08 that has 40 exercises, and 2026-03-08 selected",
+      when: "March 2026 is shown",
+      then: "the month stays fully visible and the day panel scrolls to show the whole workout down to the 40th exercise" }
+  - { id: TC-6.6.1, verifies: [SPEC-002/US-6.AC-6], kind: positive, level: null,
+      given: "a logged-in user in the wide layout with 2026-03-12 selected, a day with no workout",
+      when: "the day panel is shown",
+      then: "it shows a \"Log workout\" button and no other new text" }
+
+  # ── US-7 App icon ──
+  - { id: TC-7.1.1, verifies: [SPEC-002/US-7.AC-1], kind: positive, level: null,
+      given: "the app installed from an internal-testing build on an Android phone and on an iPhone",
+      when: "the user looks at the home screen",
+      then: "the app shows the approved app icon in direction A's look, not the framework's or the platform's default icon" }
+  - { id: TC-7.2.1, verifies: [SPEC-002/US-7.AC-2], kind: positive, level: null,
+      given: "several icon options on the design canvas, drawn by agents, and the installed internal-testing builds",
+      when: "the PM reviews them",
+      then: "the PM signs off one icon on Android and on iOS" }
+
+  # ── US-8 Logo ──
+  - { id: TC-8.1.1, verifies: [SPEC-002/US-8.AC-1], kind: positive, level: null,
+      given: "the approved UX design, which names the screens where the logo appears",
+      when: "the user opens each screen the UX design names",
+      then: "the Liftbook wordmark is shown on each, in direction A's look" }
+  - { id: TC-8.2.1, verifies: [SPEC-002/US-8.AC-2], kind: positive, level: null,
+      given: "a screen that shows the wordmark",
+      when: "a screen reader reads the screen",
+      then: "the wordmark has the text alternative \"Liftbook\"" }
+  - { id: TC-8.3.1, verifies: [SPEC-002/US-8.AC-3], kind: positive, level: null,
+      given: "several logo options on the design canvas",
+      when: "the PM reviews them",
+      then: "the PM signs off one logo" }
+
+  # ── US-9 The name Liftbook ──
+  - { id: TC-9.1.1, verifies: [SPEC-002/US-9.AC-1], kind: positive, level: null,
+      given: "the app installed on an Android phone and on an iPhone",
+      when: "the user looks at the name under the app icon",
+      then: "it reads \"Liftbook\" on both" }
+  - { id: TC-9.2.1, verifies: [SPEC-002/US-9.AC-2], kind: positive, level: null,
+      given: "the web app open in a browser",
+      when: "the user looks at the browser tab",
+      then: "its title is \"Liftbook\"" }
+  - { id: TC-9.3.1, verifies: [SPEC-002/US-9.AC-3], kind: positive, level: null,
+      given: "a user who signs up with sam@example.com",
+      when: "the verification email arrives",
+      then: "the product name in the sender name and the subject is \"Liftbook\", and \"Fitness tracker\" appears in neither" }
+  - { id: TC-9.3.2, verifies: [SPEC-002/US-9.AC-3], kind: positive, level: null,
+      given: "a verified user with sam@example.com who asks for a password reset code",
+      when: "the email arrives",
+      then: "the product name in the sender name and the subject is \"Liftbook\", and \"Fitness tracker\" appears in neither" }
+  - { id: TC-9.3.3, verifies: [SPEC-002/US-9.AC-3], kind: positive, level: null,
+      given: "an unverified user with sam@example.com who asks for a new verification code",
+      when: "the email arrives",
+      then: "the product name in the sender name and the subject is \"Liftbook\", and \"Fitness tracker\" appears in neither" }
+  - { id: TC-9.4.1, verifies: [SPEC-002/US-9.AC-4], kind: positive, level: null,
+      given: "the store listing texts of Google Play and the App Store",
+      when: "the PM reads the app's name in each",
+      then: "it is \"Liftbook\" in both" }
+  - { id: TC-9.5.1, verifies: [SPEC-002/US-9.AC-5], kind: negative, level: null,
+      given: "the account email of a sign-up, with its text before this Brief",
+      when: "the email of a sign-up after this Brief is compared with it",
+      then: "the only differences are the product name in the sender name and the subject; the rest of the email is the same as in SPEC-001" }
+  - { id: TC-9.6.1, verifies: [SPEC-002/US-9.AC-6], kind: positive, level: null,
+      given: "the web app open in a browser",
+      when: "the user looks at the icon in the browser tab",
+      then: "it is the app icon of US-7" }
+  - { id: TC-9.7.1, verifies: [SPEC-002/US-9.AC-7], kind: negative, level: null,
+      given: "the published Android app and iOS app, and the package name and bundle id they had before this Brief",
+      when: "the Android package name and the iOS bundle id are compared with those values",
+      then: "both are unchanged" }
+
+  # ── US-10 Store screenshots ──
+  - { id: TC-10.1.1, verifies: [SPEC-002/US-10.AC-1], kind: positive, level: null,
+      given: "every screen is restyled",
+      when: "the screenshots are made",
+      then: "the PM has screenshots of restyled screens for the Google Play listing and for the App Store listing, taken from the screenshot evidence of the end-to-end runs" }
+  - { id: TC-10.2.1, verifies: [SPEC-002/US-10.AC-2], kind: positive, level: null,
+      given: "the screenshots for both stores",
+      when: "the PM reviews them",
+      then: "the PM signs off that they show the restyled screens and are good enough to publish" }
+  - { id: TC-10.3.1, verifies: [SPEC-002/US-10.AC-3], kind: positive, level: null,
+      given: "the Android and iOS end-to-end runs",
+      when: "the screenshots are made",
+      then: "each store has exactly three screenshots: Calendar, log workout (with previous performance) and PRs, in the sizes the store requires for one phone size" }
+  - { id: TC-10.3.2, verifies: [SPEC-002/US-10.AC-3], kind: negative, level: null,
+      given: "the screenshots made for the stores",
+      when: "the set is checked for the web app",
+      then: "there are no web screenshots" }
+
+open_questions: []
+
+changelog:
+  - version: 1
+    date: 2026-12-15
+    author: "AI (test-design agent)"
+    change: Initial test design, cases part, from SPEC-002 v1
