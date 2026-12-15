@@ -5110,6 +5110,12 @@ def cmd_draft(a):
     sha = _finish_bookkeeping(plat, cr, f"{title} (#{cr['number']})", wt, f'draft — {target}', rerun)
     sh(['git', 'branch', '-D', branch], check=False)
     _reset_usage()
+    m = re.search(r'-r(\d+)(?:\.findings\.md|\.yaml)$', a.findings or '')
+    if m and autonomy_for(a.brief):   # the fix of gate round n is done: `auto` gates it next (L-039)
+        ast = _auto_state(a.brief)
+        key = f"{target}-v{version}" + (f'-{part}' if part else '')
+        ast.setdefault('fixed', {})[key] = max(int(m.group(1)), int((ast.get('fixed') or {}).get(key, 0)))
+        _auto_save(a.brief, ast)
     if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
         sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
     report(f"draft — {target} v{version}{' (' + part + ')' if part else ''} drafted and merged to {BASE} as a draft "
@@ -5185,8 +5191,18 @@ def _gate_step(brief, aid, meta, step, part=None):
                 f' --as "Name (role)"` (or fix the draft), then `sdlc/run auto {brief}`')
     if last and last['outcome'] == 'changes_requested' and fixed < last['round']:
         if last['round'] >= int(AUTO.get('max_gate_rounds', 2)):
-            return ('stop', f"{aid} v{version} is still not approved after {last['round']} gate rounds.",
-                    [f"gate record: {last['record']}"], f'decide it yourself: `sdlc/run approve {aid}' +
+            try:
+                rec = yaml.safe_load(open(os.path.join(ROOT, last['record']), encoding='utf-8')) or {}
+            except (OSError, yaml.YAMLError):
+                rec = {}
+            heavy = [x for x in _gate_findings_text(rec) if re.search(r'\[(blocking|major)\]', x)]
+            return ('stop', f"{aid} v{version} is still not approved after {last['round']} gate rounds "
+                            f"(autonomy.max_gate_rounds).",
+                    heavy + ([f"gate summary: {re.sub(chr(10), ' ', str(rec['summary'])).strip()}"] if rec.get('summary') else []) +
+                    [f"gate record: {last['record']}"],
+                    f"either one more round, if the findings look fixable: `sdlc/run draft {step} {brief} "
+                    f"--findings {last['record']}" + (f' --part {part}' if part else '') + f"`, then "
+                    f"`sdlc/run auto {brief}` (it runs the gate again); or decide it yourself: `sdlc/run approve {aid}" +
                     (f' --part {part}' if part else '') + f'`, then `sdlc/run auto {brief}`')
         rec = yaml.safe_load(open(os.path.join(ROOT, last['record']), encoding='utf-8')) or {}
         ff = os.path.join(AUTO_DIR, f'{aid}-v{version}{sfx}-r{last["round"]}.findings.md')
