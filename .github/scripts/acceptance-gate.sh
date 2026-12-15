@@ -29,12 +29,16 @@ for plan in "$root"/sdlc/artifacts/*/PLAN-*.yaml; do
   current=()
   if [ "$(basename "$plan" .yaml)" = "$current_plan" ]; then current=(--current "$current_task"); fi
   echo "::group::$(basename "$plan" .yaml): cases at levels $*"
-  if python3 "$root/sdlc/tools/check_cases.py" "$plan" --results "$results" --git-log "$titles" \
+  # Each Plan sees only the tests of its own cases and of cases in no Test design (Q-TASK-1-1).
+  scoped="$(mktemp -d)"
+  python3 "$root/.github/scripts/scope-results.py" "$plan" "$results" "$scoped"
+  if python3 "$root/sdlc/tools/check_cases.py" "$plan" --results "$scoped" --git-log "$titles" \
       ${current[@]+"${current[@]}"} --levels "$@" --quarantine "$root/tests/quarantine.yaml"; then
     echo "::endgroup::"
   else
     echo "::endgroup::"; echo "::error::$(basename "$plan" .yaml): case checks failed (levels $*)"; status=1
   fi
+  rm -rf "$scoped"
 done
 rm -f "$titles"
 exit $status
