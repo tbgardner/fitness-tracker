@@ -1,7 +1,7 @@
 # Autonomous run mode — design
 
-Status: **decided 2026-12-15** (Tiberiu, PM and tech lead); build steps 1–5 below are still to build. First used for
-BRF-003 (visual refresh).
+Status: **decided and built 2026-12-15** (Tiberiu, PM and tech lead; LESSONS L-032). Not yet run on a real Brief: BRF-003
+(visual refresh) is the first.
 
 ## Goal
 - Take a Brief from its approved version to accepted milestones with **as few human interventions as possible**: a
@@ -74,8 +74,10 @@ BRF-003 (visual refresh).
 - **`needs_human`** when the artifact: changes or contradicts an approved Brief or Spec; adds running cost, an account,
   a secret or a platform setting not already in the constitution; touches a `review: human` component's behaviour;
   deletes or migrates user data; or has an `inferred` item the PM hasn't accepted.
-- **Rounds:** `changes_requested` goes back to the owning agent (resumed with the findings); after 2 rounds without
-  approval, the run stops for the human.
+- **Rounds:** for a draft (steps 2–4), `changes_requested` goes back to the drafting agent (`sdlc/run draft … --findings`,
+  a fresh agent with the draft and the findings); after `max_gate_rounds` (2) without approval, the run stops for the
+  human. A revision or fast-lane record the gate doesn't approve goes to the human straight away: its authors run inside
+  `sdlc/run revise` and `flc`, which have no findings round yet.
 - **Approval written:** `approved_by: "AI gate (gate-reviewer@1, <model>)"`, `approved_at`, and the gate record's path;
   the checklist items ticked from its verdicts. Model: `models.gate-reviewer` in `sdlc/run.yaml` (default: the
   reviewer's).
@@ -87,13 +89,16 @@ BRF-003 (visual refresh).
 - Each entry is committed in the change request that creates it (a task's records, an approval), so the digest on the
   protected branch is complete and nothing is local-only.
 - `sdlc/run digest BRF-NNN` lists what is still `to_confirm`; `--confirm D-1,D-2|all` and `--overturn D-n --message
-  FILE` record the human's call. An overturn queues the revision or fast-lane change its answer needs, as answers do
-  today. `sdlc/run status` shows the count waiting.
+  FILE` record the human's call in one change request. An overturn is recorded with the human's answer, and `digest`
+  says which command acts on it: an answer to the task if it isn't merged, otherwise a fast-lane change, or a new
+  version for an AI gate approval. `sdlc/run status` shows the count waiting.
 
 ## `sdlc/run draft STEP BRF-NNN`
 - Steps `spec`, `design`, `test-design` (`--part cases|strategy`) and `plan`. The packet holds `_shared.md`, the step's
-  card, its template, the conventions sections it names, the approved parents and the constitution, built by a new
-  `build_context.py --step` mode so it stays reproducible.
+  card, its template, the conventions, the constitution, the Brief and the approved parents, and names the related
+  Briefs' artifacts; `tools/step_context.py` builds it, deterministically, from the protected branch's files.
+- In the autonomous mode the Design, Test design and Plan agents decide their open questions as task agents do
+  ("Decided by the agent (to confirm)", status `answered`); the Spec agent never does, because its gate is the PM's.
 - The agent writes the artifact on `draft/<ID>-v1`; `sdlc/run` runs the step's checker and the validators (one round
   for the agent to fix what they find), then merges it as `status: draft`. A gate needs the file on the protected
   branch (`sdlc/run approve`).
@@ -117,8 +122,9 @@ A loop that reads the artifacts and the task state, does the next thing, logs ea
 The Plan of a Brief comes from its Spec chain, not from `run.yaml → plan`: run.py takes the Plan from `SDLC_PLAN`
 when set, and `auto` sets it.
 
-**Bounds** (`autonomy` in `sdlc/run.yaml`): `max_agent_runs` per `auto` invocation, `max_cost_usd` (the runtime's own
-estimates in the usage ledger; null = no limit), and `wait_on_limit_hours` for usage limits.
+**Bounds** (`autonomy` in `sdlc/run.yaml`): `max_actions` (draft, gate, wave or acceptance report) and `max_hours` per
+`auto` invocation, and `wait_on_limit_hours` for usage limits. `ux_design: false` lets a product without screens skip
+the UX design.
 
 **On the Mac:** run it under `caffeinate -i` so the Mac doesn't sleep. A locked screen locks the keychain, and git
 pushes then fail with -25308 (PLAN-001/TASK-18): use `gh auth setup-git`, so git uses the GitHub CLI's token instead
@@ -134,9 +140,12 @@ of the keychain.
    records through the AI gate; usage-limit waits.
 5. **`sdlc/run auto`**, the driver, and the README section.
 
-BRF-003 needs them in this order: its Spec is drafted next (step 3, then the PM's gate), its Design, Test design and
-Plan then go through the AI gate (step 2), and its tasks run last (step 4).
+All five were built on 2026-12-15, in one change (L-032).
 
 ## Still open
+- A question whose answer needs a new Design, Test design or Plan version (`changes_artifact`) still stops the task:
+  the agent can't queue a revision by itself; the human's answer does, and the AI gate then approves the revision.
+- A findings round for revisions and fast-lane records the gate doesn't approve.
+- A cost bound per run (`max_cost_usd`, from the usage ledger's estimates).
 - Whether the PM should get a notification when `auto` stops (macOS notification, email).
 - Whether a cloud runner is worth its API cost once the Mac runner has been tried on BRF-003.

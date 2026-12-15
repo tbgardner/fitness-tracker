@@ -1,0 +1,32 @@
+# GATE — AI gate record (template). Autonomous run mode only (sdlc/design/autonomy.md); agents/gate-reviewer.md.
+# One record per gate round: the gate-review agent's judgement of one draft version of one artifact, standing in for
+# the human approver. `sdlc/run approve <ID> --agent` commits the record of the approving round with the approval, under
+# sdlc/reviews/gates/<ID>-v<version>.yaml; rounds that didn't approve stay in .sdlc/gates/ and go to the author or human.
+#
+# AGENT INSTRUCTIONS — gate-review agent (delete nothing; fill every field)
+# - checklist: one entry per approval-checklist item the packet numbers, in its order, with the item's text copied.
+# - findings: blocking | major | minor | note. Any blocking or major finding ⇒ not `approve`.
+# - needs_human: the human who must decide (pm | tech_lead) and what, when the outcome is `needs_human`.
+
+id: GATE-<ARTIFACT-ID>-v<version>-r<round>   # e.g. GATE-DES-002-v1-r1
+type: gate
+artifact: DES-000          # the artifact judged
+version: 1
+part: null                 # cases | strategy for a Test design; null otherwise
+round: 1
+date: YYYY-MM-DD
+stands_in_for: tech_lead   # the human gate this round stands in for: tech_lead | pm | tech_lead_and_pm
+agent: "gate-reviewer@1 (<runtime / model>)"
+author: "<author's role card@version, or 'human'>"
+
+outcome: approve           # approve | changes_requested | needs_human
+summary: ""                # 3–6 lines: what was checked and the verdict
+
+checklist:                 # every approval-checklist item, in order
+  - { n: 1, item: "", verdict: true, reason: "" }
+
+findings: []               # { id: G-1, severity: major, where: "§6 / TASK-4 / TC-2.1.1", text: "", fix: "" }
+
+earlier_findings: []       # { id: "GATE-…-r1/G-2", resolved: true, evidence: "" }
+
+needs_human: null          # { who: pm, decide: "" } when outcome is needs_human
