@@ -141,3 +141,17 @@ entries:
     or UX design. Approve.'
   link: sdlc/reviews/gates/PLAN-002-v2-r1.yaml
   status: to_confirm
+- id: D-15
+  at: '2026-12-15T20:29:50Z'
+  kind: decision
+  subject: PLAN-002/TASK-17
+  text: (standing answer) None.
+  link: https://github.com/tbgardner/fitness-tracker/pull/415
+  status: to_confirm
+- id: D-16
+  at: '2026-12-15T20:29:50Z'
+  kind: decision
+  subject: PLAN-002/TASK-17
+  text: (agent) None.
+  link: https://github.com/tbgardner/fitness-tracker/pull/415
+  status: to_confirm
