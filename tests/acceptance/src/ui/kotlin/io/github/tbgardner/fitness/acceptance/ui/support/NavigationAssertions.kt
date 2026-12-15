@@ -66,8 +66,7 @@ fun ComposeUiTest.assertBarAtLeft() {
     assertTrue((bar.bottom - bar.top) > (bar.right - bar.left), "the bar is a column, taller than wide")
 }
 
-private fun ComposeUiTest.onTagBounds() =
-    onNodeWithTag(TEST_WINDOW_TAG).getBoundsInRoot()
+private fun ComposeUiTest.onTagBounds() = onNodeWithTag(TEST_WINDOW_TAG).getBoundsInRoot()
 
 /** Exactly the entry [name] reports the selected state; the other two entries do not. */
 fun ComposeUiTest.assertMarkedEntry(name: String) {
@@ -89,8 +88,10 @@ fun ComposeUiTest.assertEntriesAtLeast48dp() {
     NavigationTexts.ENTRIES.forEach { entry ->
         val bounds = navigationEntry(entry).getBoundsInRoot()
         val min: Dp = 48.dp
-        assertTrue(bounds.right - bounds.left >= min && bounds.bottom - bounds.top >= min,
-            "the entry \"$entry\" is at least 48 dp: ${bounds.right - bounds.left} × ${bounds.bottom - bounds.top}")
+        assertTrue(
+            bounds.right - bounds.left >= min && bounds.bottom - bounds.top >= min,
+            "the entry \"$entry\" is at least 48 dp: ${bounds.right - bounds.left} × ${bounds.bottom - bounds.top}",
+        )
     }
 }
 

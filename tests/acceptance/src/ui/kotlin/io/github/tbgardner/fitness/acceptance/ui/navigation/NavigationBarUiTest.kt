@@ -19,7 +19,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.assertNoSignedInScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNotShownText
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNotSignedIn
 import io.github.tbgardner.fitness.acceptance.ui.support.assertShownText
-import io.github.tbgardner.fitness.acceptance.ui.support.assertSignedIn
 import io.github.tbgardner.fitness.acceptance.ui.support.assertThreeEntries
 import io.github.tbgardner.fitness.acceptance.ui.support.chooseVerifyYourEmail
 import io.github.tbgardner.fitness.acceptance.ui.support.click
