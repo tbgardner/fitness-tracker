@@ -15,7 +15,7 @@ drafted_by: "AI (test-design agent)"
 created: 2026-12-15
 updated: 2026-12-15
 approvals:
-  cases: { by: null, at: null }
+  cases: { by: "AI gate (gate-reviewer@1, claude-opus-5-5)", at: 2026-12-15 }
   strategy: { by: null, at: null }
 
 strategy:

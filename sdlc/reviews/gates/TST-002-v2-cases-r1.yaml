@@ -1,0 +1,34 @@
+id: GATE-TST-002-v2-cases-r1
+type: gate
+artifact: TST-002
+version: 2
+part: cases
+round: 1
+date: 2026-12-15
+stands_in_for: pm
+agent: gate-reviewer@1 (Claude Code / claude-opus-5-5)
+author: test-design@3 (v2 edited by hand from the PM's answer to DES-002/Q-1)
+outcome: approve
+summary: TST-002 v2 cases checked against SPEC-002 v2, the TST rules of the conventions and the test-design card (run 3a).
+  The only change from the approved v1 is in TC-9.3.1–TC-9.3.3 and TC-9.5.1–TC-9.5.3. They now check the product name in the
+  email subject only, and that the sender and the rest of the email are unchanged. This matches SPEC-002 v2 US-9.AC-3 and
+  US-9.AC-5 (DES-002/Q-1, option 1). Every other case is unchanged from v1, and each still matches its AC. check_test.py reports
+  all 43 ACs covered by 61 cases. Its only errors are the empty level and nfr_approach entries, which belong to the strategy
+  part (run 3c). There are no open questions and no cost or risk items. No checklist items were given.
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: TC-9.3.1–TC-9.3.3, TC-9.5.1–TC-9.5.3
+  text: 'The cases follow SPEC-002 v2 exactly: the subject carries "Liftbook" and not "Fitness tracker", and the sender is
+    unchanged. The named sender is out of scope (SPEC-002 §7, BRF-002). The case IDs match their first verifies entry, and
+    the kinds (positive for AC-3, negative for AC-5) are unchanged from v1.'
+  fix: ''
+- id: G-2
+  severity: note
+  where: strategy, level
+  text: check_test.py flags 61 cases with no level and 4 NFRs (NFR-1–NFR-4) with no nfr_approach entry. Per the test-design
+    card, these belong to run 3c (strategy, from the approved DES-002), not to this cases gate.
+  fix: Fill these in the strategy run.
+earlier_findings: []
+needs_human: null

@@ -17,3 +17,16 @@ entries:
     US-9.AC-5 states. Nothing adds cost, accounts, secrets or touches identity, account deletion or permissions. Approved.'
   link: sdlc/reviews/gates/TST-002-v1-cases-r2.yaml
   status: to_confirm
+- id: D-2
+  at: '2026-12-15T13:15:51Z'
+  kind: gate_approval
+  subject: TST-002 v2 (cases)
+  text: 'approved by the AI gate in place of the tech_lead: TST-002 v2 cases checked against SPEC-002 v2, the TST rules of
+    the conventions and the test-design card (run 3a). The only change from the approved v1 is in TC-9.3.1–TC-9.3.3 and TC-9.5.1–TC-9.5.3.
+    They now check the product name in the email subject only, and that the sender and the rest of the email are unchanged.
+    This matches SPEC-002 v2 US-9.AC-3 and US-9.AC-5 (DES-002/Q-1, option 1). Every other case is unchanged from v1, and each
+    still matches its AC. check_test.py reports all 43 ACs covered by 61 cases. Its only errors are the empty level and nfr_approach
+    entries, which belong to the strategy part (run 3c). There are no open questions and no cost or risk items. No checklist
+    items were given.'
+  link: sdlc/reviews/gates/TST-002-v2-cases-r1.yaml
+  status: to_confirm
