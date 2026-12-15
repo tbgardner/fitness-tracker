@@ -1,0 +1,234 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalTime::class, ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
+
+package io.github.tbgardner.fitness.acceptance.ui.support
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.LocalSystemTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.SystemTheme
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.app.App
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.allStringResources
+import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.auth.CognitoClient
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import org.jetbrains.compose.resources.getString
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+/*
+ * The ui harness of PLAN-002/TASK-2 (TST-002 strategy ui): the test window width, the fixed clock and time zone, the device's
+ * light setting, the automated accessibility scan, and the helpers that find the navigation bar, the groups "Empty month" and
+ * "Day panel" and a day cell (DES-002 §3.2). Every screen of the ui tests is started through [setAppContent].
+ */
+
+/** The window widths of TST-002's ui cases, in dp (D-4: 1024 and more is wide on the web). */
+object WindowWidth {
+    const val NARROW = 360
+    const val PHONE = 400
+    const val JUST_BELOW_WIDE = 1023
+    const val WIDE = 1024
+    const val WIDER = 1280
+}
+
+/** The fixed time of TST-002 (test_data): today is 2026-12-15, in a time zone that is given with it (D-6). */
+object FixedTime {
+    val TODAY: LocalDate = LocalDate(2026, 12, 15)
+    val UTC_PLUS_2: TimeZone = TimeZone.of("UTC+2")
+
+    /** The clock of a case: always [now]. */
+    fun clock(now: Instant): Clock = object : Clock {
+        override fun now(): Instant = now
+    }
+
+    /** Noon of [date] in [zone]: a moment whose date in that zone is [date]. */
+    fun noonOf(date: LocalDate = TODAY, zone: TimeZone = TimeZone.UTC): Instant =
+        Instant.fromEpochSeconds(date.atStartOfDayIn(zone).epochSeconds + 12 * 3600)
+}
+
+/** The device's light or dark setting (D-3), which the app must never follow ([SPEC-002/BR-2]). */
+enum class DeviceAppearance { Dark, Light }
+
+/**
+ * Reads the app's string resources first: on the web they load asynchronously, on the one thread the test and the app share
+ * and the helpers never yield, so a button could be scanned while its label is still empty (as startLoggedInApp notes).
+ */
+suspend fun loadAppMessages() {
+    Res.allStringResources.values.forEach { getString(it) }
+}
+
+const val TEST_WINDOW_TAG = "Test window"
+
+/**
+ * Shows the app root as [ComposeUiTest.setContent] does, with what TST-002's ui cases set in the test:
+ * - [widthDp]: the width the app is given (the window of the test is as wide as given, D-4); null leaves the test window as is;
+ * - [allowWide]: the web entry point's flag (D-4). The unchanged app has no such parameter yet: until the task that adds it
+ *   (PLAN-002/TASK-19) passes it in [AppUnderTest], asking for it fails the test instead of being ignored;
+ * - [clock] and [timeZone]: LocalClock and LocalTimeZone (D-6); null leaves the app's own;
+ * - [appearance]: the device's light setting (D-3).
+ */
+fun ComposeUiTest.setAppContent(
+    cognito: CognitoClient,
+    api: FitnessApiClient,
+    widthDp: Int? = null,
+    allowWide: Boolean = false,
+    clock: Clock? = null,
+    timeZone: TimeZone? = null,
+    appearance: DeviceAppearance = DeviceAppearance.Dark,
+) {
+    setContent {
+        val system = if (appearance == DeviceAppearance.Light) SystemTheme.Light else SystemTheme.Dark
+        CompositionLocalProvider(LocalSystemTheme provides system) {
+            if (widthDp == null) {
+                AppUnderTest(cognito, api, allowWide, clock, timeZone)
+            } else {
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.requiredWidth(widthDp.dp).testTag(TEST_WINDOW_TAG)) {
+                        AppUnderTest(cognito, api, allowWide, clock, timeZone)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The one place that calls the app root: the task that adds `allowWide` to it passes the flag here (PLAN-002/TASK-19, D-4). */
+@Composable
+private fun AppUnderTest(cognito: CognitoClient, api: FitnessApiClient, allowWide: Boolean, clock: Clock?, timeZone: TimeZone?) {
+    check(!allowWide) { "App has no allowWide parameter yet: PLAN-002/TASK-19 adds it and passes it from AppUnderTest" }
+    when {
+        clock != null && timeZone != null -> App(cognitoClient = cognito, apiClient = api, clock = clock, timeZone = timeZone)
+        clock != null -> App(cognitoClient = cognito, apiClient = api, clock = clock)
+        timeZone != null -> App(cognitoClient = cognito, apiClient = api, timeZone = timeZone)
+        else -> App(cognitoClient = cognito, apiClient = api)
+    }
+}
+
+/** The width of the window the app was given by [setAppContent] with a [WindowWidth], in dp. */
+fun ComposeUiTest.windowWidth(): Dp = onNodeWithTag(TEST_WINDOW_TAG).getBoundsInRoot().let { it.right - it.left }
+
+/**
+ * The automated accessibility scan (SPEC-002/NFR-2), over the merged semantics tree, run by the helpers that act on the app
+ * ([click], [press], [openScreen], ...), so every ui run includes it. It fails the test when:
+ * - a control that can be clicked or typed into has no accessible name (no text, no label);
+ * - a control reports a click action but is disabled-less and has no size (zero width or height: it can't be touched).
+ * Compose for Web has no scanner of its own (DES-002 §13), so these are the rules a tree can show. The 48 dp size of the
+ * navigation entries is asserted by TC-2.1.1, not here.
+ */
+fun ComposeUiTest.scanAccessibility() {
+    val violations = onAllNodes(
+        SemanticsMatcher("an interactive node") { node ->
+            node.config.contains(SemanticsActions.OnClick) || node.config.contains(SemanticsActions.SetText)
+        },
+    ).fetchSemanticsNodes().mapNotNull { node ->
+        val named = node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.isNotBlank() } ||
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.isNotBlank() } ||
+            node.config.getOrNull(SemanticsProperties.EditableText)?.text?.isNotBlank() == true
+        val size = node.size
+        when {
+            !named -> "control ${node.id} has no accessible name (${node.config})"
+            size.width <= 0 || size.height <= 0 -> "control ${node.id} has no size"
+            else -> null
+        }
+    }
+    assertTrue(violations.isEmpty(), "accessibility scan: ${violations.joinToString("; ")}")
+}
+
+// ---- Navigation helpers (DES-002 §3.2, D-5) ------------------------------------------------------------------------
+
+object NavigationTexts {
+    const val BAR = "Navigation bar"
+    const val CALENDAR = "Calendar"
+    const val PRS = "PRs"
+    const val PROFILE = "Profile"
+    val ENTRIES = listOf(CALENDAR, PRS, PROFILE)
+    const val EMPTY_MONTH = "Empty month"
+    const val DAY_PANEL = "Day panel"
+    const val LOG_WORKOUT = "Log workout"
+}
+
+private fun labelled(label: String) = hasContentDescription(label) or hasText(label)
+
+/** The navigation bar: the node labelled "Navigation bar". The unchanged app has none (its entries stand alone). */
+fun ComposeUiTest.navigationBar(): SemanticsNodeInteraction = onNode(hasContentDescription(NavigationTexts.BAR), useUnmergedTree = true)
+
+fun ComposeUiTest.navigationBarShown(): Boolean =
+    onAllNodes(hasContentDescription(NavigationTexts.BAR), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+/** The navigation entry [name] ("Calendar", "PRs" or "Profile"): the clickable node with that text or label. */
+fun ComposeUiTest.navigationEntry(name: String): SemanticsNodeInteraction = onNode(labelled(name) and hasClickAction())
+
+/** Whether the navigation entry [name] reports the selected state in the accessibility tree. */
+fun ComposeUiTest.navigationEntrySelected(name: String): Boolean = onAllNodes(labelled(name) and hasClickAction()).fetchSemanticsNodes()
+    .any { it.config.getOrNull(SemanticsProperties.Selected) == true }
+
+/** The signed-in check of D-5: a navigation entry is shown ("Profile" is enough). */
+fun ComposeUiTest.isSignedInShown(): Boolean =
+    onAllNodes(labelled(NavigationTexts.PROFILE) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+
+fun ComposeUiTest.assertSignedIn() = assertTrue(isSignedInShown(), "the user is logged in: a navigation entry is shown")
+
+/** "Not logged in" of D-5: "Log in" is shown and no entry of the navigation bar is. */
+fun ComposeUiTest.assertNotSignedIn() {
+    assertTrue(
+        onAllNodes(labelled(AuthTexts.LOG_IN) and hasClickAction()).fetchSemanticsNodes().isNotEmpty(),
+        "\"${AuthTexts.LOG_IN}\" is shown",
+    )
+    assertTrue(!isSignedInShown(), "no navigation entry is shown")
+}
+
+/**
+ * Signs out: when the navigation bar is shown, first chooses "Profile", where "Log out" is (D-5); then presses "Log out".
+ * Passes on the unchanged app (no navigation bar label: "Log out" is on every screen) and on the restyled app.
+ */
+fun ComposeUiTest.signOut() {
+    if (navigationBarShown()) {
+        navigationEntry(NavigationTexts.PROFILE).performClick()
+        waitForIdle()
+    }
+    onNode(hasText(AuthTexts.LOG_OUT) and hasClickAction()).performClick()
+    waitForIdle()
+    scanAccessibility()
+}
+
+/** The group "Empty month" (DES-002 §3.2), whose "Log workout" button is not the calendar's own. */
+fun ComposeUiTest.emptyMonth(): SemanticsNodeInteraction =
+    onNode(hasContentDescription(NavigationTexts.EMPTY_MONTH), useUnmergedTree = true)
+
+/** The group "Day panel" of the wide layout (DES-002 §3.2). */
+fun ComposeUiTest.dayPanel(): SemanticsNodeInteraction = onNode(hasContentDescription(NavigationTexts.DAY_PANEL), useUnmergedTree = true)
+
+/** A matcher for the day cell of [isoDate]: its label starts with "Calendar day <date>", with or without ", Today" (D-6). */
+fun dayCellMatcher(isoDate: String): SemanticsMatcher {
+    val prefix = HistoryTexts.dayCell(isoDate)
+    return hasContentDescription(prefix, substring = true) or hasText(prefix, substring = true)
+}
+
+/** The day cell of [isoDate]; TASK-23 removes the label form without ", Today" (Q-1). */
+fun ComposeUiTest.dayCell(isoDate: String): SemanticsNodeInteraction = onNode(dayCellMatcher(isoDate) and hasClickAction())

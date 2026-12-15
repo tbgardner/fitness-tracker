@@ -4,7 +4,6 @@ package io.github.tbgardner.fitness.acceptance.ui.support
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import io.github.tbgardner.fitness.app.App
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.AccountDeletionRequestDto
 import io.github.tbgardner.fitness.shared.api.ApiJson
@@ -100,7 +99,7 @@ class FakeAccountApi(private val email: String) {
 fun ComposeUiTest.startOnProfile(api: FakeAccountApi, email: String): FakeCognitoClient {
     val cognito = FakeCognitoClient()
     val client = api.client()
-    setContent { App(cognitoClient = cognito, apiClient = client) }
+    setAppContent(cognito, client)
     logInAs(email, "Lift2026")
     openScreen(AccountTexts.PROFILE)
     return cognito
