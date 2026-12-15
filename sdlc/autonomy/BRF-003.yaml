@@ -30,3 +30,18 @@ entries:
     items were given.'
   link: sdlc/reviews/gates/TST-002-v2-cases-r1.yaml
   status: to_confirm
+- id: D-3
+  at: '2026-12-15T14:31:01Z'
+  kind: gate_approval
+  subject: PLAN-002 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the round-2 revision of PLAN-002 v1 (commit d9ce9a8) against
+    round 2''s findings, the Plan rules, the planning card, DES-002 v1 (D-5, D-6, §3.2), TST-002 v2, UXD-002 v1, the constitution
+    and scope.yaml. I searched the acceptance tests again for "Log out", LOG_OUT, the day-cell label and the login heading.
+    Every place that clicks or checks "Log out" is now in TASK-2''s or TASK-3''s file list, and the definitions of done use
+    a search that doesn''t depend on that list. TASK-3 gives the Android and iOS e2e a prefix-matching day-cell locator and
+    names every test that matches today''s cell. The browser locators already match by substring. AppStartTest is the only
+    place that checks the heading, and TASK-26 now names it. TASK-19, TASK-23 and TASK-26 depend on TASK-2 and TASK-3, directly
+    or through other tasks. Two minor findings are left and neither blocks. Nothing adds cost, an account, a secret or a platform
+    setting, and no human decision is needed.'
+  link: sdlc/reviews/gates/PLAN-002-v1-r3.yaml
+  status: to_confirm
