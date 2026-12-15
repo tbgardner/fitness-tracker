@@ -1,6 +1,5 @@
 package io.github.tbgardner.fitness.acceptance.e2e.support
 
-import com.microsoft.playwright.Page
 import com.microsoft.playwright.options.RequestOptions
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts

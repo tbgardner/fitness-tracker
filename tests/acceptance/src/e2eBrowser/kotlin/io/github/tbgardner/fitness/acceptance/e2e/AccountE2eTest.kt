@@ -1,6 +1,5 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
-import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
 import io.github.tbgardner.fitness.acceptance.e2e.support.UserIdentity
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertNothingRetrievable
 import io.github.tbgardner.fitness.acceptance.e2e.support.deleteAccount

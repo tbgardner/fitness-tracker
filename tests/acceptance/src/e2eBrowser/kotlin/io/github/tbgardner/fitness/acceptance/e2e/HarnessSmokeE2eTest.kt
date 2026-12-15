@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
  */
 class HarnessSmokeE2eTest {
     @Test
-    fun `harness smoke the browser opens the first screen at 1280 x 800 and the helpers work`() = e2eTest("harness-smoke") { _, newVisitor ->
+    fun `harness smoke the first screen at 1280 x 800`() = e2eTest("harness-smoke") { _, newVisitor ->
         val visitor = newVisitor("harness-smoke")
         visitor.setWindowSize(1280, 800)
         visitor.seeLoginScreen()
