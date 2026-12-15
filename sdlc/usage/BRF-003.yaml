@@ -58,3 +58,57 @@ entries:
   cost: 0.21671069999999998
   unit: usd_estimate
   outcome: done
+- kind: agent
+  at: '2026-12-15T12:35:27Z'
+  phase: test_design
+  subject: BRF-003
+  round: null
+  role: test-design@3
+  runtime: Claude Code 2.1.332
+  packet: db1401576a6af64384d69f4773c1f3a2e3d0df70f2fb048253d7fb4359d0ba0c
+  duration_s: 65
+  models:
+    claude-sonnet-5-5:
+      input: 14
+      output: 10753
+      cache_read: 472975
+      cache_write: 75163
+  cost: 0.4555075
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-15T12:35:39Z'
+  phase: test_design
+  subject: BRF-003
+  round: null
+  role: test-design@3
+  runtime: Claude Code 2.1.332
+  packet: null
+  duration_s: 10
+  models:
+    claude-sonnet-5-5:
+      input: 16
+      output: 11836
+      cache_read: 559576
+      cache_write: 75948
+  cost: 0.4781416
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-15T12:40:58Z'
+  phase: test_design
+  subject: BRF-003
+  round: null
+  role: test-design@3
+  runtime: Claude Code 2.1.332
+  packet: db1401576a6af64384d69f4773c1f3a2e3d0df70f2fb048253d7fb4359d0ba0c
+  duration_s: 57
+  models:
+    claude-sonnet-5-5:
+      input: 10
+      output: 10468
+      cache_read: 310860
+      cache_write: 74100
+  cost: 0.432186
+  unit: usd_estimate
+  outcome: done
