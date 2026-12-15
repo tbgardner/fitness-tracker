@@ -5,8 +5,8 @@
 id: PLAN-002
 type: plan
 title: Fitness tracker — visual refresh
-version: 1
-status: approved
+version: 2
+status: draft
 parents:
 - id: DES-002
   version: 1
@@ -18,8 +18,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: '2026-12-15'
 updated: '2026-12-15'
-approved_by: "AI gate (gate-reviewer@1, claude-opus-5-5)"
-approved_at: 2026-12-15
+approved_by: null
+approved_at: null
 milestones:
 - id: MS-1
   name: Theme and navigation
@@ -707,8 +707,7 @@ tasks:
   components:
   - COMP-2
   - COMP-3
-  tests:
-  - TC-1.2.1
+  tests: []
   writes_tests: []
   depends_on:
   - TASK-6
@@ -721,7 +720,7 @@ tasks:
   - UXD-002 §6
   - UXD-002-theme.yaml
   definition_of_done:
-  - 'Test cases pass: TC-1.2.1'
+  - 'The phone run of TC-1.2.1 (a phone set to a light appearance) passes. The browser run (allowWide = true) is pending until TASK-19 adds allowWide to App (D-4) and is run there (Q-TASK-17-1)'
   - 'No light flash: the Android window, the web page and the iOS view show the theme background before Compose draws'
   - The generated Theme.kt is in the change and the theme check passes
   - '`check-visual-refresh.sh size` still passes'
@@ -795,6 +794,7 @@ tasks:
   - COMP-2
   - COMP-3
   tests:
+  - TC-1.2.1
   - TC-2.1.1
   - TC-2.1.2
   - TC-2.2.1
@@ -820,7 +820,7 @@ tasks:
   - UXD-002-theme.yaml
   - SPEC-002/US-2
   definition_of_done:
-  - 'Test cases pass: TC-2.1.1, TC-2.1.2, TC-2.2.1, TC-2.3.1, TC-2.4.1, TC-2.5.1, TC-2.6.1, TC-2.6.2, TC-2.6.3, TC-2.7.1, TC-2.7.2'
+  - 'Test cases pass: TC-1.2.1 (the browser run with allowWide = true, pending since TASK-17; its phone run passed in TASK-17), TC-2.1.1, TC-2.1.2, TC-2.2.1, TC-2.3.1, TC-2.4.1, TC-2.5.1, TC-2.6.1, TC-2.6.2, TC-2.6.3, TC-2.7.1, TC-2.7.2'
   - 'A search for "Log out" and LOG_OUT in tests/acceptance/src finds it only inside the helpers of TASK-2 and TASK-3; every existing ui and e2e
     test still passes; the old "Log out" branch of the helpers is gone and listed under Harness fixes'
   - Lint, type checks and existing tests pass; the pull-request pipeline is green
@@ -1411,3 +1411,7 @@ changelog:
   date: '2026-12-15'
   author: AI (planning agent)
   change: Initial plan from DES-002 v1, TST-002 v2 and UXD-002 v1
+- version: 2
+  date: '2026-12-15'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: "TASK-17's Q-TASK-17-1, answered option A: the browser run of TC-1.2.1 (allowWide = true) can't run until TASK-19 adds allowWide to App (D-4). TC-1.2.1 moves from TASK-17's tests to TASK-19's tests (a case has one implementing task); TASK-17's definition of done keeps the phone run and marks the browser run pending until TASK-19; TASK-19's definition of done adds TC-1.2.1. TASK-17 still covers US-1.AC-2, proven in TASK-19, which depends on it. Scope, numbering and dependencies are unchanged. v1 was approved on 2026-12-15 by AI gate (gate-reviewer@1, claude-opus-5-5)."
