@@ -137,6 +137,9 @@ def main():
                                                 'sdlc/reviews/**', 'sdlc/usage/**'])
     if a.role == 'implementation-test':
         may = [acc]
+        if not (task.get('writes_tests') or task.get('retires_tests')) and scope:   # a harness task (L-040)
+            may += [f'{g} (harness task: its components)' for g in
+                    sorted({g for c in task['components'] for g in (scope['components'].get(c) or {}).get('paths', [])})]
     elif a.role == 'coder':
         if scope:
             may = sorted({g for c in task['components'] for g in (scope['components'].get(c) or {}).get('paths', [])})

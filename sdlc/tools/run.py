@@ -600,7 +600,8 @@ def cmd_pr(a):
 
 # ---------------------------------------------------------------- shared by adopt / review / fix
 def role_for(t):
-    return 'implementation-test' if t.get('type') == 'test' and (t.get('writes_tests') or t.get('retires_tests')) else 'coder'
+    """Every `type: test` task is the test agent's, harness tasks (no cases of their own) included (L-040)."""
+    return 'implementation-test' if t.get('type') == 'test' else 'coder'
 
 
 def stop_on_agent_error(s, task, step, summary, rerun):
@@ -2218,7 +2219,11 @@ PICKS_AUTO = PICKS.replace('No human is available to answer open questions right
 
 Keep a question open and `blocking: yes` only when deciding it would change the approved Brief, Spec or UX design, or
 needs money, an account, a secret or a platform setting, or a new version of the Design, the Test design or the Plan
-(mark that one `changes_artifact: [...]` as usual, with the option you recommend first)."""
+(mark that one `changes_artifact: [...]` as usual, with the option you recommend first).
+
+Never "decide" to make a failing check pass by changing what it checks against: sdlc/scope.yaml (what is support code,
+what is protected), sdlc/tools, the pipeline's checks, or a test's assertions. A check that blocks work the task asks for
+is a blocking question for the human, with the check's output quoted."""
 
 
 QID = r'Q-[A-Z]*-?\d+(?:-\d+)?'

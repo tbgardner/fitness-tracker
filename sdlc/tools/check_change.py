@@ -7,6 +7,10 @@ Checks:
   1. No protected framework or artifact path is changed.
   2. A test task changes only acceptance-test paths, and names every case in `writes_tests` in a test there.
      A case in its `retires_tests` (retired by a later Spec, Spec rule 10) is named in no test any more.
+     A harness task (`type: test` with neither `writes_tests` nor `retires_tests`) may change acceptance-test paths,
+     tests and support code alike (it moves tests onto its helpers), and otherwise only its components' paths (4).
+  5. A change to sdlc/scope.yaml may not add paths to `acceptance_support` or `acceptance_tests`, nor drop any from
+     `protected`: what the tests and the framework protect is a human's change, never a Plan task's (L-040).
   3. Any other task changes no acceptance-test path, and names every unit-level case in `tests` in a test outside it.
      Exception: the `acceptance_support` paths of sdlc/scope.yaml (harness fixes, conventions: Task execution) give
      a warning: the change request lists them under *Harness fixes*, and its review becomes human.
@@ -42,6 +46,28 @@ def files_naming(root, case_ids, include, exclude):
                 if p.search(text):
                     found[c].append(rel)
     return found
+
+
+def scope_widening(root):
+    """Errors for a sdlc/scope.yaml that adds to `acceptance_support` or `acceptance_tests`, or drops from `protected`,
+    compared with the protected branch (the merge base with origin/main, else HEAD~1)."""
+    import subprocess
+    def git(*args):
+        p = subprocess.run(['git', *args], cwd=root, capture_output=True, text=True)
+        return p.stdout if p.returncode == 0 else None
+    base = (git('merge-base', 'HEAD', 'origin/main') or git('rev-parse', 'HEAD~1') or '').strip()
+    old_text = git('show', f'{base}:sdlc/scope.yaml') if base else None
+    if old_text is None:
+        return ['sdlc/scope.yaml changed, and its version on the protected branch could not be read to compare']
+    old = yaml.safe_load(old_text) or {}
+    new = yaml.safe_load(open(os.path.join(root, 'sdlc', 'scope.yaml'), encoding='utf-8')) or {}
+    as_list = lambda v: [v] if isinstance(v, str) else list(v or [])
+    err = [f'sdlc/scope.yaml: {key} gains {p!r}: a Plan task may not widen it (only a human change may)'
+           for key in ('acceptance_support', 'acceptance_tests')
+           for p in as_list(new.get(key)) if p not in as_list(old.get(key))]
+    err += [f'sdlc/scope.yaml: protected loses {p!r}: a Plan task may not narrow it (only a human change may)'
+            for p in as_list(old.get('protected')) if p not in as_list(new.get('protected'))]
+    return err
 
 
 def main():
@@ -95,6 +121,9 @@ def main():
     err += [f'protected path changed: {p}' for p in changed if matches(p, protected)]
 
     is_test_task = task['type'] == 'test' and (task.get('writes_tests') or task.get('retires_tests'))
+    is_harness_task = task['type'] == 'test' and not is_test_task
+    if 'sdlc/scope.yaml' in changed:   # 5. no Plan task widens what is support or narrows what is protected
+        err += scope_widening(root)
     if task.get('retires_tests'):
         retired = retired_cases(root)
         err += [f'{c}: in retires_tests but not a retired case (TST-NNN/TC-…, its AC superseded by an approved Spec)'
@@ -107,6 +136,12 @@ def main():
                 if not matches(p, acc) and not matches(p, protected)]
         found = files_naming(root, task.get('writes_tests') or [], acc, protected)
         err += [f'{c}: no acceptance test names this case' for c, fs in found.items() if not fs]
+    elif is_harness_task:
+        # 2 (harness task): acceptance paths allowed, tests and support alike; the rest is checked in 4
+        moved = [p for p in changed if matches(p, acc)]
+        if moved:
+            warn.append(f'harness task changed {len(moved)} acceptance-test path(s): the review checks that no assertion, '
+                        f'case data or expected result changed')
     else:
         # 3. implementing task: no acceptance paths; unit cases named outside them
         support = (scope or {}).get('acceptance_support') or []
