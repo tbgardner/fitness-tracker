@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
  */
 object ScreenText {
     const val LOG_IN = "Log in"
-    const val LOG_OUT = "Log out"
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val EMAIL_FIELD = "Email"
     const val PASSWORD_FIELD = "Password"
@@ -30,6 +29,10 @@ object ScreenText {
     const val SIGN_UP_BUTTON = "Sign up"
     const val PRIVACY_NOTICE_CHECKBOX = "privacy notice"
 }
+
+private const val LOG_OUT_TEXT = "Log out"
+private const val PROFILE_TEXT = "Profile"
+private const val NAVIGATION_BAR = "Navigation bar"
 
 /** The value of an auth message's string resource (DES-001 §3.1), read from the app's resource file in the repository. */
 object Messages {
@@ -138,17 +141,35 @@ class WebApp : AutoCloseable {
         loginButton().first().waitFor()
     }
 
-    private fun logOut(): Locator = page.getByText(ScreenText.LOG_OUT, Page.GetByTextOptions().setExact(true))
+    private fun logOut(): Locator = page.getByText(LOG_OUT_TEXT, Page.GetByTextOptions().setExact(true))
 
-    /** Logged in: the signed-in screen offers "Log out" (the label confirmed in Q-TASK-14-1); waits for it to appear. */
+    private fun profile(): Locator = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(PROFILE_TEXT))
+
+    /**
+     * Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown. The unchanged app offers "Log out" on every
+     * signed-in screen and has the same "Profile" button; waits for it to appear.
+     */
     fun assertLoggedIn() {
-        logOut().first().waitFor()
+        profile().or(logOut()).first().waitFor()
     }
 
-    /** Not logged in: no screen offers "Log out". */
+    /** Not logged in: no screen offers a navigation entry or "Log out". */
     fun assertNotLoggedIn() {
-        assertTrue(logOut().count() == 0, "no signed-in screen is shown")
+        assertTrue(logOut().count() == 0 && profile().count() == 0, "no signed-in screen is shown")
     }
+
+    /** Signs out; with the navigation bar shown "Log out" is on Profile, so "Profile" is chosen first (D-5, Q-1). */
+    fun signOut() {
+        assertLoggedIn()
+        if (page.getByLabel(NAVIGATION_BAR, Page.GetByLabelOptions().setExact(true)).count() > 0) press(PROFILE_TEXT)
+        press(LOG_OUT_TEXT)
+    }
+
+    /** The browser window size in pixels (TC-6.1.1 uses 1280 × 800). */
+    fun setWindowSize(width: Int, height: Int) = page.setViewportSize(width, height)
+
+    /** The title of the browser tab (TC-9.2.1). */
+    fun tabTitle(): String = page.title()
 
     fun screenshot(caseId: String, name: String) {
         page.screenshot(Page.ScreenshotOptions().setPath(Paths.get(evidenceFolder(caseId).resolve("$name.png").path)))

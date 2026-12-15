@@ -1,6 +1,5 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
-import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
 import io.github.tbgardner.fitness.acceptance.e2e.support.UserIdentity
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertNotLoggedIn
 import io.github.tbgardner.fitness.acceptance.e2e.support.assertNothingRetrievable
@@ -24,7 +23,7 @@ class AccountE2eTest {
             val visitor = newVisitor("TC-3.1.1")
             val identityOf = UserIdentity(visitor)
             visitor.signUpAndVerify(accounts, email, "Lift2026")
-            visitor.see(Texts.LOG_OUT)
+            visitor.seeSignedIn()
             visitor.logWorkout("Barbell Bench Press", 10, "60", dateTime = null)
             visitor.logWorkoutWithNewCustomExercise("Landmine Press", 8, "30")
             val today = visitor.today()

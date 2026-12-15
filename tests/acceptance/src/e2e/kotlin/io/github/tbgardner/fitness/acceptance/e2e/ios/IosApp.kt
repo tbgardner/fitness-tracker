@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,13 +27,29 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSDate
 import kotlin.test.assertTrue
 
+private const val LOG_OUT = "Log out"
+private const val PROFILE = "Profile"
+private const val NAVIGATION_BAR = "Navigation bar"
+
+/**
+ * A matcher for the day cell of [isoDate] (DES-002 D-6): its label is "Calendar day <date>" followed by nothing or by a comma
+ * and more (the dots and ", Today"), so the cell is found with or without ", Today".
+ */
+fun dayCellMatcher(isoDate: String): SemanticsMatcher {
+    val prefix = WorkoutTexts.dayCell(isoDate)
+    fun matches(label: String) = label == prefix || label.startsWith("$prefix,")
+    return SemanticsMatcher("is the day cell of $isoDate") { node ->
+        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any(::matches) ||
+            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { matches(it.text) }
+    }
+}
+
 /**
  * The texts of the screens that SPEC-001 gives, and the labels of the form fields and buttons that it does not give
  * (PLAN-001/TASK-16 Q-TASK-16-1: proposals until the screen tasks answer). Auth messages are the value of their string resource.
  */
 object ScreenText {
     const val LOG_IN = "Log in"
-    const val LOG_OUT = "Log out"
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val EMAIL_FIELD = "Email"
     const val PASSWORD_FIELD = "Password"
@@ -176,16 +194,48 @@ class IosApp(private val test: ComposeUiTest) {
     /** The login screen: its "Log in" button is shown. */
     fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
-    /** Logged in: the signed-in screen offers "Log out" (the label confirmed in Q-TASK-14-1); waits for it to appear. */
+    private val signedInMatcher = (hasText(PROFILE) and hasClickAction()) or hasText(LOG_OUT)
+
+    /** The day cell of [isoDate] is shown, with or without dots and ", Today" (waits for it). */
+    fun seeDay(isoDate: String) = waitFor(dayCellMatcher(isoDate))
+
+    /** Waits until the day cell of [isoDate] holds an element labelled [child] (looks in the unmerged tree). */
+    fun seeInsideDay(isoDate: String, child: String) {
+        val matcher = dayCellMatcher(isoDate) and hasAnyDescendant(hasText(child) or hasContentDescription(child))
+        test.waitUntil("\"$child\" is shown inside the day cell of $isoDate", 10_000) {
+            test.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    /** Taps the day cell of [isoDate], whichever of its label forms it has. */
+    fun pressDay(isoDate: String) {
+        val control = dayCellMatcher(isoDate) and hasClickAction()
+        waitFor(control)
+        test.onNode(control).performClick()
+        test.waitForIdle()
+    }
+
+    /** Signs out. With the navigation bar shown "Log out" is on Profile (D-5, Q-1), so "Profile" is chosen first. */
+    fun signOut() {
+        waitFor(signedInMatcher)
+        if (test.onAllNodes(hasContentDescription(NAVIGATION_BAR)).fetchSemanticsNodes().isNotEmpty()) press(PROFILE)
+        waitFor(hasText(LOG_OUT) and hasClickAction())
+        press(LOG_OUT)
+    }
+
+    /**
+     * Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown. The unchanged app offers "Log out" on every
+     * signed-in screen and has the same "Profile" button, so the check holds on both; waits for it to appear.
+     */
     fun assertLoggedIn() {
         val start = NSDate().timeIntervalSinceReferenceDate
         try {
-            waitFor(hasText(ScreenText.LOG_OUT))
+            waitFor(signedInMatcher)
         } catch (e: Throwable) {
             lateLoginEvidence(start)
             throw e // the 10 s limit stays the case's limit
         } finally {
-            signUpEvidence("logged-in-check") // shows the screen when "Log out" never comes
+            signUpEvidence("logged-in-check") // shows the screen when no sign of a signed-in user comes
         }
     }
 
@@ -206,7 +256,7 @@ class IosApp(private val test: ComposeUiTest) {
             }
         }
         try {
-            val loggedIn = { test.onAllNodes(hasText(ScreenText.LOG_OUT)).fetchSemanticsNodes().isNotEmpty() }
+            val loggedIn = { test.onAllNodes(signedInMatcher).fetchSemanticsNodes().isNotEmpty() }
             var saved30 = false
             var result: String? = null
             while (result == null) {
@@ -235,9 +285,9 @@ class IosApp(private val test: ComposeUiTest) {
         }
     }
 
-    /** Not logged in: no screen offers "Log out". */
+    /** Not logged in: no navigation entry and no "Log out" is shown. */
     fun assertNotLoggedIn() {
-        assertTrue(test.onAllNodes(hasText(ScreenText.LOG_OUT)).fetchSemanticsNodes().isEmpty(), "no signed-in screen is shown")
+        assertTrue(test.onAllNodes(signedInMatcher).fetchSemanticsNodes().isEmpty(), "no signed-in screen is shown")
     }
 
     /** A screenshot per case in build/evidence/<case-id>/ of the simulator's working folder. */

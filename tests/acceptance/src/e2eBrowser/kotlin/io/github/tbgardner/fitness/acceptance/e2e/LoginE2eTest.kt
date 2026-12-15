@@ -55,7 +55,7 @@ class LoginE2eTest {
         visitor.see(Texts.CALENDAR)
 
         // When they log out and then open the calendar again (including via back navigation)
-        visitor.click(Texts.LOG_OUT)
+        visitor.signOut()
         visitor.seeLoginScreen()
         visitor.page.goBack()
         // Back navigation may leave the app when it pushed no history entry; the visitor then opens the app again.
@@ -91,9 +91,9 @@ class LoginE2eTest {
         // Then they can log in with Squat2027 and no longer with the old password
         visitor.seeLoginScreen()
         visitor.logIn(email, "Squat2027")
-        visitor.see(Texts.LOG_OUT)
+        visitor.seeSignedIn()
         visitor.screenshot("logged-in-with-new-password")
-        visitor.click(Texts.LOG_OUT)
+        visitor.signOut()
         visitor.seeLoginScreen()
         visitor.logIn(email, "Lift2026")
         visitor.seeMessage("auth_error_invalid_credentials")

@@ -51,11 +51,11 @@ class LogWorkoutE2eTest {
                 app.saveWorkout()
 
                 // Then the workout is stored (the user logs out and in again, so the calendar shows only what the API holds)
-                app.press("Log out")
+                app.signOut()
                 app.assertLoginScreenShown()
                 app.logIn(account.email, account.password)
                 // and today shows a chest dot on the calendar: inside today's day cell, today being the device's date
-                app.seeInside(WorkoutTexts.dayCell(java.time.LocalDate.now().toString()), WorkoutTexts.CHEST_DOT)
+                app.seeInsideDay(java.time.LocalDate.now().toString(), WorkoutTexts.CHEST_DOT)
                 app.screenshot("TC-4.1.1", "android-calendar-with-chest-dot")
             }
         }
