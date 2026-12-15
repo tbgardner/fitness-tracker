@@ -38,7 +38,8 @@ def number(value):
 
 def argb(hex_colour):
     h = hex_colour.lstrip('#').upper()
-    assert len(h) == 6, f'colour {hex_colour} is not #RRGGBB'
+    if len(h) != 6 or any(c not in '0123456789ABCDEF' for c in h):
+        raise SystemExit(f'generate-theme: colour {hex_colour} is not #RRGGBB')
     return f'Color(0xFF{h})'
 
 
@@ -129,7 +130,7 @@ def android(theme):
     ])
 
 
-def generate(root, theme_file):
+def generate(theme_file):
     theme = yaml.safe_load(Path(theme_file).read_text(encoding='utf-8'))
     return {KOTLIN_FILE: kotlin(theme), ANDROID_FILE: android(theme)}
 
@@ -142,7 +143,7 @@ def main():
     args = ap.parse_args()
     root = Path(args.root)
     theme_file = args.theme or root / THEME_FILE
-    files = generate(root, theme_file)
+    files = generate(theme_file)
     bad = 0
     for rel, text in files.items():
         path = root / rel

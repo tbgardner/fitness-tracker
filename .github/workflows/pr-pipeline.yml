@@ -70,6 +70,10 @@ jobs:
       - run: pip install pyyaml==6.0.3 openapi-spec-validator==0.9.0
       - name: Artifact validators
         run: .github/scripts/sdlc-validate.sh
+      # PLAN-002/TASK-14 (DES-002 D-10): runs on every pull request, also one that changes only the theme file, which
+      # the job `kotlin` skips (REV-TASK-14-r1 F-1).
+      - name: Theme files equal a fresh generation
+        run: .github/scripts/check-visual-refresh.sh theme
       - name: Change stays inside its Plan task
         if: github.event_name == 'pull_request'
         env:
