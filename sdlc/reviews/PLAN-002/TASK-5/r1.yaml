@@ -1,0 +1,82 @@
+id: REV-TASK-5-r1
+type: review
+task: PLAN-002/TASK-5
+change_request: "pull request #406"
+commit: "8d3d5d82fd9fd7d0c775f373294144bb581c7a5b"
+round: 1
+date: 2026-12-15
+packet: "b08311eb3558bc5358394167c642b2da370fb9965af7ed122deacf3414bc0db2"
+agents:
+  author: "implementation-test@6 (runtime and model not stated in the change request)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; infra suite re-run locally: 2 suites, 6 tests passed, tsc clean
+  cases: pass              # Acceptance gate (check_cases.py): success; the task has no cases
+  contract: pass           # in the Acceptance gate job: success
+  security_scan: pass      # pr-pipeline: success (no separate scan job listed)
+  scope: pass              # "Which parts changed": success; the diff only adds files under tests/acceptance/src/infra/**
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests and no writes_tests
+  design_conformance:
+    - id: D-9
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/infra/support/user-pool.ts:10-23 reads the user pool from the synthesised templates of buildApp() (the dev stack sends no email, so the check runs on the synthesised template, as D-9 says)"
+        - "tests/acceptance/src/infra/support/user-pool.ts:39-55 reads VerificationMessageTemplate.EmailSubject/EmailMessage/SmsMessage/DefaultEmailOption, EmailVerificationSubject/Message and EmailConfiguration"
+        - "tests/acceptance/src/infra/support/user-pool.ts:62-70 BEFORE_BRIEF_VERIFICATION_FIELDS: subject 'Verify your new account', as D-9 says for Cognito's current subject"
+        - "tests/acceptance/src/infra/support/resources.ts:10-27 reader for android:label on <application> and CFBundleDisplayName, checked against app/src/androidMain/AndroidManifest.xml:5 and iosApp/iosApp/Info.plist:7-8 ('Fitness tracker')"
+        - "tests/acceptance/src/infra/support/resources.ts:44-59 reads the index.html title and icon links, checked against app/src/wasmJsMain/resources/index.html:6"
+        - "harness.test.ts 'harness: the verification message template fields are those recorded before PLAN-002' and 'harness: the readers return the values of the unchanged app': pass locally"
+    - id: D-10
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/infra/support/visual-refresh-script.ts:17-20 runs .github/scripts/check-visual-refresh.sh with its arguments"
+        - "visual-refresh-script.ts:50-62 sizeLimit uses floor(baseline*110/100), the same as the script's $(( baseline * 110 / 100 )) (.github/scripts/check-visual-refresh.sh:23); the fixtures are at limit-1 and limit+1 bytes, in two files, one of them in a sub-folder"
+        - "visual-refresh-script.ts:65-80 writes a colour-literal fixture (Color(0xFF123456)) outside ui/theme/, ready for the later colours check (TC-1.4.2)"
+        - "harness.test.ts:35-45 'harness: the size check passes just below 110% of the baseline and fails just above': exit 0 with 'size: ok' at 1099, exit 1 with 'size: FAIL' at 1101 (baseline 1000); passes locally"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/infra/support/user-pool.ts:62"
+      text: "The before-Brief values of the template fields are recorded in support/, which sdlc/scope.yaml lists as acceptance_support. An implementing task may edit that code as a harness fix. TST-002 test_data says the values are recorded 'in the CDK assertion test'. They are the data that TC-9.5.x and TC-9.7.1 compare against. In support code, the implementing task that changes the subject (COMP-4) could change the reference values in a harness fix. A human review would still have to catch that."
+      suggestion: "Have the test task that writes TC-9.5.x/TC-9.7.1 keep the recorded values in the test file itself (outside support/). The reader (verificationTemplateFields) can stay in support/."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "tests/acceptance/src/infra/harness.test.ts:78-81"
+      text: "The test 'harness: the web size baseline and store ids are recorded' is not in the task's description or definition of done. It checks files that PLAN-002/TASK-1 delivered. It does no harm, but it is work the task did not ask for (_shared.md §3). The author pointed this out under noticed."
+      suggestion: "Drop it, or keep it and say in the change request which D-10 item it supports."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "tests/acceptance/src/infra/support/resources.ts:34-37"
+      text: "The docstring of iosAppIconFiles says 'everything in an AppIcon.appiconset', but the filter matches any '.appiconset/' folder. The Android launcher pattern and the iOS icon layout are the author's guesses (SA-7), because no icon exists yet."
+      suggestion: "Make the docstring and the filter agree. The icon task (D-11) should confirm the layout when it adds the files."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "DoD 3 / infra/test-acceptance.sh:21-27"
+      text: "The infra job turns green even when infra tests fail. test-acceptance.sh exits 0 when jest writes results, and check_cases.py only gates tests named after a required case. So a failing harness smoke test (no case id) would not turn the pipeline red, and a green pipeline does not by itself prove the smoke tests pass. I re-ran the suite on 8d3d5d8 (tsc -p tsconfig.acceptance.json, then jest -c jest.acceptance.config.js): 2 suites, 6 tests passed. This is how the framework works today, not a defect in this change."
+      suggestion: "For the orchestrator: consider having the gate fail on a failing test that has no case id."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "tests/acceptance/src/infra/harness.test.ts:47-55"
+      text: "check-visual-refresh.sh has no colours check yet, so the colour-literal fixture is only checked for its content. A later task that adds the colours check will prove the fixture works with the script."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
