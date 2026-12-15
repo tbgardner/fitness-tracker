@@ -1,0 +1,60 @@
+id: REV-TASK-3-r1
+type: review
+task: PLAN-002/TASK-3
+change_request: "pull request #404"
+commit: "fb275db09a8ec097b1b5135a27c456d146131e5c"
+round: 1
+date: 2026-12-15
+packet: "9039559c8eac14511e2167c9e0238720680473d313c4a048ebcae7d7851ee3c6"
+agents:
+  author: "implementation-test@6 (runtime and model not stated in the change request)"
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass            # "Kotlin (JVM, Android, wasmJs) and lint": success; compiles e2eBrowser, acceptance-android and acceptance-android-blackbox (pr-pipeline.yml:115)
+  tests: pass            # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass            # acceptance-gate (check_cases.py): success
+  contract: pass         # acceptance gate: success
+  security_scan: "not run"   # no security-scan job is listed in this pipeline's results
+  scope: pass            # "sdlc validators" and "Which parts changed": success; the author's check_change.py passed, with a warning that the harness task changed 19 acceptance-test paths (looked at below)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []     # the task covers no AC
+  test_cases: []              # the task has no tests and no writes_tests
+  design_conformance:
+    - id: DES-002/D-11
+      verdict: met
+      evidence:
+        - "Every e2e level still has its screenshot-per-case helper: e2eBrowser support/Journey.kt:125 Visitor.screenshot, browser/WebApp.kt screenshot(caseId, name), e2eAndroid AndroidApp.screenshot, e2e/ios IosApp.screenshot (unchanged, and still called with the case id in AccountE2eTest, HistoryE2eTest and LogWorkoutE2eTest on Android and iOS)"
+        - "Window size and tab title for TC-6.1.1 and TC-9.2.1: support/Journey.kt:251-255 setWindowSize and tabTitle; browser/WebApp.kt:168-172"
+        - "The step that copies the store screenshots is TASK-29's, so it is rightly absent here"
+  findings:
+    - id: F-1
+      severity: note
+      about: "e2eBrowser support/Journey.kt:227-249, browser/WebApp.kt:146-166 (signed-in check and signOut)"
+      text: "The browser helpers find the Profile entry with getByRole(BUTTON, name 'Profile'), which matches part of the name and ignores case. This holds on the restyled app only if the navigation entry keeps the button role. Today's ScreenTab does (app/.../ui/Controls.kt:218-225: Role.Button plus selected). DES-002 §3.2 fixes only the selected state, not the role. If a screen task gives the entries Role.Tab, seeSignedIn, signOut and seeNotSignedIn will stop finding them in the browser. The Android, iOS and blackbox helpers match on text and click action, so the role does not affect them."
+      suggestion: "Optional: also accept AriaRole.TAB (button.or(tab)) with setExact(true), or find 'Profile' inside the 'Navigation bar' group."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DoD 3 and DoD 4 on Android and iOS"
+      text: "The Android, blackbox and iOS e2e tests did not run on a device. Android and blackbox compile in the pull-request pipeline (assembleDebug of acceptance-android and acceptance-android-blackbox). The pipeline's iOS job was skipped because it only runs on workflow_dispatch. I compiled the iOS code here with ./gradlew :acceptance:compileTestKotlinIosSimulatorArm64, and it passes. The only warning is the old monthNumber deprecation at ios/HistoryE2eTest.kt:101. On reading the code, the day-cell matcher (AndroidApp.kt:42-52, IosApp.kt:35-45) accepts exactly 'Calendar day <date>' or that label followed by ',' and more. No Android or iOS e2e file still calls WorkoutTexts.dayCell outside the matchers. assertLoggedIn and assertNotLoggedIn hold on the unchanged app, where 'Profile' (ScreenLabels.kt:15) and 'Log out' are shown together. The post-deployment Android run and the nightly iOS run give the runtime proof."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Change request description, handover.covers"
+      text: "The hand-over lists covers: [DES-002/D-11, DES-002/D-5, DES-002/D-6]. The task's covers is empty and its implements is D-11. D-5 and D-6 are only the readings the helpers follow. This is traceability only; the code is not affected."
+      suggestion: "In a later description update, list D-11 under implements and leave covers empty."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
