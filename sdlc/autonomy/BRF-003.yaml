@@ -45,3 +45,29 @@ entries:
     setting, and no human decision is needed.'
   link: sdlc/reviews/gates/PLAN-002-v1-r3.yaml
   status: to_confirm
+- id: D-4
+  at: '2026-12-15T14:45:22Z'
+  kind: review_mode
+  subject: PLAN-002/TASK-1
+  text: 'AI review only: no human review for the first implementing task of MS-1 (autonomous mode)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/399
+  status: to_confirm
+- id: D-5
+  at: '2026-12-15T14:45:22Z'
+  kind: decision
+  subject: PLAN-002/TASK-1
+  text: (standing answer) SA-7 — format of `store-ids.txt` (`key=value` lines), size measured as the sum of file bytes under
+    `app/build/dist/wasmJs/productionExecutable`, optional folder and baseline arguments on the script for the fixture test
+  link: https://github.com/tbgardner/fitness-tracker/pull/399
+  status: to_confirm
+- id: D-6
+  at: '2026-12-15T14:45:22Z'
+  kind: decision
+  subject: PLAN-002/TASK-1
+  text: '(agent) Q-TASK-1-1 — the acceptance gate reported every TST-001 test as "not in TST-002" when it checked PLAN-002,
+    because both Plans read one results folder. Options: A) change `sdlc/tools/check_cases.py` to ignore ids of another Plan''s
+    Test design; B) filter the results per Plan in `.github/scripts/acceptance-gate.sh`. Pick: B, because A is outside this
+    task''s paths and B is inside COMP-11. B keeps the check: an id found in no Test design is still reported. Commit `716ba11`.
+    A would still be the better long-term fix; it can replace B in a fast-lane change.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/399
+  status: to_confirm
