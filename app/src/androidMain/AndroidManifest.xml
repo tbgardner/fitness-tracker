@@ -4,7 +4,7 @@
     <application
         android:label="Fitness tracker"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/AppWindow">
         <!-- The activity handles configuration changes itself: it is not recreated, so a rotation or a theme change is no
              "app restart" that would lose the code entry and the password held in memory (SPEC-001/US-1.AC-3). -->
         <activity

@@ -13,6 +13,7 @@ import io.github.tbgardner.fitness.app.home.SignedInShell
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
+import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.AuthResult
@@ -41,27 +42,29 @@ fun App(
     clock: Clock = Clock.System,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
-    ProvideAppTime(clock, timeZone) {
-        val session by cognitoClient.session.collectAsState()
-        val sessionEnd = remember(cognitoClient) { SessionEnd() }
-        // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
-        val scope = rememberCoroutineScope()
-        ScreenFrame {
-            // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
-            when (session) {
-                SessionState.SignedOut -> AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() })
-                is SessionState.SignedIn -> {
-                    DisposableEffect(sessionEnd) {
-                        sessionEnd.started()
-                        onDispose {}
+    ProvideAppTheme {
+        ProvideAppTime(clock, timeZone) {
+            val session by cognitoClient.session.collectAsState()
+            val sessionEnd = remember(cognitoClient) { SessionEnd() }
+            // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
+            val scope = rememberCoroutineScope()
+            ScreenFrame {
+                // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
+                when (session) {
+                    SessionState.SignedOut -> AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() })
+                    is SessionState.SignedIn -> {
+                        DisposableEffect(sessionEnd) {
+                            sessionEnd.started()
+                            onDispose {}
+                        }
+                        SignedInShell(
+                            apiClient = apiClient,
+                            onSignOut = {
+                                sessionEnd.askedByApp()
+                                scope.launch { cognitoClient.signOut() }
+                            },
+                        )
                     }
-                    SignedInShell(
-                        apiClient = apiClient,
-                        onSignOut = {
-                            sessionEnd.askedByApp()
-                            scope.launch { cognitoClient.signOut() }
-                        },
-                    )
                 }
             }
         }

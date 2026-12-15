@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -37,33 +36,34 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.tbgardner.fitness.app.ui.theme.AppTheme
+import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-// The few controls of the screens, built on Compose foundation. Touch targets are at least 48 dp and the colours meet
-// WCAG 2.1 AA contrast on white (SPEC-001/NFR-7).
+// The few controls of the screens, built on Compose foundation. Touch targets are at least 48 dp and every colour, size and
+// corner is a token of AppTheme (DES-002 D-2), whose colours meet WCAG 2.1 AA contrast on its dark background (SPEC-002/NFR-1).
 
-private val TextColour = Color(0xFF1C1B1F)
-private val MutedColour = Color(0xFF49454F)
-private val AccentColour = Color(0xFF1B5E9E)
-private val ErrorColour = Color(0xFFB3261E)
-private val MinTouchTarget = 48.dp
-private val Corner = RoundedCornerShape(8.dp)
+private val TextColour get() = AppTheme.text
+private val MutedColour get() = AppTheme.textMuted
+private val AccentColour get() = AppTheme.accent
+private val ErrorColour get() = AppTheme.error
+private val MinTouchTarget = AppTheme.touchTargetMin
+private val Corner = RoundedCornerShape(AppTheme.cornerSmall)
 
-private val Body = TextStyle(color = TextColour, fontSize = 16.sp)
+private val Body @Composable get() = AppTheme.body.toTextStyle()
 
 /** The white, scrollable page every screen is shown on, clear of the system bars and the keyboard. */
 @Composable
 fun ScreenFrame(content: @Composable () -> Unit) {
     Box(
-        modifier = Modifier.fillMaxSize().background(Color.White).safeDrawingPadding().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().background(AppTheme.background).safeDrawingPadding().verticalScroll(rememberScrollState()),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
@@ -167,11 +167,11 @@ fun LabelledCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean)
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            modifier = Modifier.size(20.dp).border(2.dp, colour).background(if (checked) AccentColour else Color.White),
+            modifier = Modifier.size(20.dp).border(2.dp, colour).background(if (checked) AccentColour else AppTheme.surface),
             contentAlignment = Alignment.Center,
         ) {
             // Drawn, not text, so the label alone names the checkbox.
-            if (checked) Box(Modifier.size(8.dp).background(Color.White))
+            if (checked) Box(Modifier.size(8.dp).background(AppTheme.onAccent))
         }
         BasicText(label, style = Body.copy(color = colour))
     }
@@ -184,11 +184,11 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .background(if (enabled) AccentColour else MutedColour, Corner)
+            .background(if (enabled) AccentColour else AppTheme.surfaceRaised, Corner)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = Body.copy(color = Color.White, fontWeight = FontWeight.Bold))
+        BasicText(text, style = Body.copy(color = if (enabled) AppTheme.onAccent else MutedColour, fontWeight = FontWeight.Bold))
     }
 }
 
@@ -219,13 +219,13 @@ fun ScreenTab(text: String, selected: Boolean, modifier: Modifier = Modifier, on
     Box(
         modifier = modifier
             .heightIn(min = MinTouchTarget)
-            .background(if (selected) AccentColour else Color.White, Corner)
+            .background(if (selected) AccentColour else AppTheme.surface, Corner)
             .border(1.dp, AccentColour, Corner)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { this.selected = selected },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = Body.copy(color = if (selected) Color.White else AccentColour))
+        BasicText(text, style = Body.copy(color = if (selected) AppTheme.onAccent else AccentColour))
     }
 }
 
@@ -238,7 +238,7 @@ fun FilterChip(text: String, label: String, selected: Boolean, modifier: Modifie
     Box(
         modifier = modifier
             .heightIn(min = MinTouchTarget)
-            .background(if (selected) AccentColour else Color.White, Corner)
+            .background(if (selected) AccentColour else AppTheme.surface, Corner)
             .border(1.dp, AccentColour, Corner)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
@@ -247,7 +247,7 @@ fun FilterChip(text: String, label: String, selected: Boolean, modifier: Modifie
             },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = Body.copy(color = if (selected) Color.White else AccentColour))
+        BasicText(text, style = Body.copy(color = if (selected) AppTheme.onAccent else AccentColour))
     }
 }
 
