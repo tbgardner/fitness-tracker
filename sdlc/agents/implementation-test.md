@@ -1,6 +1,6 @@
 ---
 card: implementation-test
-version: 5
+version: 6
 step: 5 (implementation — acceptance tests first)
 status: ready
 ---
@@ -32,6 +32,13 @@ One change request containing:
 
 ## Retiring tests (Plan rule 15)
 For a case in the task's `retires_tests`, its acceptance criterion is superseded by a later Spec. Remove the test named after it, or rewrite it as the test of the new case your task writes, under the new case's ID. Don't keep a test named after a retired case, and don't change any other test. `check_change.py` checks that no test is named after a retired case any more.
+
+## Harness tasks (no cases of their own)
+A `type: test` task with neither `writes_tests` nor `retires_tests` builds or changes the test harness: support code,
+helpers, and existing tests moved onto them. You may change acceptance tests and support code, and your task's
+components' paths. Moving a test onto a helper changes how it reaches a screen, never what it asserts: no assertion,
+case data, expected result or case name changes. A change the task asks for that a check refuses is a blocking question
+for the human; never make a check pass by changing sdlc/scope.yaml, the tools or the pipeline (L-040).
 
 ## Test-first rules
 - Your tests will fail until the implementing task is merged. That is expected: `check_cases.py` treats a case as **pending** until its implementing task is merged or is the change request under review. After that it is **required**.
