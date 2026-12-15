@@ -1,0 +1,159 @@
+id: REV-TASK-6-r1
+type: review
+task: PLAN-002/TASK-6
+change_request: "pull request #408"
+commit: "92ec327a0835a39ac7b4e2aacadce2fd974b8a65"
+round: 1
+date: 2026-12-15
+packet: "6ea64bd10ff32aa19e400a00902c37acdb4f3baf97e657da6843eea03fe26828"
+agents:
+  author: "implementation-test@6 (runtime and model not stated in the change request)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": skipped (no iOS change)
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the new cases are pending and expected to fail until the screens are built
+  cases: pass              # check_cases.py in the Acceptance gate: success
+  contract: pass           # in the Acceptance gate: success
+  security_scan: pass      # pr-pipeline: success (no separate scan job listed)
+  scope: pass              # "Which parts changed": success; the diff adds only 3 files under tests/acceptance/src/ui/** (COMP-11)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC (covers: [])
+  test_cases:
+    - id: TC-1.2.1
+      verdict: not_proven
+      evidence:
+        - "DarkThemeUiTest.kt:28 'tst_002_tc_1_2_1 login and calendar are shown in the dark theme with a light device setting': name per L-041 (TST-001 has TC-1.2.1)"
+        - "DarkThemeUiTest.kt:31-39 runs one configuration only: WindowWidth.PHONE, no allowWide (the phone). The case's browser configuration is not run (F-2)"
+        - "NavigationAssertions.kt:99-105 asserts on pixels, against TST-002 strategy ui ('asserted on the AppTheme tokens ... not on pixels') (F-3); 2 of the 4 sampled corners are outside the app (F-4)"
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:45 'tst_002_tc_2_1_1 the bar is at the bottom of a phone with three entries, Calendar marked, each at least 48 dp'"
+        - "NavigationBarUiTest.kt:48 PHONE (400 dp), signed in, on Calendar; :52 assertBarAtBottom (NavigationAssertions.kt:46-57); :53 assertThreeEntries; :54 assertMarkedEntry(Calendar): only Calendar reports Selected (NavigationAssertions.kt:72-79, UiHarness.kt:188-189, DES-002 §3.2 'selected state'); :55 assertEntriesAtLeast48dp, width and height (NFR-2); :56 scanAccessibility"
+    - id: TC-2.1.2
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:60 'tc_2_1_2 the bar is at the bottom on PRs and on Profile and marks the current screen' (no earlier Test design has TC-2.1.2, so the bare ID is correct)"
+        - ":65-68 PRs: bar at the bottom, PRs marked; :71-74 Profile: bar at the bottom, Profile marked"
+    - id: TC-2.2.1
+      verdict: not_proven
+      evidence:
+        - "NavigationBarUiTest.kt:78 'tst_002_tc_2_2_1 choosing PRs in the bar shows the PR dashboard with PRs marked'"
+        - "NavigationBarUiTest.kt:88-89 checks only that 'Legend' and 'Previous month' are gone. Nothing checks that the PR dashboard is shown (F-1); :90 PRs marked: ok"
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:94 'tst_002_tc_2_3_1 choosing Log out on Profile ends the session and Calendar can't be opened'"
+        - ":96-98 signed in, Profile reached through the bar (D-5); :101 signOut presses 'Log out' (UiHarness.kt:210-218); :104 session is SignedOut; :105 assertNotSignedIn: 'Log in' shown and no navigation entry (UiHarness.kt:198-204, the D-5 check); :106-109 no 'Calendar' entry to open"
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:118 'tst_002_tc_2_4_1 no Log out control on Calendar or on PRs'"
+        - ":123-125 on Calendar, 'Log out' not shown as text or label (substring, unmerged tree); :126-128 the same after choosing PRs. See F-5: the test doesn't confirm that PRs is shown"
+    - id: TC-2.5.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:132 'tst_002_tc_2_5_1 sign-up, login, Verify your email and password reset show no navigation bar'"
+        - ":139-158 login, sign-up, Verify your email and password reset, each from a new login screen; assertNoBar (:161-164) checks there is no 'Navigation bar' label and no 'Profile' entry. Negative case, passes on the unchanged app. See F-5: sign-up and password reset are not confirmed as shown"
+    - id: TC-2.6.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:171 'tst_002_tc_2_6_1 at 1280 px the bar is on the left with Calendar marked'"
+        - ":173 WIDER (1280), allowWide = true (D-4); :175 assertBarAtLeft: at the left edge, less than half the width, taller than wide, so not at the bottom (NavigationAssertions.kt:60-67); :176 three entries; :177 Calendar marked. Waits on the TASK-19 guard (UiHarness.kt:124). The 800 px height is not set (F-8)"
+    - id: TC-2.6.2
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:181 'tc_2_6_2 at exactly 1024 px the bar is on the left on PRs'; :183 WIDE = 1024 with allowWide; :184 PRs; :186-187 on the left and PRs marked"
+    - id: TC-2.6.3
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:191 'tc_2_6_3 at 1280 px the bar is on the left on Profile with Profile marked'; :193-197"
+    - id: TC-2.7.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:201 'tst_002_tc_2_7_1 at 400 px the bar is at the bottom with Calendar marked'; :203 PHONE with allowWide = true (the browser, D-4); :205-206 at the bottom, Calendar marked"
+    - id: TC-2.7.2
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:210 'tst_002_tc_2_7_2 at 1023 px the bar is at the bottom, not on the left'; :212 JUST_BELOW_WIDE = 1023 with allowWide; :214 assertBarAtBottom spans the window width, so the bar is not on the left"
+  design_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "The width is set in the test window (UiHarness.kt:111-113); allowWide is set for the browser cases TC-2.6.x and TC-2.7.x and not for the phone cases TC-2.1.x, TC-2.2.1, TC-2.3.1 and TC-2.4.1"
+    - id: D-5
+      verdict: met
+      evidence:
+        - "Logged in = a navigation entry is shown; not logged in = 'Log in' and no entry (UiHarness.kt:192-204); TC-2.3.1 reaches 'Log out' through 'Profile' (NavigationBarUiTest.kt:98)"
+    - id: "DES-002 §3.2"
+      verdict: met
+      evidence:
+        - "Uses only §3.2's words: 'Navigation bar', 'Calendar', 'PRs', 'Profile', 'Log out', 'Log in', and the selected state for the marked entry (UiHarness.kt:165-189)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-2.2.1, NavigationBarUiTest.kt:87-89"
+      text: "The case's then says 'the PR dashboard is shown'. The test only checks that two calendar texts ('Legend', 'Previous month') are gone. An empty screen, or any screen other than Calendar, would pass. Nothing on the PR dashboard is checked."
+      suggestion: "Check something the PR dashboard shows (DES-002 §3.2 'PRs: Rows and filter Unchanged'). For example, seed one record with personalRecord(...) in FakeHistoryApi.records (HistoryScreens.kt:98, :175) and check that its row '<reps> × <weight>' is shown, or check that a '<Muscle group> filter' (HistoryTexts.filter) is shown."
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-1.2.1, DarkThemeUiTest.kt:31-39"
+      text: "The case's given has two configurations: a browser set to a light appearance, and a phone set to a light appearance. The test runs only the phone (PHONE width, allowWide false). The comment 'differ only in the width' is not backed by a second run. In this harness the browser is the run with allowWide = true (D-4, as TC-2.7.x already do)."
+      suggestion: "Run the same steps a second time with allowWide = true (the browser, at a width of your choice, e.g. 1280), and check Login and Calendar in both runs. Until TASK-19 that run fails on the same allowWide guard as TC-2.6.x."
+      waits_on: null
+    - id: F-3
+      severity: major
+      about: "TC-1.2.1, NavigationAssertions.kt:98-106 (assertDarkTheme)"
+      text: "TST-002's ui strategy says: 'Colour and contrast are asserted on the AppTheme tokens that the screens read, not on pixels.' The test checks the luminance of pixels against a threshold of 0.2. No artifact gives that threshold. The change request mentions the deviation under Notes but raises no open question, so an approved artifact is overruled in silence."
+      suggestion: "Raise an open question (changes_artifact: [TST-002] if needed). Option A: keep the pixel check until AppTheme exists, compared with UXD-002-theme.yaml's background #0E1013 instead of a free threshold, and a later task moves it to the tokens. Option B: write the token assertion now behind a guard, like allowWide's, that fails until the theme task supplies AppTheme. List the exact edits for each option."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "NavigationAssertions.kt:100-101"
+      text: "assertDarkTheme captures onRoot(), but the app is drawn in a 400 dp box at the top left of a wider host window (UiHarness.kt:111-112). So the two right-hand corners sampled are outside the app. Nothing is drawn there, the pixels are transparent (luminance 0), and they always pass. Only the left corners test anything."
+      suggestion: "Capture onNodeWithTag(TEST_WINDOW_TAG) instead of onRoot(), or sample inside its bounds."
+      waits_on: null
+    - id: F-5
+      severity: minor
+      about: "TC-2.5.1 NavigationBarUiTest.kt:146-147 and :157-158; TC-2.4.1 :126-128"
+      text: "These negative checks don't first confirm that the screen they check is shown. After the clicks on 'Sign up' and 'Forgot password', and after choosing 'PRs', no text of the new screen is checked. 'Verify your email' does get this check (:152)."
+      suggestion: "Before each absence check, check that the screen is shown. Sign-up: the privacy-notice checkbox or the sign-up form (assertFormOpen). Password reset: 'Send reset code'. PRs: as in F-1."
+      waits_on: null
+    - id: F-6
+      severity: minor
+      about: "NavigationAssertions.kt:82-96"
+      text: "assertThreeEntries, assertEntriesAtLeast48dp and assertMarkedEntry find the entries anywhere on the screen (navigationEntry, UiHarness.kt:185). They don't check that the entries are inside the 'Navigation bar' node. A 'Profile' button somewhere else would pass."
+      suggestion: "Match the entries with hasAnyAncestor(hasContentDescription(NavigationTexts.BAR)) in these assertions."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "NavigationAssertions.kt:53-56"
+      text: "assertBarAtBottom also requires the bar to span the whole window width. Neither the case nor DES-002 §3.2 states this, though UXD-002 §3's bottom bar is consistent with it. A floating bar with side margins would fail this check."
+      suggestion: "Keep it only if UXD-002's canvas shows a full-width bar. Otherwise drop the width check, and give TC-2.7.2 its own 'not on the left' check (e.g. wider than tall)."
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "TC-2.6.1, TC-2.6.3; UiHarness.kt:111-112"
+      text: "The harness sets only the width. The '1280 × 800' cases run with the host's height. A 1280 or 1024 dp box can also be wider than the headless Chrome window, and getBoundsInRoot clips to the window. The author disclosed the height. The pipeline run after TASK-19 will show whether the left-rail checks behave as expected."
+      suggestion: "None now. Check the first run of TC-2.6.x after TASK-19."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "NavigationBarUiTest.kt:112-115"
+      text: "onAllNodesWithCalendarEntry turns assertExists into a 0/1 with runCatching, so it also returns 0 when there are several matches. assertNotSignedIn already covers the case, so this has no effect today."
+      suggestion: "Use onAllNodes(...).fetchSemanticsNodes().isEmpty()."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

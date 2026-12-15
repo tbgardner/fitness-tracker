@@ -1,0 +1,119 @@
+id: REV-TASK-6-r2
+type: review
+task: PLAN-002/TASK-6
+change_request: "pull request #408"
+commit: "e79f9ed249563e53d1a826a2f312e7ad325bd9e9"
+round: 2
+date: 2026-12-15
+packet: "6ea64bd10ff32aa19e400a00902c37acdb4f3baf97e657da6843eea03fe26828"
+agents:
+  author: "implementation-test@6 (runtime and model not stated in the change request)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": skipped (no iOS change)
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the new cases are pending and expected to fail until the screens are built
+  cases: pass              # check_cases.py in the Acceptance gate: success
+  contract: pass           # in the Acceptance gate: success
+  security_scan: pass      # pr-pipeline: success (no separate scan job listed)
+  scope: pass              # "Which parts changed": success; the diff adds only 3 files under tests/acceptance/src/ui/** (COMP-11)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC (covers: [])
+  test_cases:
+    - id: TC-1.2.1
+      verdict: not_proven
+      evidence:
+        - "DarkThemeUiTest.kt:30-35 two tests 'tst_002_tc_1_2_1 ... on a phone set to a light appearance' (PHONE, allowWide false) and '... in a browser set to a light appearance' (WIDER, allowWide true): both configurations of the given now run (F-2 resolved)"
+        - "NavigationAssertions.kt:120-131 assertDarkTheme captures the Test window node (F-4 resolved) and requires all four corners to be within 2 per channel of background #0E1013"
+        - "NavigationAssertions.kt:121-122 on Calendar the four corners include the navigation bar, whose colour is 'bar' #14171B (UXD-002-theme.yaml:15), not 'background'. So the Calendar check fails on a correct app (F-10)"
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:52 'tst_002_tc_2_1_1 the bar is at the bottom of a phone with three entries, Calendar marked, each at least 48 dp'; :59-63 bar at the bottom, three entries, Calendar marked, 48 dp, accessibility scan"
+        - "The entries must now be inside the 'Navigation bar' node (NavigationAssertions.kt:83-85 barEntry, used by :88-112)"
+    - id: TC-2.1.2
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:67 'tc_2_1_2 the bar is at the bottom on PRs and on Profile and marks the current screen'; :72-82"
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:85 'tst_002_tc_2_2_1 choosing PRs in the bar shows the PR dashboard with PRs marked'"
+        - ":87-89 seeds a Back Squat record (NavigationAssertions.kt:139-144); :97 assertPrDashboardShown waits for the record 'Back Squat' and checks 'Legs filter' (NavigationAssertions.kt:133-136, the same filter PrDashboardUiTest.kt:48 uses); :99 PRs marked (F-1 resolved)"
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:103 'tst_002_tc_2_3_1 choosing Log out on Profile ends the session and Calendar can't be opened'; :113 session SignedOut; :114 assertNotSignedIn (D-5); :115-118 no clickable 'Calendar' node (F-9 resolved)"
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:122 'tst_002_tc_2_4_1 no Log out control on Calendar or on PRs'; :129-131 Calendar shown, no 'Log out'; :132-135 PRs chosen, assertPrDashboardShown, no 'Log out' (F-5 resolved for PRs)"
+    - id: TC-2.5.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:139 'tst_002_tc_2_5_1 sign-up, login, Verify your email and password reset show no navigation bar'"
+        - ":154 the privacy-notice checkbox confirms sign-up; :166 the 'Send reset code' button confirms password reset (F-5 resolved); assertNoBar on each of the four screens"
+    - id: TC-2.6.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:179 'tst_002_tc_2_6_1 at 1280 px the bar is on the left with Calendar marked'; WIDER with allowWide; assertBarAtLeft, three entries, Calendar marked. Waits on the TASK-19 guard (UiHarness.kt:124)"
+    - id: TC-2.6.2
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:189 'tc_2_6_2 at exactly 1024 px the bar is on the left on PRs'"
+    - id: TC-2.6.3
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:199 'tc_2_6_3 at 1280 px the bar is on the left on Profile with Profile marked'"
+    - id: TC-2.7.1
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:209 'tst_002_tc_2_7_1 at 400 px the bar is at the bottom with Calendar marked'; PHONE with allowWide (the browser)"
+    - id: TC-2.7.2
+      verdict: proven
+      evidence:
+        - "NavigationBarUiTest.kt:218 'tst_002_tc_2_7_2 at 1023 px the bar is at the bottom, not on the left'; JUST_BELOW_WIDE with allowWide; assertBarAtBottom spans the window"
+  design_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "The width is set in the test window (UiHarness.kt:112); allowWide is set for the browser runs (TC-1.2.1 browser, TC-2.6.x, TC-2.7.x) and only for those"
+    - id: D-5
+      verdict: met
+      evidence:
+        - "Logged in = a navigation entry is shown; not logged in = 'Log in' and no entry (UiHarness.kt:192-204); TC-2.3.1 reaches 'Log out' through 'Profile'"
+    - id: "DES-002 §3.2"
+      verdict: met
+      evidence:
+        - "Uses only §3.2's words and the selected state ('Navigation bar', 'Calendar', 'PRs', 'Profile', 'Log out', 'Log in'); the PR dashboard check uses DES-001's unchanged '<Muscle group> filter'"
+  findings:
+    - id: F-10
+      severity: major
+      about: "TC-1.2.1, NavigationAssertions.kt:120-131 (assertDarkTheme, new since round 1)"
+      text: "assertDarkTheme requires all four corners of the Test window to be within 2 per channel of 'background' #0E1013. On Calendar, the phone run's two lower corners are inside the bottom navigation bar, and the browser run's two left corners are inside the rail. UXD-002-theme.yaml:15 draws both in 'bar' #14171B, which is 6 to 8 away per channel. So once the bar is built, assertDarkTheme('Calendar') fails on a correct dark theme. The test then fails for a reason the case doesn't state, and it can never pass."
+      suggestion: "Sample only points the theme paints in 'background'. For example, skip points inside the bounds of navigationBar(), or sample just above the bar's top and right of the rail. Or accept the dark roles that can sit at a screen edge (background, and bar for points inside the bar). Keep the Login check as it is."
+      waits_on: null
+    - id: F-11
+      severity: note
+      about: "Q-TASK-6-2 in the change request (round 1 F-3)"
+      text: "The pixel-versus-token deviation from TST-002's ui strategy is now raised as Q-TASK-6-2 with options, blocking: no, for the human to confirm. That resolves F-3. Option A says 'a later task' moves the check to the AppTheme tokens, but names no PLAN-002 task."
+      suggestion: "In the next hand-over, name the PLAN-002 test task that will switch assertDarkTheme to AppTheme.background, or add it to the question's follow-up."
+      waits_on: null
+    - id: F-12
+      severity: note
+      about: "NavigationAssertions.kt:83-85 (barEntry)"
+      text: "barEntry uses the merged tree with hasAnyAncestor(hasContentDescription('Navigation bar')), but navigationBar() (UiHarness.kt:179) uses the unmerged tree. If the built bar merges its descendants, the entries won't be found. The author disclosed that the first run after the bar is built will show this."
+      suggestion: "None now. Check the first run after TASK-19 or the navigation task."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4, F-5, F-6, F-9]
