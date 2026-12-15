@@ -5125,9 +5125,32 @@ def _merged_of(plan_id):
     return {m.group(2) for l in log if (m := TITLE_RE.match(l)) and m.group(1) == plan_id}
 
 
+def _question_rows(path, ids):
+    """'Q-n: question text' for the given open question IDs of an artifact (Markdown table or YAML list)."""
+    meta, text = _artifact_meta(path)
+    out = []
+    for q in ids:
+        if path.endswith('.yaml'):
+            qq = next((x for x in meta.get('open_questions') or [] if str(x.get('id')).upper() == q), {})
+            body = str(qq.get('question') or '')
+        else:
+            m = re.search(rf'^\|\s*<a id="{q.lower()}"></a>{q}\s*\|([^|]*)\|', text, re.M)
+            body = m.group(1) if m else ''
+        body = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', body).strip()
+        out.append(f"{q}: {body[:600]}{'…' if len(body) > 600 else ''}")
+    return out
+
+
 def _gate_step(brief, aid, meta, step, part=None):
     """The next action for a draft at an AI gate: the gate, the author's fix of its findings, or a stop."""
     version = meta.get('version', 1)
+    path = _artifact_file(aid)
+    oq = _open_qids(path) if path else []
+    if oq:   # the drafting agent kept these open for a human (Brief, Spec or UX design change; cost; accounts)
+        return ('stop', f"{aid} v{version} has open question(s) its agent left for a human: {', '.join(oq)}.",
+                _question_rows(path, oq),
+                f'answer them: `sdlc/run answer {aid} --answer "{oq[0]}: …"` (one --answer each; an answer that needs a '
+                f'Spec or Brief change waits for that version first); then `sdlc/run auto {brief}`')
     sfx = f'-{part}' if part else ''
     last_p = os.path.join(GATE_DIR, f'{aid}-v{version}{sfx}.last.yaml')
     last = yaml.safe_load(open(last_p, encoding='utf-8')) if os.path.isfile(last_p) else None
