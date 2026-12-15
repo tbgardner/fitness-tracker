@@ -1,0 +1,71 @@
+id: GATE-PLAN-002-v1-r3
+type: gate
+artifact: PLAN-002
+version: 1
+part: null
+round: 3
+date: 2026-12-15
+stands_in_for: tech_lead
+agent: gate-reviewer@1 (Claude Code / claude-opus-5-5)
+author: planning@6
+outcome: approve
+summary: Checked the round-2 revision of PLAN-002 v1 (commit d9ce9a8) against round 2's findings, the Plan rules, the planning
+  card, DES-002 v1 (D-5, D-6, §3.2), TST-002 v2, UXD-002 v1, the constitution and scope.yaml. I searched the acceptance tests
+  again for "Log out", LOG_OUT, the day-cell label and the login heading. Every place that clicks or checks "Log out" is now
+  in TASK-2's or TASK-3's file list, and the definitions of done use a search that doesn't depend on that list. TASK-3 gives
+  the Android and iOS e2e a prefix-matching day-cell locator and names every test that matches today's cell. The browser locators
+  already match by substring. AppStartTest is the only place that checks the heading, and TASK-26 now names it. TASK-19, TASK-23
+  and TASK-26 depend on TASK-2 and TASK-3, directly or through other tasks. Two minor findings are left and neither blocks.
+  Nothing adds cost, an account, a secret or a platform setting, and no human decision is needed.
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: TASK-2, TASK-3 (description); TASK-19 (definition_of_done)
+  text: 'The plans say to add "the D-5 signed-in check" and a sign-out helper, but not D-5''s "not logged in" check ("Log
+    in" shown and no entry of the navigation bar, DES-002 §3.2). The existing not-logged-in helpers check that "Log out" is
+    absent: ui/AuthScreens.kt:140, e2eBrowser WebApp.kt:148 and AccountJourney.kt:48, IosApp.kt:240, AndroidApp.kt:280 and
+    BlackboxApp.kt:221. Once TASK-19 shows "Log out" only on Profile, these checks also pass while a user is signed in on
+    Calendar. They would no longer fail when they should. The definitions of done ("finds it only inside the helpers", "the
+    old ''Log out'' branch of the helpers is gone") push the author toward replacing them, but they don''t say what with.'
+  fix: In TASK-2 and TASK-3, also add D-5's not-logged-in check ("Log in" shown, no navigation entry) next to the old one.
+    Move the files above to it, and have TASK-19 remove the old branch.
+- id: G-2
+  severity: minor
+  where: TASK-3 (definition_of_done)
+  text: The local dotsInside(today, CHEST_DOT) in e2eAndroid AccountE2eTest.kt:70/:115 and e2e/ios AccountE2eTest.kt:75/:120
+    matches today's cell exactly and asserts a count of 0. If it is not moved to the prefix locator, the test still passes
+    after D-6 but proves nothing. So "they pass on the unchanged app" can't show that it was missed. The files are named in
+    TASK-3, so the work is covered.
+  fix: Name the dotsInside helpers in TASK-3's description beside AndroidApp and IosApp see/seeInside.
+- id: G-3
+  severity: note
+  where: TASK-16
+  text: 'Round 1''s G-7 (round 2''s G-4) still holds. TASK-16 changes COMP-4 (identity) only in the email subject that DES-002
+    D-9 decides. The tech lead approved that by hand, and the task has review: human. Nothing changes identity, permissions
+    or account deletion.'
+  fix: ''
+earlier_findings:
+- id: GATE-PLAN-002-v1-r1/G-1
+  resolved: true
+  evidence: The rest of it was round 2's G-1, which is now resolved (see below).
+- id: GATE-PLAN-002-v1-r2/G-1
+  resolved: true
+  evidence: TASK-3 now lists e2eBrowser support/HistoryJourney.kt:59 and e2eAndroid HistoryE2eTest.kt:64. A search of tests/acceptance/src
+    finds no other file that uses "Log out" or LOG_OUT outside the lists in TASK-2 and TASK-3. TASK-3's and TASK-19's definitions
+    of done are now a search for "Log out" and LOG_OUT, not limited to the named files.
+- id: GATE-PLAN-002-v1-r2/G-2
+  resolved: true
+  evidence: TASK-3 adds a prefix-matching day-cell locator for Android and iOS e2e and names the tests that use today's cell
+    (AccountE2eTest, HistoryE2eTest, LogWorkoutE2eTest, AndroidApp see/seeInside, IosApp see), with a definition-of-done item.
+    The browser click and dayCellOf already match by substring or regex (Journey.kt:143, HistoryJourney.kt:84). TASK-23 removes
+    the old branch of both the ui and the e2e locator, with a definition-of-done item, and it depends on TASK-2 and TASK-3
+    through TASK-19. Q-1's answer matches this.
+- id: GATE-PLAN-002-v1-r2/G-3
+  resolved: true
+  evidence: The heading locator is gone from TASK-2 and Q-1. TASK-26 names AppStartTest (:49, :58, :66), which is in COMP-2's
+    paths, and has a definition-of-done item for it. Only AppStartTest checks "Fitness tracker" (grep).
+- id: GATE-PLAN-002-v1-r2/G-4
+  resolved: true
+  evidence: A note. It still holds (round 3's G-3).
+needs_human: null
