@@ -22,6 +22,8 @@ import kotlin.test.assertTrue
 object ScreenText {
     const val LOG_IN = "Log in"
     const val LOG_OUT = "Log out"
+    const val PROFILE = "Profile"
+    const val NAVIGATION_BAR = "Navigation bar"
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val EMAIL_FIELD = "Email"
     const val PASSWORD_FIELD = "Password"
@@ -138,17 +140,32 @@ class WebApp : AutoCloseable {
         loginButton().first().waitFor()
     }
 
-    private fun logOut(): Locator = page.getByText(ScreenText.LOG_OUT, Page.GetByTextOptions().setExact(true))
+    /** The old sign-out button ("Log out") or, since DES-002 D-5, a navigation entry ("Profile"); TASK-23 removes the old branch. */
+    private fun signedIn(): Locator = page.getByText(ScreenText.LOG_OUT, Page.GetByTextOptions().setExact(true))
+        .or(page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(ScreenText.PROFILE)))
 
-    /** Logged in: the signed-in screen offers "Log out" (the label confirmed in Q-TASK-14-1); waits for it to appear. */
+    /** Logged in: the signed-in screen offers the sign-out button or a navigation entry; waits for it to appear. */
     fun assertLoggedIn() {
-        logOut().first().waitFor()
+        signedIn().first().waitFor()
     }
 
-    /** Not logged in: no screen offers "Log out". */
+    /** Not logged in: no screen offers the sign-out button or a navigation entry. */
     fun assertNotLoggedIn() {
-        assertTrue(logOut().count() == 0, "no signed-in screen is shown")
+        assertTrue(signedIn().count() == 0, "no signed-in screen is shown")
     }
+
+    /** Logs out: where the navigation bar is shown (DES-002 D-5) "Profile" is chosen first; then the sign-out button. */
+    fun signOut() {
+        assertLoggedIn()
+        if (page.getByLabel(ScreenText.NAVIGATION_BAR).count() > 0) press(ScreenText.PROFILE)
+        press(ScreenText.LOG_OUT)
+    }
+
+    /** The window size the e2e cases of TST-002 use (TC-6.1.1: 1280 × 800). */
+    fun setWindowSize(width: Int, height: Int) = page.setViewportSize(width, height)
+
+    /** The browser tab's title (TC-9.2.1). */
+    fun tabTitle(): String = page.title()
 
     fun screenshot(caseId: String, name: String) {
         page.screenshot(Page.ScreenshotOptions().setPath(Paths.get(evidenceFolder(caseId).resolve("$name.png").path)))

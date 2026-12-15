@@ -35,7 +35,6 @@ object Texts {
     const val SIGN_UP = "Sign up"
     const val LOG_IN = "Log in"
     const val FORGOT_PASSWORD = "Forgot password"
-    const val LOG_OUT = "Log out"
 
     // Q-TASK-14-1 (answered, tech lead: confirmed): not given by the Spec or the Design; the implementing screens use these words.
     const val EMAIL = "Email"
@@ -197,7 +196,7 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
         val code = accounts.awaitCode(email, CodeKind.VERIFY, previous = null)
         fill(Texts.CODE, code.code)
         click(Texts.VERIFY)
-        see(Texts.LOG_OUT)
+        assertLoggedIn()
     }
 
     fun signUp(email: String, password: String) {
@@ -221,6 +220,37 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
         click(Texts.LOG_IN)
     }
 
+    /** The window size the e2e cases of TST-002 use (TC-6.1.1: 1280 × 800). */
+    fun setWindowSize(width: Int, height: Int) = page.setViewportSize(width, height)
+
+    /** The browser tab's title (TC-9.2.1). */
+    fun tabTitle(): String = page.title()
+
+    /**
+     * Logged in: the signed-in screen offers the old sign-out button ("Log out") or, since DES-002 D-5, a navigation entry
+     * ("Profile"); waits for either. TASK-23 removes the old branch.
+     */
+    fun assertLoggedIn() = signedIn().first().waitFor()
+
+    /** Not logged in: the login screen is shown and neither the sign-out button nor a navigation entry is. */
+    fun assertNotLoggedIn() {
+        seeLoginScreen()
+        assertEquals(0, signedIn().count(), "no signed-in screen is shown")
+    }
+
+    /**
+     * Logs out from a signed-in screen: where the navigation bar is shown (DES-002 D-5) "Profile" is chosen first, because the
+     * sign-out button is on Profile only; then the sign-out button.
+     */
+    fun signOut() {
+        assertLoggedIn()
+        if (page.getByLabel(NAVIGATION_BAR).count() > 0) click(Texts.PROFILE)
+        click(LOG_OUT)
+    }
+
+    private fun signedIn() = page.getByText(LOG_OUT, Page.GetByTextOptions().setExact(true))
+        .or(page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.PROFILE)))
+
     fun seeLoginScreen() = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN)).first().waitFor()
 
     /**
@@ -235,6 +265,9 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
 
     override fun close() = context.close()
 }
+
+private const val LOG_OUT = "Log out"
+private const val NAVIGATION_BAR = "Navigation bar"
 
 /** The browsers the release matrix names (FLC-013): the Gradle property acceptance.browser reaches the tests as a system property. */
 private val selectedBrowser: String = System.getProperty("acceptance.browser") ?: "chromium"

@@ -73,7 +73,7 @@ class AccountE2eTest {
     }
 
     private fun ComposeUiTest.dotsInside(isoDate: String, dot: String) = onAllNodes(
-        hasContentDescription(WorkoutTexts.dayCell(isoDate)) and hasAnyDescendant(hasText(dot) or hasContentDescription(dot)),
+        hasDayCell(isoDate) and hasAnyDescendant(hasText(dot) or hasContentDescription(dot)),
         useUnmergedTree = true,
     ).fetchSemanticsNodes().size
 
@@ -90,7 +90,7 @@ class AccountE2eTest {
             logWorkout(app, "Barbell Bench Press", 10, "60", createFirst = false)
             logWorkout(app, "Landmine Press", 8, "30", createFirst = true)
             val today = Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()
-            app.seeInside(WorkoutTexts.dayCell(today), WorkoutTexts.CHEST_DOT)
+            app.seeInside(hasDayCell(today), WorkoutTexts.CHEST_DOT)
             app.screenshot("TC-3.1.1", "ios-before-deletion")
 
             // When they confirm account deletion
@@ -116,7 +116,7 @@ class AccountE2eTest {
             app.signUp(account.email, account.password)
             app.enterCode(account.awaitNewestCode(firstCode).code)
             app.assertLoggedIn()
-            app.see(WorkoutTexts.dayCell(today))
+            app.seeDayCell(today)
             assertEquals(0, dotsInside(today, WorkoutTexts.CHEST_DOT), "today shows no chest dot")
             app.screenshot("TC-3.1.1", "ios-account-empty-after-deletion")
         }

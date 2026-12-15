@@ -40,7 +40,7 @@ class SignUpE2eTest {
         visitor.click(Texts.VERIFY)
 
         // Then the account is verified and the user is logged in
-        visitor.see(Texts.LOG_OUT)
+        visitor.assertLoggedIn()
         visitor.screenshot("logged-in")
         accounts.assertStatus(AccountStatus.VERIFIED, email, "the account is verified")
     }

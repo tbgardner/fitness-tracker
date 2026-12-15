@@ -32,7 +32,7 @@ class LogWorkoutE2eTest {
         val email = accounts.email("lifter@example.com")
         val visitor = newVisitor("TC-4.1.1")
         visitor.signUpAndVerify(accounts, email, "Lift2026")
-        visitor.see(io.github.tbgardner.fitness.acceptance.e2e.support.Texts.LOG_OUT)
+        visitor.assertLoggedIn()
 
         // When they log Barbell Bench Press with sets 60 kg × 10, 65 kg × 8, 70 kg × 6 and save
         val exercise = "Barbell Bench Press"
@@ -50,7 +50,7 @@ class LogWorkoutE2eTest {
         visitor.saveWorkout()
 
         // Then the workout is stored (the user logs out and in again, so the calendar can show only what the API holds)
-        visitor.click(io.github.tbgardner.fitness.acceptance.e2e.support.Texts.LOG_OUT)
+        visitor.signOut()
         visitor.seeLoginScreen()
         visitor.logIn(email, "Lift2026")
         // and today shows a chest dot on the calendar: the dot is inside today's day cell, today being the browser's date

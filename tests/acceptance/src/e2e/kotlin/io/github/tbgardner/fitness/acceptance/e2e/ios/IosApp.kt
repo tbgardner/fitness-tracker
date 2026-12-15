@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -32,6 +34,8 @@ import kotlin.test.assertTrue
 object ScreenText {
     const val LOG_IN = "Log in"
     const val LOG_OUT = "Log out"
+    const val PROFILE = "Profile"
+    const val NAVIGATION_BAR = "Navigation bar"
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val EMAIL_FIELD = "Email"
     const val PASSWORD_FIELD = "Password"
@@ -39,6 +43,17 @@ object ScreenText {
     const val VERIFY_BUTTON = "Verify"
     const val SIGN_UP_BUTTON = "Sign up"
     const val PRIVACY_NOTICE_CHECKBOX = "privacy notice"
+}
+
+/**
+ * The day cell of [isoDate] (yyyy-MM-dd) by its accessibility label: "Calendar day <date>" with or without the dots and the last
+ * part ", Today" of today's cell (DES-002 §3.2, D-6): the label is the prefix, followed by the end or a comma.
+ */
+fun hasDayCell(isoDate: String): SemanticsMatcher {
+    val prefix = "Calendar day $isoDate"
+    return SemanticsMatcher("has the day cell label of $isoDate") { node ->
+        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it == prefix || it.startsWith("$prefix,") }
+    }
 }
 
 /** The full app on the iOS simulator (real Cognito client and API client, built with the dev stack's values), driven by what a user sees. */
@@ -155,16 +170,22 @@ class IosApp(private val test: ComposeUiTest) {
     }
 
     /** Waits until the element labelled [container] holds an element labelled [child] (looks in the unmerged tree). */
-    fun seeInside(container: String, child: String) {
+    fun seeInside(container: String, child: String) = seeInside(hasContentDescription(container), child, container)
+
+    /** As [seeInside] for a container found by [container] (a day cell: [hasDayCell]); [name] is only for the failure message. */
+    fun seeInside(container: SemanticsMatcher, child: String, name: String = container.description) {
         val inner = hasText(child) or hasContentDescription(child)
-        val matcher = hasContentDescription(container) and hasAnyDescendant(inner)
-        test.waitUntil("\"$child\" is shown inside \"$container\"", 10_000) {
+        val matcher = container and hasAnyDescendant(inner)
+        test.waitUntil("\"$child\" is shown inside \"$name\"", 10_000) {
             test.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
     /** A text or an accessibility label, shown (waits for it). */
     fun see(text: String) = waitFor(hasText(text) or hasContentDescription(text))
+
+    /** The day cell of [isoDate], with or without ", Today" (waits for it). */
+    fun seeDayCell(isoDate: String) = waitFor(hasDayCell(isoDate))
 
     /** Types into the field with this label (its text or its accessibility label). */
     fun typeInto(label: String, value: String) {
@@ -176,11 +197,14 @@ class IosApp(private val test: ComposeUiTest) {
     /** The login screen: its "Log in" button is shown. */
     fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
-    /** Logged in: the signed-in screen offers "Log out" (the label confirmed in Q-TASK-14-1); waits for it to appear. */
+    /** "Log out" (DES-001 §3.2) or, since DES-002 D-5, a navigation entry ("Profile"); TASK-23 removes the "Log out" branch. */
+    private val signedIn get() = hasText(ScreenText.LOG_OUT) or (hasText(ScreenText.PROFILE) and hasClickAction())
+
+    /** Logged in: the signed-in screen offers "Log out" or a navigation entry (D-5); waits for it to appear. */
     fun assertLoggedIn() {
         val start = NSDate().timeIntervalSinceReferenceDate
         try {
-            waitFor(hasText(ScreenText.LOG_OUT))
+            waitFor(signedIn)
         } catch (e: Throwable) {
             lateLoginEvidence(start)
             throw e // the 10 s limit stays the case's limit
@@ -206,7 +230,7 @@ class IosApp(private val test: ComposeUiTest) {
             }
         }
         try {
-            val loggedIn = { test.onAllNodes(hasText(ScreenText.LOG_OUT)).fetchSemanticsNodes().isNotEmpty() }
+            val loggedIn = { test.onAllNodes(signedIn).fetchSemanticsNodes().isNotEmpty() }
             var saved30 = false
             var result: String? = null
             while (result == null) {
@@ -235,9 +259,16 @@ class IosApp(private val test: ComposeUiTest) {
         }
     }
 
-    /** Not logged in: no screen offers "Log out". */
+    /** Not logged in: no screen offers "Log out" and no navigation entry is shown. */
     fun assertNotLoggedIn() {
-        assertTrue(test.onAllNodes(hasText(ScreenText.LOG_OUT)).fetchSemanticsNodes().isEmpty(), "no signed-in screen is shown")
+        assertTrue(test.onAllNodes(signedIn).fetchSemanticsNodes().isEmpty(), "no signed-in screen is shown")
+    }
+
+    /** Logs out: where the navigation bar is shown (DES-002 D-5) "Profile" is chosen first; then "Log out". */
+    fun signOut() {
+        waitFor(signedIn)
+        if (test.onAllNodes(hasContentDescription(ScreenText.NAVIGATION_BAR)).fetchSemanticsNodes().isNotEmpty()) press(ScreenText.PROFILE)
+        press(ScreenText.LOG_OUT)
     }
 
     /** A screenshot per case in build/evidence/<case-id>/ of the simulator's working folder. */

@@ -37,15 +37,16 @@ object HistoryTexts {
     fun setPattern(reps: Int, weightKg: Int) = Regex("""\b$reps\s*×\s*$weightKg(\.0+)?\b""")
 }
 
-private fun ComposeUiTest.tap(label: String) {
-    val control = (hasText(label) or hasContentDescription(label)) and hasClickAction()
+private fun ComposeUiTest.tap(label: String) = tap((hasText(label) or hasContentDescription(label)) and hasClickAction(), label)
+
+private fun ComposeUiTest.tap(control: SemanticsMatcher, label: String = control.description) {
     waitUntil("the control \"$label\" is shown", 10_000) { onAllNodes(control).fetchSemanticsNodes().isNotEmpty() }
     onNode(control).performClick()
     waitForIdle()
 }
 
 private fun ComposeUiTest.dotsInside(isoDate: String, dot: String) = onAllNodes(
-    hasContentDescription(WorkoutTexts.dayCell(isoDate)) and
+    hasDayCell(isoDate) and
         androidx.compose.ui.test.hasAnyDescendant(hasText(dot) or hasContentDescription(dot)),
     useUnmergedTree = true,
 ).fetchSemanticsNodes().size
@@ -84,23 +85,23 @@ class HistoryE2eTest {
             val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
             // When it is edited (8 reps, moved to 5 March 2026) and saved
-            tap(WorkoutTexts.dayCell(today.toString()))
+            tap(hasDayCell(today.toString()) and hasClickAction())
             tap(squat)
             app.typeInto(WorkoutTexts.reps(squat, 1), "8")
             app.typeInto(HistoryTexts.DATE_TIME, HistoryTexts.dateTime("2026-03-05", "10:00"))
             app.screenshot("TC-10.2.1", "ios-workout-edited")
             app.saveWorkout()
-            app.press("Log out")
+            app.signOut()
             app.assertLoginScreenShown()
             app.logIn(account.email, account.password)
             app.see(HistoryTexts.CALENDAR)
 
             // Then the calendar shows the edited data: no dot today, a legs dot on 5 March 2026
-            app.see(WorkoutTexts.dayCell(today.toString()))
+            app.seeDayCell(today.toString())
             assertEquals(0, dotsInside(today.toString(), HistoryTexts.LEGS_DOT), "today shows no legs dot")
             val months = (today.year - 2026) * 12 + (today.monthNumber - 3)
             repeat(months) { tap(HistoryTexts.PREVIOUS_MONTH) }
-            app.seeInside(WorkoutTexts.dayCell("2026-03-05"), HistoryTexts.LEGS_DOT)
+            app.seeInside(hasDayCell("2026-03-05"), HistoryTexts.LEGS_DOT)
             app.screenshot("TC-10.2.1", "ios-calendar-with-edited-workout")
             // and the PR dashboard shows the squat PR of the edited set: 8 × 100, score 800
             tap(HistoryTexts.PRS)

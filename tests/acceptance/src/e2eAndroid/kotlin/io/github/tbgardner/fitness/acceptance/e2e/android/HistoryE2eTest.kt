@@ -61,7 +61,7 @@ class HistoryE2eTest {
 
     /** Logs out and in again, so that what follows shows only what the API holds. */
     private fun logOutAndIn(app: AndroidApp, account: TestAccount) {
-        app.press(ScreenText.LOG_OUT)
+        app.signOut()
         app.assertLoginScreenShown()
         app.logIn(account.email, account.password)
         app.see(HistoryTexts.CALENDAR)
@@ -75,7 +75,7 @@ class HistoryE2eTest {
     }
 
     private fun dotsInside(isoDate: String, dot: String) = rule.onAllNodes(
-        hasContentDescription(WorkoutTexts.dayCell(isoDate)) and hasAnyDescendant(hasText(dot) or hasContentDescription(dot)),
+        hasDayCell(isoDate) and hasAnyDescendant(hasText(dot) or hasContentDescription(dot)),
         useUnmergedTree = true,
     ).fetchSemanticsNodes().size
 
@@ -106,8 +106,8 @@ class HistoryE2eTest {
 
                     // Then its dot appears on 1 March, not 2 March
                     showMonthOf("2026-03-01")
-                    app.seeInside(WorkoutTexts.dayCell("2026-03-01"), WorkoutTexts.CHEST_DOT)
-                    app.see(WorkoutTexts.dayCell("2026-03-02"))
+                    app.seeInside(hasDayCell("2026-03-01"), WorkoutTexts.CHEST_DOT)
+                    app.seeDayCell("2026-03-02")
                     assertEquals(0, dotsInside("2026-03-02", WorkoutTexts.CHEST_DOT), "2026-03-02 shows no chest dot")
                     app.screenshot("TC-8.1.3", "android-calendar-march-with-dot-on-the-first")
                 } finally {
@@ -132,7 +132,7 @@ class HistoryE2eTest {
 
                 // When it is edited (8 reps, moved to 5 March 2026) and saved
                 // A screenshot after each tap shows where it led, for the case that the edit screen does not open (FLC-021)
-                tap(WorkoutTexts.dayCell(today))
+                rule.scrollToAndClick(hasDayCell(today) and hasClickAction())
                 app.screenshot("TC-10.2.1", "android-day-opened")
                 tap(squat)
                 app.screenshot("TC-10.2.1", "android-workout-tapped")
@@ -147,10 +147,10 @@ class HistoryE2eTest {
                 logOutAndIn(app, account)
 
                 // Then the calendar shows the edited data: no dot today, a legs dot on 5 March 2026
-                app.see(WorkoutTexts.dayCell(today))
+                app.seeDayCell(today)
                 assertEquals(0, dotsInside(today, HistoryTexts.LEGS_DOT), "today shows no legs dot")
                 showMonthOf("2026-03-05")
-                app.seeInside(WorkoutTexts.dayCell("2026-03-05"), HistoryTexts.LEGS_DOT)
+                app.seeInside(hasDayCell("2026-03-05"), HistoryTexts.LEGS_DOT)
                 app.screenshot("TC-10.2.1", "android-calendar-with-edited-workout")
                 // and the PR dashboard shows the squat PR of the edited set: 8 × 100, score 800
                 tap(HistoryTexts.PRS)

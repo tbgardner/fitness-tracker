@@ -28,7 +28,7 @@ class HistoryE2eTest {
         val visitor = newVisitor("TC-8.1.3")
         visitor.useTimeZone(deviceTimeZone)
         visitor.signUpAndVerify(accounts, email, "Lift2026")
-        visitor.see(Texts.LOG_OUT)
+        visitor.assertLoggedIn()
 
         // When a workout is logged on 1 March at 23:30 local time (a past March, since the clock is the real one)
         visitor.logWorkout("Barbell Bench Press", 10, "60", HistoryTexts.dateTime("2026-03-01", "23:30"))
@@ -48,7 +48,7 @@ class HistoryE2eTest {
             val email = accounts.email("lifter@example.com")
             val visitor = newVisitor("TC-10.2.1")
             visitor.signUpAndVerify(accounts, email, "Lift2026")
-            visitor.see(Texts.LOG_OUT)
+            visitor.assertLoggedIn()
             val squat = "Back Squat"
             visitor.logWorkout(squat, 5, "100", dateTime = null)
             val today = visitor.today()

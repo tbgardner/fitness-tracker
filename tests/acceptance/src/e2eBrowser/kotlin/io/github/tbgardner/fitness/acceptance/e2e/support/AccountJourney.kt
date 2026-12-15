@@ -9,8 +9,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.fail
 
 /*
- * How the browser e2e tests find things on the account-deletion screens. DES-001 §3.2 gives the screen name "Profile" and "Log out"
- * (Texts). The words of the deletion dialog are a PROPOSAL (PLAN-001/TASK-25 Q-TASK-25-1), in this one object. The ui level
+ * How the browser e2e tests find things on the account-deletion screens. DES-001 §3.2 gives the screen name "Profile" (Texts). The words of the deletion dialog are a PROPOSAL (PLAN-001/TASK-25 Q-TASK-25-1), in this one object. The ui level
  * (AccountScreens.kt) and the Android and iOS tests have their own copies of the same words; one answer is applied to all of them.
  */
 object AccountTexts {
@@ -40,12 +39,6 @@ fun Visitor.deleteAccount(confirmEmail: String) {
     fill(AccountTexts.CONFIRM_EMAIL_FIELD, confirmEmail)
     screenshot("deletion-confirmation")
     click(AccountTexts.CONFIRM_DELETION)
-}
-
-/** Not logged in: the login screen is shown ("Log in" shown) and "Log out" is absent. */
-fun Visitor.assertNotLoggedIn() {
-    seeLoginScreen()
-    kotlin.test.assertEquals(0, page.getByText(Texts.LOG_OUT, Page.GetByTextOptions().setExact(true)).count(), "\"Log out\" is not shown")
 }
 
 /**

@@ -54,12 +54,12 @@ class LogWorkoutE2eTest {
             app.saveWorkout()
 
             // Then the workout is stored (the user logs out and in again, so the calendar shows only what the API holds)
-            app.press("Log out")
+            app.signOut()
             app.assertLoginScreenShown()
             app.logIn(account.email, account.password)
             // and today shows a chest dot on the calendar: inside today's day cell, today being the device's date
             val today = Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()
-            app.seeInside(WorkoutTexts.dayCell(today), WorkoutTexts.CHEST_DOT)
+            app.seeInside(hasDayCell(today), WorkoutTexts.CHEST_DOT)
             app.screenshot("TC-4.1.1", "ios-calendar-with-chest-dot")
         }
     }

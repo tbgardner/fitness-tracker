@@ -19,6 +19,8 @@ import kotlin.test.fail
 object ScreenText {
     const val LOG_IN = "Log in"
     const val LOG_OUT = "Log out"
+    const val PROFILE = "Profile"
+    const val NAVIGATION_BAR = "Navigation bar"
     const val VERIFY_YOUR_EMAIL = "Verify your email"
     const val EMAIL_FIELD = "Email"
     const val PASSWORD_FIELD = "Password"
@@ -213,12 +215,23 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         find(By.text(ScreenText.LOG_IN))
     }
 
+    /** "Log out" (DES-001 §3.2) or, since DES-002 D-5, a navigation entry ("Profile"); TASK-23 removes the "Log out" branch. */
+    private fun signedInSelector(): BySelector =
+        By.text(java.util.regex.Pattern.compile("(${ScreenText.LOG_OUT}|${ScreenText.PROFILE})"))
+
     fun assertLoggedIn() {
-        find(By.text(ScreenText.LOG_OUT))
+        find(signedInSelector())
     }
 
     fun assertNotLoggedIn() {
-        assertTrue(device.findObject(By.text(ScreenText.LOG_OUT)) == null, "no signed-in screen is shown")
+        assertTrue(device.findObject(signedInSelector()) == null, "no signed-in screen is shown")
+    }
+
+    /** Logs out: where the navigation bar is shown (DES-002 D-5) "Profile" is chosen first; then "Log out". */
+    fun signOut() {
+        find(signedInSelector())
+        if (device.findObject(By.desc(ScreenText.NAVIGATION_BAR)) != null) press(ScreenText.PROFILE)
+        press(ScreenText.LOG_OUT)
     }
 
     /** The text and the accessibility label of the message are shown: each equals [value] (waits for both). */
