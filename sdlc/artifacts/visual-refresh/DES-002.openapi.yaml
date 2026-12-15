@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info:
+  title: Fitness tracker API
+  version: 2.2.1
+  description: |
+    DES-002 (parent SPEC-002 v1) changes no API operation, schema or response: the visual refresh is client-side only.
+    The contract of the product stays DES-001.openapi.yaml (version 2.2.1); this file exists so that DES-002 has the contract
+    file the Design template asks for, and it declares no path on purpose. Every acceptance criterion of SPEC-002 is covered
+    by the components in DES-002 section 12, none by an operation.
+  x-sdlc-artifact: DES-002
+paths: {}
