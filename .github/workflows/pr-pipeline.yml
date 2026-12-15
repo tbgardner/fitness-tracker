@@ -70,6 +70,10 @@ jobs:
       - run: pip install pyyaml==6.0.3 openapi-spec-validator==0.9.0
       - name: Artifact validators
         run: .github/scripts/sdlc-validate.sh
+      # PLAN-002/TASK-14 (DES-002 D-10): runs on every pull request, also one that changes only the theme file, which
+      # the job `kotlin` skips (REV-TASK-14-r1 F-1).
+      - name: Theme files equal a fresh generation
+        run: .github/scripts/check-visual-refresh.sh theme
       - name: Change stays inside its Plan task
         if: github.event_name == 'pull_request'
         env:
@@ -95,6 +99,11 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
       - uses: gradle/actions/setup-gradle@v5
+      # PLAN-002/TASK-14: the theme generator and the theme check read the YAML theme file.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml==6.0.3
       - name: Lint
         run: ./gradlew ktlintCheck :app:lintDebug
       # FLC-012 (Q-TASK-54-2): the app's own tests too, in the runner's headless Chrome, as :acceptance:uiTest. Not
@@ -108,6 +117,10 @@ jobs:
       # PLAN-002/TASK-1 (DES-002 D-10): the web distribution is at most 110% of .github/web-size-baseline.txt. No secret, no AWS role.
       - name: Check the web size (visual refresh)
         run: .github/scripts/check-visual-refresh.sh size
+      # PLAN-002/TASK-14 (DES-002 D-10): Theme.kt and the Android colour resource equal a fresh generation from the theme
+      # file; index.html's background equals the theme's. The `colours` check is added here by PLAN-002/TASK-27.
+      - name: Check the theme (visual refresh)
+        run: .github/scripts/check-visual-refresh.sh theme
       # PLAN-001/TASK-12: compile the integration, ui and e2e levels (browser and Android here, iOS in job `ios`), test the
       # acceptance helper, run the ui level in headless Chrome.
       - name: Acceptance tests (compile all levels, test the helper, run ui)
@@ -264,7 +277,11 @@ jobs:
         run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
-      - name: Visual refresh size check (fixtures)
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml==6.0.3
+      - name: Visual refresh checks (fixtures)
         run: .github/scripts/test-check-visual-refresh.sh
 
   # FLC-018 (conventions: pipeline and release changes are proven in the pipeline): the release lanes on both release runners,

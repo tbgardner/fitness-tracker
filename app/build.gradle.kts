@@ -134,6 +134,8 @@ compose.resources {
 ktlint {
     filter {
         exclude { it.file.invariantSeparatorsPath.contains("/build/generated/") }
+        // DES-002 D-2: the generated theme (.github/scripts/generate-theme.py) is not hand-written code.
+        exclude { it.file.invariantSeparatorsPath.endsWith("/ui/theme/Theme.kt") }
     }
 }
 
