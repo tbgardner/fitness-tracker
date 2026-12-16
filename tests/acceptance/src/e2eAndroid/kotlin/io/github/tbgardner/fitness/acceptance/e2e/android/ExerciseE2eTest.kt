@@ -9,8 +9,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
@@ -65,9 +63,8 @@ class ExerciseE2eTest {
     }
 
     private fun chooseGroup(selector: String, group: String) {
-        rule.onNode((hasText(selector) or hasContentDescription(selector)) and hasClickAction()).performClick()
-        rule.onAllNodes(hasText(group.replaceFirstChar { it.uppercase() }) and hasClickAction()).onLast().performClick()
-        rule.waitForIdle()
+        rule.scrollToAndClick((hasText(selector) or hasContentDescription(selector)) and hasClickAction())
+        rule.scrollToAndClickLast(hasText(group.replaceFirstChar { it.uppercase() }) and hasClickAction())
     }
 
     /** The text of the previous-performance cell of set [number] (empty when it shows none). */
