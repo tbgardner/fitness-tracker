@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,19 +18,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -47,9 +56,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -77,19 +86,74 @@ private val Body @Composable get() = AppTheme.body.toTextStyle()
  */
 @Composable
 fun ScreenFrame(insets: Boolean = true, maxWidth: Dp = 400.dp, content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize().background(AppTheme.background).then(if (insets) Modifier.safeDrawingPadding() else Modifier)
-            .verticalScroll(rememberScrollState()),
-        contentAlignment = Alignment.TopCenter,
-    ) {
+    val bottomBar = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
+    CompositionLocalProvider(LocalBottomBar provides bottomBar) {
         Column(
-            // 8 dp at the sides, so that the calendar's seven day cells are each at least 48 dp wide on a 360 dp phone (NFR-7).
-            modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth().padding(horizontal = 8.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize().background(AppTheme.background).then(if (insets) Modifier.safeDrawingPadding() else Modifier),
         ) {
-            content()
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Column(
+                    // 8 dp at the sides, so that the calendar's seven day cells are each at least 48 dp wide on a 360 dp phone (NFR-7).
+                    modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth().padding(horizontal = 8.dp, vertical = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    content()
+                }
+            }
+            bottomBar.value?.invoke()
         }
     }
+}
+
+private val LocalBottomBar = compositionLocalOf<MutableState<(@Composable () -> Unit)?>> { mutableStateOf(null) }
+
+/**
+ * A bar at the bottom of the screen, outside the scrolling area (UXD-002 §3, "Save" of Create exercise): [content] is shown
+ * in the frame's bar slot while this is part of the screen.
+ */
+@Composable
+fun BottomBar(content: @Composable () -> Unit) {
+    val host = LocalBottomBar.current
+    val latest = rememberUpdatedState(content)
+    DisposableEffect(host) {
+        host.value = {
+            Box(
+                modifier = Modifier.fillMaxWidth().background(
+                    AppTheme.bar,
+                ).border(1.dp, AppTheme.border).padding(horizontal = 16.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.widthIn(max = 400.dp)) { latest.value() }
+            }
+        }
+        onDispose { host.value = null }
+    }
+}
+
+/** A card of the theme: the surface colour, a 1 dp border and the large corner. */
+@Composable
+fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier = modifier.fillMaxWidth().background(
+            AppTheme.surface,
+            CardCorner,
+        ).border(1.dp, AppTheme.border, CardCorner).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) { content() }
+}
+
+private val CardCorner = RoundedCornerShape(AppTheme.cornerLarge)
+
+/**
+ * A muscle-group dot, 8 dp as in lists (UXD-002-theme.yaml `dot`). Decorative: the row's own text names the group, so the
+ * dot adds no accessibility label (DES-002 §3.2 "Unchanged").
+ */
+@Composable
+fun MuscleGroupDot(group: MuscleGroup) {
+    Box(Modifier.size(8.dp).background(AppTheme.muscleGroups[group.ordinal], CircleShape).clearAndSetSemantics {})
 }
 
 /**
@@ -256,8 +320,9 @@ fun FilterChip(text: String, label: String, selected: Boolean, modifier: Modifie
     Box(
         modifier = modifier
             .heightIn(min = MinTouchTarget)
-            .background(if (selected) AccentColour else AppTheme.surface, Corner)
-            .border(1.dp, AccentColour, Corner)
+            .clip(PillCorner)
+            .background(if (selected) AccentColour else AppTheme.surfaceRaised, PillCorner)
+            .border(1.dp, if (selected) AccentColour else AppTheme.border, PillCorner)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = label
@@ -265,8 +330,25 @@ fun FilterChip(text: String, label: String, selected: Boolean, modifier: Modifie
             },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = Body.copy(color = if (selected) AppTheme.onAccent else AccentColour))
+        BasicText(
+            text,
+            modifier = Modifier.padding(horizontal = 16.dp),
+            style = AppTheme.bodyStrong.toTextStyle(if (selected) AppTheme.onAccent else TextColour),
+        )
     }
+}
+
+private val PillCorner = RoundedCornerShape(AppTheme.cornerPill)
+
+/** The filter chips, wrapping onto as many lines as the width needs. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChipRow(content: @Composable () -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) { content() }
 }
 
 /**
@@ -275,19 +357,28 @@ fun FilterChip(text: String, label: String, selected: Boolean, modifier: Modifie
  * title alone: on the web a button's texts are read as one, and tests find a row by its exact title.
  */
 @Composable
-fun ListRow(title: String, detail: String, onClick: () -> Unit, actionText: String, actionLabel: String, onAction: () -> Unit) {
+fun ListRow(
+    title: String,
+    detail: String,
+    onClick: () -> Unit,
+    actionText: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    group: MuscleGroup? = null,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().background(AppTheme.surface, ButtonCorner).padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        group?.let { MuscleGroupDot(it) }
         Box(
             modifier = Modifier.weight(1f).heightIn(min = MinTouchTarget).clickable(role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.CenterStart,
         ) {
-            BasicText(title, style = Body)
+            BasicText(title, style = AppTheme.bodyStrong.toTextStyle(TextColour))
         }
-        BasicText(detail, style = Body.copy(color = MutedColour, fontSize = 14.sp))
+        BasicText(detail, style = AppTheme.small.toTextStyle(MutedColour))
         Box(
             modifier = Modifier
                 .heightIn(min = MinTouchTarget)
@@ -296,7 +387,7 @@ fun ListRow(title: String, detail: String, onClick: () -> Unit, actionText: Stri
                 .semantics { contentDescription = actionLabel },
             contentAlignment = Alignment.Center,
         ) {
-            BasicText(actionText, style = Body.copy(color = AccentColour))
+            BasicText(actionText, style = AppTheme.bodyStrong.toTextStyle(AccentColour), modifier = Modifier.padding(horizontal = 8.dp))
         }
     }
 }
@@ -314,14 +405,15 @@ fun <T> SelectField(label: String, value: T, options: List<T>, optionText: (T) -
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchTarget)
-                .border(1.dp, MutedColour, Corner)
+                .background(AppTheme.surfaceRaised, Corner)
+                .border(1.dp, AppTheme.border, Corner)
                 .clickable(role = Role.Button) { open = !open }
                 // Where the name replaces the drawn texts (the web), it says the value too.
                 .fieldName(if (shown.isEmpty()) label else "$label: $shown")
                 .padding(12.dp, 8.dp),
         ) {
-            BasicText(label, style = Body.copy(color = MutedColour, fontSize = 12.sp))
-            BasicText(shown, style = Body)
+            BasicText(label, style = AppTheme.caption.toTextStyle(MutedColour))
+            BasicText(shown, style = AppTheme.bodyStrong.toTextStyle(TextColour))
         }
         if (open) {
             options.forEach { option ->
@@ -333,6 +425,7 @@ fun <T> SelectField(label: String, value: T, options: List<T>, optionText: (T) -
                             onSelect(option)
                             open = false
                         }
+                        .background(if (option == value) AppTheme.surfaceRaised else AppTheme.surface)
                         .semantics { selected = option == value }
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart,

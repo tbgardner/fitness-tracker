@@ -11,6 +11,7 @@ import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.resources.exercise_error_duplicate_name
+import io.github.tbgardner.fitness.app.ui.BottomBar
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
@@ -80,7 +81,7 @@ internal fun CreateExerciseScreen(
     SelectField(ScreenLabels.MAIN_MUSCLE_GROUP, main, MuscleGroup.entries, ::groupText) { main = it }
     SelectField(ScreenLabels.SECONDARY_MUSCLE_GROUP, secondary, listOf(null) + MuscleGroup.entries, ::groupText) { secondary = it }
     problems.forEach { Message(it, isError = true) }
-    PrimaryButton(ScreenLabels.SAVE, enabled = !saving, onClick = ::save)
+    BottomBar { PrimaryButton(ScreenLabels.SAVE, enabled = !saving, onClick = ::save) }
 }
 
 private fun groupText(group: MuscleGroup?): String = group?.let(ScreenLabels::muscleGroup) ?: ScreenLabels.NO_MUSCLE_GROUP

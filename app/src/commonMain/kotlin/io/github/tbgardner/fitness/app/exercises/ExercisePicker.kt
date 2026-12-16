@@ -1,20 +1,16 @@
 package io.github.tbgardner.fitness.app.exercises
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.ui.ChipRow
 import io.github.tbgardner.fitness.app.ui.FilterChip
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.ListRow
@@ -28,8 +24,6 @@ import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import org.jetbrains.compose.resources.StringResource
 import kotlin.coroutines.cancellation.CancellationException
-
-private const val FILTERS_PER_ROW = 3
 
 /** What the picker shows. */
 private sealed interface PickerPage {
@@ -97,6 +91,7 @@ internal fun ExercisePicker(apiClient: FitnessApiClient, onChoose: (ExerciseDto)
                     onClick = { onChoose(exercise) },
                     actionText = ScreenLabels.DETAILS,
                     actionLabel = ScreenLabels.detailsOf(exercise.name),
+                    group = exercise.mainMuscleGroup,
                     onAction = { page = PickerPage.Details(exercise) },
                 )
             }
@@ -104,19 +99,16 @@ internal fun ExercisePicker(apiClient: FitnessApiClient, onChoose: (ExerciseDto)
     }
 }
 
-/** One filter per muscle group; at most one is on, and pressing it again turns it off. */
+/** One filter per muscle group, wrapping onto more lines when the width needs it; at most one is on, and pressing it again turns it off. */
 @Composable
 internal fun MuscleGroupFilters(selected: MuscleGroup?, onSelect: (MuscleGroup?) -> Unit) {
-    MuscleGroup.entries.chunked(FILTERS_PER_ROW).forEach { row ->
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { group ->
-                FilterChip(
-                    text = ScreenLabels.muscleGroup(group),
-                    label = ScreenLabels.filter(group),
-                    selected = group == selected,
-                    modifier = Modifier.weight(1f),
-                ) { onSelect(group.takeUnless { it == selected }) }
-            }
+    ChipRow {
+        MuscleGroup.entries.forEach { group ->
+            FilterChip(
+                text = ScreenLabels.muscleGroup(group),
+                label = ScreenLabels.filter(group),
+                selected = group == selected,
+            ) { onSelect(group.takeUnless { it == selected }) }
         }
     }
 }

@@ -1,6 +1,7 @@
 package io.github.tbgardner.fitness.app.exercises
 
 import androidx.compose.runtime.Composable
+import io.github.tbgardner.fitness.app.ui.Card
 import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
@@ -12,6 +13,8 @@ import io.github.tbgardner.fitness.shared.api.ExerciseDto
 internal fun ExerciseDetailsScreen(exercise: ExerciseDto, onBack: () -> Unit) {
     TextButton(ScreenLabels.BACK, onClick = onBack)
     Title(exercise.name)
-    Line("${ScreenLabels.MAIN_MUSCLE_GROUP}: ${ScreenLabels.muscleGroup(exercise.mainMuscleGroup)}")
-    exercise.secondaryMuscleGroup?.let { Line("${ScreenLabels.SECONDARY_MUSCLE_GROUP}: ${ScreenLabels.muscleGroup(it)}") }
+    Card {
+        Line("${ScreenLabels.MAIN_MUSCLE_GROUP}: ${ScreenLabels.muscleGroup(exercise.mainMuscleGroup)}")
+        exercise.secondaryMuscleGroup?.let { Line("${ScreenLabels.SECONDARY_MUSCLE_GROUP}: ${ScreenLabels.muscleGroup(it)}") }
+    }
 }
