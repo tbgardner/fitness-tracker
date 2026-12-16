@@ -1,0 +1,84 @@
+id: REV-TASK-24-r2
+type: review
+task: PLAN-002/TASK-24
+change_request: "pull request #439"
+commit: "d3d174616851b76e86cd07f0667d55053c0837fc"
+round: 2
+date: 2026-12-16
+packet: "88b4a56de435151b8843cf93c892a4de6f1d4c78d4c20821474542cbffe4a6fd"
+agents:
+  author: "coder@7 (packet 9bfb429c814b11e2daeb04dacd0b5a768f4aac5b6753b708b0fe90cbe7f856d3)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; Kotlin (iOS) skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the task has no cases
+  contract: pass           # part of the acceptance gate: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # the task's diff (origin/main...d3d1746) touches only app/src/commonMain (COMP-2/COMP-3); no file under tests/acceptance changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-1
+      verdict: met
+      evidence:
+        - "PRs card per UXD-002 §3: app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/prs/PrDashboardScreen.kt:79-91 (dot, exercise, muscle group name, set in AppTheme.title, score under it)"
+        - "Profile per UXD-002 §3 (v4, no title): app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/ProfileScreen.kt:54-58"
+        - "Loading, error and empty looks per UXD-002 §5: ui/Controls.kt ErrorCard, SkeletonBlock; CalendarScreen.kt:116,146-149; PrDashboardScreen.kt:70-77"
+        - "Code review checks conformance only. The PM's sign-off on the mockups is a separate step"
+  test_cases: []           # tests: [] and writes_tests: [] in the task
+  design_conformance:
+    - id: "UXD-002 §3 PRs"
+      verdict: met
+      evidence:
+        - "PrDashboardScreen.kt:79 one Card per PR"
+        - "PrDashboardScreen.kt:81-82 MuscleGroupDot and the exercise name"
+        - "PrDashboardScreen.kt:85 ScreenLabels.muscleGroup(record.mainMuscleGroup) (ScreenLabels.kt:80, the names the filters and legend use)"
+        - "PrDashboardScreen.kt:87 '<reps> × <weight> kg' in AppTheme.title (display face); PrDashboardScreen.kt:88 score under it"
+        - "no title, as UXD-002 v4 §3 now says (Q-TASK-24-2 (a))"
+    - id: "UXD-002 §3 Profile"
+      verdict: met
+      evidence:
+        - "ProfileScreen.kt:56 'Log out' at the top of the controls"
+        - "ProfileScreen.kt:58 and ui/Controls.kt DestructiveTextButton 'Delete account' last, in the error colour"
+    - id: "UXD-002 §5 Loading"
+      verdict: met
+      evidence:
+        - "ui/Controls.kt SkeletonBlock: surface_raised, no text, clearAndSetSemantics"
+        - "CalendarScreen.kt:146-149 a skeleton per day until loaded"
+        - "PrDashboardScreen.kt:72-75 three skeleton cards; the list returns early until loaded"
+    - id: "UXD-002 §5 Error"
+      verdict: met
+      evidence:
+        - "ui/Controls.kt ErrorCard: 1 dp border and drawn icon in the error colour; existing string resource; liveRegion Assertive on the text node"
+        - "CalendarScreen.kt:116, PrDashboardScreen.kt:70, ProfileScreen.kt:54 at the top of the content"
+    - id: "UXD-002 §5 Empty (PR list)"
+      verdict: met
+      evidence: ["PrDashboardScreen.kt:79 an empty list renders no card and no text, as UXD-002 §5 and PLAN-002 v6 say (Q-TASK-24-1 (b))"]
+    - id: "DES-002 §3.2 PRs and Profile texts"
+      verdict: met
+      evidence:
+        - "PrDashboardScreen.kt:87-90 keeps the existing row texts; the muscle-group name reuses ScreenLabels.muscleGroup, no new string"
+        - "ProfileScreen.kt:56,58 ScreenLabels.LOG_OUT and DELETE_ACCOUNT unchanged"
+        - "PrDashboardUiTest (tests/acceptance/src/ui/.../history/PrDashboardUiTest.kt:41-52) looks up exercise names only, so the added group name doesn't clash; ui job green"
+  findings:
+    - id: F-7
+      severity: note
+      about: "prs/PrDashboardScreen.kt:85"
+      text: >-
+        The group name uses BasicText with AppTheme.small in textMuted, while the other lines use Line. That fits UXD-002 §3
+        ("secondary lines" in text_muted). No change needed.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]

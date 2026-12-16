@@ -1,0 +1,138 @@
+id: REV-TASK-24-r1
+type: review
+task: PLAN-002/TASK-24
+change_request: "pull request #439"
+commit: "838bb3da1173aa896e6b645d9285f06559fe9732"
+round: 1
+date: 2026-12-16
+packet: "edb14c0b8c2ad6050f366d611d2ede58b9b239350de2977cc5f5d3ecd4e85281"
+agents:
+  author: "coder@7 (packet 9bfb429c814b11e2daeb04dacd0b5a768f4aac5b6753b708b0fe90cbe7f856d3)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; Kotlin (iOS) skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the task has no cases
+  contract: pass           # part of the acceptance gate: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # the diff touches only app/src/commonMain (COMP-2/COMP-3); no file under tests/acceptance changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-1
+      verdict: not_met
+      evidence:
+        - "PRs card: app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/prs/PrDashboardScreen.kt:78-88, which has no muscle-group name (F-3, counted)"
+        - "PRs and Profile have no title (F-2, waits on Q-TASK-24-2); empty PR list has no card (F-1, waits on Q-TASK-24-1)"
+        - "Profile: app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/ProfileScreen.kt:54-58 (met)"
+        - "This AC's sign-off is the PM's. Code review can only check conformance to UXD-002 §3 and §5"
+  test_cases: []           # tests: [] and writes_tests: [] in the task
+  design_conformance:
+    - id: "UXD-002 §3 PRs"
+      verdict: not_met
+      evidence:
+        - "PrDashboardScreen.kt:78 one Card per PR (met)"
+        - "PrDashboardScreen.kt:81-82 dot and exercise name (met)"
+        - "PrDashboardScreen.kt:84 '<reps> × <weight>' in AppTheme.title (display face, tnum via AppThemeProvider.kt:58) (met)"
+        - "muscle group missing (F-3); Title missing (F-2)"
+    - id: "UXD-002 §3 Profile"
+      verdict: not_met
+      evidence:
+        - "ProfileScreen.kt:56 'Log out' (met)"
+        - "ProfileScreen.kt:58 and ui/Controls.kt:259-266 'Delete account' last, in AppTheme.error (met)"
+        - "Title missing (F-2, waits on Q-TASK-24-2)"
+    - id: "UXD-002 §5 Loading"
+      verdict: met
+      evidence:
+        - "ui/Controls.kt:253-255 SkeletonBlock: surface_raised, no text, semantics cleared"
+        - "calendar/CalendarScreen.kt:146-149 a skeleton per day while loading; day cells only once ready"
+        - "prs/PrDashboardScreen.kt:72-75 three skeleton cards, no list until loaded"
+    - id: "UXD-002 §5 Error"
+      verdict: met
+      evidence:
+        - "ui/Controls.kt:219-240 ErrorCard: 1 dp border and drawn icon in the error colour; existing message resource; liveRegion Assertive"
+        - "CalendarScreen.kt:116, PrDashboardScreen.kt:69, ProfileScreen.kt:54 at the top of the content"
+    - id: "UXD-002 §5 Empty (PR list)"
+      verdict: not_met
+      evidence: ["PrDashboardScreen.kt:77 an empty list shows nothing; ui/Controls.kt:244 MessageCard is unused (F-1, waits on Q-TASK-24-1)"]
+    - id: "DES-002 §3.2 PRs and Profile texts"
+      verdict: met
+      evidence:
+        - "PrDashboardScreen.kt:84-87 keeps the existing row texts"
+        - "ProfileScreen.kt:56,58 ScreenLabels.LOG_OUT and DELETE_ACCOUNT unchanged"
+        - "no new string resource in composeResources/values/strings.xml"
+  findings:
+    - id: F-1
+      severity: major
+      about: "UXD-002 §5 Empty; Q-TASK-24-1"
+      text: >-
+        UXD-002 §5 says an empty PR list shows "the existing message on a card", but strings.xml and DES-001 §3.1 have
+        no such message. The sources contradict each other, and §2a has no standing answer for this. The coder still
+        listed Q-TASK-24-1 as "answered, blocking: no" under a heading of their own ("Decided by the agent") and took
+        option (b), which shows nothing. Option (a) needs a new message, which is a Design change (DES-002, UXD-002).
+        Option (b) contradicts UXD-002 §5 as written. Either way, the human has to choose.
+      suggestion: >-
+        Reopen Q-TASK-24-1 as an open question with changes_artifact [DES-002, UXD-002], and list the exact edits for
+        each option. Keep the code as it is until the human answers.
+      waits_on: Q-TASK-24-1
+    - id: F-2
+      severity: major
+      about: "UXD-002 §3 PRs and Profile, 'Title'"
+      text: >-
+        UXD-002 §3 starts both PRs and Profile with "Title". The code shows no title, and the change request lists this
+        under "Other choices (SA-7)". SA-7 covers only choices that no artifact covers, and UXD-002 §3 covers this one.
+        It is the same conflict that Q-TASK-22-2 settled for Exercise picker and Create exercise: there is no heading
+        today, DES-002 §3.2 keeps the words unchanged, and a title "PRs" or "Profile" would repeat the text of a
+        navigation-bar entry that tests look up. That answer changed UXD-002 (v3).
+      suggestion: >-
+        Raise Q-TASK-24-2 with changes_artifact [UXD-002]. Options: (a) no title on PRs and Profile, as Q-TASK-22-2
+        decided, which only needs a UXD-002 §3 edit and no code change; (b) a title hidden from the accessibility
+        tree. Recommend (a).
+      waits_on: Q-TASK-24-2
+    - id: F-3
+      severity: major
+      about: "UXD-002 §3 PRs card; prs/PrDashboardScreen.kt:78-88"
+      text: >-
+        UXD-002 §3 lists the card's parts as "dot, exercise, muscle group, the set ... the score under it". The card has
+        the dot (PrDashboardScreen.kt:81) and the exercise (:82) but no muscle-group name. The dot alone marks the
+        group by colour only. The change request doesn't mention that the name is left out, so nobody decided it.
+      suggestion: >-
+        Add the PR's main muscle group, with the names the app already uses (filter chips, legend), next to or under
+        the exercise name. If that would clash with DES-002 §3.2 "Unchanged" for PRs, or with a ui test, raise a
+        question instead.
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "ui/Controls.kt:243-246"
+      text: "Nothing uses MessageCard. It was added only for an answer the human hasn't given yet (F-1)."
+      suggestion: "Remove it, or keep it only if Q-TASK-24-1 is answered (a)."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "prs/PrDashboardScreen.kt:70"
+      text: >-
+        The muscle-group filters show while the PRs load. UXD-002 §5 says "Controls that need the data are not shown
+        until it arrives". The filters arguably don't need the data, so this reading is acceptable.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "TC-1.4.1 colour check"
+      text: >-
+        The coder reports TC-1.4.1 failing locally on colour values this task didn't add (for example
+        calendar/CalendarScreen.kt:172 Color(0xFF1C1B1F)), but the acceptance gate passed on 838bb3d. This diff adds
+        no colour values: every colour comes from AppTheme.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

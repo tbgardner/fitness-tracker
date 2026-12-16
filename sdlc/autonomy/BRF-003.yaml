@@ -200,3 +200,17 @@ entries:
     Approve.'
   link: sdlc/reviews/gates/PLAN-002-v6-r2.yaml
   status: to_confirm
+- id: D-22
+  at: '2026-12-16T20:35:06Z'
+  kind: decision
+  subject: PLAN-002/TASK-24
+  text: (standing answer) none
+  link: https://github.com/tbgardner/fitness-tracker/pull/439
+  status: to_confirm
+- id: D-23
+  at: '2026-12-16T20:35:06Z'
+  kind: decision
+  subject: PLAN-002/TASK-24
+  text: (agent) none
+  link: https://github.com/tbgardner/fitness-tracker/pull/439
+  status: to_confirm
