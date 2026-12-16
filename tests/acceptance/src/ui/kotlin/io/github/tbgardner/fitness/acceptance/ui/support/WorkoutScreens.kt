@@ -2,6 +2,7 @@
 
 package io.github.tbgardner.fitness.acceptance.ui.support
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
@@ -235,7 +236,15 @@ fun ComposeUiTest.addSet(exercise: String) {
  * does.
  */
 private fun ComposeUiTest.scrollToAndClick(matcher: SemanticsMatcher) {
-    onNode(matcher).performScrollTo().performClick()
+    // A node in a bar outside the scrolling area (the bottom bar, UXD-002 §3) has nothing to scroll in and is always in view.
+    val node = onNode(matcher)
+    var parent = node.fetchSemanticsNode().parent
+    var scrolls = false
+    while (parent != null) {
+        if (SemanticsActions.ScrollBy in parent.config) scrolls = true
+        parent = parent.parent
+    }
+    (if (scrolls) node.performScrollTo() else node).performClick()
     waitForIdle()
 }
 
