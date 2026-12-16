@@ -28,15 +28,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -57,6 +62,11 @@ private val AccentColour get() = AppTheme.accent
 private val ErrorColour get() = AppTheme.error
 private val MinTouchTarget = AppTheme.touchTargetMin
 private val Corner = RoundedCornerShape(AppTheme.cornerSmall)
+
+/** A disabled control is shown at 40% opacity (UXD-002 §5). */
+private const val DISABLED_ALPHA = 0.4f
+
+private val ButtonCorner = RoundedCornerShape(AppTheme.cornerMedium)
 
 private val Body @Composable get() = AppTheme.body.toTextStyle()
 
@@ -82,9 +92,25 @@ fun ScreenFrame(insets: Boolean = true, maxWidth: Dp = 400.dp, content: @Composa
     }
 }
 
+/**
+ * A text of an upper case style of the theme (UXD-002-theme.yaml `case: upper`): drawn in upper case, while the
+ * accessibility tree keeps the words as given, so that tests and screen readers find "Log in", not "LOG IN" (DES-002 §3.2).
+ */
+@Composable
+private fun UpperCaseText(text: String, style: TextStyle, isHeading: Boolean = false) {
+    BasicText(
+        text.uppercase(),
+        modifier = Modifier.clearAndSetSemantics {
+            this.text = AnnotatedString(text)
+            if (isHeading) heading()
+        },
+        style = style,
+    )
+}
+
 @Composable
 fun Title(text: String) {
-    BasicText(text, modifier = Modifier.semantics { heading() }, style = Body.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold))
+    UpperCaseText(text, AppTheme.headline.toTextStyle(), isHeading = true)
 }
 
 /** A line of plain text, such as a value the user's data holds. */
@@ -96,7 +122,7 @@ fun Line(text: String, modifier: Modifier = Modifier) {
 /** A short explanation next to a control. */
 @Composable
 fun Hint(message: StringResource) {
-    BasicText(stringResource(message), style = Body.copy(color = MutedColour, fontSize = 14.sp))
+    BasicText(stringResource(message), style = AppTheme.small.toTextStyle(MutedColour))
 }
 
 /**
@@ -139,7 +165,8 @@ fun LabelledField(
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth().fieldName(label).semantics { if (errorMessage != null) error(errorMessage) },
         singleLine = true,
-        textStyle = Body,
+        textStyle = AppTheme.bodyStrong.toTextStyle(),
+        cursorBrush = SolidColor(AccentColour),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false),
         visualTransformation =
         if (keyboardType == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
@@ -147,10 +174,11 @@ fun LabelledField(
             Column(
                 modifier = Modifier
                     .heightIn(min = MinTouchTarget)
-                    .border(if (errorMessage != null) 2.dp else 1.dp, if (errorMessage != null) ErrorColour else MutedColour, Corner)
+                    .background(AppTheme.surfaceRaised, Corner)
+                    .border(if (errorMessage != null) 2.dp else 1.dp, if (errorMessage != null) ErrorColour else AppTheme.border, Corner)
                     .padding(12.dp, 8.dp),
             ) {
-                BasicText(label, style = Body.copy(color = MutedColour, fontSize = 12.sp))
+                BasicText(label, style = AppTheme.caption.toTextStyle(MutedColour))
                 input()
             }
         },
@@ -173,7 +201,8 @@ fun LabelledCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean)
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            modifier = Modifier.size(20.dp).border(2.dp, colour).background(if (checked) AccentColour else AppTheme.surface),
+            modifier = Modifier.size(20.dp).border(2.dp, colour, Corner)
+                .background(if (checked) AccentColour else AppTheme.surface, Corner),
             contentAlignment = Alignment.Center,
         ) {
             // Drawn, not text, so the label alone names the checkbox.
@@ -190,11 +219,12 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .background(if (enabled) AccentColour else AppTheme.surfaceRaised, Corner)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .background(AccentColour, ButtonCorner)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = Body.copy(color = if (enabled) AppTheme.onAccent else MutedColour, fontWeight = FontWeight.Bold))
+        UpperCaseText(text, AppTheme.action.toTextStyle(AppTheme.onAccent))
     }
 }
 
@@ -208,11 +238,12 @@ fun TextButton(text: String, enabled: Boolean = true, accessibilityLabel: String
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { if (accessibilityLabel != null) contentDescription = accessibilityLabel },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = Body.copy(color = if (enabled) AccentColour else MutedColour))
+        BasicText(text, style = AppTheme.bodyStrong.toTextStyle(AccentColour))
     }
 }
 
