@@ -35,6 +35,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      infra: ${{ steps.diff.outputs.infra }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -44,17 +45,30 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           # Paths that never affect the Kotlin, iOS or CDK builds. Anything else (including .github/workflows) is code.
-          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # `infra` (L-043): the CDK unit tests, synth and diff. The app, the iOS project and the tests never change the
+          # stacks, so a change only there skips them; anything else counts, including shared/, backend/ and Gradle
+          # files. One app file is read by a CDK test (fitness-web-hosting.test.ts: the privacy notice version).
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            { echo "code=true"; echo "infra=true"; } >> "$GITHUB_OUTPUT"; exit 0
+          fi
           base="$(.github/scripts/pr-base.sh "$BASE_SHA")"
           code=false
+          infra=false
           while IFS= read -r f; do
             case "$f" in
               sdlc/*|adapters/*|*.md|.gitignore) ;;
-              *) code=true; echo "code change: $f" ;;
+              *)
+                code=true; echo "code change: $f"
+                case "$f" in
+                  app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt) infra=true; echo "infra change: $f" ;;
+                  app/*|iosApp/*|tests/*) ;;
+                  *) infra=true; echo "infra change: $f" ;;
+                esac
+                ;;
             esac
           done < <(git diff --name-only "$base" HEAD)
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "build jobs needed: $code"
+          { echo "code=$code"; echo "infra=$infra"; } >> "$GITHUB_OUTPUT"
+          echo "build jobs needed: $code; CDK tests, synth and diff needed: $infra"
 
   sdlc:
     name: sdlc validators
@@ -71,7 +85,7 @@ jobs:
       - name: Artifact validators
         run: .github/scripts/sdlc-validate.sh
       # PLAN-002/TASK-14 (DES-002 D-10): runs on every pull request, also one that changes only the theme file, which
-      # the job `kotlin` skips (REV-TASK-14-r1 F-1).
+      # the Kotlin jobs skip (REV-TASK-14-r1 F-1).
       - name: Theme files equal a fresh generation
         run: .github/scripts/check-visual-refresh.sh theme
       - name: Change stays inside its Plan task
@@ -86,32 +100,70 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: .github/scripts/sdlc-lesson-check.sh "$(.github/scripts/pr-base.sh "$BASE_SHA")"
 
-  kotlin:
-    name: Kotlin (JVM, Android, wasmJs) and lint
+  # L-043: the Kotlin work runs as four parallel jobs (it was one job of four Gradle steps in a row, 4–5 min). Each job
+  # builds what it needs itself; the Gradle cache (written on main) saves most of the work they share.
+  kotlin-lint:
+    name: Kotlin lint (ktlint, Android lint)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/kotlin-setup
         with:
-          distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v5
-      # PLAN-002/TASK-14: the theme generator and the theme check read the YAML theme file.
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - run: pip install pyyaml==6.0.3
       - name: Lint
         run: ./gradlew ktlintCheck :app:lintDebug
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: kotlin-reports-lint
+          path: '**/build/reports/'
+          retention-days: 7
+
+  kotlin-unit:
+    name: Kotlin unit tests (JVM, Android, wasmJs, backend)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/kotlin-setup
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
       # FLC-012 (Q-TASK-54-2): the app's own tests too, in the runner's headless Chrome, as :acceptance:uiTest. Not
       # :app:testDebugUnitTest: the Compose UI tests in app/src/commonTest need Robolectric on Android's local JVM.
       - name: Unit tests (shared on JVM, Android and wasmJs; app on wasmJs; backend)
         run: >-
           ./gradlew :shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest :backend:test
           :app:wasmJsBrowserTest
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results-kotlin-unit
+          path: '**/build/test-results/**/*.xml'
+          if-no-files-found: ignore
+          retention-days: 7
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: kotlin-reports-unit
+          path: '**/build/reports/'
+          retention-days: 7
+
+  kotlin-build:
+    name: Android and web builds (web size, theme)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/kotlin-setup
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
       - name: Build the Android and web apps
         run: ./gradlew :app:assembleDebug :app:wasmJsBrowserDistribution
       # PLAN-002/TASK-1 (DES-002 D-10): the web distribution is at most 110% of .github/web-size-baseline.txt. No secret, no AWS role.
@@ -121,6 +173,24 @@ jobs:
       # file; index.html's background equals the theme's. The `colours` check is added here by PLAN-002/TASK-27.
       - name: Check the theme (visual refresh)
         run: .github/scripts/check-visual-refresh.sh theme
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: kotlin-reports-build
+          path: '**/build/reports/'
+          retention-days: 7
+
+  kotlin-acceptance:
+    name: Acceptance tests (compile all levels, helper, ui)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/kotlin-setup
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
       # PLAN-001/TASK-12: compile the integration, ui and e2e levels (browser and Android here, iOS in job `ios`), test the
       # acceptance helper, run the ui level in headless Chrome.
       - name: Acceptance tests (compile all levels, test the helper, run ui)
@@ -130,14 +200,14 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: test-results-kotlin
+          name: test-results-kotlin-acceptance
           path: '**/build/test-results/**/*.xml'
           if-no-files-found: ignore
           retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: kotlin-reports
+          name: kotlin-reports-acceptance
           path: '**/build/reports/'
           retention-days: 7
 
@@ -180,6 +250,8 @@ jobs:
           path: '**/build/reports/'
           retention-days: 7
 
+  # L-043: the infra acceptance tests (the theme and colour checks among them) run on every code change; the CDK unit
+  # tests, synth and diff only when `changes` finds an infra change.
   infra:
     name: CDK synth and diff
     needs: changes
@@ -200,8 +272,10 @@ jobs:
           cache: npm
           cache-dependency-path: infra/package-lock.json
       - run: npm ci
-      - run: npm run build
-      - run: npm test
+      - if: needs.changes.outputs.infra == 'true'
+        run: npm run build
+      - if: needs.changes.outputs.infra == 'true'
+        run: npm test
       # PLAN-001/TASK-12: the infra level of the acceptance tests (tests/acceptance/src/infra), compiled and run; results for the gate.
       - name: Acceptance tests (infra level)
         run: npm run test:acceptance
@@ -212,22 +286,27 @@ jobs:
           path: tests/acceptance/build/test-results/infra/
           if-no-files-found: ignore
           retention-days: 7
-      - run: npx cdk synth --quiet
+      - if: needs.changes.outputs.infra == 'true'
+        run: npx cdk synth --quiet
       # Pull requests from forks get no OIDC token (D-12), so the diff runs only for branches of this repository.
-      - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      - if: >-
+          needs.changes.outputs.infra == 'true' && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
         uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ vars.AWS_CHECK_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
           mask-aws-account-id: true
-      - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      - if: >-
+          needs.changes.outputs.infra == 'true' && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
         run: npx cdk diff
 
   # PLAN-001/TASK-12: gate on the test results per case (Test design rules 8, 9, 13). A case is required when its implementing task
   # is merged (a title in main's history) or is this change request's task (--current, from the title).
   acceptance-gate:
     name: Acceptance gate (unit, contract, ui, infra)
-    needs: [changes, kotlin, ios, infra]
+    needs: [changes, kotlin-unit, kotlin-acceptance, ios, infra]
     # FLC-035: `ios` is skipped on pull requests, and a job whose needed job was skipped is skipped too, so the status function
     # always() keeps the gate running; it still doesn't run when a needed job failed or was cancelled.
     if: ${{ always() && needs.changes.outputs.code == 'true' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
@@ -346,7 +425,8 @@ jobs:
   pr-pipeline:
     name: pr-pipeline
     if: always()
-    needs: [changes, sdlc, kotlin, ios, infra, acceptance-gate, delivery, release-lanes]
+    needs: [changes, sdlc, kotlin-lint, kotlin-unit, kotlin-build, kotlin-acceptance, ios, infra, acceptance-gate, delivery,
+            release-lanes]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

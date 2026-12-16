@@ -1,0 +1,22 @@
+# The set-up every Kotlin job of pr-pipeline.yml shares (L-043): the JDK, Gradle with its cache, and Python with PyYAML,
+# which the theme generator and the theme check read the theme file with (PLAN-002/TASK-14). The repository is checked out
+# by the job first: a local action is read from the checkout.
+name: Kotlin build set-up
+description: JDK, Gradle (cached) and Python with PyYAML for the Kotlin jobs
+inputs:
+  java-version:
+    description: the JDK version (the workflow's JAVA_VERSION)
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java-version }}
+    - uses: gradle/actions/setup-gradle@v5
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - run: pip install pyyaml==6.0.3
+      shell: bash
