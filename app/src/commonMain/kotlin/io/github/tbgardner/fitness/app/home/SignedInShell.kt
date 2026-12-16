@@ -40,6 +40,8 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     var shown by remember { mutableStateOf(HomeScreen.Calendar) }
     var loggingWorkout by remember { mutableStateOf(false) }
     var openedWorkout by remember { mutableStateOf<String?>(null) }
+    // An exercise screen (picker, details, create) is shown over Log workout: the phone's bar is left out (SPEC-002/US-2.AC-8).
+    var coversNavigation by remember { mutableStateOf(false) }
     var emailToDelete by remember { mutableStateOf<String?>(null) }
     emailToDelete?.let { email ->
         ScreenFrame {
@@ -54,6 +56,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                 shown = screen
                 loggingWorkout = false
                 openedWorkout = null
+                coversNavigation = false
             }
         }
         val screen: @Composable (Modifier) -> Unit = { modifier ->
@@ -62,9 +65,18 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                     when (shown) {
                         HomeScreen.Calendar ->
                             if (loggingWorkout) {
-                                LogWorkoutScreen(apiClient, onSaved = { loggingWorkout = false })
+                                LogWorkoutScreen(
+                                    apiClient,
+                                    onSaved = { loggingWorkout = false },
+                                    onCoversNavigation = { coversNavigation = it },
+                                )
                             } else if (openedWorkout != null) {
-                                OpenedWorkout(apiClient, openedWorkout!!, onSaved = { openedWorkout = null })
+                                OpenedWorkout(
+                                    apiClient,
+                                    openedWorkout!!,
+                                    onSaved = { openedWorkout = null },
+                                    onCoversNavigation = { coversNavigation = it },
+                                )
                             } else {
                                 PrimaryButton(ScreenLabels.LOG_WORKOUT, enabled = true) { loggingWorkout = true }
                                 CalendarScreen(apiClient, onOpenWorkout = { openedWorkout = it })
@@ -89,7 +101,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
         } else {
             Column(Modifier.fillMaxSize()) {
                 screen(Modifier.weight(1f).fillMaxWidth())
-                navigation()
+                if (!coversNavigation) navigation()
             }
         }
     }

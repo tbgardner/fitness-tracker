@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,8 @@ import kotlin.time.ExperimentalTime
  * (createWorkout). [onSaved] is called once the API has stored the workout. With an [existing] workout, opened from the
  * calendar (SPEC-001/US-8.AC-4), it shows that workout and saves it with updateWorkout (US-10), lets exercises be removed,
  * and offers "Delete workout" (US-11), whose confirmation shows the date; [onDeleted] is called once deleteWorkout is done.
+ * [onCoversNavigation] is told whether an exercise screen is shown over the workout, which hides the phone's navigation bar
+ * (SPEC-002/US-2.AC-8).
  * Saving is blocked when the last exercise is removed, and "Delete workout instead" is offered (US-10.AC-3). A save that
  * fails leaves everything entered on screen (US-4.AC-7).
  */
@@ -69,6 +72,7 @@ internal fun LogWorkoutScreen(
     onSaved: () -> Unit,
     existing: WorkoutDto? = null,
     onDeleted: () -> Unit = onSaved,
+    onCoversNavigation: (Boolean) -> Unit = {},
 ) {
     val excludeWorkoutId = existing?.id
     val clock = LocalClock.current
@@ -77,6 +81,11 @@ internal fun LogWorkoutScreen(
         existing?.let { savedWorkoutDraft(it, clock.now(), timeZone) } ?: WorkoutDraft(clock.now(), timeZone)
     }
     var picking by remember { mutableStateOf(false) }
+    // The exercise screens cover the phone's navigation bar (SPEC-002/US-2.AC-8); the bar returns when the screen is left.
+    DisposableEffect(picking) {
+        onCoversNavigation(picking)
+        onDispose { onCoversNavigation(false) }
+    }
     var saving by remember { mutableStateOf(false) }
     var problems by remember { mutableStateOf(emptyList<WorkoutProblem>()) }
     var failure by remember { mutableStateOf<SaveFailure?>(null) }
