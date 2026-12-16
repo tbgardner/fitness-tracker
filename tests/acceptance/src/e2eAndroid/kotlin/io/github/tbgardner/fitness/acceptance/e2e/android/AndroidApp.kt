@@ -23,6 +23,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -110,6 +111,21 @@ fun ComposeTestRule.revealed(matcher: SemanticsMatcher, timeoutMillis: Long = 10
 /** Scrolls to the node matching [matcher] when it needs it, clicks it, and waits for the screen to settle. */
 fun ComposeTestRule.scrollToAndClick(matcher: SemanticsMatcher, timeoutMillis: Long = 10_000) {
     revealed(matcher, timeoutMillis).performClick()
+    waitForIdle()
+}
+
+/**
+ * [scrollToAndClick] for the last of several nodes matching [matcher], such as an option of an open list whose name is also a
+ * filter or a value elsewhere on the screen. On a small screen the option can be below the visible list: a touch there lands on
+ * whatever is shown at that place (FLC-028).
+ */
+fun ComposeTestRule.scrollToAndClickLast(matcher: SemanticsMatcher, timeoutMillis: Long = 10_000) {
+    waitUntil("a node matching $matcher is shown", timeoutMillis) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    if (onAllNodes(matcher and hasAnyAncestor(hasScrollAction())).fetchSemanticsNodes().isNotEmpty()) {
+        onAllNodes(matcher).onLast().performScrollTo()
+        waitForIdle()
+    }
+    onAllNodes(matcher).onLast().performClick()
     waitForIdle()
 }
 

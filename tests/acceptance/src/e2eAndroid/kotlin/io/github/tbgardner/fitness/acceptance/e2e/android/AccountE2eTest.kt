@@ -9,8 +9,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.performClick
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import org.junit.Rule
 import org.junit.Test
@@ -44,8 +42,7 @@ class AccountE2eTest {
 
     private fun chooseGroup(selector: String, group: String) {
         tap(selector)
-        rule.onAllNodes(hasText(group.replaceFirstChar { it.uppercase() }) and hasClickAction()).onLast().performClick()
-        rule.waitForIdle()
+        rule.scrollToAndClickLast(hasText(group.replaceFirstChar { it.uppercase() }) and hasClickAction())
     }
 
     private fun logWorkout(app: AndroidApp, exercise: String, reps: Int, weightKg: String, createFirst: Boolean) {
