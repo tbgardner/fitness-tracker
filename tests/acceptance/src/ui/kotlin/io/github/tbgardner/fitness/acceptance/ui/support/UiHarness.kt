@@ -4,6 +4,7 @@ package io.github.tbgardner.fitness.acceptance.ui.support
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
@@ -90,6 +91,7 @@ const val TEST_WINDOW_TAG = "Test window"
 /**
  * Shows the app root as [ComposeUiTest.setContent] does, with what TST-002's ui cases set in the test:
  * - [widthDp]: the width the app is given (the window of the test is as wide as given, D-4); null leaves the test window as is;
+ * - [heightDp]: the height the app is given, for a case that needs a short window (a screen that must scroll); null leaves it as is;
  * - [allowWide]: the web entry point's flag (D-4), passed to the app root by [AppUnderTest];
  * - [clock] and [timeZone]: LocalClock and LocalTimeZone (D-6); null leaves the app's own;
  * - [appearance]: the device's light setting (D-3).
@@ -102,6 +104,7 @@ fun ComposeUiTest.setAppContent(
     clock: Clock? = null,
     timeZone: TimeZone? = null,
     appearance: DeviceAppearance = DeviceAppearance.Dark,
+    heightDp: Int? = null,
 ) {
     setContent {
         val system = if (appearance == DeviceAppearance.Light) SystemTheme.Light else SystemTheme.Dark
@@ -112,7 +115,11 @@ fun ComposeUiTest.setAppContent(
                 Box(Modifier.fillMaxSize()) {
                     // Starts at the left edge of the test root: a window wider than the root (1280 dp in a 1024 dp root) is placed
                     // there, not centred, so that its left part (the rail) can be reached by a click.
-                    Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).testTag(TEST_WINDOW_TAG)) {
+                    val height = heightDp?.let { Modifier.requiredHeight(it.dp) } ?: Modifier
+                    Box(
+                        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).then(height)
+                            .testTag(TEST_WINDOW_TAG),
+                    ) {
                         AppUnderTest(cognito, api, allowWide, clock, timeZone)
                     }
                 }
