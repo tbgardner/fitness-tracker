@@ -1,0 +1,101 @@
+id: REV-TASK-19-r1
+type: review
+task: PLAN-002/TASK-19
+change_request: "pull request #418"
+commit: "d565c6bbb5a5bb4b49a92829382f9b591d16c0cd"
+round: 1
+date: 2026-12-16
+packet: "1bfd605b834d5198a9ed76ee69595be35e70f44783e6b701c7d57cc02b50666d"
+agents:
+  author: "coder@7"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": skipped by the pipeline
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # Acceptance gate: success
+  contract: pass           # Acceptance gate: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # check_change.py in the pipeline; the diff touches only app/ (COMP-2, COMP-3) and acceptance_support helpers
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - { id: SPEC-002/US-2.AC-1, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/NavigationBar.kt:59-89 (Row at the bottom, label 'Navigation bar', semantics selected on the current entry, heightIn touchTargetMin)", "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:88-93 (Column: screen then navigation)", "NavigationBarUiTest.tst_002_tc_2_1_1, NavigationBarUiTest.tc_2_1_2"] }
+    - { id: SPEC-002/US-2.AC-2, verdict: met, evidence: ["SignedInShell.kt:51-57 (onChoose sets shown)", "SignedInShell.kt:73 (Prs -> PrDashboardScreen)", "NavigationBarUiTest.tst_002_tc_2_2_1"] }
+    - { id: SPEC-002/US-2.AC-3, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/ProfileScreen.kt:53 (TextButton LOG_OUT -> onLogOut)", "SignedInShell.kt:74-80 (onLogOut = onSignOut)", "App.kt:63-68 (sessionEnd.askedByApp; cognitoClient.signOut)", "NavigationBarUiTest.tst_002_tc_2_3_1"] }
+    - { id: SPEC-002/US-2.AC-4, verdict: met, evidence: ["SignedInShell.kt (the old TextButton(LOG_OUT) above every screen is removed)", "NavigationBarUiTest.tst_002_tc_2_4_1"] }
+    - { id: SPEC-002/US-2.AC-5, verdict: met, evidence: ["App.kt:54-55 (SignedOut -> ScreenFrame { AuthFlow }, no Navigation)", "NavigationBarUiTest.tst_002_tc_2_5_1"] }
+    - { id: SPEC-002/US-2.AC-6, verdict: met, evidence: ["NavigationBar.kt:49-50 (layoutModeFor: allowWide && width >= 1024.dp)", "NavigationBar.kt:60-73 (rail 240 dp, fillMaxHeight)", "SignedInShell.kt:82-87 (Row: rail then screen)", "app/src/wasmJsMain/kotlin/io/github/tbgardner/fitness/app/Main.kt:8 (App(allowWide = true))", "NavigationBarUiTest.tst_002_tc_2_6_1, tc_2_6_2, tc_2_6_3"] }
+    - { id: SPEC-002/US-2.AC-7, verdict: met, evidence: ["NavigationBar.kt:49-50 (below 1024 dp -> Phone)", "LayoutModeTest.wideFrom1024DpWhenAllowed (400 and 1023 -> Phone)", "NavigationBarUiTest.tst_002_tc_2_7_1, tst_002_tc_2_7_2"] }
+  test_cases:
+    - { id: TC-1.2.1, verdict: proven, evidence: ["DarkThemeUiTest 'tst_002_tc_1_2_1 ... in a browser set to a light appearance' (WindowWidth.WIDER, allowWide = true, DeviceAppearance.Light; asserts dark theme on Login and on Calendar), unblocked by the AppUnderTest harness fix", "DarkThemeUiTest 'tst_002_tc_1_2_1 ... on a phone ...'", "Acceptance gate: success"] }
+    - { id: TC-2.1.1, verdict: proven, evidence: ["NavigationBarUiTest 'tst_002_tc_2_1_1 the bar is at the bottom of a phone with three entries, Calendar marked, each at least 48 dp' (WindowWidth.PHONE; assertBarAtBottom, assertThreeEntries, assertMarkedEntry(Calendar), assertEntriesAtLeast48dp)"] }
+    - { id: TC-2.1.2, verdict: proven, evidence: ["NavigationBarUiTest 'tc_2_1_2 the bar is at the bottom on PRs and on Profile and marks the current screen'"] }
+    - { id: TC-2.2.1, verdict: proven, evidence: ["NavigationBarUiTest 'tst_002_tc_2_2_1 choosing PRs in the bar shows the PR dashboard with PRs marked'"] }
+    - { id: TC-2.3.1, verdict: proven, evidence: ["NavigationBarUiTest 'tst_002_tc_2_3_1 choosing Log out on Profile ends the session and Calendar can't be opened' (session SignedOut, login shown, no Calendar entry)"] }
+    - { id: TC-2.4.1, verdict: proven, evidence: ["NavigationBarUiTest 'tst_002_tc_2_4_1 no Log out control on Calendar or on PRs'"] }
+    - { id: TC-2.5.1, verdict: proven, evidence: ["NavigationBarUiTest 'tst_002_tc_2_5_1 sign-up, login, Verify your email and password reset show no navigation bar'"] }
+    - { id: TC-2.6.1, verdict: proven, evidence: ["NavigationBarUiTest 'tst_002_tc_2_6_1 at 1280 px the bar is on the left with Calendar marked' (WindowWidth.WIDER = 1280, allowWide = true; assertBarAtLeft, assertThreeEntries, assertMarkedEntry)"] }
+    - { id: TC-2.6.2, verdict: proven, evidence: ["NavigationBarUiTest 'tc_2_6_2 at exactly 1024 px the bar is on the left on PRs' (WindowWidth.WIDE = 1024)"] }
+    - { id: TC-2.6.3, verdict: proven, evidence: ["NavigationBarUiTest 'tc_2_6_3 at 1280 px the bar is on the left on Profile with Profile marked'"] }
+    - { id: TC-2.7.1, verdict: proven, evidence: ["NavigationBarUiTest 'tst_002_tc_2_7_1 at 400 px the bar is at the bottom with Calendar marked' (allowWide = true, WindowWidth.PHONE = 400)"] }
+    - { id: TC-2.7.2, verdict: proven, evidence: ["NavigationBarUiTest 'tst_002_tc_2_7_2 at 1023 px the bar is at the bottom, not on the left' (allowWide = true, WindowWidth.JUST_BELOW_WIDE = 1023)"] }
+  design_conformance:
+    - { id: D-4, verdict: met, evidence: ["NavigationBar.kt:43-50 (LayoutMode, WideFrom = 1024.dp, layoutModeFor)", "SignedInShell.kt:49-50 (BoxWithConstraints maxWidth, so a resize recomputes the mode)", "Main.kt:8 (only the web entry point sets allowWide)", "App.kt:45 (default false)", "LayoutModeTest"] }
+    - { id: D-5, verdict: met, evidence: ["ProfileScreen.kt:53 (Log out on Profile only)", "App.kt:54-71 (the shell, and so the bar, only while SignedIn)", "helpers' signed-in check is 'Profile' entry shown: UiHarness.kt:198-200, WebApp.kt:147-154, Journey.kt:224-236, AndroidApp.kt:287-300, IosApp.kt:197-226, BlackboxApp.kt:219-230"] }
+    - { id: SPEC-002/BR-4, verdict: met, evidence: ["NavigationBar.kt:49-50", "LayoutModeTest (1023 -> Phone, 1024 -> Wide)", "NavigationBarUiTest tc_2_6_2, tst_002_tc_2_7_2"] }
+    - { id: SPEC-002/NFR-2, verdict: met, evidence: ["NavigationBar.kt:118 (heightIn(min = AppTheme.touchTargetMin))", "NavigationBarUiTest tst_002_tc_2_1_1 assertEntriesAtLeast48dp"] }
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/{e2e/.../IosApp.kt:32, e2eAndroid/.../AndroidApp.kt:39, e2eAndroidBlackbox/.../BlackboxApp.kt:20, e2eBrowser/.../WebApp.kt:35, e2eBrowser/.../support/Journey.kt:267}"
+      text: "After the harness fix, the private constant NAVIGATION_BAR is no longer used in these five helpers (its only uses were the removed 'press Profile only if the bar is shown' conditions). Imports such as hasContentDescription in IosApp.kt and AndroidApp.kt may now be unused too. These are compiler warnings and dead code, not a change in behaviour."
+      suggestion: "Remove the unused constants and imports in a later round or the next harness fix."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "UXD-002 §4, SignedInShell.kt:62-67"
+      text: "UXD-002 §4 says Log workout and the exercise screens cover the bar. Here the bar stays visible and choosing an entry leaves the workout (the earlier behaviour). D-4, D-5 and the task's cases don't require hiding it, and the author listed it under Noticed. The human should confirm which later task, if any, carries it."
+      suggestion: "Orchestrator: track it as a follow-up on the Log workout restyle task, or as a Design question."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "NavigationBar.kt:60-73"
+      text: "The rail has no wordmark on top yet (UXD-002 §4). The author attributes it to the US-8 tasks. It is not in TASK-19's covers or cases."
+      suggestion: "Confirm that the US-8 wordmark task places it in the rail."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Harness fixes (UiHarness.kt setAppContent and AppUnderTest; signOut and the signed-in checks of WebApp, Journey, AndroidApp, IosApp, BlackboxApp)"
+      text: "Checked against the rules for harness fixes. All changed files are under acceptance_support in sdlc/scope.yaml, and no test, case data or assertion was changed. (1) AppUnderTest now passes allowWide instead of failing on check(!allowWide). (2) A window wider than the 1024 dp root is placed at the left edge instead of centred. Narrower windows were already at the left, and assertBarAtLeft and assertBarAtBottom still measure against the window's own bounds, so no case is easier to pass. (3) The old 'Log out' branch is removed, as the task and Q-1 ask. The not-signed-in checks now follow DES-002 §3.2: 'Log in' shown and no navigation entry. A search of tests/acceptance/src finds 'Log out' only in the TC-2.3.1/TC-2.4.1 tests, in AuthTexts and in the helpers' signOut. Because the change touches acceptance_support, the review becomes human."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Decided by standing answer: SA-7"
+      text: "The choices listed (drawn entry icons, a 240 dp rail, a 560 dp wide column and a 400 dp phone column) are inside the task's paths. The 240 px rail and 560 px column come from UXD-002 §3 and §4, and the icons are a layout detail. This is a valid use of SA-7."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Definition of done: 'every existing ui and e2e test still passes'"
+      text: "The ui tests pass in the pipeline's Acceptance gate. The e2e cases for the browser, Android and iOS run after deployment against dev, and iOS was skipped in this pipeline. The changes to their helpers (IosApp, AndroidApp, BlackboxApp, WebApp, Journey) are proven only when those jobs run."
+      suggestion: "Check the post-deployment e2e run and the nightly iOS run after the merge."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true           # acceptance_support changed (sdlc/scope.yaml: review becomes human)
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: d565c6bbb5a5bb4b49a92829382f9b591d16c0cd
+  at: '2026-12-16T03:57:17Z'

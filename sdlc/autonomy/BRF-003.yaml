@@ -155,3 +155,12 @@ entries:
   text: (agent) None.
   link: https://github.com/tbgardner/fitness-tracker/pull/415
   status: to_confirm
+- id: D-17
+  at: '2026-12-16T03:57:23Z'
+  kind: decision
+  subject: PLAN-002/TASK-19
+  text: '(standing answer) SA-7: the icons of the entries are small drawn shapes (calendar, bars, person), because UXD-002
+    §4 asks for "icon and name" and no icon set exists. The rail is 240 dp. Wide screens use a 560 dp content column and phones
+    keep 400 dp.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/418
+  status: to_confirm
