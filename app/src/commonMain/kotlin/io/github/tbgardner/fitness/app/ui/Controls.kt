@@ -219,11 +219,7 @@ fun Message(value: String, isError: Boolean) {
 fun ErrorCard(message: StringResource) {
     val value = stringResource(message)
     Row(
-        modifier = Modifier.fillMaxWidth().background(AppTheme.surface, CardCorner).border(1.dp, ErrorColour, CardCorner).padding(16.dp)
-            .semantics {
-                contentDescription = value
-                liveRegion = LiveRegionMode.Assertive
-            },
+        modifier = Modifier.fillMaxWidth().background(AppTheme.surface, CardCorner).border(1.dp, ErrorColour, CardCorner).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -231,7 +227,15 @@ fun ErrorCard(message: StringResource) {
         Box(Modifier.size(24.dp).border(2.dp, ErrorColour, CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             BasicText("!", style = AppTheme.small.toTextStyle(ErrorColour))
         }
-        BasicText(value, modifier = Modifier.weight(1f).clearAndSetSemantics {}, style = Body.copy(color = ErrorColour))
+        // The text node carries the words and the alert, as in [Message], so tests find it by its text.
+        BasicText(
+            value,
+            modifier = Modifier.weight(1f).semantics {
+                contentDescription = value
+                liveRegion = LiveRegionMode.Assertive
+            },
+            style = Body.copy(color = ErrorColour),
+        )
     }
 }
 
