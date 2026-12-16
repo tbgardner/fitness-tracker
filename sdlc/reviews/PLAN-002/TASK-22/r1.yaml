@@ -1,0 +1,112 @@
+id: REV-TASK-22-r1
+type: review
+task: PLAN-002/TASK-22
+change_request: "pull request #435"
+commit: "24a7a5894daa4ddbd4793c33d2cda40bd6924c9f"
+round: 1
+date: 2026-12-16
+packet: "34e6b5605c56d83fa401a1c0e27cd273f08e1e1959faa846613137bf170d11ab"
+agents:
+  author: "coder@7 (Claude Code, sdlc skill)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success on ec4fc98; 24a7a58 has the same code (git diff ec4fc98 24a7a58 = sdlc/usage/BRF-003.yaml only); "Kotlin (iOS)" skipped by the path filter, iOS compile passed locally
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)" and "Acceptance gate (unit, contract, ui, infra)": success on ec4fc98; local uiTest 49/0 failures, wasmJsBrowserTest 77/0 failures; re-run on 24a7a58 was in progress at review time
+  cases: pass              # the task has no cases (tests: [], writes_tests: []); acceptance gate success
+  contract: pass           # acceptance gate (contract): success; no API or contract file in the diff
+  security_scan: "not reported"   # no security-scan job appears in the pipeline results for this change request
+  scope: pass              # 6 paths, all app/src/commonMain (COMP-2/COMP-3); check_change.py rerun by the reviewer: "change checks passed"; no test file in the diff
+  sdlc_validators: pass    # failed on ec4fc98 ("protected path changed: sdlc/usage/BRF-003.yaml"); 24a7a58 removes that path and "sdlc validators" is success on 24a7a58
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-1
+      verdict: unclear
+      evidence:
+        - "Exercise picker: chips that wrap in a FlowRow (ExercisePicker.kt:113-122), chip on surface_raised / accent when on, pill corner, 40 dp inside a 48 dp target (Controls.kt:283-304); rows on surface with the main group's dot, name, group and the 'Details of …' button (ExercisePicker.kt:92-100, Controls.kt:345-379); 'Create exercise' last, as a secondary button (ExercisePicker.kt:103, Controls.kt:243-256)"
+        - "Exercise details: Back, the name as a headline Title, and the two group lines on a card, each after its dot (ExerciseDetailsScreen.kt:20-36, Controls.kt:325-335)"
+        - "Create exercise: fields and lists on surface_raised (Controls.kt:386-414); 'Save' in a bottom bar on `bar` outside the scrolling area (CreateExerciseScreen.kt:85, BottomBar.kt:41-72, SignedInShell.kt:69-105)"
+        - "Unclear only because the picker and Create exercise have no title, which UXD-002 §3 lays out first: F-1 (waits_on Q-TASK-22-2). The PM's sign-off against the mockups is a manual case of MS-2 acceptance"
+  test_cases: []           # the task has no tests and no writes_tests
+  design_conformance:
+    - id: "DES-002 §3.2 (Unchanged: exercise picker, exercise details, create exercise)"
+      verdict: met
+      evidence:
+        - "No label, string resource, semantics or click handler changed: the same ScreenLabels in ExercisePicker.kt:87-103, ExerciseDetailsScreen.kt:21-34, CreateExerciseScreen.kt:79-85; FilterChip keeps contentDescription = label (Controls.kt:283-295); ListRow keeps the action's contentDescription (Controls.kt:368-373); dots and the bar divider carry no semantics"
+        - "SecondaryButton draws upper case and keeps the words in the accessibility tree via UpperCaseText (Controls.kt:110-119, :254)"
+        - "No test file in the diff; Acceptance gate (ui) success; local uiTest 49 tests, 0 failures"
+    - id: "UXD-002 §3 (Exercise picker, Exercise details, Create exercise layouts)"
+      verdict: unclear
+      evidence:
+        - "Every listed element is there except the 'Title' of the picker and of Create exercise (ExercisePicker.kt:86-104, CreateExerciseScreen.kt:79-85): F-1 (waits_on Q-TASK-22-2)"
+    - id: "UXD-002 §5 Disabled (40% opacity)"
+      verdict: met
+      evidence: ["SecondaryButton alpha DISABLED_ALPHA when disabled (Controls.kt:248); Save keeps PrimaryButton's (Controls.kt:232)"]
+    - id: "UXD-002 §7 (touch targets; chips 40 dp inside 48 dp)"
+      verdict: met
+      evidence: ["FilterChip outer heightIn(min = MinTouchTarget), inner ChipHeight 40 dp (Controls.kt:76, :283-299); ListRow title and action at least 48 dp (Controls.kt:362, :369-370); SecondaryButton heightIn(min = MinTouchTarget) (Controls.kt:247)"]
+    - id: "DES-002/D-2 (colours, sizes and corners from AppTheme)"
+      verdict: met
+      evidence:
+        - "New colours all AppTheme tokens: Controls.kt:249, :297, :310-321, :329, :355, :394, :408; BottomBar.kt:61-63; theme corners CardCorner/ChipCorner (Controls.kt:72-73); spacing steps replace 8.dp and 14.sp (ExercisePicker.kt:114, Controls.kt:366)"
+        - "check-visual-refresh.sh colours: the 10 values of main, none in the changed files (results file); F-2 lists the two sizes written by hand"
+    - id: "DES-002/D-7 (dots in the theme's category colours, on surface, never colour alone)"
+      verdict: met
+      evidence: ["muscleGroupColour maps each group to its AppTheme category colour (Controls.kt:314-321); list rows on surface (Controls.kt:355); the group's name is next to every dot (Controls.kt:366, ExerciseDetailsScreen.kt:33-34)"]
+    - id: "Q-TASK-22-1 (Decided by standing answer SA-7)"
+      verdict: met
+      evidence: ["Chip pill corner, row medium corner, secondary style for 'Create exercise', 1 dp bar divider: layout details inside the task's paths that no artifact fixes; card large corner, bar colour and 8 dp list dot are given by UXD-002-theme.yaml. Matches _shared.md §2a SA-7"]
+    - id: "Definition of done"
+      verdict: met
+      evidence:
+        - "Item 1: no test file in the diff (git diff --stat main...24a7a58: 6 app files); Acceptance gate (ui) success; local :acceptance:uiTest 49/0 and :app:wasmJsBrowserTest 77/0"
+        - "Item 2: Kotlin lint, unit tests, builds and acceptance jobs success on ec4fc98, which has the same code as 24a7a58; sdlc validators success on 24a7a58; the remaining jobs on 24a7a58 were still running at review time"
+  findings:
+    - id: F-1
+      severity: major
+      about: "UXD-002 §3 Exercise picker and Create exercise; ExercisePicker.kt:86-104; CreateExerciseScreen.kt:79-85"
+      text: >-
+        UXD-002 §3 starts both screens with a "Title", and the PM signs off US-1.AC-1 against those mockups. The commit
+        adds no title. The author's reason (Other choices) is that a new heading is a Design change, since DES-002 §3.2
+        says "Unchanged ... the screen is restyled only". But _shared.md §2a SA-1 names a heading that §3.2 doesn't give as
+        a standing answer, and §3.2's rows for these screens cover only "Filter and rows" and "Form". The two sources allow
+        both readings, and the author chose one in Other choices without raising a question. The answer decides whether
+        the screens match the approved layout, so a human has to settle it.
+      suggestion: >-
+        Raise Q-TASK-22-2 (blocking: no, changes_artifact: [UXD-002] or [DES-002] depending on the option). Options:
+        (a) keep no title; the next UXD-002 version drops "Title" from the Exercise picker and Create exercise rows of §3
+        (and the mockups); (b) add a headline Title by SA-1 with words in §3.2's style, for example "Add exercise" on the
+        picker (the existing text of the button that opens it) and "Create exercise" on the form, listed under Decided by
+        standing answer; the next DES-002 version adds them to §3.2; check that no ui test finds "Create exercise" as a
+        single node on the form; (c) other words the PM picks.
+      waits_on: Q-TASK-22-2
+    - id: F-2
+      severity: note
+      about: "DES-002/D-2; Controls.kt:76, :79"
+      text: >-
+        Two new sizes are written by hand: ChipHeight 40.dp (from UXD-002 §7) and ListDot 8.dp (from a comment in
+        UXD-002-theme.yaml, "8 in the legend and lists"). AppTheme has no token for either (Theme.kt:139 has only dot = 6.dp).
+        The values match the UX design and Controls.kt already had hand-written dp values on main, so this is information only.
+      suggestion: "A later theme version could add a list-dot size and a chip height, so that the generator writes them into AppTheme."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Shared controls: MuscleGroupFilters, FilterChip, muscleGroupColour"
+      text: >-
+        PrDashboardScreen.kt:59 uses MuscleGroupFilters, so the PRs filter chips now wrap and take the new chip look ahead
+        of TASK-24. No word or behaviour changes, and the ui gate is green. CalendarScreen.kt:56 still has its own
+        Okabe-Ito colour mapping. TASK-23 should switch it to muscleGroupColour (Controls.kt:314) rather than add a second
+        mapping.
+      suggestion: ""
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
