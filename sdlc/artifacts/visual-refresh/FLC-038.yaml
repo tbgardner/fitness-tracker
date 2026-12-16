@@ -1,0 +1,117 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in chat, for the tech lead and the PM) from
+# deploy run 49714238525 (commit 38c9079), artifact acceptance-dev-results, downloaded by `sdlc/run accept MS-1` to
+# .sdlc/acceptance/49714238525/, and the PM's choice in chat on 2026-12-16 (hide the bar on the exercise screens only).
+
+id: FLC-038
+version: 2                 # v2 (2026-12-16): adds DES-002, UXD-002 and PLAN-002, which a new SPEC-002 version needs (the validators)
+type: small_change         # UXD-002 §4 already says the exercise screens cover the bar; SPEC-002 has no AC for it, so one is added
+title: "Hide the phone navigation bar on the exercise picker, exercise details and create exercise screens"
+status: approved              # draft | in_review | approved | done | rejected
+origin: >
+  ACC-002-MS-1 (16 Dec). Android e2e cases TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-8.1.3 and TC-10.2.1 failed in deploy runs
+  49640116367 (6c7d094) and 49714238525 (38c9079): on the 320 × 640 px CI emulator, with the keyboard open, the exercise
+  picker's list ended at y = 348 px and the first result sat at y = 350–398 px, under the visible list, so its tap landed on
+  the navigation bar or the keyboard. The harness now scrolls before it taps (#421, 0a08d22). The semantics tree of
+  tc_4_1_1 shows the navigation bar ("Navigation bar", Calendar, PRs, Profile) under the picker, although UXD-002 §4 says
+  "Screens opened from these (Log workout, the exercise screens) cover the bar". On a small phone it takes 56 dp from the
+  result list. The PM chose to hide it on the exercise screens only: they have Cancel or Back. Log workout and an opened
+  workout keep the bar for now, because it is their only way out other than saving; covering them needs a Back control and
+  a rule for unsaved sets, which is a separate change.
+created: 2026-12-16
+drafted_by: "Claude (chat), for the tech lead and the PM"
+
+affects:
+  acceptance_criteria: [SPEC-002/US-2.AC-1]
+  rules: []
+  nfrs: []
+  test_cases: [TC-2.1.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # within D-4/D-5's signed-in shell; UXD-002 §4 already has the rule
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: SignedInShell, LogWorkoutScreen/ExercisePicker, one ui test
+
+artifact_changes:
+  - artifact: SPEC-002
+    from_version: 2
+    to_version: 3
+    change: >
+      Add US-2.AC-8 `source: inferred` (from UXD-002 §4): **Given** a logged-in user on a phone (Android or iOS, or a browser
+      window below 1024 px) logging a workout, **When** the exercise picker, an exercise's details or "Create exercise" is
+      shown, **Then** the navigation bar is not shown; it is shown again when the user returns to the workout. The wide layout
+      keeps its rail on these screens (UXD-002 §3: "use the rail and keep their phone column").
+  - artifact: TST-002
+    from_version: 2
+    to_version: 3
+    change: >
+      Add TC-2.8.1 (verifies SPEC-002/US-2.AC-8, kind: positive, level: ui): given a logged-in user in a window 400 px wide on
+      Log workout, when they choose "Add exercise", then the exercise picker is shown with no navigation bar; when they choose
+      "Cancel", then Log workout is shown with the navigation bar at the bottom. Add TC-2.8.2 (verifies SPEC-002/US-2.AC-8,
+      kind: boundary, level: ui): in a browser window 1280 × 800 px with allowWide, the picker keeps the rail on the left.
+  - artifact: DES-002
+    from_version: 1
+    to_version: 2
+    change: >
+      Parent SPEC-002 v2 → v3. §8 (requirements to components): add US-2.AC-8 to the row of US-2.AC-1, AC-2, AC-5 and AC-7
+      (COMP-2/COMP-3, the navigation bar in the signed-in shell), with "; left out in `Phone` while an exercise screen covers Log
+      workout (UXD-002 §4)". No decision changes. Changelog row naming FLC-038.
+  - artifact: UXD-002
+    from_version: 1
+    to_version: 2
+    change: >
+      Parent SPEC-002 v2 → v3. §4 Navigation, phone bullet: after "Screens opened from these (Log workout, the exercise screens)
+      cover the bar and return to where they were opened from." add "The exercise screens do so now
+      ([SPEC-002/US-2.AC-8](SPEC-002.md#us-2-ac-8)); Log workout keeps the bar until it has a Back control." No mockup, theme or
+      other change. Changelog row naming FLC-038.
+  - artifact: PLAN-002
+    from_version: 2
+    to_version: 3
+    change: >
+      Parents DES-002 v2, TST-002 v3, UXD-002 v2. TASK-6 `writes_tests` += TC-2.8.1, TC-2.8.2; TASK-19 `covers` +=
+      SPEC-002/US-2.AC-8 and `tests` += TC-2.8.1, TC-2.8.2: the navigation bar's tasks own its cases, as for US-2.AC-1 to AC-7.
+      Both tasks are already merged; FLC-038/TASK-1 writes the cases and the change, which the changelog row says. No other task,
+      wave or milestone changes. PLAN-002.view.md regenerated (render_plan.py).
+
+task:
+  id: FLC-038/TASK-1
+  title: "Hide the phone navigation bar while an exercise screen covers Log workout"
+  type: mobile
+  executor: agent
+  size: S
+  review: human
+  covers: [SPEC-002/US-2.AC-8]
+  tests: [TC-2.8.1, TC-2.8.2]
+  writes_tests: [TC-2.8.1, TC-2.8.2]
+  components: [COMP-2, COMP-3]
+  context:
+    - "UXD-002 §3 (wide screens keep the rail) and §4 (the exercise screens cover the bar)"
+    - "sdlc/artifacts/fitness-tracker/FLC-037.yaml and PLAN-001 v36's changelog row: how a fast-lane record moves a Plan and a Design to new parents"
+    - "DES-002 §4 D-4, D-5"
+    - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt (Navigation in the Column of the phone layout)"
+    - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt (`picking` shows ExercisePicker) and exercises/ExercisePicker.kt (search, details, create pages)"
+    - "deploy run 49714238525: tests/acceptance-android/build/e2e-screens/tc_4_1_1_*-last-tree.txt shows the bar under the picker"
+  change: >
+    1. SignedInShell learns when an exercise screen is shown: LogWorkoutScreen reports its `picking` state upwards (a
+    callback such as `onCoversNavigation(Boolean)`, or a state the shell passes down), for a new workout and for an opened
+    one. 2. In LayoutMode.Phone the shell leaves out the bottom bar while it is covered; LayoutMode.Wide keeps the rail.
+    3. Leaving the picker (a chosen exercise, Cancel, Back from details or create) shows the bar again; the workout being
+    logged keeps its state. 4. Write TC-2.8.1 and TC-2.8.2 in the ui tests next to NavigationBarUiTest, with the harness
+    helpers as they are. No colour, size or text of its own (SPEC-002/BR-3).
+  definition_of_done:
+    - "TC-2.8.1 failed before the change and passes after it; TC-2.8.2 passes"
+    - "TC-2.1.1 to TC-2.7.2 still pass"
+    - "In the deploy run after merge, the Android e2e cases that pick an exercise pass (TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-8.1.3, TC-10.2.1)"
+    - "Lint, type checks and existing tests pass; sdlc validators pass (check_plan, check_design, check_ux, check_test included)"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-16 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-16 }          # required: small_change with a new AC and new cases. v1 approved;
+                                                            # v2 is approved at the change request's review (`flc FLC-038 --approve`)
+
+links:
+  reviews: []
+  release: null
