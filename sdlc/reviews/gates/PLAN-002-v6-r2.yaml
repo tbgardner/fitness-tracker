@@ -1,0 +1,36 @@
+id: GATE-PLAN-002-v6-r2
+type: gate
+artifact: PLAN-002
+version: 6
+part: null
+round: 2
+date: 2026-12-16
+stands_in_for: tech_lead
+agent: gate-reviewer@1 (Claude Code / claude-opus-5-5)
+author: planning@6
+outcome: approve
+summary: 'Checked PLAN-002 v6 as it stands now: the v5 → v6 diff (header, TASK-24''s description, changelog) plus the follow-up
+  commit that moves the UXD-002 parent from v3 to v4. I checked it against the PLAN rules, the planning card''s "Revision
+  from a task question" Musts and the parents. UXD-002 v4 is approved (approved_by / approved_at set on 2026-12-16). Its §5
+  now says "An empty PR list shows nothing", which matches TASK-24''s new text, so round 1''s G-1 is resolved. v4''s other
+  change, no title on PRs and Profile (§3), needs no task edit. TASK-24''s description names no title and its context points
+  to UXD-002 §3. The PRs and Profile screen code has no title or heading today, so "every existing ui test passes unchanged"
+  can still be met. Header, numbering, coverage, tests and dependencies are as the rules require, and the changelog names
+  the parent move and who approved v5. No cost, identity or data risk. Approve.'
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: changelog v6
+  text: The v6 entry still says "(UXD-002 is revised by hand)" and lists its author as the planning agent via sdlc/run revise.
+    The parent move to UXD-002 v4 was added later by hand, in the commit that revised UXD-002. The entry records the move
+    correctly; only its attribution is approximate. No rule is broken.
+  fix: None needed.
+earlier_findings:
+- id: GATE-PLAN-002-v6-r1/G-1
+  resolved: true
+  evidence: 'UXD-002.md is now version 4, status approved (approved_at 2026-12-16). §5 "Empty" now reads "An empty PR list
+    shows nothing: there is no existing message for it, and states add no new text". PLAN-002.yaml parents pin UXD-002 version
+    4, and the v6 changelog names the move "Parent UXD-002 v3 → v4". TASK-24''s description ("An empty PR list shows nothing")
+    now agrees with the UXD-002 §5 that its context names.'
+needs_human: null
