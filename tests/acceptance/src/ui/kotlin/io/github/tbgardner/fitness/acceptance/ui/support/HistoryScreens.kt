@@ -20,6 +20,8 @@ import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
+import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
+import io.github.tbgardner.fitness.shared.api.PreviousPerformanceResultDto
 import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseDto
@@ -96,9 +98,14 @@ object HistoryTexts {
 class FakeHistoryApi(
     val workouts: MutableList<WorkoutDto> = mutableListOf(),
     val records: MutableList<PersonalRecordDto> = mutableListOf(),
+    /** With it, getPreviousPerformance answers from [workouts] as the API does: the latest earlier workout with the exercise. */
+    val derivePrevious: Boolean = false,
 ) {
     val requests = mutableListOf<Pair<HttpMethod, String>>()
     val updated = mutableListOf<Pair<String, WorkoutInputDto>>()
+
+    /** The workouts the app asked the API to store (createWorkout). */
+    val created = mutableListOf<WorkoutInputDto>()
 
     private val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
 
@@ -120,7 +127,16 @@ class FakeHistoryApi(
                     val id = path.removePrefix("/workouts/").takeIf { path.startsWith("/workouts/") }
                     when {
                         path == "/exercises" -> respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
-                        path.endsWith("/previous-performance") -> respond("""{"previous":null}""", headers = json)
+                        path.endsWith("/previous-performance") ->
+                            respond(
+                                ApiJson.encodeToString(PreviousPerformanceResultDto.serializer(), PreviousPerformanceResultDto(previousFor(request))),
+                                headers = json,
+                            )
+                        path == "/workouts" && request.method == HttpMethod.Post -> {
+                            val input = ApiJson.decodeFromString<WorkoutInputDto>(request.body.toByteArray().decodeToString())
+                            created += input
+                            respond(ApiJson.encodeToString(createdWorkout(input)), HttpStatusCode.Created, json)
+                        }
                         path == "/workouts" && request.method == HttpMethod.Get -> {
                             val from = LocalDate.parse(request.url.parameters["from"]!!)
                             val to = LocalDate.parse(request.url.parameters["to"]!!)
@@ -148,6 +164,29 @@ class FakeHistoryApi(
                 }
             },
         ),
+    )
+
+    private fun previousFor(request: io.ktor.client.request.HttpRequestData): PreviousPerformanceDto? {
+        if (!derivePrevious) return null
+        val exerciseId = request.url.encodedPath.trimEnd('/').removeSuffix("/previous-performance").substringAfterLast('/')
+        val before = PerformedAt.parse(request.url.parameters["before"]!!).instant
+        val exclude = request.url.parameters["excludeWorkoutId"]
+        val workout = workouts.filter { it.id != exclude && it.performedAt.instant < before && it.exercises.any { e -> e.exerciseId == exerciseId } }
+            .maxByOrNull { it.performedAt.instant } ?: return null
+        return PreviousPerformanceDto(workout.id, workout.performedAt, workout.exercises.first { it.exerciseId == exerciseId }.sets)
+    }
+
+    private fun createdWorkout(input: WorkoutInputDto) = WorkoutDto(
+        id = "7c1f0c5e-0b8e-4c52-9a3f-2f6b1f0c5e02",
+        performedAt = input.performedAt,
+        localDate = input.performedAt.localDate,
+        exercises =
+        input.exercises.map { entry ->
+            val exercise = FakeExercises.all.first { it.id == entry.exerciseId }
+            WorkoutExerciseDto(entry.exerciseId, entry.sets, exercise.name, exercise.mainMuscleGroup)
+        },
+        createdAt = input.performedAt.instant,
+        updatedAt = input.performedAt.instant,
     )
 
     private fun summary(workout: WorkoutDto) = WorkoutSummaryDto(
