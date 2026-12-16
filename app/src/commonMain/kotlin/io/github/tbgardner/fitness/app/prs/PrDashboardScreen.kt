@@ -1,17 +1,16 @@
 package io.github.tbgardner.fitness.app.prs
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.calendar.MONTH_NAMES
 import io.github.tbgardner.fitness.app.exercises.MuscleGroupFilters
 import io.github.tbgardner.fitness.app.resources.Res

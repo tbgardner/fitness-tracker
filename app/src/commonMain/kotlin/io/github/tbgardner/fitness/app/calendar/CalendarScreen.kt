@@ -34,10 +34,10 @@ import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.LocalTimeZone
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
-import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.ErrorCard
-import io.github.tbgardner.fitness.app.ui.SkeletonBlock
+import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
+import io.github.tbgardner.fitness.app.ui.SkeletonBlock
 import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
