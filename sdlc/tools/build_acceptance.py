@@ -11,7 +11,7 @@ Per milestone: the acceptance criteria its tasks cover, grouped by story; every 
 cases left out); per case its result over the runs: pass (it ran and every test named after it passed), fail, not_run or
 quarantined; a story is accepted when every AC has a case, all its cases pass and the tasks covering it are merged.
 A case whose implementing task is in a later milestone is listed as `later` (with that task and milestone) and judged in
-that milestone's report: an AC can be covered by tasks of several milestones (L-045). A manual
+that milestone's report: an AC can be covered by tasks of several milestones (L-048). A manual
 case passes on the human confirm record of the task that owns it. NFR checks: the milestone's `verifies_nfr` tasks, pass
 when the task is merged and its own cases pass.
 Never marks a case passed without a run (Acceptance card). Keeps what people wrote in a previous version of the report:

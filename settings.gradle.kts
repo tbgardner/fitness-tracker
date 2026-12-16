@@ -11,7 +11,7 @@ pluginManagement {
                 includeGroupAndSubgroups("com.google")
             }
         }
-        // L-044: Google's mirror of Maven Central first; Maven Central answered CI runners with HTTP 429. Gradle falls back to
+        // L-047: Google's mirror of Maven Central first; Maven Central answered CI runners with HTTP 429. Gradle falls back to
         // mavenCentral() for anything the mirror doesn't have yet.
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
@@ -28,7 +28,7 @@ dependencyResolutionManagement {
                 includeGroupAndSubgroups("com.google")
             }
         }
-        // L-044: Google's mirror of Maven Central first; Maven Central answered CI runners with HTTP 429. Gradle falls back to
+        // L-047: Google's mirror of Maven Central first; Maven Central answered CI runners with HTTP 429. Gradle falls back to
         // mavenCentral() for anything the mirror doesn't have yet.
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()

@@ -1,7 +1,7 @@
 # fitness-tracker
 Fitness tracking app
 
-Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved artifacts: [`sdlc/artifacts/fitness-tracker/`](sdlc/artifacts/fitness-tracker/) (plan view: [PLAN-001](sdlc/artifacts/fitness-tracker/PLAN-001.view.md)).
+Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved artifacts: [`sdlc/artifacts/fitness-tracker/`](sdlc/artifacts/fitness-tracker/) (plan view: [PLAN-001](sdlc/artifacts/fitness-tracker/PLAN-001.view.md)). The framework itself comes from [tbgardner/sdlc-framework](https://github.com/tbgardner/sdlc-framework), pinned in [`sdlc/framework.lock.yaml`](sdlc/framework.lock.yaml): change it there and bring a release in with `sdlc/framework upgrade <tag>`.
 
 ## Layout
 | Path | Component (DES-001 §3) | What |

@@ -1,0 +1,72 @@
+# Template: copy to sdlc/run.yaml in a product repository and fill in the <…> values.
+# Run settings for sdlc/run (orchestrator card v3, "Run settings"). Changed by the human; read on every command.
+plan: sdlc/artifacts/<feature>/PLAN-001.yaml   # the default Plan; `sdlc/run use PLAN-nnn` picks another per checkout
+base: main                      # protected branch
+remote: origin
+
+settings:
+  gate: per_milestone           # per_change_request | per_milestone
+  start: on_signal              # only on_signal is implemented: every task starts with `sdlc/run start TASK-n`
+                                # (or `sdlc/run wave N`: one start signal for every ready task of a Plan wave)
+  max_parallel: 3               # tasks open at once; only `sdlc/run wave` opens more than one (test agents, below).
+                                # A task parked on another component's change (FLC) holds a slot: 3 = 2 agents + 1 parked
+  checkpoints: per_step         # every command does one step and stops
+
+# Autonomous run mode (orchestrator card v9: Autonomous mode; sdlc/design/autonomy.md). For the Briefs listed, `sdlc/run
+# auto BRF-NNN` drafts each artifact, approves Design, Test design, Plan, revisions and fast-lane records through the AI
+# gate (agents/gate-reviewer.md), runs the Plan's tasks without start signals and lets agents decide their questions
+# (logged in sdlc/autonomy/BRF-NNN.yaml; `sdlc/run digest`). The Brief, Spec and UX design gates, the milestone sign-off
+# and the hard stops stay with the humans. Every other Brief runs supervised.
+autonomy:
+  mode: supervised              # supervised | autonomous
+  briefs: []                    # the Briefs whose work runs autonomously, e.g. [BRF-002]
+  human_gates: []               # extra artifact types kept for a human (DES, TST, PLAN, FLC); BRF, SPEC, UXD always are
+  max_gate_rounds: 2            # gate rounds of a draft before the human decides
+  ux_design: true               # the Plan waits for an approved UX design (products with screens; L-029)
+  max_actions: 60               # actions per `sdlc/run auto` invocation (draft, gate, wave, accept)
+  max_hours: 12                 # wall-clock limit per `sdlc/run auto` invocation
+  wait_on_limit_hours: 6        # how long `auto` waits for an agent's usage limit to reset before it stops
+
+# `sdlc/run wave N`: which agent runs may overlap. Only `implement` runs in parallel, each agent in its own worktree;
+# change requests, pipelines, reviews, merges and records stay one task at a time.
+parallel:
+  max: 2                        # agent runs at once (also capped by max_parallel minus the tasks already open)
+  roles: [implementation-test]  # test tasks only: they add test files and change no implementation code
+  allow_overlap: true           # a wave's test tasks share components (API tests COMP-6, UI tests COMP-2/3); a
+                                # conflict shows up at the later task's `pr`. false = no shared components at all
+
+adapters:
+  agent: adapters/claude-code/run_agent.py
+  platform: adapters/github/platform.py
+
+# Checks that only summarise other jobs (ignored when telling a runner problem from a real failure).
+aggregate_checks: [pr-pipeline]
+
+# `sdlc/run accept MS-n` (step 7): the workflows whose newest finished run on the protected branch provides the test
+# results and evidence for an acceptance report. One that runs only on pull requests must be started on the branch first.
+acceptance:
+  workflows: [<deploy workflow>, <pull-request workflow>]
+
+# Model per role; leave a role out to use the CLI's default model. Full model ids, not aliases: an alias moves to a
+# new model on release. The reviewer runs on a different model from the coder, so they don't share blind spots.
+models:
+  coder: claude-sonnet-5-5
+  implementation-test: claude-sonnet-5-5
+  reviewer: claude-opus-5-5
+  spec: claude-sonnet-5-5          # `sdlc/run draft` (steps 2–4)
+  design: claude-sonnet-5-5
+  test-design: claude-sonnet-5-5
+  planning: claude-sonnet-5-5
+  gate-reviewer: claude-opus-5-5   # AI gates (autonomous mode): a different model from the drafting agents, as for reviews
+
+# Checks `sdlc/run pr` runs in the task's worktree before pushing. A check runs only if a changed path matches
+# one of its `when` globs (no `when` = always). Placeholders: {plan} {task} {changed} (file listing changed paths).
+local_checks:
+  - name: change stays inside its Plan task
+    cmd: python3 sdlc/tools/check_change.py {plan} {task} --changed {changed} --repo .
+  - name: sdlc artifact validators
+    cmd: bash sdlc/ci/sdlc-validate.sh
+  # The product's own checks, for example:
+  # - name: site build and unit tests
+  #   cmd: npm ci --silent && npm run build --silent && npm test --silent
+  #   when: ['src/**', 'package.json', 'package-lock.json']

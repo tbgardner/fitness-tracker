@@ -64,7 +64,7 @@ local_checks:
   - name: change stays inside its Plan task
     cmd: python3 sdlc/tools/check_change.py {plan} {task} --changed {changed} --repo .
   - name: sdlc artifact validators
-    cmd: bash .github/scripts/sdlc-validate.sh
+    cmd: bash sdlc/ci/sdlc-validate.sh
   - name: Kotlin lint and unit tests (JVM)
     cmd: ./gradlew --quiet ktlintCheck :shared:jvmTest :backend:test
     when: ['shared/**', 'backend/**', 'app/**', '*.gradle.kts', 'gradle/**', 'gradle.properties']

@@ -1925,10 +1925,10 @@ def _approval_problems(meta, text, path, root):
         if pm.get('version') != par['version'] or pm.get('status') != 'approved':
             problems.append(f"parent {par['id']} v{par['version']} is not approved "
                             f"(it is v{pm.get('version')}, {pm.get('status')}): approve it first")
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=root, capture_output=True, text=True)
+    v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=root, capture_output=True, text=True)
     if v.returncode != 0:
         tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::')][-6:]
-        problems.append('the sdlc validators fail (.github/scripts/sdlc-validate.sh):\n               ' +
+        problems.append('the sdlc validators fail (sdlc/ci/sdlc-validate.sh):\n               ' +
                         '\n               '.join(tail))
     return problems
 
@@ -2865,7 +2865,7 @@ The human answered the question(s) below, and the answer needs a new version of 
    checklist (`- [ ]`): the tech lead confirms them again. Add one Changelog row for v{new_v} with author '{author}',
    naming {task}'s {qids} and the answer, the sections you changed, what did not change (components, decisions, API,
    data), and ending "{approved}". When the answer settles something §14 should record, add a row there, answered.
-3. Checks, all must pass: `bash .github/scripts/sdlc-validate.sh` (from the repository root).
+3. Checks, all must pass: `bash sdlc/ci/sdlc-validate.sh` (from the repository root).
 4. Commit the files you changed in one commit titled "Revise {des} to v{new_v} (answer to {task}'s {qids})". Don't push.
 
 **Amend, don't redesign.** If the answer needs a design decision rather than an amendment of the sections it names — a
@@ -2899,7 +2899,7 @@ revision:
    exactly so, `approvals.cases` unchanged; parents: {', '.join(f'{p} v{v}' for p, v in moved) or 'unchanged'}.
    Append one `changelog` entry for version {new_v} with author '{author}', naming {task}'s {qids} and the answer,
    saying the cases are unchanged, and ending "{approved}".
-3. Checks, all must pass: `bash .github/scripts/sdlc-validate.sh` (from the repository root).
+3. Checks, all must pass: `bash sdlc/ci/sdlc-validate.sh` (from the repository root).
 4. Commit `{rel}` in one commit titled "Revise {aid} to v{new_v} (answer to {task}'s {qids})". Don't push.
 
 If the answer needs a change to a case's given, when, then or verifies, change nothing and hand over `blocked`: that
@@ -2978,7 +2978,7 @@ def _revision_handover(text):
 
 
 def _validators(wt):
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
     if v.returncode == 0:
         return []
     tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::group')][-8:]
@@ -3545,7 +3545,7 @@ def _flc_checks(wt, fid, pending, want_status='draft'):
         problems.append(f"changes outside the record's component paths: {', '.join(outside)}")
     if not files - {rel}:
         problems.append('no change besides the record')
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
     if v.returncode != 0:
         tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::group')][-8:]
         problems.append('sdlc validators fail:\n' + '\n'.join('    ' + l for l in tail))
@@ -3651,7 +3651,7 @@ def _flc_record_checks(wt, rel, t, meta=None):
     outside = sorted(f for f in files - {rel} - arts if not matches(f, allowed))
     if outside:
         problems.append(f"changes outside the record's paths: {', '.join(outside)}")
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
     if v.returncode != 0:
         tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::group')][-8:]
         problems.append('sdlc validators fail:\n' + '\n'.join('    ' + l for l in tail))
@@ -5026,7 +5026,7 @@ def _draft_checks(step, target, folder, wt, chain, part=None):
     if p.stdout.strip() != 'all links resolve':
         fails.append('checklinks.py: ' + ' | '.join(p.stdout.splitlines()[:8]))
     if step == 'plan':
-        v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+        v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
         if v.returncode != 0:
             fails.append('sdlc-validate.sh: ' + ' | '.join([l for l in (v.stdout + v.stderr).splitlines()
                                                              if l.strip() and not l.startswith('::')][-8:]))
@@ -5578,7 +5578,7 @@ def _artifact_checks(aid, rel, wt):
                            text=True)
         if p.stdout.strip() != 'all links resolve':
             fails.append('checklinks.py: ' + ' | '.join(p.stdout.splitlines()[:8]))
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
     if v.returncode != 0:
         fails.append('sdlc-validate.sh: ' + ' | '.join([l for l in (v.stdout + v.stderr).splitlines()
                                                          if l.strip() and not l.startswith('::')][-8:]))

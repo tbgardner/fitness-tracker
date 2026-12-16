@@ -15,7 +15,7 @@ name: pr-pipeline
 on:
   pull_request:
     branches: [main]
-  # L-044: every merge runs it on main too. Only a run on the default branch writes the Gradle cache (setup-gradle is read-only
+  # L-047: every merge runs it on main too. Only a run on the default branch writes the Gradle cache (setup-gradle is read-only
   # on pull requests), so without it the Kotlin jobs had no cache of their own and fetched from Maven Central at once (HTTP 429);
   # and `sdlc/run accept` counts only runs on main, so the ui cases had none since the last start by hand.
   push:
@@ -56,12 +56,12 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
             { echo "code=true"; echo "infra=true"; } >> "$GITHUB_OUTPUT"; exit 0
           fi
-          base="$(.github/scripts/pr-base.sh "$BASE_SHA")"
+          base="$(sdlc/ci/pr-base.sh "$BASE_SHA")"
           code=false
           infra=false
           while IFS= read -r f; do
             case "$f" in
-              sdlc/*|adapters/*|*.md|.gitignore) ;;
+              sdlc/*|adapters/*|.claude/*|*.md|.gitignore) ;;
               *)
                 code=true; echo "code change: $f"
                 case "$f" in
@@ -88,7 +88,7 @@ jobs:
           python-version: '3.12'
       - run: pip install pyyaml==6.0.3 openapi-spec-validator==0.9.0
       - name: Artifact validators
-        run: .github/scripts/sdlc-validate.sh
+        run: sdlc/ci/sdlc-validate.sh
       # PLAN-002/TASK-14 (DES-002 D-10): runs on every pull request, also one that changes only the theme file, which
       # the Kotlin jobs skip (REV-TASK-14-r1 F-1).
       - name: Theme files equal a fresh generation
@@ -98,12 +98,12 @@ jobs:
         env:
           TITLE: ${{ github.event.pull_request.title }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: .github/scripts/sdlc-change-check.sh "$TITLE" "$(.github/scripts/pr-base.sh "$BASE_SHA")"
+        run: sdlc/ci/sdlc-change-check.sh "$TITLE" "$(sdlc/ci/pr-base.sh "$BASE_SHA")"
       - name: Framework change records a lesson
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: .github/scripts/sdlc-lesson-check.sh "$(.github/scripts/pr-base.sh "$BASE_SHA")"
+        run: sdlc/ci/sdlc-lesson-check.sh "$(sdlc/ci/pr-base.sh "$BASE_SHA")"
 
   # L-043: the Kotlin work runs as four parallel jobs (it was one job of four Gradle steps in a row, 4–5 min). Each job
   # builds what it needs itself; the Gradle cache (written on main) saves most of the work they share.
