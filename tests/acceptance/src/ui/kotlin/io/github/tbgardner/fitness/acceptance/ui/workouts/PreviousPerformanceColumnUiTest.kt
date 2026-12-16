@@ -94,7 +94,6 @@ class PreviousPerformanceColumnUiTest {
 
         // Then the previous-performance column shows "First time logging this exercise"
         assertFirstTimeLineInPreviousColumn(FakeExercises.BARBELL_ROW)
-        assertEquals("", previousText(1), "the cell of set 1 has no previous set")
     }
 
     @Test

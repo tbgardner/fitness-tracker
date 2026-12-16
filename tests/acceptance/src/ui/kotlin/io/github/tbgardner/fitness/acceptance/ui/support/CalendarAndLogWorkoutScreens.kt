@@ -5,6 +5,7 @@ package io.github.tbgardner.fitness.acceptance.ui.support
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import kotlinx.datetime.TimeZone
 import kotlin.math.max
@@ -198,11 +200,25 @@ fun ComposeUiTest.scrollScreenBy(dy: Float): Float {
     return verticalScroll()?.first ?: 0f
 }
 
+/**
+ * The node's own place and size, not clipped by any scroll container: `boundsInRoot` is clipped, so a part hidden under an edge
+ * is missing from it and a half-hidden node would look as if it fitted. Fails when the clipped bounds are smaller than the node.
+ */
+private fun SemanticsNode.unclippedBounds(what: String): Rect {
+    val own = Rect(positionInRoot, size.toSize())
+    val shown = boundsInRoot
+    assertTrue(
+        kotlin.math.abs(shown.width - own.width) <= 1f && kotlin.math.abs(shown.height - own.height) <= 1f,
+        "$what is not cut off by its container: shown $shown of $own",
+    )
+    return own
+}
+
 /** The bounds of the calendar's "Log workout" button, which must be one node (not hidden or doubled). */
 private fun ComposeUiTest.logWorkoutBounds(): Rect {
     val nodes = onAllNodes(calendarStartButton()).fetchSemanticsNodes()
     assertEquals(1, nodes.size, "there is one \"${NavigationTexts.LOG_WORKOUT}\" button on Calendar")
-    return nodes.single().boundsInRoot
+    return nodes.single().unclippedBounds("the \"${NavigationTexts.LOG_WORKOUT}\" button")
 }
 
 /** The "Log workout" button is inside the window of the test, in every part: not cut off at any edge. */
@@ -246,13 +262,13 @@ private fun entryField(label: String) = hasSetTextAction() and (hasText(label) o
 fun ComposeUiTest.previousCellBounds(number: Int): Rect {
     val nodes = onAllNodes(previousCell(number), useUnmergedTree = true).fetchSemanticsNodes()
     assertEquals(1, nodes.size, "there is one previous-performance cell for set $number")
-    return nodes.single().boundsInRoot
+    return nodes.single().unclippedBounds("the previous-performance cell of set $number")
 }
 
 private fun ComposeUiTest.fieldBounds(label: String): Rect {
     val nodes = onAllNodes(entryField(label)).fetchSemanticsNodes()
     assertEquals(1, nodes.size, "there is one field \"$label\"")
-    return nodes.single().boundsInRoot
+    return nodes.single().unclippedBounds("the field \"$label\"")
 }
 
 private fun ComposeUiTest.windowBounds(): Rect = onAllNodes(hasTestTag(TEST_WINDOW_TAG)).fetchSemanticsNodes().single().boundsInRoot
