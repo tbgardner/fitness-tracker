@@ -5,8 +5,8 @@
 id: PLAN-002
 type: plan
 title: Fitness tracker — visual refresh
-version: 5
-status: approved
+version: 6
+status: draft
 parents:
 - id: DES-002
   version: 3
@@ -18,8 +18,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: '2026-12-15'
 updated: '2026-12-16'
-approved_by: "Tiberiu Gradinariu (tech lead)"
-approved_at: 2026-12-16
+approved_by: null
+approved_at: null
 milestones:
 - id: MS-1
   name: Theme and navigation
@@ -1006,7 +1006,7 @@ tasks:
   executor: agent
   size: M
   description: Restyle PRs (one card per PR, the set as "<reps> × <weight>" in the display face) and Profile ("Log out", "Delete account" in the
-    error colour), and give Calendar and PRs the loading, error and empty looks of UXD-002 §5, always with the existing texts.
+    error colour), and give Calendar and PRs the loading and error looks, and Calendar its empty look, of UXD-002 §5, always with the existing texts. An empty PR list shows nothing (Q-TASK-24-1, option (b)).
   covers:
   - SPEC-002/US-1.AC-1
   implements:
@@ -1432,3 +1432,7 @@ changelog:
   date: '2026-12-16'
   author: Claude (by hand), for the tech lead
   change: "Parent UXD-002 v2 → v3: §3 drops the title of the exercise picker and Create exercise (TASK-22's Q-TASK-22-2, option (a)) and the divider on Password reset (TASK-21's Q-TASK-21-1, option (a)). No change to tasks, scope, coverage, dependencies or numbering: TASK-21 and TASK-22 are merged and already match. v4 was approved on 2026-12-16 by Tiberiu Gradinariu (tech lead)."
+- version: 6
+  date: '2026-12-16'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: "TASK-24's Q-TASK-24-1, answered option (b): an empty PR list shows nothing, so UXD-002 §5 drops 'An empty PR list shows the existing message on a card' (UXD-002 is revised by hand). TASK-24's description now gives PRs only the loading and error looks and says an empty PR list shows nothing. No change to scope, coverage, dependencies, tests or numbering, and no parent moves: DES-002 and DES-001 §3.1 need no edit. v5 was approved on 2026-12-16 by Tiberiu Gradinariu (tech lead)."
