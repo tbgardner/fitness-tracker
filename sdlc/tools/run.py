@@ -543,11 +543,12 @@ def _wait_pipeline(plat, number, subject, **kw):
         except Exception as e:   # measurement only: never stop the step
             print(f'(job timings not available: {e})', flush=True)
     aggregate = set(CFG.get('aggregate_checks') or [])
-    for j in jobs:
-        if j['run_s'] is not None:
+    for j in jobs:   # a skipped job took no time (and a skipped matrix job's name has ${{ matrix.… }} unresolved)
+        if j['run_s'] is not None and j['run_s'] >= 0 and j.get('result') not in ('skipped', 'neutral'):
             _timing(subject, 'pipeline_job', j['name'], j['run_s'], result=j['result'], number=number,
                     aggregate=j['name'] in aggregate)
-    real = [j for j in jobs if j['run_s'] is not None and j['name'] not in aggregate]
+    real = [j for j in jobs if j['run_s'] is not None and j['run_s'] >= 0 and j['name'] not in aggregate
+            and j.get('result') not in ('skipped', 'neutral')]
     line = f'Timings: pipeline wait {_fmt_s(waited)}'
     if real:
         slow = max(real, key=lambda j: j['run_s'])

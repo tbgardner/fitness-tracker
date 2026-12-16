@@ -2,8 +2,10 @@
 pipeline wait. Local to the checkout (not committed), so it measures one machine's runs.
 Usage: timings_report.py [--since YYYY-MM-DD] [--subject PREFIX] [--root <repo>]
   Per phase: local checks, push, pipeline wait (wall clock, from the push or re-run until every check finished).
-  Per local check and per pipeline job: runs, total, average, slowest, failures. Aggregate jobs (run.yaml
-  `aggregate_checks`) are listed apart: they wait for the others.
+  Pipeline waits apart for runs whose build jobs ran (a job over a minute) and runs that only checked records.
+  Per local check and per pipeline job: runs, total, median, p90 (9 in 10 runs took at most this), slowest, failures.
+  A skipped job is counted apart, not as a run: it took no time, and a skipped matrix job has no resolved name.
+  Aggregate jobs (run.yaml `aggregate_checks`) are listed apart: they wait for the others.
   Rounds: pipeline waits per subject (a task, an FLC, a bookkeeping change request)."""
 import argparse, collections, json, os, sys
 from sdlc_lib import find_root
@@ -15,13 +17,27 @@ def fmt(sec):
     return f'{h}h{m:02d}m' if h else f'{m}m{s:02d}s'
 
 
+SKIPPED = ('skipped', 'neutral')
+
+
+def pct(secs, q):
+    """The q-th percentile (0..1) of [secs], nearest rank: q of the runs took at most this."""
+    xs = sorted(secs)
+    return xs[max(0, min(len(xs) - 1, -(-int(q * 100) * len(xs) // 100) - 1))]
+
+
 def table(title, rows):
     print(f'\n{title}\n')
-    print('| | Runs | Total | Average | Slowest | Failed |\n|---|---:|---:|---:|---:|---:|')
-    for name, xs in sorted(rows.items(), key=lambda kv: -sum(r['seconds'] for r in kv[1])):
+    print('| | Runs | Total | Median | p90 | Slowest | Failed | Skipped |\n|---|---:|---:|---:|---:|---:|---:|---:|')
+    ran = {k: [r for r in v if r.get('result') not in SKIPPED and r['seconds'] >= 0] for k, v in rows.items()}
+    for name, xs in sorted(ran.items(), key=lambda kv: -sum(r['seconds'] for r in kv[1])):
+        skipped = len(rows[name]) - len(xs)
+        if not xs:
+            continue
         secs = [r['seconds'] for r in xs]
-        failed = sum(1 for r in xs if r.get('result') not in (None, 'pass', 'success', 'skipped', 'neutral'))
-        print(f'| {name} | {len(xs)} | {fmt(sum(secs))} | {fmt(sum(secs) / len(secs))} | {fmt(max(secs))} | {failed} |')
+        failed = sum(1 for r in xs if r.get('result') not in (None, 'pass', 'success'))
+        print(f'| {name} | {len(xs)} | {fmt(sum(secs))} | {fmt(pct(secs, .5))} | {fmt(pct(secs, .9))} | {fmt(max(secs))} | '
+              f'{failed} | {skipped} |')
 
 
 def main():
@@ -52,6 +68,18 @@ def main():
     for k, v in phases.items():
         if v:
             print(f'| {k.replace("_", " ")} | {len(v)} | {fmt(sum(v))} | {100 * sum(v) / total:.0f}% | {fmt(sum(v) / len(v))} |')
+    built = {r.get('number') for r in rows if r['phase'] == 'pipeline_job' and not r.get('aggregate')
+             and r.get('result') not in SKIPPED and r['seconds'] > 60}
+    split = {'build jobs ran': [], 'records and framework only': []}
+    for r in rows:
+        if r['phase'] == 'pipeline_wait':
+            split['build jobs ran' if str(r['name']).lstrip('#').isdigit() and int(str(r['name']).lstrip('#')) in built
+                  else 'records and framework only'].append(r['seconds'])
+    if any(split.values()):
+        print('\n## Pipeline waits\n\n| | Waits | Total | Median | p90 | Longest |\n|---|---:|---:|---:|---:|---:|')
+        for k, v in split.items():
+            if v:
+                print(f'| {k} | {len(v)} | {fmt(sum(v))} | {fmt(pct(v, .5))} | {fmt(pct(v, .9))} | {fmt(max(v))} |')
     by = collections.defaultdict(list)
     for r in rows:
         if r['phase'] == 'local_check':
