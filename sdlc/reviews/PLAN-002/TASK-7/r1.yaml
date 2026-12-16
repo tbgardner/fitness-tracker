@@ -1,0 +1,134 @@
+id: REV-TASK-7-r1
+type: review
+task: PLAN-002/TASK-7
+change_request: "pull request #445"
+commit: "4dfbed50a42949042f21ee35d83a994b582723f5"
+round: 1
+date: 2026-12-16
+packet: "e2f056499389dfd3d58a76e87e5c0020e9a23cd340a6e0dd068689c6364aa18a"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Kotlin unit tests", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # Acceptance gate: success
+  contract: pass           # Acceptance gate: success
+  security_scan: "not reported"   # no security-scan job among the pipeline results given for 4dfbed5
+  scope: pass              # pr-pipeline / "Which parts changed": success; diff touches only tests/acceptance/src/ui/** (COMP-11 test paths)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_1_3_1 (CalendarButtonAndDotsUiTest.kt:47-87): six exercises, one per group, on one day; order from the cell label; distinctness and 3:1 against AppTheme.surface on the theme tokens (TST-002 ui strategy; D-6 says the dots sit on surface; Theme.kt:30, Theme.kt:50)"
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_3_1_1: 20 days with a workout, a 360 dp high window, CalendarScreens.scrollToEndAndBack checks before and after every swipe in both directions and fails if nothing scrolls; assertLogWorkoutFullyVisible checks the window bounds and the navigation bar"
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_3_2_1: fixed clock 12:00 UTC = 14:00 UTC+2 (UiHarness.kt:74 noonOf); asserts the date 2026-12-15, the time 14:00 and the +02:00 offset of the new workout; read from the saved workout as TST-001's TC-4.2.1 does (see F-4)"
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_1_1: the earlier workout of 2026-12-08 with 5 × 105 and 5 × 100; assertThreeColumns orders the cells left to right (CalendarScreens.kt assertThreeColumns); cell texts '5 × 105' and '5 × 100' (removing ' kg' is allowed by DES-001 §3.2 line 125, 'a unit kg may follow'); the date as '8 December' per DES-001 §3.2's '<day> <month>'"
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_2_1: 3 previous sets and 4 entered; rows 1-3 compared by the label 'Previous performance set <n>'; row 4 is asserted to be exactly empty"
+    - id: TC-4.3.1
+      verdict: not_proven
+      evidence:
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_3_1 asserts only that the text is shown somewhere on the screen. It doesn't check that it is in the previous-performance column (F-1)"
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_4_1: WindowWidth.NARROW = 360 (UiHarness.kt:56); assertColumnsFullyVisible checks the window bounds, that the text layout doesn't overflow (the label is on the Text node itself, LogWorkoutScreen.kt:357) and that no node scrolls sideways"
+    - id: TC-4.4.2
+      verdict: proven
+      evidence:
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_4_2: as TC-4.4.1, with '5 × 1000'"
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tst_002_tc_5_1_1: todayCells() == [2026-12-15], and the exact label 'Calendar day 2026-12-15, Today' (D-6 label; this label is the mark that doesn't rely on colour)"
+    - id: TC-5.1.2
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tc_5_1_2: Instant 2026-12-15T21:30Z with zone UTC+2; the name is unprefixed, correct because TST-001 has no TC-5.1.2"
+    - id: TC-5.1.3
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tc_5_1_3: workout with Barbell Bench Press on 2026-12-15; label ['Calendar day 2026-12-15', 'Chest dot', 'Today']"
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tst_002_tc_5_2_1: November 2026, then January 2027, todayCells() empty in each"
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tst_002_tc_5_3_1: March 2027; the message and a clickable 'Log workout' inside the group 'Empty month' (DES-002 §3.2)"
+    - id: TC-5.3.2
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tst_002_tc_5_3_2: no workouts; the 15th is marked and the message is shown"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tst_002_tc_5_4_1: one workout on 2026-12-01; waits for its dot before asserting the message is absent"
+    - id: TC-5.4.2
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tc_5_4_2: only workout on 2026-12-31; December has no message and January has it"
+    - id: TC-5.5.1
+      verdict: not_proven
+      evidence:
+        - "CalendarTodayUiTest.tc_5_5_1 asserts emptyMonthMessageShown(), which TC-5.5.1's then doesn't state (F-2)"
+  design_conformance: []   # implements is empty (test task); the tests use DES-002 §3.2 labels, D-6 (', Today' and fixed clock/zone) and D-8 (no clipping, no sideways scroll) as the packet gives them
+  findings:
+    - id: F-1
+      severity: major
+      about: TC-4.3.1
+      text: "The case's then is 'the previous-performance column shows \"First time logging this exercise\"'. DES-002 §3.2 places this line 'above the exercise's set rows, in the previous-performance column'. The test (PreviousPerformanceColumnUiTest.kt, tst_002_tc_4_3_1) only checks that the text is shown somewhere on the screen. It passes whatever column the line is in, so it doesn't prove where the line is, which is the part US-4.AC-3 adds over SPEC-001/US-5.AC-3."
+      suggestion: "Add a set to Barbell Row. Then assert that the line's horizontal bounds fall inside the previous-performance column: left at or after the left of 'Previous performance set 1', and right at or before the left of the 'Barbell Row set 1 reps' cell. Or use an equivalent column check from CalendarScreens.kt."
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: TC-5.5.1
+      text: "CalendarTodayUiTest.tc_5_5_1 asserts emptyMonthMessageShown() ('the month is shown as an empty month'). TC-5.5.1's then doesn't state that expectation; it belongs to TC-5.3.1 (US-5.AC-3). This ties the case to another AC, and it is the only reason the test fails today ('month not shown as empty' in the hand-over)."
+      suggestion: "Remove that assertion. The given (no workout in March 2027) is already set by the fake API. Assert only the days, weekday headers, 'Previous month', 'Next month' and the legend."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/UiHarness.kt
+      text: "The heightDp modifier is split across lines (`if (heightDp !=\\n null)`) and is hard to read. CalendarScreens.workoutOn's KDoc says 'one exercise of [group]' but the function takes a vararg of exercises."
+      suggestion: "Pull the modifier into a local value: `val height = heightDp?.let { Modifier.requiredHeight(it.dp) } ?: Modifier`. Fix the KDoc."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: TC-3.2.1, TC-4.1.1
+      text: "TC-3.2.1 proves 'opens with the date and time of now' by saving the workout and reading the stored performedAt. It adds an exercise and a set that the case doesn't name. This matches TST-001's TC-4.2.1, and the extra steps assert nothing beyond the case. TC-4.1.1 also enters the sets' reps and weight, which the case doesn't need but which doesn't change what is asserted."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: TC-5.5.1
+      text: "dayCellParts() matches only clickable cells (hasClickAction). If an empty month's day cells aren't clickable, the 31-day check would miss them. It can't be confirmed today because the test stops at F-2's assertion first. Check it after F-2 is fixed."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

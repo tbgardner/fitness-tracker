@@ -1,0 +1,119 @@
+id: REV-TASK-7-r2
+type: review
+task: PLAN-002/TASK-7
+change_request: "pull request #445"
+commit: "e239713834b2a186e1ec829ae281a1730b738e96"
+round: 2
+date: 2026-12-16
+packet: "e2f056499389dfd3d58a76e87e5c0020e9a23cd340a6e0dd068689c6364aa18a"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # "Acceptance gate (unit, contract, ui, infra)": success
+  security_scan: "not reported"   # no security-scan job among the pipeline results given for e239713
+  scope: pass              # "Which parts changed" and pr-pipeline: success; the diff touches only tests/acceptance/src/ui/** (COMP-11 test and support paths)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_1_3_1: six exercises, one per muscle group, on 2026-12-10; the dot order is read from the cell label; the six colours are distinct and each has at least 3:1 contrast against AppTheme.surface, checked on the theme tokens (TST-002 ui strategy, D-6). Unchanged since round 1."
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_3_1_1: 20 days with a workout in a window 360 dp high; CalendarScreens.scrollToEndAndBack checks the button at every scroll position and fails if nothing scrolls. Unchanged since round 1."
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_3_2_1: the saved workout is dated 2026-12-15 at 14:00 with a +02:00 offset (fixed clock and zone). Unchanged since round 1 (see note F-4 of round 1)."
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_1_1: the earlier workout of 2026-12-08 with 5 × 105 and 5 × 100; assertThreeColumns checks the column order from left to right; the cell texts and '8 December' are asserted. Unchanged since round 1."
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_2_1: 3 previous sets and 4 entered; rows 1-3 are matched by 'Previous performance set <n>'; row 4 is asserted to be exactly empty. Unchanged since round 1."
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_3_1 now adds a set to Barbell Row and calls CalendarScreens.assertLineInPreviousColumn. That helper checks that the line is shown exactly once and that its left edge is at or after the left edge of 'Previous performance set 1' (LogWorkoutScreen.kt:357), and its right edge at or before the left edge of 'Barbell Row set 1 reps'. This proves the line is in the previous-performance column (DES-002 §3.2). Resolves F-1."
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_4_1: the window is 360 dp (WindowWidth.NARROW); assertColumnsFullyVisible checks the cells against the window bounds, checks that no text overflows, and checks that nothing scrolls sideways. Unchanged since round 1."
+    - id: TC-4.4.2
+      verdict: proven
+      evidence:
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_4_2: as TC-4.4.1, with '5 × 1000'. Unchanged since round 1."
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tst_002_tc_5_1_1: todayCells() is exactly [2026-12-15], and the cell's label is 'Calendar day 2026-12-15, Today' (D-6). Unchanged since round 1."
+    - id: TC-5.1.2
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tc_5_1_2: the clock is 2026-12-15T21:30Z in zone UTC+2. Unchanged since round 1."
+    - id: TC-5.1.3
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tc_5_1_3: the cell's label parts are ['Calendar day 2026-12-15', 'Chest dot', 'Today']. Unchanged since round 1."
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tst_002_tc_5_2_1: todayCells() is empty in November 2026 and in January 2027. Unchanged since round 1."
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tst_002_tc_5_3_1: in March 2027 the message and a clickable 'Log workout' are inside the group 'Empty month'. Unchanged since round 1."
+    - id: TC-5.3.2
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tst_002_tc_5_3_2: with no workouts, the 15th is marked as today and the message is shown. Unchanged since round 1."
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tst_002_tc_5_4_1: one workout on 2026-12-01; the test waits for its dot, then asserts the message is absent. Unchanged since round 1."
+    - id: TC-5.4.2
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tc_5_4_2: December has no message and January has it. Unchanged since round 1."
+    - id: TC-5.5.1
+      verdict: proven
+      evidence:
+        - "CalendarTodayUiTest.tc_5_5_1 no longer asserts the empty-month message. It asserts only what the case's then states: the 31 days of March 2027, the weekday headers, the 'Previous month' and 'Next month' buttons, and the legend with its groups. Resolves F-2. The change request reports that it passes today."
+  design_conformance: []   # implements is empty (test task)
+  findings:
+    - id: F-6
+      severity: note
+      about: "F-5 (round 1)"
+      text: "Settled. Day cells are clickable whether or not the month has workouts (CalendarScreen.kt:152 and CalendarScreen.kt:168). The only exception is the loading skeleton, which waitForMonth waits through. So dayCellParts() finds all 31 cells of an empty month."
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: TC-4.3.1
+      text: "assertLineInPreviousColumn uses the bounds of the 'Previous performance set 1' cell to mark the column. This is sound under D-8, where columns have weights, so the empty cell still has the column's width. If a later screen gave an empty previous cell zero width, the check would become stricter, not looser."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
+  - F-3
