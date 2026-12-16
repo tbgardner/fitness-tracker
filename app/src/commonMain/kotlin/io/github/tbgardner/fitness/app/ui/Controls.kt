@@ -147,13 +147,13 @@ fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 
 private val CardCorner = RoundedCornerShape(AppTheme.cornerLarge)
 
-/** A muscle-group dot (8 dp in lists, the theme's `dot` token on lists and the legend), named by its group. */
+/**
+ * A muscle-group dot, 8 dp as in lists (UXD-002-theme.yaml `dot`). Decorative: the row's own text names the group, so the
+ * dot adds no accessibility label (DES-002 §3.2 "Unchanged").
+ */
 @Composable
 fun MuscleGroupDot(group: MuscleGroup) {
-    Box(
-        Modifier.size(8.dp).background(AppTheme.muscleGroups[group.ordinal], CircleShape)
-            .semantics { contentDescription = ScreenLabels.dot(group) },
-    )
+    Box(Modifier.size(8.dp).background(AppTheme.muscleGroups[group.ordinal], CircleShape).clearAndSetSemantics {})
 }
 
 /**
