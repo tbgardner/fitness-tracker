@@ -60,6 +60,7 @@ class LoginAndProfileTest {
         onNode(hasText("Calendar")).assertIsSelected()
         listOf("PRs", "Profile").forEach { onNode(hasText(it) and hasClickAction()).assertExists() }
 
+        press("Profile")
         press("Log out")
 
         onNode(hasText("Log in") and hasClickAction()).assertExists()

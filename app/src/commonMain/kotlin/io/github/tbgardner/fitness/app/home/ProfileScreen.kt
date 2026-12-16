@@ -24,10 +24,15 @@ private const val NOT_FOUND = 404
 /**
  * The profile of the signed-in user, read with getProfile each time the screen is shown. A 404 means the account is being
  * deleted: [onAccountGone] signs out (DES-001 §9 "Deleted accounts"). Once the profile is shown, "Delete account" calls
- * [onDeleteAccount] with the account's email.
+ * [onDeleteAccount] with the account's email. "Log out" is shown here and on no other screen (DES-002 D-5): [onLogOut].
  */
 @Composable
-internal fun ProfileScreen(apiClient: FitnessApiClient, onDeleteAccount: (email: String) -> Unit, onAccountGone: () -> Unit) {
+internal fun ProfileScreen(
+    apiClient: FitnessApiClient,
+    onLogOut: () -> Unit,
+    onDeleteAccount: (email: String) -> Unit,
+    onAccountGone: () -> Unit,
+) {
     var email by remember { mutableStateOf<String?>(null) }
     var failure by remember { mutableStateOf<StringResource?>(null) }
     val accountGone by rememberUpdatedState(onAccountGone)
@@ -45,6 +50,7 @@ internal fun ProfileScreen(apiClient: FitnessApiClient, onDeleteAccount: (email:
         }
     }
 
+    TextButton(ScreenLabels.LOG_OUT, onClick = onLogOut)
     email?.let { accountEmail ->
         Line(accountEmail)
         TextButton(ScreenLabels.DELETE_ACCOUNT) { onDeleteAccount(accountEmail) }

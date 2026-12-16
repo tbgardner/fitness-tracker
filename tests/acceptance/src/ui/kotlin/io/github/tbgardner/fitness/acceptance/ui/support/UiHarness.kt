@@ -5,8 +5,10 @@ package io.github.tbgardner.fitness.acceptance.ui.support
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.LocalSystemTheme
@@ -88,8 +90,7 @@ const val TEST_WINDOW_TAG = "Test window"
 /**
  * Shows the app root as [ComposeUiTest.setContent] does, with what TST-002's ui cases set in the test:
  * - [widthDp]: the width the app is given (the window of the test is as wide as given, D-4); null leaves the test window as is;
- * - [allowWide]: the web entry point's flag (D-4). The unchanged app has no such parameter yet: until the task that adds it
- *   (PLAN-002/TASK-19) passes it in [AppUnderTest], asking for it fails the test instead of being ignored;
+ * - [allowWide]: the web entry point's flag (D-4), passed to the app root by [AppUnderTest];
  * - [clock] and [timeZone]: LocalClock and LocalTimeZone (D-6); null leaves the app's own;
  * - [appearance]: the device's light setting (D-3).
  */
@@ -109,7 +110,9 @@ fun ComposeUiTest.setAppContent(
                 AppUnderTest(cognito, api, allowWide, clock, timeZone)
             } else {
                 Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.requiredWidth(widthDp.dp).testTag(TEST_WINDOW_TAG)) {
+                    // Starts at the left edge of the test root: a window wider than the root (1280 dp in a 1024 dp root) is placed
+                    // there, not centred, so that its left part (the rail) can be reached by a click.
+                    Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).testTag(TEST_WINDOW_TAG)) {
                         AppUnderTest(cognito, api, allowWide, clock, timeZone)
                     }
                 }
@@ -118,15 +121,15 @@ fun ComposeUiTest.setAppContent(
     }
 }
 
-/** The one place that calls the app root: the task that adds `allowWide` to it passes the flag here (PLAN-002/TASK-19, D-4). */
+/** The one place that calls the app root; it passes `allowWide` (D-4). */
 @Composable
 private fun AppUnderTest(cognito: CognitoClient, api: FitnessApiClient, allowWide: Boolean, clock: Clock?, timeZone: TimeZone?) {
-    check(!allowWide) { "App has no allowWide parameter yet: PLAN-002/TASK-19 adds it and passes it from AppUnderTest" }
     when {
-        clock != null && timeZone != null -> App(cognitoClient = cognito, apiClient = api, clock = clock, timeZone = timeZone)
-        clock != null -> App(cognitoClient = cognito, apiClient = api, clock = clock)
-        timeZone != null -> App(cognitoClient = cognito, apiClient = api, timeZone = timeZone)
-        else -> App(cognitoClient = cognito, apiClient = api)
+        clock != null && timeZone != null ->
+            App(cognitoClient = cognito, apiClient = api, clock = clock, timeZone = timeZone, allowWide = allowWide)
+        clock != null -> App(cognitoClient = cognito, apiClient = api, clock = clock, allowWide = allowWide)
+        timeZone != null -> App(cognitoClient = cognito, apiClient = api, timeZone = timeZone, allowWide = allowWide)
+        else -> App(cognitoClient = cognito, apiClient = api, allowWide = allowWide)
     }
 }
 
@@ -203,15 +206,10 @@ fun ComposeUiTest.assertNotSignedIn() {
     assertTrue(!isSignedInShown(), "no navigation entry is shown")
 }
 
-/**
- * Signs out: when the navigation bar is shown, first chooses "Profile", where "Log out" is (D-5); then presses "Log out".
- * Passes on the unchanged app (no navigation bar label: "Log out" is on every screen) and on the restyled app.
- */
+/** Signs out: first chooses "Profile", where "Log out" is (D-5); then presses "Log out". */
 fun ComposeUiTest.signOut() {
-    if (navigationBarShown()) {
-        navigationEntry(NavigationTexts.PROFILE).performClick()
-        waitForIdle()
-    }
+    navigationEntry(NavigationTexts.PROFILE).performClick()
+    waitForIdle()
     onNode(hasText(AuthTexts.LOG_OUT) and hasClickAction()).performClick()
     waitForIdle()
     scanAccessibility()

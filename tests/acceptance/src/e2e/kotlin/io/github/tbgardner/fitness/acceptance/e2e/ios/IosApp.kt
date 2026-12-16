@@ -194,7 +194,7 @@ class IosApp(private val test: ComposeUiTest) {
     /** The login screen: its "Log in" button is shown. */
     fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
-    private val signedInMatcher = (hasText(PROFILE) and hasClickAction()) or hasText(LOG_OUT)
+    private val signedInMatcher = hasText(PROFILE) and hasClickAction()
 
     /** The day cell of [isoDate] is shown, with or without dots and ", Today" (waits for it). */
     fun seeDay(isoDate: String) = waitFor(dayCellMatcher(isoDate))
@@ -215,18 +215,15 @@ class IosApp(private val test: ComposeUiTest) {
         test.waitForIdle()
     }
 
-    /** Signs out. With the navigation bar shown "Log out" is on Profile (D-5, Q-1), so "Profile" is chosen first. */
+    /** Signs out: "Log out" is on Profile (D-5, Q-1), so "Profile" is chosen first. */
     fun signOut() {
         waitFor(signedInMatcher)
-        if (test.onAllNodes(hasContentDescription(NAVIGATION_BAR)).fetchSemanticsNodes().isNotEmpty()) press(PROFILE)
+        press(PROFILE)
         waitFor(hasText(LOG_OUT) and hasClickAction())
         press(LOG_OUT)
     }
 
-    /**
-     * Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown. The unchanged app offers "Log out" on every
-     * signed-in screen and has the same "Profile" button, so the check holds on both; waits for it to appear.
-     */
+    /** Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown; waits for it to appear. */
     fun assertLoggedIn() {
         val start = NSDate().timeIntervalSinceReferenceDate
         try {
@@ -285,7 +282,7 @@ class IosApp(private val test: ComposeUiTest) {
         }
     }
 
-    /** Not logged in: no navigation entry and no "Log out" is shown. */
+    /** Not logged in: no navigation entry is shown. */
     fun assertNotLoggedIn() {
         assertTrue(test.onAllNodes(signedInMatcher).fetchSemanticsNodes().isEmpty(), "no signed-in screen is shown")
     }

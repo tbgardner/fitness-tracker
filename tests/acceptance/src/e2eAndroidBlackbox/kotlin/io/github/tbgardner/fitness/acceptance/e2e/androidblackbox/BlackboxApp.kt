@@ -216,12 +216,9 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         find(By.text(ScreenText.LOG_IN))
     }
 
-    private val signedInSelectors = listOf(By.text(PROFILE), By.text(LOG_OUT))
+    private val signedInSelectors = listOf(By.text(PROFILE))
 
-    /**
-     * Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown. The unchanged app offers "Log out" on every
-     * signed-in screen and has the same "Profile" button, so the check holds on both; waits for either.
-     */
+    /** Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown; waits for it. */
     fun assertLoggedIn() {
         val shown = signedInSelectors.any { device.wait(Until.hasObject(it), TIMEOUT / signedInSelectors.size) } ||
             signedInSelectors.any { device.hasObject(it) }
@@ -232,10 +229,10 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         assertTrue(signedInSelectors.none { device.hasObject(it) }, "no signed-in screen is shown")
     }
 
-    /** Signs out. With the navigation bar shown "Log out" is on Profile (D-5, Q-1), so "Profile" is chosen first. */
+    /** Signs out: "Log out" is on Profile (D-5, Q-1), so "Profile" is chosen first. */
     fun signOut() {
         assertLoggedIn()
-        if (device.hasObject(By.desc(NAVIGATION_BAR))) press(PROFILE)
+        press(PROFILE)
         press(LOG_OUT)
     }
 

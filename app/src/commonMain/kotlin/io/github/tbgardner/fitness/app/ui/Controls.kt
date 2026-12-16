@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
@@ -59,16 +60,21 @@ private val Corner = RoundedCornerShape(AppTheme.cornerSmall)
 
 private val Body @Composable get() = AppTheme.body.toTextStyle()
 
-/** The white, scrollable page every screen is shown on, clear of the system bars and the keyboard. */
+/**
+ * The dark, scrollable page every screen is shown on, clear of the system bars and the keyboard unless the caller already is
+ * ([insets] false, as in the signed-in shell, which keeps its navigation outside the scrolling area). [maxWidth] is the
+ * width of the column of content.
+ */
 @Composable
-fun ScreenFrame(content: @Composable () -> Unit) {
+fun ScreenFrame(insets: Boolean = true, maxWidth: Dp = 400.dp, content: @Composable () -> Unit) {
     Box(
-        modifier = Modifier.fillMaxSize().background(AppTheme.background).safeDrawingPadding().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().background(AppTheme.background).then(if (insets) Modifier.safeDrawingPadding() else Modifier)
+            .verticalScroll(rememberScrollState()),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             // 8 dp at the sides, so that the calendar's seven day cells are each at least 48 dp wide on a 360 dp phone (NFR-7).
-            modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().padding(horizontal = 8.dp, vertical = 24.dp),
+            modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth().padding(horizontal = 8.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             content()
@@ -207,25 +213,6 @@ fun TextButton(text: String, enabled: Boolean = true, accessibilityLabel: String
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text, style = Body.copy(color = if (enabled) AccentColour else MutedColour))
-    }
-}
-
-/**
- * The name of a signed-in screen in the navigation shell: a button, so that tests and screen readers find it as one, with
- * the shown screen's one selected.
- */
-@Composable
-fun ScreenTab(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier = modifier
-            .heightIn(min = MinTouchTarget)
-            .background(if (selected) AccentColour else AppTheme.surface, Corner)
-            .border(1.dp, AccentColour, Corner)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.selected = selected },
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(text, style = Body.copy(color = if (selected) AppTheme.onAccent else AccentColour))
     }
 }
 
