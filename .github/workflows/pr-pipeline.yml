@@ -15,6 +15,11 @@ name: pr-pipeline
 on:
   pull_request:
     branches: [main]
+  # L-044: every merge runs it on main too. Only a run on the default branch writes the Gradle cache (setup-gradle is read-only
+  # on pull requests), so without it the Kotlin jobs had no cache of their own and fetched from Maven Central at once (HTTP 429);
+  # and `sdlc/run accept` counts only runs on main, so the ui cases had none since the last start by hand.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
