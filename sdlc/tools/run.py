@@ -1,6 +1,10 @@
 """sdlc/run — the orchestrator's steps as commands (orchestrator card v3). Each command does ONE step, prints
 Done / Found / Next / Waiting for, and stops. Nothing runs in the background and nothing starts on its own.
 
+  sdlc/run use [PLAN-nnn|default] the Plan every later command of this checkout runs for (kept in .sdlc/plan,
+                                  not committed); with no argument, shows which Plan is active and why
+  sdlc/run --plan PLAN-nnn CMD …  one command for another Plan. Which Plan: --plan, then SDLC_PLAN (set by
+                                  `sdlc/run auto` for its Brief's Plan), then `sdlc/run use`, then run.yaml's `plan`
   sdlc/run status                 ready, open, merged and blocked tasks of the plan; run settings
   sdlc/run task TASK-n            the whole task: start → implement → pr → review → merge → records, with fixes; it
                                   stops for blocking questions (after one round of the agent's own picks), your
@@ -100,7 +104,51 @@ from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, 
 ROOT = find_root(os.getcwd())
 os.chdir(ROOT)
 CFG = yaml.safe_load(open(os.path.join(ROOT, 'sdlc', 'run.yaml'), encoding='utf-8'))
-PLAN_REL = os.environ.get('SDLC_PLAN') or CFG['plan']   # `sdlc/run auto` sets SDLC_PLAN to its Brief's Plan
+USE_FILE = os.path.join(ROOT, '.sdlc', 'plan')   # `sdlc/run use PLAN-nnn`: this checkout's Plan (.sdlc/ is gitignored)
+
+
+def resolve_plan(ref):
+    """A Plan given by id (PLAN-002, found as sdlc/artifacts/*/PLAN-002.yaml) or by its path; returns the path from ROOT."""
+    ref = (ref or '').strip()
+    if re.fullmatch(r'PLAN-\d{3}', ref):
+        hits = sorted(glob.glob(os.path.join(ROOT, 'sdlc', 'artifacts', '*', f'{ref}.yaml')))
+        if len(hits) != 1:
+            raise SystemExit(f"error: {ref}: {'no' if not hits else 'more than one'} Plan file sdlc/artifacts/*/{ref}.yaml")
+        return os.path.relpath(hits[0], ROOT)
+    if not os.path.isfile(os.path.join(ROOT, ref)):
+        raise SystemExit(f'error: {ref}: no such Plan file (give PLAN-nnn or a path from the repository root)')
+    return os.path.relpath(os.path.join(ROOT, ref), ROOT)
+
+
+def _plan_flag():
+    """Takes `--plan PLAN-nnn` (or `--plan=…`) out of the command line, wherever it stands."""
+    for i, arg in enumerate(sys.argv[1:], 1):
+        if arg == '--plan' and i + 1 < len(sys.argv):
+            ref = sys.argv[i + 1]
+            del sys.argv[i:i + 2]
+            return ref
+        if arg.startswith('--plan='):
+            del sys.argv[i]
+            return arg.split('=', 1)[1]
+    return None
+
+
+def _active_plan():
+    """(path, where it came from): --plan, then SDLC_PLAN, then .sdlc/plan, then run.yaml."""
+    flag = _plan_flag()
+    if flag:
+        return resolve_plan(flag), '--plan'
+    if os.environ.get('SDLC_PLAN'):
+        return resolve_plan(os.environ['SDLC_PLAN']), 'SDLC_PLAN'
+    if os.path.isfile(USE_FILE):
+        used = open(USE_FILE, encoding='utf-8').read().strip()
+        if used:
+            return resolve_plan(used), '`sdlc/run use`'
+    return CFG['plan'], 'run.yaml'
+
+
+PLAN_REL, PLAN_SOURCE = _active_plan()
+os.environ['SDLC_PLAN'] = PLAN_REL   # the tools and sdlc/run commands this one starts work on the same Plan
 PLAN_PATH = os.path.join(ROOT, PLAN_REL)
 PLAN = yaml.safe_load(open(PLAN_PATH, encoding='utf-8'))
 PLAN_ID = PLAN['id']
@@ -136,6 +184,8 @@ def sh(cmd, cwd=ROOT, check=True, capture=True):
 
 def report(done, found=None, nxt=None, waiting=None, ok=True):
     print('\n' + '=' * 72)
+    if PLAN_REL != CFG['plan']:   # not run.yaml's Plan: say so, since the same TASK-n exists in every Plan
+        print(f"Plan:        {PLAN_ID} ({PLAN_REL}, from {PLAN_SOURCE})")
     print(f"Done:        {done}")
     for f in (found or []):
         print(f"Found:       {f}")
@@ -493,11 +543,12 @@ def _wait_pipeline(plat, number, subject, **kw):
         except Exception as e:   # measurement only: never stop the step
             print(f'(job timings not available: {e})', flush=True)
     aggregate = set(CFG.get('aggregate_checks') or [])
-    for j in jobs:
-        if j['run_s'] is not None:
+    for j in jobs:   # a skipped job took no time (and a skipped matrix job's name has ${{ matrix.… }} unresolved)
+        if j['run_s'] is not None and j['run_s'] >= 0 and j.get('result') not in ('skipped', 'neutral'):
             _timing(subject, 'pipeline_job', j['name'], j['run_s'], result=j['result'], number=number,
                     aggregate=j['name'] in aggregate)
-    real = [j for j in jobs if j['run_s'] is not None and j['name'] not in aggregate]
+    real = [j for j in jobs if j['run_s'] is not None and j['run_s'] >= 0 and j['name'] not in aggregate
+            and j.get('result') not in ('skipped', 'neutral')]
     line = f'Timings: pipeline wait {_fmt_s(waited)}'
     if real:
         slow = max(real, key=lambda j: j['run_s'])
@@ -1874,10 +1925,10 @@ def _approval_problems(meta, text, path, root):
         if pm.get('version') != par['version'] or pm.get('status') != 'approved':
             problems.append(f"parent {par['id']} v{par['version']} is not approved "
                             f"(it is v{pm.get('version')}, {pm.get('status')}): approve it first")
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=root, capture_output=True, text=True)
+    v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=root, capture_output=True, text=True)
     if v.returncode != 0:
         tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::')][-6:]
-        problems.append('the sdlc validators fail (.github/scripts/sdlc-validate.sh):\n               ' +
+        problems.append('the sdlc validators fail (sdlc/ci/sdlc-validate.sh):\n               ' +
                         '\n               '.join(tail))
     return problems
 
@@ -2814,7 +2865,7 @@ The human answered the question(s) below, and the answer needs a new version of 
    checklist (`- [ ]`): the tech lead confirms them again. Add one Changelog row for v{new_v} with author '{author}',
    naming {task}'s {qids} and the answer, the sections you changed, what did not change (components, decisions, API,
    data), and ending "{approved}". When the answer settles something §14 should record, add a row there, answered.
-3. Checks, all must pass: `bash .github/scripts/sdlc-validate.sh` (from the repository root).
+3. Checks, all must pass: `bash sdlc/ci/sdlc-validate.sh` (from the repository root).
 4. Commit the files you changed in one commit titled "Revise {des} to v{new_v} (answer to {task}'s {qids})". Don't push.
 
 **Amend, don't redesign.** If the answer needs a design decision rather than an amendment of the sections it names — a
@@ -2848,7 +2899,7 @@ revision:
    exactly so, `approvals.cases` unchanged; parents: {', '.join(f'{p} v{v}' for p, v in moved) or 'unchanged'}.
    Append one `changelog` entry for version {new_v} with author '{author}', naming {task}'s {qids} and the answer,
    saying the cases are unchanged, and ending "{approved}".
-3. Checks, all must pass: `bash .github/scripts/sdlc-validate.sh` (from the repository root).
+3. Checks, all must pass: `bash sdlc/ci/sdlc-validate.sh` (from the repository root).
 4. Commit `{rel}` in one commit titled "Revise {aid} to v{new_v} (answer to {task}'s {qids})". Don't push.
 
 If the answer needs a change to a case's given, when, then or verifies, change nothing and hand over `blocked`: that
@@ -2927,7 +2978,7 @@ def _revision_handover(text):
 
 
 def _validators(wt):
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
     if v.returncode == 0:
         return []
     tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::group')][-8:]
@@ -3494,7 +3545,7 @@ def _flc_checks(wt, fid, pending, want_status='draft'):
         problems.append(f"changes outside the record's component paths: {', '.join(outside)}")
     if not files - {rel}:
         problems.append('no change besides the record')
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
     if v.returncode != 0:
         tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::group')][-8:]
         problems.append('sdlc validators fail:\n' + '\n'.join('    ' + l for l in tail))
@@ -3600,7 +3651,7 @@ def _flc_record_checks(wt, rel, t, meta=None):
     outside = sorted(f for f in files - {rel} - arts if not matches(f, allowed))
     if outside:
         problems.append(f"changes outside the record's paths: {', '.join(outside)}")
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
     if v.returncode != 0:
         tail = [l for l in (v.stdout + v.stderr).splitlines() if l.strip() and not l.startswith('::group')][-8:]
         problems.append('sdlc validators fail:\n' + '\n'.join('    ' + l for l in tail))
@@ -4975,7 +5026,7 @@ def _draft_checks(step, target, folder, wt, chain, part=None):
     if p.stdout.strip() != 'all links resolve':
         fails.append('checklinks.py: ' + ' | '.join(p.stdout.splitlines()[:8]))
     if step == 'plan':
-        v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+        v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
         if v.returncode != 0:
             fails.append('sdlc-validate.sh: ' + ' | '.join([l for l in (v.stdout + v.stderr).splitlines()
                                                              if l.strip() and not l.startswith('::')][-8:]))
@@ -5275,6 +5326,7 @@ def _auto_next(brief):
 def _auto_tasks(brief, pid):
     path = _artifact_file(pid)
     plan_rel = os.path.relpath(path, ROOT)
+    _use_plan(plan_rel, f'sdlc/run auto {brief}')   # the commands its stops suggest run for the same Plan
     env = {'SDLC_PLAN': plan_rel}
     plan = yaml.safe_load(open(path, encoding='utf-8'))
     tasks = {t['id']: t for t in plan['tasks']}
@@ -5333,6 +5385,37 @@ def _last_report(text):
 
 
 LIMIT_RE = re.compile(r'ended with an error[\s\S]{0,600}?(usage limit|hit your|rate limit|limit will reset|resets? at)', re.I)
+
+
+def _use_plan(rel, why):
+    """Remembers [rel] as this checkout's Plan in .sdlc/plan; says so when it changes."""
+    old = open(USE_FILE, encoding='utf-8').read().strip() if os.path.isfile(USE_FILE) else ''
+    if old and resolve_plan(old) == rel:
+        return
+    os.makedirs(os.path.dirname(USE_FILE), exist_ok=True)
+    with open(USE_FILE, 'w', encoding='utf-8') as f:
+        f.write(rel + '\n')
+    print(f'Plan for the commands that follow: {rel} ({why}; change it with `sdlc/run use`)', flush=True)
+
+
+def cmd_use(a):
+    """`sdlc/run use PLAN-nnn`: the Plan for every later command in this checkout, until changed; `default` goes back to
+    run.yaml's plan. --plan and SDLC_PLAN still win for one command."""
+    if a.plan:
+        if a.plan == 'default':
+            if os.path.isfile(USE_FILE):
+                open(USE_FILE, 'w', encoding='utf-8').close()   # empty: no Plan chosen
+            report(f"use — back to run.yaml's Plan: {CFG['plan']}.")
+        rel = resolve_plan(a.plan)
+        _use_plan(rel, 'sdlc/run use')
+        pid = yaml.safe_load(open(os.path.join(ROOT, rel), encoding='utf-8'))['id']
+        report(f'use — {pid} ({rel}) for every later command in this checkout.',
+               found=[f"run.yaml's plan stays {CFG['plan']}"] if rel != CFG['plan'] else None,
+               nxt='`sdlc/run status`')
+    report(f'use — active Plan: {PLAN_ID} ({PLAN_REL}), from {PLAN_SOURCE}.',
+           found=[f"run.yaml's plan: {CFG['plan']}"] + ([f'.sdlc/plan: {open(USE_FILE).read().strip()}']
+                                                         if os.path.isfile(USE_FILE) and open(USE_FILE).read().strip() else []),
+           nxt='`sdlc/run use PLAN-nnn` to change it, or `sdlc/run --plan PLAN-nnn <command>` for one command')
 
 
 def cmd_auto(a):
@@ -5495,7 +5578,7 @@ def _artifact_checks(aid, rel, wt):
                            text=True)
         if p.stdout.strip() != 'all links resolve':
             fails.append('checklinks.py: ' + ' | '.join(p.stdout.splitlines()[:8]))
-    v = subprocess.run(['bash', '.github/scripts/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+    v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
     if v.returncode != 0:
         fails.append('sdlc-validate.sh: ' + ' | '.join([l for l in (v.stdout + v.stderr).splitlines()
                                                          if l.strip() and not l.startswith('::')][-8:]))
@@ -5711,6 +5794,10 @@ def main():
     ap = argparse.ArgumentParser(prog='sdlc/run', description=__doc__.split('\n\n')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split('\n\n', 1)[1])
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('status').set_defaults(fn=cmd_status)
+    p = sub.add_parser('use', help='the Plan every later command of this checkout runs for (.sdlc/plan); no argument: '
+                                   'show the active Plan')
+    p.add_argument('plan', nargs='?', help="PLAN-nnn, a Plan file's path, or `default` (run.yaml's plan)")
+    p.set_defaults(fn=cmd_use)
     for name, fn in (('start', cmd_start), ('implement', cmd_implement), ('pr', cmd_pr), ('review', cmd_review),
                      ('fix', cmd_fix), ('adopt', cmd_adopt), ('merge', cmd_merge), ('records', cmd_records)):
         p = sub.add_parser(name)

@@ -5,20 +5,20 @@
 id: TST-002
 type: test
 title: "Fitness tracker — visual refresh"
-version: 2
+version: 3
 status: approved
 parents:
   - id: SPEC-002
-    version: 2   # cases are written from this
+    version: 3   # cases are written from this
   - id: DES-002
-    version: 1   # strategy and levels are based on this
+    version: 2   # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test-design agent)"
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 approvals:
-  cases: { by: "AI gate (gate-reviewer@1, claude-opus-5-5)", at: 2026-12-15 }
-  strategy: { by: "Tiberiu (tech lead)", at: 2026-12-15 }
+  cases: { by: "Tiberiu Gradinariu, through FLC-038", at: 2026-12-16 }
+  strategy: { by: "Tiberiu Gradinariu, through FLC-038", at: 2026-12-16 }
 
 strategy:
   levels:
@@ -191,6 +191,14 @@ test_cases:
       given: "a logged-in user in a browser window 1023 px wide, on Calendar",
       when: "the screen is shown",
       then: "the navigation bar is at the bottom of the screen, not on the left" }
+  - { id: TC-2.8.1, verifies: [SPEC-002/US-2.AC-8], kind: positive, level: ui,
+      given: "a logged-in user in a window 400 px wide on Log workout",
+      when: "they choose \"Add exercise\", then \"Cancel\"",
+      then: "after \"Add exercise\" the exercise picker is shown with no navigation bar; after \"Cancel\" Log workout is shown with the navigation bar at the bottom" }
+  - { id: TC-2.8.2, verifies: [SPEC-002/US-2.AC-8], kind: boundary, level: ui,
+      given: "a logged-in user in a browser window 1280 × 800 px (allowWide), on Log workout",
+      when: "they choose \"Add exercise\"",
+      then: "the exercise picker is shown and the navigation bar stays on the left side as a rail" }
 
   # ── US-3 Button that stays visible ──
   - { id: TC-3.1.1, verifies: [SPEC-002/US-3.AC-1], kind: positive, level: ui,
@@ -403,3 +411,7 @@ changelog:
     date: 2026-12-15
     author: "AI (test-design agent)"
     change: "Strategy part from DES-002 v1: levels, environments, test data, ownership, nfr_approach, exit criteria and every case's level (and manual_reason); automation exception proposed (91.8%). Cases (given, when, then, verifies) unchanged"
+  - version: 3
+    date: 2026-12-16
+    author: "Claude (by hand), for the tech lead and the PM"
+    change: "SPEC-002 v3, DES-002 v2 (FLC-038): TC-2.8.1 and TC-2.8.2 verify US-2.AC-8, level ui; every other case and the strategy unchanged"

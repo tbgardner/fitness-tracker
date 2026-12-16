@@ -1,0 +1,51 @@
+# sdlc framework jobs for a GitLab product (the counterpart of the sdlc job in a GitHub product's pull-request workflow).
+# Include it from the product's .gitlab-ci.yml, and list the `sdlc` stage among the product's stages (a job whose stage
+# isn't listed fails the pipeline's validation):
+#   include:
+#     - local: sdlc/ci/gitlab-ci.yml
+#   stages: [sdlc, build, test, deploy]
+#
+# One pipeline per push: the `workflow` below runs a merge request pipeline while a merge request is open and a branch
+# pipeline otherwise, so the product's jobs and these run in the same pipeline. The product's own jobs need no rules for
+# that. GitLab deep-merges an included `workflow:` with the product's: a product `workflow: name:` keeps these rules,
+# but a product `workflow: rules:` replaces them, so copy these rules into it then.
+# Merged-results pipelines (Settings → Merge requests) work too: pr-base.sh measures the change against the merge commit's
+# first parent, and adapters/gitlab/platform.py reads the merge request's head pipeline.
+# Name the jobs whose JUnit XML the acceptance report reads `test-results-…`, and declare it as `artifacts: reports:
+# junit:` so failing cases reach the agents (adapters/gitlab/platform.py).
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+.sdlc-python:
+  image: python:3.12          # the full image: it has git, which the checks need
+  before_script:
+    - pip install --quiet pyyaml
+  variables:
+    GIT_DEPTH: 0
+    PYTHONDONTWRITEBYTECODE: "1"
+
+sdlc validators:
+  extends: .sdlc-python
+  stage: sdlc
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - bash sdlc/ci/sdlc-validate.sh
+
+sdlc change request checks:
+  extends: .sdlc-python
+  stage: sdlc
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - base="$(bash sdlc/ci/pr-base.sh "$CI_MERGE_REQUEST_DIFF_BASE_SHA")"
+    # Scope check for a Plan task's merge request (title "PLAN-NNN/TASK-n: …")
+    - bash sdlc/ci/sdlc-change-check.sh "$CI_MERGE_REQUEST_TITLE" "$base"
+    # A framework change adds a lesson; in a product that means an upgrade, whose commit says `Lesson: none — …`
+    - bash sdlc/ci/sdlc-lesson-check.sh "$base"

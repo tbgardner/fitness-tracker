@@ -1,6 +1,6 @@
-# PLAN-002 v2 — Fitness tracker — visual refresh
+# PLAN-002 v4 — Fitness tracker — visual refresh
 
-> Generated from `PLAN-002.yaml` — do not edit. Status: **approved**. Parent: DES-002 v1, TST-002 v2, UXD-002 v1.
+> Generated from `PLAN-002.yaml` — do not edit. Status: **approved**. Parent: DES-002 v3, TST-002 v3, UXD-002 v2.
 
 **32 tasks** — 29 agent, 3 human — in 12 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
 
@@ -18,7 +18,7 @@ The walking skeleton: baselines and test harnesses first, then the generated dar
 | TASK-12 | Write the infra tests for the theme and the colour check | agent | S | ai | 3 | TASK-5 | 0 |
 | TASK-14 | Generate the theme from the approved theme file and add the theme and colour checks | agent | M | human | 4 | TASK-1, TASK-12 | 2 |
 | TASK-17 | Bundle the fonts and apply the dark theme at the root of the app | agent | M | ai | 5 | TASK-6, TASK-14 | 2 |
-| TASK-19 | Build the navigation bar and move Log out to Profile | agent | M | ai | 6 | TASK-3, TASK-6, TASK-17 | 7 |
+| TASK-19 | Build the navigation bar and move Log out to Profile | agent | M | ai | 6 | TASK-3, TASK-6, TASK-17 | 8 |
 
 ## MS-2: Restyled screens
 

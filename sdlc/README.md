@@ -78,6 +78,15 @@ The framework changes as we run it. Each change records what taught us to make i
 
 `check_lessons.py` checks the Log's form (run by `sdlc-validate.sh`, so also locally) and, on every change request, that a framework change adds an entry or says `Lesson: none`.
 
+## Framework releases: one framework, many products
+
+The framework lives in its own repository, [tbgardner/sdlc-framework](https://github.com/tbgardner/sdlc-framework); `framework.yaml` there lists the files it owns. Each product repository holds a copy of one tagged release at the same paths, and `sdlc/framework.lock.yaml` records the release and a checksum per file.
+
+- **Change the framework in its own repository**, with its lesson in `LESSONS.md` as above, and release it as a tag (`v0.2.0`). Never edit the framework's files in a product: `sdlc/framework check` (run by `sdlc-validate.sh`) fails on a local edit.
+- **Bring a release into a product:** `sdlc/framework upgrade v0.2.0` replaces the framework's files, removes the ones the release dropped and rewrites the lock. Review the diff, run the validators and merge it as one change request. Each product upgrades when it is ready.
+- **First install** (from the product's root): clone the framework at a tag, then `python3 <checkout>/sdlc/tools/framework.py install --from <checkout>`. Then write the product's own files: `sdlc/constitution.md`, `sdlc/scope.yaml` and `sdlc/run.yaml` (templates in `templates/`), and a pipeline that runs `sdlc/ci/sdlc-validate.sh`.
+- `sdlc/framework status` shows the installed release.
+
 ## Folder layout (in a product repository)
 
 ```
@@ -91,9 +100,31 @@ sdlc/
   autonomy/                one digest per autonomous Brief: what agents decided and AI gates approved
   releases/                REL, ACC, FBK
   usage/                   one usage ledger per Brief (+ product.yaml)
-  templates/  tools/  agents/  conventions.md  README.md   (the framework itself)
-  LESSONS.md               what running the framework taught us, and the change each lesson led to
+  run.yaml                 settings for sdlc/run (template: templates/run.yaml)
+  framework.lock.yaml      the framework release installed here, and a checksum per file
+  templates/  tools/  agents/  ci/  design/  conventions.md  README.md  run  framework   (the framework itself)
+  LESSONS.md               what running the framework taught us, and the change each lesson led to (framework's)
+adapters/                  agent runtime and git platform adapters (framework's)
+.claude/skills/sdlc/       the `sdlc` skill for the Claude Code mode (framework's)
+.claude/settings.json      the product's own Claude Code settings: the usage hooks (adapters/claude-code/settings.example.json)
 ```
+
+## Two ways to drive the steps
+
+The steps, artifacts, IDs, checkers and human gates are the same either way; what differs is who moves the work along.
+
+- **`sdlc/run` (the orchestrator command, below):** one command per step, worktrees, parallel test agents, waves,
+  pipelines waited on and fixed, an autonomous mode. Built for a product with many tasks and several agents at once.
+- **Claude Code mode:** Claude Code itself plays each step's role from its card, guided by the `sdlc` skill
+  ([`.claude/skills/sdlc/SKILL.md`](../.claude/skills/sdlc/SKILL.md), installed with the framework): "draft the Spec for
+  BRF-001", "implement TASK-3", "review TASK-3 in a fresh session". It runs the step's checkers, opens a change request
+  per step and waits for the human's approval there. The pipeline runs every checker (`sdlc/ci/sdlc-validate.sh`), so
+  the guarantees don't depend on the driver. Usage comes from Claude Code's own session log:
+  `adapters/claude-code/session_usage.py begin|end` around each step, with the hooks of
+  [`settings.example.json`](../adapters/claude-code/settings.example.json) copied into the product's
+  `.claude/settings.json`. Suits a small product with one person as PM and tech lead.
+
+A product picks one per Brief; `sdlc/run status` and `readiness.py` read the same artifacts in both.
 
 ## Running a Plan: `sdlc/run`
 
