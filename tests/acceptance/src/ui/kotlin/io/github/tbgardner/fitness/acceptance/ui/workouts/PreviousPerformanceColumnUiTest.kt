@@ -12,6 +12,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.SQUAT
 import io.github.tbgardner.fitness.acceptance.ui.support.WindowWidth
 import io.github.tbgardner.fitness.acceptance.ui.support.addSet
 import io.github.tbgardner.fitness.acceptance.ui.support.assertColumnsFullyVisible
+import io.github.tbgardner.fitness.acceptance.ui.support.assertLineInPreviousColumn
 import io.github.tbgardner.fitness.acceptance.ui.support.assertShownText
 import io.github.tbgardner.fitness.acceptance.ui.support.assertThreeColumns
 import io.github.tbgardner.fitness.acceptance.ui.support.enterSet
@@ -104,10 +105,13 @@ class PreviousPerformanceColumnUiTest {
 
         // When they add Barbell Row
         startWorkoutWithExercise(FakeExercises.BARBELL_ROW)
+        val row = FakeExercises.BARBELL_ROW
+        addSet(row)
         waitUntil("the previous-performance column answers", 5_000) { shown(CalendarTexts.FIRST_TIME) }
 
         // Then the previous-performance column shows "First time logging this exercise"
         assertShownText(CalendarTexts.FIRST_TIME)
+        assertLineInPreviousColumn(CalendarTexts.FIRST_TIME, row, 1)
     }
 
     @Test

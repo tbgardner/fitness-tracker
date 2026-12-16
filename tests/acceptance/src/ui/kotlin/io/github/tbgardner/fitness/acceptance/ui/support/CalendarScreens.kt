@@ -64,7 +64,7 @@ suspend fun ComposeUiTest.startCalendarApp(
     return cognito
 }
 
-/** A workout of the fake API with one exercise of [group] ([name] from the catalogue) and one set. */
+/** A workout of the fake API on [date] with the given [exercises] (id, name from the catalogue, main muscle group), one set each. */
 fun workoutOn(id: Int, date: String, vararg exercises: Triple<String, String, MuscleGroup>): WorkoutDto = savedWorkout(
     "00000000-0000-4000-8000-${id.toString().padStart(12, '0')}",
     "${date}T08:00:00+02:00",
@@ -228,6 +228,21 @@ fun ComposeUiTest.assertThreeColumns(exercise: String, number: Int) {
         cells.previous.boundsInRoot.right <= cells.reps.boundsInRoot.left + 0.5f &&
             cells.reps.boundsInRoot.right <= cells.weight.boundsInRoot.left + 0.5f,
         "set $number: previous performance, reps and weight are three separate columns, in that order from left to right",
+    )
+}
+
+/**
+ * The line [text] is in the previous-performance column of set [number] of [exercise]: its horizontal bounds lie from the left of
+ * the cell "Previous performance set <n>" to the left of the reps cell (DES-002 §3.2: the line stays above the set rows, in that column).
+ */
+fun ComposeUiTest.assertLineInPreviousColumn(text: String, exercise: String, number: Int) {
+    val cells = setRowCells(exercise, number)
+    val lines = onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
+    assertEquals(1, lines.size, "\"$text\" is shown once")
+    val line = lines.single().boundsInRoot
+    assertTrue(
+        line.left >= cells.previous.boundsInRoot.left - 0.5f && line.right <= cells.reps.boundsInRoot.left + 0.5f,
+        "\"$text\" ($line) is in the previous-performance column, from ${cells.previous.boundsInRoot.left} to ${cells.reps.boundsInRoot.left}",
     )
 }
 

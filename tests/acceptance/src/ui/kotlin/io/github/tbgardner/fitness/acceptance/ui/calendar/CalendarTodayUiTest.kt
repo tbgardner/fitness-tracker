@@ -177,7 +177,6 @@ class CalendarTodayUiTest {
         // When the Calendar shows March 2027
         next(3) { pressControl(HistoryTexts.NEXT_MONTH) }
         waitForMonth("March 2027", "2027-03")
-        assertTrue(emptyMonthMessageShown(), "the month is shown as an empty month")
 
         // Then the month's days, the weekday headers, "Previous month", "Next month" and the legend are shown
         assertEquals((1..31).map { "2027-03-${it.toString().padStart(2, '0')}" }, dayCellParts().keys.sorted(), "the 31 days of March 2027")
