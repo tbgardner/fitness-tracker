@@ -32,12 +32,16 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -88,9 +92,25 @@ fun ScreenFrame(insets: Boolean = true, maxWidth: Dp = 400.dp, content: @Composa
     }
 }
 
+/**
+ * A text of an upper case style of the theme (UXD-002-theme.yaml `case: upper`): drawn in upper case, while the
+ * accessibility tree keeps the words as given, so that tests and screen readers find "Log in", not "LOG IN" (DES-002 §3.2).
+ */
+@Composable
+private fun UpperCaseText(text: String, style: TextStyle, isHeading: Boolean = false) {
+    BasicText(
+        text.uppercase(),
+        modifier = Modifier.clearAndSetSemantics {
+            this.text = AnnotatedString(text)
+            if (isHeading) heading()
+        },
+        style = style,
+    )
+}
+
 @Composable
 fun Title(text: String) {
-    BasicText(text, modifier = Modifier.semantics { heading() }, style = AppTheme.headline.toTextStyle())
+    UpperCaseText(text, AppTheme.headline.toTextStyle(), isHeading = true)
 }
 
 /** A line of plain text, such as a value the user's data holds. */
@@ -204,7 +224,7 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = AppTheme.action.toTextStyle(AppTheme.onAccent))
+        UpperCaseText(text, AppTheme.action.toTextStyle(AppTheme.onAccent))
     }
 }
 
