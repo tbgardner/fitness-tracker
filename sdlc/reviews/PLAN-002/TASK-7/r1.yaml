@@ -1,0 +1,104 @@
+```yaml
+id: REV-TASK-7-r1
+type: review
+task: PLAN-002/TASK-7
+change_request: "not yet opened (branch task/PLAN-002-TASK-7-skill)"
+commit: "1798dd5298ab2a0fc953656120c91950ca15a611"
+round: 1
+date: 2026-12-16
+packet: "e2f056499389dfd3d58a76e87e5c0020e9a23cd340a6e0dd068689c6364aa18a"
+agents:
+  author: "implementation-test (Claude Code / sdlc skill)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # :acceptance:wasmJsBrowserTest compiles; ktlintCheck clean (author's report)
+  tests: pass              # 66 tests; 12 fail, all new and all for behaviour not built yet (re-checked by the reviewer from build/test-results, see summary); every existing test passes
+  cases: pass              # check_cases.py --current TASK-7 --levels ui: cases pending (expected for a test task)
+  contract: "not run here"   # no contract-level change; pipeline not run yet
+  security_scan: "not run here"  # pipeline not run yet
+  scope: pass              # check_change.py and sdlc-change-check.sh vs origin/main pass; diff touches only tests/acceptance/src/ui/**
+  sdlc_validators: pass    # sdlc-validate.sh pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases:
+    - { id: TC-1.3.1, verdict: proven, evidence: ["tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/history/CalendarTodayAndEmptyMonthUiTest.kt:69 tst_002_tc_1_3_1: six groups on 2026-12-10, label order chest..core, AppTheme.muscleGroups distinct, contrast >= 3:1 against AppTheme.surface (D-7, TST-002 strategy: tokens not pixels); fails now at waitForDots (no ', <Group> dot' label)"] }
+    - { id: TC-3.1.1, verdict: not_proven, evidence: ["CalendarTodayAndEmptyMonthUiTest.kt:110 tst_002_tc_3_1_1 uses 20 workout days and scrolls end and back, but 'fully visible' rests on clipped bounds: F-1"] }
+    - { id: TC-3.2.1, verdict: proven, evidence: ["CalendarTodayAndEmptyMonthUiTest.kt:143 tst_002_tc_3_2_1: fixed clock 12:00 2026-12-15 UTC+2, calendar's own 'Log workout', saved performedAt is 2026-12-15 12:00 +02:00 (as TST-001 TC-4.2.1); passes already, the button exists today. See F-4"] }
+    - { id: TC-4.1.1, verdict: proven, evidence: ["tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/workouts/PreviousPerformanceColumnUiTest.kt:41 tst_002_tc_4_1_1: previous workout 2026-12-08 with 5 x 105 and 5 x 100; column order previous, reps, weight on one line; '5 × 105', '5 × 100'; date '8 December' (DES-001 §3.2 '<day> <month>'); fails now on the column order"] }
+    - { id: TC-4.2.1, verdict: proven, evidence: ["PreviousPerformanceColumnUiTest.kt:62 tst_002_tc_4_2_1: 3 previous sets, 4 entered; rows aligned by set number, sets 1-3 show their previous, set 4's cell empty; fails now on column order of set 4"] }
+    - { id: TC-4.3.1, verdict: proven, evidence: ["PreviousPerformanceColumnUiTest.kt:86 tst_002_tc_4_3_1: Barbell Row, no previous; 'First time logging this exercise' above the rows and in the previous column (DES-002 §3.2); fails now (line at the left, previous column at the right). See F-5"] }
+    - { id: TC-4.4.1, verdict: not_proven, evidence: ["PreviousPerformanceColumnUiTest.kt:101 tst_002_tc_4_4_1: 360 dp window and '5 × 105', but 'fully visible' rests on clipped bounds: F-1"] }
+    - { id: TC-4.4.2, verdict: not_proven, evidence: ["PreviousPerformanceColumnUiTest.kt:117 tst_002_tc_4_4_2: 360 dp window and '5 × 1000', but 'fully visible' rests on clipped bounds: F-1"] }
+    - { id: TC-5.1.1, verdict: proven, evidence: ["CalendarTodayAndEmptyMonthUiTest.kt:174 tst_002_tc_5_1_1: today 2026-12-15, cell label ends ', Today', only that cell marked (CalendarAndLogWorkoutScreens.kt:105); fails now. See F-3"] }
+    - { id: TC-5.1.2, verdict: proven, evidence: ["CalendarTodayAndEmptyMonthUiTest.kt:188 tc_5_1_2 (ID only in TST-002, bare name allowed): clock 2026-12-15T21:30:00Z, zone UTC+2, 15 December marked; fails now. See F-2"] }
+    - { id: TC-5.1.3, verdict: proven, evidence: ["CalendarTodayAndEmptyMonthUiTest.kt:199 tc_5_1_3: bench-press workout on 2026-12-15; label 'Calendar day 2026-12-15, Chest dot, Today'; fails now"] }
+    - { id: TC-5.2.1, verdict: proven, evidence: ["CalendarTodayAndEmptyMonthUiTest.kt:213 tst_002_tc_5_2_1: November 2026 then January 2027, no cell marked; passes already (negative case)"] }
+    - { id: TC-5.3.1, verdict: proven, evidence: ["CalendarTodayAndEmptyMonthUiTest.kt:233 tst_002_tc_5_3_1: March 2027 empty; message shown and, with a 'Log workout' button, inside the group 'Empty month' (DES-002 §3.2); fails now"] }
+    - { id: TC-5.3.2, verdict: proven, evidence: ["CalendarTodayAndEmptyMonthUiTest.kt:246 tst_002_tc_5_3_2: no workouts, 15 December marked and message shown; fails now"] }
+    - { id: TC-5.4.1, verdict: proven, evidence: ["CalendarTodayAndEmptyMonthUiTest.kt:258 tst_002_tc_5_4_1: one workout on 2026-12-01, message not shown after the dots are in; fails now at waitForDots. See F-6"] }
+    - { id: TC-5.4.2, verdict: proven, evidence: ["CalendarTodayAndEmptyMonthUiTest.kt:272 tc_5_4_2: only workout 2026-12-31; December without, January 2027 with the message; fails now at waitForDots. See F-6"] }
+    - { id: TC-5.5.1, verdict: proven, evidence: ["CalendarTodayAndEmptyMonthUiTest.kt:291 tst_002_tc_5_5_1: 31 days of March 2027, 'Mon'..'Sun', 'Previous month', 'Next month', legend with one entry per group (DES-001 §3.2); passes already"] }
+  design_conformance:
+    - { id: "DES-002 §3.2", verdict: met, evidence: ["CalendarAndLogWorkoutScreens.kt:40-49 labels 'Calendar day <date>, <Group> dot, ..., Today', 'Empty month', 'No workouts this month'; ExerciseTexts.previousOfSet 'Previous performance set <n>'"] }
+    - { id: D-6, verdict: met, evidence: ["fixed clock and zone through setAppContent (UiHarness.kt clock/timeZone); ', Today' suffix; ring not asserted, see F-3"] }
+    - { id: D-8, verdict: met, evidence: ["CalendarAndLogWorkoutScreens.kt assertThreeSeparateColumns and assertColumnsFullyVisible (no sideways scroll, text not overflowing); 360 dp window asserted at :296"] }
+    - { id: "TST-002 strategy ui", verdict: met, evidence: ["shared screens, faked API and Cognito, accessibility scan through click()/startNewWorkoutFromCalendar(), colour on AppTheme tokens, 360 dp for TC-4.4.x, names per conventions L-041 (tst_002_ prefix for IDs TST-001 also has; bare tc_ for 5.1.2, 5.1.3, 5.4.2, which only TST-002 has)"] }
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-3.1.1, TC-4.4.1, TC-4.4.2; tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/CalendarAndLogWorkoutScreens.kt:202-221 and :294-306"
+      text: "'Fully visible' is checked by testing that SemanticsNode.boundsInRoot lies inside the test window. boundsInRoot is clipped (LayoutCoordinates.boundsInRoot() = localBoundingBoxOf(..., clipBounds = true)), so a button half scrolled under the edge of the calendar's scroll container, or a reps/weight field cut off at the right edge of the log-workout screen's scroll container, reports only its visible part and that part is always inside the window: the assertion passes for exactly the defect the cases are about. This round's own run shows the clipping: at scroll position 120 the button reports Rect(0,0,0,0), not an off-screen rect. TC-3.1.1 is only caught when the button is fully scrolled out, and only at 120 px steps; TC-4.4.x only by the previous cell's text-overflow check, not for the reps and weight columns."
+      suggestion: "Compare the clipped bounds with the node's unclipped size and position: e.g. require boundsInRoot.width == node.size.width and height == node.size.height (or build the rect from node.positionInRoot and node.size and assert it is inside the window), in assertLogWorkoutFullyVisible and in assertColumnsFullyVisible for all three columns. Keep the existing checks."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-5.1.2; CalendarTodayAndEmptyMonthUiTest.kt:191"
+      text: "The test uses the case's exact data, but that data cannot tell the user's time zone from UTC: 2026-12-15 21:30 UTC is also 15 December in UTC, so an app that takes today in UTC passes too. The boundary would bite at, for example, 2026-12-15 00:30 in UTC+2 (2026-12-14 22:30 UTC). This is a property of TST-002's case, not of the test."
+      suggestion: "For the test-design agent at the next TST-002 version: pick a moment whose UTC date differs from the local date. No change in this task."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-5.1.1; CalendarTodayAndEmptyMonthUiTest.kt:181-185"
+      text: "'Not colour alone' is proven by the label part ', Today' only; the ring of D-6 is not asserted. This follows TST-002's strategy (labels, tokens, not pixels)."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-3.2.1; CalendarTodayAndEmptyMonthUiTest.kt:155-169"
+      text: "The date and time of the opened workout are read from the performedAt the fake API receives after saving (adding an exercise and a set first), not from the opened screen, as TST-001 TC-4.2.1 does. It passes on today's app, which already has the button."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: minor
+      about: "TC-4.3.1; PreviousPerformanceColumnUiTest.kt:97"
+      text: "The test also asserts that set 1's previous cell is empty, which the case's 'then' does not state (it comes from DES-001 §3.2 'empty when there is no previous set'). It agrees with the Design, so it won't fail a correct screen, but it is an expectation beyond the case."
+      suggestion: "Drop it, or say in a comment that it is the Design's rule, not the case's."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "TC-5.4.1, TC-5.4.2; CalendarTodayAndEmptyMonthUiTest.kt:265, :279"
+      text: "Both wait for the ', <Group> dot' label before asserting the message is absent, so they keep failing until the dots labels of US-1 are built, even if the empty month is built first. It avoids a vacuous pass before the month's workouts load, so it is a fair choice; the implementing tasks should know."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+```
+
+Summary for the change request:
+
+REV-TASK-7-r1: changes requested (1 major).
+- 17 tests, one per case, named per conventions (tst_002_ prefix where TST-001 has the same ID). 12 fail, each for behaviour not yet built; 5 pass already (TC-3.2.1, 5.2.1, 5.5.1, 4.4.1, 4.4.2). The reviewer reproduced this from the test results.
+- F-1 (major): "fully visible" in TC-3.1.1 and TC-4.4.1/4.4.2 compares clipped boundsInRoot with the window. A partly hidden button or column therefore still passes. Compare against the node's unclipped size.
+- F-5 (minor): TC-4.3.1 asserts an empty set-1 cell that the case doesn't state.
+- Notes: TC-5.1.2's case data can't tell UTC from local time (a matter for TST-002); TC-5.1.1 checks the label only, not the ring; TC-3.2.1 reads the saved performedAt; TC-5.4.x depend on the dots label.
+- Scope clean: only tests/acceptance/src/ui/**. UiHarness gains an optional heightDp, and existing callers are unchanged.
