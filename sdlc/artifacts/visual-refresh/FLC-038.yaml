@@ -6,7 +6,7 @@ id: FLC-038
 version: 2                 # v2 (2026-12-16): adds DES-002, UXD-002 and PLAN-002, which a new SPEC-002 version needs (the validators)
 type: small_change         # UXD-002 §4 already says the exercise screens cover the bar; SPEC-002 has no AC for it, so one is added
 title: "Hide the phone navigation bar on the exercise picker, exercise details and create exercise screens"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-16: #425 merged (39a22ca)
 origin: >
   ACC-002-MS-1 (16 Dec). Android e2e cases TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-8.1.3 and TC-10.2.1 failed in deploy runs
   49640116367 (6c7d094) and 49714238525 (38c9079): on the 320 × 640 px CI emulator, with the keyboard open, the exercise
