@@ -20,6 +20,7 @@ import io.github.tbgardner.fitness.app.ui.Card
 import io.github.tbgardner.fitness.app.ui.ErrorCard
 import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.MuscleGroupDot
+import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.SkeletonBlock
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
@@ -80,6 +81,8 @@ internal fun PrDashboardScreen(apiClient: FitnessApiClient) {
                 MuscleGroupDot(record.mainMuscleGroup)
                 Line(record.exerciseName)
             }
+            // The group's name as well as its dot, so that the group is not marked by colour alone (UXD-002 §3 PRs).
+            BasicText(ScreenLabels.muscleGroup(record.mainMuscleGroup), style = AppTheme.small.toTextStyle(AppTheme.textMuted))
             // "<reps> × <weight>" (DES-001 §3.2) in the display face; the score and the date are SA-1 words.
             BasicText("${record.reps} × ${plainNumber(record.weightKg)} kg", style = AppTheme.title.toTextStyle())
             Line("Score: ${plainNumber(record.setScore)}")

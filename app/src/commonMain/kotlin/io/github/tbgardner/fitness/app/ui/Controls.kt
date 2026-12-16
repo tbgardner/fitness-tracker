@@ -239,12 +239,6 @@ fun ErrorCard(message: StringResource) {
     }
 }
 
-/** A message of the theme on a card (UXD-002 §5 "Empty"): the existing text, nothing new. */
-@Composable
-fun MessageCard(message: StringResource) {
-    Card { Message(message, isError = false) }
-}
-
 /**
  * A grey shape where content will be (UXD-002 §5 "Loading"): `surface_raised`, no text, no spinner, hidden from the
  * accessibility tree.
