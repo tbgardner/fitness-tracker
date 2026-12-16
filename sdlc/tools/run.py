@@ -1,6 +1,10 @@
 """sdlc/run — the orchestrator's steps as commands (orchestrator card v3). Each command does ONE step, prints
 Done / Found / Next / Waiting for, and stops. Nothing runs in the background and nothing starts on its own.
 
+  sdlc/run use [PLAN-nnn|default] the Plan every later command of this checkout runs for (kept in .sdlc/plan,
+                                  not committed); with no argument, shows which Plan is active and why
+  sdlc/run --plan PLAN-nnn CMD …  one command for another Plan. Which Plan: --plan, then SDLC_PLAN (set by
+                                  `sdlc/run auto` for its Brief's Plan), then `sdlc/run use`, then run.yaml's `plan`
   sdlc/run status                 ready, open, merged and blocked tasks of the plan; run settings
   sdlc/run task TASK-n            the whole task: start → implement → pr → review → merge → records, with fixes; it
                                   stops for blocking questions (after one round of the agent's own picks), your
@@ -100,7 +104,51 @@ from sdlc_lib import find_root, load_scope, matches, map_task_id, renumberings, 
 ROOT = find_root(os.getcwd())
 os.chdir(ROOT)
 CFG = yaml.safe_load(open(os.path.join(ROOT, 'sdlc', 'run.yaml'), encoding='utf-8'))
-PLAN_REL = os.environ.get('SDLC_PLAN') or CFG['plan']   # `sdlc/run auto` sets SDLC_PLAN to its Brief's Plan
+USE_FILE = os.path.join(ROOT, '.sdlc', 'plan')   # `sdlc/run use PLAN-nnn`: this checkout's Plan (.sdlc/ is gitignored)
+
+
+def resolve_plan(ref):
+    """A Plan given by id (PLAN-002, found as sdlc/artifacts/*/PLAN-002.yaml) or by its path; returns the path from ROOT."""
+    ref = (ref or '').strip()
+    if re.fullmatch(r'PLAN-\d{3}', ref):
+        hits = sorted(glob.glob(os.path.join(ROOT, 'sdlc', 'artifacts', '*', f'{ref}.yaml')))
+        if len(hits) != 1:
+            raise SystemExit(f"error: {ref}: {'no' if not hits else 'more than one'} Plan file sdlc/artifacts/*/{ref}.yaml")
+        return os.path.relpath(hits[0], ROOT)
+    if not os.path.isfile(os.path.join(ROOT, ref)):
+        raise SystemExit(f'error: {ref}: no such Plan file (give PLAN-nnn or a path from the repository root)')
+    return os.path.relpath(os.path.join(ROOT, ref), ROOT)
+
+
+def _plan_flag():
+    """Takes `--plan PLAN-nnn` (or `--plan=…`) out of the command line, wherever it stands."""
+    for i, arg in enumerate(sys.argv[1:], 1):
+        if arg == '--plan' and i + 1 < len(sys.argv):
+            ref = sys.argv[i + 1]
+            del sys.argv[i:i + 2]
+            return ref
+        if arg.startswith('--plan='):
+            del sys.argv[i]
+            return arg.split('=', 1)[1]
+    return None
+
+
+def _active_plan():
+    """(path, where it came from): --plan, then SDLC_PLAN, then .sdlc/plan, then run.yaml."""
+    flag = _plan_flag()
+    if flag:
+        return resolve_plan(flag), '--plan'
+    if os.environ.get('SDLC_PLAN'):
+        return resolve_plan(os.environ['SDLC_PLAN']), 'SDLC_PLAN'
+    if os.path.isfile(USE_FILE):
+        used = open(USE_FILE, encoding='utf-8').read().strip()
+        if used:
+            return resolve_plan(used), '`sdlc/run use`'
+    return CFG['plan'], 'run.yaml'
+
+
+PLAN_REL, PLAN_SOURCE = _active_plan()
+os.environ['SDLC_PLAN'] = PLAN_REL   # the tools and sdlc/run commands this one starts work on the same Plan
 PLAN_PATH = os.path.join(ROOT, PLAN_REL)
 PLAN = yaml.safe_load(open(PLAN_PATH, encoding='utf-8'))
 PLAN_ID = PLAN['id']
@@ -136,6 +184,8 @@ def sh(cmd, cwd=ROOT, check=True, capture=True):
 
 def report(done, found=None, nxt=None, waiting=None, ok=True):
     print('\n' + '=' * 72)
+    if PLAN_REL != CFG['plan']:   # not run.yaml's Plan: say so, since the same TASK-n exists in every Plan
+        print(f"Plan:        {PLAN_ID} ({PLAN_REL}, from {PLAN_SOURCE})")
     print(f"Done:        {done}")
     for f in (found or []):
         print(f"Found:       {f}")
@@ -5275,6 +5325,7 @@ def _auto_next(brief):
 def _auto_tasks(brief, pid):
     path = _artifact_file(pid)
     plan_rel = os.path.relpath(path, ROOT)
+    _use_plan(plan_rel, f'sdlc/run auto {brief}')   # the commands its stops suggest run for the same Plan
     env = {'SDLC_PLAN': plan_rel}
     plan = yaml.safe_load(open(path, encoding='utf-8'))
     tasks = {t['id']: t for t in plan['tasks']}
@@ -5333,6 +5384,37 @@ def _last_report(text):
 
 
 LIMIT_RE = re.compile(r'ended with an error[\s\S]{0,600}?(usage limit|hit your|rate limit|limit will reset|resets? at)', re.I)
+
+
+def _use_plan(rel, why):
+    """Remembers [rel] as this checkout's Plan in .sdlc/plan; says so when it changes."""
+    old = open(USE_FILE, encoding='utf-8').read().strip() if os.path.isfile(USE_FILE) else ''
+    if old and resolve_plan(old) == rel:
+        return
+    os.makedirs(os.path.dirname(USE_FILE), exist_ok=True)
+    with open(USE_FILE, 'w', encoding='utf-8') as f:
+        f.write(rel + '\n')
+    print(f'Plan for the commands that follow: {rel} ({why}; change it with `sdlc/run use`)', flush=True)
+
+
+def cmd_use(a):
+    """`sdlc/run use PLAN-nnn`: the Plan for every later command in this checkout, until changed; `default` goes back to
+    run.yaml's plan. --plan and SDLC_PLAN still win for one command."""
+    if a.plan:
+        if a.plan == 'default':
+            if os.path.isfile(USE_FILE):
+                open(USE_FILE, 'w', encoding='utf-8').close()   # empty: no Plan chosen
+            report(f"use — back to run.yaml's Plan: {CFG['plan']}.")
+        rel = resolve_plan(a.plan)
+        _use_plan(rel, 'sdlc/run use')
+        pid = yaml.safe_load(open(os.path.join(ROOT, rel), encoding='utf-8'))['id']
+        report(f'use — {pid} ({rel}) for every later command in this checkout.',
+               found=[f"run.yaml's plan stays {CFG['plan']}"] if rel != CFG['plan'] else None,
+               nxt='`sdlc/run status`')
+    report(f'use — active Plan: {PLAN_ID} ({PLAN_REL}), from {PLAN_SOURCE}.',
+           found=[f"run.yaml's plan: {CFG['plan']}"] + ([f'.sdlc/plan: {open(USE_FILE).read().strip()}']
+                                                         if os.path.isfile(USE_FILE) and open(USE_FILE).read().strip() else []),
+           nxt='`sdlc/run use PLAN-nnn` to change it, or `sdlc/run --plan PLAN-nnn <command>` for one command')
 
 
 def cmd_auto(a):
@@ -5711,6 +5793,10 @@ def main():
     ap = argparse.ArgumentParser(prog='sdlc/run', description=__doc__.split('\n\n')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split('\n\n', 1)[1])
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('status').set_defaults(fn=cmd_status)
+    p = sub.add_parser('use', help='the Plan every later command of this checkout runs for (.sdlc/plan); no argument: '
+                                   'show the active Plan')
+    p.add_argument('plan', nargs='?', help="PLAN-nnn, a Plan file's path, or `default` (run.yaml's plan)")
+    p.set_defaults(fn=cmd_use)
     for name, fn in (('start', cmd_start), ('implement', cmd_implement), ('pr', cmd_pr), ('review', cmd_review),
                      ('fix', cmd_fix), ('adopt', cmd_adopt), ('merge', cmd_merge), ('records', cmd_records)):
         p = sub.add_parser(name)
