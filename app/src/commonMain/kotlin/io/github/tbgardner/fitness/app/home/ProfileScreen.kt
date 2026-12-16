@@ -10,8 +10,9 @@ import androidx.compose.runtime.setValue
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.ui.DestructiveTextButton
+import io.github.tbgardner.fitness.app.ui.ErrorCard
 import io.github.tbgardner.fitness.app.ui.Line
-import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.shared.api.ApiException
@@ -50,10 +51,9 @@ internal fun ProfileScreen(
         }
     }
 
+    failure?.let { ErrorCard(it) }
+    email?.let { Line(it) }
     TextButton(ScreenLabels.LOG_OUT, onClick = onLogOut)
-    email?.let { accountEmail ->
-        Line(accountEmail)
-        TextButton(ScreenLabels.DELETE_ACCOUNT) { onDeleteAccount(accountEmail) }
-    }
-    failure?.let { Message(it, isError = true) }
+    // "Delete account" at the bottom, in the error colour (UXD-002 §3).
+    email?.let { accountEmail -> DestructiveTextButton(ScreenLabels.DELETE_ACCOUNT) { onDeleteAccount(accountEmail) } }
 }

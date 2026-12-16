@@ -212,6 +212,54 @@ fun Message(value: String, isError: Boolean) {
 }
 
 /**
+ * An error as UXD-002 §5 shows it: the existing message on a card with a 1 dp border and an icon, both in the error colour,
+ * announced to screen readers like [Message].
+ */
+@Composable
+fun ErrorCard(message: StringResource) {
+    val value = stringResource(message)
+    Row(
+        modifier = Modifier.fillMaxWidth().background(AppTheme.surface, CardCorner).border(1.dp, ErrorColour, CardCorner).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // The icon is drawn, not text: the message alone is read.
+        Box(Modifier.size(24.dp).border(2.dp, ErrorColour, CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+            BasicText("!", style = AppTheme.small.toTextStyle(ErrorColour))
+        }
+        // The text node carries the words and the alert, as in [Message], so tests find it by its text.
+        BasicText(
+            value,
+            modifier = Modifier.weight(1f).semantics {
+                contentDescription = value
+                liveRegion = LiveRegionMode.Assertive
+            },
+            style = Body.copy(color = ErrorColour),
+        )
+    }
+}
+
+/**
+ * A grey shape where content will be (UXD-002 §5 "Loading"): `surface_raised`, no text, no spinner, hidden from the
+ * accessibility tree.
+ */
+@Composable
+fun SkeletonBlock(modifier: Modifier = Modifier, height: Dp = 48.dp) {
+    Box(modifier.fillMaxWidth().heightIn(min = height).background(AppTheme.surfaceRaised, ButtonCorner).clearAndSetSemantics {})
+}
+
+/** A text button in the error colour, for a destructive action (UXD-002 §3 Profile, "Delete account"). */
+@Composable
+fun DestructiveTextButton(text: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(text, style = AppTheme.bodyStrong.toTextStyle(ErrorColour))
+    }
+}
+
+/**
  * A one-line text field with its [label] inside, which names the field for tests and screen readers. With an [errorMessage]
  * it is highlighted and in the error state of the accessibility tree.
  */

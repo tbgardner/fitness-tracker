@@ -1,19 +1,29 @@
 package io.github.tbgardner.fitness.app.prs
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.calendar.MONTH_NAMES
 import io.github.tbgardner.fitness.app.exercises.MuscleGroupFilters
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.ui.Card
+import io.github.tbgardner.fitness.app.ui.ErrorCard
 import io.github.tbgardner.fitness.app.ui.Line
-import io.github.tbgardner.fitness.app.ui.Message
+import io.github.tbgardner.fitness.app.ui.MuscleGroupDot
+import io.github.tbgardner.fitness.app.ui.ScreenLabels
+import io.github.tbgardner.fitness.app.ui.SkeletonBlock
+import io.github.tbgardner.fitness.app.ui.theme.AppTheme
+import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
@@ -38,7 +48,7 @@ internal fun plainNumber(value: Double): String = if (value % 1.0 == 0.0) value.
  */
 @Composable
 internal fun PrDashboardScreen(apiClient: FitnessApiClient) {
-    var records by remember { mutableStateOf<List<PersonalRecordDto>>(emptyList()) }
+    var records by remember { mutableStateOf<List<PersonalRecordDto>?>(null) }
     var failure by remember { mutableStateOf<StringResource?>(null) }
     var group by remember { mutableStateOf<MuscleGroup?>(null) }
 
@@ -56,16 +66,30 @@ internal fun PrDashboardScreen(apiClient: FitnessApiClient) {
         }
     }
 
+    // Error at the top of the content, then the filters (UXD-002 §5).
+    failure?.let { ErrorCard(it) }
     MuscleGroupFilters(group) { group = it }
-    failure?.let { Message(it, isError = true) }
-    prsToShow(records, group).forEach { record ->
-        Column {
-            Line(record.exerciseName)
-            // "<reps> × <weight>" (DES-001 §3.2); the score and the date are SA-1 words.
-            Line("${record.reps} × ${plainNumber(record.weightKg)} kg")
+    val loaded = records
+    if (loaded == null) {
+        // Loading: grey shapes where the cards will be, no text (UXD-002 §5).
+        if (failure == null) repeat(LOADING_CARDS) { SkeletonBlock(height = 96.dp) }
+        return
+    }
+    prsToShow(loaded, group).forEach { record ->
+        Card {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MuscleGroupDot(record.mainMuscleGroup)
+                Line(record.exerciseName)
+            }
+            // The group's name as well as its dot, so that the group is not marked by colour alone (UXD-002 §3 PRs).
+            BasicText(ScreenLabels.muscleGroup(record.mainMuscleGroup), style = AppTheme.small.toTextStyle(AppTheme.textMuted))
+            // "<reps> × <weight>" (DES-001 §3.2) in the display face; the score and the date are SA-1 words.
+            BasicText("${record.reps} × ${plainNumber(record.weightKg)} kg", style = AppTheme.title.toTextStyle())
             Line("Score: ${plainNumber(record.setScore)}")
             val date = record.performedAt.localDate
             Line("${date.day} ${MONTH_NAMES[date.month.ordinal]} ${date.year}")
         }
     }
 }
+
+private const val LOADING_CARDS = 3
