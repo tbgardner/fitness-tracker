@@ -128,11 +128,11 @@ entries:
   duration_s: 24
   models:
     claude-opus-5-5:
-      input: 23
-      output: 10969
-      cache_read: 538439
-      cache_write: 56749
-  cost: 0.7811518
+      input: 4
+      output: 2648
+      cache_read: 122383
+      cache_write: 10307
+  cost: 0.1599086
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -236,11 +236,11 @@ entries:
   duration_s: 216
   models:
     claude-opus-5-5:
-      input: 113
-      output: 57043
-      cache_read: 5765142
-      cache_write: 234113
-  cost: 4.1672444
+      input: 35
+      output: 14564
+      cache_read: 2567411
+      cache_write: 29177
+  cost: 1.0383182
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -326,11 +326,11 @@ entries:
   duration_s: 46
   models:
     claude-opus-5-5:
-      input: 65
-      output: 38466
-      cache_read: 2553988
-      cache_write: 99356
-  cost: 2.0752256
+      input: 8
+      output: 5242
+      cache_read: 419231
+      cache_write: 15117
+  cost: 0.3096542
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -506,11 +506,11 @@ entries:
   duration_s: 94
   models:
     claude-opus-5-5:
-      input: 130
-      output: 93175
-      cache_read: 9717394
-      cache_write: 209465
-  cost: 5.483218800000001
+      input: 11
+      output: 8459
+      cache_read: 1289706
+      cache_write: 16185
+  cost: 0.5566452
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -542,11 +542,11 @@ entries:
   duration_s: 48
   models:
     claude-opus-5-5:
-      input: 136
-      output: 97470
-      cache_read: 10400303
-      cache_write: 222056
-  cost: 5.806452600000001
+      input: 6
+      output: 4295
+      cache_read: 682909
+      cache_write: 12591
+  cost: 0.3232338
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -722,11 +722,11 @@ entries:
   duration_s: 95
   models:
     claude-opus-5-5:
-      input: 239
-      output: 166842
-      cache_read: 22173383
-      cache_write: 475073
-  cost: 11.573056599999996
+      input: 15
+      output: 10882
+      cache_read: 2317361
+      cache_write: 19951
+  cost: 0.8407802
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -776,11 +776,11 @@ entries:
   duration_s: 45
   models:
     claude-opus-5-5:
-      input: 243
-      output: 172704
-      cache_read: 22491161
-      cache_write: 773154
-  cost: 14.138516199999994
+      input: 4
+      output: 5862
+      cache_read: 317778
+      cache_write: 298081
+  cost: 2.5654596
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -920,11 +920,11 @@ entries:
   duration_s: 10
   models:
     claude-sonnet-5-5:
-      input: 42
-      output: 15230
-      cache_read: 1334501
-      cache_write: 71894
-  cost: 0.5734100999999999
+      input: 6
+      output: 1273
+      cache_read: 230485
+      cache_write: 9915
+  cost: 0.0754505
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -956,11 +956,11 @@ entries:
   duration_s: 9
   models:
     claude-sonnet-5-5:
-      input: 46
-      output: 16391
-      cache_read: 1502434
-      cache_write: 79369
-  cost: 0.6317214
+      input: 4
+      output: 1161
+      cache_read: 167933
+      cache_write: 7475
+  cost: 0.0583113
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1028,11 +1028,11 @@ entries:
   duration_s: 48
   models:
     claude-sonnet-5-5:
-      input: 85
-      output: 45519
-      cache_read: 4399433
-      cache_write: 264437
-  cost: 1.9530513000000003
+      input: 7
+      output: 4915
+      cache_read: 580679
+      cache_write: 14217
+  cost: 0.1640999
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1064,11 +1064,11 @@ entries:
   duration_s: 37
   models:
     claude-sonnet-5-5:
-      input: 99
-      output: 49302
-      cache_read: 5523152
-      cache_write: 278063
-  cost: 2.1577852000000006
+      input: 14
+      output: 3783
+      cache_read: 1123719
+      cache_write: 13626
+  cost: 0.2047339
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1215,11 +1215,11 @@ entries:
   duration_s: 100
   models:
     claude-sonnet-5-5:
-      input: 136
-      output: 87278
-      cache_read: 8113680
-      cache_write: 627341
-  cost: 4.193783999999999
+      input: 13
+      output: 14255
+      cache_read: 1169244
+      cache_write: 192298
+  cost: 1.0286924
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1251,11 +1251,11 @@ entries:
   duration_s: 44
   models:
     claude-sonnet-5-5:
-      input: 145
-      output: 94546
-      cache_read: 9190190
-      cache_write: 649450
-  cost: 4.462568999999999
+      input: 9
+      output: 7268
+      cache_read: 1076510
+      cache_write: 22109
+  cost: 0.268785
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1341,11 +1341,11 @@ entries:
   duration_s: 19
   models:
     claude-sonnet-5-5:
-      input: 38
-      output: 14783
-      cache_read: 1263229
-      cache_write: 78795
-  cost: 0.5894088999999999
+      input: 4
+      output: 2879
+      cache_read: 164189
+      cache_write: 9687
+  cost: 0.0839649
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1719,11 +1719,11 @@ entries:
   duration_s: 79
   models:
     claude-sonnet-5-5:
-      input: 85
-      output: 49113
-      cache_read: 4334121
-      cache_write: 148003
-  cost: 1.5167241
+      input: 14
+      output: 10964
+      cache_read: 907017
+      cache_write: 20199
+  cost: 0.2811657
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1845,11 +1845,11 @@ entries:
   duration_s: 68
   models:
     claude-sonnet-5-5:
-      input: 132
-      output: 73441
-      cache_read: 8935249
-      cache_write: 220174
-  cost: 2.5088949
+      input: 8
+      output: 7113
+      cache_read: 897295
+      cache_write: 16067
+  cost: 0.2251435
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1899,11 +1899,11 @@ entries:
   duration_s: 131
   models:
     claude-sonnet-5-5:
-      input: 129
-      output: 60765
-      cache_read: 8379077
-      cache_write: 326756
-  cost: 2.7528396999999996
+      input: 30
+      output: 20000
+      cache_read: 2530474
+      cache_write: 187069
+  cost: 1.2013834
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1935,11 +1935,11 @@ entries:
   duration_s: 23
   models:
     claude-sonnet-5-5:
-      input: 137
-      output: 64097
-      cache_read: 9203306
-      cache_write: 339214
-  cost: 2.9184305999999998
+      input: 8
+      output: 3332
+      cache_read: 824229
+      cache_write: 12458
+  cost: 0.1655909
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1971,11 +1971,11 @@ entries:
   duration_s: 48
   models:
     claude-sonnet-5-5:
-      input: 149
-      output: 70371
-      cache_read: 10325265
-      cache_write: 557131
-  cost: 3.9650584999999996
+      input: 12
+      output: 6274
+      cache_read: 1121959
+      cache_write: 217917
+  cost: 1.0466279
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -2079,11 +2079,11 @@ entries:
   duration_s: 8
   models:
     claude-sonnet-5-5:
-      input: 25
-      output: 10859
-      cache_read: 748254
-      cache_write: 64633
-  cost: 0.4419974
+      input: 2
+      output: 1305
+      cache_read: 70539
+      cache_write: 5532
+  cost: 0.0422359
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -2169,11 +2169,11 @@ entries:
   duration_s: 28
   models:
     claude-sonnet-5-5:
-      input: 82
-      output: 59172
-      cache_read: 5215003
-      cache_write: 171772
-  cost: 1.8004723
+      input: 7
+      output: 4260
+      cache_read: 709686
+      cache_write: 13223
+  cost: 0.1664746
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -2259,11 +2259,11 @@ entries:
   duration_s: 19
   models:
     claude-sonnet-5-5:
-      input: 27
-      output: 6289
-      cache_read: 651707
-      cache_write: 50144
-  cost: 0.32869069999999995
+      input: 6
+      output: 1957
+      cache_read: 173527
+      cache_write: 7572
+  cost: 0.0672227
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -2367,11 +2367,11 @@ entries:
   duration_s: 81
   models:
     claude-sonnet-5-5:
-      input: 92
-      output: 42891
-      cache_read: 5217672
-      cache_write: 154616
-  cost: 1.5693252000000002
+      input: 17
+      output: 11870
+      cache_read: 1267681
+      cache_write: 21432
+  cost: 0.3312301
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -2421,11 +2421,11 @@ entries:
   duration_s: 29
   models:
     claude-sonnet-5-5:
-      input: 102
-      output: 48968
-      cache_read: 5907708
-      cache_write: 168326
-  cost: 1.7539588000000004
+      input: 8
+      output: 4421
+      cache_read: 523982
+      cache_write: 10165
+  cost: 0.1372842
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -2529,11 +2529,11 @@ entries:
   duration_s: 18
   models:
     claude-sonnet-5-5:
-      input: 27
-      output: 12203
-      cache_read: 700270
-      cache_write: 118499
-  cost: 0.6661069999999999
+      input: 4
+      output: 2768
+      cache_read: 80389
+      cache_write: 65649
+  cost: 0.2983229
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -2637,11 +2637,11 @@ entries:
   duration_s: 168
   models:
     claude-sonnet-5-5:
-      input: 64
-      output: 118019
-      cache_read: 6271089
-      cache_write: 484639
-  cost: 3.7459828999999996
+      input: 20
+      output: 23473
+      cache_read: 2910367
+      cache_write: 51146
+  cost: 0.7303907
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -2673,11 +2673,11 @@ entries:
   duration_s: 82
   models:
     claude-sonnet-5-5:
-      input: 69
-      output: 129797
-      cache_read: 6882231
-      cache_write: 781042
-  cost: 5.1104991
+      input: 5
+      output: 11778
+      cache_read: 611142
+      cache_write: 296403
+  cost: 1.3645162
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -2925,11 +2925,11 @@ entries:
   duration_s: 352
   models:
     claude-sonnet-5-5:
-      input: 85
-      output: 112823
-      cache_read: 9533096
-      cache_write: 580932
-  cost: 4.405437600000002
+      input: 22
+      output: 26721
+      cache_read: 3413190
+      cache_write: 318276
+  cost: 1.881677
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -2979,11 +2979,11 @@ entries:
   duration_s: 101
   models:
     claude-sonnet-5-5:
-      input: 93
-      output: 122068
-      cache_read: 10569120
-      cache_write: 917764
-  cost: 5.948834000000002
+      input: 8
+      output: 9245
+      cache_read: 1036024
+      cache_write: 336832
+  cost: 1.5433964
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -3087,11 +3087,11 @@ entries:
   duration_s: 61
   models:
     claude-sonnet-5-5:
-      input: 65
-      output: 64532
-      cache_read: 5470635
-      cache_write: 455146
-  cost: 3.0130975000000007
+      input: 10
+      output: 8785
+      cache_read: 981343
+      cache_write: 238830
+  cost: 1.1413243
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -3195,11 +3195,11 @@ entries:
   duration_s: 42
   models:
     claude-sonnet-5-5:
-      input: 38
-      output: 50083
-      cache_read: 2486407
-      cache_write: 181470
-  cost: 1.4754267
+      input: 10
+      output: 6327
+      cache_read: 740208
+      cache_write: 20269
+  cost: 0.2183868
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -3303,11 +3303,11 @@ entries:
   duration_s: 43
   models:
     claude-sonnet-5-5:
-      input: 38
-      output: 57400
-      cache_read: 2617276
-      cache_write: 194827
-  cost: 1.6151115999999999
+      input: 12
+      output: 6454
+      cache_read: 972946
+      cache_write: 26113
+  cost: 0.2663106
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -3411,11 +3411,11 @@ entries:
   duration_s: 57
   models:
     claude-sonnet-5-5:
-      input: 33
-      output: 31938
-      cache_read: 1547924
-      cache_write: 249646
-  cost: 1.4728223999999999
+      input: 6
+      output: 5580
+      cache_read: 420443
+      cache_write: 14776
+  cost: 0.1569603
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -3573,11 +3573,11 @@ entries:
   duration_s: 59
   models:
     claude-sonnet-5-5:
-      input: 33
-      output: 43361
-      cache_read: 1541820
-      cache_write: 130702
-  cost: 1.110666
+      input: 4
+      output: 6662
+      cache_read: 261837
+      cache_write: 14039
+  cost: 0.1489677
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -3627,11 +3627,11 @@ entries:
   duration_s: 59
   models:
     claude-sonnet-5-5:
-      input: 54
-      output: 61243
-      cache_read: 3349287
-      cache_write: 174970
-  cost: 1.6473467
+      input: 14
+      output: 8850
+      cache_read: 1212352
+      cache_write: 27248
+  cost: 0.3187552
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -3843,11 +3843,11 @@ entries:
   duration_s: 41
   models:
     claude-sonnet-5-5:
-      input: 47
-      output: 52040
-      cache_read: 3318947
-      cache_write: 207108
-  cost: 1.6808206999999997
+      input: 6
+      output: 6276
+      cache_read: 626737
+      cache_write: 17553
+  cost: 0.1956577
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -4131,11 +4131,11 @@ entries:
   duration_s: 58
   models:
     claude-sonnet-5-5:
-      input: 38
-      output: 34445
-      cache_read: 1752149
-      cache_write: 135682
-  cost: 1.0624689
+      input: 6
+      output: 6947
+      cache_read: 419685
+      cache_write: 14015
+  cost: 0.1675105
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -4167,11 +4167,11 @@ entries:
   duration_s: 47
   models:
     claude-sonnet-5-5:
-      input: 44
-      output: 39687
-      cache_read: 2213615
-      cache_write: 151552
-  cost: 1.2245275000000002
+      input: 6
+      output: 5242
+      cache_read: 461466
+      cache_write: 15870
+  cost: 0.1620586
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -4203,11 +4203,11 @@ entries:
   duration_s: 18
   models:
     claude-sonnet-5-5:
-      input: 48
-      output: 42581
-      cache_read: 2393044
-      cache_write: 314638
-  cost: 1.9237624000000004
+      input: 4
+      output: 2894
+      cache_read: 179429
+      cache_write: 163086
+  cost: 0.6992349
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -4617,11 +4617,11 @@ entries:
   duration_s: 30
   models:
     claude-sonnet-5-5:
-      input: 42
-      output: 15016
-      cache_read: 1380013
-      cache_write: 78396
-  cost: 0.6018293
+      input: 8
+      output: 4205
+      cache_read: 338493
+      cache_write: 12412
+  cost: 0.1255633
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -4743,11 +4743,11 @@ entries:
   duration_s: 26
   models:
     claude-sonnet-5-5:
-      input: 83
-      output: 35373
-      cache_read: 4250067
-      cache_write: 142782
-  cost: 1.3500307
+      input: 8
+      output: 3815
+      cache_read: 594026
+      cache_write: 13799
+  cost: 0.1527646
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -4869,11 +4869,11 @@ entries:
   duration_s: 44
   models:
     claude-sonnet-5-5:
-      input: 49
-      output: 16879
-      cache_read: 1487525
-      cache_write: 112640
-  cost: 0.7682005
+      input: 15
+      output: 5336
+      cache_read: 660821
+      cache_write: 14885
+  cost: 0.1790121
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -5157,11 +5157,11 @@ entries:
   duration_s: 20
   models:
     claude-sonnet-5-5:
-      input: 76
-      output: 39506
-      cache_read: 2848171
-      cache_write: 112374
-  cost: 1.1295251
+      input: 15
+      output: 11748
+      cache_read: 777446
+      cache_write: 29246
+  cost: 0.3122386
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -5319,11 +5319,11 @@ entries:
   duration_s: 43
   models:
     claude-sonnet-5-5:
-      input: 104
-      output: 40728
-      cache_read: 5506131
-      cache_write: 143332
-  cost: 1.5314291000000004
+      input: 8
+      output: 3518
+      cache_read: 594505
+      cache_write: 11240
+  cost: 0.1396065
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -5409,11 +5409,11 @@ entries:
   duration_s: 73
   models:
     claude-sonnet-5-5:
-      input: 65
-      output: 24808
-      cache_read: 2401101
-      cache_write: 106467
-  cost: 0.9141881000000001
+      input: 19
+      output: 10242
+      cache_read: 972243
+      cache_write: 37545
+  cost: 0.3498623
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -5967,11 +5967,11 @@ entries:
   duration_s: 54
   models:
     claude-sonnet-5-5:
-      input: 68
-      output: 29220
-      cache_read: 3046759
-      cache_write: 111173
-  cost: 1.0417039000000001
+      input: 11
+      output: 4792
+      cache_read: 694105
+      cache_write: 13724
+  cost: 0.1722485
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -6298,11 +6298,11 @@ entries:
   duration_s: 36
   models:
     claude-sonnet-5-5:
-      input: 43
-      output: 25841
-      cache_read: 1221047
-      cache_write: 79655
-  cost: 0.6992206999999998
+      input: 8
+      output: 3768
+      cache_read: 251780
+      cache_write: 9864
+  cost: 0.10233
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -6334,11 +6334,11 @@ entries:
   duration_s: 34
   models:
     claude-sonnet-5-5:
-      input: 53
-      output: 30517
-      cache_read: 1700470
-      cache_write: 90849
-  cost: 0.8387189999999998
+      input: 10
+      output: 4676
+      cache_read: 479423
+      cache_write: 11194
+  cost: 0.1394983
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -6449,11 +6449,11 @@ entries:
   duration_s: 44
   models:
     claude-sonnet-5-5:
-      input: 72
-      output: 20250
-      cache_read: 2208024
-      cache_write: 112205
-  cost: 0.8722663999999998
+      input: 14
+      output: 5876
+      cache_read: 544228
+      cache_write: 16929
+  cost: 0.1809268
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -6485,11 +6485,11 @@ entries:
   duration_s: 7
   models:
     claude-sonnet-5-5:
-      input: 74
-      output: 21504
-      cache_read: 2307875
-      cache_write: 120030
-  cost: 0.9260954999999997
+      input: 2
+      output: 1254
+      cache_read: 99851
+      cache_write: 7825
+  cost: 0.0538291
   unit: usd_estimate
   outcome: done
 - kind: agent

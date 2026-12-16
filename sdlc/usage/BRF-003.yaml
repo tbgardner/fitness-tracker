@@ -796,11 +796,11 @@ entries:
   duration_s: 65
   models:
     claude-sonnet-5-5:
-      input: 97
-      output: 40244
-      cache_read: 5293608
-      cache_write: 156638
-  cost: 1.5585468
+      input: 10
+      output: 8229
+      cache_read: 793445
+      cache_write: 20243
+  cost: 0.2426265
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -832,11 +832,11 @@ entries:
   duration_s: 36
   models:
     claude-sonnet-5-5:
-      input: 103
-      output: 43860
-      cache_read: 5815805
-      cache_write: 168991
-  cost: 1.6963505
+      input: 6
+      output: 3616
+      cache_read: 522197
+      cache_write: 12353
+  cost: 0.1378037
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -904,11 +904,11 @@ entries:
   duration_s: 24
   models:
     claude-sonnet-5-5:
-      input: 27
-      output: 8912
-      cache_read: 696726
-      cache_write: 58305
-  cost: 0.39206659999999993
+      input: 4
+      output: 2374
+      cache_read: 127800
+      cache_write: 8105
+  cost: 0.068948
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -976,11 +976,11 @@ entries:
   duration_s: 16
   models:
     claude-sonnet-5-5:
-      input: 41
-      output: 17095
-      cache_read: 1225753
-      cache_write: 69518
-  cost: 0.5716793
+      input: 4
+      output: 2374
+      cache_read: 148732
+      cache_write: 9824
+  cost: 0.0779172
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1271,11 +1271,11 @@ entries:
   duration_s: 35
   models:
     claude-sonnet-5-5:
-      input: 31
-      output: 8944
-      cache_read: 858581
-      cache_write: 60019
-  cost: 0.41543610000000003
+      input: 10
+      output: 4570
+      cache_read: 328379
+      cache_write: 10914
+  cost: 0.1222139
   unit: usd_estimate
   outcome: done
 - kind: agent
@@ -1595,11 +1595,11 @@ entries:
   duration_s: 18
   models:
     claude-sonnet-5-5:
-      input: 42
-      output: 12700
-      cache_read: 1651697
-      cache_write: 73056
-  cost: 0.5844777000000001
+      input: 6
+      output: 1977
+      cache_read: 273920
+      cache_write: 8499
+  cost: 0.08117
   unit: usd_estimate
   outcome: done
 - kind: agent
