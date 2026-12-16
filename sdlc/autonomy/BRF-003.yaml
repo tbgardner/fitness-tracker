@@ -185,3 +185,18 @@ entries:
   text: (standing answer) none
   link: https://github.com/tbgardner/fitness-tracker/pull/434
   status: to_confirm
+- id: D-21
+  at: '2026-12-16T20:28:35Z'
+  kind: gate_approval
+  subject: PLAN-002 v6
+  text: 'approved by the AI gate in place of the tech_lead: Checked PLAN-002 v6 as it stands now: the v5 → v6 diff (header,
+    TASK-24''s description, changelog) plus the follow-up commit that moves the UXD-002 parent from v3 to v4. I checked it
+    against the PLAN rules, the planning card''s "Revision from a task question" Musts and the parents. UXD-002 v4 is approved
+    (approved_by / approved_at set on 2026-12-16). Its §5 now says "An empty PR list shows nothing", which matches TASK-24''s
+    new text, so round 1''s G-1 is resolved. v4''s other change, no title on PRs and Profile (§3), needs no task edit. TASK-24''s
+    description names no title and its context points to UXD-002 §3. The PRs and Profile screen code has no title or heading
+    today, so "every existing ui test passes unchanged" can still be met. Header, numbering, coverage, tests and dependencies
+    are as the rules require, and the changelog names the parent move and who approved v5. No cost, identity or data risk.
+    Approve.'
+  link: sdlc/reviews/gates/PLAN-002-v6-r2.yaml
+  status: to_confirm
