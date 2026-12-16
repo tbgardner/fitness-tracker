@@ -2,7 +2,7 @@
 id: SPEC-002
 type: spec
 title: "Fitness tracker — visual refresh"
-version: 2
+version: 3
 status: approved
 parents:
   - id: BRF-003
@@ -10,9 +10,9 @@ parents:
 owner: "Tiberiu (PM)"
 drafted_by: "AI (spec agent)"
 created: 2026-12-15
-updated: 2026-12-15
-approved_by: "Tiberiu (PM)"
-approved_at: 2026-12-15
+updated: 2026-12-16
+approved_by: "Tiberiu Gradinariu, through FLC-038"
+approved_at: 2026-12-16
 ---
 
 # Fitness tracker — visual refresh — Specification
@@ -114,6 +114,10 @@ Terms of SPEC-001 keep their meaning here (User, Exercise, Muscle group, Workout
   - **Given** a logged-in user in a browser window 400 px wide, on Calendar, PRs or Profile
   - **When** the screen is shown
   - **Then** the navigation bar is at the bottom of the screen, as on a phone ([US-2.AC-1](#us-2-ac-1))
+- <a id="us-2-ac-8"></a>**US-2.AC-8** `source: inferred` (from UXD-002 §4)
+  - **Given** a logged-in user on a phone (Android or iOS, or a browser window below 1024 px) logging a workout
+  - **When** the exercise picker, an exercise's details or "Create exercise" is shown
+  - **Then** the navigation bar is not shown; it is shown again when the user returns to the workout. The wide layout keeps its rail on these screens (UXD-002 §3: "use the rail and keep their phone column")
 
 **Edge cases & errors**
 - Navigation on the web in a window wider than a phone: [US-2.AC-6](#us-2-ac-6), [US-2.AC-7](#us-2-ac-7).
@@ -386,3 +390,4 @@ SPEC-001's NFRs keep applying, among them [SPEC-001/NFR-1](../fitness-tracker/SP
 |---|---|---|---|
 | 1 | 2026-12-15 | AI (spec agent) | Initial draft from BRF-003 v1. Compared with SPEC-001 v7: no item supersedes another, as the Brief's `changes` is empty; the stories restate SPEC-001 behaviour only where the layout changes |
 | 2 | 2026-12-15 | AI (by hand, PM's answer) | [US-9.AC-3](#us-9-ac-3) and [US-9.AC-5](#us-9-ac-5): the product name changes in the account emails' subject only, not the sender name (PM's answer to [DES-002/Q-1](DES-002.md#q-1), option 1: Cognito's built-in sender has no name; the named sender comes with BRF-002). Out of scope: the sender name |
+| 3 | 2026-12-16 | Claude (by hand), for the tech lead and the PM | [US-2.AC-8](#us-2-ac-8): the navigation bar is left out on a phone while the exercise picker, an exercise's details or "Create exercise" is shown (FLC-038) |
