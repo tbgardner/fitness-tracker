@@ -117,7 +117,11 @@ fun ComposeUiTest.emptyMonthMessageShown(): Boolean =
 
 /** The group "Empty month" holds a button "Log workout" (the node that can be clicked and shows that text). */
 fun ComposeUiTest.emptyMonthButtonShown(): Boolean = onAllNodes(
-    hasClickAction() and (hasText(NavigationTexts.LOG_WORKOUT) or hasAnyDescendant(hasText(NavigationTexts.LOG_WORKOUT))) and inEmptyMonth(),
+    hasClickAction() and (
+        hasText(
+            NavigationTexts.LOG_WORKOUT,
+        ) or hasAnyDescendant(hasText(NavigationTexts.LOG_WORKOUT))
+        ) and inEmptyMonth(),
     useUnmergedTree = true,
 ).fetchSemanticsNodes().isNotEmpty()
 
@@ -143,14 +147,18 @@ fun ComposeUiTest.assertLogWorkoutFullyVisible(where: String) {
     val window = onNodeWithTag(TEST_WINDOW_TAG).getBoundsInRoot()
     val slack = 0.5.dp
     assertTrue(
-        button.left >= window.left - slack && button.right <= window.right + slack &&
-            button.top >= window.top - slack && button.bottom <= window.bottom + slack,
+        button.left >= window.left - slack &&
+            button.right <= window.right + slack &&
+            button.top >= window.top - slack &&
+            button.bottom <= window.bottom + slack,
         "$where: \"${NavigationTexts.LOG_WORKOUT}\" ($button) is fully inside the window ($window)",
     )
     if (navigationBarShown()) {
         val bar = navigationBar().getBoundsInRoot()
-        val apart = button.bottom <= bar.top + slack || button.top >= bar.bottom - slack ||
-            button.right <= bar.left + slack || button.left >= bar.right - slack
+        val apart = button.bottom <= bar.top + slack ||
+            button.top >= bar.bottom - slack ||
+            button.right <= bar.left + slack ||
+            button.left >= bar.right - slack
         assertTrue(apart, "$where: \"${NavigationTexts.LOG_WORKOUT}\" ($button) is not covered by the navigation bar ($bar)")
     }
 }
@@ -239,7 +247,11 @@ fun ComposeUiTest.assertColumnsFullyVisible(exercise: String, number: Int) {
         assertTrue(bounds.width > 0f && bounds.height > 0f, "set $number: the ${names[index]} column has a size")
         assertTrue(!node.textOverflows(), "set $number: the text of the ${names[index]} column is not clipped")
     }
-    val sideways = onAllNodes(SemanticsMatcher("a horizontally scrollable node") { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) })
+    val sideways = onAllNodes(
+        SemanticsMatcher("a horizontally scrollable node") {
+            it.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
+        },
+    )
         .fetchSemanticsNodes().filter { it.config[SemanticsProperties.HorizontalScrollAxisRange].maxValue() > 0f }
     assertTrue(sideways.isEmpty(), "set $number: nothing on the screen scrolls sideways")
 }

@@ -115,7 +115,17 @@ fun ComposeUiTest.setAppContent(
                 Box(Modifier.fillMaxSize()) {
                     // Starts at the left edge of the test root: a window wider than the root (1280 dp in a 1024 dp root) is placed
                     // there, not centred, so that its left part (the rail) can be reached by a click.
-                    Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).then(if (heightDp != null) Modifier.requiredHeight(heightDp.dp) else Modifier).testTag(TEST_WINDOW_TAG)) {
+                    Box(
+                        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).then(
+                            if (heightDp !=
+                                null
+                            ) {
+                                Modifier.requiredHeight(heightDp.dp)
+                            } else {
+                                Modifier
+                            },
+                        ).testTag(TEST_WINDOW_TAG),
+                    ) {
                         AppUnderTest(cognito, api, allowWide, clock, timeZone)
                     }
                 }

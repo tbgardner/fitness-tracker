@@ -129,7 +129,10 @@ class FakeHistoryApi(
                         path == "/exercises" -> respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
                         path.endsWith("/previous-performance") ->
                             respond(
-                                ApiJson.encodeToString(PreviousPerformanceResultDto.serializer(), PreviousPerformanceResultDto(previousFor(request))),
+                                ApiJson.encodeToString(
+                                    PreviousPerformanceResultDto.serializer(),
+                                    PreviousPerformanceResultDto(previousFor(request)),
+                                ),
                                 headers = json,
                             )
                         path == "/workouts" && request.method == HttpMethod.Post -> {
@@ -171,8 +174,9 @@ class FakeHistoryApi(
         val exerciseId = request.url.encodedPath.trimEnd('/').removeSuffix("/previous-performance").substringAfterLast('/')
         val before = PerformedAt.parse(request.url.parameters["before"]!!).instant
         val exclude = request.url.parameters["excludeWorkoutId"]
-        val workout = workouts.filter { it.id != exclude && it.performedAt.instant < before && it.exercises.any { e -> e.exerciseId == exerciseId } }
-            .maxByOrNull { it.performedAt.instant } ?: return null
+        val workout =
+            workouts.filter { it.id != exclude && it.performedAt.instant < before && it.exercises.any { e -> e.exerciseId == exerciseId } }
+                .maxByOrNull { it.performedAt.instant } ?: return null
         return PreviousPerformanceDto(workout.id, workout.performedAt, workout.exercises.first { it.exerciseId == exerciseId }.sets)
     }
 

@@ -4,7 +4,6 @@ package io.github.tbgardner.fitness.acceptance.ui.workouts
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
-import io.github.tbgardner.fitness.acceptance.ui.support.BENCH
 import io.github.tbgardner.fitness.acceptance.ui.support.CalendarTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.ExerciseTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeExercises
@@ -15,9 +14,9 @@ import io.github.tbgardner.fitness.acceptance.ui.support.addSet
 import io.github.tbgardner.fitness.acceptance.ui.support.assertColumnsFullyVisible
 import io.github.tbgardner.fitness.acceptance.ui.support.assertShownText
 import io.github.tbgardner.fitness.acceptance.ui.support.assertThreeColumns
-import io.github.tbgardner.fitness.acceptance.ui.support.shown
 import io.github.tbgardner.fitness.acceptance.ui.support.enterSet
 import io.github.tbgardner.fitness.acceptance.ui.support.savedWorkout
+import io.github.tbgardner.fitness.acceptance.ui.support.shown
 import io.github.tbgardner.fitness.acceptance.ui.support.startCalendarApp
 import io.github.tbgardner.fitness.acceptance.ui.support.startWorkoutWithExercise
 import io.github.tbgardner.fitness.acceptance.ui.support.textOfLabelled
@@ -87,7 +86,10 @@ class PreviousPerformanceColumnUiTest {
         // Then the rows are aligned by set number and sets 1 to 3 show their previous performance
         listOf("5 × 100", "5 × 105", "3 × 110").forEachIndexed { index, expected ->
             val cell = textOfLabelled(ExerciseTexts.previousOfSet(index + 1))
-            assertTrue(cell.removeSuffix(" kg") == expected, "the previous-performance cell of row ${index + 1} shows $expected, but shows \"$cell\"")
+            assertTrue(
+                cell.removeSuffix(" kg") == expected,
+                "the previous-performance cell of row ${index + 1} shows $expected, but shows \"$cell\"",
+            )
         }
         // and set 4 has an empty cell in the previous-performance column
         assertEquals("", textOfLabelled(ExerciseTexts.previousOfSet(4)), "the previous-performance cell of row 4 is empty")

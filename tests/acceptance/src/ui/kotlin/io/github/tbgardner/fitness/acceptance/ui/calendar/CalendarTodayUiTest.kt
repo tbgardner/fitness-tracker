@@ -114,8 +114,14 @@ class CalendarTodayUiTest {
         waitForMonth("March 2027", "2027-03")
 
         // Then the message "No workouts this month" is shown, with a "Log workout" button next to it
-        assertTrue(emptyMonthMessageShown(), "\"${CalendarTexts.EMPTY_MONTH_MESSAGE}\" is shown in the group \"${NavigationTexts.EMPTY_MONTH}\"")
-        assertTrue(emptyMonthButtonShown(), "\"${NavigationTexts.LOG_WORKOUT}\" is a button of the group \"${NavigationTexts.EMPTY_MONTH}\"")
+        assertTrue(
+            emptyMonthMessageShown(),
+            "\"${CalendarTexts.EMPTY_MONTH_MESSAGE}\" is shown in the group \"${NavigationTexts.EMPTY_MONTH}\"",
+        )
+        assertTrue(
+            emptyMonthButtonShown(),
+            "\"${NavigationTexts.LOG_WORKOUT}\" is a button of the group \"${NavigationTexts.EMPTY_MONTH}\"",
+        )
     }
 
     @Test
