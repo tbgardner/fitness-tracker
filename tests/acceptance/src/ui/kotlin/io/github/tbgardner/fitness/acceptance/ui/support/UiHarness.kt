@@ -4,7 +4,9 @@ package io.github.tbgardner.fitness.acceptance.ui.support
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -90,6 +92,7 @@ const val TEST_WINDOW_TAG = "Test window"
 /**
  * Shows the app root as [ComposeUiTest.setContent] does, with what TST-002's ui cases set in the test:
  * - [widthDp]: the width the app is given (the window of the test is as wide as given, D-4); null leaves the test window as is;
+ * - [heightDp]: the height the app is given, for a case that needs a screen too short for its content (TC-3.1.1); null leaves it as is;
  * - [allowWide]: the web entry point's flag (D-4), passed to the app root by [AppUnderTest];
  * - [clock] and [timeZone]: LocalClock and LocalTimeZone (D-6); null leaves the app's own;
  * - [appearance]: the device's light setting (D-3).
@@ -98,6 +101,7 @@ fun ComposeUiTest.setAppContent(
     cognito: CognitoClient,
     api: FitnessApiClient,
     widthDp: Int? = null,
+    heightDp: Int? = null,
     allowWide: Boolean = false,
     clock: Clock? = null,
     timeZone: TimeZone? = null,
@@ -112,7 +116,12 @@ fun ComposeUiTest.setAppContent(
                 Box(Modifier.fillMaxSize()) {
                     // Starts at the left edge of the test root: a window wider than the root (1280 dp in a 1024 dp root) is placed
                     // there, not centred, so that its left part (the rail) can be reached by a click.
-                    Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).testTag(TEST_WINDOW_TAG)) {
+                    val heightModifier =
+                        heightDp?.let { Modifier.wrapContentHeight(Alignment.Top, unbounded = true).requiredHeight(it.dp) } ?: Modifier
+                    Box(
+                        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).then(heightModifier)
+                            .testTag(TEST_WINDOW_TAG),
+                    ) {
                         AppUnderTest(cognito, api, allowWide, clock, timeZone)
                     }
                 }
