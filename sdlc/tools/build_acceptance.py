@@ -9,7 +9,9 @@ are '<run id>:<path in the run's download>'.
 
 Per milestone: the acceptance criteria its tasks cover, grouped by story; every case that verifies one of them (retired
 cases left out); per case its result over the runs: pass (it ran and every test named after it passed), fail, not_run or
-quarantined; a story is accepted when every AC has a case, all its cases pass and the tasks covering it are merged. A manual
+quarantined; a story is accepted when every AC has a case, all its cases pass and the tasks covering it are merged.
+A case whose implementing task is in a later milestone is listed as `later` (with that task and milestone) and judged in
+that milestone's report: an AC can be covered by tasks of several milestones (L-045). A manual
 case passes on the human confirm record of the task that owns it. NFR checks: the milestone's `verifies_nfr` tasks, pass
 when the task is merged and its own cases pass.
 Never marks a case passed without a run (Acceptance card). Keeps what people wrote in a previous version of the report:
@@ -111,6 +113,13 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
     cases = {c['id']: c for c in tst['test_cases'] if f"{tst_id}/{c['id']}" not in retired}
     impl, _ = case_owners(plan)
     quarantine = quarantine or {}
+    ms_order = {m['id']: n for n, m in enumerate(plan['milestones'])}
+    task_ms = {t['id']: t.get('milestone') for t in plan['tasks']}
+
+    def later_ms(cid):
+        """The later milestone whose task implements [cid], or None when it belongs to this milestone or an earlier one."""
+        m = task_ms.get(impl.get(cid))
+        return m if m in ms_order and ms_order[m] > ms_order[ms] else None
 
     per_run = {r['id']: junit_results([r['dir']], tst_id, root) for r in runs}
     ev = evidence_files(runs, tst_id, root)
@@ -155,7 +164,11 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
         m = SOURCE.search(_plain(line))
         acc_cases = sorted((cid for cid, c in cases.items() if ac in (c.get('verifies') or [])), key=case_key)
         for cid in acc_cases:
-            entries.setdefault(cid, case_entry(cid))
+            if later_ms(cid):
+                entries.setdefault(cid, {'id': cid, 'level': cases[cid].get('level'), 'result': 'later',
+                                         'task': impl.get(cid), 'milestone': later_ms(cid)})
+            else:
+                entries.setdefault(cid, case_entry(cid))
         refs = [r for t in sorted(set(covering[ac]), key=lambda x: int(x.split('-')[1]))
                 for r in review_refs(root, pid, t, merged)]
         stories.setdefault(sid, []).append({
@@ -167,9 +180,11 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
     for sid, ac_list in stories.items():
         ok = True
         for a in ac_list:
+            if not [c for c in a['cases'] if c['result'] != 'later']:
+                a['note'] = 'every case of this AC is implemented in a later milestone'
             if not a['cases']:
                 ok = False; problems.append((a['id'], f"{a['id']}: no test case verifies it"))
-            if any(c['result'] != 'pass' for c in a['cases']):
+            if any(c['result'] not in ('pass', 'later') for c in a['cases']):
                 ok = False
             if any(t not in merged for t in a['tasks']):
                 ok = False
@@ -193,8 +208,8 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
                                'evidence': review_refs(root, pid, t['id'], merged) + [c['id'] for c in own]})
 
     unmerged = [t['id'] for t in tasks if t['id'] not in merged]
-    counts = {'passed': 0, 'failed': 0, 'quarantined': 0, 'not_run': 0}
-    key = {'pass': 'passed', 'fail': 'failed', 'quarantined': 'quarantined', 'not_run': 'not_run'}
+    counts = {'passed': 0, 'failed': 0, 'quarantined': 0, 'not_run': 0, 'later': 0}
+    key = {'pass': 'passed', 'fail': 'failed', 'quarantined': 'quarantined', 'not_run': 'not_run', 'later': 'later'}
     for e in entries.values():
         counts[key[e['result']]] += 1
     auto = sum(1 for c in cases.values() if c.get('level') != 'manual')
@@ -212,7 +227,7 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
     old_gen = {i.get('about'): i for i in old if i.get('source') == 'generated'}
     gen = []
     for e in sorted(entries.values(), key=lambda e: case_key(e['id'])):
-        if e['result'] == 'pass':
+        if e['result'] in ('pass', 'later'):
             continue
         text = {'fail': 'fails: ' + '; '.join(e.get('failing_tests') or []),
                 'not_run': 'no test result in these runs' if e['level'] != 'manual' else 'no human confirm record',
