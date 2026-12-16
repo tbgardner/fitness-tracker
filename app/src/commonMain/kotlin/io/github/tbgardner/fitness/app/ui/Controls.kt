@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -47,9 +49,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -67,6 +69,14 @@ private val Corner = RoundedCornerShape(AppTheme.cornerSmall)
 private const val DISABLED_ALPHA = 0.4f
 
 private val ButtonCorner = RoundedCornerShape(AppTheme.cornerMedium)
+private val CardCorner = RoundedCornerShape(AppTheme.cornerLarge)
+private val ChipCorner = RoundedCornerShape(AppTheme.cornerPill)
+
+/** A chip is 40 dp tall inside its 48 dp touch target (UXD-002 §7). */
+private val ChipHeight = 40.dp
+
+/** A muscle-group dot in lists (UXD-002-theme.yaml `dot`: "8 in the legend and lists"). */
+private val ListDot = 8.dp
 
 private val Body @Composable get() = AppTheme.body.toTextStyle()
 
@@ -228,6 +238,23 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** A secondary action shown as a button (UXD-002-theme.yaml `surface_raised`: "secondary buttons"). */
+@Composable
+fun SecondaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTouchTarget)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .background(AppTheme.surfaceRaised, ButtonCorner)
+            .border(1.dp, AppTheme.border, ButtonCorner)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        UpperCaseText(text, AppTheme.action.toTextStyle(AccentColour))
+    }
+}
+
 /**
  * Any other action or offer, shown as a text button. An offer that is a message resource also gives its value as the
  * [accessibilityLabel] (DES-001 §3.1 "Message resources").
@@ -249,15 +276,14 @@ fun TextButton(text: String, enabled: Boolean = true, accessibilityLabel: String
 
 /**
  * A filter that is on or off, with [label] as its accessibility label and [text] shown (DES-001 §3.2 "<Muscle group>
- * filter").
+ * filter"): a 40 dp chip inside a 48 dp touch target (UXD-002 §7), filled with the accent when on. Chips are laid out so
+ * that they wrap (UXD-002 §3).
  */
 @Composable
 fun FilterChip(text: String, label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .heightIn(min = MinTouchTarget)
-            .background(if (selected) AccentColour else AppTheme.surface, Corner)
-            .border(1.dp, AccentColour, Corner)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = label
@@ -265,38 +291,89 @@ fun FilterChip(text: String, label: String, selected: Boolean, modifier: Modifie
             },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = Body.copy(color = if (selected) AppTheme.onAccent else AccentColour))
+        Box(
+            modifier = Modifier
+                .heightIn(min = ChipHeight)
+                .background(if (selected) AccentColour else AppTheme.surfaceRaised, ChipCorner)
+                .border(1.dp, if (selected) AccentColour else AppTheme.border, ChipCorner)
+                .padding(horizontal = AppTheme.spacing[3]),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(text, style = AppTheme.small.toTextStyle(if (selected) AppTheme.onAccent else TextColour))
+        }
+    }
+}
+
+/** A muscle group's dot (UXD-002-theme.yaml `dot`: 8 dp in lists); its colour is never the only sign of the group. */
+@Composable
+fun Dot(colour: Color, size: Dp = ListDot) {
+    Box(Modifier.size(size).background(colour, CircleShape))
+}
+
+/** The colour of a muscle group's dot: the theme's category colour of the group (UXD-002-theme.yaml, DES-002 D-7). */
+fun muscleGroupColour(group: MuscleGroup): Color = when (group) {
+    MuscleGroup.CHEST -> AppTheme.chest
+    MuscleGroup.BACK -> AppTheme.back
+    MuscleGroup.LEGS -> AppTheme.legs
+    MuscleGroup.SHOULDERS -> AppTheme.shoulders
+    MuscleGroup.ARMS -> AppTheme.arms
+    MuscleGroup.CORE -> AppTheme.core
+}
+
+/** A card: content on `surface`, with the theme's large corner (UXD-002 §6). */
+@Composable
+fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(AppTheme.surface, CardCorner)
+            .border(1.dp, AppTheme.border, CardCorner)
+            .padding(AppTheme.spacing[3]),
+        verticalArrangement = Arrangement.spacedBy(AppTheme.spacing[1]),
+    ) {
+        content()
     }
 }
 
 /**
- * A row of a list: pressing the [title] chooses it, the [detail] stands beside it, and the button [actionText], named
- * [actionLabel], does the row's other action. The detail is outside the title's button, so that the button is named by the
- * title alone: on the web a button's texts are read as one, and tests find a row by its exact title.
+ * A row of a list, on `surface`: an optional [dot] (UXD-002 §3), pressing the [title] chooses it, the [detail] stands beside
+ * it, and the button [actionText], named [actionLabel], does the row's other action. The detail is outside the title's
+ * button, so that the button is named by the title alone: on the web a button's texts are read as one, and tests find a row
+ * by its exact title.
  */
 @Composable
-fun ListRow(title: String, detail: String, onClick: () -> Unit, actionText: String, actionLabel: String, onAction: () -> Unit) {
+fun ListRow(
+    title: String,
+    detail: String,
+    onClick: () -> Unit,
+    actionText: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    dot: Color? = null,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().background(AppTheme.surface, ButtonCorner).padding(start = AppTheme.spacing[2]),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing[1]),
     ) {
+        if (dot != null) Dot(dot)
         Box(
             modifier = Modifier.weight(1f).heightIn(min = MinTouchTarget).clickable(role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.CenterStart,
         ) {
-            BasicText(title, style = Body)
+            BasicText(title, style = AppTheme.bodyStrong.toTextStyle())
         }
-        BasicText(detail, style = Body.copy(color = MutedColour, fontSize = 14.sp))
+        BasicText(detail, style = AppTheme.small.toTextStyle(MutedColour))
         Box(
             modifier = Modifier
                 .heightIn(min = MinTouchTarget)
                 .widthIn(min = MinTouchTarget)
                 .clickable(role = Role.Button, onClick = onAction)
-                .semantics { contentDescription = actionLabel },
+                .semantics { contentDescription = actionLabel }
+                .padding(horizontal = AppTheme.spacing[2]),
             contentAlignment = Alignment.Center,
         ) {
-            BasicText(actionText, style = Body.copy(color = AccentColour))
+            BasicText(actionText, style = AppTheme.small.toTextStyle(AccentColour))
         }
     }
 }
@@ -314,30 +391,37 @@ fun <T> SelectField(label: String, value: T, options: List<T>, optionText: (T) -
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchTarget)
-                .border(1.dp, MutedColour, Corner)
+                .background(AppTheme.surfaceRaised, Corner)
+                .border(1.dp, AppTheme.border, Corner)
                 .clickable(role = Role.Button) { open = !open }
                 // Where the name replaces the drawn texts (the web), it says the value too.
                 .fieldName(if (shown.isEmpty()) label else "$label: $shown")
                 .padding(12.dp, 8.dp),
         ) {
-            BasicText(label, style = Body.copy(color = MutedColour, fontSize = 12.sp))
-            BasicText(shown, style = Body)
+            BasicText(label, style = AppTheme.caption.toTextStyle(MutedColour))
+            BasicText(shown, style = AppTheme.bodyStrong.toTextStyle())
         }
         if (open) {
-            options.forEach { option ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = MinTouchTarget)
-                        .clickable(role = Role.Button) {
-                            onSelect(option)
-                            open = false
-                        }
-                        .semantics { selected = option == value }
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    BasicText(optionText(option), style = Body)
+            Column(
+                Modifier.fillMaxWidth().padding(
+                    top = AppTheme.spacing[0],
+                ).background(AppTheme.surface, Corner).border(1.dp, AppTheme.border, Corner),
+            ) {
+                options.forEach { option ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = MinTouchTarget)
+                            .clickable(role = Role.Button) {
+                                onSelect(option)
+                                open = false
+                            }
+                            .semantics { selected = option == value }
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        BasicText(optionText(option), style = Body.copy(color = if (option == value) AccentColour else TextColour))
+                    }
                 }
             }
         }

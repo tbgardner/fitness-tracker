@@ -1,7 +1,7 @@
 package io.github.tbgardner.fitness.app.exercises
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
@@ -19,17 +18,17 @@ import io.github.tbgardner.fitness.app.ui.FilterChip
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.ListRow
 import io.github.tbgardner.fitness.app.ui.Message
-import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
+import io.github.tbgardner.fitness.app.ui.SecondaryButton
 import io.github.tbgardner.fitness.app.ui.TextButton
+import io.github.tbgardner.fitness.app.ui.muscleGroupColour
+import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.ExerciseDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import org.jetbrains.compose.resources.StringResource
 import kotlin.coroutines.cancellation.CancellationException
-
-private const val FILTERS_PER_ROW = 3
 
 /** What the picker shows. */
 private sealed interface PickerPage {
@@ -88,7 +87,6 @@ internal fun ExercisePicker(apiClient: FitnessApiClient, onChoose: (ExerciseDto)
             TextButton(ScreenLabels.CANCEL, onClick = onClose)
             LabelledField(ScreenLabels.SEARCH_EXERCISES, text, { text = it }, KeyboardType.Text)
             MuscleGroupFilters(group) { group = it }
-            PrimaryButton(ScreenLabels.CREATE_EXERCISE, enabled = true) { page = PickerPage.Create }
             failure?.let { Message(it, isError = true) }
             filterExercises(exercises.orEmpty(), text, group).forEach { exercise ->
                 ListRow(
@@ -98,25 +96,28 @@ internal fun ExercisePicker(apiClient: FitnessApiClient, onChoose: (ExerciseDto)
                     actionText = ScreenLabels.DETAILS,
                     actionLabel = ScreenLabels.detailsOf(exercise.name),
                     onAction = { page = PickerPage.Details(exercise) },
+                    dot = muscleGroupColour(exercise.mainMuscleGroup),
                 )
             }
+            // After the rows, as UXD-002 §3 lays the picker out.
+            SecondaryButton(ScreenLabels.CREATE_EXERCISE) { page = PickerPage.Create }
         }
     }
 }
 
-/** One filter per muscle group; at most one is on, and pressing it again turns it off. */
+/**
+ * One filter per muscle group, as chips that wrap onto as many lines as the width needs (UXD-002 §3); at most one is on,
+ * and pressing it again turns it off.
+ */
 @Composable
 internal fun MuscleGroupFilters(selected: MuscleGroup?, onSelect: (MuscleGroup?) -> Unit) {
-    MuscleGroup.entries.chunked(FILTERS_PER_ROW).forEach { row ->
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { group ->
-                FilterChip(
-                    text = ScreenLabels.muscleGroup(group),
-                    label = ScreenLabels.filter(group),
-                    selected = group == selected,
-                    modifier = Modifier.weight(1f),
-                ) { onSelect(group.takeUnless { it == selected }) }
-            }
+    FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing[1])) {
+        MuscleGroup.entries.forEach { group ->
+            FilterChip(
+                text = ScreenLabels.muscleGroup(group),
+                label = ScreenLabels.filter(group),
+                selected = group == selected,
+            ) { onSelect(group.takeUnless { it == selected }) }
         }
     }
 }

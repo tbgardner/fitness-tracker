@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.calendar.CalendarScreen
 import io.github.tbgardner.fitness.app.calendar.OpenedWorkout
 import io.github.tbgardner.fitness.app.prs.PrDashboardScreen
+import io.github.tbgardner.fitness.app.ui.BottomBarHost
+import io.github.tbgardner.fitness.app.ui.LocalBottomBarHost
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
@@ -43,6 +46,8 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     // An exercise screen (picker, details, create) is shown over Log workout: the phone's bar is left out (SPEC-002/US-2.AC-8).
     var coversNavigation by remember { mutableStateOf(false) }
     var emailToDelete by remember { mutableStateOf<String?>(null) }
+    // The bottom action bar of the screen shown, such as Create exercise's (UXD-002 §3), outside the scrolling area.
+    val bottomBar = remember { BottomBarHost() }
     emailToDelete?.let { email ->
         ScreenFrame {
             DeleteAccountConfirmation(apiClient, email, onDeleted = onSignOut, onCancel = { emailToDelete = null })
@@ -59,38 +64,44 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                 coversNavigation = false
             }
         }
+        val column = if (mode == LayoutMode.Wide) WideColumn else PhoneColumn
         val screen: @Composable (Modifier) -> Unit = { modifier ->
-            Box(modifier) {
-                ScreenFrame(insets = false, maxWidth = if (mode == LayoutMode.Wide) WideColumn else PhoneColumn) {
-                    when (shown) {
-                        HomeScreen.Calendar ->
-                            if (loggingWorkout) {
-                                LogWorkoutScreen(
-                                    apiClient,
-                                    onSaved = { loggingWorkout = false },
-                                    onCoversNavigation = { coversNavigation = it },
-                                )
-                            } else if (openedWorkout != null) {
-                                OpenedWorkout(
-                                    apiClient,
-                                    openedWorkout!!,
-                                    onSaved = { openedWorkout = null },
-                                    onCoversNavigation = { coversNavigation = it },
-                                )
-                            } else {
-                                PrimaryButton(ScreenLabels.LOG_WORKOUT, enabled = true) { loggingWorkout = true }
-                                CalendarScreen(apiClient, onOpenWorkout = { openedWorkout = it })
+            Column(modifier) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    CompositionLocalProvider(LocalBottomBarHost provides bottomBar) {
+                        ScreenFrame(insets = false, maxWidth = column) {
+                            when (shown) {
+                                HomeScreen.Calendar ->
+                                    if (loggingWorkout) {
+                                        LogWorkoutScreen(
+                                            apiClient,
+                                            onSaved = { loggingWorkout = false },
+                                            onCoversNavigation = { coversNavigation = it },
+                                        )
+                                    } else if (openedWorkout != null) {
+                                        OpenedWorkout(
+                                            apiClient,
+                                            openedWorkout!!,
+                                            onSaved = { openedWorkout = null },
+                                            onCoversNavigation = { coversNavigation = it },
+                                        )
+                                    } else {
+                                        PrimaryButton(ScreenLabels.LOG_WORKOUT, enabled = true) { loggingWorkout = true }
+                                        CalendarScreen(apiClient, onOpenWorkout = { openedWorkout = it })
+                                    }
+                                HomeScreen.Prs -> PrDashboardScreen(apiClient)
+                                HomeScreen.Profile ->
+                                    ProfileScreen(
+                                        apiClient,
+                                        onLogOut = onSignOut,
+                                        onDeleteAccount = { emailToDelete = it },
+                                        onAccountGone = onSignOut,
+                                    )
                             }
-                        HomeScreen.Prs -> PrDashboardScreen(apiClient)
-                        HomeScreen.Profile ->
-                            ProfileScreen(
-                                apiClient,
-                                onLogOut = onSignOut,
-                                onDeleteAccount = { emailToDelete = it },
-                                onAccountGone = onSignOut,
-                            )
+                        }
                     }
                 }
+                bottomBar.Bar(column)
             }
         }
         if (mode == LayoutMode.Wide) {
