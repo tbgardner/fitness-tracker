@@ -54,7 +54,7 @@ class DefaultTokenStorageTest {
 
         setContent { App() }
 
-        onNodeWithText("Log out").assertExists()
+        onNodeWithText("Profile").assertExists()
         onNodeWithText("Sign up").assertDoesNotExist()
     }
 
@@ -63,7 +63,7 @@ class DefaultTokenStorageTest {
         setContent { App() }
 
         onNodeWithText("Sign up").assertExists()
-        onNodeWithText("Log out").assertDoesNotExist()
+        onNodeWithText("Profile").assertDoesNotExist()
     }
 }
 

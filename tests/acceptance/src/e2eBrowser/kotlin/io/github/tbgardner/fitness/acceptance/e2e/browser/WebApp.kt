@@ -141,27 +141,22 @@ class WebApp : AutoCloseable {
         loginButton().first().waitFor()
     }
 
-    private fun logOut(): Locator = page.getByText(LOG_OUT_TEXT, Page.GetByTextOptions().setExact(true))
-
     private fun profile(): Locator = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(PROFILE_TEXT))
 
-    /**
-     * Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown. The unchanged app offers "Log out" on every
-     * signed-in screen and has the same "Profile" button; waits for it to appear.
-     */
+    /** Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown; waits for it to appear. */
     fun assertLoggedIn() {
-        profile().or(logOut()).first().waitFor()
+        profile().first().waitFor()
     }
 
-    /** Not logged in: no screen offers a navigation entry or "Log out". */
+    /** Not logged in: no navigation entry is shown. */
     fun assertNotLoggedIn() {
-        assertTrue(logOut().count() == 0 && profile().count() == 0, "no signed-in screen is shown")
+        assertTrue(profile().count() == 0, "no signed-in screen is shown")
     }
 
-    /** Signs out; with the navigation bar shown "Log out" is on Profile, so "Profile" is chosen first (D-5, Q-1). */
+    /** Signs out: "Log out" is on Profile (D-5, Q-1), so "Profile" is chosen first. */
     fun signOut() {
         assertLoggedIn()
-        if (page.getByLabel(NAVIGATION_BAR, Page.GetByLabelOptions().setExact(true)).count() > 0) press(PROFILE_TEXT)
+        press(PROFILE_TEXT)
         press(LOG_OUT_TEXT)
     }
 

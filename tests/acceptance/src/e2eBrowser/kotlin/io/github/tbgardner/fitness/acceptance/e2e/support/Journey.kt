@@ -220,17 +220,12 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
         click(Texts.LOG_IN)
     }
 
-    /**
-     * Signed in (DES-002 D-5): the navigation bar's "Profile" entry is shown. The unchanged app shows "Log out" on every signed-in
-     * screen and has the same "Profile" button, so the check holds on both; waits for it to appear.
-     */
+    /** Signed in (DES-002 D-5): the navigation bar's "Profile" entry is shown; waits for it to appear. */
     fun seeSignedIn() {
-        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.PROFILE))
-            .or(page.getByText(LOG_OUT_TEXT, Page.GetByTextOptions().setExact(true)))
-            .first().waitFor()
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.PROFILE)).first().waitFor()
     }
 
-    /** Not signed in: the login screen is shown, with no navigation entry and no "Log out". */
+    /** Not signed in: the login screen is shown, with no navigation entry. */
     fun seeNotSignedIn() {
         seeLoginScreen()
         assertEquals(
@@ -238,13 +233,12 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
             page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.PROFILE)).count(),
             "no navigation entry is shown",
         )
-        assertEquals(0, page.getByText(LOG_OUT_TEXT, Page.GetByTextOptions().setExact(true)).count(), "no \"Log out\" is shown")
     }
 
-    /** Signs out. With the navigation bar shown (DES-002 D-5, Q-1) "Log out" is on Profile, so "Profile" is chosen first. */
+    /** Signs out: "Log out" is on Profile (DES-002 D-5, Q-1), so "Profile" is chosen first. */
     fun signOut() {
         seeSignedIn()
-        if (page.getByLabel(NAVIGATION_BAR, Page.GetByLabelOptions().setExact(true)).count() > 0) click(Texts.PROFILE)
+        click(Texts.PROFILE)
         click(LOG_OUT_TEXT)
     }
 

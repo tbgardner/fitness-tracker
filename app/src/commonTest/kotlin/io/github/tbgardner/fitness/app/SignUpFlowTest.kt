@@ -33,7 +33,7 @@ class SignUpFlowTest {
         press("Verify")
 
         assertEquals(listOf("signUp new.user@example.com Lift2026", "confirm new.user@example.com 123456 Lift2026"), client.calls)
-        onNodeWithText("Log out").assertExists()
+        onNodeWithText("Profile").assertExists()
     }
 
     @Test
@@ -45,7 +45,7 @@ class SignUpFlowTest {
         press("Verify")
 
         onNodeWithText("Sign up").assertExists()
-        onNodeWithText("Log out").assertDoesNotExist()
+        onNodeWithText("Profile").assertDoesNotExist()
         onNode(hasSetTextAction() and hasText("Code")).assertDoesNotExist()
     }
 
@@ -58,7 +58,7 @@ class SignUpFlowTest {
         press("Verify")
 
         onNode(hasSetTextAction() and hasText("Code")).assertExists()
-        onNodeWithText("Log out").assertDoesNotExist()
+        onNodeWithText("Profile").assertDoesNotExist()
     }
 
     @Test
@@ -68,6 +68,7 @@ class SignUpFlowTest {
         enter("Code", "123456")
         press("Verify")
 
+        press("Profile")
         press("Log out")
 
         onNodeWithText("Sign up").assertExists()

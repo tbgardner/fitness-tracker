@@ -284,12 +284,9 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     /** The login screen: its "Log in" button is shown. */
     fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
-    private val signedInMatcher = (hasText(PROFILE) and hasClickAction()) or hasText(LOG_OUT)
+    private val signedInMatcher = hasText(PROFILE) and hasClickAction()
 
-    /**
-     * Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown. The unchanged app offers "Log out" on every
-     * signed-in screen and has the same "Profile" button, so the check holds on both; waits for it to appear.
-     */
+    /** Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown; waits for it to appear. */
     fun assertLoggedIn() {
         try {
             waitFor(signedInMatcher)
@@ -298,15 +295,15 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         }
     }
 
-    /** Not logged in: no navigation entry and no "Log out" is shown. */
+    /** Not logged in: no navigation entry is shown. */
     fun assertNotLoggedIn() {
         assertTrue(rule.onAllNodes(signedInMatcher).fetchSemanticsNodes().isEmpty(), "no signed-in screen is shown")
     }
 
-    /** Signs out. With the navigation bar shown "Log out" is on Profile (D-5, Q-1), so "Profile" is chosen first. */
+    /** Signs out: "Log out" is on Profile (D-5, Q-1), so "Profile" is chosen first. */
     fun signOut() {
         waitFor(signedInMatcher)
-        if (rule.onAllNodes(hasContentDescription(NAVIGATION_BAR)).fetchSemanticsNodes().isNotEmpty()) press(PROFILE)
+        press(PROFILE)
         press(LOG_OUT)
     }
 

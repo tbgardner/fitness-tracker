@@ -33,7 +33,8 @@ import kotlin.time.ExperimentalTime
  * The apps start it with the real clients (the defaults). ui tests start it with a faked [cognitoClient] (DES-001 §3.1: faked
  * by its public results) and an [apiClient] whose HTTP engine answers from DES-001.openapi.yaml (PLAN-001/TASK-6).
  * [clock] and [timeZone] are the current time and zone for every screen, provided as [LocalClock] and [LocalTimeZone]:
- * the system's in the apps, fixed ones in ui tests (FLC-003, TC-4.2.1).
+ * the system's in the apps, fixed ones in ui tests (FLC-003, TC-4.2.1). [allowWide] is set only by the web entry point: it
+ * lets the signed-in shell use the wide layout in a window of 1024 dp or more (DES-002 D-4).
  */
 @Composable
 fun App(
@@ -41,6 +42,7 @@ fun App(
     apiClient: FitnessApiClient = rememberDefaultApiClient(cognitoClient),
     clock: Clock = Clock.System,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    allowWide: Boolean = false,
 ) {
     ProvideAppTheme {
         ProvideAppTime(clock, timeZone) {
@@ -48,23 +50,23 @@ fun App(
             val sessionEnd = remember(cognitoClient) { SessionEnd() }
             // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
             val scope = rememberCoroutineScope()
-            ScreenFrame {
-                // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
-                when (session) {
-                    SessionState.SignedOut -> AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() })
-                    is SessionState.SignedIn -> {
-                        DisposableEffect(sessionEnd) {
-                            sessionEnd.started()
-                            onDispose {}
-                        }
-                        SignedInShell(
-                            apiClient = apiClient,
-                            onSignOut = {
-                                sessionEnd.askedByApp()
-                                scope.launch { cognitoClient.signOut() }
-                            },
-                        )
+            // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
+            when (session) {
+                SessionState.SignedOut -> ScreenFrame { AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() }) }
+                is SessionState.SignedIn -> {
+                    DisposableEffect(sessionEnd) {
+                        sessionEnd.started()
+                        onDispose {}
                     }
+                    // The shell has its own frame, so that its navigation stays outside the scrolling area.
+                    SignedInShell(
+                        apiClient = apiClient,
+                        allowWide = allowWide,
+                        onSignOut = {
+                            sessionEnd.askedByApp()
+                            scope.launch { cognitoClient.signOut() }
+                        },
+                    )
                 }
             }
         }
