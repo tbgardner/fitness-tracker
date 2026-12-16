@@ -380,7 +380,7 @@ SPEC-001's NFRs keep applying, among them [SPEC-001/NFR-1](../fitness-tracker/SP
 
 ## 9. Approval checklist
 - [x] Coverage table complete and correct
-- [x] All `source: inferred` ACs reviewed and accepted: [US-1.AC-4](#us-1-ac-4), [US-2.AC-5](#us-2-ac-5), [US-4.AC-4](#us-4-ac-4), [US-5.AC-5](#us-5-ac-5), [US-6.AC-2](#us-6-ac-2), [US-6.AC-3](#us-6-ac-3), [US-8.AC-2](#us-8-ac-2); and the inferred NFR [NFR-3](#nfr-3)
+- [x] All `source: inferred` ACs reviewed and accepted: [US-1.AC-4](#us-1-ac-4), [US-2.AC-5](#us-2-ac-5), [US-2.AC-8](#us-2-ac-8), [US-4.AC-4](#us-4-ac-4), [US-5.AC-5](#us-5-ac-5), [US-6.AC-2](#us-6-ac-2), [US-6.AC-3](#us-6-ac-3), [US-8.AC-2](#us-8-ac-2); and the inferred NFR [NFR-3](#nfr-3)
 - [x] Every business rule is exercised by at least one acceptance criterion (a rule no criterion tests is never proven)
 - [x] Out of scope agreed
 - [x] No open questions remain
