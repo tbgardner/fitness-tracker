@@ -1,0 +1,80 @@
+id: REV-TASK-24-r2
+type: review
+task: PLAN-002/TASK-24
+change_request: "not opened yet (branch task/PLAN-002-TASK-24-skill, not pushed)"
+commit: "5f98a30d2cff5851102352e1e4fd2c1e1517ab6c"
+round: 2
+date: 2026-12-16
+packet: "edb14c0b8c2ad6050f366d611d2ede58b9b239350de2977cc5f5d3ecd4e85281"
+agents:
+  author: "coder (Claude Code / Sonnet 5.5)"
+  reviewer: "reviewer@7 (Claude Code / Opus 5.5)"
+
+checks:
+  build: pass              # reviewer: ./gradlew ktlintCheck :app:wasmJsBrowserTest --rerun-tasks (CHROME_BIN set): BUILD SUCCESSFUL, 142 tasks executed; Android/iOS builds not run here
+  tests: pass              # reviewer: :app:wasmJsBrowserTest forced rerun, 77 tests, 0 failures, 0 skipped (fresh result files). A plain run was all UP-TO-DATE (cached), and a forced run without CHROME_BIN fails to launch the browser; with it, all pass. :acceptance:uiTest and e2e not re-run here (coder: uiTest pass)
+  cases: "not run (the task has no cases: tests: [])"
+  contract: "not run (no API change)"
+  security_scan: "not run here"
+  scope: pass              # reviewer re-ran check_change.py: "PLAN-002/TASK-24: 4 changed paths, type mobile / change checks passed"; still only app/src/commonMain (COMP-2/3), no test file
+  sdlc_validators: pass    # reviewer re-ran sdlc/ci/sdlc-validate.sh: rc 0 (lessons warning only; framework 0.2.2, 92 files match the lock)
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / Opus 5.5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/prs/PrDashboardScreen.kt:78 (ScreenTitle), :103 (SetFigure, display face, upper case), one Card per PR as in r1"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/ProfileScreen.kt:54 (ScreenTitle), Log out, Delete account last in the error colour"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:175-185 (ScreenTitle in `display`, SetFigure in `title` via UpperCaseText)"
+        - "Empty PR list stays blank, as the PM answered Q-TASK-24-1 ('name the text later'). The PM sign-off against the mockups is manual."
+  test_cases: []           # the task has no cases (tests: [], writes_tests: [])
+  design_conformance:
+    - id: "UXD-002 §3 PRs"
+      verdict: met
+      evidence: ["PrDashboardScreen.kt:78 ScreenTitle (display style, UXD-002-theme.yaml:35 'screen titles')", "PrDashboardScreen.kt:103 SetFigure (title style, case upper, theme line 37)"]
+    - id: "UXD-002 §3 Profile"
+      verdict: met
+      evidence: ["ProfileScreen.kt:54 ScreenTitle", "Controls.kt destructive TextButton -> AppTheme.error (unchanged since r1)"]
+    - id: "UXD-002 §5 Loading"
+      verdict: met
+      evidence: ["unchanged since r1 (Controls.kt LoadingShape; PrDashboardScreen.kt, CalendarScreen.kt)"]
+    - id: "UXD-002 §5 Error"
+      verdict: met
+      evidence: ["unchanged since r1 (Controls.kt ErrorCard; PRs, Profile, Calendar)"]
+    - id: "UXD-002 §5 Empty (PR list)"
+      verdict: met
+      evidence: ["Q-TASK-24-1 answered by the PM: 'name the text later'; the empty list stays blank in this task and a later UXD-002 version names the text (see F-7)"]
+    - id: "DES-002 §3.2 (texts unchanged)"
+      verdict: met
+      evidence: ["Controls.kt:164-172 UpperCaseText keeps the accessibility text as given (clearAndSetSemantics text = original), so 'PRs', 'Profile' and '<reps> × <weight> kg' stay as before in the tree", "no string resource added"]
+  findings:
+    - id: F-7
+      severity: note
+      about: "UXD-002 §5 Empty (PR list); Q-TASK-24-1"
+      text: "Q-TASK-24-1 is answered ('name the text later'): the empty PR list stays blank in this change, and a later UXD-002 version (with DES-002 §3.2) names the text and its card. This records the deferral of r1's F-1; nothing in this change waits on it."
+      suggestion: "Close Q-TASK-24-1 in the change request description with the PM's answer, and track the text for the next UXD-002/DES-002 revision."
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Controls.kt:181"
+      text: "The KDoc of SetFigure says 'drawn upper case in [style]', but SetFigure has no style parameter (it always uses `title` in `accent`)."
+      suggestion: "Say 'in the theme's `title` style' instead."
+      waits_on: null
+  open_questions_judged:
+    - id: Q-TASK-24-1
+      needs_human: no
+      judgement: "Answered by the PM: name the text later. The current blank empty list is the answered behaviour for this task; a later UXD-002 revision adds the text."
+    - id: Q-TASK-24-2
+      needs_human: no
+      judgement: "Unchanged from r1: TASK-23 owns the empty-month group; the CalendarScreen.kt overlap is a merge for whichever task lands second."
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]  # F-1 by the PM's answer to Q-TASK-24-1 (blank list kept, text deferred to a UXD-002 revision); F-2 by ScreenTitle (display); F-3 by SetFigure (UpperCaseText). F-4..F-6 were notes.

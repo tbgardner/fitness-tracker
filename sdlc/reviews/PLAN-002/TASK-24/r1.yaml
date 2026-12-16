@@ -1,0 +1,110 @@
+id: REV-TASK-24-r1
+type: review
+task: PLAN-002/TASK-24
+change_request: "not opened yet (branch task/PLAN-002-TASK-24-skill, not pushed)"
+commit: "f79f49f821ac2966d09b517912e27ce469150ad6"
+round: 1
+date: 2026-12-16
+packet: "edb14c0b8c2ad6050f366d611d2ede58b9b239350de2977cc5f5d3ecd4e85281"
+agents:
+  author: "coder (Claude Code / Sonnet 5.5)"
+  reviewer: "reviewer@7 (Claude Code / Opus 5.5)"
+
+checks:
+  build: pass              # coder: ktlintCheck :app:compileKotlinWasmJs, :app:lintDebug; Android/iOS builds not run here
+  tests: pass              # coder: :app:wasmJsBrowserTest :acceptance:uiTest :shared:jvmTest; e2e not run here
+  cases: "not run (the task has no cases: tests: [])"
+  contract: "not run (no API change)"
+  security_scan: "not run here"
+  scope: pass              # reviewer re-ran check_change.py: "PLAN-002/TASK-24: 4 changed paths, type mobile / change checks passed"; no test file in the diff
+  sdlc_validators: pass    # reviewer re-ran sdlc/ci/sdlc-validate.sh: rc 0; check-visual-refresh.sh theme: ok
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / Opus 5.5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/prs/PrDashboardScreen.kt:77-113 (title, chips, one Card per PR: dot, exercise, muscle group, set in the display face, score)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/ProfileScreen.kt:54-61 (title, Log out, Delete account last in the error colour)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:214-258 (ErrorCard, LoadingShape per UXD-002 §5)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:116,145-149 (error card, loading shapes)"
+        - "The PM sign-off against the mockups is manual. The empty PR list is not restyled: F-1 (waits on Q-TASK-24-1)."
+  test_cases: []           # the task has no cases (tests: [], writes_tests: [])
+  design_conformance:
+    - id: "UXD-002 §3 PRs"
+      verdict: met
+      evidence: ["PrDashboardScreen.kt:94-113", "minor deviation in F-3"]
+    - id: "UXD-002 §3 Profile"
+      verdict: met
+      evidence: ["ProfileScreen.kt:54-61", "Controls.kt:362 (destructive -> AppTheme.error)"]
+    - id: "UXD-002 §5 Loading"
+      verdict: met
+      evidence: ["Controls.kt:255-258 (surface_raised, no text, clearAndSetSemantics)", "PrDashboardScreen.kt:80-84", "CalendarScreen.kt:145-147"]
+    - id: "UXD-002 §5 Error"
+      verdict: met
+      evidence: ["Controls.kt:218-248 (1 dp error border, drawn icon, LiveRegionMode.Assertive)", "PrDashboardScreen.kt:78", "ProfileScreen.kt:55", "CalendarScreen.kt:116"]
+    - id: "UXD-002 §5 Empty (PR list)"
+      verdict: not_met
+      evidence: ["PrDashboardScreen.kt:85 shows nothing for an empty list", "F-1 (waits on Q-TASK-24-1)"]
+    - id: "DES-002 §3.2 (texts unchanged)"
+      verdict: met
+      evidence: ["PR row texts kept: '<reps> × <weight> kg', 'Score: …', date (PrDashboardScreen.kt:105-112)", "no string resource added", ":acceptance:uiTest passes unchanged (coder)"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "UXD-002 §5 Empty; PrDashboardScreen.kt:85"
+      text: "The task asks for the empty look of UXD-002 §5 on PRs: 'An empty PR list shows the existing message on a card'. No such message exists (no string resource, nothing in DES-001 or DES-002 §3.2), so an empty list still shows nothing. The coder raised Q-TASK-24-1 instead of inventing a text, which is right: SA-1 doesn't cover it because UXD-002 §5 says 'never new text'."
+      suggestion: "Once Q-TASK-24-1 is answered: either keep the empty list blank (UXD-002 revision drops the sentence), or show the text the revised UXD-002/DES-002 §3.2 names on a Card."
+      waits_on: Q-TASK-24-1
+    - id: F-2
+      severity: minor
+      about: "Controls.kt:176 Title, used by PrDashboardScreen.kt:77 and ProfileScreen.kt:54"
+      text: "The new titles 'PRs' and 'Profile' use Title, which draws the `headline` style (theme comment: 'sub-screen titles'). The theme gives `display` (40 sp) for screen titles; PRs and Profile are top-level screens."
+      suggestion: "Draw the titles of the navigation-bar screens in `display` (a style parameter on Title, or a ScreenTitle), or confirm `headline` at the PM sign-off."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "PrDashboardScreen.kt:107-110"
+      text: "The set is drawn in the `title` style, which UXD-002-theme.yaml marks `case: upper`, but it is drawn in lower case so 'kg' keeps its letters. DES-002 §3.2 says upper-case styles are drawn upper case with the accessibility tree unchanged. Visual only (just 'kg'), and the ui and e2e PR locators match the current text."
+      suggestion: "Draw it with UpperCaseText (accessibility text kept as '<reps> × <weight> kg'), or keep it and let the PM confirm at the US-1.AC-1 sign-off."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "CalendarScreen.kt:115-118"
+      text: "The Calendar error card sits under the month navigation row, where the old error message was, not above it. That still reads as the top of the month's content."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "tests/acceptance locators"
+      text: "Checked that the new heading texts 'PRs' and 'Profile' don't make navigation locators ambiguous: ui tests use labelled(...) and hasClickAction() (UiHarness.kt:188,196), the browser e2e uses getByRole(BUTTON) (Journey.kt:142, WebApp.kt:144), Android/iOS e2e tap() needs hasClickAction(). Android/iOS builds and e2e were not run; the pipeline runs them."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "check-visual-refresh.sh colours"
+      text: "The colours check reports 10 colour literals, all pre-existing in CalendarScreen.kt (DayCell etc., owned by TASK-23/TASK-27). This diff adds none (0 'Color(' lines), and the check isn't a pipeline step yet."
+      suggestion: ""
+      waits_on: null
+  open_questions_judged:
+    - id: Q-TASK-24-1
+      needs_human: yes
+      judgement: "Needs the PM/human: either a UXD-002 (and DES-002 §3.2) revision that names the empty-PR text, or one that drops that sentence. The coder's current choice (nothing shown) is a fine interim. changes_artifact should name DES-002 as well as UXD-002 if a text is chosen."
+    - id: Q-TASK-24-2
+      needs_human: no
+      judgement: "Fine as is. PLAN-002/TASK-23 owns the empty-month group and the rest of the Calendar restyle. The overlap in CalendarScreen.kt (MonthGrid, imports) is a merge to resolve in whichever task lands second."
+  decisions_to_confirm:
+    - "Titles 'PRs' and 'Profile' as headings: agree (UXD-002 §3 'Title'; words are the Spec's navigation entries). Style: F-2."
+    - "Muscle-group name on the PR card: agree (UXD-002 §3 layout; existing ScreenLabels.muscleGroup text)."
+    - "Filter chips stay visible while PRs load: agree (they don't need the data, UXD-002 §5)."
+    - "ErrorCard only for screen content, form errors unchanged: agree (UXD-002 §5)."
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
