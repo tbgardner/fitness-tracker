@@ -164,3 +164,17 @@ entries:
     keep 400 dp.'
   link: https://github.com/tbgardner/fitness-tracker/pull/418
   status: to_confirm
+- id: D-18
+  at: '2026-12-16T19:25:07Z'
+  kind: decision
+  subject: PLAN-002/TASK-21
+  text: (standing answer) none
+  link: https://github.com/tbgardner/fitness-tracker/pull/420
+  status: to_confirm
+- id: D-19
+  at: '2026-12-16T19:25:07Z'
+  kind: decision
+  subject: PLAN-002/TASK-21
+  text: (agent) none
+  link: https://github.com/tbgardner/fitness-tracker/pull/420
+  status: to_confirm

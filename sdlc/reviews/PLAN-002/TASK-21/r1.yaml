@@ -1,0 +1,138 @@
+id: REV-TASK-21-r1
+type: review
+task: PLAN-002/TASK-21
+change_request: "pull request #420"
+commit: "cd672390f9de083b1ec69e39c75c91d6c2470871"
+round: 1
+date: 2026-12-16
+packet: "12084ab337a6d83640d3c030cc11376d646849340265f4f16bb88bbf6598aad6"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # the task has no cases (tests: [], writes_tests: []); acceptance gate success
+  contract: pass           # acceptance gate (contract): success
+  security_scan: "not reported"   # no security-scan job appears in the pipeline results for cd67239
+  scope: pass              # diff touches only app/src/commonMain/.../ui/Controls.kt (COMP-2/COMP-3); no acceptance tests changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-1
+      verdict: not_met
+      evidence:
+        - "Theme applied to the shared controls: Controls.kt:88 (Title, headline), Controls.kt:143-156 (LabelledField, surface_raised, border, caption, body_strong, accent cursor), Controls.kt:196-200 (PrimaryButton, medium corner, action), Controls.kt:218 (TextButton, body_strong); tnum figures via AppThemeProvider.kt:58"
+        - "Not met because the UXD-002 §3 layouts are not built: F-1 (counted, Log in order). F-2 (Password reset divider) and F-3 (upper-case display styles) wait on Q-TASK-21-1 and Q-TASK-21-2"
+        - "The author's hand-over is status partial for the same reason"
+  test_cases: []           # the task has no tests and no writes_tests
+  design_conformance:
+    - id: "DES-002 §3.2 (Unchanged: sign-up, code entry, login, verify your email, password reset)"
+      verdict: met
+      evidence:
+        - "The diff changes only styles in Controls.kt. No label, string, field, semantics or click handler changed. LoginScreen.kt, SignUpScreen.kt, CodeEntryScreen.kt, VerifyYourEmailScreen.kt and ForgotPasswordScreen.kt are untouched"
+        - "Acceptance gate (ui): success"
+    - id: "DES-002/D-2 (every colour, size and corner from the theme)"
+      verdict: met
+      evidence:
+        - "Controls.kt:60, :152-153, :156, :196, :200, :218 use AppTheme tokens; F-5 lists the type sizes in Controls.kt that are still written by hand"
+    - id: "UXD-002 §3 (layouts of Log in, Sign up, Verify your email, Password reset)"
+      verdict: not_met
+      evidence: ["F-1", "F-2 (waits_on Q-TASK-21-1)", "F-3 (waits_on Q-TASK-21-2)"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "UXD-002 §3 Log in; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/LoginScreen.kt"
+      text: >-
+        The task asks for the layouts of UXD-002 §3, but the commit restyles only the shared controls. The author's hand-over
+        says so too (status partial). For Log in, §3 says '"Email", "Password", "Log in"; "Forgot password"; "Sign up" at the
+        bottom'. LoginScreen.kt still shows Log in, Forgot password, Sign up, Verify your email, so "Sign up" is not at the
+        bottom. You can fix this inside the task's paths without changing a word, field or behaviour: only the order of
+        existing buttons moves. The mockup canvas is not in the repository, but the written layout in §3 is enough to
+        build it.
+      suggestion: >-
+        Put "Sign up" last on Log in, after "Forgot password" and "Verify your email", and keep the message below the
+        buttons. Check the other three screens against their §3 rows in the same way (title, fields, then the primary
+        button), and list any layout detail you decide under Other choices (SA-7). Run the ui tests (wasmJsTest) or rely on
+        the pipeline's ui gate.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "UXD-002 §3 Password reset; ForgotPasswordScreen.kt"
+      text: >-
+        §3 gives Password reset as '"Email" and "Send reset code"; a divider; "Code", "New password", "Change password"',
+        with both groups on one screen. The current screen shows them one at a time: after the code is sent, the email field
+        is gone and the code group takes its place (ForgotPasswordScreen.kt, "if (codeSent)"). Showing both groups with a
+        divider would change behaviour, which DES-002 §3.2 "Unchanged" rules out. Keeping the two steps leaves the divider
+        with nothing to separate. Neither source settles this, and the coder did not raise a question.
+      suggestion: >-
+        Raise Q-TASK-21-1 (changes_artifact: [UXD-002], or DES-002 if behaviour would change). Options: (a) keep the two
+        steps and leave out the divider, and the next UXD-002 version records that; (b) show both groups with the divider,
+        with the code group disabled until the code is sent (a behaviour change that needs DES-002); (c) another layout the
+        PM picks.
+      waits_on: Q-TASK-21-1
+    - id: F-3
+      severity: major
+      about: "UXD-002-theme.yaml typography (display, headline, action: case upper); Controls.kt:88, :200; AppThemeProvider.kt:51-59"
+      text: >-
+        The theme says the display styles are upper case. Title (headline) and PrimaryButton (action) now use those styles,
+        but toTextStyle drops upperCase, so the titles and primary buttons show mixed case. That differs from direction A,
+        which US-1.AC-1 needs to match. Upper-casing the string would change the text in the accessibility tree, which the
+        ui and e2e tests and DES-002 §3.2 rely on. Drawing upper case while keeping the original words in the accessibility
+        tree is a Design choice that DES-002 does not make. The author noticed this but raised no question.
+      suggestion: >-
+        Raise Q-TASK-21-2 (changes_artifact: [DES-002]). Options: (a) draw the text upper case and keep the semantics text
+        unchanged (for example, upper-case the drawn text and set the semantics text to the original words), checked by the
+        existing ui tests; (b) keep mixed case and have UXD-002 drop "case: upper" for these styles; (c) upper-case the
+        words everywhere, which changes DES-002 §3.2 and the tests.
+      waits_on: Q-TASK-21-2
+    - id: F-4
+      severity: minor
+      about: "UXD-002 §5 Disabled; Controls.kt:196, :200, :218"
+      text: >-
+        UXD-002 §5 says a disabled control is shown "at 40% opacity, with its label still readable". A disabled
+        PrimaryButton switches to surface_raised with text_muted, and a disabled TextButton switches to text_muted. Neither
+        uses 40% opacity. These screens disable their buttons whenever a request is in progress (busy).
+      suggestion: "Keep the enabled colours and apply alpha 0.4 when disabled (Modifier.alpha), so that one look serves every control."
+      waits_on: null
+    - id: F-5
+      severity: minor
+      about: "Controls.kt:100, :121, :185, :262, :295"
+      text: >-
+        Some text is still not built from a theme style. Hint uses Body.copy(fontSize = 14.sp) instead of the theme's
+        `small` style, and Hint is shown on Sign up and Code entry. Message, the checkbox label and SelectField's label use
+        Body or hand-written sizes. The checkbox box (Controls.kt:179) has no theme corner. These affect the screens before
+        login in this task.
+      suggestion: "Use AppTheme.small.toTextStyle(MutedColour) for Hint, and theme shapes for the checkbox."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Shared controls"
+      text: >-
+        Controls.kt is shared, so the signed-in screens get the new field, button and title look too. That is within
+        COMP-2/COMP-3 and the ui gate is green. TASK-22 and TASK-24 should build on it rather than restyle these controls
+        again.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Definition of done"
+      text: >-
+        DoD item 1 (existing ui tests for these screens pass unchanged) and item 2 (lint, type checks, tests, green pipeline)
+        are proven by the pipeline on cd67239: "Acceptance gate (unit, contract, ui, infra)", "Kotlin (JVM, Android, wasmJs)
+        and lint" and pr-pipeline all succeeded. No test file is in the diff. The author ran neither the ui tests nor
+        check_change.py locally.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

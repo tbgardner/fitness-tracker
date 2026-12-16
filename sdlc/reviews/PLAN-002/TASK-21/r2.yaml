@@ -1,0 +1,87 @@
+id: REV-TASK-21-r2
+type: review
+task: PLAN-002/TASK-21
+change_request: "pull request #420"
+commit: "2a8f47aa2983d25ad09b24f083e6a0fc72621d36"
+round: 2
+date: 2026-12-16
+packet: "f9b70de99d4ea251f514852bbd46b04556d607ebfcd9d1501ef62e4294c63904"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Android and web builds (web size, theme)", "Kotlin lint (ktlint, Android lint)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)" and "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # the task has no cases (tests: [], writes_tests: [])
+  contract: pass           # acceptance gate (contract): success
+  security_scan: "not reported"   # no security-scan job is in the pipeline results for 2a8f47a
+  scope: pass              # diff against origin/main touches only auth/LoginScreen.kt and ui/Controls.kt (COMP-2/COMP-3); no test file
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-1
+      verdict: met
+      evidence:
+        - "Theme on the shared controls of the screens before login: Controls.kt:112-115 (Title, headline, upper case), Controls.kt:125 (Hint, small), Controls.kt:168-181 (LabelledField, bodyStrong, accent cursor, surface_raised, border, caption), Controls.kt:204-205 (checkbox, theme corner), Controls.kt:222-227 (PrimaryButton, accent, medium corner, action, upper case), Controls.kt:241-246 (TextButton, bodyStrong, accent)"
+        - "UXD-002 §3 layouts: Log in has Email, Password, Log in, Forgot password, then Sign up last (LoginScreen.kt:57-62). Sign up (SignUpScreen.kt:75-103), Verify your email (VerifyYourEmailScreen.kt:77-83) and code entry (CodeEntryScreen.kt:70-74) already follow title, fields, primary button. Password reset keeps two steps with no divider, as Q-TASK-21-1 option a decided (ForgotPasswordScreen.kt:88-101). The wordmark comes with TASK-26 (task description)"
+        - "The PM's sign-off against the mockups is part of milestone acceptance, not of this review"
+  test_cases: []           # the task has no tests and no writes_tests
+  design_conformance:
+    - id: "DES-002 §3.2 (Unchanged: sign-up, code entry, login, verify your email, password reset)"
+      verdict: met
+      evidence:
+        - "No label, string resource, field or click handler changed. The only change to a screen is the order of two existing buttons on Log in (LoginScreen.kt:61-62)"
+        - "Acceptance gate (ui): success, with no test file in the diff"
+    - id: "DES-002 §3.2 upper-case display text (Q-7)"
+      verdict: met
+      evidence:
+        - "UpperCaseText (Controls.kt:99-109) draws text.uppercase() and sets the semantics text to the original words with clearAndSetSemantics, keeping heading() for Title. Used by Title (Controls.kt:114) and PrimaryButton (Controls.kt:227)"
+        - "The ui gate finds controls by their mixed-case words and passes"
+    - id: "DES-002/D-2 (every colour, size and corner from the theme)"
+      verdict: met
+      evidence: ["Controls.kt uses AppTheme tokens for every control on these screens; see F-8 for hand-written sizes left in controls these screens don't use"]
+    - id: "UXD-002 §3 (layouts of Log in, Sign up, Verify your email, Password reset)"
+      verdict: met
+      evidence: ["See AC-1 evidence. F-1 resolved; F-2 settled by Q-TASK-21-1 option a"]
+    - id: "UXD-002 §5 Disabled (40% opacity, label readable)"
+      verdict: met
+      evidence: ["DISABLED_ALPHA = 0.4f (Controls.kt:67), applied in PrimaryButton (Controls.kt:222) and TextButton (Controls.kt:241). The enabled colours are kept"]
+  findings:
+    - id: F-8
+      severity: note
+      about: "Controls.kt:290, :323"
+      text: >-
+        Two controls still write type sizes by hand: a row's detail line (14.sp) and SelectField's label (12.sp). The
+        screens before login don't use them, so this task is not affected. Message and the checkbox label use Body, which
+        is the theme's body style.
+      suggestion: "TASK-22/TASK-24 can switch them to AppTheme.small and AppTheme.caption when they restyle those screens."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "Q-TASK-21-1 follow-up"
+      text: >-
+        UXD-002 v2 §3 still shows a divider on Password reset. The answer (option a) needs a UXD-002 version that drops it.
+        The author listed this under Noticed. No code change is needed here.
+      suggestion: ""
+      waits_on: null
+    - id: F-10
+      severity: note
+      about: "Definition of done"
+      text: >-
+        DoD item 1 (existing ui tests for these screens pass unchanged): there is no test file in the diff, and "Acceptance
+        gate (unit, contract, ui, infra)" passed on 2a8f47a. DoD item 2 (lint, type checks, tests, green pipeline):
+        pr-pipeline and every job passed; "Kotlin (iOS)" was skipped by the pipeline.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4, F-5]
