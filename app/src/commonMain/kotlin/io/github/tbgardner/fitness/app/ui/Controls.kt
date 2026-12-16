@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -36,7 +37,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -57,6 +57,7 @@ private val AccentColour get() = AppTheme.accent
 private val ErrorColour get() = AppTheme.error
 private val MinTouchTarget = AppTheme.touchTargetMin
 private val Corner = RoundedCornerShape(AppTheme.cornerSmall)
+private val ButtonCorner = RoundedCornerShape(AppTheme.cornerMedium)
 
 private val Body @Composable get() = AppTheme.body.toTextStyle()
 
@@ -84,7 +85,7 @@ fun ScreenFrame(insets: Boolean = true, maxWidth: Dp = 400.dp, content: @Composa
 
 @Composable
 fun Title(text: String) {
-    BasicText(text, modifier = Modifier.semantics { heading() }, style = Body.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold))
+    BasicText(text, modifier = Modifier.semantics { heading() }, style = AppTheme.headline.toTextStyle())
 }
 
 /** A line of plain text, such as a value the user's data holds. */
@@ -139,7 +140,8 @@ fun LabelledField(
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth().fieldName(label).semantics { if (errorMessage != null) error(errorMessage) },
         singleLine = true,
-        textStyle = Body,
+        textStyle = AppTheme.bodyStrong.toTextStyle(),
+        cursorBrush = SolidColor(AccentColour),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false),
         visualTransformation =
         if (keyboardType == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
@@ -147,10 +149,11 @@ fun LabelledField(
             Column(
                 modifier = Modifier
                     .heightIn(min = MinTouchTarget)
-                    .border(if (errorMessage != null) 2.dp else 1.dp, if (errorMessage != null) ErrorColour else MutedColour, Corner)
+                    .background(AppTheme.surfaceRaised, Corner)
+                    .border(if (errorMessage != null) 2.dp else 1.dp, if (errorMessage != null) ErrorColour else AppTheme.border, Corner)
                     .padding(12.dp, 8.dp),
             ) {
-                BasicText(label, style = Body.copy(color = MutedColour, fontSize = 12.sp))
+                BasicText(label, style = AppTheme.caption.toTextStyle(MutedColour))
                 input()
             }
         },
@@ -190,11 +193,11 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .background(if (enabled) AccentColour else AppTheme.surfaceRaised, Corner)
+            .background(if (enabled) AccentColour else AppTheme.surfaceRaised, ButtonCorner)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = Body.copy(color = if (enabled) AppTheme.onAccent else MutedColour, fontWeight = FontWeight.Bold))
+        BasicText(text, style = AppTheme.action.toTextStyle(if (enabled) AppTheme.onAccent else MutedColour))
     }
 }
 
@@ -212,7 +215,7 @@ fun TextButton(text: String, enabled: Boolean = true, accessibilityLabel: String
             .semantics { if (accessibilityLabel != null) contentDescription = accessibilityLabel },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = Body.copy(color = if (enabled) AccentColour else MutedColour))
+        BasicText(text, style = AppTheme.bodyStrong.toTextStyle(if (enabled) AccentColour else MutedColour))
     }
 }
 
