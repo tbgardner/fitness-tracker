@@ -172,6 +172,18 @@ private fun UpperCaseText(text: String, style: TextStyle, isHeading: Boolean = f
     )
 }
 
+/** The title of a navigation-bar screen (PRs, Profile), in the theme's `display` style (UXD-002-theme.yaml: screen titles). */
+@Composable
+fun ScreenTitle(text: String) {
+    UpperCaseText(text, AppTheme.display.toTextStyle(), isHeading = true)
+}
+
+/** The set of a PR, "<reps> × <weight> kg", drawn upper case in [style] while the accessibility text keeps its words. */
+@Composable
+fun SetFigure(text: String) {
+    UpperCaseText(text, AppTheme.title.toTextStyle(AppTheme.accent))
+}
+
 @Composable
 fun Title(text: String) {
     UpperCaseText(text, AppTheme.headline.toTextStyle(), isHeading = true)

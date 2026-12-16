@@ -25,7 +25,8 @@ import io.github.tbgardner.fitness.app.ui.ErrorCard
 import io.github.tbgardner.fitness.app.ui.LoadingShape
 import io.github.tbgardner.fitness.app.ui.MuscleGroupDot
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
-import io.github.tbgardner.fitness.app.ui.Title
+import io.github.tbgardner.fitness.app.ui.ScreenTitle
+import io.github.tbgardner.fitness.app.ui.SetFigure
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.ApiException
@@ -74,7 +75,7 @@ internal fun PrDashboardScreen(apiClient: FitnessApiClient) {
         loading = false
     }
 
-    Title(ScreenLabels.PRS)
+    ScreenTitle(ScreenLabels.PRS)
     failure?.let { ErrorCard(it) }
     MuscleGroupFilters(group) { group = it }
     if (loading) {
@@ -99,12 +100,9 @@ private fun PrCard(record: PersonalRecordDto) {
                 BasicText(ScreenLabels.muscleGroup(record.mainMuscleGroup), style = AppTheme.small.toTextStyle(AppTheme.textMuted))
             }
         }
-        // "<reps> × <weight>" (DES-001 §3.2) in the display face; not upper case, so "kg" keeps its letters. The score and the
+        // "<reps> × <weight>" (DES-001 §3.2) in the display face, upper case as its style says (the accessibility text keeps "kg"). The score and the
         // date are SA-1 words.
-        BasicText(
-            "${record.reps} × ${plainNumber(record.weightKg)} kg",
-            style = AppTheme.title.toTextStyle(AppTheme.accent),
-        )
+        SetFigure("${record.reps} × ${plainNumber(record.weightKg)} kg")
         BasicText("Score: ${plainNumber(record.setScore)}", style = AppTheme.small.toTextStyle(AppTheme.textSecondary))
         val date = record.performedAt.localDate
         BasicText("${date.day} ${MONTH_NAMES[date.month.ordinal]} ${date.year}", style = AppTheme.caption.toTextStyle(AppTheme.textMuted))

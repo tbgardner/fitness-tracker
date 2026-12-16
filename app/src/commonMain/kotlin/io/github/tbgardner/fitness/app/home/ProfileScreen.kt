@@ -13,8 +13,8 @@ import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.ui.ErrorCard
 import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
+import io.github.tbgardner.fitness.app.ui.ScreenTitle
 import io.github.tbgardner.fitness.app.ui.TextButton
-import io.github.tbgardner.fitness.app.ui.Title
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import org.jetbrains.compose.resources.StringResource
@@ -51,7 +51,7 @@ internal fun ProfileScreen(
         }
     }
 
-    Title(ScreenLabels.PROFILE)
+    ScreenTitle(ScreenLabels.PROFILE)
     failure?.let { ErrorCard(it) }
     TextButton(ScreenLabels.LOG_OUT, onClick = onLogOut)
     email?.let { accountEmail ->
