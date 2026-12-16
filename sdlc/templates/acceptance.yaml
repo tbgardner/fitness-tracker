@@ -38,7 +38,7 @@ stories:
         cases:
           - { id: TC-1.1.1, level: e2e, result: pass, run: ["<pipeline run>"], evidence: ["<run id>:<path of a screenshot or recording>"] }
             # result: pass | fail | not_run | quarantined | later (its task is in a later milestone, with task and
-            # milestone; judged there, L-045); failing_tests lists the tests that didn't pass
+            # milestone; judged there, L-048); failing_tests lists the tests that didn't pass
         review: ["PLAN-000/TASK-0/r1"]
 
 demo:                      # how a person tries the milestone by hand; the agent writes it, the PM does it before signing off

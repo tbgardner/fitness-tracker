@@ -69,4 +69,6 @@ for pi in "$root"/sdlc/pi/PI-*.yaml; do
 done
 # Framework lessons: the Log's form (sdlc/README.md: Improving the framework)
 run "LESSONS.md log" python3 "$tools/check_lessons.py" "$root/sdlc/LESSONS.md"
+# The installed framework release is unchanged (sdlc/README.md: Framework releases); nothing to check without a lock
+run "framework files match sdlc/framework.lock.yaml" python3 "$tools/framework.py" --repo "$root" check
 exit $status
