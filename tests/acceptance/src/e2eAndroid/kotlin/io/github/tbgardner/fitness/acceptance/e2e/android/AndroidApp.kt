@@ -255,10 +255,9 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
 
     /** Waits for the search result row of [name] and chooses it (not the search field, which holds the same text). */
     fun chooseResult(name: String) {
-        val row = hasText(name) and hasClickAction() and !hasSetTextAction()
-        waitFor(row)
-        rule.onNode(row).performClick()
-        rule.waitForIdle()
+        // Scrolls first, as press() does: on a small screen with the keyboard and the navigation bar shown, the first result can be
+        // below the visible list, and a touch there lands on the bar or the keyboard (FLC-028).
+        rule.scrollToAndClick(hasText(name) and hasClickAction() and !hasSetTextAction())
     }
 
     /** Waits until the element labelled [container] holds an element labelled [child] (looks in the unmerged tree). */
