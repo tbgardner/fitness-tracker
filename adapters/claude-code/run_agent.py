@@ -20,12 +20,37 @@ Pushing and change requests are done by the orchestrator (sdlc/run) with the hum
 Known limit: the CLI's tool rules can't confine shell commands to the worktree or block network access by package
 tools; the agent card tells it to stay in its worktree, and check_change.py catches changes outside the task's paths.
 
+Usage of a resumed session: the CLI reports the whole session's tokens and cost, earlier runs included, so the entry
+and the summary's cost hold only what this run added: the session's last result is kept in .sdlc/agent-sessions/
+<session-id>.json (outside git) and passed to log_usage.py as --baseline (L-049).
+
 Output: the agent's final report on stdout, a usage line on stderr, the raw CLI result in <worktree>/.sdlc/runs/.
 Exit code: 0 if the agent finished and its usage entry was written; 1 otherwise (the step failed)."""
-import argparse, datetime, hashlib, json, os, subprocess, sys
+import argparse, datetime, glob, hashlib, json, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+SESSIONS = os.path.join(ROOT, '.sdlc', 'agent-sessions')
+sys.path.insert(0, HERE)
+from log_usage import load_result, run_delta   # noqa: E402
+
+
+def session_baseline(session_id, runs, exclude):
+    """The last result of agent session `session_id`: the copy kept in SESSIONS, else the newest raw result of that
+    session in `runs` (a run from before the copies were kept). None if there is neither."""
+    kept = os.path.join(SESSIONS, f'{session_id}.json')
+    if os.path.isfile(kept):
+        return kept
+    for raw in sorted(glob.glob(os.path.join(runs, '*.json')), reverse=True):
+        if os.path.abspath(raw) == os.path.abspath(exclude):
+            continue
+        try:
+            if load_result(raw).get('session_id') == session_id:
+                return raw
+        except (ValueError, StopIteration, OSError, AttributeError):
+            continue
+    return None
+
 ALLOWED = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Bash', 'TodoWrite']
 DENIED = ['Bash(git push:*)', 'Bash(gh:*)', 'Bash(glab:*)', 'WebSearch', 'WebFetch', 'Task', 'Agent']
 
@@ -43,7 +68,7 @@ ap.add_argument('--model', help='model id or alias; default: the CLI default')
 ap.add_argument('--allow-web', action='store_true', help='also allow WebSearch and WebFetch for this run')
 ap.add_argument('--test', action='store_true', help='one short call to check sign-in and usage logging')
 ap.add_argument('--packet-hash', help="hash to log for the packet (default: sha256 of the packet file); sdlc/run passes build_context.py's hash")
-ap.add_argument('--summary-out', help='also write {session_id, is_error, result, cost_usd, usage_logged, raw} as JSON here')
+ap.add_argument('--summary-out', help="also write {session_id, is_error, result, cost_usd (this run's), usage_logged, raw} as JSON here")
 a = ap.parse_args()
 
 if a.test:
@@ -86,6 +111,14 @@ except ValueError:
     sys.stderr.write(f'run_agent: the CLI returned no JSON (exit {proc.returncode}).\n{proc.stderr[-2000:]}\n')
     sys.exit(1)
 
+baseline = None
+if a.resume:
+    baseline = session_baseline(a.resume, runs, raw)
+    if not baseline:
+        sys.stderr.write(f'run_agent: no earlier result of session {a.resume} found; its usage entry holds the whole '
+                         'session, earlier runs included\n')
+own, _ = run_delta(result, load_result(baseline) if baseline else None)
+
 log = [sys.executable, os.path.join(HERE, 'log_usage.py'), raw, '--subject', a.subject, '--phase', a.phase,
        '--role', a.role, '--root', ROOT, '--runtime', 'Claude Code ' + subprocess.run(
            ['claude', '--version'], capture_output=True, text=True).stdout.split()[0]]
@@ -93,15 +126,20 @@ if a.round:
     log += ['--round', str(a.round)]
 if packet_hash:
     log += ['--packet', packet_hash]
+if baseline:
+    log += ['--baseline', baseline]
 logged = subprocess.run(log).returncode == 0
+if result.get('session_id'):   # after logging: it replaces the baseline that log_usage.py has just read
+    os.makedirs(SESSIONS, exist_ok=True)
+    shutil.copyfile(raw, os.path.join(SESSIONS, f"{result['session_id']}.json"))
 
 if a.summary_out:
     with open(a.summary_out, 'w', encoding='utf-8') as f:
         json.dump({'session_id': result.get('session_id'), 'is_error': bool(result.get('is_error')),
-                   'result': result.get('result') or '', 'cost_usd': result.get('total_cost_usd'),
+                   'result': result.get('result') or '', 'cost_usd': own.get('total_cost_usd'),
                    'duration_s': (result.get('duration_ms') or 0) // 1000, 'usage_logged': logged, 'raw': raw}, f)
 print(result.get('result') or '')
-cost = result.get('total_cost_usd')
+cost = own.get('total_cost_usd')
 sys.stderr.write(f"run_agent: session {result.get('session_id')}, {result.get('num_turns')} turns, "
                  f"{(result.get('duration_ms') or 0) // 1000}s, cost {cost} USD (estimate), "
                  f"usage {'logged' if logged else 'NOT LOGGED'}, raw result {raw}\n")

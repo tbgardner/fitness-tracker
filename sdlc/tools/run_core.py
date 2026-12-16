@@ -1,0 +1,517 @@
+"""Shared by every sdlc/run command (sdlc/tools/run.py): the product's settings and active Plan, read once on import,
+and the helpers the steps share: git, the platform and agent adapters, task state, reports, timings, bookkeeping
+change requests, usage entries, and the autonomous run mode's settings and digest file."""
+import datetime, glob, importlib.util, json, os, re, subprocess, sys, tempfile, time, yaml
+from sdlc_lib import brief_of, find_root, map_task_id, renumbering_commits, renumberings, task_from_title
+
+
+# sdlc/tools/run.py, for the steps that start another sdlc/run command (absolute: os.chdir below)
+RUN_PY = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'run.py')
+ROOT = find_root(os.getcwd())
+os.chdir(ROOT)
+CFG = yaml.safe_load(open(os.path.join(ROOT, 'sdlc', 'run.yaml'), encoding='utf-8'))
+USE_FILE = os.path.join(ROOT, '.sdlc', 'plan')   # `sdlc/run use PLAN-nnn`: this checkout's Plan (.sdlc/ is gitignored)
+
+
+def resolve_plan(ref):
+    """A Plan given by id (PLAN-002, found as sdlc/artifacts/*/PLAN-002.yaml) or by its path; returns the path from ROOT."""
+    ref = (ref or '').strip()
+    if re.fullmatch(r'PLAN-\d{3}', ref):
+        hits = sorted(glob.glob(os.path.join(ROOT, 'sdlc', 'artifacts', '*', f'{ref}.yaml')))
+        if len(hits) != 1:
+            raise SystemExit(f"error: {ref}: {'no' if not hits else 'more than one'} Plan file sdlc/artifacts/*/{ref}.yaml")
+        return os.path.relpath(hits[0], ROOT)
+    if not os.path.isfile(os.path.join(ROOT, ref)):
+        raise SystemExit(f'error: {ref}: no such Plan file (give PLAN-nnn or a path from the repository root)')
+    return os.path.relpath(os.path.join(ROOT, ref), ROOT)
+
+
+def _plan_flag():
+    """Takes `--plan PLAN-nnn` (or `--plan=…`) out of the command line, wherever it stands."""
+    for i, arg in enumerate(sys.argv[1:], 1):
+        if arg == '--plan' and i + 1 < len(sys.argv):
+            ref = sys.argv[i + 1]
+            del sys.argv[i:i + 2]
+            return ref
+        if arg.startswith('--plan='):
+            del sys.argv[i]
+            return arg.split('=', 1)[1]
+    return None
+
+
+def _active_plan():
+    """(path, where it came from): --plan, then SDLC_PLAN, then .sdlc/plan, then run.yaml."""
+    flag = _plan_flag()
+    if flag:
+        return resolve_plan(flag), '--plan'
+    if os.environ.get('SDLC_PLAN'):
+        return resolve_plan(os.environ['SDLC_PLAN']), 'SDLC_PLAN'
+    if os.path.isfile(USE_FILE):
+        used = open(USE_FILE, encoding='utf-8').read().strip()
+        if used:
+            return resolve_plan(used), '`sdlc/run use`'
+    return CFG['plan'], 'run.yaml'
+
+
+PLAN_REL, PLAN_SOURCE = _active_plan()
+os.environ['SDLC_PLAN'] = PLAN_REL   # the tools and sdlc/run commands this one starts work on the same Plan
+PLAN_PATH = os.path.join(ROOT, PLAN_REL)
+PLAN = yaml.safe_load(open(PLAN_PATH, encoding='utf-8'))
+PLAN_ID = PLAN['id']
+TASKS = {t['id']: t for t in PLAN['tasks']}
+BASE, REMOTE = CFG.get('base', 'main'), CFG.get('remote', 'origin')
+STATE_DIR = os.path.join(ROOT, '.sdlc', 'tasks')
+TITLE_RE = re.compile(r'^(PLAN-\d{3})/(TASK-\d+):')
+
+
+# ---------------------------------------------------------------- helpers
+GIT_AUTH_RE = re.compile(r'Authentication failed|could not read Username|No anonymous write access|-25308|'
+                         r'terminal prompts disabled|Permission to .* denied|The requested URL returned error: 40[13]')
+
+
+def git_hint(cmd, out):
+    """A plain reason for a git failure that isn't about the change itself: sign-in (PLAN-001/TASK-18's push failed
+    with macOS keychain error -25308 while the screen was locked)."""
+    words = cmd if isinstance(cmd, list) else str(cmd).split()
+    if words[:1] == ['git'] and GIT_AUTH_RE.search(out or ''):
+        return (f"\nhint: git could not sign in to {REMOTE}. Nothing is wrong with the change. "
+                f"On macOS, -25308 means the keychain refused (the screen or the keychain is locked): unlock it and "
+                f"run the same command again. Otherwise check `gh auth status` and the remote's credentials.")
+    return ''
+
+
+def sh(cmd, cwd=ROOT, check=True, capture=True):
+    p = subprocess.run(cmd, cwd=cwd, shell=isinstance(cmd, str), capture_output=capture, text=True)
+    if check and p.returncode != 0:
+        out = (p.stderr or p.stdout or '').strip()
+        raise SystemExit(f"error: {cmd if isinstance(cmd, str) else ' '.join(cmd)}\n{out}{git_hint(cmd, out)}")
+    return p
+
+
+def report(done, found=None, nxt=None, waiting=None, ok=True):
+    print('\n' + '=' * 72)
+    if PLAN_REL != CFG['plan']:   # not run.yaml's Plan: say so, since the same TASK-n exists in every Plan
+        print(f"Plan:        {PLAN_ID} ({PLAN_REL}, from {PLAN_SOURCE})")
+    print(f"Done:        {done}")
+    for f in (found or []):
+        print(f"Found:       {f}")
+    if nxt:
+        print(f"Next:        {nxt}")
+    if waiting:
+        print(f"Waiting for: {waiting}")
+    print('=' * 72)
+    sys.exit(0 if ok else 1)
+
+
+def state_path(task):
+    return os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.yaml')
+
+
+def load_state(task):
+    p = state_path(task)
+    return yaml.safe_load(open(p, encoding='utf-8')) if os.path.isfile(p) else None
+
+
+def save_state(task, st):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    st['updated'] = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    with open(state_path(task), 'w', encoding='utf-8') as f:
+        yaml.safe_dump(st, f, sort_keys=False, allow_unicode=True)
+
+
+def merged_tasks():
+    """Tasks whose change request is merged into the protected branch (title PLAN-NNN/TASK-n: ...), plus tasks
+    that a merged task depends on (human tasks leave no change request; their dependents prove they're done)."""
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    log = sh(['git', 'log', f'{REMOTE}/{BASE}', '--format=%H %s']).stdout.splitlines()
+    done = {merged_id(sha, m.group(2)) for sha, s in (l.split(' ', 1) for l in log if ' ' in l)
+            if (m := TITLE_RE.match(s)) and m.group(1) == PLAN_ID}
+    todo = list(done)
+    while todo:
+        for d in TASKS.get(todo.pop(), {}).get('depends_on') or []:
+            if d not in done:
+                done.add(d); todo.append(d)
+    return done
+
+
+_BEFORE = None
+
+
+def merged_id(sha, tid):
+    """Current id of a task merged in commit `sha` under title number `tid` (Plan rule 13). A renumbering applies
+    to commits that are ancestors of the commit that brought it to the protected branch, and to all commits if it
+    isn't there yet; renumberings apply in order, so they chain. Commit ancestry, not title text, decides,
+    so a task whose title changed in the same plan version still maps."""
+    global _BEFORE
+    if _BEFORE is None:
+        _BEFORE = {}
+        for v, (b, _) in renumbering_commits(ROOT, PLAN_PATH, PLAN, f'{REMOTE}/{BASE}').items():
+            _BEFORE[v] = set(sh(['git', 'rev-list', f'{b}^@'], check=False).stdout.split())
+    return map_task_id(PLAN, tid, {r['plan_version'] for r in renumberings(PLAN)
+                                   if r['plan_version'] not in _BEFORE or sha in _BEFORE[r['plan_version']]})
+
+
+def open_tasks(merged):
+    """Tasks started with sdlc/run, or with an open change request on the platform (also ones opened by hand)."""
+    out = set()
+    for p in glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-TASK-*.yaml')):
+        tid = os.path.basename(p)[len(PLAN_ID) + 1:-5]
+        st = load_state(tid) or {}
+        # Plan rule 13: a task still in progress whose number a later renumbering changed. Finished tasks (records
+        # committed) and tasks whose number no later renumbering touched are fine (PLAN-001 v20 warned for all 14).
+        moved = [r['plan_version'] for r in renumberings(PLAN)
+                 if r['plan_version'] > st.get('plan_version', 0) and tid in (r.get('map') or {})]
+        if moved and 'S7' not in (st.get('steps') or []):
+            print(f'warning: .sdlc/tasks/{PLAN_ID}-{tid}.yaml was started before {PLAN_ID} v{moved[-1]} renumbered '
+                  f'{tid} (to {map_task_id(PLAN, tid, set(moved))}); finish it (merge + records) or remove its state.',
+                  file=sys.stderr)
+        out.add(tid)
+    for cr in platform().list_change_requests():
+        tid, note = task_from_title(PLAN, cr['title'])
+        if tid:
+            out.add(tid)
+            if note:
+                print(f"warning: change request {cr['title']!r}: {note}", file=sys.stderr)
+    return sorted((t for t in out if t not in merged), key=lambda x: int(x[5:]))
+
+
+def card_version(role):
+    text = open(os.path.join(ROOT, 'sdlc', 'agents', f'{role}.md'), encoding='utf-8').read()
+    m = re.search(r'^version:\s*(\S+)', text, re.M)
+    return m.group(1) if m else '?'
+
+
+def need_task(task):
+    if task not in TASKS:
+        raise SystemExit(f'error: {task} is not in {PLAN_ID}')
+    return TASKS[task]
+
+
+def need_state(task, step):
+    st = load_state(task)
+    if not st:
+        report(f'nothing: {task} has not been started.', nxt=f'sdlc/run start {task}', waiting='your start signal', ok=False)
+    if step not in st['steps']:
+        report(f'nothing: {task} has not done {step} yet.', ok=False)
+    return st
+
+
+def platform():
+    path = os.path.join(ROOT, CFG['adapters']['platform'])
+    spec = importlib.util.spec_from_file_location('platform_adapter', path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def changed_paths(worktree):
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE], cwd=worktree)
+    out = sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=worktree).stdout
+    return [l for l in out.splitlines() if l]
+
+# Repeated in every fix message: a resumed agent session keeps the role cards it started with, so a rule added to
+# _shared.md later (v6 §7a) doesn't reach it otherwise. PLAN-001/TASK-21 rebased twice to pick up new main commits.
+BRANCH_RULE = ("\n\nYour branch: add commits on top of it. Don't rebase, amend or squash commits you already handed over; "
+               "sdlc/run has pushed them, and rewritten history can't be pushed. If you need something merged to "
+               f"the protected branch since your branch started, run `git merge {REMOTE}/{BASE}` (a new commit) "
+               "and say so in your reply.")
+
+
+
+# ---------------------------------------------------------------- timings (L-030)
+TIMINGS = os.path.join(ROOT, '.sdlc', 'timings.jsonl')
+
+
+def _fmt_s(sec):
+    m, s = divmod(int(round(sec)), 60)
+    return f'{m}m{s:02d}s'
+
+
+def _timing(subject, phase, name, seconds, **extra):
+    """Append one measurement to .sdlc/timings.jsonl (local, not committed; `tools/timings_report.py` sums it up).
+    phase: local_check | push | pipeline_wait | pipeline_job. Never stops a step: a measurement that can't be written is lost."""
+    row = {'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'subject': subject,
+           'phase': phase, 'name': name, 'seconds': round(seconds, 1), **extra}
+    try:
+        os.makedirs(os.path.dirname(TIMINGS), exist_ok=True)
+        with open(TIMINGS, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(row) + '\n')
+    except OSError:
+        pass
+
+
+def _local_check(subject, name, cmd, cwd):
+    """Run one local check, timed. Returns the CompletedProcess."""
+    print(f"Local check: {name} …", flush=True)
+    t0 = time.monotonic()
+    p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
+    took = time.monotonic() - t0
+    _timing(subject, 'local_check', name, took, result='pass' if p.returncode == 0 else 'fail')
+    print(f"Local check: {name}: {'pass' if p.returncode == 0 else 'FAIL'} in {_fmt_s(took)}", flush=True)
+    return p
+
+
+def _wait_pipeline(plat, number, subject, **kw):
+    """plat.wait_for_checks, timed: the wall-clock wait, and, where the adapter reports them, each job's queue and run
+    time. Prints one Timings line (so it reaches the task log) and returns what wait_for_checks returns."""
+    t0, wall0 = time.monotonic(), datetime.datetime.now(datetime.timezone.utc)
+    passed, checks = plat.wait_for_checks(number, **kw)
+    waited = time.monotonic() - t0
+    _timing(subject, 'pipeline_wait', f'#{number}', waited, result='pass' if passed else 'fail')
+    jobs = []
+    if hasattr(plat, 'check_timings'):
+        try:
+            jobs = plat.check_timings(number)
+        except Exception as e:   # measurement only: never stop the step
+            print(f'(job timings not available: {e})', flush=True)
+    aggregate = set(CFG.get('aggregate_checks') or [])
+    for j in jobs:   # a skipped job took no time (and a skipped matrix job's name has ${{ matrix.… }} unresolved)
+        if j['run_s'] is not None and j['run_s'] >= 0 and j.get('result') not in ('skipped', 'neutral'):
+            _timing(subject, 'pipeline_job', j['name'], j['run_s'], result=j['result'], number=number,
+                    aggregate=j['name'] in aggregate)
+    real = [j for j in jobs if j['run_s'] is not None and j['run_s'] >= 0 and j['name'] not in aggregate
+            and j.get('result') not in ('skipped', 'neutral')]
+    line = f'Timings: pipeline wait {_fmt_s(waited)}'
+    if real:
+        slow = max(real, key=lambda j: j['run_s'])
+        starts = [j['started'] for j in real if j['started']]
+        first = (min(starts) - wall0).total_seconds() if starts else None
+        line += f"; slowest job {slow['name']} {_fmt_s(slow['run_s'])}"
+        if first is not None and first >= 0:   # negative: the run started before this wait (a resumed step)
+            line += f'; first job started {_fmt_s(first)} after the wait began'
+    print(line, flush=True)
+    return passed, checks
+
+
+# ---------------------------------------------------------------- shared by adopt / review / fix
+def role_for(t):
+    """Every `type: test` task is the test agent's, harness tasks (no cases of their own) included (L-040)."""
+    return 'implementation-test' if t.get('type') == 'test' else 'coder'
+
+
+def stop_on_agent_error(s, task, step, summary, rerun):
+    """An agent run that ended in an error (a usage limit such as "You've hit your 5-hour limit", max turns, an API error)
+    is not an answer: stop before the step records anything (no step, round, hand-over or change request comment), so the
+    same command can simply be run again. The adapter has already logged the run's usage."""
+    if not s or not s.get('is_error'):
+        return
+    report(f"{step} — {task}: the agent ended with an error; nothing was recorded.\n"
+           f"             agent: {(s.get('result') or '').strip()[:500] or '(no message)'}\n"
+           f"             cost {s.get('cost_usd')} USD (estimate); raw result {os.path.relpath(summary, ROOT)}",
+           found=[] if s.get('usage_logged') else ['usage was NOT logged'] ,
+           nxt=f'once the cause is gone (for a usage limit: after the reset time above), run `{rerun}` again, '
+               f'or `sdlc/run task {task}`; commits the agent made before the error stay on the branch',
+           waiting='the limit to reset, or your decision', ok=False)
+
+
+def run_agent(st, task, phase, role_at, out_name, packet=None, packet_hash=None, extra=None, resume=None,
+              message=None, round_=None, step=None, rerun=None, subject=None):
+    """Run one agent through the agent adapter; returns its summary dict (or None if the adapter gave none)."""
+    role = role_at.split('@')[0]
+    summary = os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.{out_name}.json')
+    cmd = [sys.executable, os.path.join(ROOT, CFG['adapters']['agent']), '--worktree', st['worktree'],
+           '--subject', subject or f'{PLAN_ID}/{task}', '--phase', phase, '--role', role_at, '--summary-out', summary]
+    if resume:
+        cmd += ['--resume', resume, '--message', message]
+    else:
+        cmd += ['--packet', packet, '--packet-hash', packet_hash]
+        if extra:
+            cmd += ['--extra', extra]
+    if round_:
+        cmd += ['--round', str(round_)]
+    model = (CFG.get('models') or {}).get(role)
+    if model:
+        cmd += ['--model', model]
+    if os.path.exists(summary):
+        os.unlink(summary)
+    print(f'Running the {role} agent for {task} (this can take a while)…', flush=True)
+    p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+    sys.stderr.write(p.stderr)
+    s = json.load(open(summary, encoding='utf-8')) if os.path.isfile(summary) else None
+    stop_on_agent_error(s, task, step or f'{phase} ({role})', summary, rerun or f'sdlc/run task {task}')
+    return s
+
+
+def write_tmp(text, suffix='.md'):
+    with tempfile.NamedTemporaryFile('w', suffix=suffix, delete=False, encoding='utf-8') as f:
+        f.write(text)
+        return f.name
+
+
+# ---------------------------------------------------------------- bookkeeping change requests (records, approve)
+def _await_head(plat, number, sha, timeout_s=180):
+    """The change request once the platform reports `sha` as its head. Right after a push GitHub can still report the
+    old head for a while: the pipeline wait then reads the old commit's finished checks and the merge, pinned to that
+    sha, fails with 409 "Head branch was modified" (PLAN-001/TASK-54, revise --approve of #244)."""
+    import time
+    start = time.time()
+    while True:
+        cr = plat.get_change_request(number)
+        if cr['sha'] == sha or time.time() - start > timeout_s:
+            return cr
+        time.sleep(5)
+
+
+def _finish_bookkeeping(plat, cr, title, wt, what, cmd):
+    """Wait for a bookkeeping change request's pipeline and merge it. Always removes the worktree `wt`.
+    On a failed pipeline: report how to resume (the change request stays open)."""
+    print(f"{what}: {cr['url']} — waiting for the pipeline…", flush=True)
+    passed, checks = _wait_pipeline(plat, cr['number'], title)
+    if wt:
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    if not passed:
+        report(f"{what}: {cr['url']} is open, but its pipeline failed:\n" +
+               '\n'.join(f'               {r:8} {n}' for n, r, _ in checks),
+               found=['a cancelled or abandoned job is usually a runner problem: re-run it',
+                      'a failing check means the change itself is wrong: report it (this is framework bookkeeping)'],
+               nxt=f"`sdlc/run rerun {cr['number']}`, then `{cmd}` again: it resumes and merges",
+               waiting='your decision', ok=False)
+    return plat.merge_change_request(cr['number'], title, cr['sha'])
+
+
+def _entry_key(e):
+    return (e.get('kind'), e.get('at'), e.get('subject'), e.get('phase'), e.get('role'), e.get('round'))
+
+
+def _usage_entries(wt):
+    """Copy the usage entries of the local ledgers that the protected branch doesn't have yet into worktree `wt`.
+    Returns (changed files relative to wt, number of entries)."""
+    files, moved = [], 0
+    for local in glob.glob(os.path.join(ROOT, 'sdlc', 'usage', '*.yaml')):
+        target = os.path.join(wt, 'sdlc', 'usage', os.path.basename(local))
+        mine = yaml.safe_load(open(local, encoding='utf-8')) or {}
+        theirs = yaml.safe_load(open(target, encoding='utf-8')) if os.path.isfile(target) else None
+        have = {_entry_key(e) for e in (theirs or {}).get('entries') or []}
+        new = [e for e in mine.get('entries') or [] if _entry_key(e) not in have]
+        if not new:
+            continue
+        merged = theirs or {**mine, 'entries': []}
+        merged['entries'] = (merged.get('entries') or []) + new
+        header = ''.join(l for l in open(local, encoding='utf-8') if l.startswith('#'))
+        with open(target, 'w', encoding='utf-8') as f:
+            f.write(header + yaml.safe_dump(merged, sort_keys=False, allow_unicode=True))
+        files.append(os.path.relpath(target, wt)); moved += len(new)
+    return files, moved
+
+
+def _reset_usage():
+    """The usage entries now live on the protected branch: drop the local copies so `git pull` brings them back cleanly."""
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    sh(['git', 'checkout', f'{REMOTE}/{BASE}', '--', 'sdlc/usage'], check=False)
+
+
+RUNNER_RESULTS = ('cancelled', 'timed_out', 'startup_failure', 'stale', 'missing')
+def runner_only(checks):
+    """True when a failed pipeline failed only for runner reasons: every check that didn't pass, leaving out the
+    aggregate checks (sdlc/run.yaml → aggregate_checks, which fail whenever any job does), was cancelled, timed out,
+    never started or went missing. That is a re-run, not a fix: an agent sent there gets no failing test to work from
+    (FLC-032, #329: only Kotlin (iOS) was cancelled, and `sdlc/run flc` offered the agent). `checks`: (name, result)
+    pairs or {'name', 'result'} dicts."""
+    aggregate = set(CFG.get('aggregate_checks') or ['pr-pipeline'])
+    pairs = [(c['name'], c['result']) if isinstance(c, dict) else (c[0], c[1]) for c in checks]
+    real = [r for n, r in pairs if n not in aggregate and r not in ('success', 'skipped', 'neutral')]
+    return bool(real) and all(r in RUNNER_RESULTS for r in real)
+QID = r'Q-[A-Z]*-?\d+(?:-\d+)?'
+
+
+ART_ID = r'\b(?:PLAN|SPEC|DES|TST|BRF|FLC)-\d{3}\b'
+
+
+# ---------------------------------------------------------------- autonomous run mode (sdlc/design/autonomy.md)
+AUTO = CFG.get('autonomy') or {}
+AI_GATE_TYPES = ('DES', 'TST', 'PLAN', 'FLC')   # BRF, SPEC, UXD, CON and PI gates are always human
+AUTO_DIR = os.path.join(ROOT, '.sdlc', 'auto')
+GATE_DIR = os.path.join(ROOT, '.sdlc', 'gates')
+GATE_ROLE = 'gate-reviewer'
+# artifact type → (author's card, template, usage phase, the human the gate stands in for)
+GATE_FOR = {'DES': ('design', 'design.md', 'design', 'tech_lead'), 'TST': ('test-design', 'test.yaml', 'test_design', 'tech_lead'),
+            'PLAN': ('planning', 'plan.yaml', 'planning', 'tech_lead'), 'FLC': ('fastlane', 'fastlane.yaml', 'fastlane', 'tech_lead')}
+
+
+def autonomy_for(subject):
+    """The Brief `subject` belongs to when the autonomous run mode is on for it (run.yaml → autonomy), else None."""
+    if str(AUTO.get('mode') or 'supervised') != 'autonomous':
+        return None
+    try:
+        b = brief_of(ROOT, subject)
+    except LookupError:
+        return None
+    return b if b in (AUTO.get('briefs') or []) else None
+
+
+def ai_gate_allowed(aid, subject=None):
+    """The Brief whose autonomous run lets the AI gate approve `aid`, or None (a human gate)."""
+    kind = aid.split('-')[0]
+    if kind not in AI_GATE_TYPES or kind in (AUTO.get('human_gates') or []):
+        return None
+    return autonomy_for(subject or aid)
+
+
+def _flc_brief(meta):
+    """The autonomous Brief of a fast-lane record: of the task whose question it resolves, else its own."""
+    for ref in meta.get('resolves_questions') or []:
+        m = re.search(r'Q-(TASK-\d+)-\d+$', str(ref))
+        if m and autonomy_for(f'{PLAN_ID}/{m.group(1)}'):
+            return autonomy_for(f'{PLAN_ID}/{m.group(1)}')
+    return autonomy_for(str(meta.get('id') or ''))
+
+
+# ---- the digest: what the human didn't decide
+DIGEST_HEADER = """# Autonomous run digest (sdlc/design/autonomy.md; orchestrator card: Autonomous mode). Written by sdlc/run, one entry
+# per thing no human decided: an agent's decision on a question, an AI gate approval, a relaxed review mode, a fast-lane
+# record marked done. `sdlc/run digest <Brief>` lists the entries to confirm; --confirm / --overturn record your call.
+"""
+
+
+def _digest_add(root, brief, entries):
+    """Append entries ({kind, subject, text, link}) to the Brief's digest in checkout `root`. Returns the file's path
+    relative to `root`, or None when there is nothing to add."""
+    if not entries:
+        return None
+    rel = os.path.join('sdlc', 'autonomy', f'{brief}.yaml')
+    path = os.path.join(root, rel)
+    d = (yaml.safe_load(open(path, encoding='utf-8')) if os.path.isfile(path) else None) or \
+        {'id': f'DIG-{brief}', 'type': 'autonomy_digest', 'brief': brief, 'entries': []}
+    n = max([int(str(e.get('id', 'D-0'))[2:]) for e in d.get('entries') or []] or [0])
+    now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    for e in entries:
+        n += 1
+        d.setdefault('entries', []).append({'id': f'D-{n}', 'at': now, 'kind': e['kind'], 'subject': e['subject'],
+                                            'text': re.sub(r'\s+', ' ', str(e.get('text') or '')).strip(),
+                                            'link': e.get('link'), 'status': 'to_confirm'})
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(DIGEST_HEADER + yaml.safe_dump(d, sort_keys=False, allow_unicode=True, width=120))
+    return rel
+
+
+def _digest_count(brief):
+    p = os.path.join(ROOT, 'sdlc', 'autonomy', f'{brief}.yaml')
+    d = yaml.safe_load(open(p, encoding='utf-8')) if os.path.isfile(p) else None
+    return len([e for e in (d or {}).get('entries') or [] if e.get('status') == 'to_confirm'])
+
+
+def _decided_items(body):
+    """The bullets under the "Decided by the agent (to confirm)" and "Decided by standing answer (to confirm)" headings
+    of a change request description."""
+    out, inside, label = [], False, ''
+    for line in body.splitlines():
+        h = re.match(r'^\s*(?:#+\s*|\*\*)(.*?)(?:\*\*)?\s*:?\s*$', line)
+        if h and line.strip() and (line.lstrip().startswith('#') or line.strip().startswith('**')):
+            inside = bool(re.search(r'decided by', h.group(1), re.I))
+            label = 'standing answer' if re.search(r'standing answer', h.group(1), re.I) else 'agent'
+            continue
+        if inside and re.match(r'^\s*(?:[-*]|\d+\.)\s+\S', line):
+            out.append(f"({label}) " + re.sub(r'^\s*(?:[-*]|\d+\.)\s+', '', line).strip())
+        elif inside and out and line.startswith('  ') and line.strip():
+            out[-1] += ' ' + line.strip()
+    return out
+
+
+def _auto_state(brief):
+    p = os.path.join(AUTO_DIR, f'{brief}.yaml')
+    return (yaml.safe_load(open(p, encoding='utf-8')) if os.path.isfile(p) else None) or {}
+def _auto_save(brief, st):
+    os.makedirs(AUTO_DIR, exist_ok=True)
+    with open(os.path.join(AUTO_DIR, f'{brief}.yaml'), 'w', encoding='utf-8') as f:
+        yaml.safe_dump(st, f, sort_keys=False)

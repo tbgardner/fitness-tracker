@@ -6,8 +6,8 @@ an adapter.
 
 | Adapter | Does | Status |
 |---|---|---|
-| `claude-code/run_agent.py` | Runs one agent headless (`claude -p`) in its task worktree with fixed permissions, and always logs its usage through `log_usage.py` | ready (test on the Mac) |
-| `claude-code/log_usage.py` | Converts a `claude -p --output-format json` result into a usage entry (`sdlc/tools/usage_log.py`) | ready |
+| `claude-code/run_agent.py` | Runs one agent headless (`claude -p`) in its task worktree with fixed permissions, and always logs its usage through `log_usage.py`; a resumed session logs only what the run added (L-049) | ready (test on the Mac); resumed-session usage tested offline (`tests/test_agent_usage.py`) |
+| `claude-code/log_usage.py` | Converts a `claude -p --output-format json` result into a usage entry (`sdlc/tools/usage_log.py`); `--baseline` subtracts a resumed session's earlier runs | ready |
 | `claude-code/session_usage.py` | Usage of an interactive Claude Code session per step, for the Claude Code mode (`.claude/skills/sdlc/`): `begin` / `end` around a step, priced with `prices.yaml` (overridable in `sdlc/run.yaml → prices`); SessionStart and SessionEnd hooks in `settings.example.json` | ready, tested offline (`tests/test_session_usage.py`); first real use: personal-website |
 | `claude-code/` agent pointer files, pipeline wiring | Start agents from `sdlc/agents/` cards with their context packet; post review summaries | to build in PLAN-001/TASK-2 |
 | `github/platform.py` | Change requests (open, update the description, merge), comments and pipeline checks for `sdlc/run`, through `gh api` (REST) as the human; pipeline runs and their test results (`run_info`, `download_test_results`) for `sdlc/run close`; each check's start and run time (`check_timings`, optional) for the Timings lines | ready (S1–S7, close) |
