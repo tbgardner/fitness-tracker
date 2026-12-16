@@ -178,3 +178,10 @@ entries:
   text: (agent) none
   link: https://github.com/tbgardner/fitness-tracker/pull/420
   status: to_confirm
+- id: D-20
+  at: '2026-12-16T19:53:17Z'
+  kind: decision
+  subject: PLAN-002/TASK-22
+  text: (standing answer) none
+  link: https://github.com/tbgardner/fitness-tracker/pull/434
+  status: to_confirm
