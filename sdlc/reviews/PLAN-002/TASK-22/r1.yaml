@@ -1,0 +1,101 @@
+id: REV-TASK-22-r1
+type: review
+task: PLAN-002/TASK-22
+change_request: "pull request #434"
+commit: "98db4ade7d1fb858f4ac86deeb24aa35d50bc3ac"
+round: 1
+date: 2026-12-16
+packet: "34e6b5605c56d83fa401a1c0e27cd273f08e1e1959faa846613137bf170d11ab"
+agents:
+  author: "coder@7 (packet 4d7c66fd2da6cfa14f01996f75e11d2c8bdbb66433ef0c6fb480176aec9e3a09)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the task has no cases
+  contract: pass           # included in the acceptance gate; the diff touches no contract
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # diff touches only app/src/commonMain (COMP-2/COMP-3); no acceptance test changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:319-341 FilterChip: pill corner (AppTheme.cornerPill), surface_raised/accent fill, border token, bodyStrong type"
+        - "Controls.kt:346 ChipRow (FlowRow) used by ExercisePicker.kt:105: the chips wrap (UXD-002 §3 Exercise picker)"
+        - "Controls.kt:360-392 ListRow: surface background, dot, title in bodyStrong, Details action in accent; ExercisePicker.kt:94 passes the main muscle group"
+        - "ExerciseDetailsScreen.kt:16-19: the muscle-group lines on a Card (Controls.kt:138, surface, border, cornerLarge) (UXD-002 §3 Exercise details)"
+        - "CreateExerciseScreen.kt:84 + Controls.kt:88-133: Save in a BottomBar (bar colour, border) outside the scrolling area (UXD-002 §3 Create exercise)"
+        - "All colours/type come from AppTheme; the removed sp/hex-free literals (Controls.kt diff); the PM's sign-off against the mockups is the human part of this AC"
+        - "Existing ui tests pass: pipeline jobs 'Acceptance tests (compile all levels, helper, ui)' and 'Kotlin unit tests' (ExercisePickerFlowTest, ExercisePickerUiTest)"
+  test_cases: []
+  design_conformance:
+    - id: "DES-002 §3.2 Exercise picker (Filter and rows: Unchanged)"
+      verdict: not_met
+      evidence:
+        - "Controls.kt:155 adds contentDescription '<Muscle group> dot' to each picker row (F-1)"
+    - id: "DES-002 §3.2 Exercise details (Controls and lines: Unchanged)"
+      verdict: met
+      evidence: ["ExerciseDetailsScreen.kt:14-19: same Back, title and 'Main/Secondary muscle group: <group>' lines; only wrapped in Card"]
+    - id: "DES-002 §3.2 Create exercise (Form: Unchanged)"
+      verdict: met
+      evidence: ["CreateExerciseScreen.kt:80-84: same fields, messages and 'Save' label and enabled rule; only placed in BottomBar"]
+    - id: "UXD-002-theme.yaml tokens (DES-002/D-2)"
+      verdict: met
+      evidence: ["Controls.kt:131-157, 319-341, 375-390, 408-428: colours, corners and type styles from AppTheme"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "DES-002 §3.2 Exercise picker rows; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:155"
+      text: >-
+        MuscleGroupDot gives every picker row a new accessibility label, "<Muscle group> dot"
+        (ScreenLabels.dot), so the rows now carry words that DES-002 §3.2 does not list. The task
+        and DES-002 §3.2 say the picker's "Filter and rows" are "Unchanged" (restyle only), and the
+        hand-over says "No text, label ... changed". It also doesn't list this text as a decision by
+        standing answer. Screen readers now read the group twice per row ("Chest dot", then the
+        detail "Chest"). The detail text already names the group, so the dot doesn't need its own
+        label to avoid showing information by colour alone.
+      suggestion: >-
+        Make the list dot decorative: remove the contentDescription in MuscleGroupDot, or clear its
+        semantics (Modifier.clearAndSetSemantics {}), so the rows' accessibility tree is the same as
+        before. If a label is wanted, raise it as an open question for the Design rather than adding it.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:149-152"
+      text: >-
+        The KDoc of MuscleGroupDot is garbled ("8 dp in lists, the theme's `dot` token on lists and the
+        legend"), and the size is the literal 8.dp, not a theme value. UXD-002-theme.yaml `dot` is 6 in day
+        cells and 8 in lists and the legend.
+      suggestion: "Fix the comment so it says the dot is 8 dp in lists, per UXD-002-theme.yaml `dot`."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:129"
+      text: >-
+        BottomBar caps its content at 400 dp, while ScreenFrame's column can be wider (WideColumn in
+        SignedInShell.kt:64). On a wide web window, the Save button can be narrower than the form above
+        it. Consider passing the frame's maxWidth through so the bar matches the column.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:88-133"
+      text: >-
+        ScreenFrame now hosts a bottom-bar slot for every screen. The slot is cleared when BottomBar leaves
+        the composition (onDispose), and screens without a bar look the same as before. Reviewed, no defect.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
