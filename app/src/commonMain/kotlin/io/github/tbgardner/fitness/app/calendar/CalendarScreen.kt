@@ -195,10 +195,18 @@ private fun DayCell(date: LocalDate, groups: Set<MuscleGroup>, selected: Boolean
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .then(if (selected) Modifier.background(AppTheme.accent, shape) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = ScreenLabels.calendarDay(date.toString()) },
     ) {
+        // The selected fill. On today it is inset by the ring's width and a gap, so that a selected today shows both (D-6).
+        if (selected) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .padding(if (isToday) AppTheme.todayRing + 2.dp else 0.dp)
+                    .background(AppTheme.accent, shape),
+            )
+        }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             BasicText("${date.day}", style = AppTheme.body.toTextStyle(if (selected) AppTheme.onAccent else AppTheme.text))
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
