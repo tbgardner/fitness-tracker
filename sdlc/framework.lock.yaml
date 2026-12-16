@@ -1,7 +1,7 @@
 # Written by sdlc/framework (sdlc/tools/framework.py). Do not edit: run `sdlc/framework upgrade <tag>`.
 source: https://github.com/tbgardner/sdlc-framework
-version: untagged-193432e
-commit: 193432e0ccb7d2992aa5b74d61f951976c96cf71
+version: 0.2.1
+commit: ca9182b21eaf32d8383312d0bc67396b7cd8430e
 installed: '2026-12-16'
 owned:
 - sdlc/README.md
