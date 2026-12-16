@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -57,6 +58,10 @@ private val AccentColour get() = AppTheme.accent
 private val ErrorColour get() = AppTheme.error
 private val MinTouchTarget = AppTheme.touchTargetMin
 private val Corner = RoundedCornerShape(AppTheme.cornerSmall)
+
+/** A disabled control is shown at 40% opacity (UXD-002 §5). */
+private const val DISABLED_ALPHA = 0.4f
+
 private val ButtonCorner = RoundedCornerShape(AppTheme.cornerMedium)
 
 private val Body @Composable get() = AppTheme.body.toTextStyle()
@@ -97,7 +102,7 @@ fun Line(text: String, modifier: Modifier = Modifier) {
 /** A short explanation next to a control. */
 @Composable
 fun Hint(message: StringResource) {
-    BasicText(stringResource(message), style = Body.copy(color = MutedColour, fontSize = 14.sp))
+    BasicText(stringResource(message), style = AppTheme.small.toTextStyle(MutedColour))
 }
 
 /**
@@ -176,7 +181,8 @@ fun LabelledCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean)
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            modifier = Modifier.size(20.dp).border(2.dp, colour).background(if (checked) AccentColour else AppTheme.surface),
+            modifier = Modifier.size(20.dp).border(2.dp, colour, Corner)
+                .background(if (checked) AccentColour else AppTheme.surface, Corner),
             contentAlignment = Alignment.Center,
         ) {
             // Drawn, not text, so the label alone names the checkbox.
@@ -193,11 +199,12 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .background(if (enabled) AccentColour else AppTheme.surfaceRaised, ButtonCorner)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .background(AccentColour, ButtonCorner)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = AppTheme.action.toTextStyle(if (enabled) AppTheme.onAccent else MutedColour))
+        BasicText(text, style = AppTheme.action.toTextStyle(AppTheme.onAccent))
     }
 }
 
@@ -211,11 +218,12 @@ fun TextButton(text: String, enabled: Boolean = true, accessibilityLabel: String
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { if (accessibilityLabel != null) contentDescription = accessibilityLabel },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = AppTheme.bodyStrong.toTextStyle(if (enabled) AccentColour else MutedColour))
+        BasicText(text, style = AppTheme.bodyStrong.toTextStyle(AccentColour))
     }
 }
 

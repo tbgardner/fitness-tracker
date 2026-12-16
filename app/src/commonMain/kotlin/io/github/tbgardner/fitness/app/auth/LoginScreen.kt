@@ -58,8 +58,8 @@ internal fun LoginScreen(
     LabelledField(ScreenLabels.PASSWORD, password, { password = it }, KeyboardType.Password)
     PrimaryButton(ScreenLabels.LOG_IN, enabled = !busy, onClick = ::logIn)
     TextButton(ScreenLabels.FORGOT_PASSWORD, enabled = !busy, onClick = onForgotPassword)
-    TextButton(ScreenLabels.SIGN_UP, enabled = !busy, onClick = onSignUp)
     TextButton(ScreenLabels.VERIFY_YOUR_EMAIL, enabled = !busy, onClick = onVerifyYourEmail)
+    TextButton(ScreenLabels.SIGN_UP, enabled = !busy, onClick = onSignUp)
     // Below the fields and buttons: a message never moves a button, and its words ("email", "password") never come before
     // those of the fields.
     message?.let { Message(it, messageIsError) }
