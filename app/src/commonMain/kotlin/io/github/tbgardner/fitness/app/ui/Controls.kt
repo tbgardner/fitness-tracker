@@ -212,6 +212,52 @@ fun Message(value: String, isError: Boolean) {
 }
 
 /**
+ * The error of a screen's content (UXD-002 §5): the existing message on a card with a 1 dp border and an icon, both in the
+ * error colour, announced to screen readers as an alert. The icon is drawn, so the message alone is read.
+ */
+@Composable
+fun ErrorCard(message: StringResource) {
+    val value = stringResource(message)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(AppTheme.surface, ButtonCorner)
+            .border(1.dp, ErrorColour, ButtonCorner)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(20.dp).border(2.dp, ErrorColour, CircleShape).clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
+        ) {
+            // The exclamation mark: a bar and a dot.
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(2.dp, 7.dp).background(ErrorColour))
+                Box(Modifier.size(2.dp).background(ErrorColour))
+            }
+        }
+        BasicText(
+            value,
+            modifier = Modifier.weight(1f).semantics {
+                contentDescription = value
+                liveRegion = LiveRegionMode.Assertive
+            },
+            style = Body.copy(color = ErrorColour),
+        )
+    }
+}
+
+/**
+ * A grey shape where content will be while it loads (UXD-002 §5): `surface_raised`, no text, hidden from screen readers. Pass
+ * the size with [modifier].
+ */
+@Composable
+fun LoadingShape(modifier: Modifier = Modifier) {
+    Box(modifier.background(AppTheme.surfaceRaised, ButtonCorner).clearAndSetSemantics {})
+}
+
+/**
  * A one-line text field with its [label] inside, which names the field for tests and screen readers. With an [errorMessage]
  * it is highlighted and in the error state of the accessibility tree.
  */
@@ -294,10 +340,16 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
 
 /**
  * Any other action or offer, shown as a text button. An offer that is a message resource also gives its value as the
- * [accessibilityLabel] (DES-001 §3.1 "Message resources").
+ * [accessibilityLabel] (DES-001 §3.1 "Message resources"). A [destructive] action is in the error colour (UXD-002 §3, Profile).
  */
 @Composable
-fun TextButton(text: String, enabled: Boolean = true, accessibilityLabel: String? = null, onClick: () -> Unit) {
+fun TextButton(
+    text: String,
+    enabled: Boolean = true,
+    accessibilityLabel: String? = null,
+    destructive: Boolean = false,
+    onClick: () -> Unit,
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -307,7 +359,7 @@ fun TextButton(text: String, enabled: Boolean = true, accessibilityLabel: String
             .semantics { if (accessibilityLabel != null) contentDescription = accessibilityLabel },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = AppTheme.bodyStrong.toTextStyle(AccentColour))
+        BasicText(text, style = AppTheme.bodyStrong.toTextStyle(if (destructive) ErrorColour else AccentColour))
     }
 }
 

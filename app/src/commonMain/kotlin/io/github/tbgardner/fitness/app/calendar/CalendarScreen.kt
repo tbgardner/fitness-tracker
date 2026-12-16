@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
@@ -33,8 +34,9 @@ import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.LocalTimeZone
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.ui.ErrorCard
 import io.github.tbgardner.fitness.app.ui.Line
-import io.github.tbgardner.fitness.app.ui.Message
+import io.github.tbgardner.fitness.app.ui.LoadingShape
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -111,7 +113,7 @@ internal fun CalendarScreen(apiClient: FitnessApiClient, onOpenWorkout: (String)
         Box(Modifier.weight(1f)) { TextButton(ScreenLabels.NEXT_MONTH, onClick = { month = month.plus(1, DateTimeUnit.MONTH) }) }
     }
     when (loaded) {
-        Loaded.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
+        Loaded.Failed -> ErrorCard(Res.string.auth_error_unexpected)
         else -> Unit
     }
     MonthGrid(month, summaries, selected, ready = loaded != Loaded.Loading) { selected = it }
@@ -140,8 +142,11 @@ private fun MonthGrid(
             repeat(7) { column ->
                 val day = week * 7 + column - leading + 1
                 Box(Modifier.weight(1f)) {
-                    // The days can be pressed once the month's workouts are loaded, so that what a press lists is complete.
-                    if (ready && day in 1..days) {
+                    // The days can be pressed once the month's workouts are loaded, so that what a press lists is complete; until
+                    // then grey shapes stand where they will be (UXD-002 §5).
+                    if (!ready && day in 1..days) {
+                        LoadingShape(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(2.dp))
+                    } else if (day in 1..days) {
                         val date = LocalDate(month.year, month.month, day)
                         val groups = summaries.filter { it.localDate == date }.flatMap { it.mainMuscleGroups }.toSet()
                         DayCell(date, groups, date == selected) { onSelect(date) }
