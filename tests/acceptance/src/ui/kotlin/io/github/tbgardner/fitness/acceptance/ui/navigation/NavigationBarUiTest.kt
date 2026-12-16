@@ -246,7 +246,7 @@ class NavigationBarUiTest {
     }
 
     @Test
-    fun `tc_2_8_2 at 1280 px the exercise picker keeps the rail on the left`() = runComposeUiTest {
+    fun `tst_002_tc_2_8_2 at 1280 px the exercise picker keeps the rail on the left`() = runComposeUiTest {
         // Given a logged-in user in a browser window 1280 px wide (allowWide), on Log workout
         startSignedIn(WindowWidth.WIDER, allowWide = true)
         startNewWorkout()
