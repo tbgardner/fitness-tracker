@@ -47,8 +47,7 @@ fun dayCellMatcher(isoDate: String): SemanticsMatcher {
     val prefix = WorkoutTexts.dayCell(isoDate)
     fun matches(label: String) = label == prefix || label.startsWith("$prefix,")
     return SemanticsMatcher("is the day cell of $isoDate") { node ->
-        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any(::matches) ||
-            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { matches(it.text) }
+        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any(::matches)
     }
 }
 

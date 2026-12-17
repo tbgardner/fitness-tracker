@@ -62,6 +62,15 @@ object ScreenLabels {
 
     fun calendarDay(isoDate: String) = "Calendar day $isoDate"
 
+    /** The ring's label, the last part of today's day cell label: "Calendar day <date>", the dots, then "Today" (DES-002 D-6). */
+    const val TODAY = "Today"
+
+    /** The group that holds the empty month's message and button (DES-002 §3.2, SA-1). */
+    const val EMPTY_MONTH = "Empty month"
+
+    /** The message of an empty month (SPEC-002/US-5.AC-3). */
+    const val NO_WORKOUTS_THIS_MONTH = "No workouts this month"
+
     fun dot(group: MuscleGroup) = "${muscleGroup(group)} dot"
 
     fun addSet(exerciseName: String) = "Add set to $exerciseName"

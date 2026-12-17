@@ -214,3 +214,46 @@ entries:
   text: (agent) none
   link: https://github.com/tbgardner/fitness-tracker/pull/439
   status: to_confirm
+- id: D-24
+  at: '2026-12-17T03:50:57Z'
+  kind: review_mode
+  subject: PLAN-002/TASK-20
+  text: 'AI review only: no human review for the first implementing task of MS-2 (autonomous mode)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/449
+  status: to_confirm
+- id: D-25
+  at: '2026-12-17T03:50:57Z'
+  kind: decision
+  subject: PLAN-002/TASK-20
+  text: '(standing answer) SA-1: column headings "Previous", "Reps", "kg" as DES-002 §3.2 gives them.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/449
+  status: to_confirm
+- id: D-26
+  at: '2026-12-17T03:50:57Z'
+  kind: decision
+  subject: PLAN-002/TASK-20
+  text: '(standing answer) SA-7: CardTitle and ColumnHeading controls; 8 dp column gap; previous performance in text_secondary;
+    the date line and "First time" message held to one column''s width.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/449
+  status: to_confirm
+- id: D-27
+  at: '2026-12-17T03:51:54Z'
+  kind: decision
+  subject: PLAN-002/TASK-23
+  text: '(standing answer) SA-1: texts "Empty month", "No workouts this month" and "Today" are `ScreenLabels` constants, using
+    the words of DES-002 §3.2.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/450
+  status: to_confirm
+- id: D-28
+  at: '2026-12-17T03:57:36Z'
+  kind: gate_approval
+  subject: PLAN-002 v7
+  text: 'approved by the AI gate in place of the tech_lead: v7 answers Q-TASK-4-1 option (a): the manual checklists move from
+    tests/acceptance/manual/ to tests/acceptance/src/manual/. Checked the full diff from v6 (1199e0a): header, TASK-4 description,
+    TASK-32 definition of done, the v7 changelog entry and runbooks/TASK-28.md, TASK-31.md and TASK-32.md. Checked it against
+    the Plan rules in the conventions, the planning card and the parents. All 10 runbook references now name tests/acceptance/src/manual/.
+    The only place the old path still appears is the changelog, which describes the move. Scope, coverage, dependencies, numbering
+    and parents (DES-002 v3, TST-002 v3, UXD-002 v4) are unchanged, and every open question is answered. No cost, account,
+    secret, platform setting or human-review component is touched. Both round-1 findings are resolved.'
+  link: sdlc/reviews/gates/PLAN-002-v7-r2.yaml
+  status: to_confirm

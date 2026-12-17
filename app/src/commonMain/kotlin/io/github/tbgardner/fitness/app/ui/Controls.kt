@@ -177,6 +177,21 @@ fun Title(text: String) {
     UpperCaseText(text, AppTheme.headline.toTextStyle(), isHeading = true)
 }
 
+/** The name on a card, such as an exercise's (the `title` style, upper case; the accessibility tree keeps the words as given). */
+@Composable
+fun CardTitle(text: String) {
+    UpperCaseText(text, AppTheme.title.toTextStyle())
+}
+
+/**
+ * A column heading above a table of cells (the `label` style): visible, and hidden from the accessibility tree, because
+ * every cell has its full label (DES-002 §3.2 "Column headings").
+ */
+@Composable
+fun ColumnHeading(text: String, modifier: Modifier = Modifier) {
+    BasicText(text.uppercase(), modifier = modifier.clearAndSetSemantics {}, style = AppTheme.label.toTextStyle(MutedColour))
+}
+
 /** A line of plain text, such as a value the user's data holds. */
 @Composable
 fun Line(text: String, modifier: Modifier = Modifier) {
@@ -194,16 +209,16 @@ fun Hint(message: StringResource) {
  * resources"). Screen readers announce it when it appears.
  */
 @Composable
-fun Message(message: StringResource, isError: Boolean) {
-    Message(stringResource(message), isError)
+fun Message(message: StringResource, isError: Boolean, modifier: Modifier = Modifier) {
+    Message(stringResource(message), isError, modifier)
 }
 
 /** [Message] for a resource's value that has been filled in, such as one that names an exercise. */
 @Composable
-fun Message(value: String, isError: Boolean) {
+fun Message(value: String, isError: Boolean, modifier: Modifier = Modifier) {
     BasicText(
         value,
-        modifier = Modifier.semantics {
+        modifier = modifier.semantics {
             contentDescription = value
             liveRegion = LiveRegionMode.Polite
         },
@@ -334,6 +349,24 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .background(AccentColour, ButtonCorner)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        UpperCaseText(text, AppTheme.action.toTextStyle(AppTheme.onAccent))
+    }
+}
+
+/**
+ * The start button of a screen (UXD-002 §3, "Log workout" on Calendar): a pill in the accent colour that is as wide as its text,
+ * placed by the caller outside the scrolling area.
+ */
+@Composable
+fun StartButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .heightIn(min = MinTouchTarget)
+            .background(AccentColour, PillCorner)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center,
     ) {
         UpperCaseText(text, AppTheme.action.toTextStyle(AppTheme.onAccent))

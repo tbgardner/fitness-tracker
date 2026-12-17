@@ -2,6 +2,7 @@
 
 package io.github.tbgardner.fitness.app
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -134,7 +135,7 @@ class LogWorkoutFlowTest {
                 override fun now() = now
             }
         setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2")) }
-        press("Log workout")
+        pressInView("Log workout")
         press("Add exercise")
         waitForNode(hasText("Bench Press") and hasClickAction())
         press("Bench Press")
@@ -148,7 +149,21 @@ class LogWorkoutFlowTest {
     }
 
     private fun ComposeUiTest.press(text: String) {
-        onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+        val node = onNode(hasText(text) and hasClickAction())
+        // "Save workout" is in the bottom bar, outside the scrolling area: nothing to scroll there.
+        var parent = node.fetchSemanticsNode().parent
+        var scrolls = false
+        while (parent != null) {
+            if (SemanticsActions.ScrollBy in parent.config) scrolls = true
+            parent = parent.parent
+        }
+        (if (scrolls) node.performScrollTo() else node).performClick()
+        waitForIdle()
+    }
+
+    /** A button that stays in view outside the scrolling area ("Log workout" on Calendar, UXD-002 §3): nothing to scroll to. */
+    private fun ComposeUiTest.pressInView(text: String) {
+        onNode(hasText(text) and hasClickAction()).performClick()
         waitForIdle()
     }
 

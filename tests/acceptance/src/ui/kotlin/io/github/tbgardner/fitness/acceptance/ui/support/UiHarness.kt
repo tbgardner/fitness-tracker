@@ -229,11 +229,16 @@ fun ComposeUiTest.emptyMonth(): SemanticsNodeInteraction =
 /** The group "Day panel" of the wide layout (DES-002 §3.2). */
 fun ComposeUiTest.dayPanel(): SemanticsNodeInteraction = onNode(hasContentDescription(NavigationTexts.DAY_PANEL), useUnmergedTree = true)
 
-/** A matcher for the day cell of [isoDate]: its label starts with "Calendar day <date>", with or without ", Today" (D-6). */
+/**
+ * A matcher for the day cell of [isoDate]: its label is "Calendar day <date>", followed by nothing or by a comma and more (the
+ * dots and ", Today", DES-002 D-6).
+ */
 fun dayCellMatcher(isoDate: String): SemanticsMatcher {
     val prefix = HistoryTexts.dayCell(isoDate)
-    return hasContentDescription(prefix, substring = true) or hasText(prefix, substring = true)
+    return SemanticsMatcher("is the day cell of $isoDate") { node ->
+        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it == prefix || it.startsWith("$prefix,") }
+    }
 }
 
-/** The day cell of [isoDate]; TASK-23 removes the label form without ", Today" (Q-1). */
+/** The day cell of [isoDate]. */
 fun ComposeUiTest.dayCell(isoDate: String): SemanticsNodeInteraction = onNode(dayCellMatcher(isoDate) and hasClickAction())
