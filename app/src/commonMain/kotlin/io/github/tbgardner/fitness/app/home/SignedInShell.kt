@@ -8,20 +8,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.calendar.CalendarScreen
 import io.github.tbgardner.fitness.app.calendar.OpenedWorkout
 import io.github.tbgardner.fitness.app.prs.PrDashboardScreen
-import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
+import io.github.tbgardner.fitness.app.ui.StartButton
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.workouts.LogWorkoutScreen
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -61,6 +64,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
         }
         val screen: @Composable (Modifier) -> Unit = { modifier ->
             Box(modifier) {
+                val onCalendar = shown == HomeScreen.Calendar && !loggingWorkout && openedWorkout == null
                 ScreenFrame(insets = false, maxWidth = if (mode == LayoutMode.Wide) WideColumn else PhoneColumn) {
                     when (shown) {
                         HomeScreen.Calendar ->
@@ -78,8 +82,11 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                     onCoversNavigation = { coversNavigation = it },
                                 )
                             } else {
-                                PrimaryButton(ScreenLabels.LOG_WORKOUT, enabled = true) { loggingWorkout = true }
-                                CalendarScreen(apiClient, onOpenWorkout = { openedWorkout = it })
+                                CalendarScreen(
+                                    apiClient,
+                                    onOpenWorkout = { openedWorkout = it },
+                                    onLogWorkout = { loggingWorkout = true },
+                                )
                             }
                         HomeScreen.Prs -> PrDashboardScreen(apiClient)
                         HomeScreen.Profile ->
@@ -89,6 +96,18 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                 onDeleteAccount = { emailToDelete = it },
                                 onAccountGone = onSignOut,
                             )
+                    }
+                }
+                // "Log workout" floats bottom right, outside the scrolling area, above the navigation bar (UXD-002 §3).
+                if (onCalendar) {
+                    // The button sits at the bottom right of the content column, not of the whole window.
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.widthIn(max = if (mode == LayoutMode.Wide) WideColumn else PhoneColumn).fillMaxSize()) {
+                            StartButton(
+                                ScreenLabels.LOG_WORKOUT,
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                            ) { loggingWorkout = true }
+                        }
                     }
                 }
             }

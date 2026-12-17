@@ -135,7 +135,7 @@ class LogWorkoutFlowTest {
                 override fun now() = now
             }
         setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2")) }
-        press("Log workout")
+        pressInView("Log workout")
         press("Add exercise")
         waitForNode(hasText("Bench Press") and hasClickAction())
         press("Bench Press")
@@ -158,6 +158,12 @@ class LogWorkoutFlowTest {
             parent = parent.parent
         }
         (if (scrolls) node.performScrollTo() else node).performClick()
+        waitForIdle()
+    }
+
+    /** A button that stays in view outside the scrolling area ("Log workout" on Calendar, UXD-002 §3): nothing to scroll to. */
+    private fun ComposeUiTest.pressInView(text: String) {
+        onNode(hasText(text) and hasClickAction()).performClick()
         waitForIdle()
     }
 

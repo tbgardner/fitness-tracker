@@ -356,6 +356,24 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
 }
 
 /**
+ * The start button of a screen (UXD-002 §3, "Log workout" on Calendar): a pill in the accent colour that is as wide as its text,
+ * placed by the caller outside the scrolling area.
+ */
+@Composable
+fun StartButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .heightIn(min = MinTouchTarget)
+            .background(AccentColour, PillCorner)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        UpperCaseText(text, AppTheme.action.toTextStyle(AppTheme.onAccent))
+    }
+}
+
+/**
  * Any other action or offer, shown as a text button. An offer that is a message resource also gives its value as the
  * [accessibilityLabel] (DES-001 §3.1 "Message resources").
  */

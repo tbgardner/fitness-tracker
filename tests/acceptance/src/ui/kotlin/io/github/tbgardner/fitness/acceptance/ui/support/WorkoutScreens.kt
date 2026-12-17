@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -201,12 +202,18 @@ private fun ComposeUiTest.reveal(matcher: SemanticsMatcher, what: String) {
 
 private fun labelled(label: String) = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
 
-/** On the signed-in screen: starts a new workout. */
+/**
+ * On the signed-in screen: starts a new workout with the calendar's own "Log workout" button. An empty month has a second button with
+ * that text, inside the group "Empty month" (DES-002 §3.2), which is not the one pressed here.
+ */
 fun ComposeUiTest.startNewWorkout() {
     // In the merged tree, as click() looks: a button's click action and its text are on separate nodes of the unmerged one.
-    val button = hasText(WorkoutTexts.LOG_WORKOUT) and hasClickAction()
+    val button =
+        hasText(WorkoutTexts.LOG_WORKOUT) and hasClickAction() and !hasAnyAncestor(hasContentDescription(NavigationTexts.EMPTY_MONTH))
     waitUntil("the \"${WorkoutTexts.LOG_WORKOUT}\" button is shown", 5_000) { onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
-    click(WorkoutTexts.LOG_WORKOUT)
+    onNode(button).performClick()
+    waitForIdle()
+    scanAccessibility()
 }
 
 /**
