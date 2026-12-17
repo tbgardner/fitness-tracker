@@ -20,6 +20,12 @@ export const PRIVACY_NOTICE_VERSION_ATTRIBUTE = 'privacy_version';
 /** Password rule of SPEC-001/US-1.AC-4: at least 8 characters. */
 export const PASSWORD_MIN_LENGTH = 8;
 
+/**
+ * DES-002 D-9: Cognito's subject "Verify your new account" with only the product name added. Cognito has one message
+ * template for sign-up, new-code and reset codes, so this one subject covers the three.
+ */
+export const VERIFICATION_EMAIL_SUBJECT = 'Verify your new Liftbook account';
+
 export interface CustomEmailSender {
   /** The custom email-sender trigger (the dev code catcher, DES-001 §10). */
   readonly function: IFunction;
@@ -60,7 +66,7 @@ export class FitnessUserPool extends Construct {
       standardAttributes: { email: { required: true, mutable: true } },
       customAttributes: { [PRIVACY_NOTICE_VERSION_ATTRIBUTE]: new StringAttribute({ mutable: true }) },
       // Cognito's verification code has 6 digits.
-      userVerification: { emailStyle: VerificationEmailStyle.CODE },
+      userVerification: { emailStyle: VerificationEmailStyle.CODE, emailSubject: VERIFICATION_EMAIL_SUBJECT },
       // Cognito can require a digit but not "any letter" (only lower case or upper case). The letter rule is enforced by the
       // COMP-1 validators before Cognito is called; this policy is the safety net of DES-001 §3.1 (PasswordRule, Q-TASK-9-1).
       passwordPolicy: {
