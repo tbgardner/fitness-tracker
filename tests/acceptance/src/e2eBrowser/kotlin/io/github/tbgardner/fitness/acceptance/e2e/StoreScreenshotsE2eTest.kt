@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 /**
  * The store screenshots (SPEC-002/US-10.AC-1, US-10.AC-3, DES-002 D-11): the screenshot evidence of the Android and iOS e2e runs,
  * copied by the workflows into a pipeline output, and the pipeline check `check-visual-refresh.sh screenshots`. They read that output;
- * they open no browser and need no dev stack. Case IDs also exist in TST-001, so the names start with TST-002.
+ * they open no browser and need no dev stack. Case IDs also exist in TST-001, so those names start with TST-002 (TC-10.3.2 is new, so its name starts with the case ID).
  */
 class StoreScreenshotsE2eTest {
     private fun expectedFiles() = StoreScreenshots.SCREENS.map { "$it.png" }.sorted()
@@ -41,7 +41,7 @@ class StoreScreenshotsE2eTest {
     }
 
     @Test
-    fun `tst_002_tc_10_3_2 there are no web screenshots`() {
+    fun `tc_10_3_2 there are no web screenshots`() {
         // Given the screenshots made for the stores, When the set is checked for the web app
         val output = StoreScreenshots.output()
         val stores = output.listFiles()?.filter { it.isDirectory }?.map { it.name }?.sorted().orEmpty()
