@@ -1,0 +1,185 @@
+id: REV-TASK-23-r1
+type: review
+task: PLAN-002/TASK-23
+change_request: "pull request #450"
+commit: "d9c1a18883d817c06117aba41bfefe6038da27a5"
+round: 1
+date: 2026-12-16
+packet: "4f42bcacb9d78a58adb3f01e43c3ff66f575f0eb3786ffbaa09cfc5862ed3d71"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme); Kotlin (iOS) skipped by "Which parts changed"
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra)
+  contract: pass           # Acceptance gate (contract)
+  security_scan: "not reported"   # no separate security-scan job in this run's results
+  scope: pass              # Which parts changed; check_change.py (harness-fix warnings only, per the description)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt DayCell: dots in MuscleGroup.entries order, AppTheme.muscleGroups[group.ordinal], cell on AppTheme.surface (MonthGrid background)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/theme/Theme.kt:42-50"
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_1_3_1 six dots in the order of the muscle groups, six different colours, each 3 to 1 against the cell"
+    - id: SPEC-002/US-3.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt: StartButton placed outside ScreenFrame, aligned BottomEnd, only when onCalendar"
+        - "CalendarScreen.kt: Spacer(72.dp) under the content so the button never covers the last row"
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_3_1_1 the Log workout button is fully visible at every scroll position"
+    - id: SPEC-002/US-3.AC-2
+      verdict: met
+      evidence:
+        - "SignedInShell.kt: StartButton onClick sets loggingWorkout = true (LogWorkoutScreen, unchanged behaviour)"
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_3_2_1 Log workout opens a new workout with the date and time of now"
+    - id: SPEC-002/US-5.AC-1
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt CalendarScreen: today from LocalClock and LocalTimeZone; DayCell isToday ring Box border(AppTheme.todayRing, AppTheme.focus) with contentDescription TODAY as the last child"
+        - "CalendarTodayUiTest tst_002_tc_5_1_1, tc_5_1_2, tc_5_1_3, tst_002_tc_5_3_2"
+        - "A selected today loses the visible ring (F-1). The label still carries ', Today', so the AC holds; the defect goes against D-6 and UXD-002 §5"
+    - id: SPEC-002/US-5.AC-2
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt MonthGrid: DayCell(..., date == today) only for dates of the shown month"
+        - "CalendarTodayUiTest.tst_002_tc_5_2_1 no day cell is marked as today in November 2026 or January 2027"
+    - id: SPEC-002/US-5.AC-3
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt: if (loaded is Loaded.Workouts && summaries.isEmpty()) EmptyMonth(onLogWorkout); EmptyMonth holds Line(NO_WORKOUTS_THIS_MONTH) and StartButton(LOG_WORKOUT) under contentDescription EMPTY_MONTH"
+        - "CalendarTodayUiTest.tst_002_tc_5_3_1, tst_002_tc_5_3_2"
+    - id: SPEC-002/US-5.AC-4
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt: EmptyMonth only when the loaded list is empty (AP-1)"
+        - "CalendarTodayUiTest.tst_002_tc_5_4_1, tc_5_4_2"
+    - id: SPEC-002/US-5.AC-5
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt: MonthGrid and Legend are drawn whatever the list; EmptyMonth is added below them"
+        - "CalendarTodayUiTest.tc_5_5_1 an empty month still shows its days, weekday headers, month buttons and legend"
+  test_cases:
+    - id: TC-1.3.1
+      verdict: proven
+      evidence: ["CalendarButtonAndDotsUiTest.tst_002_tc_1_3_1 (ui): six muscle groups on 2026-12-10, asserts order, 6 distinct AppTheme.muscleGroups, contrast >= 3 against AppTheme.surface, which is the cell's background in MonthGrid"]
+    - id: TC-3.1.1
+      verdict: proven
+      evidence: ["CalendarButtonAndDotsUiTest.tst_002_tc_3_1_1 (ui): 20 days with a workout, phone width, 360 dp high; assertLogWorkoutFullyVisible at every position of scrollToEndAndBack"]
+    - id: TC-3.2.1
+      verdict: proven
+      evidence: ["CalendarButtonAndDotsUiTest.tst_002_tc_3_2_1 (ui): startNewWorkout presses the calendar's own button; stored performedAt is 2026-12-15 14:00 +02:00"]
+    - id: TC-5.1.1
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tst_002_tc_5_1_1 (ui): todayCells() == [2026-12-15]; label parts [Calendar day 2026-12-15, Today]"]
+    - id: TC-5.1.2
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tc_5_1_2 at 23 30 in UTC+2 the day cell of that day is today (ui): now 2026-12-15T21:30Z, zone UTC+2"]
+    - id: TC-5.1.3
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tc_5_1_3 today's cell with a workout shows its dots and the today mark (ui): label parts [Calendar day 2026-12-15, Chest dot, Today]"]
+    - id: TC-5.2.1
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tst_002_tc_5_2_1 (ui): November 2026 and January 2027 have no today cell"]
+    - id: TC-5.3.1
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tst_002_tc_5_3_1 (ui): March 2027, message and Log workout button inside the group Empty month"]
+    - id: TC-5.3.2
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tst_002_tc_5_3_2 (ui): new user, December 2026, today marked and message shown"]
+    - id: TC-5.4.1
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tst_002_tc_5_4_1 (ui): workout on 2026-12-01, message not shown after the dot is loaded"]
+    - id: TC-5.4.2
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tc_5_4_2 (ui): workout on 2026-12-31; December has no message, January 2027 shows it"]
+    - id: TC-5.5.1
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tc_5_5_1 (ui): 31 day cells of March 2027, Mon-Sun, Previous month, Next month, Legend and six group names"]
+  design_conformance:
+    - id: D-6
+      verdict: not_met
+      evidence:
+        - "CalendarScreen.kt DayCell: ring 2 dp in focus, ', Today' last in the label, today from LocalClock/LocalTimeZone (met)"
+        - "A selected today does not show both the fill and the ring, as D-6 Consequences and UXD-002 §5 require (F-1)"
+    - id: D-7
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt DayCell and Legend: AppTheme.muscleGroups in BR-5 order on AppTheme.surface; Okabe-Ito dotColour and the DotOutline were removed"
+    - id: AP-1
+      verdict: met
+      evidence: ["CalendarScreen.kt: empty month = Loaded.Workouts with an empty listWorkouts result; no new call"]
+    - id: SPEC-002/BR-1
+      verdict: met
+      evidence: ["Theme.kt:42-50 muscleGroups in the order chest, back, legs, shoulders, arms, core; distinct; tst_002_tc_1_3_1 asserts distinctness and 3:1 against surface"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "D-6; UXD-002 §5; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt DayCell"
+      text: >-
+        A selected today does not show the today ring. The selected cell is filled with AppTheme.accent (#C8F03C) on the
+        outer Box. The ring is a 2 dp border in AppTheme.focus (also #C8F03C) on a matchParentSize Box with the same
+        shape, drawn inside the same bounds. So the ring falls on the fill's edge in the same colour and can't be seen.
+        D-6 Consequences says "a selected today shows both", and UXD-002 §5 says "A selected today shows both". On the
+        wide layout, TASK-25 selects today when the screen opens, so a user there would see this state first. The label
+        keeps ", Today", so US-5.AC-1 still holds for assistive technology. The visible mark that is not colour alone is
+        lost.
+      suggestion: >-
+        Keep the ring visible around the fill: inset the accent fill inside the ring (for example, pad the fill by the
+        ring width plus a gap when isToday), or draw the ring outside the fill. Then both marks show with the theme as it
+        is. A ui test is the test agent's call; at least check it by eye on a selected today.
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt"
+      text: >-
+        In LayoutMode.Wide, "Log workout" also floats at the bottom right of the 560 px column. UXD-002 §3 puts it at the
+        top, next to the title, in the wide layout. The wide layout is TASK-25's (US-6), so this is no finding here. It
+        is something for TASK-25 to change.
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "CalendarScreen.kt DayCell, selected state"
+      text: >-
+        The description says the accent fill of the selected cell "isn't in the task's list". It is in the task's context
+        (UXD-002 §5 "Selected and today": filled with the accent, number in on_accent), so it is in scope, not an extra.
+        A cell with workouts stays on `surface`, not `surface_raised` as the theme file's comment says. That follows D-6/D-7,
+        which keep the dots on `surface`.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Harness fixes: UiHarness.kt dayCellMatcher, AndroidApp.kt and IosApp.kt dayCellMatcher, WorkoutScreens.kt startNewWorkout"
+      text: >-
+        Checked: they change only acceptance support code. dayCellMatcher is stricter than before (an exact label or the
+        label plus a comma, and no more substring or Text matching), so no case is easier to pass. startNewWorkout does
+        what click() did (performClick, waitForIdle, scanAccessibility) and only leaves out the button inside "Empty month".
+        The task asks for exactly this (Q-1, DES-002 §3.2). The e2e locators compile in "Acceptance tests (compile all
+        levels…)". They run only in the post-deployment e2e jobs.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "tests/acceptance/src/ui/.../calendar/CalendarTodayUiTest.kt (TASK-7, read-only here)"
+      text: >-
+        TC-5.1.2, TC-5.1.3, TC-5.4.2 and TC-5.5.1 are named tc_5_… without the tst_002_ prefix. TST-001 also has
+        TC-5.x IDs (for example TC-5.1.1 in ExerciseE2eTest), so the conventions call for the Test design in front.
+        This is the test task's code, not this change's. It goes to the orchestrator under Noticed.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

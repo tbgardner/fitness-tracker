@@ -1,0 +1,142 @@
+id: REV-TASK-23-r2
+type: review
+task: PLAN-002/TASK-23
+change_request: "pull request #450"
+commit: "c72f2e9b9d03a49e6b83124601b8ff61ea4b5ec3"
+round: 2
+date: 2026-12-16
+packet: "4f42bcacb9d78a58adb3f01e43c3ff66f575f0eb3786ffbaa09cfc5862ed3d71"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme); Kotlin (iOS) skipped by "Which parts changed"
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra)
+  contract: pass           # Acceptance gate (contract)
+  security_scan: "not reported"   # no separate security-scan job in this run's results
+  scope: pass              # Which parts changed; check_change.py
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt DayCell: dots in MuscleGroup.entries order, AppTheme.muscleGroups[group.ordinal], on AppTheme.surface (MonthGrid background)"
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_1_3_1"
+    - id: SPEC-002/US-3.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt: StartButton outside ScreenFrame, aligned BottomEnd, only when onCalendar"
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_3_1_1"
+    - id: SPEC-002/US-3.AC-2
+      verdict: met
+      evidence:
+        - "SignedInShell.kt: StartButton onClick sets loggingWorkout = true"
+        - "CalendarButtonAndDotsUiTest.tst_002_tc_3_2_1"
+    - id: SPEC-002/US-5.AC-1
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:224-228 ring border(AppTheme.todayRing, AppTheme.focus) with contentDescription TODAY as the last child; today from LocalClock and LocalTimeZone"
+        - "CalendarScreen.kt:203-207 since c72f2e9, the selected fill is inset by todayRing + 2 dp on today, so a selected today keeps its visible ring"
+        - "CalendarTodayUiTest tst_002_tc_5_1_1, tc_5_1_2, tc_5_1_3, tst_002_tc_5_3_2"
+    - id: SPEC-002/US-5.AC-2
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt MonthGrid: DayCell(..., date == today) only for the shown month's dates"
+        - "CalendarTodayUiTest.tst_002_tc_5_2_1"
+    - id: SPEC-002/US-5.AC-3
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt: EmptyMonth(onLogWorkout) when loaded is Loaded.Workouts and summaries is empty; the group EMPTY_MONTH holds NO_WORKOUTS_THIS_MONTH and StartButton(LOG_WORKOUT)"
+        - "CalendarTodayUiTest.tst_002_tc_5_3_1, tst_002_tc_5_3_2"
+    - id: SPEC-002/US-5.AC-4
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt: EmptyMonth only when the loaded list is empty (AP-1)"
+        - "CalendarTodayUiTest.tst_002_tc_5_4_1, tc_5_4_2"
+    - id: SPEC-002/US-5.AC-5
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt: MonthGrid and Legend drawn whatever the list; EmptyMonth added below them"
+        - "CalendarTodayUiTest.tc_5_5_1"
+  test_cases:
+    - id: TC-1.3.1
+      verdict: proven
+      evidence: ["CalendarButtonAndDotsUiTest.tst_002_tc_1_3_1 (ui): order, 6 distinct colours, contrast >= 3:1 against AppTheme.surface"]
+    - id: TC-3.1.1
+      verdict: proven
+      evidence: ["CalendarButtonAndDotsUiTest.tst_002_tc_3_1_1 (ui): 20 days with a workout, button fully visible at every scroll position"]
+    - id: TC-3.2.1
+      verdict: proven
+      evidence: ["CalendarButtonAndDotsUiTest.tst_002_tc_3_2_1 (ui): new workout's performedAt is now"]
+    - id: TC-5.1.1
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tst_002_tc_5_1_1 (ui): only 2026-12-15 marked; label ends with Today"]
+    - id: TC-5.1.2
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tc_5_1_2 (ui): 2026-12-15T21:30Z in UTC+2"]
+    - id: TC-5.1.3
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tc_5_1_3 (ui): label parts Calendar day 2026-12-15, Chest dot, Today"]
+    - id: TC-5.2.1
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tst_002_tc_5_2_1 (ui): November 2026 and January 2027 have no today cell"]
+    - id: TC-5.3.1
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tst_002_tc_5_3_1 (ui): March 2027, message and button inside Empty month"]
+    - id: TC-5.3.2
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tst_002_tc_5_3_2 (ui): new user, today marked and message shown"]
+    - id: TC-5.4.1
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tst_002_tc_5_4_1 (ui): workout on 2026-12-01, no message"]
+    - id: TC-5.4.2
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tc_5_4_2 (ui): December no message, January 2027 shows it"]
+    - id: TC-5.5.1
+      verdict: proven
+      evidence: ["CalendarTodayUiTest.tc_5_5_1 (ui): days, weekday headers, month buttons, legend"]
+  design_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:224-228 ring 2 dp (Theme.kt:138) in focus at the cell's outer edge, ', Today' last in the label"
+        - "CalendarScreen.kt:203-207 selected fill in accent inset by 2 dp + 2 dp gap on today, so a selected today shows the fill, a 2 dp gap in surface and the ring (D-6 Consequences, UXD-002 §5); non-today selected cells are unchanged (padding 0)"
+    - id: D-7
+      verdict: met
+      evidence: ["CalendarScreen.kt DayCell and Legend: AppTheme.muscleGroups on AppTheme.surface; Okabe-Ito dotColour and DotOutline removed"]
+    - id: AP-1
+      verdict: met
+      evidence: ["CalendarScreen.kt: empty month = Loaded.Workouts with an empty listWorkouts result; no new call"]
+    - id: SPEC-002/BR-1
+      verdict: met
+      evidence: ["Theme.kt muscleGroups in the order chest, back, legs, shoulders, arms, core; tst_002_tc_1_3_1 asserts distinctness and 3:1"]
+  findings:
+    - id: F-6
+      severity: note
+      about: "CalendarScreen.kt:206"
+      text: >-
+        The 2 dp gap between the ring and the inset fill is a literal, not a theme spacing step (UXD-002-theme spacing starts
+        at 4). It is a layout detail inside the cell, and no case or design item states it. No ui test checks the visible
+        ring on a selected today. A test for it would be the test agent's choice.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: c72f2e9b9d03a49e6b83124601b8ff61ea4b5ec3
+  at: '2026-12-17T03:51:48Z'

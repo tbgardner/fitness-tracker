@@ -236,3 +236,11 @@ entries:
     the date line and "First time" message held to one column''s width.'
   link: https://github.com/tbgardner/fitness-tracker/pull/449
   status: to_confirm
+- id: D-27
+  at: '2026-12-17T03:51:54Z'
+  kind: decision
+  subject: PLAN-002/TASK-23
+  text: '(standing answer) SA-1: texts "Empty month", "No workouts this month" and "Today" are `ScreenLabels` constants, using
+    the words of DES-002 §3.2.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/450
+  status: to_confirm
