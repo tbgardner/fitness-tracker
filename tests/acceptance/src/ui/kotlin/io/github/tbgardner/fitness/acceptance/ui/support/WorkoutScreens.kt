@@ -209,7 +209,9 @@ private fun labelled(label: String) = hasSetTextAction() and (hasText(label) or 
 fun ComposeUiTest.startNewWorkout() {
     // In the merged tree, as click() looks: a button's click action and its text are on separate nodes of the unmerged one.
     val button =
-        hasText(WorkoutTexts.LOG_WORKOUT) and hasClickAction() and !hasAnyAncestor(hasContentDescription(NavigationTexts.EMPTY_MONTH))
+        hasText(WorkoutTexts.LOG_WORKOUT) and hasClickAction() and
+            !hasAnyAncestor(hasContentDescription(NavigationTexts.EMPTY_MONTH)) and
+            !hasAnyAncestor(hasContentDescription(NavigationTexts.DAY_PANEL))
     waitUntil("the \"${WorkoutTexts.LOG_WORKOUT}\" button is shown", 5_000) { onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
     onNode(button).performClick()
     waitForIdle()

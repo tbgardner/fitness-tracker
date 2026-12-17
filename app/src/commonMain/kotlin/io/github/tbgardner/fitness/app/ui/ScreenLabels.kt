@@ -65,6 +65,9 @@ object ScreenLabels {
     /** The ring's label, the last part of today's day cell label: "Calendar day <date>", the dots, then "Today" (DES-002 D-6). */
     const val TODAY = "Today"
 
+    /** The group of the wide layout that lists the selected day's workouts (DES-002 §3.2, SA-1). */
+    const val DAY_PANEL = "Day panel"
+
     /** The group that holds the empty month's message and button (DES-002 §3.2, SA-1). */
     const val EMPTY_MONTH = "Empty month"
 

@@ -65,7 +65,9 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
         val screen: @Composable (Modifier) -> Unit = { modifier ->
             Box(modifier) {
                 val onCalendar = shown == HomeScreen.Calendar && !loggingWorkout && openedWorkout == null
-                ScreenFrame(insets = false, maxWidth = if (mode == LayoutMode.Wide) WideColumn else PhoneColumn) {
+                // The wide calendar lays out the month and the day panel itself, each scrolling on its own (UXD-002 §3).
+                val wideCalendar = onCalendar && mode == LayoutMode.Wide
+                val content: @Composable () -> Unit = {
                     when (shown) {
                         HomeScreen.Calendar ->
                             if (loggingWorkout) {
@@ -86,6 +88,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                     apiClient,
                                     onOpenWorkout = { openedWorkout = it },
                                     onLogWorkout = { loggingWorkout = true },
+                                    wide = wideCalendar,
                                 )
                             }
                         HomeScreen.Prs -> PrDashboardScreen(apiClient)
@@ -98,8 +101,13 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                             )
                     }
                 }
+                if (wideCalendar) {
+                    content()
+                } else {
+                    ScreenFrame(insets = false, maxWidth = if (mode == LayoutMode.Wide) WideColumn else PhoneColumn) { content() }
+                }
                 // "Log workout" floats bottom right, outside the scrolling area, above the navigation bar (UXD-002 §3).
-                if (onCalendar) {
+                if (onCalendar && !wideCalendar) {
                     // The button sits at the bottom right of the content column, not of the whole window.
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.widthIn(max = if (mode == LayoutMode.Wide) WideColumn else PhoneColumn).fillMaxSize()) {
