@@ -1,0 +1,70 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in chat, for the tech lead) from
+# TASK-29's Q-TASK-29-4 (PR 482), after the tech lead asked in chat on 2026-12-17 for a fast-lane change that updates the
+# harness smoke tests to the renamed app. Waiting for the tech lead's approval.
+
+id: FLC-039
+version: 1
+type: maintenance          # no behaviour change: two smoke tests of the infra harness still describe the app before PLAN-002
+title: "Update the infra harness smoke tests to the app after the Liftbook rename"
+status: approved              # draft | in_review | approved | done | rejected
+origin: >
+  PLAN-002/TASK-29, Q-TASK-29-4 (PR 482). The pull-request pipeline fails two smoke tests in
+  tests/acceptance/src/infra/harness.test.ts that PLAN-002/TASK-5 wrote against the app before PLAN-002:
+  "the verification message template fields are those recorded before PLAN-002" now gets the subject
+  "Verify your new Liftbook account" (TASK-16), and "the readers return the values of the unchanged app" now gets
+  "Liftbook" (TASK-15) and, after TASK-18, app icon files. The smoke tests belong to no case. TASK-29 may not change them.
+created: 2026-12-17
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one test file, maybe its support constants
+
+artifact_changes: []
+
+task:
+  id: FLC-039/TASK-1
+  title: "Update the infra harness smoke tests to the renamed app"
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: []
+  context:
+    - "tests/acceptance/src/infra/harness.test.ts (describe 'user pool assertion' and 'resource readers')"
+    - "tests/acceptance/src/infra/support/user-pool.ts (BEFORE_BRIEF_VERIFICATION_FIELDS) and support/resources.ts"
+    - "PLAN-002 TASK-15 (rename to Liftbook), TASK-16 (email subject), TASK-18 (app icon): the values the app has now"
+    - "PR 482 (PLAN-002/TASK-29): the two failing tests and their messages"
+  change: >
+    1. Make the two smoke tests describe the app as it is on main now: the readers return "Liftbook" for the Android label,
+    the iOS display name and the web title, and the icon file lists TASK-18 added; the user pool's verification template
+    fields equal the recorded fields with the subject "Verify your new Liftbook account". Rename the tests so they no
+    longer say "unchanged app" or "before PLAN-002". 2. Keep BEFORE_BRIEF_VERIFICATION_FIELDS as it is if any case or
+    support code still reads it as the before-Brief record; derive the expected value in the smoke test from it instead.
+    3. Change no case and no app code.
+  definition_of_done:
+    - "The infra harness smoke tests pass on main and on PR 482's branch once it merges main"
+    - "No acceptance case or app code changes; all existing tests pass"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-17 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-17 }          # not needed for maintenance
+
+links:
+  reviews: []
+  release: null
