@@ -19,8 +19,13 @@ describe('Name and icon: infra', () => {
     const application = /<application\b[^>]*>/s.exec(readRepoFile('app', 'src', 'androidMain', 'AndroidManifest.xml'))?.[0] ?? '';
     expect(application).toMatch(/android:icon\s*=\s*"@(mipmap|drawable)\/ic_launcher"/);
 
+    // Not a template default: no launcher file holds the colours of the Android Studio new-project icon.
+    for (const file of androidLauncherFiles().filter((f) => f.endsWith('.xml'))) {
+      expect([file, /#(FF)?(3DDC84|008577)\b/i.test(readRepoFile(file))]).toEqual([file, false]);
+    }
+
     // iOS: an AppIcon set with its Contents.json and at least one image, selected by the project.
-    const iosFiles = iosAppIconFiles();
+    const iosFiles = iosAppIconFiles().filter((f) => f.includes('/AppIcon.appiconset/'));
     expect(iosFiles.some((f) => f.endsWith('Contents.json'))).toBe(true);
     expect(iosFiles.filter((f) => /\.png$/.test(f)).length).toBeGreaterThan(0);
     expect(readRepoFile('iosApp', 'iosApp.xcodeproj', 'project.pbxproj')).toMatch(/ASSETCATALOG_COMPILER_APPICON_NAME\s*=\s*"?AppIcon"?\s*;/);
