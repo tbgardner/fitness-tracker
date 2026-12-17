@@ -1,0 +1,128 @@
+id: REV-TASK-13-r2
+type: review
+task: PLAN-002/TASK-13
+change_request: "pull request #466"
+commit: "7123d788960cafa77910f9aab40c0eeb967b9f76"
+round: 2
+date: 2026-12-17
+packet: "2f6647374582706b5408affe7b02bc8da6be40ca06ad506cf54624fdc86f7311"
+agents:
+  author: "implementation-test@7 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin unit tests; Android and web builds; Kotlin lint; CDK synth and diff
+  tests: pass              # Acceptance tests (compile all levels, helper, ui); infra acceptance in "CDK synth and diff"
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success (TASK-13's cases are pending)
+  contract: pass           # TST-002 has no contract cases
+  security_scan: "not reported"   # no security-scan job is listed in the pipeline results for 7123d78
+  scope: pass              # the diff only adds files under tests/acceptance/src/infra/ (COMP-11 acceptance tests)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: [] (test task)
+  test_cases:
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/app-name-and-icon.test.ts:16 'TST-002 TC-7.1.1 the app shows the app icon and not the default icon'"
+        - "Android: ic_launcher files exist and <application android:icon> uses them (:18-20). No launcher XML holds the Android Studio template colours #3DDC84 or #008577 (:23-25). iOS: only AppIcon.appiconset/ is checked (:28), so it must have Contents.json and a PNG, and project.pbxproj must select AppIcon (:31). Ran here: it fails at :18 because there are no launcher files yet. This is the expected failure."
+    - id: TC-9.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/app-name-and-icon.test.ts:34 'TST-002 TC-9.1.1 the name under the app icon reads \"Liftbook\" on Android and iOS'"
+        - "Unchanged since round 1. Ran here: it fails because both labels still read 'Fitness tracker'."
+    - id: TC-9.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:45 uses the shared expectLiftbookSubject (:28), the one assertion on the single template (DES-002 §13). It fails now on the old subject."
+    - id: TC-9.3.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:46 uses the same shared assertion"
+    - id: TC-9.3.3
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:47 uses the same shared assertion"
+    - id: TC-9.5.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:49 uses expectOnlySubjectChanged (:39). Every template field, sender included, must equal TASK-5's BEFORE_BRIEF_VERIFICATION_FIELDS. Only the subject may change."
+    - id: TC-9.5.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:50 uses expectOnlySubjectChanged"
+    - id: TC-9.5.3
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:51 uses expectOnlySubjectChanged"
+    - id: TC-9.6.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/app-name-and-icon.test.ts:38 'TST-002 TC-9.6.1 the icon in the browser tab is the app icon'"
+        - "Unchanged since round 1. Ran here: it fails because there is no favicon or icon link. F-2 still applies: the favicon isn't tied to the US-7 icon."
+    - id: TC-9.7.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:55 'TST-002 TC-9.7.1 the Android package name and the iOS bundle id are unchanged'"
+        - "The test now runs the D-10 store-ids mode of check-visual-refresh.sh through the TASK-5 harness (runCheck, support/visual-refresh-script.ts:17) and requires exit 0 with no usage error (:57-58). It still compares the ids directly with .github/store-ids.txt (:60-66)."
+        - "Ran here: the script exits 2 with 'usage: ... size|colours|theme', so the test fails only because TASK-15 hasn't added the check yet. The mode name 'ids' comes from PLAN-002/TASK-15 and is Q-TASK-13-1 (see F-6)."
+  design_conformance:
+    - id: D-9
+      verdict: met
+      evidence:
+        - "account-email-subject.test.ts:18 subject 'Verify your new Liftbook account'; :39-42 only the subject fields may change; checked on the synthesised user pool"
+        - "app-name-and-icon.test.ts:34-36 manifest label and CFBundleDisplayName"
+    - id: D-10
+      verdict: met
+      evidence:
+        - "account-email-subject.test.ts:16, :57-58 run check 4 (store ids) of check-visual-refresh.sh on the repository"
+    - id: D-11
+      verdict: met
+      evidence:
+        - "app-name-and-icon.test.ts:16-32 Android icon in app/src/androidMain/res; iOS AppIcon set in iosApp/iosApp/Assets.xcassets; :38-49 favicon in app/src/wasmJsMain/resources"
+    - id: "DES-002 §13 (one assertion for the three subject cases)"
+      verdict: met
+      evidence:
+        - "account-email-subject.test.ts:45-47 all three cases use expectLiftbookSubject"
+  findings:
+    - id: F-2
+      severity: minor
+      about: "TC-9.6.1; tests/acceptance/src/infra/app-name-and-icon.test.ts:38"
+      text: >-
+        This is carried over from round 1 and partly fixed. TC-7.1.1 now rejects the Android Studio template colours.
+        TC-9.6.1 still doesn't tie the favicon to the app icon of US-7. Any favicon file linked from index.html passes.
+        The PM's sign-off (TC-7.2.1) still covers the icon design.
+      suggestion: "Optional. For example, require the favicon to come from the same source design as the launcher icon, if TASK-18/TASK-27 record one."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Q-TASK-13-1; tests/acceptance/src/infra/account-email-subject.test.ts:16"
+      text: >-
+        The mode name 'ids' matches PLAN-002/TASK-15's description, which the implementing task follows. The question is
+        correctly raised as non-blocking. If the human picks another name, only the STORE_IDS_MODE constant changes.
+        Without an answer, a TASK-15 that named the mode 'store-ids' would fail this test with a usage error, which the
+        test reports clearly.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Decided by standing answer: SA-7 icon resource names"
+      text: >-
+        The names ic_launcher*, AppIcon.appiconset and favicon.* constrain the implementing tasks, so they aren't
+        strictly invisible outside the task. They are the platform defaults, though. The project already selects
+        AppIcon, and D-11 names the folders. I accept SA-7. The human may confirm it.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-3
