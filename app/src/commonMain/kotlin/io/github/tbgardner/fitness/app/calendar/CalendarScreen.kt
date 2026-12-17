@@ -5,6 +5,7 @@ package io.github.tbgardner.fitness.app.calendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,8 +38,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -48,7 +52,6 @@ import io.github.tbgardner.fitness.app.LocalTimeZone
 import io.github.tbgardner.fitness.app.prs.plainNumber
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
-import io.github.tbgardner.fitness.app.ui.CardTitle
 import io.github.tbgardner.fitness.app.ui.ErrorCard
 import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.Message
@@ -229,6 +232,15 @@ private fun DayPanel(
     }
 }
 
+/**
+ * An exercise's name in the panel, in the `title` style but not drawn upper case: the browser's accessibility tree then holds it as
+ * text, which the browser e2e case TC-6.1.1 finds it by (the upper-case card title is exposed as a label only).
+ */
+@Composable
+private fun ExerciseName(name: String) {
+    BasicText(name, style = AppTheme.title.toTextStyle())
+}
+
 /** One workout in the day panel: pressing it opens it; its sets come from getWorkout once it is loaded. */
 @Composable
 private fun PanelWorkout(apiClient: FitnessApiClient, summary: WorkoutSummaryDto, onOpen: (String) -> Unit) {
@@ -246,17 +258,27 @@ private fun PanelWorkout(apiClient: FitnessApiClient, summary: WorkoutSummaryDto
     val time = summary.performedAt.dateTime.time
     fun Int.pad() = toString().padStart(2, '0')
     Column(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { onOpen(summary.id) },
+        // Pressed like a button, but its texts stay separate nodes (a clickable would merge them into one label).
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .pointerInput(summary.id) { detectTapGestures { onOpen(summary.id) } }
+            .semantics {
+                role = Role.Button
+                // The button's name is what a merged row would say, the time and the exercise names; its texts stay separate nodes.
+                contentDescription = (listOf("${time.hour.pad()}:${time.minute.pad()}") + summary.exerciseNames).joinToString(" ")
+                onClick { onOpen(summary.id).let { true } }
+            },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Line("${time.hour.pad()}:${time.minute.pad()}")
         val exercises = workout?.exercises
         if (exercises == null) {
-            summary.exerciseNames.forEach { CardTitle(it) }
+            summary.exerciseNames.forEach { ExerciseName(it) }
         } else {
             exercises.forEach { exercise ->
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    CardTitle(exercise.exerciseName)
+                    ExerciseName(exercise.exerciseName)
                     exercise.sets.forEach { Line("${it.reps} × ${plainNumber(it.weightKg)}") }
                 }
             }
