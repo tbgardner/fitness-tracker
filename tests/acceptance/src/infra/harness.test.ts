@@ -56,23 +56,34 @@ describe('Infra harness: check-visual-refresh.sh fixtures', () => {
 });
 
 describe('Infra harness: user pool assertion', () => {
-  test('harness: the verification message template fields are those recorded before PLAN-002', () => {
+  test('harness: the verification message template fields are the recorded fields with the Liftbook subject', () => {
+    const subject = 'Verify your new Liftbook account';
+    const expected = { ...BEFORE_BRIEF_VERIFICATION_FIELDS, emailSubject: subject, emailVerificationSubject: subject };
     const all = synthesisedTemplates();
     expect(Object.keys(all).sort()).toEqual(['fitness-dev', 'fitness-prod']);
     for (const [stack, template] of Object.entries(all)) {
-      expect([stack, verificationTemplateFields(template)]).toEqual([stack, BEFORE_BRIEF_VERIFICATION_FIELDS]);
+      expect([stack, verificationTemplateFields(template)]).toEqual([stack, expected]);
     }
   });
 });
 
 describe('Infra harness: resource readers', () => {
-  test('harness: the readers return the values of the unchanged app', () => {
-    expect(androidManifestLabel()).toBe('Fitness tracker');
-    expect(iosDisplayName()).toBe('Fitness tracker');
-    expect(indexHtml()).toEqual({ title: 'Fitness tracker', iconLinks: [] });
-    expect(androidLauncherFiles()).toEqual([]);
-    expect(iosAppIconFiles()).toEqual([]);
-    expect(faviconFiles()).toEqual([]);
+  test('harness: the readers return the Liftbook name and the app icon files', () => {
+    expect(androidManifestLabel()).toBe('Liftbook');
+    expect(iosDisplayName()).toBe('Liftbook');
+    expect(indexHtml()).toEqual({ title: 'Liftbook', iconLinks: ['favicon.svg', 'favicon.png'] });
+    expect(androidLauncherFiles()).toEqual([
+      'app/src/androidMain/res/drawable/ic_launcher_foreground.xml',
+      'app/src/androidMain/res/drawable/ic_launcher_monochrome.xml',
+      'app/src/androidMain/res/mipmap-anydpi-v26/ic_launcher.xml',
+      'app/src/androidMain/res/mipmap-anydpi-v26/ic_launcher_round.xml',
+      'app/src/androidMain/res/values/ic_launcher_background.xml',
+    ]);
+    expect(iosAppIconFiles()).toEqual([
+      'iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png',
+      'iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/Contents.json',
+    ]);
+    expect(faviconFiles()).toEqual(['app/src/wasmJsMain/resources/favicon.png', 'app/src/wasmJsMain/resources/favicon.svg']);
   });
 
   test('harness: the web size baseline and store ids are recorded', () => {
