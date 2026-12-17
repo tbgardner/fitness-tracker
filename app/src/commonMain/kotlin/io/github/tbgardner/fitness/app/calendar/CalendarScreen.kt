@@ -7,17 +7,24 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,14 +39,19 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.LocalTimeZone
+import io.github.tbgardner.fitness.app.prs.plainNumber
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
+import io.github.tbgardner.fitness.app.ui.CardTitle
 import io.github.tbgardner.fitness.app.ui.ErrorCard
 import io.github.tbgardner.fitness.app.ui.Line
+import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.SkeletonBlock
 import io.github.tbgardner.fitness.app.ui.StartButton
@@ -47,6 +59,7 @@ import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import kotlinx.datetime.DateTimeUnit
@@ -78,11 +91,18 @@ private sealed interface Loaded {
  * group "Empty month" with its own "Log workout" button (US-5.AC-3, AP-1), and still shows the days, the headers and the legend.
  */
 @Composable
-internal fun CalendarScreen(apiClient: FitnessApiClient, onOpenWorkout: (String) -> Unit, onLogWorkout: () -> Unit) {
+internal fun CalendarScreen(
+    apiClient: FitnessApiClient,
+    onOpenWorkout: (String) -> Unit,
+    onLogWorkout: () -> Unit,
+    wide: Boolean = false,
+) {
     val today = LocalClock.current.now().toLocalDateTime(LocalTimeZone.current).date
     var month by remember { mutableStateOf(LocalDate(today.year, today.month, 1)) }
-    var selected by remember { mutableStateOf<LocalDate?>(null) }
+    // The wide layout selects today when the screen opens (SPEC-002/US-6.AC-4); the phone layout selects nothing until a tap.
+    var selected by remember { mutableStateOf<LocalDate?>(if (wide) today else null) }
     var loaded by remember { mutableStateOf<Loaded>(Loaded.Loading) }
+    LaunchedEffect(wide) { if (wide && selected == null) selected = today }
 
     LaunchedEffect(month) {
         loaded = Loaded.Loading
@@ -98,24 +118,151 @@ internal fun CalendarScreen(apiClient: FitnessApiClient, onOpenWorkout: (String)
             }
     }
     val summaries = (loaded as? Loaded.Workouts)?.summaries.orEmpty()
+    val month0 = month
+    val monthSection: @Composable () -> Unit = {
+        MonthSection(month0, { month = it }, loaded, summaries, selected, today, onLogWorkout) { selected = it }
+    }
 
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { TextButton(ScreenLabels.PREVIOUS_MONTH, onClick = { month = month.minus(1, DateTimeUnit.MONTH) }) }
-        Line("${MONTH_NAMES[month.month.ordinal]} ${month.year}")
-        Box(Modifier.weight(1f)) { TextButton(ScreenLabels.NEXT_MONTH, onClick = { month = month.plus(1, DateTimeUnit.MONTH) }) }
+    if (wide) {
+        WideCalendar(apiClient, loaded, summaries, selected, onOpenWorkout, onLogWorkout, monthSection)
+        return
     }
-    when (loaded) {
-        Loaded.Failed -> ErrorCard(Res.string.auth_error_unexpected)
-        else -> Unit
-    }
-    MonthGrid(month, summaries, selected, today, ready = loaded != Loaded.Loading) { selected = it }
-    Legend()
-    if (loaded is Loaded.Workouts && summaries.isEmpty()) EmptyMonth(onLogWorkout)
+    monthSection()
     selected?.let { day ->
         summaries.filter { it.localDate == day }.forEach { WorkoutRow(it, onOpenWorkout) }
     }
     // Room under the content for the floating "Log workout" button, so that it never hides the last row.
     Spacer(Modifier.height(72.dp))
+}
+
+/** The month's header, grid and legend, with the failure message and the empty month's card where they apply. */
+@Composable
+private fun MonthSection(
+    month: LocalDate,
+    onMonth: (LocalDate) -> Unit,
+    loaded: Loaded,
+    summaries: List<WorkoutSummaryDto>,
+    selected: LocalDate?,
+    today: LocalDate,
+    onLogWorkout: () -> Unit,
+    onSelect: (LocalDate) -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { TextButton(ScreenLabels.PREVIOUS_MONTH, onClick = { onMonth(month.minus(1, DateTimeUnit.MONTH)) }) }
+        Line("${MONTH_NAMES[month.month.ordinal]} ${month.year}")
+        Box(Modifier.weight(1f)) { TextButton(ScreenLabels.NEXT_MONTH, onClick = { onMonth(month.plus(1, DateTimeUnit.MONTH)) }) }
+    }
+    if (loaded == Loaded.Failed) ErrorCard(Res.string.auth_error_unexpected)
+    MonthGrid(month, summaries, selected, today, ready = loaded != Loaded.Loading, onSelect = onSelect)
+    Legend()
+    if (loaded is Loaded.Workouts && summaries.isEmpty()) EmptyMonth(onLogWorkout)
+}
+
+private val WideMonthMax = 560.dp
+
+/**
+ * The wide layout (DES-002 D-4, UXD-002 §3): the month (at most 560 dp wide, 60 % of the width at the narrowest) and next to it the
+ * day panel, which scrolls on its own so that the month stays in view. The one "Log workout" button is the panel's when the selected
+ * day has no workout, and otherwise the one at the top, whose place is kept so that nothing moves.
+ */
+@Composable
+private fun WideCalendar(
+    apiClient: FitnessApiClient,
+    loaded: Loaded,
+    summaries: List<WorkoutSummaryDto>,
+    selected: LocalDate?,
+    onOpenWorkout: (String) -> Unit,
+    onLogWorkout: () -> Unit,
+    monthSection: @Composable () -> Unit,
+) {
+    val dayWorkouts = summaries.filter { it.localDate == selected }
+    val panelHasButton = selected != null && loaded is Loaded.Workouts && dayWorkouts.isEmpty()
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
+            if (!panelHasButton) StartButton(ScreenLabels.LOG_WORKOUT, onClick = onLogWorkout)
+        }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val monthWidth = min(WideMonthMax, maxWidth * 0.6f)
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(
+                    Modifier.width(monthWidth).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) { monthSection() }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    DayPanel(apiClient, loaded, dayWorkouts, selected != null, onOpenWorkout, onLogWorkout)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The group "Day panel" (DES-002 §3.2): per workout of the selected day its time, its exercises and their sets, one getWorkout per
+ * workout (AP-1); for a day with no workout only the button "Log workout". It scrolls when its content is taller than the window.
+ */
+@Composable
+private fun DayPanel(
+    apiClient: FitnessApiClient,
+    loaded: Loaded,
+    dayWorkouts: List<WorkoutSummaryDto>,
+    daySelected: Boolean,
+    onOpenWorkout: (String) -> Unit,
+    onLogWorkout: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .widthIn(max = 480.dp)
+            .fillMaxWidth()
+            .fillMaxHeight()
+            .background(AppTheme.surface, RoundedCornerShape(AppTheme.cornerLarge))
+            .semantics { contentDescription = ScreenLabels.DAY_PANEL }
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        when {
+            loaded == Loaded.Loading && daySelected -> SkeletonBlock()
+            loaded !is Loaded.Workouts || !daySelected -> Unit
+            dayWorkouts.isEmpty() -> StartButton(ScreenLabels.LOG_WORKOUT, onClick = onLogWorkout)
+            else -> dayWorkouts.forEach { PanelWorkout(apiClient, it, onOpenWorkout) }
+        }
+    }
+}
+
+/** One workout in the day panel: pressing it opens it; its sets come from getWorkout once it is loaded. */
+@Composable
+private fun PanelWorkout(apiClient: FitnessApiClient, summary: WorkoutSummaryDto, onOpen: (String) -> Unit) {
+    var workout by remember(summary.id) { mutableStateOf<WorkoutDto?>(null) }
+    var failed by remember(summary.id) { mutableStateOf(false) }
+    LaunchedEffect(summary.id) {
+        try {
+            workout = apiClient.getWorkout(summary.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            failed = true // DES-001's catch-all message (standing answer SA-2)
+        }
+    }
+    val time = summary.performedAt.dateTime.time
+    fun Int.pad() = toString().padStart(2, '0')
+    Column(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { onOpen(summary.id) },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Line("${time.hour.pad()}:${time.minute.pad()}")
+        val exercises = workout?.exercises
+        if (exercises == null) {
+            summary.exerciseNames.forEach { CardTitle(it) }
+        } else {
+            exercises.forEach { exercise ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    CardTitle(exercise.exerciseName)
+                    exercise.sets.forEach { Line("${it.reps} × ${plainNumber(it.weightKg)}") }
+                }
+            }
+        }
+        if (failed) Message(Res.string.auth_error_unexpected, isError = true)
+    }
 }
 
 /** The empty month's card (UXD-002 §3): a dashed outline, the message and a "Log workout" button next to it. */
@@ -196,7 +343,10 @@ private fun DayCell(date: LocalDate, groups: Set<MuscleGroup>, selected: Boolean
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = ScreenLabels.calendarDay(date.toString()) },
+            .semantics {
+                contentDescription = ScreenLabels.calendarDay(date.toString())
+                this.selected = selected
+            },
     ) {
         // The selected fill. On today it is inset by the ring's width and a gap, so that a selected today shows both (D-6).
         if (selected) {
