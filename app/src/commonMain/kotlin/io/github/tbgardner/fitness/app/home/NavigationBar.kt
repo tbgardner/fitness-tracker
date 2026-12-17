@@ -102,12 +102,12 @@ private fun NavigationEntry(screen: HomeScreen, selected: Boolean, wide: Boolean
     } else {
         AppTheme.textMuted
     }
-    val fill = if (selected && wide) {
+    val fill: Color? = if (selected && wide) {
         AppTheme.accent
     } else if (selected) {
         AppTheme.surfaceRaised
     } else {
-        Color.Transparent
+        null // no fill: the bar shows through (no colour value of its own, SPEC-002/BR-3)
     }
     val shape = RoundedCornerShape(if (wide) AppTheme.cornerMedium else AppTheme.cornerPill)
     val text = AppTheme.small.toTextStyle(ink)
@@ -117,7 +117,7 @@ private fun NavigationEntry(screen: HomeScreen, selected: Boolean, wide: Boolean
     }
     val entry = modifier
         .heightIn(min = AppTheme.touchTargetMin)
-        .background(fill, shape)
+        .then(if (fill != null) Modifier.background(fill, shape) else Modifier)
         .clickable(role = Role.Button, onClick = onClick)
         .semantics { this.selected = selected }
     if (wide) {
