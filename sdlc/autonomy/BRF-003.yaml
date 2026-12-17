@@ -266,3 +266,17 @@ entries:
     support/StoreScreenshots.kt; TASK-29 provides them and adjusts that one file if its layout differs."`'
   link: https://github.com/tbgardner/fitness-tracker/pull/464
   status: to_confirm
+- id: D-30
+  at: '2026-12-17T05:07:31Z'
+  kind: review_mode
+  subject: PLAN-002/TASK-15
+  text: 'AI review only: no human review for the first implementing task of MS-3 (autonomous mode)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/468
+  status: to_confirm
+- id: D-31
+  at: '2026-12-17T05:07:31Z'
+  kind: decision
+  subject: PLAN-002/TASK-15
+  text: (standing answer) none
+  link: https://github.com/tbgardner/fitness-tracker/pull/468
+  status: to_confirm

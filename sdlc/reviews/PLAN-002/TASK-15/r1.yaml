@@ -1,0 +1,75 @@
+id: REV-TASK-15-r1
+type: review
+task: PLAN-002/TASK-15
+change_request: "pull request #468"
+commit: "ee33c9befefdd8b5cb66aa2a71097f5fff5db92a"
+round: 1
+date: 2026-12-17
+packet: "bc0d1a4ec8709f7a9b3f17cf98c4a261470ad19073b58d2c595b9d6527f18839"
+agents:
+  author: "coder@7 (packet 35c94267fa2bb124db44d9c24f704168ee980655baadd1aab6f7dc6775588b4e)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass            # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped (no iOS code changed)
+  tests: pass            # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass            # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass         # "CDK synth and diff": success; the task touches no contract
+  security_scan: pass    # "pr-pipeline": success
+  scope: pass            # "Which parts changed" and "sdlc validators": success; the diff touches only COMP-2, COMP-3 and COMP-11 paths
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-9.AC-1
+      verdict: met
+      evidence: ["app/src/androidMain/AndroidManifest.xml:5 android:label=\"Liftbook\"", "iosApp/iosApp/Info.plist:8 CFBundleDisplayName Liftbook", "tests/acceptance/src/infra/app-name-and-icon.test.ts 'TST-002 TC-9.1.1 the name under the app icon reads \"Liftbook\" on Android and iOS'"]
+    - id: SPEC-002/US-9.AC-2
+      verdict: met
+      evidence: ["app/src/wasmJsMain/resources/index.html:6 <title>Liftbook</title>", "TabTitleE2eTest 'tst_002_tc_9_2_1 the title of the browser tab is Liftbook'"]
+    - id: SPEC-002/US-9.AC-7
+      verdict: met
+      evidence: ["app/build.gradle.kts:146 applicationId unchanged", "iosApp/iosApp.xcodeproj/project.pbxproj:177,205 PRODUCT_BUNDLE_IDENTIFIER unchanged", ".github/scripts/check-visual-refresh.sh check_ids", "tests/acceptance/src/infra/account-email-subject.test.ts 'TST-002 TC-9.7.1 the Android package name and the iOS bundle id are unchanged'"]
+  test_cases:
+    - id: TC-9.1.1
+      verdict: proven
+      evidence: ["app-name-and-icon.test.ts 'TST-002 TC-9.1.1 …': infra level, asserts ['Liftbook','Liftbook'] for the manifest label and CFBundleDisplayName, exactly the case's then; passes in 'Acceptance gate (unit, contract, ui, infra)'"]
+    - id: TC-9.2.1
+      verdict: proven
+      evidence: ["TabTitleE2eTest.kt 'tst_002_tc_9_2_1 the title of the browser tab is Liftbook': e2e level, the web app's login screen shown, assertEquals(\"Liftbook\", tabTitle()); the title it reads comes from index.html:6. The case runs against the deployed dev stack, after merge"]
+    - id: TC-9.7.1
+      verdict: proven
+      evidence: ["account-email-subject.test.ts 'TST-002 TC-9.7.1 …': infra level, runs check-visual-refresh.sh ids (exit 0, no usage error) and compares applicationId and every PRODUCT_BUNDLE_IDENTIFIER with .github/store-ids.txt; passes in the acceptance gate. Local run: 'ids: ok — Android io.github.tbgardner.fitness, iOS io.github.tbgardner.fitness, as recorded'"]
+  design_conformance:
+    - id: D-9
+      verdict: met
+      evidence: ["AndroidManifest.xml:5, Info.plist:8, index.html:6 set Liftbook", "Info.plist:12 CFBundleIdentifier stays $(PRODUCT_BUNDLE_IDENTIFIER); no id changed. The login wordmark and the email subject belong to other tasks"]
+    - id: D-10
+      verdict: met
+      evidence: ["check 4: .github/scripts/check-visual-refresh.sh check_ids reads .github/store-ids.txt and fails on a different applicationId or on any PRODUCT_BUNDLE_IDENTIFIER that differs (or more than one value)", ".github/workflows/pr-pipeline.yml:183 step in the build job, run on this pull request (job success)", ".github/scripts/test-check-visual-refresh.sh: fixture cases for a pass, a changed applicationId and a changed bundle id, run at pr-pipeline.yml:372; all 4 ids cases pass locally"]
+    - id: SPEC-002/BR-5
+      verdict: met
+      evidence: ["The name is written 'Liftbook' in all three places in the diff"]
+  findings:
+    - id: F-1
+      severity: note
+      about: ".github/workflows/pr-pipeline.yml"
+      text: "The build job's name, 'Android and web builds (web size, theme)', doesn't mention the new store-ids step. Someone reading the pipeline summary can't tell that this job checks the ids."
+      suggestion: "Add 'store ids' to the job name the next time the workflow is changed."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-9.2.1"
+      text: "The pull-request pipeline compiles the e2e test but doesn't run it. It runs against the deployed dev stack after merge. The title it reads comes straight from index.html:6."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
