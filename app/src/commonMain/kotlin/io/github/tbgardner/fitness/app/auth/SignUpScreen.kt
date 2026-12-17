@@ -21,6 +21,7 @@ import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.app.ui.Title
+import io.github.tbgardner.fitness.app.ui.Wordmark
 import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
@@ -72,6 +73,7 @@ internal fun SignUpScreen(
         }
     }
 
+    Wordmark()
     Title("Create your account")
     LabelledField(ScreenLabels.EMAIL, email, { email = it }, KeyboardType.Email)
     LabelledField(ScreenLabels.PASSWORD, password, { password = it }, KeyboardType.Password)

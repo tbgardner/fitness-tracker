@@ -16,6 +16,7 @@ import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.app.ui.Title
+import io.github.tbgardner.fitness.app.ui.Wordmark
 import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
@@ -74,6 +75,7 @@ internal fun VerifyYourEmailScreen(cognitoClient: CognitoClient, onVerified: () 
         }
     }
 
+    Wordmark()
     Title(ScreenLabels.VERIFY_YOUR_EMAIL)
     LabelledField(ScreenLabels.EMAIL, email, { email = it }, KeyboardType.Email)
     LabelledField(ScreenLabels.CODE, code, { code = it }, KeyboardType.Number)

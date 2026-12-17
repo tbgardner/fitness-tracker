@@ -16,6 +16,7 @@ import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.app.ui.Title
+import io.github.tbgardner.fitness.app.ui.Wordmark
 import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
@@ -85,6 +86,7 @@ internal fun ForgotPasswordScreen(cognitoClient: CognitoClient, onPasswordChange
         }
     }
 
+    Wordmark()
     Title(ScreenLabels.FORGOT_PASSWORD)
     if (codeSent) {
         // The email is no longer editable: the code belongs to it.

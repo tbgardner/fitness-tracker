@@ -1,5 +1,6 @@
 package io.github.tbgardner.fitness.app.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,10 +57,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.wordmark
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 // The few controls of the screens, built on Compose foundation. Touch targets are at least 48 dp and every colour, size and
@@ -170,6 +174,18 @@ private fun UpperCaseText(text: String, style: TextStyle, isHeading: Boolean = f
         },
         style = style,
     )
+}
+
+/** The accessibility label of the wordmark (SPEC-002/US-8.AC-2, DES-002 §3.2). */
+const val WORDMARK_LABEL = "Liftbook"
+
+/**
+ * The Liftbook wordmark (UXD-002 §3, wordmark 1): one vector drawable of the resources (DES-002 D-11), an image whose text
+ * alternative is [WORDMARK_LABEL].
+ */
+@Composable
+fun Wordmark(modifier: Modifier = Modifier) {
+    Image(painterResource(Res.drawable.wordmark), contentDescription = WORDMARK_LABEL, modifier = modifier)
 }
 
 @Composable

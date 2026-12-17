@@ -18,6 +18,7 @@ import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.app.ui.Title
+import io.github.tbgardner.fitness.app.ui.Wordmark
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
@@ -67,6 +68,7 @@ internal fun CodeEntryScreen(cognitoClient: CognitoClient, email: String, passwo
         }
     }
 
+    Wordmark()
     Title("Check your email")
     Hint(Res.string.code_entry_hint)
     LabelledField(ScreenLabels.CODE, code, { code = it }, KeyboardType.Number)

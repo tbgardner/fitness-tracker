@@ -12,7 +12,7 @@ import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
-import io.github.tbgardner.fitness.app.ui.Title
+import io.github.tbgardner.fitness.app.ui.Wordmark
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import kotlinx.coroutines.launch
@@ -53,7 +53,7 @@ internal fun LoginScreen(
         }
     }
 
-    Title("Fitness tracker")
+    Wordmark()
     LabelledField(ScreenLabels.EMAIL, email, { email = it }, KeyboardType.Email)
     LabelledField(ScreenLabels.PASSWORD, password, { password = it }, KeyboardType.Password)
     PrimaryButton(ScreenLabels.LOG_IN, enabled = !busy, onClick = ::logIn)
