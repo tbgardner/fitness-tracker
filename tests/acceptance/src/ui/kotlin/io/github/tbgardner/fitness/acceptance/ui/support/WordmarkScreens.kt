@@ -23,8 +23,7 @@ object WordmarkTexts {
 }
 
 /** The wordmark: the node whose accessibility label is "Liftbook". */
-fun ComposeUiTest.wordmark(): SemanticsNodeInteraction =
-    onNode(hasContentDescription(WordmarkTexts.LABEL), useUnmergedTree = true)
+fun ComposeUiTest.wordmark(): SemanticsNodeInteraction = onNode(hasContentDescription(WordmarkTexts.LABEL), useUnmergedTree = true)
 
 /** The wordmark is shown once on the screen [screen], with the text alternative "Liftbook". */
 fun ComposeUiTest.assertWordmarkShown(screen: String) {
