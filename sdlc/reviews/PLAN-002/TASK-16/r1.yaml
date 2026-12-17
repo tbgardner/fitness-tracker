@@ -1,0 +1,121 @@
+id: REV-TASK-16-r1
+type: review
+task: PLAN-002/TASK-16
+change_request: "pull request #470"
+commit: "1ecf5f5d6cc2e3da7b50ba3bdf8208b7b0a2dddb"
+round: 1
+date: 2026-12-17
+packet: "c3b05618d2f02cfe89ecb15a7d30a8a13bfcdae64ed6254531ad039b5b9d1996"
+agents:
+  author: "coder@7 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "CDK synth and diff": success; Kotlin unit tests, Android and web builds, Kotlin lint: success
+  tests: pass              # "Acceptance tests (compile all levels, helper, ui)": success; infra jest run here: 2 identity suites, 33 tests passed
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # TST-002 has no contract cases; the task has no operations
+  security_scan: "not reported"   # no security-scan job is listed in the pipeline results for 1ecf5f5
+  scope: pass              # diff touches only infra/lib/identity/fitness-user-pool.ts and infra/test/identity/identity.test.ts (COMP-4 paths, sdlc/scope.yaml:16); no file under tests/acceptance changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-9.AC-3
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:27 VERIFICATION_EMAIL_SUBJECT = 'Verify your new Liftbook account'; :69 passed as userVerification.emailSubject on the one user pool, used by both the dev and prod stacks"
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:45-47 TST-002 TC-9.3.1/9.3.2/9.3.3 pass, both run here and in the Acceptance gate"
+    - id: SPEC-002/US-9.AC-5
+      verdict: met
+      evidence:
+        - "fitness-user-pool.ts:69 the only change to the pool's props. emailStyle CODE, UserPoolEmail.withCognito() (:80) and the custom-sender wiring (:81, :84) are unchanged"
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:49-51 TST-002 TC-9.5.1/9.5.2/9.5.3 pass: every recorded template field (support/user-pool.ts:60-70), the sender included, equals the value before the Brief, except the two subject fields"
+  test_cases:
+    - id: TC-9.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:45 'TST-002 TC-9.3.1 the sign-up email names Liftbook in the subject and not \"Fitness tracker\"': passed here (jest -c jest.acceptance.config.js) and in the Acceptance gate"
+        - "Level infra, as the case states. Test written by TASK-13 and reviewed in REV-TASK-13-r1/r2. It checks VerificationMessageTemplate.EmailSubject and EmailVerificationSubject of fitness-dev and fitness-prod (:28-35)"
+    - id: TC-9.3.2
+      verdict: proven
+      evidence:
+        - "account-email-subject.test.ts:46 'TST-002 TC-9.3.2 the password reset email names Liftbook in the subject and not \"Fitness tracker\"': passed. It uses the same single-template assertion (D-9, DES-002 §13)"
+    - id: TC-9.3.3
+      verdict: proven
+      evidence:
+        - "account-email-subject.test.ts:47 'TST-002 TC-9.3.3 the new verification code email names Liftbook in the subject and not \"Fitness tracker\"': passed"
+    - id: TC-9.5.1
+      verdict: proven
+      evidence:
+        - "account-email-subject.test.ts:49 'TST-002 TC-9.5.1 the sign-up email differs from the recorded one only in the subject': passed. Compares all nine fields, including EmailSendingAccount COGNITO_DEFAULT and no From/ReplyTo, with BEFORE_BRIEF_VERIFICATION_FIELDS"
+    - id: TC-9.5.2
+      verdict: proven
+      evidence:
+        - "account-email-subject.test.ts:50 'TST-002 TC-9.5.2 the new verification code email differs from the recorded one only in the subject': passed"
+    - id: TC-9.5.3
+      verdict: proven
+      evidence:
+        - "account-email-subject.test.ts:51 'TST-002 TC-9.5.3 the password reset email differs from the recorded one only in the subject': passed"
+  design_conformance:
+    - id: D-9
+      verdict: met
+      evidence:
+        - "fitness-user-pool.ts:69 sets the subject through userVerification.emailSubject in CDK on the COMP-4 user pool, as D-9 says. The wording 'Verify your new Liftbook account' (:27) is exactly D-9's"
+        - "Sender unchanged: UserPoolEmail.withCognito() (:80), with no From. Body unchanged: emailBody is not set, so Cognito's default stays"
+        - "COMP-9 paths (infra/lib/identity/email/**) are not touched"
+        - "DoD 'second message template': the pool has no EmailSubjectByLink and no InviteMessageTemplate (infra/test/identity/identity.test.ts:55-56, passes), so it needs no open question"
+        - "DoD 'cdk diff shows no other change': the pipeline job 'CDK synth and diff' succeeded. Adding emailSubject in CDK sets only VerificationMessageTemplate.EmailSubject and EmailVerificationSubject, and TC-9.5.x proves the other template fields unchanged. The hand-over says the other lines in the local diff are asset hashes from unbuilt local assets (see F-3)"
+    - id: SPEC-002/BR-5
+      verdict: met
+      evidence:
+        - "fitness-user-pool.ts:27 spells the name 'Liftbook' exactly so"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "infra/test/identity/identity.test.ts:47, :60"
+      text: >-
+        The coder added two unit tests whose names start with case IDs ('TC-9.3.1, TC-9.3.2, TC-9.3.3: …' and
+        'TC-9.5.1, TC-9.5.2, TC-9.5.3: …'). The executable tests for these cases already exist as the TST-002 infra
+        acceptance tests (TASK-13). TST-001 also has TC-9.3.1, TC-9.3.2 and TC-9.5.1 (unit and ui cases with a different
+        meaning), so names without the 'TST-002' prefix are ambiguous, and they look like a second executable proof of the
+        cases (conventions: Task execution, naming). The assertions are correct, and they duplicate the acceptance tests.
+        The hand-over also cites these unit tests, not the acceptance tests, as the evidence for the six cases.
+      suggestion: >-
+        Rename the two tests so they don't start with case IDs, for example 'the verification template has the Liftbook
+        subject (D-9)', or drop them in favour of the acceptance tests. Cite tests/acceptance/src/infra/account-email-subject.test.ts as the case evidence.
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "infra/test/identity/identity.test.ts:56"
+      text: >-
+        `props.AdminCreateUserConfig.InviteMessageTemplate` would throw a TypeError, not fail an assertion, if a later
+        change removed AdminCreateUserConfig. Today it is synthesised, and the test passes.
+      suggestion: "Optional chaining (`props.AdminCreateUserConfig?.InviteMessageTemplate`) would give a clearer failure."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DoD: cdk diff shows no other change"
+      text: >-
+        The coder's local `cdk diff fitness-prod` also listed Lambda-version and bucket-deployment lines, which the coder put
+        down to unbuilt local assets and did not check against a clean build. The source diff can't produce them: it changes
+        one prop of the user pool. The pipeline's 'CDK synth and diff' job (success) is the authoritative run. A reviewer
+        can't run `cdk diff` here without AWS credentials.
+      suggestion: "In the human review, glance at the 'CDK synth and diff' job output and confirm the Cognito user pool is the only resource with a property change."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 1ecf5f5d6cc2e3da7b50ba3bdf8208b7b0a2dddb
+  at: '2026-12-17T06:39:42Z'
