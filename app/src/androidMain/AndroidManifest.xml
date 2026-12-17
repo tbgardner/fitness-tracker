@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:label="Fitness tracker"
+        android:label="Liftbook"
         android:supportsRtl="true"
         android:theme="@style/AppWindow">
         <!-- The activity handles configuration changes itself: it is not recreated, so a rotation or a theme change is no

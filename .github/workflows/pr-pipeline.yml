@@ -178,6 +178,9 @@ jobs:
       # file; index.html's background equals the theme's. The `colours` check is added here by PLAN-002/TASK-27.
       - name: Check the theme (visual refresh)
         run: .github/scripts/check-visual-refresh.sh theme
+      # PLAN-002/TASK-15 (DES-002 D-10 check 4): the Android applicationId and the iOS bundle id equal .github/store-ids.txt.
+      - name: Check the store ids (visual refresh)
+        run: .github/scripts/check-visual-refresh.sh ids
       - if: failure()
         uses: actions/upload-artifact@v6
         with:

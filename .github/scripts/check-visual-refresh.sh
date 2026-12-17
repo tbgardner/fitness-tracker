@@ -3,7 +3,8 @@
 # Usage: check-visual-refresh.sh size [<distribution folder> [<baseline file>]]
 #        check-visual-refresh.sh colours [<repository root>]
 #        check-visual-refresh.sh theme [<repository root>]
-# `size` (PLAN-002/TASK-1), `colours` and `theme` (PLAN-002/TASK-14); `store ids` is added by a later task.
+#        check-visual-refresh.sh ids [<repository root> [<ids file>]]
+# `size` (PLAN-002/TASK-1), `colours` and `theme` (PLAN-002/TASK-14), `ids` (PLAN-002/TASK-15).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -63,9 +64,29 @@ check_theme() { # DES-002 D-2, D-3: the generated files equal a fresh generation
   return "$status"
 }
 
+check_ids() { # SPEC-002/US-9.AC-7, D-10 check 4: the store ids equal the values recorded in .github/store-ids.txt
+  local base="${1:-$root}" file="${2:-${1:-$root}/.github/store-ids.txt}" status=0
+  [ -f "$file" ] || { echo "ids: no recorded ids at $file" >&2; return 1; }
+  local want_a want_i got_a got_i
+  want_a="$(sed -n 's/^android\.applicationId=//p' "$file" | tr -d '[:space:]')"
+  want_i="$(sed -n 's/^ios\.PRODUCT_BUNDLE_IDENTIFIER=//p' "$file" | tr -d '[:space:]')"
+  [ -n "$want_a" ] && [ -n "$want_i" ] || { echo "ids: $file must record android.applicationId and ios.PRODUCT_BUNDLE_IDENTIFIER" >&2; return 1; }
+  got_a="$(sed -n 's/^[[:space:]]*applicationId[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$base/app/build.gradle.kts")"
+  if [ -z "$got_a" ] || [ "$(printf '%s\n' "$got_a" | sort -u | wc -l | tr -d ' ')" != 1 ] || [ "$(printf '%s\n' "$got_a" | head -n 1)" != "$want_a" ]; then
+    echo "ids: FAIL — Android applicationId is '${got_a:-none}', recorded '$want_a'" >&2; status=1
+  fi
+  got_i="$(sed -n 's/^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER[[:space:]]*=[[:space:]]*\([^;]*\);.*/\1/p' "$base/iosApp/iosApp.xcodeproj/project.pbxproj" | tr -d '"' | sort -u)"
+  if [ "$got_i" != "$want_i" ]; then
+    echo "ids: FAIL — iOS PRODUCT_BUNDLE_IDENTIFIER is '${got_i:-none}', recorded '$want_i'" >&2; status=1
+  fi
+  [ "$status" = 0 ] && echo "ids: ok — Android $want_a, iOS $want_i, as recorded"
+  return "$status"
+}
+
 case "${1:-}" in
   size) shift; check_size "$@" ;;
   colours) shift; check_colours "$@" ;;
   theme) shift; check_theme "$@" ;;
-  *) echo "usage: $0 size|colours|theme [...]" >&2; exit 2 ;;
+  ids) shift; check_ids "$@" ;;
+  *) echo "usage: $0 size|colours|theme|ids [...]" >&2; exit 2 ;;
 esac
