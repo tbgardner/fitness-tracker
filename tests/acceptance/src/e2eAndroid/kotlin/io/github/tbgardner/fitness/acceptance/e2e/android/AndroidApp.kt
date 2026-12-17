@@ -344,6 +344,16 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         File(folder, "$name.png").outputStream().use { out ->
             rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)
         }
+        // PLAN-002/TASK-29: the same screen, as the whole device screen, through the shell so that the file outlives the app, which the
+        // run uninstalls; run-android-e2e.sh pulls it. The store screenshots are these files (collect-store-screenshots.sh).
+        // Saving it is never the case's failure.
+        runCatching {
+            val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            val shotFolder = "$SCREENS_DIR/evidence/$caseId"
+            listOf("mkdir -p $shotFolder", "screencap -p $shotFolder/$name.png").forEach { command ->
+                ParcelFileDescriptor.AutoCloseInputStream(uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+            }
+        }
     }
 
     private companion object {

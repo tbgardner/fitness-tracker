@@ -111,6 +111,18 @@ jobs:
             tests/acceptance/build/evidence/
           if-no-files-found: ignore
           retention-days: 30
+      # PLAN-002/TASK-29 (DES-002 D-11): the iOS store screenshots. Their size is the test scene's (1290x2796 at density 3, an App
+      # Store iPhone size: ios/Support.kt), not the simulator's.
+      - name: Store screenshots (iOS)
+        run: .github/scripts/collect-store-screenshots.sh ios tests/acceptance/build/e2e-artifacts/ios store-screenshots
+      - name: Upload the store screenshots (iOS)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: store-screenshots-ios
+          path: store-screenshots/
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'

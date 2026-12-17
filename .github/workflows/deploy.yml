@@ -292,7 +292,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-api34-google_apis-x86_64
+          key: avd-api34-google_apis-pixel_2-x86_64
       - name: Create the AVD and its snapshot for the cache
         if: ${{ !cancelled() && steps.avd-cache.outputs.cache-hit != 'true' }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -300,6 +300,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          profile: pixel_2
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
@@ -311,7 +312,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-api34-google_apis-x86_64
+          key: avd-api34-google_apis-pixel_2-x86_64
       - name: e2e level on the Android emulator
         if: ${{ !cancelled() }}
         # Pinned to a commit (v2.38.0): this job holds the test role's credentials (REV-TASK-12-r1 F-4).
@@ -320,6 +321,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          profile: pixel_2
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot-save -noaudio -no-boot-anim -camera-back none
           disable-animations: true
@@ -332,6 +334,19 @@ jobs:
           cp -R tests/acceptance-android/build/outputs/androidTest-results/. acceptance-results/android/ 2>/dev/null || true
           mkdir -p acceptance-results/android/blackbox
           cp -R tests/acceptance-android-blackbox/build/outputs/androidTest-results/. acceptance-results/android/blackbox/ 2>/dev/null || true
+      # PLAN-002/TASK-29 (DES-002 D-11): the Android store screenshots, 1080x1920 from the pixel_2 profile (Google Play phone: a side
+      # between 320 and 3840 px, long side at most twice the short side). The check fails the step; the web run adds none.
+      - name: Store screenshots (Android)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/collect-store-screenshots.sh android tests/acceptance-android/build/e2e-screens/evidence store-screenshots
+      - name: Upload the store screenshots (Android)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: store-screenshots-android
+          path: store-screenshots/
+          if-no-files-found: ignore
+          retention-days: 30
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:

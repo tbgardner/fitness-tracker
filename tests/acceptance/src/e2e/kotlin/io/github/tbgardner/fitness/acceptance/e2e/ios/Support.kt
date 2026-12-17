@@ -3,13 +3,15 @@
 package io.github.tbgardner.fitness.acceptance.e2e.ios
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.test.runSkikoComposeUiTest
 import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import io.github.tbgardner.fitness.acceptance.helper.CodeKind
@@ -85,7 +87,12 @@ internal fun runIosCase(caseId: String, body: suspend ComposeUiTest.() -> Unit) 
 }
 
 @OptIn(ExperimentalTestApi::class)
-private fun runIosCaseBody(caseId: String, body: suspend ComposeUiTest.() -> Unit) = runComposeUiTest {
+private fun runIosCaseBody(caseId: String, body: suspend ComposeUiTest.() -> Unit) = runSkikoComposeUiTest(
+    // PLAN-002/TASK-29: the screen's size is the scene's, not the simulator's: 1290x2796 px at density 3 is a 430x932 dp iPhone, and
+    // 1290x2796 is an App Store screenshot size (check-visual-refresh.sh screenshots). The default scene is 1024x768 px at density 1.
+    size = Size(1290f, 2796f),
+    density = Density(3f),
+) {
     currentCaseId = caseId
     try {
         body()
