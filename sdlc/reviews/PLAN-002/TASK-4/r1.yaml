@@ -1,0 +1,80 @@
+id: REV-TASK-4-r1
+type: review
+task: PLAN-002/TASK-4
+change_request: "pull request #458"
+commit: "53cca29e1624fa10e1ffbf76df8f1cd03958ca15"
+round: 1
+date: 2026-12-17
+packet: "4dfb186f21eed5af804733901c72dc4002a92079cbfa182a596381da29a2c214"
+agents:
+  author: "implementation-test@7 (author packet 8422acb8498f535315e1cd1bc16f20798c87424d09267f462a67a6a63aa2d703)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: "skipped (no code path changed; pr-pipeline success)"
+  tests: "skipped (no code path changed; pr-pipeline success)"
+  cases: "skipped (manual cases only; no executable test)"
+  contract: "skipped (no contract change)"
+  security_scan: "skipped (no code path changed)"
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TC-1.1.1.md:1 is named 'TST-002 TC-1.1.1 …'; level manual, manual_reason human_judgement (line 3)"
+        - "tests/acceptance/src/manual/TC-1.1.1.md:6-15 gives the case's given, when and then word for word: three platforms, the 11 screens, dark background, lime accent, condensed headings, fixed-width numbers, direction-A sign-off"
+        - "tests/acceptance/src/manual/TC-1.1.1.md:17-21 lists the evidence: e2e screenshot evidence (the TST-002 e2e strategy) and the UXD-002 boards (UXD-002.md:11 mockups)"
+        - "tests/acceptance/src/manual/TC-1.1.1.md:28-45 has a record table for all 11 screens × Android/iOS/Web"
+        - "tests/acceptance/src/manual/TC-1.1.1.md:47-51 has the result block; matches runbooks/TASK-31.md:15 Outputs row 'Sign-off of TC-1.1.1'"
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TC-7.2.1.md:1 named after the case; lines 6-15 give the case's given, when and then (one icon signed off on Android and on iOS)"
+        - "tests/acceptance/src/manual/TC-7.2.1.md:17-21 names the board 'App icon options' (UXD-002.md:27) and option A 'Plate on lime' (UXD-002.md:99, Q-1), plus home-screen captures of the internal-testing builds"
+        - "tests/acceptance/src/manual/TC-7.2.1.md:38-42 records the result per platform; matches runbooks/TASK-28.md:15 'Icon sign-off'"
+    - id: TC-8.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TC-8.3.1.md:1 named after the case; lines 6-14 give the case's given, when and then"
+        - "tests/acceptance/src/manual/TC-8.3.1.md:16-19 names the board 'Wordmark options' (UXD-002.md:28) and option 1 'Badge and name' (UXD-002.md:100, Q-2)"
+        - "tests/acceptance/src/manual/TC-8.3.1.md:37-41 has the result block; matches runbooks/TASK-28.md:16 'Logo sign-off'"
+    - id: TC-9.4.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TC-9.4.1.md:1 named after the case; manual_reason physical_device_or_service (line 3)"
+        - "tests/acceptance/src/manual/TC-9.4.1.md:6-14 gives the given (listing texts, PLAN-001/TASK-57), the when and the then ('Liftbook' in both)"
+        - "tests/acceptance/src/manual/TC-9.4.1.md:25-35 records the name as read in each store; matches runbooks/TASK-32.md:16 'Listing name sign-off'"
+    - id: TC-10.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/manual/TC-10.2.1.md:1 named after the case; lines 6-13 give the case's given, when and then"
+        - "tests/acceptance/src/manual/TC-10.2.1.md:15-18 lists the evidence: six e2e screenshots (Calendar, log workout with previous performance, PRs × 2 stores; SPEC-002/US-10.AC-3) and the result of check-visual-refresh.sh screenshots (TST-002 e2e strategy)"
+        - "tests/acceptance/src/manual/TC-10.2.1.md:35-40 has the result block; matches runbooks/TASK-32.md:17 'Screenshot sign-off'"
+  design_conformance: []
+  findings:
+    - id: F-1
+      severity: minor
+      about: "Change request description, Open questions"
+      text: "The description still lists Q-TASK-4-1 as 'status: open'. The human answered option (a) on 2026-12-17. PLAN-002 v7 (PLAN-002.yaml:1442) and runbooks TASK-28, TASK-31 and TASK-32 already name tests/acceptance/src/manual/. So the question is resolved and the files sit at the path the approved artifacts now name."
+      suggestion: "In the next description update, close Q-TASK-4-1 as answered: option (a), resolved by PLAN-002 v7."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-7.2.1, TC-8.3.1"
+      text: "Each checklist asks for more than its case's then. TC-7.2.1 adds a web favicon column and the name under the icon (US-9.AC-6, US-9.AC-1). TC-8.3.1 adds checks of the wordmark in the built app (US-8.AC-1). Both follow the steps of runbooks/TASK-28.md:8-9, and the sign-off line still records only what each case states. They only record extra observations and change no pass condition."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
