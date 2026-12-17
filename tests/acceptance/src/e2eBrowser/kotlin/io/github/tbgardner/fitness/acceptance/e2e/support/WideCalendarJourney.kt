@@ -57,8 +57,7 @@ fun Visitor.assertMonthInsideWindow(days: List<String>, width: Int, height: Int)
 }
 
 /** The set text "<reps> × <weight>" of [set], as the day panel shows it (the weight may carry a ".0"). */
-fun Visitor.setTexts(set: WorkoutSet): Locator =
-    page.getByText(HistoryTexts.setPattern(set.reps, set.weightKg).toPattern())
+fun Visitor.setTexts(set: WorkoutSet): Locator = page.getByText(HistoryTexts.setPattern(set.reps, set.weightKg).toPattern())
 
 /** The group "Day panel" of the wide layout (DES-002 §3.2). */
 fun Visitor.dayPanel(): Locator = page.getByLabel(DAY_PANEL, Page.GetByLabelOptions().setExact(true)).first()

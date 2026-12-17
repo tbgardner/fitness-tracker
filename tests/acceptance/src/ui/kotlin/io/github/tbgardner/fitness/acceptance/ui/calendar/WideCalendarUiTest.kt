@@ -84,7 +84,8 @@ class WideCalendarUiTest {
         // Then the workout with Back Squat is listed next to the month, the 2026-03-08 workout is not
         waitForDayPanelText(FakeExercises.BACK_SQUAT)
         assertTrue(monthAndPanelSideBySide(), "the day panel is next to the month")
-        assertFalse(dayPanelShows(FakeExercises.BENCH_PRESS), "the 2026-03-08 workout (${FakeExercises.BENCH_PRESS}) is not in the day panel")
+        val bench = FakeExercises.BENCH_PRESS
+        assertFalse(dayPanelShows(bench), "the 2026-03-08 workout ($bench) is not in the day panel")
         // and the workout can be opened to view or edit
         openWorkoutInDayPanel(FakeExercises.BACK_SQUAT)
         assertButtonShown(WorkoutTexts.SAVE_WORKOUT)
@@ -115,25 +116,25 @@ class WideCalendarUiTest {
     }
 
     @Test
-    fun `tst_002_tc_6_4_1 a freshly opened Calendar shows the current month with today selected and its workout only`() =
-        runComposeUiTest {
-            // Given a logged-in user in the wide layout, today is 2026-12-15, with a workout on 2026-12-15 and one on 2026-12-10
-            val api = FakeHistoryApi(
-                workouts = mutableListOf(workoutOn(1, "2026-12-15", BENCH), workoutOn(2, "2026-12-10", SQUAT)),
-            )
+    fun `tst_002_tc_6_4_1 a freshly opened Calendar shows the current month with today selected and its workout only`() = runComposeUiTest {
+        // Given a logged-in user in the wide layout, today is 2026-12-15, with a workout on 2026-12-15 and one on 2026-12-10
+        val api = FakeHistoryApi(
+            workouts = mutableListOf(workoutOn(1, "2026-12-15", BENCH), workoutOn(2, "2026-12-10", SQUAT)),
+        )
 
-            // When they have just opened Calendar
-            startWideCalendarApp(api, widthDp = WindowWidth.WIDE, heightDp = 800)
-            waitForMonth("December 2026", "2026-12")
-            waitForDot("2026-12-15", MuscleGroup.CHEST)
-            waitForDot("2026-12-10", MuscleGroup.LEGS)
+        // When they have just opened Calendar
+        startWideCalendarApp(api, widthDp = WindowWidth.WIDE, heightDp = 800)
+        waitForMonth("December 2026", "2026-12")
+        waitForDot("2026-12-15", MuscleGroup.CHEST)
+        waitForDot("2026-12-10", MuscleGroup.LEGS)
 
-            // Then December 2026 is shown with 2026-12-15 selected
-            assertEquals(listOf("2026-12-15"), selectedDays(), "the selected day")
-            // and the day panel shows the workout of 2026-12-15 only
-            waitForDayPanelText(FakeExercises.BENCH_PRESS)
-            assertFalse(dayPanelShows(FakeExercises.BACK_SQUAT), "the workout of 2026-12-10 (${FakeExercises.BACK_SQUAT}) is not in the day panel")
-        }
+        // Then December 2026 is shown with 2026-12-15 selected
+        assertEquals(listOf("2026-12-15"), selectedDays(), "the selected day")
+        // and the day panel shows the workout of 2026-12-15 only
+        waitForDayPanelText(FakeExercises.BENCH_PRESS)
+        val squat = FakeExercises.BACK_SQUAT
+        assertFalse(dayPanelShows(squat), "the workout of 2026-12-10 ($squat) is not in the day panel")
+    }
 
     @Test
     fun `tst_002_tc_6_5_1 a workout of 40 exercises scrolls in the day panel while the month stays visible`() = runComposeUiTest {

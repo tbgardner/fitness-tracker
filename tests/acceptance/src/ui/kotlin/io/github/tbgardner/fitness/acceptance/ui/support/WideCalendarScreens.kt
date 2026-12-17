@@ -154,8 +154,8 @@ fun ComposeUiTest.dayPanelButtonShown(text: String): Boolean = onAllNodes(
 
 /** Opens the workout listed in the day panel whose row shows [exerciseName] (DES-002 §3.2: choosing a workout opens it). */
 fun ComposeUiTest.openWorkoutInDayPanel(exerciseName: String) {
-    val row = hasClickAction() and (hasText(exerciseName, substring = true) or hasAnyDescendant(hasText(exerciseName, substring = true))) and
-        inDayPanel()
+    val named = hasText(exerciseName, substring = true)
+    val row = hasClickAction() and (named or hasAnyDescendant(named)) and inDayPanel()
     waitUntil("the workout with $exerciseName is listed in the day panel", 5_000) {
         onAllNodes(row, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     }
