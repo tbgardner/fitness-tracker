@@ -1,0 +1,151 @@
+id: REV-TASK-25-r3
+type: review
+task: PLAN-002/TASK-25
+change_request: "pull request #471"
+commit: "a5d7c9db944a1fba8df8cfe7d7670ba766bbab13"
+round: 3
+date: 2026-12-17
+packet: "92e70bd888d5a5b1a8a7faa854778259de2fd2d9aac2b7fde6cf31b587b13094"
+agents:
+  author: "coder@7 (Claude Code / claude-sonnet-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Kotlin lint (ktlint, Android lint)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; "Acceptance tests (compile all levels, helper, ui)": success
+  contract: pass           # acceptance gate: success; this task changes no operation
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; COMP-3 plus two acceptance_support files (tests/acceptance/src/**/support/**, sdlc/scope.yaml:48)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-6.AC-1
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:69 and :104-108 (the wide calendar is laid out outside ScreenFrame)"
+        - "CalendarScreen.kt:194-204 (the month is at most 560 dp in its own column, with the day panel next to it)"
+        - "WideCalendarE2eTest.tst_002_tc_6_1_1 (the coder ran it on the local stand-in); WideCalendarUiTest.tc_6_1_2"
+    - id: SPEC-002/US-6.AC-2
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:189 (dayWorkouts is filtered by the selected day); PanelWorkout (pointer, Enter/Space and semantics onClick open the workout)"
+        - "SignedInShell.kt:89 (onOpenWorkout opens the workout to view or edit)"
+        - "WideCalendarUiTest.tst_002_tc_6_2_1"
+    - id: SPEC-002/US-6.AC-3
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:69 (the wide calendar is used only in LayoutMode.Wide)"
+        - "WideCalendarUiTest.tst_002_tc_6_3_1, WideCalendarUiTest.tc_6_3_2"
+    - id: SPEC-002/US-6.AC-4
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:114-116 (today is selected when the wide calendar opens)"
+        - "WideCalendarUiTest.tst_002_tc_6_4_1"
+    - id: SPEC-002/US-6.AC-5
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:198-199 (the month column scrolls on its own); DayPanel's own verticalScroll"
+        - "WideCalendarUiTest.tst_002_tc_6_5_1"
+    - id: SPEC-002/US-6.AC-6
+      verdict: met
+      evidence:
+        - "DayPanel: for a day with no workout the panel holds only StartButton 'Log workout'"
+        - "CalendarScreen.kt:191-193: the calendar's own top button stays as well, as DES-002 v5 §3.2 states (Q-9)"
+        - "WideCalendarUiTest.tc_6_6_1 (dayPanelTexts() == ['Log workout'], scoped to the Day panel group)"
+  test_cases:
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "WideCalendarE2eTest.tst_002_tc_6_1_1: e2e, 1280 × 800, 2026-03-08 with 5 exercises × 3 sets, selected; asserts all sets and all 31 cells inside the window, side by side"
+        - "e2e level, so not run in the PR pipeline. 6541a11 only changes the top button's alignment (CenterEnd → CenterStart) inside the same 48 dp row, and that row already held the button on a day with a workout, so the heights the case measures don't change"
+    - id: TC-6.1.2
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tc_6_1_2: 1024 × 800, the same workout, asserts monthAndPanelSideBySide(); acceptance gate (ui): success"]
+    - id: TC-6.2.1
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tst_002_tc_6_2_1: click on 2026-03-10; Back Squat is in the panel, Bench is not, and the opened workout shows 'Save workout'"]
+    - id: TC-6.3.1
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tst_002_tc_6_3_1: 400 px, asserts not side by side"]
+    - id: TC-6.3.2
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tc_6_3_2: 1023 px, asserts not side by side"]
+    - id: TC-6.4.1
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tst_002_tc_6_4_1: clock 2026-12-15; December 2026, selectedDays() == [2026-12-15], the 2026-12-10 workout not in the panel"]
+    - id: TC-6.5.1
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tst_002_tc_6_5_1: 40 exercises; scrolls the panel to its end, the month stays fully visible, the 40th exercise is seen"]
+    - id: TC-6.6.1
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tc_6_6_1: 2026-03-12 without a workout; 'Log workout' in the Day panel and dayPanelTexts() == ['Log workout']; the top button is outside the group and is not new text"]
+  design_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:69, :104-108 (the wide calendar side by side; other screens keep the 560 px column through ScreenFrame)"
+        - "CalendarScreen.kt:114-116 (today selected when the screen opens); the day panel scrolls"
+    - id: SPEC-002/BR-4
+      verdict: met
+      evidence: ["SignedInShell.kt:69 (Wide only from layoutModeFor); TC-6.3.2 at 1023 px, TC-6.1.2 at 1024 px"]
+    - id: AP-1
+      verdict: met
+      evidence: ["PanelWorkout LaunchedEffect(summary.id): one getWorkout per workout of the selected day; listWorkouts for the month is unchanged; a failure gives the catch-all message (SA-2)"]
+    - id: "DES-002 §3.2 upper-case display text (Q-8)"
+      verdict: met
+      evidence: ["ExerciseName draws exercise names in mixed case, the exception DES-002 §3.2 states"]
+    - id: "DES-002 v5 §3.2 Day panel row and §13; §14 Q-9; UXD-002 §3 'Calendar, wide, a day without workouts'"
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:191-193: the calendar's 'Log workout' always stays at the top; the panel adds its own on a day with no workout"
+        - "WorkoutScreens.kt:212-214: startNewWorkout also leaves out the 'Day panel' group, as §3.2 says ('tests find this one inside the group') and §13 mitigates"
+  findings:
+    - id: F-4
+      severity: minor
+      about: "SignedInShell.kt:104-108"
+      text: "Carried over and unchanged. Resizing the window across 1024 px resets the shown month and the selected day."
+      suggestion: "Keep one call site of CalendarScreen, or hoist month and selected into the shell."
+      waits_on: null
+    - id: F-5
+      severity: minor
+      about: "CalendarScreen.kt:189, DayPanel"
+      text: "Carried over and unchanged. After a month change in the wide layout, the selection stays in the old month, so the panel shows only 'Log workout' for a day that isn't on screen."
+      suggestion: "At most raise a question; any new behaviour needs the Spec."
+      waits_on: null
+    - id: F-10
+      severity: note
+      about: "tests/acceptance/src/ui/.../support/WorkoutScreens.kt:209-215 (harness fix, 6541a11)"
+      text: >-
+        This is the second harness fix, and it changes only acceptance_support code (sdlc/scope.yaml:48). It changes no
+        test, case data or assertion. It adds the 'Day panel' exclusion next to the existing 'Empty month' one, which is the
+        follow-up option (a) of Q-TASK-25-1 names, and it doesn't make any case easier. The helper now always clicks the
+        calendar's top button, which is still there. TC-6.6.1 looks for the panel's button inside the group by itself.
+      suggestion: ""
+      waits_on: null
+    - id: F-11
+      severity: note
+      about: "CalendarScreen.kt:191 (CenterEnd → CenterStart)"
+      text: >-
+        The top 'Log workout' moved from the right end of the top row to the left. UXD-002 §3 says only 'the title and
+        "Log workout" at the top', so this is a layout detail inside the task. The UX check of the mockup may confirm the
+        side.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true           # harness fixes in acceptance_support (MouseClick.kt, WorkoutScreens.kt), sdlc/scope.yaml
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-2]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: a5d7c9db944a1fba8df8cfe7d7670ba766bbab13
+  at: '2026-12-17T06:38:52Z'
