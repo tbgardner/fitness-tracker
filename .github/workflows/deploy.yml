@@ -211,6 +211,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
+      actions: read     # the dev-stack artifact and the newest iOS store screenshots, from other workflow runs (PLAN-002/TASK-29)
       id-token: write   # OIDC token for the test role (DES-001 §9)
     steps:
       - uses: actions/checkout@v6
