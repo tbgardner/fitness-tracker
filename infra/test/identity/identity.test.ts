@@ -42,6 +42,37 @@ describe.each(ENVIRONMENTS)('%s user pool (D-7)', (env) => {
     });
   });
 
+  // PLAN-002/TASK-16, DES-002 D-9: Cognito has one message template for sign-up, new-code and reset codes, so one subject covers
+  // TC-9.3.1, TC-9.3.2 and TC-9.3.3. The dev stack sends no email (DES-001 §10), so the subject is checked on the pool.
+  test('TC-9.3.1, TC-9.3.2, TC-9.3.3: the one verification template has the subject "Verify your new Liftbook account"', () => {
+    const pools = Object.values(template.findResources('AWS::Cognito::UserPool')) as { Properties: Record<string, any> }[];
+    expect(pools).toHaveLength(1);
+    const props = pools[0].Properties;
+    expect(props.VerificationMessageTemplate.EmailSubject).toBe('Verify your new Liftbook account');
+    expect(props.EmailVerificationSubject).toBe('Verify your new Liftbook account');
+    expect(props.VerificationMessageTemplate.EmailSubject).not.toContain('Fitness tracker');
+    // No second template for reset or new codes (DES-002 §13).
+    expect(props.VerificationMessageTemplate.EmailSubjectByLink).toBeUndefined();
+    expect(props.AdminCreateUserConfig.InviteMessageTemplate).toBeUndefined();
+  });
+
+  // TC-9.5.1, TC-9.5.2, TC-9.5.3: the email as it was before this Brief, with only the subject changed.
+  test('TC-9.5.1, TC-9.5.2, TC-9.5.3: only the subject differs from the email of SPEC-001: same body, same built-in sender', () => {
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      VerificationMessageTemplate: {
+        DefaultEmailOption: 'CONFIRM_WITH_CODE',
+        EmailMessage: 'The verification code to your new account is {####}',
+        EmailSubject: 'Verify your new Liftbook account',
+        SmsMessage: 'The verification code to your new account is {####}',
+      },
+      EmailVerificationMessage: 'The verification code to your new account is {####}',
+      EmailConfiguration: { EmailSendingAccount: 'COGNITO_DEFAULT' },
+    });
+    const props = (Object.values(template.findResources('AWS::Cognito::UserPool'))[0] as { Properties: Record<string, any> }).Properties;
+    expect(props.EmailConfiguration.From).toBeUndefined();
+    expect(props.EmailConfiguration.ReplyToEmailAddress).toBeUndefined();
+  });
+
   test('password policy: at least 8 characters with a digit (SPEC-001/US-1.AC-4)', () => {
     template.hasResourceProperties('AWS::Cognito::UserPool', {
       Policies: {
