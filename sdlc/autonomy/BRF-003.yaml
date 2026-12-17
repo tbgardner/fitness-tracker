@@ -280,3 +280,22 @@ entries:
   text: (standing answer) none
   link: https://github.com/tbgardner/fitness-tracker/pull/468
   status: to_confirm
+- id: D-32
+  at: '2026-12-17T06:01:19Z'
+  kind: decision
+  subject: PLAN-002/TASK-18
+  text: (standing answer) Q-TASK-18-2 — SA-7 — The generator script lives in `app/src/commonMain/icon/`, the nearest path
+    inside `may_change`; Gradle does not compile it.
+  link: https://github.com/tbgardner/fitness-tracker/pull/472
+  status: to_confirm
+- id: D-33
+  at: '2026-12-17T06:01:19Z'
+  kind: decision
+  subject: PLAN-002/TASK-18
+  text: '(agent) Q-TASK-18-1 (F-1) — Does the barbell drawing (the bar and two plates per side) match option A, "Plate on
+    lime"? Options: (a) hold the task until the PM confirms; (b) keep the drawing and let the existing TC-7.2.1 sign-off on
+    the installed builds (US-7.AC-2) check it. Picked (b): the drawing is this task''s own work, the PM checks the installed
+    icon in any case, and a change is an edit to `SHAPES` in `generate_icons.py` only. PM: if the drawing differs from board
+    A, say what to change.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/472
+  status: to_confirm
