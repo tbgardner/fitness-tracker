@@ -4,7 +4,7 @@ package io.github.tbgardner.fitness.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -45,8 +45,8 @@ class AppStartTest {
             )
         setContent { App(cognitoClient = FakeCognitoClient(), apiClient = apiClient) }
 
-        // The first screen of App() is shown.
-        onNodeWithText("Fitness tracker", substring = true).assertExists()
+        // The first screen of App() is shown: the wordmark replaces the heading "Fitness tracker" (TC-8.2.1).
+        onNodeWithContentDescription("Liftbook").assertExists()
         apiClient.close()
     }
 
@@ -54,8 +54,8 @@ class AppStartTest {
     fun appStartsWithTheRealClientsByDefault() = runComposeUiTest {
         setContent { App() }
 
-        // The first screen of App() is shown.
-        onNodeWithText("Fitness tracker", substring = true).assertExists()
+        // The first screen of App() is shown: the wordmark replaces the heading "Fitness tracker" (TC-8.2.1).
+        onNodeWithContentDescription("Liftbook").assertExists()
     }
 
     /** FLC-003: App takes a clock and a time zone, for ui tests that fix the current time (TC-4.2.1). */
@@ -63,7 +63,7 @@ class AppStartTest {
     fun appStartsWithAFixedClockAndTimeZone() = runComposeUiTest {
         setContent { App(clock = fixedClock, timeZone = utcPlus2) }
 
-        onNodeWithText("Fitness tracker", substring = true).assertExists()
+        onNodeWithContentDescription("Liftbook").assertExists()
     }
 
     /** FLC-003: the clock and time zone given to App reach the screens as LocalClock and LocalTimeZone. */

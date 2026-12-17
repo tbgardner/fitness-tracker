@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
+import io.github.tbgardner.fitness.app.ui.Wordmark
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 
@@ -67,6 +68,7 @@ internal fun Navigation(mode: LayoutMode, shown: HomeScreen, onChoose: (HomeScre
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            Wordmark(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 16.dp))
             HomeScreen.entries.forEach { screen ->
                 NavigationEntry(screen, selected = screen == shown, wide = true, modifier = Modifier.fillMaxWidth()) { onChoose(screen) }
             }
