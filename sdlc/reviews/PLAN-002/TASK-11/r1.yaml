@@ -1,0 +1,101 @@
+id: REV-TASK-11-r1
+type: review
+task: PLAN-002/TASK-11
+change_request: "pull request #464"
+commit: "b1422457e84dd97f2777aa8fad8644daba693eda"
+round: 1
+date: 2026-12-17
+packet: "9e1aa3c520dd901d14d8d077e4ba8a73f722dded5df53c27d77589bba77fa82c"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # Acceptance gate (unit, contract, ui, infra): success
+  cases: pass              # Acceptance gate; the three e2e cases run post-deployment and are pending until TASK-29
+  contract: pass           # Acceptance gate (contract)
+  security_scan: "not run (the pipeline results name no security scan job)"
+  scope: pass              # sdlc validators; check_change.py passes per the change request; diff is only under tests/acceptance/src/**
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC (test task); US-10.AC-1 and US-10.AC-3 are covered by TASK-29
+  test_cases:
+    - id: TC-10.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/StoreScreenshotsE2eTest.kt:18 `tst_002_tc_10_1_1 the PM has screenshots of the restyled screens for the Google Play listing and the App Store listing`"
+        - "Name: the TST-002 prefix is required because TST-001 also has TC-10.1.1 (sdlc/artifacts/*/TST-001.yaml:702; conventions L-041)"
+        - "Then: StoreScreenshotsE2eTest.kt:23-28 checks a PNG for each of calendar, log-workout and prs for android (Google Play) and ios (App Store). 'Restyled' and publish quality are the PM's manual TC-10.2.1, per the TST-002 strategy (manual)"
+        - "Level e2e: e2eBrowser source set, run by :acceptance:e2eBrowserTest in the post-deployment job (.github/workflows/deploy.yml:276)"
+        - "Pending: it fails only because STORE_SCREENSHOTS_DIR is not set yet (support/StoreScreenshots.kt:26), which TASK-29 provides"
+    - id: TC-10.3.1
+      verdict: proven
+      evidence:
+        - "StoreScreenshotsE2eTest.kt:31 `tst_002_tc_10_3_1 each store has exactly three screenshots, Calendar, log workout and PRs, in the sizes the store requires` (TST-001 also has TC-10.3.1, line 714, so the prefix is right)"
+        - "'exactly three': StoreScreenshotsE2eTest.kt:34-36 compares each store's full file list with [calendar, log-workout, prs].png, so a fourth file fails"
+        - "Sizes: StoreScreenshotsE2eTest.kt:38-39 run `check-visual-refresh.sh screenshots <output>` (support/StoreScreenshots.kt:41-47) as the TST-002 e2e strategy and DES-002 D-11 say. The size rules stay in the script header (TASK-29)"
+        - "Pending: the `screenshots` argument isn't in .github/scripts/check-visual-refresh.sh yet (no match), and TASK-29 adds it"
+    - id: TC-10.3.2
+      verdict: proven
+      evidence:
+        - "StoreScreenshotsE2eTest.kt:43 `tc_10_3_2 there are no web screenshots` (TST-001 has no TC-10.3.2, so the bare ID is right)"
+        - "Then: StoreScreenshotsE2eTest.kt:50-52 check that the output holds only the android and ios folders and that no file path contains 'web'"
+        - "Pending: fails at StoreScreenshots.output() until TASK-29"
+  design_conformance:
+    - id: D-11
+      verdict: met
+      evidence:
+        - "support/StoreScreenshots.kt:6-10,13-14: three files per platform from the e2e runs' screenshot evidence, read from a pipeline output and named after their screen"
+        - "support/StoreScreenshots.kt:40-47: dimensions are judged by `check-visual-refresh.sh screenshots` and are not re-implemented in the test"
+  findings:
+    - id: F-1
+      severity: note
+      about: "Q-TASK-11-1 (SA-3)"
+      text: >-
+        The standing answer fits SA-3. The output layout `<output>/{android,ios}/{calendar,log-workout,prs}.png`, the variable
+        STORE_SCREENSHOTS_DIR and the `screenshots` argument are values that PLAN-002/TASK-29 provides. They are marked as a
+        proposal in support/StoreScreenshots.kt:7-10, which names TASK-29. The file is under acceptance_support, so TASK-29 can
+        change the layout there as a harness fix without touching a test.
+      suggestion: "The human confirms Q-TASK-11-1."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "PLAN-002/TASK-29, the post-deployment e2e job"
+      text: >-
+        The tests are in the e2eBrowser source set, so `:acceptance:e2eBrowserTest` runs them in the 'e2e level in a browser'
+        step of deploy.yml:276. In that job the step runs before the Android emulator steps, and the iOS run is on demand only
+        (TST-002 strategy). When TASK-29 wires STORE_SCREENSHOTS_DIR, it has to make sure the Android and iOS screenshots exist
+        before these tests read them. Until then, the three tests fail on every post-deployment run, which is what the DoD
+        expects for a test task.
+      suggestion: "Give this to TASK-29: run these three tests after both platforms' screenshots are collected, or in a separate step or job."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/StoreScreenshots.kt:45-46"
+      text: >-
+        runCheck() reads the process output to the end before it calls waitFor(60s). If the script hangs, readText() blocks and
+        the 60 s limit never applies. Also, isPng() (line 33-35) ignores the byte count returned by a single read(). This is
+        harmless for a regular file but not strict.
+      suggestion: "Call waitFor before reading (or read on another thread), and use readNBytes(8) in isPng."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-10.3.2, StoreScreenshotsE2eTest.kt:51"
+      text: >-
+        The test also requires that the output has no folder other than android and ios. That is a little stricter than "there
+        are no web screenshots", but it is a fair reading of "the set" holding the stores' screenshots only, and it doesn't make
+        the case easier to pass.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
