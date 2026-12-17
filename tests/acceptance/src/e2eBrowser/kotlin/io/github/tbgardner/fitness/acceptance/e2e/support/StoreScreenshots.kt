@@ -28,10 +28,10 @@ object StoreScreenshots {
     }
 
     /** The files of a store's folder, by name; empty when the store has no folder. */
-    fun filesOf(store: String): List<String> =
-        File(output(), store).listFiles()?.filter { it.isFile }?.map { it.name }?.sorted().orEmpty()
+    fun filesOf(store: String): List<String> = File(output(), store).listFiles()?.filter { it.isFile }?.map { it.name }?.sorted().orEmpty()
 
-    fun isPng(file: File): Boolean = file.isFile && file.length() > PNG_SIGNATURE.size &&
+    fun isPng(file: File): Boolean = file.isFile &&
+        file.length() > PNG_SIGNATURE.size &&
         file.inputStream().use { input -> ByteArray(PNG_SIGNATURE.size).also { input.read(it) }.contentEquals(PNG_SIGNATURE) }
 
     class Result(val status: Int, val output: String)
