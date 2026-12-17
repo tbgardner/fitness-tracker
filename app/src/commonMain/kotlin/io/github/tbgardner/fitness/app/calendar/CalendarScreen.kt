@@ -173,8 +173,8 @@ private val WideMonthMax = 560.dp
 
 /**
  * The wide layout (DES-002 D-4, UXD-002 §3): the month (at most 560 dp wide, 60 % of the width at the narrowest) and next to it the
- * day panel, which scrolls on its own so that the month stays in view. The one "Log workout" button is the panel's when the selected
- * day has no workout, and otherwise the one at the top, whose place is kept so that nothing moves.
+ * day panel, which scrolls on its own so that the month stays in view. The calendar's "Log workout" button stays at the top; a day
+ * with no workout also has the panel's own (DES-002 §13: two buttons, told apart by the group "Day panel").
  */
 @Composable
 private fun WideCalendar(
@@ -187,10 +187,9 @@ private fun WideCalendar(
     monthSection: @Composable () -> Unit,
 ) {
     val dayWorkouts = summaries.filter { it.localDate == selected }
-    val panelHasButton = selected != null && loaded is Loaded.Workouts && dayWorkouts.isEmpty()
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
-            if (!panelHasButton) StartButton(ScreenLabels.LOG_WORKOUT, onClick = onLogWorkout)
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+            StartButton(ScreenLabels.LOG_WORKOUT, onClick = onLogWorkout)
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val monthWidth = min(WideMonthMax, maxWidth * 0.6f)
