@@ -1,0 +1,77 @@
+id: REV-TASK-27-r1
+type: review
+task: PLAN-002/TASK-27
+change_request: "pull request #480"
+commit: "bd3e3d9c42c78dad8d3471ec6bee8b49ec4437b2"
+round: 1
+date: 2026-12-17
+packet: "4f9251668a1d66188b78c73afce618997bbf68f88dfb2cdd293939b599f7878d"
+agents:
+  author: "coder@7 (Claude Code)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # no contract change; acceptance gate contract level: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # diff touches .github/workflows/pr-pipeline.yml (COMP-11) and app/src/commonMain/.../home/NavigationBar.kt (COMP-2); no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-1.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/NavigationBar.kt:105-110,120: the last literal (Color.Transparent) is gone; an unselected entry gets no background modifier, which draws the same as a transparent fill"
+        - ".github/workflows/pr-pipeline.yml:96-97 (fast job, every pull request) and :183-185 (build job): check-visual-refresh.sh colours"
+        - "Reviewer re-ran `.github/scripts/check-visual-refresh.sh colours` at bd3e3d9: 'colours: ok — 0 colour values written in screen code outside the theme'"
+        - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:105 'TST-002 TC-1.4.1 the colour check finds 0 colour values written in screen code outside the theme' (acceptance gate infra: success)"
+  test_cases:
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:105-109: name starts with 'TST-002 TC-1.4.1'; infra level; runs the check on the app's own sources and asserts exit 0 and '0 colour values' (the case's whole `then`, nothing more)"
+        - "Acceptance gate (unit, contract, ui, infra): success at bd3e3d9; the pipeline steps 'No colour values outside the theme' and 'Check the colours (visual refresh)' ran green on this pull request"
+  design_conformance:
+    - id: D-10
+      verdict: met
+      evidence:
+        - ".github/workflows/pr-pipeline.yml:183-185: check 1 runs in the existing build job, as D-10 says; :96-97 also runs it in the fast job, so a pull request that skips the Kotlin jobs is still checked"
+        - ".github/scripts/check-visual-refresh.sh:37-51: fails on Color(…), Color.White/Black/Transparent/… in app/src/**/*.kt outside /ui/theme/"
+        - "D-10 Consequences: the fixture test exists (.github/scripts/test-check-visual-refresh.sh, 'a colour literal fails the colour check', 'it finds 1'), runs at pr-pipeline.yml:377, and the reviewer re-ran it: all ok"
+    - id: SPEC-002/BR-3
+      verdict: met
+      evidence:
+        - "No Compose colour literal is left in app/src/commonMain outside ui/theme/ (reviewer grep for Color(, Color.<name>, 0x hex in *.kt)"
+        - "Wordmark and icon assets take their colours from the theme: app/src/commonMain/icon/generate_icons.py:16-29 reads accent/on_accent from UXD-002-theme.yaml; generate_wordmark.py:35 reads text; the values in wordmark.xml (#0E1013, #C8F03C, #F2F4F5), ic_launcher_foreground.xml, ic_launcher_background.xml and favicon.svg equal the theme's"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "D-10 check 1 / app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/MainActivity.kt:15-16"
+      text: "The colour pattern (check-visual-refresh.sh:35) is case-sensitive and matches only Compose's Color. android.graphics.Color.TRANSPARENT, passed twice to SystemBarStyle.dark(...) in MainActivity.kt, is a colour constant in app/src/** outside ui/theme/ that the check does not count. It is the system-bar scrim for D-3's edge-to-edge setup, not a screen colour, and it is outside TC-1.4.1's scope (app/src/commonMain). So it changes no screen and no case. Still, D-10 names app/src/**, and this diff removed Color.Transparent from screen code for the same reason."
+      suggestion: "Optional: take the scrim from the theme (or name it in ui/theme/), or have a later task widen the pattern to android.graphics.Color constants. This does not block TASK-27."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: ".github/workflows/pr-pipeline.yml:96-97"
+      text: "The fast-job step has no comment, unlike the build-job step at :183, which cites TASK-27/D-10. Running it in both jobs follows the theme check's pattern (REV-TASK-14-r1 F-1) and is fine."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Hand-over 'noticed' (asset hex values)"
+      text: "The coder left open whether the icon and wordmark assets come from the theme. They do: they are generated from UXD-002-theme.yaml (see the BR-3 evidence). The one other value, #FFFFFF in ic_launcher_monochrome.xml, is the mask Android tints for themed icons, not a displayed colour."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
