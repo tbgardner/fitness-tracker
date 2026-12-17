@@ -6,14 +6,27 @@ The geometry below is the whole design: a dark barbell seen from the side on the
   - the Android adaptive icon (app/src/androidMain/res),
   - the iOS app-icon set (iosApp/iosApp/Assets.xcassets/AppIcon.appiconset),
   - the web favicon (app/src/wasmJsMain/resources/favicon.svg and favicon.png).
-Colours are the theme's `accent` and `on_accent` (UXD-002-theme.yaml). Standard library only.
+Colours are read from the theme's `accent` and `on_accent` (UXD-002-theme.yaml). Standard library only.
 """
 import os
+import re
 import struct
 import zlib
 
-ACCENT = (0xC8, 0xF0, 0x3C)   # theme: accent
-DARK = (0x0E, 0x10, 0x13)     # theme: on_accent
+THEME = "sdlc/artifacts/visual-refresh/UXD-002-theme.yaml"
+
+
+def theme_colour(name):
+    """A colour of the theme file, read by name (the file is YAML; a line `  name: "#RRGGBB"`)."""
+    with open(THEME, encoding="utf-8") as f:
+        m = re.search(r'^\s+' + name + r':\s*"#([0-9A-Fa-f]{6})"', f.read(), re.M)
+    if not m:
+        raise SystemExit(f"{THEME} has no colour {name}")
+    return tuple(int(m.group(1)[i:i + 2], 16) for i in (0, 2, 4))
+
+
+ACCENT = theme_colour("accent")
+DARK = theme_colour("on_accent")
 GRID = 108                    # the Android adaptive-icon canvas; every shape is in these units, inside the 66-unit safe zone
 # (x, y, width, height, corner radius): bar, two big plates, two small plates, the bar's two ends outside the plates
 SHAPES = [
