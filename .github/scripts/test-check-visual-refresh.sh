@@ -49,4 +49,15 @@ expect 1 "a changed colour in the theme file, not regenerated, fails" ./check-vi
 cp "$tmp/theme.orig" "$t/sdlc/artifacts/visual-refresh/UXD-002-theme.yaml"
 sed -i.bak 's/#0E1013; color-scheme/#FFFFFF; color-scheme/' "$t/app/src/wasmJsMain/resources/index.html"
 expect 1 "a web background that differs from the theme fails" ./check-visual-refresh.sh theme "$t"
+
+# ids (PLAN-002/TASK-15): the repository's own ids equal the record; a changed applicationId or bundle id fails.
+expect 0 "the recorded store ids hold" ./check-visual-refresh.sh ids
+i="$tmp/ids"; mkdir -p "$i/app" "$i/iosApp/iosApp.xcodeproj"
+cp ../../app/build.gradle.kts "$i/app/"; cp ../../iosApp/iosApp.xcodeproj/project.pbxproj "$i/iosApp/iosApp.xcodeproj/"
+expect 0 "a copy of the project files passes" ./check-visual-refresh.sh ids "$i" "$PWD/../store-ids.txt"
+sed -i.bak 's/io.github.tbgardner.fitness"/io.github.tbgardner.liftbook"/' "$i/app/build.gradle.kts"
+expect 1 "a changed Android applicationId fails" ./check-visual-refresh.sh ids "$i" "$PWD/../store-ids.txt"
+cp ../../app/build.gradle.kts "$i/app/"
+sed -i.bak 's/PRODUCT_BUNDLE_IDENTIFIER = io.github.tbgardner.fitness;/PRODUCT_BUNDLE_IDENTIFIER = io.github.tbgardner.liftbook;/' "$i/iosApp/iosApp.xcodeproj/project.pbxproj"
+expect 1 "a changed iOS bundle id fails" ./check-visual-refresh.sh ids "$i" "$PWD/../store-ids.txt"
 exit "$fail"
