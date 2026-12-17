@@ -1,0 +1,136 @@
+id: REV-TASK-8-r1
+type: review
+task: PLAN-002/TASK-8
+change_request: "pull request #456"
+commit: "7e471c220c75bc66a8d0e27835dec8409d9083fd"
+round: 1
+date: 2026-12-17
+packet: "6c09d04d47d3750eaa1d8cd059ab9ce09104eafbc07acaffea10ac33531d8cd9"
+agents:
+  author: "implementation-test@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend); Kotlin (iOS) skipped
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate: TASK-8's cases are pending until their implementing task merges
+  contract: pass           # no contract change; Acceptance gate success
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # diff adds 4 files under tests/acceptance/src/** only; no implementation code; check_change.py passed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "WideCalendarE2eTest.kt:22 tst_002_tc_6_1_1 at 1280 x 800 the whole month and the whole workout of 2026-03-08 are visible side by side (e2eBrowser, level e2e)"
+        - "Window set to 1280 × 800 (WideCalendarE2eTest.kt:28); workout logged on 2026-03-08 with 5 catalogue exercises (DES-001-catalogue.yaml has Deadlift and Overhead Press) × 3 sets, then 2026-03-08 clicked"
+        - "Then: every exercise name and every set text inside the window (WideCalendarJourney.kt:80-91); all 31 day cells inside the window (:55); panel right of the month and sharing its height (:65-77); screenshot saved"
+        - "TST-001 also has TC-6.1.1, so the tst_002 prefix is required and present"
+    - id: TC-6.1.2
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.kt:53 tc_6_1_2 at 1024 px the month and the day's workout are side by side (ui)"
+        - "WindowWidth.WIDE = 1024 (UiHarness.kt:59), heightDp 800, allowWide set (WideCalendarScreens.kt:63); 5 exercises × 3 sets on 2026-03-08; 2026-03-08 selected and checked through the Selected semantics"
+        - "Then: monthAndPanelSideBySide() and the five names in the group 'Day panel'"
+        - "TC-6.1.2 is not in TST-001, so the bare tc_ name is correct"
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.kt:71 tst_002_tc_6_2_1 clicking 2026-03-10 lists its workout next to the month and the workout can be opened (ui)"
+        - "Data: Barbell Bench Press on 2026-03-08, Back Squat on 2026-03-10; click by touch (selectDay without byAction)"
+        - "Then: Back Squat in the panel, panel side by side, Bench Press not in the panel, row opened and 'Save workout' shown (the same proof as CalendarUiTest.kt:103 for SPEC-001/US-8.AC-4)"
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.kt:95 tst_002_tc_6_3_1 in a window 400 px wide the phone layout is used (ui)"
+        - "WindowWidth.PHONE = 400 with allowWide set, so only the width decides (D-4); asserts not side by side (WideCalendarScreens.kt:171 returns false with no 'Day panel')"
+    - id: TC-6.3.2
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.kt:107 tc_6_3_2 in a window 1023 px wide the phone layout is used (ui)"
+        - "WindowWidth.JUST_BELOW_WIDE = 1023 with allowWide set; same assertion as TC-6.3.1; TC-6.3.2 is not in TST-001"
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.kt:119 tst_002_tc_6_4_1 a freshly opened Calendar shows the current month with today selected and its workout only (ui)"
+        - "Fixed clock at 2026-12-15 (FixedTime.TODAY, UiHarness.kt:65); workouts on 2026-12-15 (Bench Press) and 2026-12-10 (Back Squat)"
+        - "Then: 'December 2026' shown, selectedDays() == [2026-12-15], Bench Press in the panel, Back Squat not in it"
+    - id: TC-6.5.1
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.kt:140 tst_002_tc_6_5_1 a workout of 40 exercises scrolls in the day panel while the month stays visible (ui)"
+        - "1280 × 800; 40 exercises (size asserted); 2026-03-08 selected"
+        - "Then: at every scroll step monthFullyVisible(31) (the grid draws only the month's days, CalendarScreen.kt:162-178); the panel's own scroll area has content beyond its window and is scrolled to its end; the 40th exercise is shown at the end (WideCalendarScreens.kt:188-221)"
+    - id: TC-6.6.1
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.kt:166 tc_6_6_1 a day with no workout shows only a Log workout button in the day panel (ui)"
+        - "Empty API, 2026-03-12 selected (asserted); the panel exists, holds a clickable 'Log workout', and dayPanelTexts() == ['Log workout'] (no other text)"
+  design_conformance:
+    - id: "TST-002 strategy (ui level)"
+      verdict: met
+      evidence:
+        - "Width set in the test window with allowWide (WideCalendarScreens.kt:59-67); clock and time zone injected; elements found by the DES-002 §3.2 words ('Day panel', 'Log workout', 'Calendar day <date>', Selected state)"
+        - "Accessibility scan runs on every test: logInAs → click → scanAccessibility (AuthScreens.kt:84-88), plus selectDay (WideCalendarScreens.kt:113)"
+    - id: "TST-002 strategy (e2e level)"
+      verdict: met
+      evidence:
+        - "Browser window 1280 × 800, workout created on 2026-03-08 (test_data); users on example.com with a run tag; screenshot per case"
+    - id: "DES-002 §3.2 Day panel"
+      verdict: met
+      evidence:
+        - "NavigationTexts.DAY_PANEL = 'Day panel' (UiHarness.kt:182); DAY_PANEL (WideCalendarJourney.kt:16); sets read as '<reps> × <weight>' (HistoryJourney.kt:26)"
+    - id: D-4
+      verdict: met
+      evidence:
+        - "The 1023/1024 boundary and 400 px are covered with allowWide set; e2e sets the browser window size"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-6.1.1 (WideCalendarJourney.kt:80-91)"
+      text: "assertWorkoutListedInPanel finds the exercise names and set texts anywhere on the page, not inside the group 'Day panel'. The side-by-side check uses only the panel's box. So the test doesn't show that the workout's own texts are the ones next to the month."
+      suggestion: "Find the names and sets inside dayPanel() (dayPanel().getByText(...)), or also assert that each one's box lies within the panel's box."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-6.5.1 (WideCalendarScreens.kt:214-221)"
+      text: "exercisesVisibleInPanel counts a node as visible when its boundsInRoot lies between the panel's top and bottom. In Compose, a node that scrolling clips away fully gets Rect.Zero. If the panel's top is at y≈0, those nodes would count as visible, and the 'seen' set check could pass without scrolling. The end-of-scroll checks (scrolled to the end, 40th exercise shown) still hold."
+      suggestion: "Also require a height above zero (and a width) before counting a node as visible."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "WideCalendarUiTest.kt:46"
+      text: "The KDoc names the e2e class 'HistoryWideE2eTest'. The class is WideCalendarE2eTest."
+      suggestion: "Fix the name in the comment."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-6.1.1 in the browser (WideCalendarJourney.kt:82, :87)"
+      text: "In the app today, a workout row is one clickable Column with each exercise name as its own Line (CalendarScreen.kt:263-272). Whether Playwright's exact getByText finds each name, and a set-text count of 5, depends on how the Compose web accessibility layer exposes a merged clickable row. Only the post-deployment browser run can confirm this. Also, Visitor.click (Playwright) may scroll the cell into view before the 'without scrolling' assertions; a full-window canvas makes this unlikely to matter."
+      suggestion: "Check the first post-deployment e2eBrowser run of TC-6.1.1."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Change request description, Test names"
+      text: "The description says all five prefixed tests carry tst_002_ because TST-001 has the same IDs. TST-001 has TC-6.1.1, 6.2.1, 6.3.1 and 6.4.1, but not TC-6.5.1. The tst_002_tc_6_5_1 prefix is still valid (it names its Test design explicitly), so nothing needs to change."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "TC-6.1.2 data"
+      text: "'The same workout' as TC-6.1.1 uses stand-in names for exercises 4 and 5 (Exercise 01/02) in the ui test, and Deadlift / Overhead Press in the e2e test. The case only fixes 5 exercises × 3 sets, which both tests meet (SA-7 choice)."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
