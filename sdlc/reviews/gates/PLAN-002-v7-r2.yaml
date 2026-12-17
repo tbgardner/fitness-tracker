@@ -1,0 +1,32 @@
+id: GATE-PLAN-002-v7-r2
+type: gate
+artifact: PLAN-002
+version: 7
+part: null
+round: 2
+date: 2026-12-17
+stands_in_for: tech_lead
+agent: gate-reviewer@1 (Claude Code / claude-opus-5-5)
+author: planning@6 (Claude, sdlc/run revise)
+outcome: approve
+summary: 'v7 answers Q-TASK-4-1 option (a): the manual checklists move from tests/acceptance/manual/ to tests/acceptance/src/manual/.
+  Checked the full diff from v6 (1199e0a): header, TASK-4 description, TASK-32 definition of done, the v7 changelog entry
+  and runbooks/TASK-28.md, TASK-31.md and TASK-32.md. Checked it against the Plan rules in the conventions, the planning card
+  and the parents. All 10 runbook references now name tests/acceptance/src/manual/. The only place the old path still appears
+  is the changelog, which describes the move. Scope, coverage, dependencies, numbering and parents (DES-002 v3, TST-002 v3,
+  UXD-002 v4) are unchanged, and every open question is answered. No cost, account, secret, platform setting or human-review
+  component is touched. Both round-1 findings are resolved.'
+checklist: []
+findings: []
+earlier_findings:
+- id: GATE-PLAN-002-v7-r1/G-1
+  resolved: true
+  evidence: runbooks/TASK-28.md steps 2–3 and Outputs, TASK-31.md step 1 and Outputs, and TASK-32.md steps 3–4 and Outputs
+    now name tests/acceptance/src/manual/TC-*.md (10 occurrences). A grep for "acceptance/manual" in sdlc/artifacts/visual-refresh/
+    finds only the v7 changelog entry. TASK-4 (PLAN-002.yaml:168) and TASK-32's definition of done (PLAN-002.yaml:1359) name
+    the same folder.
+- id: GATE-PLAN-002-v7-r1/G-2
+  resolved: true
+  evidence: The v7 changelog entry (PLAN-002.yaml:1442) says the runbooks of TASK-28, TASK-31 and TASK-32 and TASK-32's definition
+    of done name the new path. That is now true of the version under review.
+needs_human: null
