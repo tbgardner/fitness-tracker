@@ -1,0 +1,83 @@
+id: REV-TASK-18-r2
+type: review
+task: PLAN-002/TASK-18
+change_request: "pull request #472"
+commit: "068f8a2b441316790d026dffcc2adab528b6d351"
+round: 2
+date: 2026-12-17
+packet: "0a79d0c2ea0496fb3bb43f05595d76ad035c190ba1735f08b0bec8ae0328346b"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped on pull requests (FLC-035)
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # no contract change; gate success
+  security_scan: pass      # no separate security job reported; pr-pipeline success
+  scope: pass              # the only change since r1 is app/src/commonMain/icon/generate_icons.py (COMP-2); no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-7.AC-1
+      verdict: met
+      evidence:
+        - "app/src/androidMain/AndroidManifest.xml:5 android:icon=@mipmap/ic_launcher, :7 android:roundIcon"
+        - "app/src/androidMain/res/mipmap-anydpi-v26/ic_launcher.xml (adaptive icon: lime background, dark barbell foreground, monochrome layer)"
+        - "iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png; iosApp/iosApp.xcodeproj/project.pbxproj Resources phase and ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon (Debug and Release)"
+        - "TST-002 TC-7.1.1 the app shows the app icon and not the default icon (tests/acceptance/src/infra/app-name-and-icon.test.ts:16)"
+        - "The PM-approval part of the look is signed off by TC-7.2.1 (manual), as decided in Q-TASK-18-1 option (b)"
+    - id: SPEC-002/US-9.AC-6
+      verdict: met
+      evidence:
+        - "app/src/wasmJsMain/resources/index.html:8-9 link rel=icon to favicon.svg and favicon.png"
+        - "favicon.svg uses the same path data as the Android foreground (one SHAPES list in generate_icons.py)"
+        - "TST-002 TC-9.6.1 the icon in the browser tab is the app icon (tests/acceptance/src/infra/app-name-and-icon.test.ts:38)"
+  test_cases:
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "TST-002 TC-7.1.1 the app shows the app icon and not the default icon: level infra; unchanged since r1, where it was checked against the case"
+        - "Acceptance gate (unit, contract, ui, infra): success on 068f8a2"
+        - "Colours now come from UXD-002-theme.yaml: accent C8F03C, on_accent 0E1013 (generate_icons.py theme_colour)"
+    - id: TC-9.6.1
+      verdict: proven
+      evidence:
+        - "TST-002 TC-9.6.1 the icon in the browser tab is the app icon: level infra; every icon link in index.html resolves to a favicon file"
+        - "Acceptance gate (unit, contract, ui, infra): success on 068f8a2"
+  design_conformance:
+    - id: D-11
+      verdict: met
+      evidence:
+        - "Android adaptive icon in app/src/androidMain/res; iOS AppIcon set in iosApp/iosApp/Assets.xcassets; favicon in app/src/wasmJsMain/resources"
+        - "One source: re-running generate_icons.py at 068f8a2 in a scratch copy regenerates all 9 committed icon files byte for byte (diff -r and cmp: identical)"
+        - "Theme read: the regex in theme_colour matches exactly one line each for accent (C8F03C) and on_accent (0E1013) in UXD-002-theme.yaml"
+  findings:
+    - id: F-2
+      severity: note
+      about: "iosApp/iosApp.xcodeproj/project.pbxproj"
+      text: >-
+        Carried over from r1. No pull-request check compiles the Xcode asset catalog (the ios job is started by hand,
+        FLC-035). The iOS release lane or a hand-started run is the first build that proves it.
+      suggestion: "Start the pipeline by hand once before the next TestFlight build, or watch the iOS release lane's run."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "app/src/commonMain/icon/generate_icons.py:16"
+      text: >-
+        THEME is a path relative to the working directory, so the script works only from the repository root, as its
+        docstring says. Running it from anywhere else stops with a file-not-found error and writes nothing.
+      suggestion: "Optional: resolve paths from the script's own location."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-3]

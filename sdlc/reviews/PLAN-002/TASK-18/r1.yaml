@@ -1,0 +1,110 @@
+id: REV-TASK-18-r1
+type: review
+task: PLAN-002/TASK-18
+change_request: "pull request #472"
+commit: "14335809722beb3c1e747835617e2dc73d26e544"
+round: 1
+date: 2026-12-17
+packet: "0a79d0c2ea0496fb3bb43f05595d76ad035c190ba1735f08b0bec8ae0328346b"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped on pull requests (FLC-035)
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # no contract change; gate success
+  security_scan: pass      # no separate security job reported; pr-pipeline success
+  scope: pass              # every changed path is under COMP-2/COMP-3 (sdlc/scope.yaml:9-14); no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-7.AC-1
+      verdict: met
+      evidence:
+        - "app/src/androidMain/AndroidManifest.xml:5 android:icon=@mipmap/ic_launcher, :7 android:roundIcon"
+        - "app/src/androidMain/res/mipmap-anydpi-v26/ic_launcher.xml (adaptive icon: lime background, dark barbell foreground, monochrome layer)"
+        - "iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png (1024x1024, RGB, no alpha); iosApp/iosApp.xcodeproj/project.pbxproj:12, :60, :103, :173, :202"
+        - "TST-002 TC-7.1.1 the app shows the app icon and not the default icon (tests/acceptance/src/infra/app-name-and-icon.test.ts:16)"
+        - "The PM-approval part of the look is signed off by TC-7.2.1 (manual); see F-1"
+    - id: SPEC-002/US-9.AC-6
+      verdict: met
+      evidence:
+        - "app/src/wasmJsMain/resources/index.html:8-9 link rel=icon to favicon.svg and favicon.png"
+        - "app/src/wasmJsMain/resources/favicon.svg uses the same path data as the Android foreground (one SHAPES list, generate_icons.py:19)"
+        - "TST-002 TC-9.6.1 the icon in the browser tab is the app icon (tests/acceptance/src/infra/app-name-and-icon.test.ts:38)"
+  test_cases:
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "TST-002 TC-7.1.1 the app shows the app icon and not the default icon: level infra; checks the Android launcher files and manifest icon, no template-default colours, and the iOS AppIcon set selected by ASSETCATALOG_COMPILER_APPICON_NAME"
+        - "Acceptance gate (unit, contract, ui, infra): success"
+        - "The test cannot assert that this is the approved look. I checked it by hand: the colours equal UXD-002-theme accent #C8F03C and on_accent #0E1013 (generate_icons.py:15-16), and the 1024 px PNG renders a dark barbell side on lime"
+    - id: TC-9.6.1
+      verdict: proven
+      evidence:
+        - "TST-002 TC-9.6.1 the icon in the browser tab is the app icon: level infra; every icon link in index.html resolves to a favicon file in the web resources"
+        - "Acceptance gate (unit, contract, ui, infra): success"
+  design_conformance:
+    - id: D-11
+      verdict: met
+      evidence:
+        - "Android adaptive icon in app/src/androidMain/res (drawable/, mipmap-anydpi-v26/, values/); minSdk 26 (gradle/libs.versions.toml:9), so the adaptive icon alone is enough"
+        - "iOS app-icon set in iosApp/iosApp/Assets.xcassets/AppIcon.appiconset, added to the Resources build phase (project.pbxproj:95-107)"
+        - "Favicon in app/src/wasmJsMain/resources (favicon.svg, favicon.png)"
+        - "One source: re-running app/src/commonMain/icon/generate_icons.py in a scratch copy regenerates all 9 committed icon files byte for byte (diff -r: identical)"
+        - "Shapes stay inside the 66-unit adaptive-icon safe zone (furthest corner (86,56.5) is 32.1 units from the centre, under 33)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "Q-TASK-18-1 (Decided by standing answer), app/src/commonMain/icon/generate_icons.py:19-25"
+      text: >-
+        Q-TASK-18-1 cites SA-7 for the icon's geometry (the bar, and two plates per side with their sizes). SA-7 covers only
+        choices that no artifact covers and nobody outside the task sees. The icon is covered by UXD-002 §3 and the board
+        "App icon options" (option A, which the PM chose in UXD-002 Q-1), and every user sees it. Wordmark 1 (TASK-26)
+        must reuse the same badge. So this is not a standing-answer choice. The drawing looks right to me: dark on the
+        accent, a barbell seen from the side. But whether it matches board A is the PM's call.
+      suggestion: >-
+        Send Q-TASK-18-1 to the human as an open question. The PM either confirms that the drawing matches option A, or
+        accepts that TC-7.2.1 (the sign-off on the installed builds, US-7.AC-2) checks the geometry later. If they say it
+        differs, they give the changes, which are edits to SHAPES only. Nothing in the task's paths settles this without
+        the PM's answer.
+      waits_on: Q-TASK-18-1
+    - id: F-2
+      severity: note
+      about: "iosApp/iosApp.xcodeproj/project.pbxproj"
+      text: >-
+        No pull-request check compiles the Xcode project. The `ios` job is started only by hand (FLC-035), and it builds the
+        Kotlin framework, not the asset catalog. The new Resources phase, the file reference and
+        ASSETCATALOG_COMPILER_APPICON_NAME look correct and plutil-lint clean. The iOS release lane or a hand-started run
+        is the first build that proves the catalog compiles.
+      suggestion: "Start the pipeline by hand once before the next TestFlight build, or watch the iOS release lane's run."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "app/src/commonMain/icon/generate_icons.py:15-16"
+      text: >-
+        The generator writes the theme's accent and on_accent as constants instead of reading them from
+        UXD-002-theme.yaml. They equal the theme today. The `colours` check scans only *.kt files, so TASK-27 is not affected.
+      suggestion: "Optional: read the two colours from UXD-002-theme.yaml so a theme change reaches the icon."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Q-TASK-18-2"
+      text: >-
+        SA-7 fits here: the location of the generator script is internal. Gradle does not compile
+        app/src/commonMain/icon/, because it is neither kotlin/ nor composeResources/.
+      suggestion: ""
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
