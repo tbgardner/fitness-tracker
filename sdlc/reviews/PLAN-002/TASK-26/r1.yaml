@@ -1,0 +1,91 @@
+id: REV-TASK-26-r1
+type: review
+task: PLAN-002/TASK-26
+change_request: "pull request #478"
+commit: "bd71216d5ca4979bbbeffc2262250c376d69d86c"
+round: 1
+date: 2026-12-17
+packet: "d206264af4675c3059f03350ff17fb053035e53d737c87bdb5c18668fac4f29b"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of the acceptance gate; this change touches no operation
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # 10 paths, all app/ (COMP-2/COMP-3); no file under tests/acceptance changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-8.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/LoginScreen.kt:56 (Wordmark() replaces Title(\"Fitness tracker\"))"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:76"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/VerifyYourEmailScreen.kt:78"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/CodeEntryScreen.kt:71 (UXD-002 §3: Verify your email and the code entry after sign-up)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/ForgotPasswordScreen.kt:89"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/NavigationBar.kt:71 (first child of the rail, LayoutMode.Wide only; the phone bar has no wordmark, UXD-002 §4)"
+        - "app/src/commonMain/composeResources/drawable/wordmark.xml (badge #C8F03C with #0E1013 bar shape, LIFT #F2F4F5 = text, BOOK #C8F03C = accent, Barlow Condensed Bold outlines; matches UXD-002 §3 option 1 and UXD-002-theme.yaml)"
+        - "WordmarkUiTest tst_002_tc_8_1_1 * (5 tests)"
+    - id: SPEC-002/US-8.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:180 WORDMARK_LABEL = \"Liftbook\"; :187-188 Image(painterResource(Res.drawable.wordmark), contentDescription = WORDMARK_LABEL)"
+        - "WordmarkUiTest tst_002_tc_8_2_1 * (5 tests)"
+  test_cases:
+    - id: TC-8.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/WordmarkUiTest.kt:29-69: one test per UXD-002 §4 screen (Log in, Sign up, Verify your email, Password reset, rail), names start tst_002_tc_8_1_1, ui level, assert exactly one wordmark node (WordmarkScreens.kt:30) and that it sits inside the rail above 'Calendar' (WordmarkScreens.kt:35-43)"
+        - "'In direction A's look' is left to the PM's manual sign-off TC-1.1.1 (WordmarkUiTest.kt:22); the drawable's colours match UXD-002-theme.yaml"
+        - "Pipeline job 'Acceptance tests (compile all levels, helper, ui)': success"
+    - id: TC-8.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/WordmarkUiTest.kt:74-108: names start tst_002_tc_8_2_1, find the node by content description \"Liftbook\" on each of the five screens (WordmarkScreens.kt:26-31)"
+        - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/AppStartTest.kt:49,58,66 onNodeWithContentDescription(\"Liftbook\")"
+  design_conformance:
+    - id: D-11
+      verdict: met
+      evidence:
+        - "app/src/commonMain/composeResources/drawable/wordmark.xml: one vector drawable in Compose resources, glyphs drawn as paths (no live text, so a missing font can't change the logo)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:187 used from commonMain, so the same drawable serves every platform"
+        - "app/src/commonMain/icon/generate_wordmark.py:21 reads the bundled font; nothing loaded from a third-party host"
+    - id: "DES-002 §3.2 (Login logo / Any screen that shows the wordmark)"
+      verdict: met
+      evidence:
+        - "LoginScreen.kt:56 heading 'Fitness tracker' removed; label 'Liftbook' per Controls.kt:180"
+  findings:
+    - id: F-1
+      severity: note
+      about: "tests/acceptance/src/infra/harness.test.ts:70-72"
+      text: "The harness test still expects 'Fitness tracker' as the Android label, the iOS display name and the web title. Those values already said 'Liftbook' on main before this change, so this diff doesn't cause the mismatch, and the infra acceptance gate is green. The file is support code outside this task's paths (the coder flagged it too)."
+      suggestion: "The orchestrator should check whether this test still runs or should be updated through a test task or harness fix."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Definition of done: AppStartTest and Android lint"
+      text: "The coder couldn't run lint or the Android unit tests (no Android SDK). The pipeline jobs 'Kotlin lint (ktlint, Android lint)' and 'Kotlin unit tests (JVM, Android, wasmJs, backend)' both passed, so every definition-of-done item has evidence."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "SA-7 choices"
+      text: "Wordmark size 32 dp × 145.63 dp; rail inset start 12 / top 8 / bottom 16 dp inside the rail's 16 dp padding. These are layout details no artifact sets, and they use the theme's spacing steps. The rendering on screen against the mockups is checked by the manual case TC-1.1.1."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
