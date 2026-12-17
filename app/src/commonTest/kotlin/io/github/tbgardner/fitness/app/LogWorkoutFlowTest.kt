@@ -2,6 +2,7 @@
 
 package io.github.tbgardner.fitness.app
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -148,7 +149,15 @@ class LogWorkoutFlowTest {
     }
 
     private fun ComposeUiTest.press(text: String) {
-        onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+        val node = onNode(hasText(text) and hasClickAction())
+        // "Save workout" is in the bottom bar, outside the scrolling area: nothing to scroll there.
+        var parent = node.fetchSemanticsNode().parent
+        var scrolls = false
+        while (parent != null) {
+            if (SemanticsActions.ScrollBy in parent.config) scrolls = true
+            parent = parent.parent
+        }
+        (if (scrolls) node.performScrollTo() else node).performClick()
         waitForIdle()
     }
 

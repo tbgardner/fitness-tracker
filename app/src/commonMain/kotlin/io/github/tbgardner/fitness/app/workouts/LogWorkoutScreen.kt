@@ -3,12 +3,14 @@
 package io.github.tbgardner.fitness.app.workouts
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,12 +40,17 @@ import io.github.tbgardner.fitness.app.resources.workout_error_too_many_exercise
 import io.github.tbgardner.fitness.app.resources.workout_error_too_many_sets
 import io.github.tbgardner.fitness.app.resources.workout_error_weight
 import io.github.tbgardner.fitness.app.resources.workout_first_time
+import io.github.tbgardner.fitness.app.ui.BottomBar
+import io.github.tbgardner.fitness.app.ui.Card
+import io.github.tbgardner.fitness.app.ui.CardTitle
+import io.github.tbgardner.fitness.app.ui.ColumnHeading
 import io.github.tbgardner.fitness.app.ui.LabelledField
-import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
+import io.github.tbgardner.fitness.app.ui.theme.AppTheme
+import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.ErrorCode
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -205,7 +213,8 @@ internal fun LogWorkoutScreen(
         SaveFailure.Unexpected -> Message(Res.string.auth_error_unexpected, isError = true)
         null -> Unit
     }
-    PrimaryButton(ScreenLabels.SAVE_WORKOUT, enabled = !saving, onClick = ::save)
+    // "Save workout" stays in a bar at the bottom while the screen scrolls (UXD-002 §3).
+    BottomBar { PrimaryButton(ScreenLabels.SAVE_WORKOUT, enabled = !saving, onClick = ::save) }
     if (existing != null) {
         if (offerDelete) {
             TextButton(ScreenLabels.DELETE_WORKOUT_INSTEAD, enabled = !saving) { confirmingDelete = true }
@@ -312,16 +321,18 @@ private fun ExerciseEntry(
             addSet.bringIntoView()
         }
     }
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Line(name)
+    Card {
+        CardTitle(name)
         if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
         when (previous) {
             // An empty line keeps the place of the line that follows, so the controls below don't move when the answer arrives.
-            PreviousState.Loading -> Line("")
+            PreviousState.Loading -> PreviousColumn { PreviousText("") }
             PreviousState.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
-            PreviousState.FirstTime -> Message(Res.string.workout_first_time, isError = false)
-            is PreviousState.Found -> Line(previousDate(previous.performance.performedAt.dateTime.date))
+            // The line stays in the previous-performance column, and wraps there (DES-002 §3.2, D-8).
+            PreviousState.FirstTime -> PreviousColumn { Message(Res.string.workout_first_time, isError = false) }
+            is PreviousState.Found -> PreviousColumn { PreviousText(previousDate(previous.performance.performedAt.dateTime.date)) }
         }
+        SetColumnHeadings()
         // A row per set number up to the longer of the two: a previous set with no set entered yet shows alone (US-5.AC-1).
         val previousSets = (previous as? PreviousState.Found)?.performance?.sets.orEmpty()
         repeat(maxOf(entry.sets.size, previousSets.size)) { index ->
@@ -338,9 +349,11 @@ private fun ExerciseEntry(
                     }?.let { remove -> { remove(set) } },
                 )
             } else {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Spacer(Modifier.weight(2f))
+                // A previous set with no set entered yet: its cell alone, in the first column.
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
                     PreviousCell(index + 1, previousSets[index], Modifier.weight(1f))
+                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -351,15 +364,52 @@ private fun ExerciseEntry(
     }
 }
 
+/** The gap between the three columns of a set row. */
+private val COLUMN_GAP = 8.dp
+
+/** A previous-performance text, in the secondary text colour; it wraps to a second line instead of being clipped (D-8). */
+@Composable
+private fun PreviousText(text: String, modifier: Modifier = Modifier) {
+    BasicText(text, modifier = modifier, style = AppTheme.body.toTextStyle(AppTheme.textSecondary))
+}
+
+/** The width of the previous-performance column: one of the three equal columns of a set row, with the others left empty. */
+@Composable
+private fun PreviousColumn(content: @Composable () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
+        Box(Modifier.weight(1f)) { content() }
+        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+/** The headings "Previous", "Reps" and "kg" over the three columns, hidden from the accessibility tree. */
+@Composable
+private fun SetColumnHeadings() {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
+        ColumnHeading("Previous", Modifier.weight(1f))
+        ColumnHeading("Reps", Modifier.weight(1f))
+        ColumnHeading("kg", Modifier.weight(1f))
+    }
+}
+
 /** The cell of set [number]'s previous performance; empty when there is none. */
 @Composable
 private fun PreviousCell(number: Int, previous: SetDto?, modifier: Modifier) {
-    Line(previous?.let(::previousCellText).orEmpty(), modifier.semantics { contentDescription = ScreenLabels.previousOfSet(number) })
+    PreviousText(
+        previous?.let(::previousCellText).orEmpty(),
+        modifier.semantics { contentDescription = ScreenLabels.previousOfSet(number) },
+    )
 }
 
 @Composable
 private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: SetDto?, onChange: () -> Unit, onRemove: (() -> Unit)?) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
+    ) {
+        PreviousCell(number, previous, Modifier.weight(1f))
         LabelledField(
             ScreenLabels.reps(exerciseName, number),
             set.reps,
@@ -382,7 +432,6 @@ private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: S
             modifier = Modifier.weight(1f),
             errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
         )
-        PreviousCell(number, previous, Modifier.weight(1f))
     }
     if (onRemove != null) TextButton(ScreenLabels.removeSet(exerciseName, number), onClick = onRemove)
     if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
