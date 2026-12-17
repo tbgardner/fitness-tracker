@@ -1,0 +1,80 @@
+id: REV-TASK-9-r1
+type: review
+task: PLAN-002/TASK-9
+change_request: "pull request #460"
+commit: "21db67a348307f8690f2b46f277a78ee8a52af9e"
+round: 1
+date: 2026-12-17
+packet: "da17e941d404f4d1b25773afacae464bda0b4c40857a7aea52a698c35bec181d"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "Kotlin unit tests", "Kotlin lint": success
+  tests: pass              # "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # "CDK synth and diff": success; no contract change (DES-002 D-1)
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; the diff adds 2 files under tests/acceptance/src/ui only
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (a test task)
+  test_cases:
+    - id: TC-8.1.1
+      verdict: proven
+      evidence:
+        - "WordmarkUiTest.kt:28 `tst_002_tc_8_1_1 the wordmark is shown on Log in`"
+        - "WordmarkUiTest.kt:38 `tst_002_tc_8_1_1 the wordmark is shown on Sign up`"
+        - "WordmarkUiTest.kt:46 `tst_002_tc_8_1_1 the wordmark is shown on Verify your email`"
+        - "WordmarkUiTest.kt:54 `tst_002_tc_8_1_1 the wordmark is shown on Password reset`"
+        - "WordmarkUiTest.kt:62 `tst_002_tc_8_1_1 the wordmark is shown on top of the rail of the wide layout`"
+        - "Names use the tst_002_ prefix that conventions L-041 requires (TST-001 also has TC-8.1.1). The tests cover all five places UXD-002 §4 names. The wide window is WindowWidth.WIDE = 1024 dp with allowWide = true (UiHarness.kt:59; TST-002 ui strategy, D-4). The rail position check (WordmarkScreens.kt:36-42) follows UXD-002 §4, 'at the top of the web rail'. The direction A look can't be checked in a ui test and is left to the PM's manual sign-off TC-1.1.1, as the TST-002 manual strategy says."
+    - id: TC-8.2.1
+      verdict: proven
+      evidence:
+        - "WordmarkUiTest.kt:73-108 `tst_002_tc_8_2_1 the wordmark on <Log in | Sign up | Verify your email | Password reset | the rail> has the text alternative Liftbook`"
+        - "WordmarkScreens.kt:26-32: the tests find the node by hasContentDescription(\"Liftbook\") in the unmerged tree, which is the accessibility label that DES-002 §3.2 gives ('Any screen that shows the wordmark')."
+  design_conformance:
+    - id: "DES-002 §3.2 (Wordmark / Logo rows)"
+      verdict: met
+      evidence: ["WordmarkScreens.kt:22 LABEL = \"Liftbook\"; tests find elements only by the §3.2 words, as the TST-002 ui strategy says"]
+    - id: "UXD-002 §4 (where the wordmark appears)"
+      verdict: met
+      evidence: ["WordmarkUiTest.kt:28-68: Log in, Sign up, Verify your email, Password reset and the rail; the signed-in phone screens are correctly left out"]
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-8.1.1, WordmarkUiTest.kt:40,48,56"
+      text: "After click(SIGN_UP), click(FORGOT_PASSWORD) and chooseVerifyYourEmail(), the tests don't check that the expected screen has opened before looking for the wordmark. Suppose the wordmark is placed in a shared header that stays visible and the navigation doesn't happen. The Sign up, Verify your email and Password reset tests would then still pass while showing only the Log in screen. In today's app the click helpers throw when the button is missing, so the risk is small."
+      suggestion: "After each navigation, assert one control that only that screen has, using the unchanged DES-001 §3.2 words (for example the sign-up privacy-notice checkbox, or the 'Verify' button of the Verify your email form)."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "WordmarkScreens.kt:31"
+      text: "To check 'shown', the helper uses assertExists. That passes for a node that is in the semantics tree but not displayed, for example one clipped or scrolled off the screen."
+      suggestion: "Use assertIsDisplayed() on the wordmark node, together with or instead of assertExists."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "WordmarkUiTest.kt:73-108"
+      text: "The TC-8.2.1 tests repeat the steps of the TC-8.1.1 tests, because the wordmark is found through its label. This is acceptable: TC-8.1.1 is about the wordmark being on each named screen, and TC-8.2.1 is about the text alternative. The accessibility scan runs on Log in (TC-8.1.1), on Sign up and Password reset (through click) and on the rail (TC-8.1.1), so the suite run includes it, as the TST-002 ui strategy says. Verify your email has no scan of its own."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "WordmarkScreens.kt:30"
+      text: "assertCountEquals(1) adds the expectation 'exactly one wordmark node', which the case doesn't state. It matches UXD-002 §4, which puts one wordmark at the top of each screen and none on signed-in phone screens. A second node with the same label would also be read twice by a screen reader. Keep it, but keep in mind that it is a strict choice if the implementation labels both an image and its container."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
