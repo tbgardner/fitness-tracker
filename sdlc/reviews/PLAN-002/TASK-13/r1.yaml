@@ -1,0 +1,157 @@
+id: REV-TASK-13-r1
+type: review
+task: PLAN-002/TASK-13
+change_request: "pull request #466"
+commit: "f0c9245dcbb174e3c75a39bae56cdcd8d5c780ae"
+round: 1
+date: 2026-12-17
+packet: "2f6647374582706b5408affe7b02bc8da6be40ca06ad506cf54624fdc86f7311"
+agents:
+  author: "implementation-test@7 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin unit tests; Android and web builds; Kotlin lint; CDK synth and diff
+  tests: pass              # Acceptance tests (compile all levels, helper, ui); infra acceptance step in "CDK synth and diff"
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success (TASK-13's cases are pending: their implementing tasks are not merged)
+  contract: pass           # TST-002 has no contract cases; the gate covers the contract level
+  security_scan: "not reported"   # no security-scan job is listed in the pipeline results for f0c9245
+  scope: pass              # check_change.py (hand-over); the diff only adds files under tests/acceptance/src/infra/
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: [] (test task)
+  test_cases:
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/app-name-and-icon.test.ts:16 'TST-002 TC-7.1.1 the app shows the app icon and not the default icon'"
+        - "Infra level. Asserts the Android ic_launcher files exist and that <application android:icon> refers to them. Asserts an iOS app-icon set with Contents.json and at least one PNG, selected by ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon. Fails now because the repository has no icon (the platform default). 'Approved' is the PM's TC-7.2.1. See F-2 and F-3 for weaknesses."
+    - id: TC-9.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/app-name-and-icon.test.ts:29 'TST-002 TC-9.1.1 the name under the app icon reads \"Liftbook\" on Android and iOS'"
+        - "Reads android:label of <application> (AndroidManifest.xml) and CFBundleDisplayName (iosApp/iosApp/Info.plist), and asserts ['Liftbook', 'Liftbook']. Fails now: both read 'Fitness tracker'."
+    - id: TC-9.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:41 'TST-002 TC-9.3.1 the sign-up email names Liftbook in the subject and not \"Fitness tracker\"'"
+        - "Shares expectLiftbookSubject (account-email-subject.test.ts:24), the one assertion on the single message template (DoD, DES-002 §13). Checks VerificationMessageTemplate.EmailSubject and EmailVerificationSubject of both stacks: equal to D-9's 'Verify your new Liftbook account', containing 'Liftbook', not containing 'Fitness tracker'. sam@example.com isn't needed at template level (D-9 consequence: the dev stack sends no email)."
+    - id: TC-9.3.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:42 'TST-002 TC-9.3.2 the password reset email names Liftbook in the subject and not \"Fitness tracker\"'"
+        - "Same shared assertion as TC-9.3.1 (one Cognito template, D-9)."
+    - id: TC-9.3.3
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:43 'TST-002 TC-9.3.3 the new verification code email names Liftbook in the subject and not \"Fitness tracker\"'"
+        - "Same shared assertion as TC-9.3.1."
+    - id: TC-9.5.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:45 'TST-002 TC-9.5.1 the sign-up email differs from the recorded one only in the subject'"
+        - "expectOnlySubjectChanged (account-email-subject.test.ts:35) compares every template field with TASK-5's BEFORE_BRIEF_VERIFICATION_FIELDS (support/user-pool.ts): body, SMS, default option, sending account COGNITO_DEFAULT, From and ReplyTo unset. Only the two subject fields are allowed to change. This covers the sender and the rest of the email."
+    - id: TC-9.5.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:46 'TST-002 TC-9.5.2 the new verification code email differs from the recorded one only in the subject'"
+    - id: TC-9.5.3
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:47 'TST-002 TC-9.5.3 the password reset email differs from the recorded one only in the subject'"
+    - id: TC-9.6.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/app-name-and-icon.test.ts:33 'TST-002 TC-9.6.1 the icon in the browser tab is the app icon'"
+        - "Requires favicon.* in app/src/wasmJsMain/resources (D-11) and at least one <link rel=icon> in index.html, and every icon link must point at one of those files. Fails now: there is no favicon and no link. See F-2."
+    - id: TC-9.7.1
+      verdict: not_proven
+      evidence:
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:51 'TST-002 TC-9.7.1 the Android package name and the iOS bundle id are unchanged'"
+        - "F-1: the test compares the ids in TypeScript (support/store-ids.ts:6-24). It never runs the D-10 store-ids check of check-visual-refresh.sh, which TST-002's infra strategy names for this case and TASK-15 adds."
+  design_conformance:
+    - id: D-9
+      verdict: met
+      evidence:
+        - "account-email-subject.test.ts:14 subject 'Verify your new Liftbook account'; :35-38 only the subject fields may change; checked on the synthesised user pool (CDK assertion), as D-9's consequences require"
+        - "app-name-and-icon.test.ts:29-31 manifest label and CFBundleDisplayName"
+    - id: D-10
+      verdict: not_met
+      evidence:
+        - "F-1: check 4 (store ids) of check-visual-refresh.sh is not exercised by any test of this change"
+    - id: D-11
+      verdict: met
+      evidence:
+        - "app-name-and-icon.test.ts:16-27 Android icon in app/src/androidMain/res and iOS set in iosApp/iosApp/Assets.xcassets; :33-44 favicon in app/src/wasmJsMain/resources"
+    - id: "DES-002 §13 (one assertion for the three subject cases)"
+      verdict: met
+      evidence:
+        - "account-email-subject.test.ts:41-43 all three cases use expectLiftbookSubject"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-9.7.1; tests/acceptance/src/infra/account-email-subject.test.ts:51; DES-002 D-10 check 4"
+      text: >-
+        TST-002's infra strategy lists store ids among "the pipeline checks of `.github/scripts/check-visual-refresh.sh` (D-10)".
+        Its ownership section gives the tests of those checks to a test agent. DES-002 §BR-5 traceability names "the check of D-10".
+        PLAN-002/TASK-15, which implements TC-9.7.1, must "add the `ids` check to check-visual-refresh.sh with its pipeline step".
+        This test doesn't run the script. It compares app/build.gradle.kts and project.pbxproj with .github/store-ids.txt itself,
+        so it passes today. It can't hold TASK-15 to the check it must build: TASK-15 could meet "TC-9.7.1 passes" without
+        adding the D-10 check. That also goes against this task's DoD ("fail only because the behaviour is not built yet").
+      suggestion: >-
+        Make TC-9.7.1 run the store-ids check of check-visual-refresh.sh on the repository through the TASK-5 harness
+        (runCheck in support/visual-refresh-script.ts), the same way TC-1.4.1 runs `colours`, and assert that it passes. It then fails now
+        because the check doesn't exist. The direct comparison can stay as an extra assertion. The mode's name is "store ids" in
+        DES-002 D-10 and in the script header, and `ids` in TASK-15's description. If the name isn't settled for you, raise it as an open question
+        in the change request. Don't pick one silently.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-7.1.1 and TC-9.6.1; tests/acceptance/src/infra/app-name-and-icon.test.ts:16, :33"
+      text: >-
+        The icon checks prove that icon files exist and are referenced. They don't prove the files aren't a framework or template default.
+        For example, Android Studio's default ic_launcher set, or an iOS template AppIcon, would pass TC-7.1.1. TC-9.6.1 also doesn't
+        relate the favicon to the app icon of US-7. Today the platform default is "no icon", so both tests fail correctly now.
+      suggestion: >-
+        Where it's cheap, add a guard that the icon files don't match known template defaults. For example, check that the Android
+        adaptive icon's colours come from the theme (TASK-27 says the icon assets take their colours from the theme). The PM's
+        TC-7.2.1 still covers "approved".
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "tests/acceptance/src/infra/app-name-and-icon.test.ts:23-26"
+      text: >-
+        The iOS part counts files in any *.appiconset under Assets.xcassets (support/resources.ts:35). It also requires the
+        project to select `AppIcon`. A set with another name plus the AppIcon setting would pass, even though the selected set
+        holds no image. The test also doesn't check that Contents.json references the PNGs.
+      suggestion: "Filter on 'AppIcon.appiconset/' in the test (or the reader) so the set the project selects is the one checked."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "tests/acceptance/src/infra/account-email-subject.test.ts:19"
+      text: >-
+        subjects() asserts that the stack names are exactly ['fitness-dev', 'fitness-prod']. A new stack would make all six email
+        tests fail for a reason unrelated to the email. The dev pool uses the code catcher as its custom email sender
+        (infra/lib/fitness-stack.ts:66), so prod's template is the one real users get. Checking both stacks is fine.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-9.3.x exact subject; TC-9.6.1 icon link"
+      text: >-
+        TC-9.3.x also asserts the exact subject. That comes from D-9, not from the case's `then`, and it is harmless because TC-9.5.x
+        needs it anyway. TC-9.6.1 requires an explicit <link rel="icon"> rather than relying on the browser's /favicon.ico lookup.
+        That is stricter than the case, and TASK-18 can meet it easily.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
