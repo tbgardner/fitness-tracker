@@ -5,7 +5,10 @@ package io.github.tbgardner.fitness.app.calendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,6 +41,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -257,12 +265,22 @@ private fun PanelWorkout(apiClient: FitnessApiClient, summary: WorkoutSummaryDto
     }
     val time = summary.performedAt.dateTime.time
     fun Int.pad() = toString().padStart(2, '0')
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
     Column(
         // Pressed like a button, but its texts stay separate nodes (a clickable would merge them into one label).
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .pointerInput(summary.id) { detectTapGestures { onOpen(summary.id) } }
+            // Keyboard: the row takes focus (shown by the theme's focus ring) and Enter or Space opens it (WCAG 2.1.1).
+            .onKeyEvent { event ->
+                val opens = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar
+                if (opens && event.type == KeyEventType.KeyUp) onOpen(summary.id)
+                opens
+            }
+            .then(if (focused) Modifier.border(AppTheme.todayRing, AppTheme.focus, RoundedCornerShape(AppTheme.cornerSmall)) else Modifier)
+            .focusable(interactionSource = interaction)
             .semantics {
                 role = Role.Button
                 // The button's name is what a merged row would say, the time and the exercise names; its texts stay separate nodes.
