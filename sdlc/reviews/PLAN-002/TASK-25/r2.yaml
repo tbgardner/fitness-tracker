@@ -1,0 +1,154 @@
+id: REV-TASK-25-r2
+type: review
+task: PLAN-002/TASK-25
+change_request: "pull request #471"
+commit: "191664a4924e0fc3b0b7fa168b95ef8de8edba05"
+round: 2
+date: 2026-12-17
+packet: "67f80d9e5d2d989b3b78677cb9330b650321bf481695d81be23c462879632ce0"
+agents:
+  author: "coder@7 (Claude Code / claude-sonnet-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Kotlin lint (ktlint, Android lint)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; "Acceptance tests (compile all levels, helper, ui)": success
+  contract: pass           # acceptance gate: success; this task changes no operation
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; diff touches COMP-3 and one acceptance_support file (harness fix, F-6)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-6.AC-1
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:69 and :104-105 (the wide calendar is laid out outside ScreenFrame)"
+        - "CalendarScreen.kt:197-205 (the month is at most 560 dp in its own column, the day panel next to it)"
+        - "WideCalendarE2eTest.tst_002_tc_6_1_1 (the coder ran it on the local stand-in); WideCalendarUiTest.tc_6_1_2"
+    - id: SPEC-002/US-6.AC-2
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:189 (dayWorkouts is filtered by the selected day); :275-291 (pointer, Enter/Space and semantics onClick open the workout)"
+        - "SignedInShell.kt:89 (onOpenWorkout opens the workout to view or edit)"
+        - "WideCalendarUiTest.tst_002_tc_6_2_1"
+    - id: SPEC-002/US-6.AC-3
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:69 (wide calendar only in LayoutMode.Wide)"
+        - "WideCalendarUiTest.tst_002_tc_6_3_1, WideCalendarUiTest.tc_6_3_2"
+    - id: SPEC-002/US-6.AC-4
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:114 and :116 (today is selected when the wide calendar opens)"
+        - "WideCalendarUiTest.tst_002_tc_6_4_1"
+    - id: SPEC-002/US-6.AC-5
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:230 (the day panel has its own scroll area); :199 (the month column scrolls separately)"
+        - "WideCalendarUiTest.tst_002_tc_6_5_1"
+    - id: SPEC-002/US-6.AC-6
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:237 (an empty day's panel holds only StartButton 'Log workout')"
+        - "WideCalendarUiTest.tc_6_6_1"
+        - "whether the top button also stays is F-2 (waits on Q-TASK-25-1)"
+  test_cases:
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "WideCalendarE2eTest.tst_002_tc_6_1_1: e2e, 1280 × 800, 2026-03-08 with 5 exercises × 3 sets, selected"
+        - "asserts all sets and all 31 cells inside the window, and the panel next to the month"
+        - "not run in the PR pipeline (e2e level); the coder passed it on the local stand-in at 68d034f; the merge 191664a changes no app code"
+    - id: TC-6.1.2
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tc_6_1_2: 1024 × 800, the same workout, asserts monthAndPanelSideBySide(); acceptance gate (ui): success"]
+    - id: TC-6.2.1
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tst_002_tc_6_2_1: click on 2026-03-10; Back Squat is in the panel, Bench is not, and the opened workout shows 'Save workout'"]
+    - id: TC-6.3.1
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tst_002_tc_6_3_1: 400 px, asserts not side by side"]
+    - id: TC-6.3.2
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tc_6_3_2: 1023 px, asserts not side by side"]
+    - id: TC-6.4.1
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tst_002_tc_6_4_1: clock 2026-12-15; December 2026, selectedDays() == [2026-12-15], the 2026-12-10 workout is not in the panel"]
+    - id: TC-6.5.1
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tst_002_tc_6_5_1: 40 exercises; scrolls the panel to its end, the month stays fully visible, and the 40th exercise is seen"]
+    - id: TC-6.6.1
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tc_6_6_1: 2026-03-12 without a workout; 'Log workout' in the Day panel and dayPanelTexts() == ['Log workout']"]
+  design_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:69, :104-108 (wide calendar side by side; other screens keep the 560 px column through ScreenFrame)"
+        - "CalendarScreen.kt:114-116 (today selected when the screen opens), :230 (the panel scrolls)"
+    - id: SPEC-002/BR-4
+      verdict: met
+      evidence: ["SignedInShell.kt:69 (Wide only from layoutModeFor); TC-6.3.2 at 1023 px, TC-6.1.2 at 1024 px"]
+    - id: AP-1
+      verdict: met
+      evidence: ["CalendarScreen.kt:259 (one getWorkout per workout of the selected day, keyed by summary.id); listWorkouts for the month unchanged"]
+    - id: "DES-002 §3.2 upper-case display text (Q-8)"
+      verdict: met
+      evidence: ["CalendarScreen.kt:248 ExerciseName draws exercise names in mixed case, the exception DES-002 v4 §3.2 now states (Q-8)"]
+    - id: "UXD-002 §3 'Calendar, wide, a day without workouts'; DES-002 §3.2 Start button; DES-002 §13"
+      verdict: unclear
+      evidence: ["CalendarScreen.kt:190-193 hides the top 'Log workout' when the panel holds one; see F-2 (waits_on Q-TASK-25-1)"]
+  findings:
+    - id: F-2
+      severity: major
+      about: "CalendarScreen.kt:190-193; UXD-002 §3; DES-002 §3.2 'Start button'; DES-002 §13 risk 'Two Log workout buttons'"
+      text: >-
+        F-2 from round 1 is still open. Q-TASK-25-1 has no answer from the human. The recorded answers cover only
+        Q-TASK-25-2. In the change request the coder lists Q-TASK-25-1 under "Decided by the agent", marks it answered and
+        picks (b): the top button is hidden. Hiding a button users see is behaviour. It is not an SA-7 choice, and no
+        standing answer covers it, so only the human can answer it. One more piece of evidence for the human: the
+        approved DES-002 (since v1, still in v4) §13 names the risk "Two 'Log workout' buttons on the calendar of an empty
+        month, and on the wide layout's empty day". Its mitigation is that the groups "Empty month" and "Day panel" tell
+        the two apart. So the Design expects both buttons on an empty day, which is option (a). Option (a) means the top
+        button stays at CalendarScreen.kt:193. If a wide-layout ui case then finds two buttons, the support's
+        startNewWorkout (WorkoutScreens.kt:212) also needs to exclude the "Day panel" group, the same way it excludes
+        "Empty month".
+      suggestion: >-
+        Reopen Q-TASK-25-1 (status: open, blocking: no, changes_artifact: [DES-002] for option b). Move it from
+        "Decided by the agent" to "Open questions", and cite DES-002 §13 under option (a).
+      waits_on: Q-TASK-25-1
+    - id: F-4
+      severity: minor
+      about: "SignedInShell.kt:104-108"
+      text: "Carried over from round 1 and unchanged. Resizing the window across 1024 px resets the shown month and the selected day."
+      suggestion: "Keep one call site of CalendarScreen, or hoist month and selected into the shell."
+      waits_on: null
+    - id: F-5
+      severity: minor
+      about: "CalendarScreen.kt:189-193, 237"
+      text: "Carried over from round 1 and unchanged. After a month change in the wide layout, the selection stays in the old month, so the panel shows only 'Log workout' for a day that isn't on screen."
+      suggestion: "At most raise a question; any new behaviour needs the Spec."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "CalendarScreen.kt:271-283 (F-1 fix)"
+      text: >-
+        The keyboard fix is right. onKeyEvent sits before focusable() in the chain, so the row's focus target receives
+        the keys. KeyDown and KeyUp of Enter and Space are both consumed, and only KeyUp opens the workout. The focus ring
+        uses the theme's `focus` colour at 2 dp. focusable() doesn't merge the child texts. No check of the coder's own
+        proves keyboard opening, and the canvas-drawn web hides it from the automated scan. The screen-reader and keyboard
+        review of BRF-003 §9 should include it.
+      suggestion: ""
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: true           # harness fix in acceptance_support (sdlc/scope.yaml)
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-3]

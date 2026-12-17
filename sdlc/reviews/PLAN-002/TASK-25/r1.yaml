@@ -1,0 +1,216 @@
+id: REV-TASK-25-r1
+type: review
+task: PLAN-002/TASK-25
+change_request: "pull request #471"
+commit: "49c4dd66cc3d0a4128606d7d6f59aabdc7d7a52e"
+round: 1
+date: 2026-12-17
+packet: "2f01a5e838d2a44a5fd5f3c98a75c9ef300d6de86525d8dcfd34a8392a21e83d"
+agents:
+  author: "coder@7 (Claude Code / claude-sonnet-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Kotlin lint (ktlint, Android lint)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; "Acceptance tests (compile all levels, helper, ui)": success
+  contract: pass           # covered by the acceptance gate; this task changes no operation
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; diff touches COMP-3 and one acceptance_support file (harness fix)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-6.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:69 (wide calendar outside ScreenFrame)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:188 (month at most 560 dp, 60 % at the narrowest) and :191 (month column)"
+        - "WideCalendarE2eTest.tst_002_tc_6_1_1 (coder's run against the local stand-in); WideCalendarUiTest.tc_6_1_2"
+    - id: SPEC-002/US-6.AC-2
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:181 (dayWorkouts filtered by the selected day), :265-270 (pressing a workout calls onOpenWorkout)"
+        - "SignedInShell.kt:89 (onOpenWorkout opens OpenedWorkout to view or edit)"
+        - "WideCalendarUiTest.tst_002_tc_6_2_1"
+        - "keyboard operation of the opening is F-1"
+    - id: SPEC-002/US-6.AC-3
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:69 (wide calendar only in LayoutMode.Wide; layoutModeFor from TASK-23 at :56)"
+        - "WideCalendarUiTest.tst_002_tc_6_3_1, WideCalendarUiTest.tc_6_3_2"
+    - id: SPEC-002/US-6.AC-4
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:104 (month of today), :106 and :108 (today selected in the wide layout)"
+        - "WideCalendarUiTest.tst_002_tc_6_4_1"
+    - id: SPEC-002/US-6.AC-5
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:222 (the day panel scrolls on its own), :191 (the month column is separate)"
+        - "WideCalendarUiTest.tst_002_tc_6_5_1"
+    - id: SPEC-002/US-6.AC-6
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:229 (an empty day shows only StartButton 'Log workout')"
+        - "WideCalendarUiTest.tc_6_6_1"
+        - "the top button hidden for such a day is F-2 (waits on Q-TASK-25-1)"
+  test_cases:
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "WideCalendarE2eTest.tst_002_tc_6_1_1: e2e level, 1280 × 800 window, 2026-03-08, 5 exercises × 3 sets, day selected by click"
+        - "asserts every exercise and set inside the window, all 31 March cells inside the window, and panel right of month with shared height"
+        - "not run in the PR pipeline (e2e level); the coder reports it passes against the local stand-in (run-browser-e2e-local.sh)"
+    - id: TC-6.1.2
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.tc_6_1_2: ui level, WindowWidth.WIDE = 1024, heightDp 800, the same 5 × 3 workout on 2026-03-08, selected"
+        - "asserts monthAndPanelSideBySide() and the five exercises in the Day panel; acceptance gate (ui): success"
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.tst_002_tc_6_2_1: Bench on 2026-03-08 and Back Squat on 2026-03-10, click on 2026-03-10"
+        - "asserts Back Squat in the panel, side by side, Bench not in the panel, and the opened workout shows 'Save workout'"
+    - id: TC-6.3.1
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tst_002_tc_6_3_1: 400 px, allowWide set, asserts not side by side"]
+    - id: TC-6.3.2
+      verdict: proven
+      evidence: ["WideCalendarUiTest.tc_6_3_2: 1023 px, allowWide set, asserts not side by side"]
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.tst_002_tc_6_4_1: fixed clock 2026-12-15, workouts on 2026-12-15 and 2026-12-10"
+        - "asserts December 2026, selectedDays() == [2026-12-15], Bench shown and Squat not shown in the panel"
+    - id: TC-6.5.1
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.tst_002_tc_6_5_1: 1280 × 800, 40 exercises on 2026-03-08, selected"
+        - "scrolls the panel's own scroll area to its end, checks monthFullyVisible(31) at every step, and sees all 40 including the 40th"
+    - id: TC-6.6.1
+      verdict: proven
+      evidence:
+        - "WideCalendarUiTest.tc_6_6_1: 2026-03-12 selected with no workout"
+        - "asserts a 'Log workout' button in the Day panel and dayPanelTexts() == ['Log workout']"
+  design_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:56 (mode from width and allowWide), :69 and :104-108 (wide calendar side by side; other screens keep the 560 px column via ScreenFrame, :107 and :138)"
+        - "CalendarScreen.kt:106-108 (today selected when the screen opens), :222 (panel scrolls)"
+    - id: SPEC-002/BR-4
+      verdict: met
+      evidence: ["SignedInShell.kt:69 (Wide only from layoutModeFor); TC-6.3.2 at 1023 px and TC-6.1.2 at 1024 px"]
+    - id: AP-1
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:115 (listWorkouts for the month, unchanged); :249-251 (one getWorkout per workout of the selected day, keyed by summary.id)"
+        - "failure maps to the catch-all message, :255 and :289 (SA-2)"
+    - id: UXD-002 §3 "Calendar, wide, a day without workouts"
+      verdict: unclear
+      evidence: ["CalendarScreen.kt:182-185 hides the top 'Log workout' when the panel has its own; see F-2 (waits_on Q-TASK-25-1)"]
+    - id: DES-002 §3.2 upper-case display text / UXD-002-theme.yaml typography.title
+      verdict: unclear
+      evidence: ["CalendarScreen.kt:240-242 draws exercise names in the title style without upper case; see F-3 (waits_on Q-TASK-25-2)"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "SPEC-002/US-6.AC-2; CalendarScreen.kt:262-271 (PanelWorkout)"
+      text: >-
+        A workout in the day panel can be opened only by a pointer tap. The row uses pointerInput(detectTapGestures) and a
+        semantics onClick, but it has no focusable or key handling. A keyboard user on a desktop browser can't move focus
+        to the row or open it with Enter or Space. The day cells, which use clickable, can be reached. SPEC-002/NFR-2 keeps
+        SPEC-001/NFR-7 (WCAG 2.1 AA on the web), and keyboard operation (2.1.1) is level A. The automated scan won't catch
+        it, because the screen is drawn on a canvas.
+      suggestion: >-
+        Keep the texts as separate nodes, but make the row focusable (Modifier.focusable() with an interaction source) and
+        open it on Enter or Space (onKeyEvent). Show the theme's focus ring (`focus`) on it. Add a unit or ui check of your
+        own if you can; don't change the acceptance tests.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "UXD-002 §3 'Calendar, wide, a day without workouts'; DES-002 §3.2 Calendar 'Start button'; CalendarScreen.kt:182-185"
+      text: >-
+        For a day with no workout, the wide layout hides the calendar's own 'Log workout' at the top, so the only start
+        button is the one inside the day panel. The panel is a scrolling area. UXD-002 §3 says 'As above' (the title and
+        'Log workout' at the top) plus the panel's button. DES-002 §3.2 says the start button is 'one button outside the
+        scrolling area'. It names two buttons only for the empty month. The author called this an SA-7 choice. SA-7 covers
+        only choices that nobody outside the task sees, and users see this one. Keeping both buttons would break the
+        existing harness, which finds the calendar's button with onNode and excludes only the 'Empty month' group
+        (tests/acceptance/src/ui/.../support/WorkoutScreens.kt:211-214). The Design leaves this open, so it needs an answer.
+      suggestion: >-
+        Raise Q-TASK-25-1 (blocking: no, changes_artifact: [DES-002], and TST-002 support if option a). (a) Keep both
+        buttons. DES-002 §3.2 then names the Day panel's 'Log workout' as a second button, like the empty month's, and the
+        test support's startNewWorkout also excludes the 'Day panel' group. (b) Keep this behaviour. DES-002 §3.2 and
+        UXD-002 §3 then state that the top button is hidden while the panel holds one.
+      waits_on: Q-TASK-25-1
+    - id: F-3
+      severity: major
+      about: "DES-002 §3.2 'Upper-case display text'; UXD-002-theme.yaml typography.title (case: upper, 'month, exercise names'); CalendarScreen.kt:240-242"
+      text: >-
+        The day panel draws exercise names in the title style but not in upper case. The theme and DES-002 §3.2 say this
+        style is drawn upper case, while the accessibility tree keeps the given words. The author reports that the shared
+        UpperCaseText (Controls.kt:164-173, clearAndSetSemantics text) reaches the browser's accessibility tree only as a
+        label. Then the e2e helper assertWorkoutListedInPanel (getByText exact, WideCalendarJourney.kt:82) can't find the
+        names. The Design's rule and the e2e locator conflict, and the author mentioned it only under 'Other choices'.
+      suggestion: >-
+        Raise Q-TASK-25-2 (blocking: no, changes_artifact: [DES-002], or TST-002 for option b). (a) Accept mixed-case
+        exercise names in the day panel, and DES-002 §3.2 / UXD-002 note the exception. (b) Keep upper case, and the e2e
+        support finds the names by accessible name (getByLabel) instead of text. (c) The web's text semantics are changed
+        so that the browser exposes the original words as text, if that can be shown to work.
+      waits_on: Q-TASK-25-2
+    - id: F-4
+      severity: minor
+      about: "SignedInShell.kt:104-108"
+      text: >-
+        CalendarScreen sits at a different place in the composition depending on wideCalendar (inside ScreenFrame or not).
+        Resizing the window across 1024 px therefore resets the shown month and the selected day. D-4 recomputes the mode
+        on resize but says nothing about keeping state, so this is quality, not a defect.
+      suggestion: "Keep one call site, for example by choosing the wrapper with a modifier, or by hoisting month and selected into the shell."
+      waits_on: null
+    - id: F-5
+      severity: minor
+      about: "CalendarScreen.kt:181-185, 229"
+      text: >-
+        After moving to another month in the wide layout, the selected day stays in the old month. The panel then shows
+        only 'Log workout' for a day that isn't on screen, because summaries hold only the shown month.
+      suggestion: "Consider clearing or moving the selection on a month change; any new behaviour needs the Spec, so at most raise a question."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "tests/acceptance/src/e2eBrowser/.../support/MouseClick.kt (harness fix)"
+      text: >-
+        The harness fix changes only acceptance_support code. It waits for 'attached' instead of 'visible', and it wheels
+        the canvas until the control has a box. It changes no test, case data or assertion. It doesn't make TC-6.1.1 easier:
+        the day cell 2026-03-08 could have no box only if the month were taller than the window, and the case's later
+        assertions still require all 31 cells and the whole workout inside the window. Per sdlc/scope.yaml, a harness fix
+        makes the task's review human.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "UXD-002 §3 'Calendar, wide' (the title at the top)"
+      text: >-
+        Neither the wide nor the phone calendar shows a screen title. The phone calendar already had none before this
+        change, so this isn't raised against this task. Worth checking which task owns the titles.
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "WideCalendarUiTest names"
+      text: >-
+        Case names mix 'tc_6_1_2' and 'tst_002_tc_6_2_1'. Both start with the case ID in underscore form. If TST-001 has
+        the same IDs, the bare form may be ambiguous. That is for the test task, not this one.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: true           # harness fix in acceptance_support (sdlc/scope.yaml)
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
