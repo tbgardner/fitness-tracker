@@ -257,3 +257,12 @@ entries:
     secret, platform setting or human-review component is touched. Both round-1 findings are resolved.'
   link: sdlc/reviews/gates/PLAN-002-v7-r2.yaml
   status: to_confirm
+- id: D-29
+  at: '2026-12-17T04:46:59Z'
+  kind: decision
+  subject: PLAN-002/TASK-11
+  text: '(standing answer) Q-TASK-11-1, `status: answered`, `blocking: no`, `answer: "SA-3: the output folder layout (<output>/android|ios/{calendar,log-workout,prs}.png),
+    the variable name STORE_SCREENSHOTS_DIR and the `screenshots` argument of check-visual-refresh.sh are placeholders in
+    support/StoreScreenshots.kt; TASK-29 provides them and adjusts that one file if its layout differs."`'
+  link: https://github.com/tbgardner/fitness-tracker/pull/464
+  status: to_confirm
