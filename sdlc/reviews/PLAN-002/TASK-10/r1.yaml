@@ -1,0 +1,56 @@
+id: REV-TASK-10-r1
+type: review
+task: PLAN-002/TASK-10
+change_request: "pull request #462"
+commit: "d335214c74094b27d19f7b07a7c441d8afb29ad0"
+round: 1
+date: 2026-12-17
+packet: "389a6170b97da58101c42cbecd2a8a2e6e2b7486366c4af875cdae422088c732"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Kotlin unit tests", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the e2e level runs only after the dev deployment
+  cases: pass              # Acceptance gate: success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: not_reported   # no separate security-scan job in this run's results; pr-pipeline overall: success
+  scope: pass              # "Which parts changed": success; check_change.py PLAN-002 TASK-10 run locally → "1 changed paths, type test; change checks passed"
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases:
+    - id: TC-9.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/TabTitleE2eTest.kt:10 `tst_002_tc_9_2_1 the title of the browser tab is Liftbook`: the name has the TST-002 prefix in underscore form. The prefix is needed because TST-001 also has a TC-9.2.1 (sdlc/artifacts/*/TST-001.yaml:672, a unit PR case), conventions:239"
+        - "given (the web app open in a browser): Visitor opens DevStack.WEB_APP_URL (support/Journey.kt:121). seeLoginScreen() (Journey.kt:251) waits until the app has rendered, so the title is read after start-up"
+        - "when/then: tabTitle() = page.title() (Journey.kt:249). assertEquals(\"Liftbook\", title) at TabTitleE2eTest.kt:20 uses the case's exact value and asserts nothing more"
+        - "level e2e: it is in the e2eBrowser source set, runs through e2eTest() against dev (Journey.kt:288), and saves a screenshot to build/evidence/TC-9.2.1/ (Journey.kt:125) as the TST-002 strategy asks"
+        - "fails now for the right reason: app/src/wasmJsMain/resources/index.html:6 still has <title>Fitness tracker</title>, and nothing in app/src/wasmJsMain sets document.title, so the assertion fails on dev until the title changes"
+  design_conformance: []   # the task implements no decision, rule, access pattern or operation
+  findings:
+    - id: F-1
+      severity: note
+      about: TC-9.2.1
+      text: "The test has not run yet. The e2e level needs the dev stack, and acceptance.webAppUrl is empty here. The DoD item 'it fails now because the title is still the old one' rests on reading the code (index.html:6), not on a run. The first post-deployment browser e2e run should show it failing on the assertion ('the title of the browser tab'), not on reaching the login screen."
+      suggestion: "Check the first post-merge browser e2e result for TC-9.2.1."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TabTitleE2eTest.kt:12"
+      text: "The 'app has started' signal is the Log in button (Texts.LOG_IN). The ownership note in the TST-002 strategy has test tasks update the login-screen checks before the screens change, so this helper stays in step with those tasks. There is no change for this task."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
