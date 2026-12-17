@@ -50,7 +50,7 @@ class WideCalendarUiTest {
     private val fiveExercises = listOf(BENCH, SQUAT, ROW, numberedExercise(1), numberedExercise(2))
 
     @Test
-    fun `tst_002_tc_6_1_2 at 1024 px the month and the day's workout are side by side`() = runComposeUiTest {
+    fun `tc_6_1_2 at 1024 px the month and the day's workout are side by side`() = runComposeUiTest {
         // Given the same user and workout (2026-03-08, 5 exercises of 3 sets), in a browser window of 1024 × 800 px
         val api = FakeHistoryApi(workouts = mutableListOf(workoutWithSets(1, "2026-03-08", fiveExercises)))
         startWideCalendarApp(api, widthDp = WindowWidth.WIDE, heightDp = 800, now = MARCH_2026_NOW)
@@ -103,7 +103,7 @@ class WideCalendarUiTest {
     }
 
     @Test
-    fun `tst_002_tc_6_3_2 in a window 1023 px wide the phone layout is used`() = runComposeUiTest {
+    fun `tc_6_3_2 in a window 1023 px wide the phone layout is used`() = runComposeUiTest {
         // Given a logged-in user in a browser window 1023 px wide, on Calendar
         startWideCalendarApp(FakeHistoryApi(), widthDp = WindowWidth.JUST_BELOW_WIDE)
 
@@ -162,7 +162,7 @@ class WideCalendarUiTest {
     }
 
     @Test
-    fun `tst_002_tc_6_6_1 a day with no workout shows only a Log workout button in the day panel`() = runComposeUiTest {
+    fun `tc_6_6_1 a day with no workout shows only a Log workout button in the day panel`() = runComposeUiTest {
         // Given a logged-in user in the wide layout with 2026-03-12 selected, a day with no workout
         startWideCalendarApp(FakeHistoryApi(), widthDp = WindowWidth.WIDE, heightDp = 800, now = MARCH_2026_NOW)
         waitForMonth("March 2026", "2026-03")
