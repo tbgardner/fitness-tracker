@@ -1,0 +1,75 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in a project thread, for the tech lead) from the
+# December 2026 Cognito bill, after the tech lead chose "Lite tier + reuse test accounts" (2026-12-18). This record is the Lite
+# part only; reusing test accounts in the acceptance tests is a separate change.
+
+id: FLC-044
+version: 1
+type: maintenance          # no behaviour change for users: the pools keep every feature they use, only the price per user changes
+title: "Put both Cognito user pools on the Lite feature plan"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  Cost Explorer, Cognito, 2026-12-01 to 2026-12-18 (daily export from the tech lead): $0 through 12-11, then $17.70, $24.75, $9.42,
+  $15.69, $18.855, $17.37 and $11.01 a day, $114.80 in all, against SPEC-001/NFR-4 (whole product at most $10 a month). Every daily
+  amount is a whole number of $0.015, the Essentials price per monthly active user (MAU) past the free 10,000 MAU per account; Lite
+  ($0.0055) and Plus ($0.02) don't divide them. The CDK user pool sets no feature plan, so AWS created both pools on Essentials.
+  The users are the acceptance tests' own: the job "Acceptance tests against dev" (deploy.yml) ran 238 times from 12-01 to 12-18,
+  and each run signs up fresh test users in the dev pool and deletes them afterwards. A deleted user still counts as an MAU for
+  the month. From 12-13 to 12-18 the charge is about 105 MAU per run, every day. The free 10,000 were used up on 12-11.
+created: 2026-12-18
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: [SPEC-001/NFR-4]   # the cost the change brings back towards; its threshold is unchanged
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # COMP-4 stays a Cognito user pool; the plan is a pricing setting of it
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one property and its test
+
+artifact_changes: []
+
+task:
+  id: FLC-044/TASK-1
+  title: "Set the Lite feature plan on the user pool, in both stacks"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # COMP-4 identity (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-4]       # infra/lib/identity/**, infra/test/identity/**
+  context:
+    - "infra/lib/identity/fitness-user-pool.ts: the one UserPool construct, used by the dev and the prod stack"
+    - "infra/test/identity/identity.test.ts: the template assertions for both pools"
+    - "Cognito feature plans (docs: cognito-sign-in-feature-plans): Lite has sign-up, sign-in, SRP, refresh tokens, Lambda triggers.
+       Only Essentials and Plus have email MFA, passwordless, passkeys, access-token customisation, managed login, refresh-token
+       rotation, point-in-time recovery: the pools use none of them (enableTokenRevocation is token revocation, not rotation)"
+    - "CloudFormation AWS::Cognito::UserPool UserPoolTier: LITE | ESSENTIALS | PLUS, update requires no interruption (the pool is kept)"
+    - "Cognito pricing: Lite $0.0055 per MAU past 10,000 free per account; Essentials $0.015"
+  change: >
+    In infra/lib/identity/fitness-user-pool.ts set `featurePlan: FeaturePlan.LITE` on the UserPool (CloudFormation UserPoolTier
+    LITE), for both stacks, with a comment saying why. Add one assertion to infra/test/identity/identity.test.ts that each stack's
+    pool has UserPoolTier LITE. Nothing else changes: no other pool or client property, no trigger, no test, no workflow.
+  definition_of_done:
+    - "infra jest suite passes (130 tests, including the new one) and tsc reports nothing"
+    - "The synthesised templates of both stacks differ from main only by UserPoolTier: LITE on the user pool (an update with no interruption, so the pool and its users are kept)"
+    - "After the merge, the deploy run updates the dev pool in place and 'Acceptance tests against dev' passes (sign-up, codes from the code catcher, login, password reset, account deletion all still work on Lite)"
+    - "After prod is deployed, both pools show the Lite plan in the Cognito console"
+    - "From the next full day after the change, the daily Cognito cost per MAU past the free tier is $0.0055"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
