@@ -1,8 +1,8 @@
-# PLAN-002 v10 — Fitness tracker — visual refresh
+# PLAN-002 v11 — Fitness tracker — visual refresh
 
 > Generated from `PLAN-002.yaml` — do not edit. Status: **approved**. Parent: DES-002 v5, TST-002 v4, UXD-002 v4.
 
-**32 tasks** — 29 agent, 3 human — in 12 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
+**32 tasks** — 28 agent, 4 human — in 12 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
 
 ## MS-1: Theme and navigation
 
@@ -60,6 +60,6 @@ Store screenshots, verification that nothing but the look changed, and the PM's 
 | TASK-11 | Write the e2e tests for the store screenshots | agent | S | ai | 2 | TASK-3 | 0 |
 | TASK-28 | PM signs off the app icon and the logo | human | S | none | 10 | TASK-4, TASK-18, TASK-26 | 2 |
 | TASK-29 | Collect the store screenshots and check their sizes | agent | M | human | 11 | TASK-3, TASK-11, TASK-27 | 2 |
-| TASK-30 | Verify that behaviour, the shared module and the web size are unchanged | agent | S | ai | 11 | TASK-27 | 0 |
+| TASK-30 | Verify that behaviour, the shared module and the web size are unchanged | human | S | none | 11 | TASK-27 | 0 |
 | TASK-31 | PM signs off that every screen matches direction A, and the screen-reader review | human | S | none | 12 | TASK-4, TASK-27, TASK-30 | 1 |
 | TASK-32 | PM checks the name in the store listings and signs off the store screenshots | human | S | none | 12 | TASK-4, TASK-15, TASK-29 | 2 |
