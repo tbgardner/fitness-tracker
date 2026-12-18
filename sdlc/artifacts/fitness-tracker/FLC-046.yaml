@@ -6,7 +6,7 @@ id: FLC-046
 version: 1
 type: small_change         # TST-001, TST-002 and DES-001 change how tests get users and what the test role may do; the apps don't change
 title: "Let acceptance tests reuse fixed test accounts, so only tests of a new sign-up create users"
-status: approved           # approved 2026-12-18 by the tech lead and the PM in the project thread
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-18: #502 merged (d9cf313); run 50355326368 created the fixed accounts, run 50358003839 passed creating none, 40 new users per run
 origin: >
   Cognito bills each user once per calendar month (monthly active users, MAU); the first 10,000 per account are free. TST-001
   test_data has every test sign up its own users and remove them afterwards, and a removed user still counts for the month. The
