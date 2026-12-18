@@ -6,7 +6,7 @@ id: FLC-040
 version: 1
 type: maintenance          # no behaviour change: the app is as UXD-002 says; the e2e harnesses press a button the restyle duplicated
 title: "Make the e2e harnesses press the calendar's own Log workout button, and fix the auth-screen cases after the wordmark"
-status: approved                 # draft | in_review | approved | done | rejected
+status: done                     # draft | in_review | approved | done | rejected — done 2026-12-18: #489 merged (7874dc6)
 origin: >
   deploy.yml run 50232507582 (PLAN-002/TASK-29, 2026-12-18): acceptance-dev failed, deploy-prod skipped. Since PLAN-002/TASK-23
   (#450) the calendar has up to three buttons named "Log workout": the floating start button (SignedInShell), the one in the
