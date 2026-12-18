@@ -6,7 +6,7 @@ id: FLC-039
 version: 1
 type: maintenance          # no behaviour change: two smoke tests of the infra harness still describe the app before PLAN-002
 title: "Update the infra harness smoke tests to the app after the Liftbook rename"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-18: #483 merged (aa9eda9)
 origin: >
   PLAN-002/TASK-29, Q-TASK-29-4 (PR 482). The pull-request pipeline fails two smoke tests in
   tests/acceptance/src/infra/harness.test.ts that PLAN-002/TASK-5 wrote against the app before PLAN-002:
