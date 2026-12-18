@@ -5,20 +5,20 @@
 id: TST-002
 type: test
 title: "Fitness tracker — visual refresh"
-version: 3
+version: 4
 status: approved
 parents:
   - id: SPEC-002
     version: 3   # cases are written from this
   - id: DES-002
-    version: 2   # strategy and levels are based on this
+    version: 5   # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test-design agent)"
 created: 2026-12-15
-updated: 2026-12-16
+updated: '2026-12-18'
 approvals:
   cases: { by: "Tiberiu Gradinariu, through FLC-038", at: 2026-12-16 }
-  strategy: { by: "Tiberiu Gradinariu, through FLC-038", at: 2026-12-16 }
+  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-18 }
 
 strategy:
   levels:
@@ -44,11 +44,16 @@ strategy:
     e2e: >
       Full app against dev, as in TST-001: a browser on every merge (the window size set to 1280 × 800 for TC-6.1.1; the
       tab title read for TC-9.2.1), the Android emulator on every merge and the iOS simulator on demand
-      (TST-001: iOS e2e is not part of milestone acceptance). Each run saves a screenshot per case. TC-10.1.1, TC-10.3.1 and
-      TC-10.3.2 use the screenshots of the Android and iOS runs for Calendar, log workout (with previous performance) and
-      PRs that the e2e workflows copy into a pipeline output (D-11); TC-10.3.1 checks their sizes against the store rules
-      with `check-visual-refresh.sh screenshots`. The same files are the screenshot evidence for the PM's sign-off of
-      TC-1.1.1 (conventions: Test design rule 12).
+      (TST-001: iOS e2e is not part of milestone acceptance). Each run saves a screenshot per case. The post-deployment
+      gate runs the cases at this level only.
+    e2e-ios: >
+      The store screenshot cases TC-10.1.1, TC-10.3.1 and TC-10.3.2. They need the screenshots of both the Android and the
+      iOS run, for Calendar, log workout (with previous performance) and PRs, which the e2e workflows copy into a pipeline
+      output (D-11). The iOS run (started on demand) joins the set the post-deployment run saved for Android with the iOS
+      set, then runs these cases on the joined sets; TC-10.3.1 checks their sizes against the store rules with
+      `check-visual-refresh.sh screenshots`. The post-deployment gate does not run this level, because the iOS run is not
+      part of it. The same files are the screenshot evidence for the PM's sign-off of TC-1.1.1 (conventions: Test design
+      rule 12).
     infra: >
       Checks that need no running app, run on every pull request: the pipeline checks of
       `.github/scripts/check-visual-refresh.sh` (D-10: colours, theme, web size, store ids) with a fixture that holds a
@@ -65,7 +70,7 @@ strategy:
       pull request — unit (implementing agents), ui and infra tests and the pipeline checks of D-10; never against dev
     - >-
       dev — the browser, Android and (on demand) iOS e2e runs after each dev deployment from `main`, as in TST-001; they
-      make the screenshot evidence and the store screenshots
+      make the screenshot evidence and the store screenshots; the e2e-ios cases run in the iOS run only
     - >-
       internal-testing builds on Android and iOS, and the design canvas — the PM's sign-off cases (TC-7.2.1, TC-8.3.1)
     - >-
@@ -83,7 +88,7 @@ strategy:
     test; `.github/store-ids.txt`, D-10), taken from the app as it is before the first screen task. The web size baseline
     (`.github/web-size-baseline.txt`) is recorded by the Plan's first task from the unchanged app (D-10).
   ownership: >
-    Cases at ui, e2e and infra level are turned into executable tests by a test agent in `tests/acceptance/`;
+    Cases at ui, e2e, e2e-ios and infra level are turned into executable tests by a test agent in `tests/acceptance/`;
     implementing agents may not change them: a needed change becomes an open question. The pipeline check scripts of
     D-10 and the CDK assertion tests belong to the infra-level cases, so a test agent writes their tests; the script
     itself is implementation (COMP-11). Existing TST-001 UI and e2e tests that look for "Log out" on every signed-in
@@ -378,7 +383,7 @@ test_cases:
       then: "both are unchanged" }
 
   # ── US-10 Store screenshots ──
-  - { id: TC-10.1.1, verifies: [SPEC-002/US-10.AC-1], kind: positive, level: e2e,
+  - { id: TC-10.1.1, verifies: [SPEC-002/US-10.AC-1], kind: positive, level: e2e-ios,
       given: "every screen is restyled",
       when: "the screenshots are made",
       then: "the PM has screenshots of restyled screens for the Google Play listing and for the App Store listing, taken from the screenshot evidence of the end-to-end runs" }
@@ -387,11 +392,11 @@ test_cases:
       given: "the screenshots for both stores",
       when: "the PM reviews them",
       then: "the PM signs off that they show the restyled screens and are good enough to publish" }
-  - { id: TC-10.3.1, verifies: [SPEC-002/US-10.AC-3], kind: positive, level: e2e,
+  - { id: TC-10.3.1, verifies: [SPEC-002/US-10.AC-3], kind: positive, level: e2e-ios,
       given: "the Android and iOS end-to-end runs",
       when: "the screenshots are made",
       then: "each store has exactly three screenshots: Calendar, log workout (with previous performance) and PRs, in the sizes the store requires for one phone size" }
-  - { id: TC-10.3.2, verifies: [SPEC-002/US-10.AC-3], kind: negative, level: e2e,
+  - { id: TC-10.3.2, verifies: [SPEC-002/US-10.AC-3], kind: negative, level: e2e-ios,
       given: "the screenshots made for the stores",
       when: "the set is checked for the web app",
       then: "there are no web screenshots" }
@@ -415,3 +420,7 @@ changelog:
     date: 2026-12-16
     author: "Claude (by hand), for the tech lead and the PM"
     change: "SPEC-002 v3, DES-002 v2 (FLC-038): TC-2.8.1 and TC-2.8.2 verify US-2.AC-8, level ui; every other case and the strategy unchanged"
+  - version: 4
+    date: '2026-12-18'
+    author: "Claude (test design agent, sdlc/run revise), for the tech lead"
+    change: "TASK-29's Q-TASK-29-2, answered option b (run the store screenshot cases only in the iOS run and keep them out of the post-deployment gate): new level e2e-ios in strategy.levels (e2e now says the post-deployment gate runs it only), with TC-10.1.1, TC-10.3.1 and TC-10.3.2 moved from e2e to it; environments and ownership mention it; DES parent now DES-002 v5. Cases (given, when, then, verifies) unchanged. v3 was approved on cases: 2026-12-16 by Tiberiu Gradinariu, through FLC-038; strategy: 2026-12-16 by Tiberiu Gradinariu, through FLC-038"
