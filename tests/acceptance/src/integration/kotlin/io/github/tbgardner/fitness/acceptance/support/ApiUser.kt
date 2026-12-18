@@ -31,16 +31,27 @@ suspend fun expectRejected(status: Int, what: String, block: suspend () -> Unit)
 }
 
 /**
- * Runs an API integration test with a verified, logged-in user of its own. At the end the user's data and account are removed
- * through account deletion (AP-8); the Cognito admin delete of the fixture is the fallback (TST-001 test_data: Removal).
+ * Runs an API integration test with a verified, logged-in user of its own. By default the user is the test's fixed account
+ * (TST-001 test_data, FLC-046): verified and with no data when the test starts, and kept afterwards. With [fresh] (a test that
+ * deletes the account) it is a brand-new user, whose data and account are removed at the end through account deletion (AP-8), the
+ * Cognito admin delete of the fixture being the fallback (TST-001 test_data: Removal).
  */
-fun apiTest(caseEmail: String = "user@example.com", block: suspend ApiUser.() -> Unit): Unit = runBlocking {
+fun apiTest(caseEmail: String = "user@example.com", fresh: Boolean = false, block: suspend ApiUser.() -> Unit): Unit =
+    apiTestAs(caseEmail, fresh, FixedAccounts.callerKey(), block)
+
+/** [apiTest] for the test that [testKey] names (see [FixedAccounts.callerKey]). */
+internal fun apiTestAs(caseEmail: String, fresh: Boolean, testKey: String, block: suspend ApiUser.() -> Unit): Unit = runBlocking {
     withTimeout(10.minutes) {
         SignUpFixture().use { fixture ->
-            val account = fixture.verifiedAccount(caseEmail)
+            val email =
+                if (fresh) {
+                    fixture.verifiedAccount(caseEmail).email
+                } else {
+                    FixedAccounts.email(caseEmail, testKey).also { FixedAccounts.prepare(it, CASE_PASSWORD) }
+                }
             val app = App()
             assertIs<AuthResult.Success<*>>(
-                app.client.signIn(account.email, CASE_PASSWORD),
+                app.client.signIn(email, CASE_PASSWORD),
                 "given: the verified user logs in",
             )
             val api = FitnessApiClient(
@@ -48,12 +59,14 @@ fun apiTest(caseEmail: String = "user@example.com", block: suspend ApiUser.() ->
                 AccessTokenProvider { (app.client.accessToken() as? AuthResult.Success)?.value?.value },
             )
             try {
-                ApiUser(account.email, app, api).block()
+                ApiUser(email, app, api).block()
             } finally {
-                try {
-                    api.requestAccountDeletion(AccountDeletionRequestDto(account.email))
-                } catch (_: Exception) {
-                    // The fixture's admin delete removes the user instead.
+                if (fresh) {
+                    try {
+                        api.requestAccountDeletion(AccountDeletionRequestDto(email))
+                    } catch (_: Exception) {
+                        // The fixture's admin delete removes the user instead.
+                    }
                 }
                 api.close()
             }

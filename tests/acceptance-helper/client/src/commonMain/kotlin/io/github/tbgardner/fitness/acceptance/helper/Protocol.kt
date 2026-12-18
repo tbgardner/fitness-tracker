@@ -19,6 +19,25 @@ object HelperProtocol {
     /** Logs a workout through the API as the test user (FLC-004): sign-in with the COMP-1 Cognito client, then createWorkout. */
     const val OP_LOG_WORKOUT = "logWorkout"
 
+    /**
+     * Removes all of a fixed test account's data except its profile (FLC-046, TST-001 test_data), so a test that reuses the
+     * account starts with no data. Only for fixed accounts: test users whose email's local part holds [FIXED_ACCOUNT_TAG].
+     */
+    const val OP_RESET_USER_DATA = "resetUserData"
+
+    /**
+     * Makes sure the fixed test account exists, is verified and signs in with the given password, then removes its data as
+     * [OP_RESET_USER_DATA] does (FLC-046). It signs the account up (public sign-up, newest stored code, confirmation) only when it
+     * has no account, or after removing one that is pending, in another state or whose password no longer works.
+     */
+    const val OP_PREPARE_FIXED_ACCOUNT = "prepareFixedAccount"
+
+    /** The privacy-notice version a fixed account accepts when it is signed up: the apps' current one (SignUpScreen.kt). */
+    const val FIXED_ACCOUNT_PRIVACY_VERSION = "2026-12-07"
+
+    /** The tag in a fixed test account's email: `user+fixed-<slot>-<test key>@example.com` (TST-001 test_data, FLC-046). */
+    const val FIXED_ACCOUNT_TAG = "+fixed-"
+
     val json = Json { ignoreUnknownKeys = true }
 }
 
@@ -61,4 +80,8 @@ data class HelperResponse(
     val deleted: Boolean? = null,
     /** The logged workout's id (logWorkout only). */
     val workoutId: String? = null,
+    /** How many items were removed (resetUserData, prepareFixedAccount). */
+    val removed: Int? = null,
+    /** Whether the fixed account had to be signed up (prepareFixedAccount only). */
+    val created: Boolean? = null,
 )

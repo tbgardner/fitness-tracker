@@ -18,6 +18,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class HelperServiceTest {
     private val queried = mutableListOf<Pair<String, CodeKind>>()
@@ -160,5 +161,72 @@ class HelperServiceTest {
             server.close()
             serving.join(5_000)
         }
+    }
+
+    // FLC-046: resetUserData, only for fixed test accounts.
+    private val resetFor = mutableListOf<String>()
+    private val resetService =
+        HelperService(
+            codes,
+            users,
+            workouts,
+            userData = { email ->
+                resetFor += email
+                3
+            },
+        )
+
+    @Test
+    fun resetUserDataResetsAFixedAccountAndAnswersHowManyItemsWentAway() {
+        val response = resetService.handle(HelperRequest(HelperProtocol.OP_RESET_USER_DATA, email = "User+Fixed-int-ab12cd@Example.com"))
+        assertTrue(response.ok)
+        assertEquals(3, response.removed)
+        assertEquals(listOf("User+Fixed-int-ab12cd@Example.com"), resetFor)
+    }
+
+    @Test
+    fun resetUserDataRefusesATestUserThatIsNotAFixedAccount() {
+        val response = resetService.handle(HelperRequest(HelperProtocol.OP_RESET_USER_DATA, email = "user+run1-x@example.com"))
+        assertFalse(response.ok)
+        assertTrue(resetFor.isEmpty())
+    }
+
+    @Test
+    fun resetUserDataRefusesAnAddressOutsideExampleCom() {
+        val response = resetService.handle(HelperRequest(HelperProtocol.OP_RESET_USER_DATA, email = "user+fixed-int-ab@gmail.com"))
+        assertFalse(response.ok)
+        assertTrue(resetFor.isEmpty())
+    }
+
+    @Test
+    fun resetUserDataNeedsTheDataTable() {
+        val response = service.handle(HelperRequest(HelperProtocol.OP_RESET_USER_DATA, email = "user+fixed-int-ab@example.com"))
+        assertFalse(response.ok)
+    }
+
+    @Test
+    fun prepareFixedAccountPreparesThenResetsAndSaysWhetherItSignedUp() {
+        val prepared = mutableListOf<Pair<String, String>>()
+        val service = HelperService(codes, users, workouts, { 2 }, { email, password ->
+            prepared += email to password
+            true
+        })
+        val response =
+            service.handle(
+                HelperRequest(HelperProtocol.OP_PREPARE_FIXED_ACCOUNT, email = "user+fixed-web-ab12@example.com", password = "Lift2026"),
+            )
+        assertTrue(response.ok)
+        assertEquals(true, response.created)
+        assertEquals(2, response.removed)
+        assertEquals(listOf("user+fixed-web-ab12@example.com" to "Lift2026"), prepared)
+    }
+
+    @Test
+    fun prepareFixedAccountRefusesOtherTestUsersAndAMissingPassword() {
+        val service = HelperService(codes, users, workouts, { 0 }, { _, _ -> fail("must not prepare") })
+        assertFalse(
+            service.handle(HelperRequest(HelperProtocol.OP_PREPARE_FIXED_ACCOUNT, email = "user+x@example.com", password = "Lift2026")).ok,
+        )
+        assertFalse(service.handle(HelperRequest(HelperProtocol.OP_PREPARE_FIXED_ACCOUNT, email = "user+fixed-web-ab@example.com")).ok)
     }
 }

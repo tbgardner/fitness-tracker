@@ -30,9 +30,9 @@ class LogWorkoutE2eTest {
     @Test
     fun `tc_4_1_1 a saved workout shows a chest dot on today in the calendar`() = e2eTest("TC-4.1.1") { accounts, newVisitor ->
         // Given a logged-in user, on the device's real clock
-        val email = accounts.email("lifter@example.com")
+        val email = accounts.fixedEmail("lifter@example.com")
         val visitor = newVisitor("TC-4.1.1")
-        visitor.signUpAndVerify(accounts, email, "Lift2026")
+        visitor.logInAsFixed(accounts, email, "Lift2026")
         visitor.seeSignedIn()
 
         // When they log Barbell Bench Press with sets 60 kg × 10, 65 kg × 8, 70 kg × 6 and save

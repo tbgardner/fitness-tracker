@@ -82,6 +82,24 @@ class AcceptanceHelper(private val host: String = defaultHelperHost, private val
         return response.workoutId ?: throw AcceptanceHelperException("no workout id in the response")
     }
 
+    /**
+     * Removes all of the fixed test account [email]'s data except its profile (FLC-046): its workouts, performance items, custom
+     * exercises and name locks. Returns how many items were removed. The helper refuses an email that is not a fixed account's.
+     */
+    suspend fun resetUserData(email: String): Int {
+        val response = call(HelperRequest(HelperProtocol.OP_RESET_USER_DATA, email = email))
+        return response.removed ?: throw AcceptanceHelperException("no result in the response")
+    }
+
+    /**
+     * Prepares the fixed test account [email] for a test (FLC-046, TST-001 test_data): verified, signing in with [password], and
+     * with no data. Returns true when the account had to be signed up.
+     */
+    suspend fun prepareFixedAccount(email: String, password: String): Boolean {
+        val response = call(HelperRequest(HelperProtocol.OP_PREPARE_FIXED_ACCOUNT, email = email, password = password))
+        return response.created ?: throw AcceptanceHelperException("no result in the response")
+    }
+
     private suspend fun call(request: HelperRequest): HelperResponse {
         val line = exchange(HelperProtocol.json.encodeToString(HelperRequest.serializer(), request))
         val response = HelperProtocol.json.decodeFromString(HelperResponse.serializer(), line)

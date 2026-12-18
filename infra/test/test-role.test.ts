@@ -139,7 +139,7 @@ describe('dev stack test role', () => {
     });
   });
 
-  test('allows only dynamodb:Query on fitness-test-codes-dev and AdminGetUser and AdminDeleteUser on the dev user pool', () => {
+  test('allows only dynamodb:Query on fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool, and Query and BatchWriteItem on fitness-dev (FLC-046)', () => {
     const [role] = Object.values(roles);
     expect(role.Properties.ManagedPolicyArns).toBeUndefined();
     expect(role.Properties.PermissionsBoundary).toBeUndefined();
@@ -160,6 +160,12 @@ describe('dev stack test role', () => {
               Effect: 'Allow',
               Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser'],
               Resource: { 'Fn::GetAtt': [logicalId(s, s.identity.userPool), 'Arn'] },
+            },
+            {
+              Sid: 'ResetFixedTestAccountData',
+              Effect: 'Allow',
+              Action: ['dynamodb:Query', 'dynamodb:BatchWriteItem'],
+              Resource: { 'Fn::GetAtt': [logicalId(s, s.table.table), 'Arn'] },
             },
           ],
         },

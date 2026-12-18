@@ -20,8 +20,8 @@ class HarnessSmokeE2eTest {
             assertEquals(1280 to 800, size.width to size.height, "the window size")
             assertTrue(visitor.tabTitle().isNotBlank(), "the tab title is read")
 
-            val email = accounts.email("smoke@example.com")
-            visitor.signUpAndVerify(accounts, email, "Lift2026")
+            val email = accounts.fixedEmail("smoke@example.com")
+            visitor.logInAsFixed(accounts, email, "Lift2026")
             visitor.seeSignedIn()
             visitor.screenshot("signed-in")
             visitor.signOut()

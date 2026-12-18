@@ -95,7 +95,11 @@ export class FitnessStack extends Stack {
     addApiRoutes(this.httpApi.api, this.apiFunction.alias);
 
     if (this.codeCatcher) {
-      this.testRole = new TestRole(this, 'TestRole', { codeTable: this.codeCatcher.table, userPool: this.identity.userPool });
+      this.testRole = new TestRole(this, 'TestRole', {
+        codeTable: this.codeCatcher.table,
+        userPool: this.identity.userPool,
+        dataTable: this.table.table,
+      });
     }
 
     // The apps' and the acceptance tests' build configuration (DES-001 §3.1 "Construction"); not secrets.

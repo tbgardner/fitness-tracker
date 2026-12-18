@@ -7,11 +7,12 @@
 # v8: TC-1.10.1 and TC-1.10.2 expect the one "wrong or expired" error (FLC-014, SPEC-001 v6).
 # v9: TC-1.8.3 checks that a verified account stays verified, not that it gets no code (FLC-017, SPEC-001 v7).
 # v10: the iOS e2e run is on demand only, not part of milestone acceptance (FLC-034).
+# v12: tests that only need a logged-in user reuse a fixed account of their own (FLC-046).
 
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 11
+version: 12
 status: approved
 parents:
   - id: SPEC-001
@@ -24,14 +25,14 @@ created: 2026-11-20
 updated: 2026-12-14
 approvals:
   cases: { by: "Tiberiu Gradinariu, through FLC-017", at: 2026-12-11 }
-  strategy: { by: "Tiberiu Gradinariu, through FLC-035", at: 2026-12-14 }
+  strategy: { by: "Tiberiu Gradinariu, through FLC-046", at: 2026-12-18 }
 
 strategy:
   levels:
     unit: Shared module tests (COMP-1, commonTest) run on JVM, Android and wasmJs on every pull request; on iOS only when the pull-request pipeline is started by hand (FLC-035). Business rules, and the Cognito client's mapping of Cognito answers to auth error cases, with faked Cognito answers (TC-1.10.1). Time comes from an injectable clock.
     contract: Every request and response checked against DES-001.openapi.yaml (schemas, status codes, error codes).
     integration: >
-      API tests against the deployed dev stack (real DynamoDB, real Cognito dev pool), each test with its own fresh users.
+      API tests against the deployed dev stack (real DynamoDB, real Cognito dev pool), each test with users of its own (test_data: Users).
       Sign-up, verification, login, logout and password reset are not part of the HTTP API (DES-001 §6, D-11): their
       integration cases drive the COMP-1 Cognito client (DES-001 §3.1) against the dev user pool, built with the dev pool's
       configuration and an in-memory token storage (PLAN-001/TASK-15 Q-TASK-39-1). They assert on the client's results,
@@ -55,7 +56,16 @@ strategy:
       removed after its test
     - prod — smoke test after every deployment (log in with a dedicated test account, read profile)
   test_data: >
-    Users. Each test creates its own users and never shares them. Every email in a case is on example.com, which makes it
+    Users. Each test has users of its own and never shares them. A test uses a fixed account of its own unless it needs a
+    brand-new user (FLC-046): it needs one when the account must be pending, or becomes verified, during the test; when the
+    test locks the account out (too many attempts) or changes its password; and when it deletes the account. A fixed account
+    belongs to one test and one run slot: its email is the case's email with a stable tag, user+fixed-<slot>-<test key>@example.com
+    (slot: the level, or a release-matrix leg, so runs that may overlap never share one; test key: a short hash of the test and the
+    case's email). Before the test, the fixture makes it a verified account with the case's password (it signs it up and confirms
+    it when it has no account, and removes it and signs it up again when it is pending, in another state or its password no longer
+    works) and removes all of its data except its profile, so the test starts as a new verified user with no data would. Cognito
+    counts a fixed account once a month however many runs use it, which keeps the tests inside its free tier (DES-001 §11).
+    Brand-new users are made as follows. Every email in a case is on example.com, which makes it
     a test user for the dev code catcher (DES-001 §10), and the test makes it unique per run by adding a tag to the local part (user@example.com becomes user+<run id>@example.com).
     Verified accounts are created with the public sign-up call of the COMP-1 Cognito client (signUp, with the case's
     password and the current privacy-notice version) and then confirmed with the newest stored code (confirmSignUp).
@@ -90,7 +100,7 @@ strategy:
     lockout never affects another test. If pending, verified and unknown emails get different answers, the case fails and
     the result is reported as DES-001 Q-9 says (an open question for the Spec), never by loosening the case.
 
-    Removal. Every test user is removed after its test with the Cognito admin delete (AdminDeleteUser, through the test role), in dev only,
+    Removal. Fixed accounts are not removed: their data is removed before their next use (Users). Every brand-new test user is removed after its test with the Cognito admin delete (AdminDeleteUser, through the test role), in dev only,
     because an unverified account can't use account deletion (Q-TASK-39-3). A user that stored data through the API is
     removed through account deletion instead (AP-8), which ends with the same admin delete and also deletes the data; the
     admin delete is the fallback if that fails.
@@ -912,3 +922,11 @@ changelog:
       FLC-035: strategy.levels.unit: iOS unit tests run only when the pull-request pipeline is started by hand; strategy.levels.e2e:
       iOS is covered by the PM's demo and by runs started by hand, not by the pull-request pipeline. Cases unchanged. v10 was
       approved on 2026-12-14 by Tiberiu Gradinariu, through FLC-034.
+  - version: 12
+    date: 2026-12-18
+    author: "Claude (project thread), for the tech lead and the PM"
+    change: >-
+      FLC-046: test_data Users and Removal: a test reuses a fixed account of its own unless it needs a brand-new user (pending or
+      verified during the test, locked out, password changed, account deleted); fixed accounts are made verified and emptied of
+      data before each use and never removed. strategy.levels.integration says "users of its own". Cases unchanged. v11 was
+      approved on 2026-12-14 by Tiberiu Gradinariu, through FLC-035.

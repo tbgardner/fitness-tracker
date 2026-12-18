@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 /** A token that is still valid after account deletion (SPEC-001/US-3.AC-1; DES-001 §9 "Deleted accounts and tokens that are still valid"). */
 class DeletedAccountTokenTest {
     @Test
-    fun tc_3_1_2_stillValidTokenAfterAccountDeletionIsRefusedAsNotFound() = apiTest {
+    fun tc_3_1_2_stillValidTokenAfterAccountDeletionIsRefusedAsNotFound() = apiTest(fresh = true) {
         // Given a user who confirmed account deletion and still holds the access token they had before
         api.requestAccountDeletion(AccountDeletionRequestDto(email))
 

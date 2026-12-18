@@ -100,20 +100,20 @@ class ExerciseE2eTest {
         assertFalse(set1.contains("100") || set2.contains("100"), "the 1 March sets (100 × 5) are not shown")
     }
 
-    /** Signs up and verifies through the app: the user is then logged in. */
-    private fun AndroidApp.signUpVerifiedAndLoggedIn(account: TestAccount) {
+    /** Logs in through the app as the test's fixed account (FLC-046): a verified user with no data, logged in. */
+    private fun AndroidApp.logInAsFixedAccount(account: TestAccount) {
         open()
-        signUp(account.email, account.password)
-        enterCode(account.awaitNewestCode(null).code)
+        assertLoginScreenShown()
+        logIn(account.email, account.password)
         assertLoggedIn()
     }
 
     @Test
     fun tc_5_1_1_thePreviousPerformanceOfSquatIsShownNextToTheSetsBeingEntered() {
-        TestAccount("verified.user@example.com", "Lift2026").use { account ->
+        TestAccount.fixed("verified.user@example.com", "Lift2026", "ExerciseE2eTest.tc_5_1_1").use { account ->
             AndroidApp(rule).use { app ->
                 // Given squat logged on 1 March (100 × 5, 100 × 5) and on 8 March (105 × 5, 105 × 4), both of 2026
-                app.signUpVerifiedAndLoggedIn(account)
+                app.logInAsFixedAccount(account)
                 runBlocking { logSquatHistory(AcceptanceHelper(), account.email, account.password) }
 
                 // When the user adds squat to a new workout dated 10 March
@@ -133,10 +133,10 @@ class ExerciseE2eTest {
 
     @Test
     fun tc_7_1_1_aCreatedCustomExerciseIsSavedAndAppearsInThePickerAtOnce() {
-        TestAccount("verified.user@example.com", "Lift2026").use { account ->
+        TestAccount.fixed("verified.user@example.com", "Lift2026", "ExerciseE2eTest.tc_7_1_1").use { account ->
             AndroidApp(rule).use { app ->
                 // Given a logged-in user
-                app.signUpVerifiedAndLoggedIn(account)
+                app.logInAsFixedAccount(account)
 
                 // When they create Landmine Press with main shoulders and secondary chest
                 app.startNewWorkout()

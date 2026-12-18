@@ -90,14 +90,15 @@ class HistoryE2eTest {
     @Test
     fun tc_8_1_3_aWorkoutLoggedOn1MarchAt2330LocalTimeHasItsDotOn1March() {
         val deviceZone = TimeZone.getDefault()
-        TestAccount("lifter@example.com", "Lift2026").use { account ->
+        TestAccount.fixed("lifter@example.com", "Lift2026", "HistoryE2eTest.tc_8_1_3").use { account ->
             AndroidApp(rule).use { app ->
                 try {
-                    // Given device time zone UTC+2 ("Etc/GMT-2": the sign of the Etc zones is reversed) and a logged-in user
+                    // Given device time zone UTC+2 ("Etc/GMT-2": the sign of the Etc zones is reversed) and a logged-in user (the
+                    // test's fixed account, FLC-046)
                     TimeZone.setDefault(TimeZone.getTimeZone("Etc/GMT-2"))
                     app.open()
-                    app.signUp(account.email, account.password)
-                    app.enterCode(account.awaitNewestCode(null).code)
+                    app.assertLoginScreenShown()
+                    app.logIn(account.email, account.password)
                     app.assertLoggedIn()
 
                     // When a workout is logged on 1 March at 23:30 local time (a past March, since the clock is the real one)
@@ -119,12 +120,12 @@ class HistoryE2eTest {
 
     @Test
     fun tc_10_2_1_anEditedWorkoutWithTheSquatPrShowsTheEditedDataOnTheCalendarPrsAndPreviousPerformance() {
-        TestAccount("lifter@example.com", "Lift2026").use { account ->
+        TestAccount.fixed("lifter@example.com", "Lift2026", "HistoryE2eTest.tc_10_2_1").use { account ->
             AndroidApp(rule).use { app ->
-                // Given a saved workout that holds the squat PR: Back Squat 100 kg × 5, logged now
+                // Given a saved workout that holds the squat PR: Back Squat 100 kg × 5, logged now (the test's fixed account, FLC-046)
                 app.open()
-                app.signUp(account.email, account.password)
-                app.enterCode(account.awaitNewestCode(null).code)
+                app.assertLoginScreenShown()
+                app.logIn(account.email, account.password)
                 app.assertLoggedIn()
                 val squat = "Back Squat"
                 logWorkout(app, squat, 5, "100", dateTime = null)

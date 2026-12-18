@@ -48,8 +48,9 @@ class SignUpE2eTest {
     @Test
     fun `tc_1_5_1 sign-up with a taken email creates no second account`() = e2eTest("TC-1.5.1") { accounts, newVisitor ->
         // Given an account already exists for taken@example.com
-        val email = accounts.email("taken@example.com")
-        newVisitor("TC-1.5.1-given").signUpAndVerify(accounts, email, "Lift2026")
+        // (the test's fixed account, FLC-046: it only has to exist and be verified)
+        val email = accounts.fixedEmail("taken@example.com")
+        accounts.prepareFixed(email, "Lift2026")
         accounts.assertStatus(AccountStatus.VERIFIED, email, "given: the account exists")
         val before = accounts.helper.newestCode(email, CodeKind.VERIFY)
         val visitor = newVisitor("TC-1.5.1")

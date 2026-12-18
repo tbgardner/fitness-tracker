@@ -1,0 +1,115 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in a project thread, for the tech lead and the PM)
+# after the tech lead's decisions of 2026-12-18 on the December Cognito bill: "tests must not cost anything", fixed accounts plus a
+# monthly cap. This record is the fixed accounts; FLC-047 is the cap; FLC-045 put the pools on the Lite plan.
+
+id: FLC-046
+version: 1
+type: small_change         # TST-001, TST-002 and DES-001 change how tests get users and what the test role may do; the apps don't change
+title: "Let acceptance tests reuse fixed test accounts, so only tests of a new sign-up create users"
+status: approved           # approved 2026-12-18 by the tech lead and the PM in the project thread
+origin: >
+  Cognito bills each user once per calendar month (monthly active users, MAU); the first 10,000 per account are free. TST-001
+  test_data has every test sign up its own users and remove them afterwards, and a removed user still counts for the month. The
+  post-deployment job creates about 105 users per run (Cost Explorer, 2026-12-13 to 12-18, matched to the job's runs), 238 runs from
+  12-01 to 12-18, so December passed the free 10,000 on 12-11 and cost $114.80 by 12-18, against SPEC-001/NFR-4 ($10 a month for the
+  whole product) and DES-001 §11 (Cognito $0). The tech lead decided that tests must cost nothing: tests that only need a logged-in
+  user reuse a fixed account, which Cognito counts once a month however many runs use it.
+created: 2026-12-18
+drafted_by: "Claude (project thread), for the tech lead and the PM"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: [SPEC-001/NFR-4]
+  test_cases: []           # every case keeps its steps and expectations; only where its user comes from changes
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # the helper's protocol is test tooling, not the product API
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the test role (Q-10, D-12) stays; it gains two DynamoDB actions on the dev data table
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size M
+
+artifact_changes:
+  - artifact: TST-001
+    from_version: 11
+    to_version: 12
+    change: >
+      test_data "Users": "Each test creates its own users and never shares them" becomes: a test uses a fixed account of its own
+      unless it needs a brand-new user. A brand-new user is needed when the account must be pending, or becomes verified, during
+      the test; when the test locks the account out (too many attempts) or changes its password; and when it deletes the account.
+      A fixed account belongs to one test and one run slot and is never shared: its email is the case's email with a stable tag,
+      user+fixed-<slot>-<test key>@example.com (slot: integration, web, android, ios, or a release-matrix leg; test key: a short
+      stable hash of the test's class and name). Before the test, the fixture makes sure it is verified with the case's password
+      (signs it up and confirms it if it has no account; removes and signs it up again if it is pending, in another state, or its
+      password no longer works) and removes all of its data except its profile, so the test starts as a new verified user with no
+      data. Unknown emails, pending accounts and brand-new verified accounts stay as they are (fresh tagged addresses).
+      test_data "Removal": fixed accounts are not removed after the test; their data is removed before the next use. Brand-new
+      users are removed as today.
+      approvals: cases unchanged; strategy re-approved by the tech lead through this record.
+  - artifact: TST-002
+    from_version: 4
+    to_version: 5
+    change: >
+      test_data: "each test creates its own users on example.com addresses" becomes "each test gets its users as TST-001 test_data
+      says (a fixed account of its own, or a brand-new user where the test needs one), on example.com addresses". Nothing else.
+  - artifact: DES-001
+    from_version: 23
+    to_version: 24
+    change: >
+      §9 (third bullet) and §10 (last code-catcher bullet): the test role may also query and batch-write (delete) items of the dev
+      data table `fitness-dev`, to remove a fixed test account's data before a test (TST-001 test_data). Dev holds only test data
+      (§5.2); prod's table is out of reach (the role is in the dev stack and names only the dev table). BatchWriteItem allows puts
+      too: IAM can't split it, and the helper only deletes. §11 Cognito row: "< 10,000 monthly active users, test accounts
+      included (TST-001 test_data, FLC-046, FLC-047)".
+
+task:
+  id: FLC-046/TASK-1
+  title: "Fixed test accounts for tests that need only a logged-in user"
+  type: test
+  executor: agent
+  size: M
+  review: human              # touches the test role (COMP-11, permissions)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]      # infra/lib/test-role.ts + its test, tests/acceptance-helper/**; the acceptance sources are the test agent's
+  context:
+    - "tests/acceptance/src/integration/.../support/SignUpFixture.kt, ApiUser.kt (apiTest), DevPool.kt (UserPoolAdmin, CodeCatcher)"
+    - "tests/acceptance/src/e2eBrowser/.../support/Journey.kt (signUpAndVerify, logIn), browser/TestAccount.kt, e2eAndroid/.../TestAccount.kt, AndroidApp.kt, src/e2e (iOS)"
+    - "tests/acceptance-helper: Protocol.kt, HelperService.kt, Aws.kt, Main.kt, standin/* (the local stand-in must answer the new op too)"
+    - "infra/lib/test-role.ts and infra/test/test-role.test.ts; infra/lib/fitness-stack.ts (where TestRole is built)"
+    - "DES-001 §5.2: all of a user's data is under PK USER#<sub>; the profile is SK PROFILE"
+    - "Cognito: AdminGetUser returns the user's sub; a removed user signed up again is a new user (a new MAU)"
+  change: >
+    1. Test role (dev stack): allow dynamodb:Query and dynamodb:BatchWriteItem on the dev data table only; update its doc comment,
+    description and test. 2. Helper: two new ops, only for example.com addresses whose local part holds "+fixed-".
+    resetUserData(email): AdminGetUser for the sub, a consistent Query of PK USER#<sub>, BatchWriteItem deletes of every item but
+    SK PROFILE, 25 at a time, unprocessed items retried; answers the number removed. prepareFixedAccount(email, password): keeps a
+    verified account that signs in, otherwise removes it and signs it up again (public sign-up with the apps' privacy-notice
+    version, newest stored code, confirmSignUp), then resets its data; answers whether it signed up. The stand-in answers both from
+    its in-memory state. DATA_TABLE_NAME defaults to fitness-dev. 3. Integration level: apiTest uses the test's fixed account
+    (FixedAccounts), asOtherUser the test's second one; DeletedAccountTokenTest keeps a brand-new user (apiTest(fresh = true)).
+    The Cognito-client cases (sign-up, codes, login, lockouts, reset) keep brand-new users. 4. Browser and Android e2e: the tests
+    whose case is not about sign-up, verification, a password change or account deletion log in with their fixed account
+    (prepared through the helper) instead of signing up; TC-1.5.1's existing account is a fixed one. The iOS level, run on demand
+    only (FLC-034), is unchanged. 5. The run slot: Gradle property acceptance.accountSlot (Android: the instrumentation argument
+    accountSlot), default the level's name; the release matrix gives each leg its own. 6. Each test process prints one line at its
+    end: how many fixed accounts it signed up and how many it reused (counts only, never an email). 7. No case, step or expectation
+    changes; no product code changes.
+  definition_of_done:
+    - "infra jest and the helper's unit tests pass (resetUserData refuses non-test and non-fixed emails, keeps the profile, retries unprocessed items)"
+    - "The first post-deployment run after the merge passes and creates the fixed accounts; the second passes and creates none"
+    - "Cognito's new users per post-deployment run, read from the daily Cost Explorer amounts after the free tier or from FLC-047's counter, drop to at most 45 (from about 105)"
+    - "Local browser e2e (stand-in) still passes"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-18 }
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-18 }          # small_change: the Test design's test_data changes
+
+links:
+  reviews: []
+  release: null

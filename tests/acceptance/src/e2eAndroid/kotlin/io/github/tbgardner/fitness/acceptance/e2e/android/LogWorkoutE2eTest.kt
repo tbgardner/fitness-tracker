@@ -28,12 +28,12 @@ class LogWorkoutE2eTest {
 
     @Test
     fun tc_4_1_1_aSavedWorkoutShowsAChestDotOnTodayInTheCalendar() {
-        TestAccount("lifter@example.com", "Lift2026").use { account ->
+        TestAccount.fixed("lifter@example.com", "Lift2026", "LogWorkoutE2eTest.tc_4_1_1").use { account ->
             AndroidApp(rule).use { app ->
-                // Given a logged-in user, on the device's real clock
+                // Given a logged-in user, on the device's real clock (the test's fixed account, FLC-046)
                 app.open()
-                app.signUp(account.email, account.password)
-                app.enterCode(account.awaitNewestCode(null).code)
+                app.assertLoginScreenShown()
+                app.logIn(account.email, account.password)
                 app.assertLoggedIn()
 
                 // When they log Barbell Bench Press with sets 60 kg × 10, 65 kg × 8, 70 kg × 6 and save
