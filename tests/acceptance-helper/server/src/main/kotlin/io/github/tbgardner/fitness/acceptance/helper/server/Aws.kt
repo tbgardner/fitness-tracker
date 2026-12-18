@@ -8,6 +8,8 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoun
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserStatusType
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue
+import software.amazon.awssdk.services.dynamodb.model.DeleteRequest
+import software.amazon.awssdk.services.dynamodb.model.WriteRequest
 
 /**
  * The newest code of an email and kind with one descending query (DES-001 §10): PK = the lower-cased email, SK begins with
@@ -50,5 +52,66 @@ class CognitoUserPoolAdmin(private val cognito: CognitoIdentityProviderClient, p
         true
     } catch (_: UserNotFoundException) {
         false
+    }
+}
+
+/**
+ * FLC-046: removes a fixed test account's data from the dev data table, `fitness-dev` (DES-001 §5.2): AdminGetUser for the user's
+ * sub, a strongly consistent query of the partition `USER#<sub>`, then batch deletes of every item but the profile (`SK` =
+ * `PROFILE`), 25 at a time, retrying unprocessed items. The profile stays, as for a user who has never stored data.
+ */
+class DynamoDbUserDataReset(
+    private val cognito: CognitoIdentityProviderClient,
+    private val userPoolId: String,
+    private val dynamoDb: DynamoDbClient,
+    private val tableName: String,
+) : UserDataReset {
+    override fun reset(email: String): Int {
+        val sub =
+            try {
+                cognito.adminGetUser { it.userPoolId(userPoolId).username(email) }
+                    .userAttributes().firstOrNull { it.name() == "sub" }?.value()
+            } catch (_: UserNotFoundException) {
+                null
+            } ?: return 0
+        val keys = mutableListOf<Map<String, AttributeValue>>()
+        var start: Map<String, AttributeValue>? = null
+        do {
+            val page =
+                dynamoDb.query {
+                    it.tableName(tableName)
+                        .keyConditionExpression("PK = :pk")
+                        .expressionAttributeValues(mapOf(":pk" to AttributeValue.fromS("$USER_PREFIX$sub")))
+                        .projectionExpression("PK, SK")
+                        .consistentRead(true)
+                        .exclusiveStartKey(start)
+                }
+            page.items().filter { it["SK"]?.s() != PROFILE_SK }.forEach {
+                keys +=
+                    mapOf("PK" to it.getValue("PK"), "SK" to it.getValue("SK"))
+            }
+            start = page.lastEvaluatedKey().takeIf { page.hasLastEvaluatedKey() && it.isNotEmpty() }
+        } while (start != null)
+        keys.chunked(BATCH_SIZE).forEach { batch -> deleteAll(batch) }
+        return keys.size
+    }
+
+    private fun deleteAll(batch: List<Map<String, AttributeValue>>) {
+        var pending: List<WriteRequest> = batch.map {
+            WriteRequest.builder().deleteRequest(DeleteRequest.builder().key(it).build()).build()
+        }
+        var attempt = 0
+        while (pending.isNotEmpty()) {
+            check(attempt++ < MAX_ATTEMPTS) { "unprocessed items remained after $MAX_ATTEMPTS attempts" }
+            if (attempt > 1) Thread.sleep(100L shl minOf(attempt, 6))
+            pending = dynamoDb.batchWriteItem { it.requestItems(mapOf(tableName to pending)) }.unprocessedItems()[tableName].orEmpty()
+        }
+    }
+
+    private companion object {
+        const val USER_PREFIX = "USER#"
+        const val PROFILE_SK = "PROFILE"
+        const val BATCH_SIZE = 25
+        const val MAX_ATTEMPTS = 8
     }
 }

@@ -125,6 +125,12 @@ class InMemoryApi(private val state: StandInState) {
         state.onUserRemoved { removeData(it.userId) }
     }
 
+    /** FLC-046: the stand-in's resetUserData: the user's custom exercises and workouts go, the profile stays. */
+    fun resetData(userId: String): Int = synchronized(this) {
+        val removed = (exercises.remove(userId)?.size ?: 0) + (workouts.remove(userId)?.size ?: 0)
+        removed
+    }
+
     private fun removeData(userId: String) = synchronized(this) {
         profiles.remove(userId)
         exercises.remove(userId)

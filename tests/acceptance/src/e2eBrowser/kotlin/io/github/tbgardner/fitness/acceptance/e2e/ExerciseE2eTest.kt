@@ -35,9 +35,9 @@ class ExerciseE2eTest {
             newVisitor,
         ->
         // Given squat logged on 1 March (100 × 5, 100 × 5) and on 8 March (105 × 5, 105 × 4), both of 2026
-        val email = accounts.email("verified.user@example.com")
+        val email = accounts.fixedEmail("verified.user@example.com")
         val visitor = newVisitor("TC-5.1.1")
-        visitor.signUpAndVerify(accounts, email, "Lift2026")
+        visitor.logInAsFixed(accounts, email, "Lift2026")
         visitor.see(Texts.CALENDAR)
         logSquatHistory(accounts.helper, email, "Lift2026")
 
@@ -61,9 +61,9 @@ class ExerciseE2eTest {
     @Test
     fun `tc_7_1_1 a created custom exercise is saved and appears in the picker at once`() = e2eTest("TC-7.1.1") { accounts, newVisitor ->
         // Given a logged-in user
-        val email = accounts.email("verified.user@example.com")
+        val email = accounts.fixedEmail("verified.user@example.com")
         val visitor = newVisitor("TC-7.1.1")
-        visitor.signUpAndVerify(accounts, email, "Lift2026")
+        visitor.logInAsFixed(accounts, email, "Lift2026")
         visitor.see(Texts.CALENDAR)
 
         // When they create Landmine Press with main shoulders and secondary chest

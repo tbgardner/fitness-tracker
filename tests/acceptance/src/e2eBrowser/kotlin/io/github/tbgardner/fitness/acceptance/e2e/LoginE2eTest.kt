@@ -17,8 +17,8 @@ class LoginE2eTest {
     @Test
     fun `tc_2_1_1 login shows the user's own workout, PRs and profile`() = e2eTest("TC-2.1.1") { accounts, newVisitor ->
         // Given a verified user with one logged workout
-        val email = accounts.email("verified.user@example.com")
-        newVisitor("TC-2.1.1-given").signUpAndVerify(accounts, email, "Lift2026")
+        val email = accounts.fixedEmail("verified.user@example.com")
+        newVisitor("TC-2.1.1-given").logInAsFixed(accounts, email, "Lift2026")
         // One workout is logged through the acceptance helper (FLC-004; Q-TASK-14-2): Back Squat on 1 March 2026, a past date as
         // TST-001 test_data asks for the real clock.
         accounts.helper.logWorkout(
@@ -49,9 +49,9 @@ class LoginE2eTest {
     @Test
     fun `tc_2_3_1 after logout the calendar needs a login again`() = e2eTest("TC-2.3.1") { accounts, newVisitor ->
         // Given a logged-in user on the calendar screen
-        val email = accounts.email("verified.user@example.com")
+        val email = accounts.fixedEmail("verified.user@example.com")
         val visitor = newVisitor("TC-2.3.1")
-        visitor.signUpAndVerify(accounts, email, "Lift2026")
+        visitor.logInAsFixed(accounts, email, "Lift2026")
         visitor.see(Texts.CALENDAR)
 
         // When they log out and then open the calendar again (including via back navigation)

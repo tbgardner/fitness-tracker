@@ -51,6 +51,10 @@ val devStackProperties =
     )
 val devStackValues = devStackProperties.map { (constant, property) -> constant to providers.gradleProperty(property).orElse("") }
 
+// FLC-046 (TST-001 test_data): the run slot of the fixed test accounts, so runs that may overlap (a release-matrix leg, the iOS
+// run) never share one. Optional; empty means the level's own name (integration, web, android, ios).
+val accountSlot = providers.gradleProperty("acceptance.accountSlot").orElse("")
+
 // FLC-013 (Q-TASK-55-1): what the release matrix chooses. All optional; unset, every task runs as before.
 //   acceptance.browser   chromium | firefox | webkit | msedge: the Playwright browser of the ui and browser e2e levels
 //   acceptance.timeZone  a time zone id (Etc/GMT-2 is UTC+2): the browser's zone at those levels
@@ -74,8 +78,11 @@ val generateDevStack by tasks.registering {
     val outputDir = layout.buildDirectory.dir("generated/devStack/kotlin")
     val values = devStackValues
     values.forEach { (constant, value) -> inputs.property(constant, value) }
+    val slot = accountSlot
+    inputs.property("ACCOUNT_SLOT", slot)
     outputs.dir(outputDir)
     doLast {
+        require(slot.get().matches(Regex("[a-z0-9-]{0,24}"))) { "acceptance.accountSlot: lower-case letters, digits and -, at most 24" }
         val constants =
             values.joinToString("\n") { (constant, value) ->
                 val v = value.get()
@@ -92,6 +99,8 @@ val generateDevStack by tasks.registering {
             |object DevStack {
             |    const val REGION = "eu-central-1"
             |    const val CODE_TABLE_NAME = "fitness-test-codes-dev"
+            |    const val DATA_TABLE_NAME = "fitness-dev"
+            |    const val ACCOUNT_SLOT = "${slot.get()}"
             |$constants
             |}
             |

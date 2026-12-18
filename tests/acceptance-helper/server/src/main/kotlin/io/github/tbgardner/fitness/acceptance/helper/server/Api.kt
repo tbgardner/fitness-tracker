@@ -1,5 +1,8 @@
 package io.github.tbgardner.fitness.acceptance.helper.server
 
+import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
+import io.github.tbgardner.fitness.acceptance.helper.CodeKind
+import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -11,6 +14,7 @@ import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.InMemoryTokenStorage
 import io.github.tbgardner.fitness.shared.model.PerformedAt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.UtcOffset
@@ -28,6 +32,46 @@ class ApiWorkoutLogger(private val config: CognitoConfig, private val apiUrl: St
         FitnessApiClient(apiUrl, AccessTokenProvider { (cognito.accessToken() as? AuthResult.Success)?.value?.value }).use { api ->
             api.createWorkout(workout.toInput()).id
         }
+    }
+}
+
+/**
+ * FLC-046: prepares a fixed test account in the dev user pool with the COMP-1 Cognito client, as TST-001 test_data says: a verified
+ * account that signs in with the password is kept; one that is pending, in another state or doesn't sign in is removed (AdminDeleteUser)
+ * and signed up again; a missing one is signed up (public sign-up with the apps' privacy-notice version, then confirmSignUp with the
+ * newest stored code, read like the tests read it). Failures name only the auth error case, never the email or the password.
+ */
+class CognitoFixedAccountPreparer(private val config: CognitoConfig, private val codes: CodeStore, private val users: UserPoolAdmin) :
+    FixedAccountPreparer {
+    override fun prepare(email: String, password: String): Boolean = runBlocking {
+        if (users.status(email) == AccountStatus.VERIFIED &&
+            CognitoClient(config, InMemoryTokenStorage()).signIn(email, password) is AuthResult.Success
+        ) {
+            return@runBlocking false
+        }
+        users.delete(email)
+        signUpAndConfirm(email, password)
+        true
+    }
+
+    private suspend fun signUpAndConfirm(email: String, password: String) {
+        val cognito = CognitoClient(config, InMemoryTokenStorage())
+        val signedUp = cognito.signUp(email, password, HelperProtocol.FIXED_ACCOUNT_PRIVACY_VERSION)
+        if (signedUp is AuthResult.Failure) throw IllegalStateException("sign-up failed: ${signedUp.error.name}")
+        val code = awaitCode(email)
+        val confirmed = cognito.confirmSignUp(email, code)
+        if (confirmed is AuthResult.Failure) throw IllegalStateException("confirmation failed: ${confirmed.error.name}")
+        val signedIn = cognito.signIn(email, password)
+        if (signedIn is AuthResult.Failure) throw IllegalStateException("sign-in failed: ${signedIn.error.name}")
+    }
+
+    /** The sign-up code, once the code catcher has stored it (the trigger runs asynchronously: up to 60 s). */
+    private suspend fun awaitCode(email: String): String {
+        repeat(60) {
+            codes.newestCode(email.lowercase(), CodeKind.VERIFY)?.let { return it.code }
+            delay(1_000)
+        }
+        throw IllegalStateException("no sign-up code was stored within 60 s")
     }
 }
 

@@ -96,6 +96,20 @@ class FakeCognito(private val state: StandInState, private val tokens: TokenIssu
         return JsonObject(emptyMap())
     }
 
+    /**
+     * FLC-046: the stand-in's prepareFixedAccount. Keeps a verified account with this password; otherwise removes the account (if
+     * any) and adds it again, verified, as a sign-up and confirmation would. True when it was added.
+     */
+    fun prepareFixedAccount(email: String, password: String, privacyVersion: String): Boolean {
+        state.user(email)?.let { if (it.confirmed && it.enabled && it.password == password) return false }
+        state.remove(email)
+        val user = StandInUser(username = email, password = password, privacyVersion = privacyVersion)
+        setPassword(user, password)
+        user.confirmed = true
+        check(state.add(user)) { "the account was added meanwhile" }
+        return true
+    }
+
     private fun setPassword(user: StandInUser, password: String) {
         user.password = password
         user.salt = ByteArray(16).also { random.nextBytes(it) }

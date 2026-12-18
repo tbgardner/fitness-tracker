@@ -61,11 +61,13 @@ suspend fun ApiUser.expectDuplicate(name: String, main: String) {
 fun ApiException.errorOrFail() = assertNotNull(error, "the API's error body")
 
 /**
- * Runs [block] as a second verified, logged-in user, while the calling test's own user still exists. The second user is
- * removed at the end of [block], as the first one is at the end of its test.
+ * Runs [block] as a second verified, logged-in user, while the calling test's own user still exists: the test's second fixed
+ * account (FLC-046), kept like the first one.
  */
 suspend fun <T> asOtherUser(caseEmail: String, block: suspend ApiUser.() -> T): T {
     var result: Result<T>? = null
-    withContext(Dispatchers.IO) { apiTest(caseEmail) { result = runCatching { block() } } }
+    // The calling test is read here, on the test's thread: on Dispatchers.IO its frames are no longer on the stack (FLC-046).
+    val testKey = FixedAccounts.callerKey()
+    withContext(Dispatchers.IO) { apiTestAs(caseEmail, fresh = false, testKey) { result = runCatching { block() } } }
     return result!!.getOrThrow()
 }

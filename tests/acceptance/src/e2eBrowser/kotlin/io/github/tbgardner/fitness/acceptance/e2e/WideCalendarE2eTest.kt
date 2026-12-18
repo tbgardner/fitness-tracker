@@ -24,10 +24,10 @@ class WideCalendarE2eTest {
             // Given a logged-in user in a browser window of 1280 × 800 px, on Calendar
             val width = 1280
             val height = 800
-            val email = accounts.email("lifter@example.com")
+            val email = accounts.fixedEmail("lifter@example.com")
             val visitor = newVisitor("TC-6.1.1")
             visitor.setWindowSize(width, height)
-            visitor.signUpAndVerify(accounts, email, "Lift2026")
+            visitor.logInAsFixed(accounts, email, "Lift2026")
             visitor.seeSignedIn()
             // with a workout on 2026-03-08 of 5 exercises with 3 sets each
             val exercises = listOf("Barbell Bench Press", "Back Squat", "Barbell Row", "Deadlift", "Overhead Press")

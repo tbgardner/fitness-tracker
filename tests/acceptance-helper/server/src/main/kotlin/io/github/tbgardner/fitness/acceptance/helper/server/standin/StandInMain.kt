@@ -58,9 +58,17 @@ fun main() {
 
     val state = StandInState()
     val tokens = TokenIssuer()
-    val gateway = ApiGateway(InMemoryApi(state).router, tokens)
+    val api = InMemoryApi(state)
+    val gateway = ApiGateway(api.router, tokens)
     val cognito = FakeCognito(state, tokens, STANDIN_POOL_NAME)
-    val helper = HelperService(state, state, StandInWorkoutLogger(state, gateway, tokens))
+    val helper =
+        HelperService(
+            state,
+            state,
+            StandInWorkoutLogger(state, gateway, tokens),
+            { email -> state.user(email)?.let { api.resetData(it.userId) } ?: 0 },
+            { email, password -> cognito.prepareFixedAccount(email, password, HelperProtocol.FIXED_ACCOUNT_PRIVACY_VERSION) },
+        )
 
     val executor = Executors.newVirtualThreadPerTaskExecutor()
     val web = HttpServer.create(InetSocketAddress(LOOPBACK, webPort), 0).apply {

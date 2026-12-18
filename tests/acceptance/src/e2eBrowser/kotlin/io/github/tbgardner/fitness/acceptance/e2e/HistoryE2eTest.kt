@@ -25,10 +25,10 @@ class HistoryE2eTest {
     @Test
     fun `tc_8_1_3 a workout logged on 1 March at 23_30 local time has its dot on 1 March`() = e2eTest("TC-8.1.3") { accounts, newVisitor ->
         // Given device time zone UTC+2 and a logged-in user
-        val email = accounts.email("lifter@example.com")
+        val email = accounts.fixedEmail("lifter@example.com")
         val visitor = newVisitor("TC-8.1.3")
         visitor.useTimeZone(deviceTimeZone)
-        visitor.signUpAndVerify(accounts, email, "Lift2026")
+        visitor.logInAsFixed(accounts, email, "Lift2026")
         visitor.seeSignedIn()
 
         // When a workout is logged on 1 March at 23:30 local time (a past March, since the clock is the real one)
@@ -46,9 +46,9 @@ class HistoryE2eTest {
     fun `tc_10_2_1 an edited workout with the squat PR shows the edited data on the calendar, PRs and previous performance`() =
         e2eTest("TC-10.2.1") { accounts, newVisitor ->
             // Given a saved workout that holds the squat PR: Back Squat 100 kg × 5, logged now
-            val email = accounts.email("lifter@example.com")
+            val email = accounts.fixedEmail("lifter@example.com")
             val visitor = newVisitor("TC-10.2.1")
-            visitor.signUpAndVerify(accounts, email, "Lift2026")
+            visitor.logInAsFixed(accounts, email, "Lift2026")
             visitor.seeSignedIn()
             val squat = "Back Squat"
             visitor.logWorkout(squat, 5, "100", dateTime = null)

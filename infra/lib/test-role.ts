@@ -35,6 +35,8 @@ export interface TestRoleProps {
   readonly codeTable: ITable;
   /** The dev user pool. */
   readonly userPool: IUserPool;
+  /** The dev data table, `fitness-dev` (DES-001 §5.2): the fixed test accounts' data is removed before each test (FLC-046). */
+  readonly dataTable: ITable;
 }
 
 /**
@@ -43,7 +45,10 @@ export interface TestRoleProps {
  * repository in the GitHub environment `dev`, and may only:
  * - query `fitness-test-codes-dev` (`dynamodb:Query`), to read the newest stored code of a test user;
  * - call `cognito-idp:AdminGetUser` and `cognito-idp:AdminDeleteUser` on the dev user pool, to read an account's status and to
- *   remove test users (TST-001 test_data).
+ *   remove test users (TST-001 test_data);
+ * - query and batch-write the dev data table `fitness-dev` (`dynamodb:Query`, `dynamodb:BatchWriteItem`), to remove a fixed test
+ *   account's data before a test (TST-001 test_data, FLC-046). Dev holds only test data (DES-001 §5.2); BatchWriteItem also allows
+ *   puts, which IAM can't separate, and the acceptance helper only deletes.
  * No managed policies; nothing else.
  */
 export class TestRole extends Construct {
@@ -61,7 +66,8 @@ export class TestRole extends Construct {
 
     this.role = new Role(this, 'Role', {
       roleName: TEST_ROLE_NAME,
-      description: 'Acceptance tests in the GitHub environment dev: query fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool',
+      description:
+        'Acceptance tests in the GitHub environment dev: query fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool, query and batch-write fitness-dev',
       // The post-deployment job runs the integration level, the browser and the Android emulator in one session.
       maxSessionDuration: Duration.hours(2),
       assumedBy: new WebIdentityPrincipal(providerArn, {
@@ -84,6 +90,12 @@ export class TestRole extends Construct {
               effect: Effect.ALLOW,
               actions: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser'],
               resources: [props.userPool.userPoolArn],
+            }),
+            new PolicyStatement({
+              sid: 'ResetFixedTestAccountData',
+              effect: Effect.ALLOW,
+              actions: ['dynamodb:Query', 'dynamodb:BatchWriteItem'],
+              resources: [props.dataTable.tableArn],
             }),
           ],
         }),

@@ -140,8 +140,10 @@ jobs:
       - name: e2e level in a browser
         run: |
           # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          # FLC-046: each leg has its own fixed test accounts, since the legs run at the same time.
           ./gradlew :acceptance:e2eBrowserTest \
-            -Pacceptance.browser="$BROWSER" -Pacceptance.timeZone="$TIME_ZONE" $DEV_STACK_PROPERTIES
+            -Pacceptance.browser="$BROWSER" -Pacceptance.timeZone="$TIME_ZONE" \
+            -Pacceptance.accountSlot="rm-$BROWSER-${{ matrix.zone.name == 'utc+2' && 'east' || 'west' }}" $DEV_STACK_PROPERTIES
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
@@ -232,7 +234,8 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: .github/scripts/run-android-e2e.sh $DEV_STACK_PROPERTIES
+          # FLC-046: each API level has its own fixed test accounts, since the legs run at the same time.
+          script: .github/scripts/run-android-e2e.sh $DEV_STACK_PROPERTIES -Pandroid.testInstrumentationRunnerArguments.accountSlot=rm-api-${{ matrix.api-level == '37.0' && '37' || matrix.api-level }}
       - name: Collect the results
         if: ${{ !cancelled() }}
         run: |

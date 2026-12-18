@@ -1,0 +1,136 @@
+package io.github.tbgardner.fitness.acceptance.support
+
+import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.shared.auth.AuthResult
+import io.github.tbgardner.fitness.shared.auth.AuthSuccess
+import io.github.tbgardner.fitness.shared.auth.CognitoClient
+import io.github.tbgardner.fitness.shared.auth.InMemoryTokenStorage
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue
+import software.amazon.awssdk.services.dynamodb.model.DeleteRequest
+import software.amazon.awssdk.services.dynamodb.model.WriteRequest
+import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.assertEquals
+import kotlin.test.fail
+
+/**
+ * Fixed test accounts (TST-001 test_data, FLC-046). A test that needs only a verified, logged-in user with no data reuses an account
+ * of its own instead of signing up a new one: Cognito counts a user once a month, however many runs use it. The account's email is
+ * the case's email with a stable tag, `user+fixed-<slot>-<test key>@example.com`; the slot keeps runs that may overlap apart, the
+ * test key (a hash of the test's class and method, and the case's email) keeps tests apart. Before each use the account is made
+ * verified with the case's password and its data is removed, except its profile, so the test starts as a new user would.
+ */
+object FixedAccounts {
+    /** The run slot: acceptance.accountSlot, or the level's name. */
+    val slot: String = DevStack.ACCOUNT_SLOT.ifEmpty { "integration" }
+
+    private val created = AtomicInteger()
+    private val reused = AtomicInteger()
+
+    init {
+        // One line per run (FLC-046): counts only, never an email (CI logs are public).
+        Runtime.getRuntime().addShutdownHook(
+            Thread { println("fixed test accounts ($slot): ${created.get()} signed up, ${reused.get()} reused") },
+        )
+    }
+
+    /** The fixed account's email for [caseEmail] in the test that [testKey] names. */
+    fun email(caseEmail: String, testKey: String): String {
+        val (local, domain) = caseEmail.split("@").also { require(it.size == 2 && it[1] == "example.com") }
+        return "$local+fixed-$slot-${hash("$testKey|$caseEmail")}@$domain".lowercase()
+    }
+
+    /**
+     * The calling test: the first frame of a test method (named `tc_…`) outside this support package, or else the first frame
+     * outside it. Read on the test's own thread, before any switch of dispatcher.
+     */
+    fun callerKey(): String {
+        val frames = Throwable().stackTrace.filter {
+            it.className.startsWith(TEST_PACKAGE) && !it.className.startsWith(SUPPORT_PACKAGE)
+        }
+        val frame = frames.firstOrNull { it.methodName.startsWith("tc_") } ?: frames.firstOrNull()
+            ?: fail("fixed account: no calling test on the stack")
+        return "${frame.className.substringBefore('$')}.${frame.methodName}"
+    }
+
+    /**
+     * Makes [email] a verified account that signs in with [password] and has no data but its profile (TST-001 test_data). Signs it
+     * up only when it has no account, or after removing one that is pending, in another state, or doesn't sign in.
+     */
+    suspend fun prepare(email: String, password: String) {
+        val verified = UserPoolAdmin.status(email) == AccountStatus.VERIFIED &&
+            CognitoClient(DevPool.cognitoConfig, InMemoryTokenStorage()).signIn(email, password) is AuthResult.Success
+        if (verified) {
+            reused.incrementAndGet()
+        } else {
+            UserPoolAdmin.delete(email)
+            signUpAndConfirm(email, password)
+            created.incrementAndGet()
+        }
+        resetData(email)
+    }
+
+    private suspend fun signUpAndConfirm(email: String, password: String) {
+        val app = App()
+        assertEquals(
+            AuthResult.Success(AuthSuccess.PendingVerification),
+            app.client.signUp(email, password, PRIVACY_NOTICE_VERSION),
+            "given: sign-up of the fixed account",
+        )
+        val code = CodeCatcher.awaitNewVerifyCode(email, previous = null, what = "given: the fixed account's sign-up code")
+        assertEquals(
+            AuthResult.Success(AuthSuccess.Verified),
+            app.restart().client.confirmSignUp(email, code.code),
+            "given: confirmation of the fixed account",
+        )
+        assertEquals(AccountStatus.VERIFIED, UserPoolAdmin.status(email), "given: the fixed account is verified")
+    }
+
+    /**
+     * Removes the account's data from the dev data table (DES-001 §5.2, through the test role): every item of the partition
+     * `USER#<sub>` but the profile, 25 per batch, retrying unprocessed items.
+     */
+    private fun resetData(email: String) {
+        val sub =
+            try {
+                DevPool.cognito.adminGetUser { it.userPoolId(DevPool.cognitoConfig.userPoolId).username(email) }
+                    .userAttributes().firstOrNull { it.name() == "sub" }?.value()
+            } catch (_: UserNotFoundException) {
+                null
+            } ?: fail("given: the fixed account has no sub")
+        val keys = mutableListOf<Map<String, AttributeValue>>()
+        var start: Map<String, AttributeValue>? = null
+        do {
+            val page =
+                DevPool.dynamoDb.query {
+                    it.tableName(DevStack.DATA_TABLE_NAME)
+                        .keyConditionExpression("PK = :pk")
+                        .expressionAttributeValues(mapOf(":pk" to AttributeValue.fromS("USER#$sub")))
+                        .projectionExpression("PK, SK")
+                        .consistentRead(true)
+                        .exclusiveStartKey(start)
+                }
+            page.items().filter {
+                it["SK"]?.s() != "PROFILE"
+            }.forEach { keys += mapOf("PK" to it.getValue("PK"), "SK" to it.getValue("SK")) }
+            start = page.lastEvaluatedKey().takeIf { page.hasLastEvaluatedKey() && it.isNotEmpty() }
+        } while (start != null)
+        keys.chunked(25).forEach { batch ->
+            var pending = batch.map { WriteRequest.builder().deleteRequest(DeleteRequest.builder().key(it).build()).build() }
+            var attempt = 0
+            while (pending.isNotEmpty()) {
+                if (attempt++ >= 8) fail("given: the fixed account's data could not be removed")
+                if (attempt > 1) Thread.sleep(100L shl minOf(attempt, 6))
+                pending = DevPool.dynamoDb.batchWriteItem { it.requestItems(mapOf(DevStack.DATA_TABLE_NAME to pending)) }
+                    .unprocessedItems()[DevStack.DATA_TABLE_NAME].orEmpty()
+            }
+        }
+    }
+
+    private fun hash(text: String): String =
+        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }.take(12)
+
+    private const val TEST_PACKAGE = "io.github.tbgardner.fitness.acceptance."
+    private const val SUPPORT_PACKAGE = "io.github.tbgardner.fitness.acceptance.support."
+}

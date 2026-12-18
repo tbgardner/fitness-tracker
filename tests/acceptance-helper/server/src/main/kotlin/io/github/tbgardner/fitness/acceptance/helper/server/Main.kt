@@ -15,10 +15,15 @@ import kotlin.system.exitProcess
 /** The dev code catcher's table (DES-001 §10). */
 const val DEFAULT_CODE_TABLE = "fitness-test-codes-dev"
 
+/** The dev data table (DES-001 §5.2), where resetUserData removes a fixed test account's data (FLC-046). */
+const val DEFAULT_DATA_TABLE = "fitness-dev"
+
 /**
  * Starts the helper. Environment: ACCEPTANCE_USER_POOL_ID (required), CODE_TABLE_NAME (default fitness-test-codes-dev),
+ * DATA_TABLE_NAME (default fitness-dev, for resetUserData, FLC-046),
  * HELPER_PORT (default [HelperProtocol.DEFAULT_PORT]); AWS credentials (the test role) and AWS_REGION as the AWS SDK reads them.
- * ACCEPTANCE_APP_CLIENT_ID and ACCEPTANCE_API_URL (the mobile app client and the API address) turn on logWorkout (FLC-004).
+ * ACCEPTANCE_APP_CLIENT_ID and ACCEPTANCE_API_URL (the mobile app client and the API address) turn on logWorkout (FLC-004);
+ * ACCEPTANCE_APP_CLIENT_ID alone turns on prepareFixedAccount (FLC-046).
  * Prints one line when it listens and, for a failed request, only the error's class: never an email address, a code or a token.
  */
 fun main() {
@@ -31,17 +36,20 @@ fun main() {
     val port = System.getenv("HELPER_PORT")?.toIntOrNull() ?: HelperProtocol.DEFAULT_PORT
     val appClientId = System.getenv("ACCEPTANCE_APP_CLIENT_ID").orEmpty()
     val apiUrl = System.getenv("ACCEPTANCE_API_URL").orEmpty()
-    val workouts =
-        if (appClientId.isNotBlank() && apiUrl.isNotBlank()) {
-            ApiWorkoutLogger(CognitoConfig(userPoolId.substringBefore('_'), userPoolId, appClientId), apiUrl)
-        } else {
-            null
-        }
+    val cognitoConfig = appClientId.takeIf { it.isNotBlank() }?.let { CognitoConfig(userPoolId.substringBefore('_'), userPoolId, it) }
+    val workouts = if (cognitoConfig != null && apiUrl.isNotBlank()) ApiWorkoutLogger(cognitoConfig, apiUrl) else null
+    val dataTableName = System.getenv("DATA_TABLE_NAME")?.takeIf { it.isNotBlank() } ?: DEFAULT_DATA_TABLE
+    val dynamoDb = DynamoDbClient.create()
+    val cognito = CognitoIdentityProviderClient.create()
+    val codeStore = DynamoDbCodeStore(dynamoDb, tableName)
+    val userPoolAdmin = CognitoUserPoolAdmin(cognito, userPoolId)
     val service =
         HelperService(
-            DynamoDbCodeStore(DynamoDbClient.create(), tableName),
-            CognitoUserPoolAdmin(CognitoIdentityProviderClient.create(), userPoolId),
+            codeStore,
+            userPoolAdmin,
             workouts,
+            DynamoDbUserDataReset(cognito, userPoolId, dynamoDb, dataTableName),
+            cognitoConfig?.let { CognitoFixedAccountPreparer(it, codeStore, userPoolAdmin) },
         )
     serve(service, loopbackServerSocket(port))
 }

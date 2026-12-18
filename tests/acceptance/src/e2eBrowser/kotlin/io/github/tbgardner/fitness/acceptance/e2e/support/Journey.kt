@@ -19,7 +19,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.nio.file.Paths
+import java.security.MessageDigest
 import java.util.Collections
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.fail
@@ -74,10 +76,25 @@ object Messages {
     operator fun get(key: String): String = values[key] ?: fail("no message resource $key")
 }
 
-/** One account's code and status, through the helper (TST-001 test_data). */
-class Accounts : AutoCloseable {
+/** One account's code and status, through the helper (TST-001 test_data). [caseId] names the test, for its fixed accounts. */
+class Accounts(private val caseId: String = "") : AutoCloseable {
     val helper = AcceptanceHelper()
     private val emails = Collections.synchronizedList(mutableListOf<String>())
+
+    /**
+     * The test's fixed account for [caseEmail] (TST-001 test_data, FLC-046): `user+fixed-<slot>-<test key>@example.com`, the same
+     * in every run, never removed. Use it with [Visitor.logInAsFixed]; a test whose case is about sign-up, verification, a password
+     * change or account deletion uses [email] instead.
+     */
+    fun fixedEmail(caseEmail: String): String {
+        val (local, domain) = caseEmail.split("@").also { require(it.size == 2 && it[1] == "example.com") }
+        return "$local+fixed-$SLOT-${fixedKey("$caseId|$caseEmail")}@$domain".lowercase()
+    }
+
+    /** Makes the fixed account verified, signing in with [password], and with no data (FLC-046), through the helper. */
+    suspend fun prepareFixed(email: String, password: String) {
+        if (helper.prepareFixedAccount(email, password)) fixedCreated.incrementAndGet() else fixedReused.incrementAndGet()
+    }
 
     /** A fresh tagged example.com email, registered for removal (TST-001 test_data). */
     fun email(caseEmail: String): String {
@@ -117,6 +134,22 @@ class Accounts : AutoCloseable {
 
     companion object {
         private val RUN_ID: String = System.getenv("GITHUB_RUN_ID")?.let { "r$it" } ?: "local"
+
+        /** The run slot of the fixed accounts: acceptance.accountSlot, or "web". */
+        private val SLOT: String = DevStack.ACCOUNT_SLOT.ifEmpty { "web" }
+
+        private val fixedCreated = AtomicInteger()
+        private val fixedReused = AtomicInteger()
+
+        init {
+            // One line per run (FLC-046): counts only, never an email (CI logs are public).
+            Runtime.getRuntime().addShutdownHook(
+                Thread { println("fixed test accounts ($SLOT): ${fixedCreated.get()} signed up, ${fixedReused.get()} reused") },
+            )
+        }
+
+        private fun fixedKey(text: String): String =
+            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }.take(12)
     }
 }
 
@@ -243,6 +276,17 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
         screenshot("sign-up-submitted")
     }
 
+    /**
+     * Logs in from the login screen as the test's fixed account (FLC-046), prepared first, and waits until the signed-in screen
+     * shows: the Given "a verified user with no data, logged in" without a new sign-up.
+     */
+    suspend fun logInAsFixed(accounts: Accounts, email: String, password: String) {
+        accounts.prepareFixed(email, password)
+        seeLoginScreen()
+        logIn(email, password)
+        seeSignedIn()
+    }
+
     fun logIn(email: String, password: String) {
         fill(Texts.EMAIL, email)
         fill(Texts.PASSWORD, password)
@@ -321,7 +365,7 @@ fun e2eTest(caseId: String, block: suspend (Accounts, (String) -> Visitor) -> Un
     Playwright.create().use { playwright ->
         val browser = launchSelectedBrowser(playwright)
         val visitors = mutableListOf<Visitor>()
-        Accounts().use { accounts ->
+        Accounts(caseId).use { accounts ->
             try {
                 withTimeout(10.minutes) { block(accounts) { id -> Visitor(id, browser).also { visitors += it } } }
             } catch (e: Throwable) {

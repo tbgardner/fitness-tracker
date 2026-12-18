@@ -5,7 +5,7 @@
 id: TST-002
 type: test
 title: "Fitness tracker — visual refresh"
-version: 4
+version: 5
 status: approved
 parents:
   - id: SPEC-002
@@ -18,7 +18,7 @@ created: 2026-12-15
 updated: '2026-12-18'
 approvals:
   cases: { by: "Tiberiu Gradinariu, through FLC-038", at: 2026-12-16 }
-  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-18 }
+  strategy: { by: "Tiberiu Gradinariu, through FLC-046", at: 2026-12-18 }
 
 strategy:
   levels:
@@ -76,7 +76,8 @@ strategy:
     - >-
       store listing drafts (PLAN-001/TASK-57) — TC-9.4.1
   test_data: >
-    Users, accounts and codes follow TST-001's strategy: each test creates its own users on example.com addresses, and
+    Users, accounts and codes follow TST-001's strategy: each test gets its users as TST-001 test_data says (a fixed account of
+    its own, or a brand-new user where the test needs one, FLC-046), on example.com addresses, and
     ui tests fake the API and the Cognito client. Workouts and dates come from the cases: the fixed clock sets today to
     2026-12-15 (and 2026-12-15 23:30 in UTC+2 for TC-5.1.2); e2e runs use the real clock and dates well in the past
     where a fixed date matters, so TC-6.1.1 creates its workouts on 2026-03-08 and selects that day, and TC-6.4.1
@@ -424,3 +425,7 @@ changelog:
     date: '2026-12-18'
     author: "Claude (test design agent, sdlc/run revise), for the tech lead"
     change: "TASK-29's Q-TASK-29-2, answered option b (run the store screenshot cases only in the iOS run and keep them out of the post-deployment gate): new level e2e-ios in strategy.levels (e2e now says the post-deployment gate runs it only), with TC-10.1.1, TC-10.3.1 and TC-10.3.2 moved from e2e to it; environments and ownership mention it; DES parent now DES-002 v5. Cases (given, when, then, verifies) unchanged. v3 was approved on cases: 2026-12-16 by Tiberiu Gradinariu, through FLC-038; strategy: 2026-12-16 by Tiberiu Gradinariu, through FLC-038"
+  - version: 5
+    date: '2026-12-18'
+    author: "Claude (project thread), for the tech lead and the PM"
+    change: "FLC-046: test_data: users as TST-001 test_data says (a fixed account of the test's own, or a brand-new user where the test needs one). Cases unchanged. v4 was approved on strategy: 2026-12-18 by Tiberiu Gradinariu"
