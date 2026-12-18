@@ -23,6 +23,24 @@ Needs JDK 21 and Playwright's Chromium (the script installs it with `:acceptance
 app and API), 47621 (Cognito) and 47613 (helper) must be free; `STANDIN_WEB_PORT` and `STANDIN_COGNITO_PORT` change the first two.
 Headless Chromium only: the release matrix's other browsers are not supported.
 
+### Holding answers back: `STANDIN_DELAY_MS`
+
+```sh
+STANDIN_DELAY_MS=200-300 tests/acceptance-helper/run-browser-e2e-local.sh
+```
+
+The stand-in answers at once, dev does not. With `STANDIN_DELAY_MS` it holds back every Cognito answer (before the call is carried
+out, so the helper has a new code only when the app is about to get its answer) and every API answer. The value is a number of
+milliseconds (`250`) or a range (`200-300`, a random time in it for each answer). Not set, empty or `0` is no delay. Any other
+value stops the start with a message. The stand-in prints the delay in use at start.
+
+What it catches: a control that moves, or a case that acts too early, when an answer arrives 100 ms or more after the screen
+appeared (for example TC-4.1.1 and TST-002 TC-6.1.1 before FLC-041). What it doesn't: anything that comes from the web app's own
+files (an image that loads late and moves a button: they are not held back), an OPTIONS preflight, the helper's protocol, and
+Android and iOS.
+
+When to use it: before merging a change to web screens or to the browser e2e tests, not for every change. A run took 4 min 2 s with 200-300 and 3 min 49 s without, both with the build.
+
 ## What the stand-in is
 
 One JVM process, bound to `127.0.0.1` only, holding everything in memory, with no real credentials and no AWS call:
