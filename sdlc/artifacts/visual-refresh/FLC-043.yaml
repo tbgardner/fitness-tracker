@@ -5,7 +5,7 @@ id: FLC-043
 version: 1
 type: maintenance          # no behaviour change: only the script that runs the Android e2e level on the emulator
 title: "Wait for the Android emulator to finish its start-up before the e2e tests, and save its event log with the results"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-18: #494 merged (fe13313)
 origin: >
   Deploy run 50254499633 (main at 7241771, 2026-12-18), job "Acceptance tests against dev": Android TC-3.1.1 failed in attempts 1
   and 2 at the same step, so deploy-prod was skipped both times. It is the first test of the Android level. On the sign-up form,
