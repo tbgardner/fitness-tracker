@@ -1,0 +1,128 @@
+id: REV-TASK-29-r1
+type: review
+task: PLAN-002/TASK-29
+change_request: "pull request #482"
+commit: "c107aba941ce9f5a3335403eb639058a38486325"
+round: 1
+date: 2026-12-17
+packet: "ab84c776cbe7f6d515dd79de006bd368033b5ab1b3403bf8806c6a3204f7bd30"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme); Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui). Kotlin (iOS): skipped (workflow_dispatch only)
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Workflows and release scripts (actionlint, shellcheck, release gate test), which runs test-check-visual-refresh.sh (pr-pipeline.yml:377)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra). The task's three e2e cases run only after deployment (see F-1)
+  contract: pass           # Acceptance gate (contract)
+  security_scan: "not run (the pipeline results name no security scan job)"
+  scope: pass              # sdlc validators: success. The diff touches .github/** (COMP-11) and two acceptance_support files (ios/Support.kt, android/AndroidApp.kt), both listed under Harness fixes
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-10.AC-1
+      verdict: not_met
+      evidence:
+        - ".github/scripts/collect-store-screenshots.sh:18-26 copies the TC-10.2.1 evidence into <output>/<store>/. deploy.yml:339-349 does this for Android and nightly-ios-e2e.yml:114-125 for iOS, each into its own artifact"
+        - "No pipeline run gives the PM one set that StoreScreenshotsE2eTest proves: STORE_SCREENSHOTS_DIR is set nowhere (F-1)"
+    - id: SPEC-002/US-10.AC-3
+      verdict: not_met
+      evidence:
+        - ".github/scripts/check-visual-refresh.sh:110-140 check_screenshots: exactly three files per store, PNG, portrait, one size per store, within the store rules in the header (lines 10-16). No web folder is allowed when no store is named (lines 114-118)"
+        - "Fixture dry run test-check-visual-refresh.sh: all 'screenshots' and 'collect' cases ok (run locally, and in the PR pipeline)"
+        - "The e2e cases that prove the AC never run against the output (F-1)"
+  test_cases:
+    - id: TC-10.1.1
+      verdict: not_proven
+      evidence:
+        - "StoreScreenshotsE2eTest.kt:18 `tst_002_tc_10_1_1 ...` (TASK-11) runs in deploy.yml:276 'e2e level in a browser' (:acceptance:e2eBrowserTest). That step runs before the Android emulator steps, with STORE_SCREENSHOTS_DIR unset, so it fails at support/StoreScreenshots.kt:26 (F-1)"
+    - id: TC-10.3.1
+      verdict: not_proven
+      evidence:
+        - "StoreScreenshotsE2eTest.kt:31 `tst_002_tc_10_3_1 ...` needs both android/ and ios/ in one folder. The two platforms upload separate artifacts from separate workflows, and no step joins them or runs the test (F-1)"
+    - id: TC-10.3.2
+      verdict: not_proven
+      evidence:
+        - "StoreScreenshotsE2eTest.kt:43 `tc_10_3_2 there are no web screenshots` expects the folders to be exactly [android, ios]. Nothing ever gives it such a folder (F-1)"
+  design_conformance:
+    - id: D-11
+      verdict: met
+      evidence:
+        - "Screenshots come from the e2e evidence of the Calendar, log workout (previous performance) and PRs screens. The source is TC-10.2.1: android/HistoryE2eTest.kt:154,160,170 and ios/HistoryE2eTest.kt:104,110,125. collect-store-screenshots.sh:5-7 maps them to the screen names"
+        - "The copy step is in both e2e workflows: deploy.yml:337-349 and nightly-ios-e2e.yml:114-125. The web run is never an input"
+        - "`check-visual-refresh.sh screenshots` checks the sizes against rules in the script header (lines 10-16). The header says the PM confirms them in TASK-32"
+        - "Device profile, Android: pixel_2 (deploy.yml:303,324, with a new AVD cache key). iOS: test scene 1290x2796 at density 3 (ios/Support.kt:90-95)"
+        - "The 'into a pipeline output' part is split into two artifacts. The consequence for the cases is F-1"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-10.1.1, TC-10.3.1, TC-10.3.2; .github/workflows/deploy.yml, nightly-ios-e2e.yml"
+      text: >-
+        Nothing sets STORE_SCREENSHOTS_DIR, and the three cases never run against the output this change makes.
+        StoreScreenshotsE2eTest is in the e2eBrowser source set, so `:acceptance:e2eBrowserTest` runs it in deploy.yml:276 and
+        release-matrix.yml:143. In deploy.yml that step runs before the Android screenshots exist, with the variable unset, so every
+        case fails at support/StoreScreenshots.kt:26. The Android set (deploy.yml, artifact store-screenshots-android) and the iOS
+        set (nightly-ios-e2e.yml, artifact store-screenshots-ios) are made in different workflow runs. So no folder ever holds both
+        stores, and TC-10.1.1, TC-10.3.1 and TC-10.3.2 all need both. Once this task merges, these required cases fail on every
+        post-deployment run, and the DoD items "Test cases pass" and "An e2e run on dev produces the six screenshots" can't be met.
+        REV-TASK-11-r1 F-2 handed this wiring to TASK-29. The change request's line "They read STORE_SCREENSHOTS_DIR after a dev
+        e2e run" describes wiring that isn't in the diff.
+      suggestion: >-
+        Wire it inside COMP-11's paths. For example, in nightly-ios-e2e.yml after the iOS collect step, download the latest
+        store-screenshots-android artifact into store-screenshots/android. deploy.yml:229-236 already fetches dev-stack from another
+        run this way. Then run only StoreScreenshotsE2eTest with STORE_SCREENSHOTS_DIR=$PWD/store-screenshots. Also keep these
+        tests out of the browser run that has no output (a filter in tests/acceptance/build.gradle.kts, which is COMP-11). If you
+        find this needs a new job or Plan change instead (your Q-TASK-29-2), raise it as a blocking open question with
+        changes_artifact and the exact edits, rather than leaving the cases unrunnable.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: ".github/workflows/nightly-ios-e2e.yml:116-117"
+      text: >-
+        'Store screenshots (iOS)' has no `if:`, so it is skipped whenever the e2e step fails. When it fails itself (for example, a
+        TC-10.2.1 screenshot is missing), the next step 'check_cases.py (e2e)' (no `if:`) is skipped, and the run loses its case
+        gate output. The Android step uses `if: ${{ !cancelled() }}`, and its later steps still run.
+      suggestion: "Give the iOS collect step `if: ${{ !cancelled() }}` and give the check_cases.py (e2e) step `if: ${{ !cancelled() }}` too, or move the collect step after the gate."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Harness fixes: tests/acceptance/src/e2e/.../ios/Support.kt:90-95, tests/acceptance/src/e2eAndroid/.../android/AndroidApp.kt:347-356"
+      text: >-
+        Neither change touches a test, a case's data or an assertion, and neither makes a case easier to pass. Support.kt changes
+        the scene of every iOS case from 1024x768 dp to 430x932 dp. D-4 makes the wide layout web-only, so the iOS cases stay on
+        the compact layout and see only more height. runSkikoComposeUiTest(Size, Density, ...) exists in compose ui-test 1.10.3
+        (uikitSimArm64 klib, checked locally). The iOS compile is not checked by this PR ('Kotlin (iOS)' skipped), so the nightly
+        run settles it. AndroidApp.screenshot() now also saves a shell screencap for every screenshot of every case; any failure
+        there is swallowed by runCatching. This change produces store screenshots more than it fixes a defect that blocks a case,
+        so the human confirms it under Harness fixes.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "check-visual-refresh.sh:10-16, deploy.yml pixel_2"
+      text: >-
+        The store rules match the stores' published phone rules as I know them: Google Play 320-3840 px with sides at most 2:1, and
+        App Store 6.9-inch 1260x2736, 1290x2796 or 1320x2868. They stay unconfirmed until the PM checks them in TASK-32, and the
+        header says so. Whether the pixel_2 screencap on API 34 is really 1080x1920 is a runner matter: the first post-deployment
+        run's collect step confirms it.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Decided by the agent (to confirm): Q-TASK-29-1, Q-TASK-29-2, Q-TASK-29-3"
+      text: >-
+        These are not standing answers. They are listed for the human to confirm. Q-TASK-29-2, two separate artifacts that the PM
+        merges, is what leaves the cases unrunnable (F-1).
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
