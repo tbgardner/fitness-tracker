@@ -46,7 +46,7 @@ class AccountE2eTest {
     }
 
     private fun logWorkout(app: AndroidApp, exercise: String, reps: Int, weightKg: String, createFirst: Boolean) {
-        app.press(WorkoutTexts.LOG_WORKOUT)
+        app.startNewWorkout()
         app.press(WorkoutTexts.ADD_EXERCISE)
         if (createFirst) {
             app.press("Create exercise")

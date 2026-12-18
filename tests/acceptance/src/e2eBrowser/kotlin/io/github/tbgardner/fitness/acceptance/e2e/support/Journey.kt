@@ -3,9 +3,11 @@ package io.github.tbgardner.fitness.acceptance.e2e.support
 import com.microsoft.playwright.Browser
 import com.microsoft.playwright.BrowserContext
 import com.microsoft.playwright.BrowserType
+import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
 import com.microsoft.playwright.options.AriaRole
+import com.microsoft.playwright.options.WaitForSelectorState
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
@@ -31,6 +33,9 @@ import kotlin.time.Duration.Companion.seconds
  * the tests hold whatever the wording. Neither the Spec nor the Design names the field labels, the privacy-notice checkbox or
  * the password-reset buttons; they are the words in [Texts] (PLAN-001/TASK-14 Q-TASK-14-1). Codes and passwords are never printed.
  */
+/** The group of the empty month on the calendar (DES-002 §3.2). */
+private const val EMPTY_MONTH = "Empty month"
+
 object Texts {
     const val SIGN_UP = "Sign up"
     const val LOG_IN = "Log in"
@@ -127,7 +132,14 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
         page.screenshot(Page.ScreenshotOptions().setPath(File(dir, "${++shots}-$what.png").toPath()))
     }
 
-    fun field(label: String) = page.getByLabel(label, Page.GetByLabelOptions().setExact(false)).first()
+    /**
+     * The field with this label: the one labelled exactly so, when there is one. A label such as "Code" is also part of other
+     * controls' labels ("Send a new code"), which the substring match would take (FLC-040).
+     */
+    fun field(label: String): Locator {
+        val exact = page.getByLabel(label, Page.GetByLabelOptions().setExact(true))
+        return if (exact.count() > 0) exact.first() else page.getByLabel(label, Page.GetByLabelOptions().setExact(false)).first()
+    }
 
     /** Replaces the text of the field [label] with [value], by keyboard (see [replaceTextByKeyboard]). */
     fun fill(label: String, value: String) = field(label).replaceTextByKeyboard(value)
@@ -140,6 +152,23 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
 
     /** Clicks the button with this text, with the mouse (Compose draws on a canvas; see [clickByMouse]). */
     fun click(text: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).clickByMouse()
+
+    /**
+     * Starts a new workout with the calendar's own "Log workout" button. An empty month and a selected day without a workout each
+     * have a button with that text too, inside the groups "Empty month" and "Day panel" (DES-002 §3.2): those are not pressed
+     * (FLC-040). A button is inside a group when the group's element is its ancestor in the accessibility tree. If the tree turns
+     * out not to nest them, nothing is excluded and the last button is pressed: the app draws the floating button after the
+     * screen's content (SignedInShell.kt), so it comes last in the tree's order.
+     */
+    fun startNewWorkout() {
+        val buttons = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.LOG_WORKOUT))
+        buttons.first().waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED))
+        val outside = buttons.evaluateAll(
+            "els => els.map(e => !e.closest('[aria-label=\"$EMPTY_MONTH\"],[aria-label=\"$DAY_PANEL\"]'))",
+        ) as List<*>
+        val index = outside.lastIndexOf(true).takeIf { it >= 0 } ?: fail("every \"${WorkoutTexts.LOG_WORKOUT}\" button is inside a group")
+        buttons.nth(index).clickByMouse()
+    }
 
     /** An offer: a button or a link with this text (not any text on the page). */
     fun seeOffer(text: String) {

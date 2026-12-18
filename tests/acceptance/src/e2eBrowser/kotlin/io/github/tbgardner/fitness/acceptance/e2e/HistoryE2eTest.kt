@@ -74,7 +74,7 @@ class HistoryE2eTest {
             visitor.screenshot("pr-dashboard-with-edited-pr")
             // and previous performance shows the edited set
             visitor.click(Texts.CALENDAR)
-            visitor.click(WorkoutTexts.LOG_WORKOUT)
+            visitor.startNewWorkout()
             visitor.click(WorkoutTexts.ADD_EXERCISE)
             visitor.fill(WorkoutTexts.SEARCH_EXERCISES, squat)
             visitor.choose(squat)

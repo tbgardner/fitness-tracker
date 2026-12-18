@@ -186,6 +186,18 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     }
 
     /**
+     * Starts a new workout with the calendar's own "Log workout" button. An empty month and a selected day without a workout each
+     * have a button with that text too, inside the groups "Empty month" and "Day panel" (DES-002 §3.2): those are not pressed (FLC-040).
+     */
+    fun startNewWorkout() {
+        rule.scrollToAndClick(
+            hasText(LOG_WORKOUT) and hasClickAction() and
+                !hasAnyAncestor(hasContentDescription(EMPTY_MONTH)) and
+                !hasAnyAncestor(hasContentDescription(DAY_PANEL)),
+        )
+    }
+
+    /**
      * Presses "Save workout" and waits until the save has finished: the app shows the calendar home only after the API stored the
      * workout (FLC-019), so "Log workout" is shown and "Save workout" is gone. Fails after 10 s, with the screen saved by [close].
      */
@@ -368,6 +380,8 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         const val MAX_NAME = 80
         const val SAVE_WORKOUT = "Save workout"
         const val LOG_WORKOUT = "Log workout"
+        const val EMPTY_MONTH = "Empty month"
+        const val DAY_PANEL = "Day panel"
     }
 
     /**

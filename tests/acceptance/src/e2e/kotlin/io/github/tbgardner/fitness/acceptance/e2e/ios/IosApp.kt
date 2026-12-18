@@ -12,6 +12,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -86,6 +87,19 @@ class IosApp(private val test: ComposeUiTest) {
     }
 
     /**
+     * Starts a new workout with the calendar's own "Log workout" button. An empty month and a selected day without a workout each
+     * have a button with that text too, inside the groups "Empty month" and "Day panel" (DES-002 §3.2): those are not pressed (FLC-040).
+     */
+    fun startNewWorkout() {
+        test.onNode(
+            hasText(LOG_WORKOUT) and hasClickAction() and
+                !hasAnyAncestor(hasContentDescription(EMPTY_MONTH)) and
+                !hasAnyAncestor(hasContentDescription(DAY_PANEL)),
+        ).performClick()
+        test.waitForIdle()
+    }
+
+    /**
      * Presses "Save workout" and waits until the save has finished: the app shows the calendar home only after the API stored the
      * workout (FLC-019), so "Log workout" is shown and "Save workout" is gone.
      */
@@ -121,6 +135,8 @@ class IosApp(private val test: ComposeUiTest) {
         const val SIGN_UP_EVIDENCE = "sign-up"
         const val SAVE_WORKOUT = "Save workout"
         const val LOG_WORKOUT = "Log workout"
+        const val EMPTY_MONTH = "Empty month"
+        const val DAY_PANEL = "Day panel"
     }
 
     /**

@@ -36,7 +36,7 @@ class LogWorkoutE2eTest {
 
         // When they log Barbell Bench Press with sets 60 kg × 10, 65 kg × 8, 70 kg × 6 and save
         val exercise = "Barbell Bench Press"
-        visitor.click(WorkoutTexts.LOG_WORKOUT)
+        visitor.startNewWorkout()
         visitor.click(WorkoutTexts.ADD_EXERCISE)
         visitor.fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
         // choose() waits for the result row to appear

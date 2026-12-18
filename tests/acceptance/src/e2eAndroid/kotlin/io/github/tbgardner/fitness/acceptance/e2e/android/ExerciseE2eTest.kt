@@ -117,7 +117,7 @@ class ExerciseE2eTest {
                 runBlocking { logSquatHistory(AcceptanceHelper(), account.email, account.password) }
 
                 // When the user adds squat to a new workout dated 10 March
-                app.press(WorkoutTexts.LOG_WORKOUT)
+                app.startNewWorkout()
                 app.typeInto(ExerciseTexts.DATE_TIME, ExerciseTexts.DATE_EXAMPLE)
                 app.press(WorkoutTexts.ADD_EXERCISE)
                 app.typeInto(WorkoutTexts.SEARCH_EXERCISES, "Back Squat")
@@ -139,7 +139,7 @@ class ExerciseE2eTest {
                 app.signUpVerifiedAndLoggedIn(account)
 
                 // When they create Landmine Press with main shoulders and secondary chest
-                app.press(WorkoutTexts.LOG_WORKOUT)
+                app.startNewWorkout()
                 app.press(WorkoutTexts.ADD_EXERCISE)
                 app.press(ExerciseTexts.CREATE_EXERCISE)
                 app.type(ExerciseTexts.NAME_FIELD, "Landmine Press")

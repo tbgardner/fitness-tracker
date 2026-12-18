@@ -60,7 +60,7 @@ private fun textMatching(regex: Regex) = SemanticsMatcher("shows text matching $
  */
 class HistoryE2eTest {
     private fun ComposeUiTest.logWorkout(app: IosApp, exercise: String, reps: Int, weightKg: String) {
-        app.press(WorkoutTexts.LOG_WORKOUT)
+        app.startNewWorkout()
         app.press(WorkoutTexts.ADD_EXERCISE)
         app.typeInto(WorkoutTexts.SEARCH_EXERCISES, exercise)
         app.chooseResult(exercise)
@@ -110,7 +110,7 @@ class HistoryE2eTest {
             app.screenshot("TC-10.2.1", "ios-pr-dashboard-with-edited-pr")
             // and previous performance shows the edited set
             tap(HistoryTexts.CALENDAR)
-            app.press(WorkoutTexts.LOG_WORKOUT)
+            app.startNewWorkout()
             app.press(WorkoutTexts.ADD_EXERCISE)
             app.typeInto(WorkoutTexts.SEARCH_EXERCISES, squat)
             app.chooseResult(squat)

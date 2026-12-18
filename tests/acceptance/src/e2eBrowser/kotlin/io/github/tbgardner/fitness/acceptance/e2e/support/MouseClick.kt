@@ -16,6 +16,10 @@ private const val POLL_MS = 100.0
 private const val MAX_SCROLLS = 10
 private const val SEARCH_MS = 1_000.0
 private const val MAX_FIELD_LENGTH = 40
+private const val FOCUS_MS = 300.0
+
+/** The height that the bar of "Save workout" covers at the bottom of the window, with some margin. */
+private const val BOTTOM_BAR_PX = 100.0
 
 /**
  * Clicks this element with the mouse at the centre of its box: waits until the element is attached and its box is
@@ -80,9 +84,33 @@ private fun BoundingBox.sameAs(o: BoundingBox) = x == o.x && y == o.y && width =
  * headless Chromium (FLC-015). Every field of the app is shorter than [MAX_FIELD_LENGTH] characters.
  */
 fun Locator.replaceTextByKeyboard(value: String) {
+    first().clearOfBottomBar()
     clickByMouse()
+    // The canvas gives the field its focus a moment after the click: keys sent at once can be lost (FLC-040).
+    page().waitForTimeout(FOCUS_MS)
     val keyboard = page().keyboard()
     repeat(MAX_FIELD_LENGTH) { keyboard.press("Backspace") }
     repeat(MAX_FIELD_LENGTH) { keyboard.press("Delete") }
     keyboard.type(value)
+}
+
+/**
+ * Scrolls the canvas until the element is clear of the bottom of the window, where a bar such as the one of "Save workout" covers
+ * the screen: a click there lands on the bar, not on the element, and what is typed after it is lost (FLC-040). Stops when the
+ * element does not move any more (the end of the list) or after [MAX_SCROLLS] scrolls.
+ */
+private fun Locator.clearOfBottomBar() {
+    val page = page()
+    waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED))
+    val viewport = page.viewportSize() ?: return
+    val height = viewport.height.toDouble()
+    repeat(MAX_SCROLLS) {
+        val box = settledBox(this, SETTLE_MS) ?: return
+        if (box.y >= 0 && box.y + box.height <= height - BOTTOM_BAR_PX) return
+        page.mouse().move(viewport.width / 2.0, height / 2)
+        page.mouse().wheel(0.0, box.y + box.height / 2 - height / 2)
+        page.waitForTimeout(POLL_MS * 2)
+        val moved = settledBox(this, SETTLE_MS)
+        if (moved != null && moved.sameAs(box)) return
+    }
 }

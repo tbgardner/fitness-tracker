@@ -31,7 +31,7 @@ object ExerciseTexts {
 
 /** From the signed-in screen to the exercise picker: "Log workout", then "Add exercise" (DES-001 §3.2). */
 fun Visitor.openExercisePicker() {
-    click(WorkoutTexts.LOG_WORKOUT)
+    startNewWorkout()
     click(WorkoutTexts.ADD_EXERCISE)
 }
 
