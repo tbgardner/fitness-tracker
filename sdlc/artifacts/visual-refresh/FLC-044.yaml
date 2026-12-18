@@ -1,0 +1,75 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in chat, for the tech lead) from the local
+# experiment of 2026-12-18 that the tech lead asked for in the project chat. Approved by the tech lead in the project chat (2026-12-18).
+
+id: FLC-044
+version: 1
+type: maintenance          # no behaviour change: an option of the local test stand-in, off by default
+title: "Let the local stand-in hold back its API and Cognito answers, so local browser e2e runs catch timing failures"
+status: approved              # draft | in_review | approved | done | rejected
+origin: >
+  Browser e2e cases passed locally and failed against dev on 2026-12-18 (FLC-041, FLC-042): a control moved when an answer arrived
+  100 ms or more after the screen appeared, and the local stand-in answers at once. The tech lead asked for a delay and a local
+  trial (2026-12-18). Result, with answers held back 200-300 ms at random: on main at 7241771 all 17 browser cases pass, in 4 min 2 s
+  (3 min 49 s without a delay; both include the build). On 7874dc6, before FLC-041, TC-4.1.1 and TST-002 TC-6.1.1 failed in
+  3 of 3 runs with the delay and passed in the one run without it. It does not catch TC-3.1.1's moved "Sign up" button: that
+  came from the wordmark image, and the web app's own files are not held back. A first version held the Cognito answer back after
+  the stand-in had stored the new code; TC-1.13.2 then failed in 6 of 6 runs, because the helper gave the test the code before the
+  app had its answer. Holding it back before the call fixed that (4 of 4 runs passed).
+created: 2026-12-18
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: about 23 lines in three files
+
+artifact_changes: []
+
+task:
+  id: FLC-044/TASK-1
+  title: "Add STANDIN_DELAY_MS to the local stand-in"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]      # tests/acceptance-helper/**
+  context:
+    - "tests/acceptance-helper/server/src/main/kotlin/.../helper/server/standin/StandInMain.kt: serveCognito, serveWeb, logRequest (the existing option STANDIN_LOG_REQUESTS)"
+    - "tests/acceptance-helper/run-browser-e2e-local.sh: the stand-in is its child process, so it inherits the variable"
+    - "tests/acceptance-helper/README.md, section 'Run the browser e2e level locally'"
+    - "Local runs: ~/.gradle/gradle.properties points at PROD. Run the browser level only through run-browser-e2e-local.sh, which passes its own 127.0.0.1 values"
+  change: >
+    1. StandInMain.kt: read the environment variable STANDIN_DELAY_MS at start: a number of milliseconds ("250") or a range
+    ("200-300", a random time in it for each answer). Not set, empty or 0 means no delay, as today. Any other value stops the
+    start with a clear message. Print the delay in use at start. 2. Hold back every Cognito answer before the call is carried out (so
+    that the helper has a new code only when the app is about to get its answer; an OPTIONS preflight is not held back) and
+    every API answer before it is sent. Never hold back the web app's own files or the helper's protocol. 3. Document the
+    variable in a comment at the top of run-browser-e2e-local.sh and in the README, with the example 200-300, what it catches
+    and what it doesn't (the app's own files; Android and iOS), and when to use it: before merging a change to web screens or to
+    the browser e2e tests, not for every change. 4. Change no app code, no test, no case and no workflow.
+  definition_of_done:
+    - "With STANDIN_DELAY_MS=200-300, run-browser-e2e-local.sh passes all 17 browser cases on the branch; without it too"
+    - "A value that is neither a number nor a range stops the stand-in's start with a message that names the accepted forms"
+    - "No app code, acceptance case, test or workflow changes; the pull-request pipeline passes, with ktlint"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-18 }   # always
+  pm: { by: null, at: null }          # not needed for maintenance
+
+links:
+  reviews: []
+  release: null
