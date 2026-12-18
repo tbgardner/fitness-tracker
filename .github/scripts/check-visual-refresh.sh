@@ -4,7 +4,16 @@
 #        check-visual-refresh.sh colours [<repository root>]
 #        check-visual-refresh.sh theme [<repository root>]
 #        check-visual-refresh.sh ids [<repository root> [<ids file>]]
-# `size` (PLAN-002/TASK-1), `colours` and `theme` (PLAN-002/TASK-14), `ids` (PLAN-002/TASK-15).
+#        check-visual-refresh.sh screenshots <output folder> [android|ios ...]
+# `size` (PLAN-002/TASK-1), `colours` and `theme` (PLAN-002/TASK-14), `ids` (PLAN-002/TASK-15), `screenshots` (PLAN-002/TASK-29).
+#
+# Store screenshot rules (DES-002 D-11, SPEC-002/US-10.AC-3), the ones `screenshots` checks. Each store has exactly three files
+# in <output>/<store>/: calendar.png, log-workout.png, prs.png, all PNG, all portrait, all with the same size, one phone size.
+#   android (Google Play, phone): each side 320 to 3840 px, the long side at most 2 times the short side.
+#   ios (App Store, iPhone 6.9-inch display): 1260x2736, 1290x2796 or 1320x2868 px.
+# These rules were written down from the stores' help pages as known when this task was built, not read from the live pages.
+# The PM confirms or corrects them against the live pages in PLAN-002/TASK-32 (and PLAN-001/TASK-57); a change is a change here.
+# With no store named, both stores are checked and the output folder may hold nothing else (no web screenshots).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -83,10 +92,59 @@ check_ids() { # SPEC-002/US-9.AC-7, D-10 check 4: the store ids equal the values
   return "$status"
 }
 
+png_size() { # prints "<width> <height>" of a PNG, from its IHDR chunk; fails when the file is not a PNG
+  [ "$(head -c 8 "$1" | od -An -tx1 | tr -d ' \n')" = 89504e470d0a1a0a ] || return 1
+  [ "$(od -An -c -j12 -N4 "$1" | tr -d ' \n')" = IHDR ] || return 1
+  od -An -tu1 -j16 -N8 "$1" | awk 'NF == 8 { print $1 * 16777216 + $2 * 65536 + $3 * 256 + $4, $5 * 16777216 + $6 * 65536 + $7 * 256 + $8 }'
+}
+
+size_accepted() { # <store> <width> <height>
+  local store="$1" w="$2" h="$3"
+  case "$store" in
+    android) [ "$w" -ge 320 ] && [ "$w" -le 3840 ] && [ "$h" -ge 320 ] && [ "$h" -le 3840 ] && [ "$h" -le $(( w * 2 )) ] && [ "$w" -le $(( h * 2 )) ] ;;
+    ios) case "${w}x${h}" in 1260x2736|1290x2796|1320x2868) return 0 ;; *) return 1 ;; esac ;;
+    *) return 1 ;;
+  esac
+}
+
+check_screenshots() { # SPEC-002/US-10.AC-3, D-11: three screenshots per store, in a size the store accepts; none for the web
+  local out="${1:-}"; shift || true
+  [ -n "$out" ] && [ -d "$out" ] || { echo "screenshots: no output folder at '${out}'" >&2; return 1; }
+  local stores=("$@") status=0 store file name dims w h first want
+  if [ "${#stores[@]}" = 0 ]; then
+    stores=(android ios)
+    local extra
+    extra="$(find "$out" -mindepth 1 -maxdepth 1 ! -name android ! -name ios | sort)"
+    if [ -n "$extra" ]; then printf '%s\n' "$extra" >&2; echo "screenshots: FAIL — the output holds more than the two store folders (no web screenshots)" >&2; status=1; fi
+  fi
+  want="$(printf 'calendar.png\nlog-workout.png\nprs.png\n')"
+  for store in "${stores[@]}"; do
+    case "$store" in android|ios) ;; *) echo "screenshots: unknown store '$store'" >&2; return 2 ;; esac
+    if [ ! -d "$out/$store" ]; then echo "screenshots: FAIL — no folder for $store in $out" >&2; status=1; continue; fi
+    if [ "$(find "$out/$store" -mindepth 1 -maxdepth 1 -print | sed 's|.*/||' | sort)" != "$want" ] || [ -n "$(find "$out/$store" -mindepth 1 -maxdepth 1 ! -type f)" ]; then
+      echo "screenshots: FAIL — $store must hold exactly calendar.png, log-workout.png and prs.png; it holds: $(find "$out/$store" -mindepth 1 -maxdepth 1 -print | sed 's|.*/||' | sort | tr '\n' ' ')" >&2
+      status=1; continue
+    fi
+    first=""
+    for name in calendar log-workout prs; do
+      file="$out/$store/$name.png"
+      if ! dims="$(png_size "$file")" || [ -z "$dims" ]; then echo "screenshots: FAIL — $store/$name.png is not a PNG" >&2; status=1; continue; fi
+      read -r w h <<< "$dims"
+      if [ "$h" -le "$w" ]; then echo "screenshots: FAIL — $store/$name.png is ${w}x${h}: not portrait" >&2; status=1
+      elif ! size_accepted "$store" "$w" "$h"; then echo "screenshots: FAIL — $store/$name.png is ${w}x${h}: not a size the store accepts (rules in this script's header)" >&2; status=1; fi
+      if [ -z "$first" ]; then first="${w}x${h}"
+      elif [ "$first" != "${w}x${h}" ]; then echo "screenshots: FAIL — $store/$name.png is ${w}x${h}, the others are $first: one phone size per store" >&2; status=1; fi
+    done
+    [ "$status" = 0 ] && echo "screenshots: ok — $store has calendar, log-workout and prs at $first"
+  done
+  return "$status"
+}
+
 case "${1:-}" in
+  screenshots) shift; check_screenshots "$@" ;;
   size) shift; check_size "$@" ;;
   colours) shift; check_colours "$@" ;;
   theme) shift; check_theme "$@" ;;
   ids) shift; check_ids "$@" ;;
-  *) echo "usage: $0 size|colours|theme|ids [...]" >&2; exit 2 ;;
+  *) echo "usage: $0 size|colours|theme|ids|screenshots [...]" >&2; exit 2 ;;
 esac

@@ -332,6 +332,22 @@ val e2eBrowserTest by tasks.registering(Test::class) {
     acceptanceTimeZone?.let { systemProperty("acceptance.timeZone", it) }
     // A failing run must not be served from the cache: dev changes between runs.
     outputs.upToDateWhen { false }
+    // PLAN-002/TASK-29: the store screenshots cases read the pipeline output of the Android and iOS runs, not the web app: they run in
+    // their own task (storeScreenshotsTest), after both sets exist.
+    filter { excludeTestsMatching("*StoreScreenshotsE2eTest") }
+}
+
+// PLAN-002/TASK-29 (DES-002 D-11, TC-10.1.1, TC-10.3.1, TC-10.3.2): the store screenshots cases. They read the folder in the
+// environment variable STORE_SCREENSHOTS_DIR, which holds the android/ and ios/ sets; they open no browser and need no dev stack.
+val storeScreenshotsTest by tasks.registering(Test::class) {
+    group = "verification"
+    description = "Runs the store screenshots cases on the folder in STORE_SCREENSHOTS_DIR (android/ and ios/ sets of the e2e runs)."
+    testClassesDirs = e2eBrowserCompilation.output.classesDirs
+    classpath = files(e2eBrowserCompilation.output.allOutputs, e2eBrowserCompilation.runtimeDependencyFiles)
+    useJUnit()
+    filter { includeTestsMatching("*StoreScreenshotsE2eTest") }
+    inputs.property("storeScreenshotsDir", providers.environmentVariable("STORE_SCREENSHOTS_DIR").orElse(""))
+    outputs.upToDateWhen { false }
 }
 
 // Playwright's browser (acceptance.browser, default Chromium) and the system libraries it needs (CI: before e2eBrowserTest, and

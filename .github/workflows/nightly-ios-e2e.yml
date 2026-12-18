@@ -111,9 +111,52 @@ jobs:
             tests/acceptance/build/evidence/
           if-no-files-found: ignore
           retention-days: 30
+      # PLAN-002/TASK-29 (DES-002 D-11): the iOS store screenshots. Their size is the test scene's (1290x2796 at density 3, an App
+      # Store iPhone size: ios/Support.kt), not the simulator's.
+      - name: Store screenshots (iOS)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/collect-store-screenshots.sh ios tests/acceptance/build/e2e-artifacts/ios store-screenshots
+      - name: Upload the store screenshots (iOS)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: store-screenshots-ios
+          path: store-screenshots/
+          if-no-files-found: ignore
+          retention-days: 30
+      # The store screenshots cases (e2e-ios, TST-002 v4) need both sets in one folder. The Android set is the one of the newest
+      # post-deployment run (deploy.yml); without one the cases fail and say so.
+      - name: Newest Android store screenshots
+        id: android-screenshots
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=store-screenshots-android&per_page=1" --jq '.artifacts[0] | select(.expired == false) | .workflow_run.id // empty')"
+          if [ -z "$run_id" ]; then echo "::warning::No store-screenshots-android artifact: deploy to dev first."; fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          mkdir -p store-screenshots-joined
+          cp -R store-screenshots/. store-screenshots-joined/ 2>/dev/null || true
+      - uses: actions/download-artifact@v7
+        if: ${{ !cancelled() && steps.android-screenshots.outputs.run_id != '' }}
+        with:
+          name: store-screenshots-android
+          path: store-screenshots-joined
+          run-id: ${{ steps.android-screenshots.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Store screenshots cases (TC-10.1.1, TC-10.3.1, TC-10.3.2)
+        if: ${{ !cancelled() }}
+        env:
+          STORE_SCREENSHOTS_DIR: ${{ github.workspace }}/store-screenshots-joined
+        run: |
+          # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
+          ./gradlew :acceptance:storeScreenshotsTest $DEV_STACK_PROPERTIES
       - uses: actions/setup-python@v6
+        if: ${{ !cancelled() }}
         with:
           python-version: '3.12'
-      - run: pip install pyyaml==6.0.3
+      - if: ${{ !cancelled() }}
+        run: pip install pyyaml==6.0.3
       - name: check_cases.py (e2e)
-        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results e2e
+        if: ${{ !cancelled() }}
+        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results e2e e2e-ios
