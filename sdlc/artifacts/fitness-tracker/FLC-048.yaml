@@ -6,7 +6,7 @@ id: FLC-048
 version: 1
 type: small_change         # DES-001 §8 NFR-4 gains alerts; the apps and the API don't change
 title: "Alert on daily cost, forecast cost and cost anomalies of the AWS account"
-status: approved           # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-18: #505 merged (2535042)
 origin: >
   Incident: Cognito cost $114.80 from 2026-12-12 to 12-18 (FLC-045 to FLC-047 fix the cause), and the account $143.58 in December by
   12-18, against SPEC-001/NFR-4 ($10 a month). The account budget's one alert, actual cost over $8, was in ALARM, but its SNS topic had no
