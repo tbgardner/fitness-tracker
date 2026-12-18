@@ -32,6 +32,15 @@ object HelperProtocol {
      */
     const val OP_PREPARE_FIXED_ACCOUNT = "prepareFixedAccount"
 
+    /** The month's count of sign-ups in the dev pool (FLC-047): the code catcher's counter, `SIGNUPS` / `yyyy-MM` in UTC. */
+    const val OP_SIGN_UPS_THIS_MONTH = "signUpsThisMonth"
+
+    /** The default monthly cap on new test users (FLC-047, TST-001 test_data: Monthly cap). */
+    const val DEFAULT_SIGN_UP_CAP = 9000
+
+    /** The start of the helper's error when prepareFixedAccount would have to sign up past the cap (FLC-047). */
+    const val SIGN_UP_CAP_ERROR = "SIGN_UP_CAP"
+
     /** The privacy-notice version a fixed account accepts when it is signed up: the apps' current one (SignUpScreen.kt). */
     const val FIXED_ACCOUNT_PRIVACY_VERSION = "2026-12-07"
 
@@ -84,4 +93,6 @@ data class HelperResponse(
     val removed: Int? = null,
     /** Whether the fixed account had to be signed up (prepareFixedAccount only). */
     val created: Boolean? = null,
+    /** The month's sign-up count (signUpsThisMonth only). */
+    val count: Int? = null,
 )

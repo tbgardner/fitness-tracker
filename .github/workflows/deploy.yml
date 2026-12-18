@@ -264,6 +264,9 @@ jobs:
       # Codes and the admin calls for the e2e tests, on the runner's loopback address only (Q-TASK-12-3).
       - name: Start the acceptance helper
         run: .github/scripts/start-acceptance-helper.sh dev-stack.json
+      # FLC-047: the month's test sign-ups against the cap, before and after the tests (numbers only).
+      - name: Test sign-ups this month (before)
+        run: .github/scripts/test-sign-ups.sh before
       - name: Integration level
         if: ${{ !cancelled() }}
         run: |
@@ -332,6 +335,9 @@ jobs:
       - name: Store screenshots (Android)
         if: ${{ !cancelled() }}
         run: .github/scripts/collect-store-screenshots.sh android tests/acceptance-android/build/e2e-screens/evidence store-screenshots
+      - name: Test sign-ups this month (after)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/test-sign-ups.sh after
       - name: Collect the results
         if: ${{ !cancelled() }}
         run: |

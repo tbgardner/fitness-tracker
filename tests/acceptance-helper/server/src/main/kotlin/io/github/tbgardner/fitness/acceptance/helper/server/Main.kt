@@ -20,7 +20,7 @@ const val DEFAULT_DATA_TABLE = "fitness-dev"
 
 /**
  * Starts the helper. Environment: ACCEPTANCE_USER_POOL_ID (required), CODE_TABLE_NAME (default fitness-test-codes-dev),
- * DATA_TABLE_NAME (default fitness-dev, for resetUserData, FLC-046),
+ * DATA_TABLE_NAME (default fitness-dev, for resetUserData, FLC-046), SIGN_UP_CAP (default 9000, FLC-047),
  * HELPER_PORT (default [HelperProtocol.DEFAULT_PORT]); AWS credentials (the test role) and AWS_REGION as the AWS SDK reads them.
  * ACCEPTANCE_APP_CLIENT_ID and ACCEPTANCE_API_URL (the mobile app client and the API address) turn on logWorkout (FLC-004);
  * ACCEPTANCE_APP_CLIENT_ID alone turns on prepareFixedAccount (FLC-046).
@@ -42,6 +42,8 @@ fun main() {
     val dynamoDb = DynamoDbClient.create()
     val cognito = CognitoIdentityProviderClient.create()
     val codeStore = DynamoDbCodeStore(dynamoDb, tableName)
+    val signUps = DynamoDbSignUpCount(dynamoDb, tableName)
+    val cap = System.getenv("SIGN_UP_CAP")?.toIntOrNull() ?: HelperProtocol.DEFAULT_SIGN_UP_CAP
     val userPoolAdmin = CognitoUserPoolAdmin(cognito, userPoolId)
     val service =
         HelperService(
@@ -49,7 +51,8 @@ fun main() {
             userPoolAdmin,
             workouts,
             DynamoDbUserDataReset(cognito, userPoolId, dynamoDb, dataTableName),
-            cognitoConfig?.let { CognitoFixedAccountPreparer(it, codeStore, userPoolAdmin) },
+            cognitoConfig?.let { CognitoFixedAccountPreparer(it, codeStore, userPoolAdmin, signUps, cap) },
+            signUps,
         )
     serve(service, loopbackServerSocket(port))
 }

@@ -49,6 +49,8 @@ class CognitoFixedAccountPreparer(private val config: CognitoConfig, private val
         ) {
             return@runBlocking false
         }
+        // FLC-047: no new user once the month's sign-ups reached the cap.
+        signUps?.thisMonth()?.let { count -> if (count >= cap) throw SignUpCapReached(signUpCapMessage(count, cap)) }
         users.delete(email)
         signUpAndConfirm(email, password)
         true

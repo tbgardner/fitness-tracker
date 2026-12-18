@@ -8,11 +8,12 @@
 # v9: TC-1.8.3 checks that a verified account stays verified, not that it gets no code (FLC-017, SPEC-001 v7).
 # v10: the iOS e2e run is on demand only, not part of milestone acceptance (FLC-034).
 # v12: tests that only need a logged-in user reuse a fixed account of their own (FLC-046).
+# v13: no new test users once the month's sign-ups in dev reach the cap (FLC-047).
 
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 12
+version: 13
 status: approved
 parents:
   - id: SPEC-001
@@ -25,7 +26,7 @@ created: 2026-11-20
 updated: 2026-12-14
 approvals:
   cases: { by: "Tiberiu Gradinariu, through FLC-017", at: 2026-12-11 }
-  strategy: { by: "Tiberiu Gradinariu, through FLC-046", at: 2026-12-18 }
+  strategy: { by: "Tiberiu Gradinariu, through FLC-047", at: 2026-12-18 }
 
 strategy:
   levels:
@@ -100,6 +101,14 @@ strategy:
     lockout never affects another test. If pending, verified and unknown emails get different answers, the case fails and
     the result is reported as DES-001 Q-9 says (an open question for the Spec), never by loosening the case.
 
+    Monthly cap (FLC-047). Before a test signs up a brand-new user (a fresh tagged email, or a fixed account that has to be
+    signed up), it reads the month's count of sign-ups in the dev pool, the code catcher's counter (DES-001 §10, through the test
+    role). At 9,000 or more (Gradle property acceptance.signUpCap, Android instrumentation argument signUpCap; default 9000) the
+    test is skipped, not failed, with the message "monthly test sign-up cap reached (<count>/<cap>): no new test users until
+    <first day of next month, UTC>". Cognito's free 10,000 monthly users are shared by dev and prod, so the cap leaves room for
+    the fixed accounts and real users. A skipped required case leaves the acceptance gate failed, so prod waits until the next
+    month, unless the tech lead runs the emergency override (DES-001 D-12). The post-deployment job prints the count before and
+    after the tests.
     Removal. Fixed accounts are not removed: their data is removed before their next use (Users). Every brand-new test user is removed after its test with the Cognito admin delete (AdminDeleteUser, through the test role), in dev only,
     because an unverified account can't use account deletion (Q-TASK-39-3). A user that stored data through the API is
     removed through account deletion instead (AP-8), which ends with the same admin delete and also deletes the data; the
@@ -930,3 +939,10 @@ changelog:
       verified during the test, locked out, password changed, account deleted); fixed accounts are made verified and emptied of
       data before each use and never removed. strategy.levels.integration says "users of its own". Cases unchanged. v11 was
       approved on 2026-12-14 by Tiberiu Gradinariu, through FLC-035.
+  - version: 13
+    date: 2026-12-18
+    author: "Claude (project thread), for the tech lead and the PM"
+    change: >-
+      FLC-047: test_data Monthly cap: a test that would sign up a brand-new user is skipped once the month's sign-ups in dev reach
+      the cap (default 9000); the gate then fails and prod waits, unless the emergency override is used. Cases unchanged. v12 was
+      approved on 2026-12-18 by Tiberiu Gradinariu, through FLC-046.

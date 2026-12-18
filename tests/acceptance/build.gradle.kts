@@ -55,6 +55,9 @@ val devStackValues = devStackProperties.map { (constant, property) -> constant t
 // run) never share one. Optional; empty means the level's own name (integration, web, android, ios).
 val accountSlot = providers.gradleProperty("acceptance.accountSlot").orElse("")
 
+// FLC-047 (TST-001 test_data: Monthly cap): no new test users once the month's sign-ups in dev reach this. Default 9000.
+val signUpCap = providers.gradleProperty("acceptance.signUpCap").orElse("9000")
+
 // FLC-013 (Q-TASK-55-1): what the release matrix chooses. All optional; unset, every task runs as before.
 //   acceptance.browser   chromium | firefox | webkit | msedge: the Playwright browser of the ui and browser e2e levels
 //   acceptance.timeZone  a time zone id (Etc/GMT-2 is UTC+2): the browser's zone at those levels
@@ -80,9 +83,12 @@ val generateDevStack by tasks.registering {
     values.forEach { (constant, value) -> inputs.property(constant, value) }
     val slot = accountSlot
     inputs.property("ACCOUNT_SLOT", slot)
+    val cap = signUpCap
+    inputs.property("SIGN_UP_CAP", cap)
     outputs.dir(outputDir)
     doLast {
         require(slot.get().matches(Regex("[a-z0-9-]{0,24}"))) { "acceptance.accountSlot: lower-case letters, digits and -, at most 24" }
+        require(cap.get().matches(Regex("[0-9]{1,6}"))) { "acceptance.signUpCap: a whole number" }
         val constants =
             values.joinToString("\n") { (constant, value) ->
                 val v = value.get()
@@ -101,6 +107,7 @@ val generateDevStack by tasks.registering {
             |    const val CODE_TABLE_NAME = "fitness-test-codes-dev"
             |    const val DATA_TABLE_NAME = "fitness-dev"
             |    const val ACCOUNT_SLOT = "${slot.get()}"
+            |    const val SIGN_UP_CAP = ${cap.get()}
             |$constants
             |}
             |

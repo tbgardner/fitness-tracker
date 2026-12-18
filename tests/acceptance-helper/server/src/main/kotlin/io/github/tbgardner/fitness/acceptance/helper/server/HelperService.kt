@@ -43,6 +43,20 @@ fun interface FixedAccountPreparer {
     fun prepare(email: String, password: String): Boolean
 }
 
+/** The month's count of sign-ups in the dev pool (FLC-047). */
+fun interface SignUpCount {
+    fun thisMonth(): Int
+}
+
+/** FLC-047: a fixed account would have had to be signed up although the month's sign-ups reached the cap. */
+class SignUpCapReached(message: String) : RuntimeException(message)
+
+/** The skip message of TST-001 test_data (Monthly cap): counts and the date, never an email. */
+fun signUpCapMessage(count: Int, cap: Int, now: java.time.Instant = java.time.Instant.now()): String {
+    val next = java.time.YearMonth.from(now.atZone(java.time.ZoneOffset.UTC)).plusMonths(1).atDay(1)
+    return "monthly test sign-up cap reached ($count/$cap): no new test users until $next"
+}
+
 /**
  * Answers the helper's requests (tests/acceptance-helper/client, HelperProtocol). Only test users are accepted: an email that
  * does not end in `@example.com`, letter case ignored (DES-001 §10), is refused. Error messages never hold an email or a code.
@@ -53,6 +67,7 @@ class HelperService(
     private val workouts: WorkoutLogger? = null,
     private val userData: UserDataReset? = null,
     private val fixedAccounts: FixedAccountPreparer? = null,
+    private val signUps: SignUpCount? = null,
 ) {
     fun handle(request: HelperRequest): HelperResponse = when (request.op) {
         HelperProtocol.OP_PING -> HelperResponse(ok = true)
@@ -99,8 +114,17 @@ class HelperService(
                 )
             val reset = userData
                 ?: return@withTestUser HelperResponse(ok = false, error = "resetUserData is not configured (DATA_TABLE_NAME)")
-            val created = preparer.prepare(email, password)
+            val created =
+                try {
+                    preparer.prepare(email, password)
+                } catch (e: SignUpCapReached) {
+                    return@withTestUser HelperResponse(ok = false, error = "${HelperProtocol.SIGN_UP_CAP_ERROR}: ${e.message}")
+                }
             HelperResponse(ok = true, created = created, removed = reset.reset(email))
+        }
+        HelperProtocol.OP_SIGN_UPS_THIS_MONTH -> {
+            val count = signUps ?: return HelperResponse(ok = false, error = "signUpsThisMonth is not configured")
+            HelperResponse(ok = true, count = count.thisMonth())
         }
         else -> HelperResponse(ok = false, error = "unknown operation")
     }

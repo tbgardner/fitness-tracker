@@ -64,6 +64,8 @@ object FixedAccounts {
         if (verified) {
             reused.incrementAndGet()
         } else {
+            // FLC-047: signing it up makes a new user, so the test is skipped at the monthly cap.
+            SignUpCap.requireRoom()
             UserPoolAdmin.delete(email)
             signUpAndConfirm(email, password)
             created.incrementAndGet()

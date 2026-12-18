@@ -41,6 +41,10 @@ class StandInState :
     private val random = SecureRandom()
     private val onDelete = mutableListOf<(StandInUser) -> Unit>()
 
+    /** FLC-047: the stand-in's sign-ups since it started (it lives for one run, so this is its "month"). */
+    @Volatile var signUps = 0
+        private set
+
     /** Called after an account is removed (by the admin delete or by account deletion), so its data goes too. */
     fun onUserRemoved(action: (StandInUser) -> Unit) {
         onDelete += action
@@ -51,7 +55,12 @@ class StandInState :
     @Synchronized fun userById(userId: String): StandInUser? = users.values.firstOrNull { it.userId == userId }
 
     /** False when the name is taken. */
-    @Synchronized fun add(user: StandInUser): Boolean = users.putIfAbsent(user.username.lowercase(), user) == null
+    @Synchronized fun add(user: StandInUser): Boolean = (
+        users.putIfAbsent(
+            user.username.lowercase(),
+            user,
+        ) == null
+        ).also { if (it) signUps++ }
 
     @Synchronized fun remove(username: String): Boolean {
         val user = users.remove(username.lowercase()) ?: return false
