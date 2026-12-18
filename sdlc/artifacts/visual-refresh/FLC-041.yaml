@@ -6,7 +6,7 @@ id: FLC-041
 version: 1
 type: bug                  # SPEC-002/US-2.AC-3: choosing "Log out" must end the session; it doesn't when the button moves under the click
 title: "Keep Log out in place while the profile loads, and sign out in the browser tests only once it has loaded"
-status: approved                 # draft | in_review | approved | done | rejected
+status: done                     # draft | in_review | approved | done | rejected — done 2026-12-18: #492 merged (b592f55)
 origin: >
   Deploy run 50239586371 (2026-12-18): the four browser e2e cases TC-4.1.1, TC-8.1.3, TC-10.2.1 and TST-002 TC-6.1.1 fail at the
   same step. After "Profile" and "Log out" are clicked, "Log in" does not appear in 30 s; the last screen is Profile, still signed
