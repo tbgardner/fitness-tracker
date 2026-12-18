@@ -124,7 +124,7 @@ jobs:
           path: store-screenshots/
           if-no-files-found: ignore
           retention-days: 30
-      # F-1 of REV-TASK-29-r1: the store screenshots cases need both sets in one folder. The Android set is the one of the newest
+      # The store screenshots cases (e2e-ios, TST-002 v4) need both sets in one folder. The Android set is the one of the newest
       # post-deployment run (deploy.yml); without one the cases fail and say so.
       - name: Newest Android store screenshots
         id: android-screenshots
@@ -159,4 +159,4 @@ jobs:
         run: pip install pyyaml==6.0.3
       - name: check_cases.py (e2e)
         if: ${{ !cancelled() }}
-        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results e2e
+        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results e2e e2e-ios
