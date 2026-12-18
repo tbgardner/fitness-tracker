@@ -6,7 +6,7 @@ id: FLC-045
 version: 1
 type: maintenance          # no behaviour change for users: the pools keep every feature they use, only the price per user changes
 title: "Put both Cognito user pools on the Lite feature plan"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-18 by the tech lead in the project thread
 origin: >
   Cost Explorer, Cognito, 2026-12-01 to 2026-12-18 (daily export from the tech lead): $0 through 12-11, then $17.70, $24.75, $9.42,
   $15.69, $18.855, $17.37 and $11.01 a day, $114.80 in all, against SPEC-001/NFR-4 (whole product at most $10 a month). Every daily
@@ -67,7 +67,7 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-18 }   # always
   # pm: not needed for maintenance
 
 links:
