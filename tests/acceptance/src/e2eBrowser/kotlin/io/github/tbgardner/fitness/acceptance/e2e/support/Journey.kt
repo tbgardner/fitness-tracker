@@ -268,6 +268,8 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     fun signOut() {
         seeSignedIn()
         click(Texts.PROFILE)
+        // "Delete account" needs the profile: once it is shown, "Log out" has stopped moving (FLC-041).
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(AccountTexts.DELETE_ACCOUNT)).first().waitFor()
         click(LOG_OUT_TEXT)
     }
 

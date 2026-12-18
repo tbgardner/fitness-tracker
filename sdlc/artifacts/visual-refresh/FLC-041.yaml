@@ -1,0 +1,88 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in chat, for the tech lead) from the results of
+# deploy run 50239586371 (commit 7874dc6, FLC-040), artifact acceptance-dev-results, and a local reproduction on 2026-12-18. The
+# tech lead chose in chat on 2026-12-18 to fix the app and the tests in one change. Waiting for the tech lead's approval.
+
+id: FLC-041
+version: 1
+type: bug                  # SPEC-002/US-2.AC-3: choosing "Log out" must end the session; it doesn't when the button moves under the click
+title: "Keep Log out in place while the profile loads, and sign out in the browser tests only once it has loaded"
+status: approved                 # draft | in_review | approved | done | rejected
+origin: >
+  Deploy run 50239586371 (2026-12-18): the four browser e2e cases TC-4.1.1, TC-8.1.3, TC-10.2.1 and TST-002 TC-6.1.1 fail at the
+  same step. After "Profile" and "Log out" are clicked, "Log in" does not appear in 30 s; the last screen is Profile, still signed
+  in, with the email, "Log out" and "Delete account". ProfileScreen shows "Log out" at once and adds the email line above it when
+  getProfile answers, so the button moves down by about 30 px. The accessibility tree that the harness reads follows the canvas
+  100 ms or more later, so clickByMouse() clicks the old place, which is now the email line. Reproduced on 2026-12-18 with the dev
+  web page in a local headless Chromium, every backend call faked: with getProfile answering after 200, 220, 240, 260 and 280 ms
+  the click missed 5 times of 5, with the same last screen; with 10 other delays (60 to 180 ms and 300 to 1000 ms) sign-out
+  worked 10 times of 10; clicking only after the profile had loaded worked 5 times of 5. A user who clicks as the button moves
+  misses it too. Not caused by FLC-040: the first three cases failed at the same step in runs 49980007131, 49993758607 and
+  49995288547. The steps after the new login have not run in these cases since, so they may show something else.
+created: 2026-12-18
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: [SPEC-002/US-2.AC-3]
+  rules: []
+  nfrs: []
+  test_cases:
+    - TST-001/TC-4.1.1
+    - TST-001/TC-8.1.3
+    - TST-001/TC-10.2.1
+    - TST-002/TC-6.1.1
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # LogWorkoutScreen already keeps the place of a line that loads in the same way
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: ProfileScreen, one unit test, signOut() in two harness files
+
+artifact_changes: []         # no text, order or look of the loaded screen changes; the four cases above already catch the bug
+
+task:
+  id: FLC-041/TASK-1
+  title: "Keep Log out in place while the profile loads, and wait for the profile in the browser sign-out"
+  type: mobile
+  executor: agent
+  size: S
+  review: human              # acceptance-test support code changes
+  covers: [SPEC-002/US-2.AC-3]
+  tests: [TC-4.1.1, TC-8.1.3, TC-10.2.1, TC-6.1.1]
+  writes_tests: [TC-4.1.1, TC-8.1.3, TC-10.2.1, TC-6.1.1]   # harness and support code only (as FLC-040); no case changes
+  components: [COMP-2, COMP-3]
+  context:
+    - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/ProfileScreen.kt: `email?.let { Line(it) }` above TextButton(LOG_OUT)"
+    - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt, PreviousState.Loading: the empty line that keeps the place of the line that follows"
+    - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/LoginAndProfileTest.kt: the unit tests of Profile"
+    - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt signOut() and support/MouseClick.kt clickByMouse()"
+    - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/browser/WebApp.kt signOut()"
+    - "SPEC-002/US-2.AC-3; UXD-002 §3 (Profile) and §5 (Loading: controls that need the data are not shown until it arrives)"
+    - "Local runs: ~/.gradle/gradle.properties points at PROD. Never run tests or the app against prod; pass the dev -P values explicitly for anything that talks to a backend"
+  change: >
+    1. App: in ProfileScreen, keep the place of the email line from the first frame (an empty line of the same height while
+    getProfile has not answered), so that "Log out" has the same place before and after a one-line email arrives. The empty line
+    adds nothing for a screen reader to announce. The loaded screen looks as it does now; "Delete account" still appears only
+    once the profile is shown. 2. Unit test in LoginAndProfileTest: with a getProfile that answers later, the bounds of "Log out"
+    are the same before and after the email is shown. It fails without step 1. 3. Browser harness: signOut() in Journey.kt and in
+    WebApp.kt waits, after "Profile" is chosen, until the profile has loaded ("Delete account" is shown, which needs the
+    profile), and only then clicks "Log out". No fixed sleep and no second click on "Log out": a retry would hide a button that
+    does not work. 4. Change no case's given/when/then, no assertion, no message text and nothing of the sign-out itself
+    (DES-001 §3.1). Not part of this change: an error card, which still moves "Log out" when getProfile fails, and an email that
+    wraps to a second line. If the fix needs any other change of the app's behaviour or look, or the cause turns out to be
+    something else, stop and ask.
+  definition_of_done:
+    - "The new unit test failed before the change of ProfileScreen and passes after it"
+    - "The pull-request pipeline passes; all existing tests, lint and the sdlc validators pass"
+    - "In the deploy run after the merge, TC-4.1.1, TC-8.1.3, TC-10.2.1 and TST-002 TC-6.1.1 pass in the browser and acceptance-dev passes, so deploy-prod waits for the tech lead's approval"
+    - "No acceptance case or assertion changed"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-18 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-18 }          # not required: a bug fix with no new test case
+
+links:
+  reviews: []
+  release: null

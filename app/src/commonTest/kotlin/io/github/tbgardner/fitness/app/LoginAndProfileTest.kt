@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -34,6 +35,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,6 +77,25 @@ class LoginAndProfileTest {
         press("Profile")
 
         waitForNode(hasText("user@example.com"))
+    }
+
+    @Test
+    fun logOutKeepsItsPlaceWhenTheProfileArrives() = runComposeUiTest {
+        val gate = CompletableDeferred<Unit>()
+        val api = profileApi {
+            gate.await()
+            profile()
+        }
+        setContent { App(cognitoClient = SessionClient(), apiClient = api) }
+        logIn()
+        press("Profile")
+        val before = onNode(hasText("Log out")).getBoundsInRoot()
+        onNode(hasText("user@example.com")).assertDoesNotExist()
+
+        gate.complete(Unit)
+        waitForNode(hasText("user@example.com"))
+
+        assertEquals(before, onNode(hasText("Log out")).getBoundsInRoot())
     }
 
     @Test
@@ -211,7 +232,7 @@ private fun MockRequestHandleScope.profile() = respond(
     headers = jsonHeaders,
 )
 
-private fun profileApi(answer: MockRequestHandleScope.() -> HttpResponseData) = FitnessApiClient(
+private fun profileApi(answer: suspend MockRequestHandleScope.() -> HttpResponseData) = FitnessApiClient(
     baseUrl = "https://api.example.com",
     tokenProvider = AccessTokenProvider { "fake-access-token" },
     engine = MockEngine { answer() },
