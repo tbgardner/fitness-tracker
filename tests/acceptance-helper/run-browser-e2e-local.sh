@@ -2,6 +2,11 @@
 # PLAN-001/TASK-61: one command that starts the local stand-in and runs the browser e2e level against it. See README.md.
 #   tests/acceptance-helper/run-browser-e2e-local.sh [--tests <gradle --tests filter>]...
 # Anything after the script name goes to `./gradlew :acceptance:e2eBrowserTest`, e.g. --tests '*SignUpE2eTest*'.
+#
+# STANDIN_DELAY_MS=200-300 tests/acceptance-helper/run-browser-e2e-local.sh   (optional; a number "250" or a range "200-300", in ms)
+#   The stand-in holds back every Cognito and API answer by that time (a random time in a range), so a control that moves when an
+#   answer arrives late fails here as it does against dev. Not held back: the web app's own files, an OPTIONS preflight and the
+#   helper. Not set or 0: no delay. Any other value stops the stand-in's start. See README.md.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

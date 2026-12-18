@@ -15,6 +15,7 @@ import java.net.URLDecoder
 import java.nio.file.Files
 import java.security.KeyStore
 import java.util.concurrent.Executors
+import java.util.concurrent.ThreadLocalRandom
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import kotlin.concurrent.thread
@@ -49,6 +50,12 @@ fun main() {
     val cognitoPort = System.getenv("STANDIN_COGNITO_PORT")?.toIntOrNull() ?: DEFAULT_COGNITO_PORT
     val helperPort = System.getenv("HELPER_PORT")?.toIntOrNull() ?: HelperProtocol.DEFAULT_PORT
 
+    val delay = parseDelay(System.getenv("STANDIN_DELAY_MS")) ?: run {
+        System.err.println("STANDIN_DELAY_MS must be a number of milliseconds (\"250\") or a range (\"200-300\"), or unset")
+        exitProcess(2)
+    }
+    answerDelay = delay
+
     val state = StandInState()
     val tokens = TokenIssuer()
     val gateway = ApiGateway(InMemoryApi(state).router, tokens)
@@ -74,9 +81,33 @@ fun main() {
             cognitoServer.stop(0)
         },
     )
+    println(if (delay.last > 0) "standin delay: ${delay.first}-${delay.last} ms per Cognito and API answer" else "standin delay: none")
     println("standin ready: web http://127.0.0.1:$webPort cognito https://127.0.0.1:$cognitoPort helper 127.0.0.1:$helperPort")
     System.out.flush()
     Thread.currentThread().join()
+}
+
+/** Milliseconds to hold back each Cognito and API answer (STANDIN_DELAY_MS); 0..0 is no delay. */
+private var answerDelay: IntRange = 0..0
+
+/**
+ * STANDIN_DELAY_MS: "250" or a range "200-300" (a random time in it for each answer). Unset, empty or 0 is no delay.
+ * Returns null for any other value.
+ */
+internal fun parseDelay(value: String?): IntRange? {
+    val text = value?.trim().orEmpty()
+    if (text.isEmpty()) return 0..0
+    val match = Regex("""(\d{1,6})(?:-(\d{1,6}))?""").matchEntire(text) ?: return null
+    val low = match.groupValues[1].toInt()
+    val high = match.groupValues[2].ifEmpty { match.groupValues[1] }.toInt()
+    return if (low <= high) low..high else null
+}
+
+/** Holds the calling request back for the chosen time (each request has its own virtual thread, so nothing else waits). */
+private fun holdBack() {
+    val range = answerDelay
+    if (range.last <= 0) return
+    Thread.sleep(ThreadLocalRandom.current().nextLong(range.first.toLong(), range.last.toLong() + 1))
 }
 
 /** STANDIN_LOG_REQUESTS=1: one line per call (the action or method and path, and the status or error name), to see what a failing case did. Nothing of a body. */
@@ -113,6 +144,8 @@ private fun serveCognito(exchange: HttpExchange, cognito: FakeCognito) {
     if (exchange.requestMethod == "OPTIONS") return exchange.reply(204, "text/plain", ByteArray(0), cors)
     val action = exchange.requestHeaders.getFirst("X-Amz-Target").orEmpty().removePrefix("AWSCognitoIdentityProviderService.")
     val body = exchange.requestBody.readBytes().decodeToString()
+    // Before the call, so the helper has a new code only when the app is about to get its answer.
+    holdBack()
     try {
         val answer = cognito.call(action, FakeCognito.parse(body))
         logRequest("cognito $action 200")
@@ -134,6 +167,7 @@ private fun serveWeb(exchange: HttpExchange, webDir: File, gateway: ApiGateway) 
         val body = exchange.requestBody.readBytes().decodeToString()
         val response = gateway.handle(method, path, query, exchange.requestHeaders.getFirst("Authorization"), body)
         if (response != null) {
+            holdBack()
             logRequest("api $method $path ${response.status}")
             return exchange.reply(response.status, "application/json", response.body.toByteArray())
         }
