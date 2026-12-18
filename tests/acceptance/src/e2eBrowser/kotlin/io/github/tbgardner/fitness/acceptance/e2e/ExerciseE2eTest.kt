@@ -42,7 +42,7 @@ class ExerciseE2eTest {
         logSquatHistory(accounts.helper, email, "Lift2026")
 
         // When the user adds squat to a new workout dated 10 March
-        visitor.click(WorkoutTexts.LOG_WORKOUT)
+        visitor.startNewWorkout()
         visitor.fill(ExerciseTexts.DATE_TIME, ExerciseTexts.DATE_FORMAT_EXAMPLE)
         visitor.click(WorkoutTexts.ADD_EXERCISE)
         visitor.fill(WorkoutTexts.SEARCH_EXERCISES, "Back Squat")

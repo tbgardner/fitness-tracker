@@ -23,7 +23,7 @@ data class WorkoutSet(val reps: Int, val weightKg: Int)
  * on the signed-in screen. Each action waits for its visible result: the picker closes with the exercise's "Add set" button shown.
  */
 fun Visitor.logWorkoutOf(dateTime: String, exercises: List<String>, sets: List<WorkoutSet>) {
-    click(WorkoutTexts.LOG_WORKOUT)
+    startNewWorkout()
     fill(ExerciseTexts.DATE_TIME, dateTime)
     exercises.forEach { exercise ->
         click(WorkoutTexts.ADD_EXERCISE)

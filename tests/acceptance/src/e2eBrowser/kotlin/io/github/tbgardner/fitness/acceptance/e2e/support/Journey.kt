@@ -141,6 +141,14 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     /** Clicks the button with this text, with the mouse (Compose draws on a canvas; see [clickByMouse]). */
     fun click(text: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).clickByMouse()
 
+    /**
+     * Starts a new workout with the calendar's own "Log workout" button: the floating one, which the app draws after the screen's
+     * content, so it is the last of the buttons with that name. An empty month and a selected day without a workout have one each,
+     * inside the groups "Empty month" and "Day panel" (DES-002 §3.2), and they come before it (FLC-040).
+     */
+    fun startNewWorkout() =
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.LOG_WORKOUT)).last().clickByMouse()
+
     /** An offer: a button or a link with this text (not any text on the page). */
     fun seeOffer(text: String) {
         page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text))
@@ -193,6 +201,8 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
      */
     suspend fun signUpAndVerify(accounts: Accounts, email: String, password: String) {
         signUp(email, password)
+        // The code screen is shown before anything is typed: the accessibility tree follows the canvas a moment later (FLC-040).
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.VERIFY)).first().waitFor()
         val code = accounts.awaitCode(email, CodeKind.VERIFY, previous = null)
         fill(Texts.CODE, code.code)
         click(Texts.VERIFY)

@@ -43,7 +43,7 @@ fun Visitor.today(): String = page.evaluate("new Date().toLocaleDateString('sv-S
  * The user is on the signed-in screen.
  */
 fun Visitor.logWorkout(exercise: String, reps: Int, weightKg: String, dateTime: String?) {
-    click(WorkoutTexts.LOG_WORKOUT)
+    startNewWorkout()
     if (dateTime != null) fill(ExerciseTexts.DATE_TIME, dateTime)
     click(WorkoutTexts.ADD_EXERCISE)
     fill(WorkoutTexts.SEARCH_EXERCISES, exercise)

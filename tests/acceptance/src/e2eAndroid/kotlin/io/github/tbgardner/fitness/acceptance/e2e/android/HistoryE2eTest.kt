@@ -48,7 +48,7 @@ class HistoryE2eTest {
 
     /** Logs one workout with one exercise and one set, dated [dateTime] or now when null, and saves it. */
     private fun logWorkout(app: AndroidApp, exercise: String, reps: Int, weightKg: String, dateTime: String?) {
-        app.press(WorkoutTexts.LOG_WORKOUT)
+        app.startNewWorkout()
         if (dateTime != null) app.typeInto(HistoryTexts.DATE_TIME, dateTime)
         app.press(WorkoutTexts.ADD_EXERCISE)
         app.typeInto(WorkoutTexts.SEARCH_EXERCISES, exercise)
@@ -160,7 +160,7 @@ class HistoryE2eTest {
                 app.screenshot("TC-10.2.1", "android-pr-dashboard-with-edited-pr")
                 // and previous performance shows the edited set
                 tap(HistoryTexts.CALENDAR)
-                app.press(WorkoutTexts.LOG_WORKOUT)
+                app.startNewWorkout()
                 app.press(WorkoutTexts.ADD_EXERCISE)
                 app.typeInto(WorkoutTexts.SEARCH_EXERCISES, squat)
                 app.chooseResult(squat)
