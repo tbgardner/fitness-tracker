@@ -1,5 +1,6 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
+import io.github.tbgardner.fitness.acceptance.e2e.support.addSet
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeDotInside
 import org.junit.Test
@@ -42,7 +43,7 @@ class LogWorkoutE2eTest {
         // choose() waits for the result row to appear
         visitor.choose(exercise)
         listOf(10 to "60", 8 to "65", 6 to "70").forEachIndexed { index, (reps, weight) ->
-            visitor.click(WorkoutTexts.addSet(exercise))
+            visitor.addSet(exercise)
             visitor.fill(WorkoutTexts.reps(exercise, index + 1), reps.toString())
             visitor.fill(WorkoutTexts.weight(exercise, index + 1), weight)
         }
