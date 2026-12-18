@@ -5,7 +5,7 @@
 | `fitness-observability.ts` | Per environment: four alarms, the availability dashboard and the API access log. `LogRetentionAspect` adds it to the dev and prod stacks. |
 | `log-retention.ts` | 14-day retention on every log group (the period is in `retention-period.ts`); a function without a log group gets one. |
 | `retention-review.sh` | Checks a deployed environment's retention, and its logs for a deleted account's data. |
-| `budget-stack.ts` | The account's monthly budget alert. |
+| `budget-stack.ts` | The account's cost alerts: monthly and daily budgets, and anomaly detection per service. |
 
 ## Alarms
 | Alarm | Fires when |
@@ -25,6 +25,24 @@ email to it in the SNS console (eu-central-1) and confirm the subscription. No a
 There is no alarm on Cognito email delivery errors (DES-001 §13). It would read a log Cognito writes, which may hold email
 addresses, so it was removed. v1 accepts the risk that a used-up daily sending limit goes unnoticed until a user reports it
 (PLAN-001 Q-TASK-34-5, Q-TASK-34-7; D-13 in DES-001's next version).
+
+## Cost alerts (SPEC-001/NFR-4)
+All are for the whole AWS account and go to the topic "Fitness tracker budget alert". Billing data can be a day late.
+
+| Alert | Fires when |
+|---|---|
+| `fitness-account-monthly` | the month's actual cost passes $8, then $10, or its forecast passes $10. The actual alerts fire once a month. |
+| `fitness-account-daily` | a day costs over $1 before tax. It can fire again every day. |
+| `fitness-account-anomalies` | a service costs at least $1 more than expected. A service new to the account needs 10 days of history first. |
+
+Subscribe your email to the topic by hand, as for the alarms, and confirm it. Check that the subscription isn't pending or missing:
+```bash
+topic=$(aws cloudformation describe-stack-resources --region eu-central-1 --stack-name fitness-account --output text \
+  --query "StackResources[?ResourceType=='AWS::SNS::Topic'].PhysicalResourceId")
+aws sns list-subscriptions-by-topic --region eu-central-1 --topic-arn "$topic" --output text --query 'Subscriptions[].[Protocol,SubscriptionArn]'
+```
+Treat an alert as an incident: find the service in Cost Explorer and fix the cause through the fast lane. The next feedback report
+(`FBK`) lists it.
 
 ## Availability (SPEC-001/NFR-5, reviewed monthly)
 Open the CloudWatch dashboard `fitness-<env>-availability` and set the time range to the month. Availability is the share of API

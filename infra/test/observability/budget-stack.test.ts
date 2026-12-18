@@ -13,41 +13,71 @@ describe('account-level budget stack', () => {
     expect(stack.region).toBe('eu-central-1');
   });
 
-  test('has one budget for the account: monthly cost, $10', () => {
-    template.resourceCountIs('AWS::Budgets::Budget', 1);
-    template.hasResourceProperties('AWS::Budgets::Budget', {
-      Budget: {
-        BudgetType: 'COST',
-        TimeUnit: 'MONTHLY',
-        BudgetLimit: { Amount: 10, Unit: 'USD' },
-        CostFilters: Match.absent(),
-      },
-    });
+  const topicRef = { Ref: stack.getLogicalId(stack.alertTopic.node.defaultChild as never) };
+  const budget = (timeUnit: string) => {
+    const found = Object.values(template.findResources('AWS::Budgets::Budget')).filter(
+      (resource) => resource.Properties.Budget.TimeUnit === timeUnit,
+    );
+    expect(found).toHaveLength(1);
+    return found[0].Properties;
+  };
+  const alert = (type: string, threshold: number) => ({
+    Notification: {
+      NotificationType: type,
+      ComparisonOperator: 'GREATER_THAN',
+      Threshold: threshold,
+      ThresholdType: 'PERCENTAGE',
+    },
+    Subscribers: [{ SubscriptionType: 'SNS', Address: topicRef }],
   });
 
-  test('alerts on ACTUAL cost at $8 (80% of $10) to the SNS topic, and nowhere else', () => {
-    const budgets = template.findResources('AWS::Budgets::Budget');
-    const notifications = Object.values(budgets)[0].Properties.NotificationsWithSubscribers;
-    expect(notifications).toHaveLength(1);
-    expect(notifications[0].Notification).toEqual({
-      NotificationType: 'ACTUAL',
-      ComparisonOperator: 'GREATER_THAN',
-      Threshold: 80,
-      ThresholdType: 'PERCENTAGE',
-    });
-    expect(notifications[0].Subscribers).toEqual([
-      { SubscriptionType: 'SNS', Address: { Ref: stack.getLogicalId(stack.alertTopic.node.defaultChild as never) } },
+  test('has a monthly and a daily budget, both for the cost of the whole account', () => {
+    template.resourceCountIs('AWS::Budgets::Budget', 2);
+    for (const timeUnit of ['MONTHLY', 'DAILY']) {
+      expect(budget(timeUnit).Budget.BudgetType).toBe('COST');
+      expect(budget(timeUnit).Budget.CostFilters).toBeUndefined();
+    }
+  });
+
+  test('the monthly budget is $10 and alerts the topic at 80% and 100% of actual and 100% of forecast cost', () => {
+    expect(budget('MONTHLY').Budget.BudgetLimit).toEqual({ Amount: 10, Unit: 'USD' });
+    expect(budget('MONTHLY').NotificationsWithSubscribers).toEqual([
+      alert('ACTUAL', 80),
+      alert('ACTUAL', 100),
+      alert('FORECASTED', 100),
     ]);
   });
 
-  test('the topic lets AWS Budgets of this account publish', () => {
+  // FLC-048: the monthly alerts fire once a month; this one can fire every day the cost stays high.
+  test('the daily budget is $1 without tax, credits or refunds, and alerts the topic on actual cost', () => {
+    expect(budget('DAILY').Budget.BudgetLimit).toEqual({ Amount: 1, Unit: 'USD' });
+    expect(budget('DAILY').Budget.CostTypes).toEqual({ IncludeTax: false, IncludeCredit: false, IncludeRefund: false });
+    expect(budget('DAILY').NotificationsWithSubscribers).toEqual([alert('ACTUAL', 100)]);
+  });
+
+  // FLC-048: notifications can't be changed in place, and a replacement with the same name fails to deploy.
+  test('the monthly budget does not reuse the name it had with one alert', () => {
+    expect(budget('MONTHLY').Budget.BudgetName).not.toBe('fitness-account-monthly-cost');
+  });
+
+  test('anomaly detection watches each service and alerts the topic at once, from $1 (FLC-048)', () => {
+    template.hasResourceProperties('AWS::CE::AnomalyMonitor', { MonitorType: 'DIMENSIONAL', MonitorDimension: 'SERVICE' });
+    const subscription = Object.values(template.findResources('AWS::CE::AnomalySubscription'))[0].Properties;
+    expect(subscription.Frequency).toBe('IMMEDIATE');
+    expect(subscription.Subscribers).toEqual([{ Type: 'SNS', Address: topicRef }]);
+    expect(JSON.parse(subscription.ThresholdExpression)).toEqual({
+      Dimensions: { Key: 'ANOMALY_TOTAL_IMPACT_ABSOLUTE', MatchOptions: ['GREATER_THAN_OR_EQUAL'], Values: ['1'] },
+    });
+  });
+
+  test.each(['budgets.amazonaws.com', 'costalerts.amazonaws.com'])('the topic lets %s of this account publish', (service) => {
     template.hasResourceProperties('AWS::SNS::TopicPolicy', {
       PolicyDocument: {
         Statement: Match.arrayWith([
           Match.objectLike({
             Action: 'sns:Publish',
             Effect: 'Allow',
-            Principal: { Service: 'budgets.amazonaws.com' },
+            Principal: { Service: service },
             Condition: { StringEquals: { 'aws:SourceAccount': { Ref: 'AWS::AccountId' } } },
           }),
         ]),
