@@ -28,15 +28,15 @@ The PM signs off one icon on Android and on iOS.
 ## Record
 | Check | Android | iOS | Web favicon |
 |---|---|---|---|
-| Icon is the chosen option, in direction A's look | | | |
-| Not the framework's or platform's icon | | | |
+| Icon is the chosen option, in direction A's look | yes | yes | yes |
+| Not the framework's or platform's icon | yes | yes | yes |
 
-Icon chosen: 
-Findings: 
+Icon chosen: option A, "Plate on lime" (UXD-002 Q-1)
+Findings: none
 
 ## Result
 Where the PM records it: this file (Outputs table of `runbooks/TASK-28.md`: "Icon sign-off").
 
-- Result (signed off / not signed off), per platform: Android: / iOS: 
-- PM name: 
-- Date: 
+- Result (signed off / not signed off), per platform: Android: signed off / iOS: signed off (web favicon: signed off)
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-18 (confirmed with `sdlc/run confirm TASK-28`, sdlc/reviews/PLAN-002/TASK-28/human.yaml, PR #490)

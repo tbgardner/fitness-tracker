@@ -25,17 +25,17 @@ The PM signs off one logo.
 ## Record
 | Screen | Wordmark matches the chosen option | Finding |
 |---|---|---|
-| Log in | | |
-| Sign up | | |
-| Verify your email | | |
-| Password reset | | |
-| Web rail | | |
+| Log in | yes | none |
+| Sign up | yes | none |
+| Verify your email | yes | none |
+| Password reset | yes | none |
+| Web rail | yes | none |
 
-Logo chosen: 
+Logo chosen: option 1, "Badge and name" (UXD-002 Q-2)
 
 ## Result
 Where the PM records it: this file (Outputs table of `runbooks/TASK-28.md`: "Logo sign-off").
 
-- Result (signed off / not signed off): 
-- PM name: 
-- Date: 
+- Result (signed off / not signed off): signed off
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-18 (confirmed with `sdlc/run confirm TASK-28`, sdlc/reviews/PLAN-002/TASK-28/human.yaml, PR #490)
