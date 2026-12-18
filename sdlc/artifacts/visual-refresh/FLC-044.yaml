@@ -5,7 +5,7 @@ id: FLC-044
 version: 1
 type: maintenance          # no behaviour change: an option of the local test stand-in, off by default
 title: "Let the local stand-in hold back its API and Cognito answers, so local browser e2e runs catch timing failures"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-18: #500 merged (023a7ff)
 origin: >
   Browser e2e cases passed locally and failed against dev on 2026-12-18 (FLC-041, FLC-042): a control moved when an answer arrived
   100 ms or more after the screen appeared, and the local stand-in answers at once. The tech lead asked for a delay and a local
