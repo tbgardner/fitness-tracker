@@ -31,6 +31,7 @@ object ScreenText {
 }
 
 private const val LOG_OUT_TEXT = "Log out"
+private const val DELETE_ACCOUNT_TEXT = "Delete account"
 private const val PROFILE_TEXT = "Profile"
 private const val NAVIGATION_BAR = "Navigation bar"
 
@@ -157,6 +158,8 @@ class WebApp : AutoCloseable {
     fun signOut() {
         assertLoggedIn()
         press(PROFILE_TEXT)
+        // "Delete account" needs the profile: once it is shown, "Log out" has stopped moving (FLC-041).
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(DELETE_ACCOUNT_TEXT)).first().waitFor()
         press(LOG_OUT_TEXT)
     }
 
