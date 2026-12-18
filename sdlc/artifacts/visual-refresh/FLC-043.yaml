@@ -1,0 +1,85 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in chat, for the tech lead) from deploy run
+# 50254499633, attempts 1 and 2 (2026-12-18), after the tech lead chose to fix the test script. Approved by the tech lead in the project chat (2026-12-18).
+
+id: FLC-043
+version: 1
+type: maintenance          # no behaviour change: only the script that runs the Android e2e level on the emulator
+title: "Wait for the Android emulator to finish its start-up before the e2e tests, and save its event log with the results"
+status: approved              # draft | in_review | approved | done | rejected
+origin: >
+  Deploy run 50254499633 (main at 7241771, 2026-12-18), job "Acceptance tests against dev": Android TC-3.1.1 failed in attempts 1
+  and 2 at the same step, so deploy-prod was skipped both times. It is the first test of the Android level. On the sign-up form,
+  after the email and password were typed, AndroidApp.signUp() (AndroidApp.kt:240) finds no "privacy notice" checkbox: the app is
+  back on Login. The test's logcat shows why: Android destroyed MainActivity and created it again in the middle of the test (attempt
+  1: created 08:37:00.1, destroyed 08:37:06.8, created 08:37:06.9; attempt 2: 08:56:42.8, 08:56:55.0, 08:56:55.1), with no crash.
+  The app keeps neither the screen nor typed text across that, so a signed-out user lands on Login. In both attempts the
+  emulator, resumed from its cached snapshot about 30 and 50 seconds earlier, was still delivering BOOT_COMPLETED around that moment.
+  The 7 earlier runs whose logs were read show no such restart in this test. NOT PROVEN: what made Android restart the activity; the saved
+  logcat does not hold the reason. The wait is the likely remedy; the event log is there to name the reason if it happens again.
+created: 2026-12-18
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []           # TC-3.1.1 is unchanged; it is the case that failed
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one script
+
+artifact_changes: []
+
+task:
+  id: FLC-043/TASK-1
+  title: "Wait for the emulator to settle before the Android e2e tests, and save Android's event log"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]      # .github/scripts/run-android-e2e.sh
+  context:
+    - ".github/scripts/run-android-e2e.sh: its header (public CI logs, REV-TASK-12-r1 F-1; FLC-016), the loop over the two modules, ADB and GRADLE overrides"
+    - ".github/workflows/deploy.yml, step 'e2e level on the Android emulator' (API 34, cached AVD snapshot, FLC-032) and the upload of tests/acceptance-android*/build/e2e-screens/"
+    - ".github/workflows/release-matrix.yml: runs the same script on API 26 and API 37.0"
+    - ".github/scripts/collect-store-screenshots.sh reads only build/e2e-screens/evidence"
+    - "app/src/androidMain/AndroidManifest.xml android:configChanges: configuration changes not listed there restart the activity (for reading only, not to change)"
+    - "Deploy run 50254499633, artifacts acceptance-dev-results of attempts 1 and 2: the logcat of AccountE2eTest tc_3_1_1"
+    - "L-013: pipeline changes are proven by a run"
+  change: >
+    Only .github/scripts/run-android-e2e.sh changes. 1. Before the first module's tests, wait until the emulator has finished its
+    start-up work: sys.boot_completed is 1, the package manager answers, and the activity manager's broadcast queues are idle
+    (`am wait-for-broadcast-idle`), so that the BOOT_COMPLETED receivers have run. The whole wait has one limit, 120 seconds. When the
+    limit is reached, or the Android version does not know a command (the release matrix runs API 26), print one line saying so and
+    go on with the tests: the wait never fails the job. Print how long it took. Say in a comment what is waited for and why.
+    2. While each module's tests run, record Android's event log to a file (`logcat -b events`, streamed from before the tests to
+    after them, so the buffer can't overwrite the start), limited to the activity, window and configuration events: the tags that
+    begin with am_ or wm_, and configuration_changed. Save it as event-log.txt in that module's build/e2e-screens/, which both
+    workflows already upload, and don't let the script's own clean-up or the screens pull remove it. Stop the recording
+    when the module's tests end, also when they fail; a recording problem never fails the job. 3. Print nothing of the log on the
+    console, as the header requires, and describe both additions in the header. 4. Change no workflow, no test, no case and no app
+    code. Do not retry failed tests.
+  definition_of_done:
+    - "With fake `adb` and `gradle` commands (the ADB and GRADLE overrides): the script waits before the first module, goes on when the limit is reached or the command is unknown, leaves event-log.txt in both modules' e2e-screens, and its exit codes are as before; the pull request says how this was run"
+    - "shellcheck, where available, reports nothing new for the script"
+    - "After the merge, the deploy run's acceptance-dev-results holds event-log.txt for both Android modules, its console shows the wait and how long it took, and Android TC-3.1.1 passes"
+    - "If TC-3.1.1 fails again with an activity restart, the event log is read for the reason before anything else is changed"
+    - "No workflow, acceptance case, test or app code changes; all existing tests pass"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-18 }   # always
+  pm: { by: null, at: null }          # not needed for maintenance
+
+links:
+  reviews: []
+  release: null

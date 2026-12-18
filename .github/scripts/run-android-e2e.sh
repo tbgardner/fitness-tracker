@@ -10,8 +10,16 @@
 # The tests save the screen a case ended on (and, in the blackbox module, the screen and accessibility tree of a failing step) to
 # /data/local/tmp/fitness-e2e-screens on the emulator, as the shell user, so the files outlive the uninstalled app; this script
 # pulls them into each module's build/e2e-screens/ for the uploaded results (FLC-016).
+# Two additions (FLC-043), both of which never fail the job and print nothing of the log:
+#  - Before the first module, the script waits for the emulator to finish its start-up work (see wait_for_emulator), because an
+#    emulator resumed from a snapshot can still be running its BOOT_COMPLETED receivers while the first test runs, and the first
+#    test of the Android level saw its activity destroyed and created again in the middle (deploy run 50254499633).
+#  - While a module's tests run, Android's event log (logcat -b events: activity, window and configuration events only) is
+#    recorded to event-log.txt in that module's build/e2e-screens/, which the workflows upload, so that an activity restart can be
+#    explained. The file holds events only (no app output, no test data).
 # Usage: run-android-e2e.sh <Gradle properties...>
-# Environment: GRADLE (default: the repository's gradlew; set only to test this script).
+# Environment: GRADLE (default: the repository's gradlew), ADB (default: adb), EMULATOR_WAIT_LIMIT (seconds, default 120);
+#   set them only to test this script.
 set -uo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -26,6 +34,73 @@ modules=(
 screens_on_device="/data/local/tmp/fitness-e2e-screens"
 adb="${ADB:-adb}"
 
+
+# Waits until the emulator has finished its start-up work: sys.boot_completed is 1, the package manager answers, and the activity
+# manager's broadcast queues are idle (am wait-for-broadcast-idle), so the BOOT_COMPLETED receivers have run. One limit for the
+# whole wait. At the limit, or when this Android version has no such command (the release matrix runs API 26), it says so and
+# goes on: the wait never fails the job.
+wait_for_emulator() {
+  local limit="${EMULATOR_WAIT_LIMIT:-120}" start=$SECONDS
+  local deadline=$((SECONDS + limit))
+  echo "Waiting up to ${limit}s for the emulator to finish its start-up."
+  until [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r\n ')" = "1" ] \
+    && "$adb" shell pm path android 2> /dev/null | grep -q '^package:'; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      echo "Emulator start-up wait: limit of ${limit}s reached (boot or package manager not ready); going on with the tests."
+      return 0
+    fi
+    sleep 1
+  done
+  local out="${TMPDIR:-/tmp}/e2e-wait.$$"
+  ( "$adb" shell am wait-for-broadcast-idle > "$out" 2>&1; echo $? >> "$out.status" ) &
+  local pid=$!
+  while [ ! -f "$out.status" ]; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      kill "$pid" 2> /dev/null
+      wait "$pid" 2> /dev/null
+      echo "Emulator start-up wait: limit of ${limit}s reached (broadcast queues not idle); going on with the tests."
+      rm -f "$out" "$out.status"
+      return 0
+    fi
+    sleep 1
+  done
+  local rc
+  rc="$(tail -n 1 "$out.status")"
+  if [ "$rc" != "0" ] || grep -qiE 'unknown command|error|usage:' "$out"; then
+    echo "Emulator start-up wait: this Android version does not support am wait-for-broadcast-idle; going on with the tests."
+  else
+    echo "Emulator start-up wait: finished after $((SECONDS - start))s."
+  fi
+  rm -f "$out" "$out.status"
+  return 0
+}
+
+recorder_pid=""
+raw_events=""
+start_event_log() {
+  raw_events="$1"
+  "$adb" logcat -b events -v threadtime > "$raw_events" 2> /dev/null &
+  recorder_pid=$!
+}
+# Stops the recording and keeps only the activity (am_), window (wm_) and configuration_changed events.
+# logcat's threadtime format pads a short tag to 8 characters ("I am_anr  : ...", "I am_kill : ..."), so the colon may follow
+# spaces.
+stop_event_log() {
+  local target="$1"
+  if [ -n "$recorder_pid" ]; then
+    kill "$recorder_pid" 2> /dev/null
+    wait "$recorder_pid" 2> /dev/null
+    recorder_pid=""
+  fi
+  if [ -f "$raw_events" ]; then
+    { grep -E ' (am_|wm_)[A-Za-z0-9_]* *: | configuration_changed *: ' "$raw_events" > "$target"; } 2> /dev/null || true
+    rm -f "$raw_events"
+  fi
+  return 0
+}
+trap '[ -n "$recorder_pid" ] && kill "$recorder_pid" 2> /dev/null; [ -n "$raw_events" ] && rm -f "$raw_events"' EXIT
+
+waited=0
 status=0
 for entry in "${modules[@]}"; do
   read -r project sources <<< "$entry"
@@ -42,9 +117,16 @@ for entry in "${modules[@]}"; do
     continue
   fi
 
+  if [ "$waited" = 0 ]; then
+    waited=1
+    wait_for_emulator
+  fi
+
   echo "Running :$project on the emulator; Gradle's output goes to ${log#"$root"/}."
+  start_event_log "$dir/build/e2e-events-raw.txt"
   "$gradle" -p "$root" ":$project:connectedDebugAndroidTest" "$@" > "$log" 2>&1
   gradle_status=$?
+  stop_event_log "$screens/event-log.txt"
   "$adb" pull "$screens_on_device/." "$screens/" > /dev/null 2>&1 || echo ":$project: no screens to pull."
 
   if [ -n "$(find "$results" -name '*.xml' 2>/dev/null | head -n 1)" ]; then
