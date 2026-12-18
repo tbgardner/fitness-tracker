@@ -39,7 +39,10 @@ class StoredCode(val code: String, val storedAt: String) {
 }
 
 /** The helper answered with an error; the message never holds an email address or a code. */
-class AcceptanceHelperException(message: String) : Exception(message)
+open class AcceptanceHelperException(message: String) : Exception(message)
+
+/** FLC-047: the month's test sign-ups reached the cap, so the helper signed up no new user; the test should be skipped. */
+class SignUpCapReachedException(message: String) : AcceptanceHelperException(message)
 
 /** The helper's host as seen from this platform: the runner's loopback address (on the Android emulator, 10.0.2.2). */
 expect val defaultHelperHost: String
@@ -100,9 +103,19 @@ class AcceptanceHelper(private val host: String = defaultHelperHost, private val
         return response.created ?: throw AcceptanceHelperException("no result in the response")
     }
 
+    /** The month's count of sign-ups in the dev pool (FLC-047). */
+    suspend fun signUpsThisMonth(): Int {
+        val response = call(HelperRequest(HelperProtocol.OP_SIGN_UPS_THIS_MONTH))
+        return response.count ?: throw AcceptanceHelperException("no count in the response")
+    }
+
     private suspend fun call(request: HelperRequest): HelperResponse {
         val line = exchange(HelperProtocol.json.encodeToString(HelperRequest.serializer(), request))
         val response = HelperProtocol.json.decodeFromString(HelperResponse.serializer(), line)
+        val error = response.error
+        if (!response.ok && error != null && error.startsWith(HelperProtocol.SIGN_UP_CAP_ERROR)) {
+            throw SignUpCapReachedException(error.removePrefix(HelperProtocol.SIGN_UP_CAP_ERROR).removePrefix(": "))
+        }
         if (!response.ok) throw AcceptanceHelperException(response.error ?: "the helper refused the request")
         return response
     }

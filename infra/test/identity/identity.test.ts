@@ -245,7 +245,7 @@ describe('dev code catcher (DES-001 §9, §10)', () => {
     });
   });
 
-  test("the trigger's role may only write to the table (PutItem), decrypt with the code key and write its own logs", () => {
+  test("the trigger's role may only write to the table (PutItem, UpdateItem for FLC-047), decrypt with the code key and write its own logs", () => {
     const roleId = logicalId(dev, catcher.role);
     const role = devTemplate.findResources('AWS::IAM::Role')[roleId];
     expect(role.Properties.AssumeRolePolicyDocument.Statement).toEqual([
@@ -263,7 +263,11 @@ describe('dev code catcher (DES-001 §9, §10)', () => {
     type Statement = { Action: string | string[]; Effect: string; Resource: unknown };
     const statements: Statement[] = policies[0].Properties.PolicyDocument.Statement;
     const actions = (s: Statement) => [s.Action].flat().sort();
-    expect(statements.map(actions)).toEqual([['dynamodb:PutItem'], ['kms:Decrypt'], ['logs:CreateLogStream', 'logs:PutLogEvents']]);
+    expect(statements.map(actions)).toEqual([
+      ['dynamodb:PutItem', 'dynamodb:UpdateItem'],
+      ['kms:Decrypt'],
+      ['logs:CreateLogStream', 'logs:PutLogEvents'],
+    ]);
     expect(statements.map((s) => s.Effect)).toEqual(['Allow', 'Allow', 'Allow']);
     expect(statements.map((s) => s.Resource)).toEqual([[arn(dev, catcher.table)], arn(dev, catcher.key), arn(dev, catcher.logGroup)]);
   });

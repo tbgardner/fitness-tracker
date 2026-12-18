@@ -13,10 +13,12 @@ import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import io.github.tbgardner.fitness.acceptance.helper.CodeKind
+import io.github.tbgardner.fitness.acceptance.helper.SignUpCapReachedException
 import io.github.tbgardner.fitness.acceptance.helper.StoredCode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.AssumptionViolatedException
 import java.io.File
 import java.nio.file.Paths
 import java.security.MessageDigest
@@ -76,6 +78,20 @@ object Messages {
     operator fun get(key: String): String = values[key] ?: fail("no message resource $key")
 }
 
+/**
+ * FLC-047 (TST-001 test_data: Monthly cap): skips the calling test when the month's sign-ups in the dev pool have reached the cap
+ * (acceptance.signUpCap, default 9000), before it signs up a brand-new user.
+ */
+suspend fun requireSignUpRoom(helper: AcceptanceHelper) {
+    val count = helper.signUpsThisMonth()
+    if (count >= DevStack.SIGN_UP_CAP) {
+        val next = java.time.YearMonth.now(java.time.ZoneOffset.UTC).plusMonths(1).atDay(1)
+        throw AssumptionViolatedException(
+            "monthly test sign-up cap reached ($count/${DevStack.SIGN_UP_CAP}): no new test users until $next",
+        )
+    }
+}
+
 /** One account's code and status, through the helper (TST-001 test_data). [caseId] names the test, for its fixed accounts. */
 class Accounts(private val caseId: String = "") : AutoCloseable {
     val helper = AcceptanceHelper()
@@ -93,11 +109,19 @@ class Accounts(private val caseId: String = "") : AutoCloseable {
 
     /** Makes the fixed account verified, signing in with [password], and with no data (FLC-046), through the helper. */
     suspend fun prepareFixed(email: String, password: String) {
-        if (helper.prepareFixedAccount(email, password)) fixedCreated.incrementAndGet() else fixedReused.incrementAndGet()
+        val created =
+            try {
+                helper.prepareFixedAccount(email, password)
+            } catch (e: SignUpCapReachedException) {
+                // FLC-047: the account would have had to be signed up past the monthly cap.
+                throw AssumptionViolatedException(e.message)
+            }
+        if (created) fixedCreated.incrementAndGet() else fixedReused.incrementAndGet()
     }
 
-    /** A fresh tagged example.com email, registered for removal (TST-001 test_data). */
+    /** A fresh tagged example.com email, registered for removal (TST-001 test_data). Skips the test at the monthly cap (FLC-047). */
     fun email(caseEmail: String): String {
+        runBlocking { requireSignUpRoom(helper) }
         val (local, domain) = caseEmail.split("@")
         return "$local+$RUN_ID-${Random.nextLong(0, 36L * 36 * 36 * 36 * 36 * 36).toString(36).padStart(6, '0')}@$domain".lowercase()
             .also { emails += it }

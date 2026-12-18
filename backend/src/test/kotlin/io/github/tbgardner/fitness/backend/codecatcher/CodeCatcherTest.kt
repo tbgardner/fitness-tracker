@@ -186,4 +186,40 @@ class CodeCatcherTest {
             assertFalse(line.contains("@"), "an email address was logged")
         }
     }
+
+    // FLC-047: every sign-up is counted per UTC month, whatever the address; nothing else is; counting never blocks the code.
+    private val counted = mutableListOf<Pair<String, Instant>>()
+    private fun countingCatcher(counter: SignUpCounter) =
+        CodeCatcher(decrypter = { code }, store = { stored += it }, clock = Clock.fixed(now, ZoneOffset.UTC), signUps = counter)
+
+    @Test
+    fun aSignUpIsCountedInItsUtcMonthForAnyAddress() {
+        val catcher = countingCatcher { month, expiresAt -> counted += month to expiresAt }
+        catcher.handle(event("CustomEmailSender_SignUp", "lifter@example.com")) { logs += it }
+        catcher.handle(event("CustomEmailSender_SignUp", "someone@gmail.com")) { logs += it }
+
+        assertEquals(listOf("2026-12", "2026-12"), counted.map { it.first })
+        assertEquals(Instant.parse("2028-01-06T10:15:30Z"), counted.first().second)
+        assertEquals(1, stored.size)
+    }
+
+    @Test
+    fun resendAndForgotPasswordAreNotCounted() {
+        val catcher = countingCatcher { month, expiresAt -> counted += month to expiresAt }
+        catcher.handle(event("CustomEmailSender_ResendCode", "lifter@example.com")) { logs += it }
+        catcher.handle(event("CustomEmailSender_ForgotPassword", "lifter@example.com")) { logs += it }
+
+        assertTrue(counted.isEmpty())
+        assertEquals(2, stored.size)
+    }
+
+    @Test
+    fun aFailedCountIsLoggedAndTheCodeIsStillStored() {
+        val catcher = countingCatcher { _, _ -> throw IllegalStateException("throttled") }
+        catcher.handle(event("CustomEmailSender_SignUp", "lifter@example.com")) { logs += it }
+
+        assertEquals(1, stored.size)
+        assertTrue(logs.any { it.contains("sign-up not counted (IllegalStateException)") })
+        assertFalse(logs.any { it.contains("lifter@example.com") })
+    }
 }

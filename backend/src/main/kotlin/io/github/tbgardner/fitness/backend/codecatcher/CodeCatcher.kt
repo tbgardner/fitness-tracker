@@ -48,6 +48,17 @@ fun interface CodeStore {
     fun put(code: CaughtCode)
 }
 
+/**
+ * Counts the dev user pool's sign-ups per calendar month in UTC (FLC-047, DES-001 §10): one more for [month] (`yyyy-MM`), kept
+ * until [expiresAt]. Cognito bills users per calendar month; the acceptance tests stop signing up new users at a cap.
+ */
+fun interface SignUpCounter {
+    fun count(month: String, expiresAt: Instant)
+}
+
+/** How long a month's sign-up count is kept (DynamoDB TTL), FLC-047. */
+val SIGN_UP_COUNT_TIME_TO_LIVE: Duration = Duration.ofDays(400)
+
 /** Raised when a code could not be caught. It carries no email address, code or message of the underlying error. */
 class CodeCatcherException(message: String) : RuntimeException(message)
 
@@ -56,7 +67,12 @@ class CodeCatcherException(message: String) : RuntimeException(message)
  * sending any email. For a test user it stores the decrypted code; for any other address it stores nothing and sends nothing.
  * It logs only the trigger source and the outcome, never a code or an email address.
  */
-class CodeCatcher(private val decrypter: CodeDecrypter, private val store: CodeStore, private val clock: Clock) {
+class CodeCatcher(
+    private val decrypter: CodeDecrypter,
+    private val store: CodeStore,
+    private val clock: Clock,
+    private val signUps: SignUpCounter? = null,
+) {
     /** Handles one trigger event, given as the JSON Cognito sends; [log] receives one line per event. */
     fun handle(eventJson: String, log: (String) -> Unit) {
         val event =
@@ -67,6 +83,17 @@ class CodeCatcher(private val decrypter: CodeDecrypter, private val store: CodeS
                 throw CodeCatcherException("code catcher: unreadable event")
             }
         val source = event.triggerSource ?: "unknown"
+        // FLC-047: every sign-up in the dev pool is counted, whatever the address, before anything else; a failure to count is
+        // logged and never keeps the code from being stored.
+        if (event.triggerSource == SIGN_UP_TRIGGER && signUps != null) {
+            try {
+                val now = clock.instant()
+                signUps.count(MONTH.format(now), now.plus(SIGN_UP_COUNT_TIME_TO_LIVE).truncatedTo(ChronoUnit.SECONDS))
+                log("code catcher: $source: sign-up counted")
+            } catch (e: Exception) {
+                log("code catcher: $source: sign-up not counted (${e.javaClass.simpleName})")
+            }
+        }
         try {
             log("code catcher: $source: ${process(event)}")
         } catch (e: Exception) {
@@ -94,6 +121,12 @@ class CodeCatcher(private val decrypter: CodeDecrypter, private val store: CodeS
     }
 
     companion object {
+        /** The trigger source of a new user's sign-up (FLC-047). */
+        const val SIGN_UP_TRIGGER = "CustomEmailSender_SignUp"
+
+        /** The month of a sign-up, in UTC: the sort key of its count (FLC-047). */
+        val MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("uuuu-MM", Locale.ROOT).withZone(ZoneOffset.UTC)
+
         /** Fixed-width UTC instant, so sort keys of one kind sort by time and the newest comes first in a descending query. */
         val UTC_INSTANT: DateTimeFormatter =
             DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT).withZone(ZoneOffset.UTC)

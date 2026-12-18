@@ -229,4 +229,35 @@ class HelperServiceTest {
         )
         assertFalse(service.handle(HelperRequest(HelperProtocol.OP_PREPARE_FIXED_ACCOUNT, email = "user+fixed-web-ab@example.com")).ok)
     }
+
+    // FLC-047: the month's sign-ups, and no new fixed account past the cap.
+    @Test
+    fun signUpsThisMonthAnswersTheCount() {
+        val service = HelperService(codes, users, signUps = { 8123 })
+        assertEquals(8123, service.handle(HelperRequest(HelperProtocol.OP_SIGN_UPS_THIS_MONTH)).count)
+        assertFalse(HelperService(codes, users).handle(HelperRequest(HelperProtocol.OP_SIGN_UPS_THIS_MONTH)).ok)
+    }
+
+    @Test
+    fun prepareFixedAccountAtTheCapAnswersTheCapErrorWithoutAnEmail() {
+        val service =
+            HelperService(codes, users, workouts, { 0 }, { _, _ -> throw SignUpCapReached(signUpCapMessage(9000, 9000)) })
+        val response =
+            service.handle(
+                HelperRequest(HelperProtocol.OP_PREPARE_FIXED_ACCOUNT, email = "user+fixed-web-ab@example.com", password = "Lift2026"),
+            )
+        assertFalse(response.ok)
+        val error = response.error.orEmpty()
+        assertTrue(error.startsWith(HelperProtocol.SIGN_UP_CAP_ERROR), error)
+        assertTrue(error.contains("(9000/9000)"), error)
+        assertFalse(error.contains("@"), error)
+    }
+
+    @Test
+    fun theCapMessageNamesTheFirstDayOfNextMonthInUtc() {
+        assertEquals(
+            "monthly test sign-up cap reached (9001/9000): no new test users until 2027-01-01",
+            signUpCapMessage(9001, 9000, java.time.Instant.parse("2026-12-31T23:30:00Z")),
+        )
+    }
 }

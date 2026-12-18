@@ -115,3 +115,21 @@ class DynamoDbUserDataReset(
         const val MAX_ATTEMPTS = 8
     }
 }
+
+/**
+ * FLC-047: the month's count of sign-ups in the dev pool, from the code catcher's counter in `fitness-test-codes-dev`: the item
+ * `PK` = `SIGNUPS`, `SK` = `yyyy-MM` (UTC), read with the test role's Query. 0 when nobody signed up this month yet.
+ */
+class DynamoDbSignUpCount(private val dynamoDb: DynamoDbClient, private val tableName: String) : SignUpCount {
+    override fun thisMonth(): Int {
+        val month = java.time.YearMonth.now(java.time.ZoneOffset.UTC).toString()
+        val item =
+            dynamoDb.query {
+                it.tableName(tableName)
+                    .keyConditionExpression("PK = :pk AND SK = :month")
+                    .expressionAttributeValues(mapOf(":pk" to AttributeValue.fromS("SIGNUPS"), ":month" to AttributeValue.fromS(month)))
+                    .consistentRead(true)
+            }.items().firstOrNull() ?: return 0
+        return item["count"]?.n()?.toInt() ?: 0
+    }
+}

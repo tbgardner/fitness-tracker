@@ -74,12 +74,18 @@ class SignUpFixture : AutoCloseable {
      * and registered for removal.
      */
     fun email(caseEmail: String): String {
+        // FLC-047: a fresh email is for a brand-new user, so the test is skipped at the monthly cap.
+        SignUpCap.requireRoom()
+        return taggedEmail(caseEmail)
+    }
+
+    private fun taggedEmail(caseEmail: String): String {
         val (local, domain) = caseEmail.split("@").also { require(it.size == 2 && it[1] == "example.com") }
         return "$local+$RUN_ID-${tag()}@$domain".lowercase().also { emails += it }
     }
 
     /** A fresh tagged email that no test signs up, checked with the admin get-user call to have no account. */
-    fun unknownEmail(caseEmail: String): String = email(caseEmail).also {
+    fun unknownEmail(caseEmail: String): String = taggedEmail(caseEmail).also {
         assertEquals(AccountStatus.NONE, UserPoolAdmin.status(it), "given: the unknown email has no account")
     }
 

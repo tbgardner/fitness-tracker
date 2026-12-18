@@ -26,7 +26,8 @@ export interface CodeCatcherProps {
  * reset codes of test users (`@example.com`) in `fitness-test-codes-dev`, so the tests can read them, and sends no email.
  * - `key`: symmetric customer managed KMS key that Cognito encrypts the codes with (the user pool's `KMSKeyID`).
  * - `table`: on-demand, PK = lower-cased email, SK = `VERIFY#<utcInstant>` or `RESET#<utcInstant>`, TTL on `expiresAt`, DESTROY.
- * - `function`: Kotlin/JVM 21 Lambda from the backend module. Its role may only write to the table (PutItem), decrypt with the key
+ * - `function`: Kotlin/JVM 21 Lambda from the backend module. Its role may only write to the table (PutItem, and UpdateItem for the
+ *   monthly sign-up count of FLC-047), decrypt with the key
  *   and write its own logs. The test role that reads the table is PLAN-001/TASK-13's.
  */
 export class CodeCatcher extends Construct {
@@ -78,7 +79,8 @@ export class CodeCatcher extends Construct {
       assumedBy: new ServicePrincipal('lambda.amazonaws.com'),
       description: 'Dev code catcher: may only write codes to fitness-test-codes-dev, decrypt them and write its logs',
     });
-    this.table.grant(this.role, 'dynamodb:PutItem');
+    // FLC-047: UpdateItem adds one to the month's sign-up count (DES-001 §10); still writes only.
+    this.table.grant(this.role, 'dynamodb:PutItem', 'dynamodb:UpdateItem');
     this.key.grantDecrypt(this.role);
     this.logGroup.grantWrite(this.role);
 

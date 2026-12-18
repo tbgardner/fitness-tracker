@@ -1,0 +1,99 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in a project thread, for the tech lead and the PM)
+# after the tech lead's decisions of 2026-12-18: tests must cost nothing; a monthly cap on new test users; when the cap is reached the
+# tests that need a brand-new user are skipped, so the acceptance gate fails and prod waits (the emergency override of D-12 stays).
+# Follows FLC-046 (fixed accounts), which brings new users per run down to about 30.
+
+id: FLC-047
+version: 1
+type: small_change         # TST-001 and DES-001 gain the cap; the apps don't change
+title: "Stop creating new test users once the month's sign-ups in dev reach 9,000"
+status: approved           # approved 2026-12-18 by the tech lead and the PM in the project thread
+origin: >
+  See FLC-046. Even with fixed accounts, about 30 brand-new users per post-deployment run remain (the tests of a new sign-up,
+  verification and lockouts), so a month of more than about 300 runs would pass Cognito's free 10,000 monthly active users again.
+  The tech lead wants a guarantee: tests never cost anything. Dev users and prod users share the account's free 10,000, so the
+  tests stop at 9,000 new users a month, which leaves room for the fixed accounts (about 200) and for real prod users.
+  Decision (tech lead, 2026-12-18): at the cap the affected tests are skipped; check_cases.py counts a skipped required case as
+  not passed, so the acceptance gate fails and prod waits until the next month, or the tech lead uses the emergency override
+  (DES-001 D-12, FLC-020) with a written reason. No framework change.
+created: 2026-12-18
+drafted_by: "Claude (project thread), for the tech lead and the PM"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: [SPEC-001/NFR-4]
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true                # one counter item in the dev-only code table, not the product's data model (§5.2)
+  no_new_component_or_decision: true        # the code catcher (§10) gains a count; D-12's override is used as it is
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size M
+
+artifact_changes:
+  - artifact: TST-001
+    from_version: 12           # after FLC-046
+    to_version: 13
+    change: >
+      test_data, new paragraph "Monthly cap": before a test signs up a brand-new user it reads the month's count of sign-ups in the
+      dev pool (the code catcher's counter, DES-001 §10, through the test role). At 9,000 or more (Gradle property
+      acceptance.signUpCap, default 9000) the test is skipped, not failed, with the message "monthly test sign-up cap reached
+      (<count>/<cap>): no new test users until <first day of next month, UTC>". A skipped required case leaves the acceptance gate
+      failed, so prod waits, unless the tech lead runs the emergency override (D-12). Fixed accounts (FLC-046) that already exist
+      are used as usual; one that must be created is subject to the cap too. approvals: strategy re-approved by the tech lead
+      through this record; cases unchanged.
+  - artifact: DES-001
+    from_version: 24           # after FLC-046
+    to_version: 25
+    change: >
+      §10 code catcher, new bullet: for every CustomEmailSender_SignUp event (any address, so every new dev user is counted) the
+      trigger adds 1 to the item PK `SIGNUPS`, SK `<yyyy-MM in UTC>`, attribute `count`, in `fitness-test-codes-dev` (UpdateItem
+      ADD, kept 400 days by TTL). Cognito bills per calendar month; the count is the number of new dev users that month. The trigger's
+      role gets dynamodb:UpdateItem on the table besides PutItem. The test role reads the item with its existing Query. A failure to
+      count is logged (no email) and never blocks the code. §13 risk: sign-ups outside the tests (a person trying dev) are counted
+      too, which only makes the cap safer; prod users are not counted, so the cap leaves 1,000 for them and the fixed accounts.
+      §9 last code-catcher bullet: "The trigger can only write to the table" stays true (PutItem, UpdateItem).
+
+task:
+  id: FLC-047/TASK-1
+  title: "Count dev sign-ups per month in the code catcher and skip new-user tests at the cap"
+  type: test
+  executor: agent
+  size: M
+  review: human              # COMP-9 code catcher (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-6, COMP-9, COMP-11]   # backend/.../codecatcher, infra/lib/identity/email/**, tests/acceptance-helper/**; acceptance sources are the test agent's
+  context:
+    - "backend/src/main/kotlin/.../codecatcher/CodeCatcherHandler.kt and its tests"
+    - "infra/lib/identity/email/code-catcher.ts (table.grant PutItem) and infra/test/identity/*"
+    - "tests/acceptance-helper Protocol.kt, HelperService.kt, Aws.kt, standin/* (new op signUpsThisMonth)"
+    - "tests/acceptance/src/integration/.../support/SignUpFixture.kt (pendingAccount, fixedAccount from FLC-046), the e2e sign-up helpers (Journey.signUp, Android and iOS)"
+    - "sdlc/tools/check_cases.py: a skipped case is not passed (framework file, not changed)"
+    - ".github/workflows/deploy.yml, the post-deployment job: where the counts of FLC-046 are printed"
+  change: >
+    1. Code catcher: on CustomEmailSender_SignUp, UpdateItem ADD count :1 on PK SIGNUPS / SK yyyy-MM (UTC) with a TTL 400 days
+    out, for every address; a failure is logged without the email and the code is still stored. Its role gains UpdateItem; unit and
+    CDK tests updated. 2. Helper op signUpsThisMonth (dev: Query of that item; stand-in: its own in-memory count). 3. One check
+    used by every place that signs up a brand-new user (integration fixture, browser, Android, iOS, and fixed-account creation): read
+    the count once per test; at or over the cap, skip the test with the message TST-001 gives (JUnit assumption, XCTest skip). 4. The
+    post-deployment job prints the month's count and the cap at its start and end (numbers only). 5. No case changes; no product
+    behaviour changes in prod (the code catcher is dev only).
+  definition_of_done:
+    - "Unit tests: the catcher counts SignUp only (not ResendCode or ForgotPassword), for any address, and stores the code when counting fails; the fixture skips at the cap and runs below it"
+    - "On the Mac, against dev with the test role: one sign-up integration test with -Pacceptance.signUpCap=0 is skipped with the cap message, and with the default it passes; the post-deployment run after the merge passes"
+    - "The job's log shows the month's count; it grows by the run's brand-new users"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-18 }
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-18 }
+
+links:
+  reviews: []
+  release: null

@@ -68,6 +68,7 @@ fun main() {
             StandInWorkoutLogger(state, gateway, tokens),
             { email -> state.user(email)?.let { api.resetData(it.userId) } ?: 0 },
             { email, password -> cognito.prepareFixedAccount(email, password, HelperProtocol.FIXED_ACCOUNT_PRIVACY_VERSION) },
+            { state.signUps },
         )
 
     val executor = Executors.newVirtualThreadPerTaskExecutor()
