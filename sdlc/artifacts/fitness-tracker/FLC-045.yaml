@@ -2,7 +2,7 @@
 # December 2026 Cognito bill, after the tech lead chose "Lite tier + reuse test accounts" (2026-12-18). This record is the Lite
 # part only; reusing test accounts in the acceptance tests is a separate change.
 
-id: FLC-044
+id: FLC-045
 version: 1
 type: maintenance          # no behaviour change for users: the pools keep every feature they use, only the price per user changes
 title: "Put both Cognito user pools on the Lite feature plan"
@@ -36,7 +36,7 @@ eligibility:
 artifact_changes: []
 
 task:
-  id: FLC-044/TASK-1
+  id: FLC-045/TASK-1
   title: "Set the Lite feature plan on the user pool, in both stacks"
   type: infra
   executor: agent
