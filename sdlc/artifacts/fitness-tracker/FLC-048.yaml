@@ -70,7 +70,7 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-18 }   # in the project thread
   pm: { by: null, at: null }
 
 links:
