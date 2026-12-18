@@ -7,7 +7,7 @@ id: FLC-042
 version: 1
 type: bug                  # a click on "Sign up" or "Add set to ..." does nothing when the button moves under it (US-1.AC-1, US-4.AC-1)
 title: "Keep the buttons in place while the web screens load, and wait for loaded data in the browser tests"
-status: approved                    # draft | in_review | approved | done | rejected
+status: done                        # draft | in_review | approved | done | rejected — done 2026-12-18: #493 merged (7241771)
 origin: >
   Deploy run 50244837289 (2026-12-18): 15 of 17 browser e2e cases pass; two fail because a button moves under the click, as "Log
   out" did (FLC-041). The accessibility tree that the harness reads follows the canvas 100 ms or more later, so clickByMouse()
