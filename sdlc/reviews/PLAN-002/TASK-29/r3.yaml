@@ -1,0 +1,87 @@
+id: REV-TASK-29-r3
+type: review
+task: PLAN-002/TASK-29
+change_request: "pull request #482"
+commit: "62480b059b2525aaab9010ed331f11ae1a3ddf51"
+round: 3
+date: 2026-12-17
+packet: "ab84c776cbe7f6d515dd79de006bd368033b5ab1b3403bf8806c6a3204f7bd30"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme); Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui). Kotlin (iOS): skipped
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Workflows and release scripts (actionlint, shellcheck, release gate test). test-check-visual-refresh.sh locally at 62480b0: 31 ok, 0 FAIL
+  cases: pass              # Acceptance gate (unit, contract, ui, infra). The task's three e2e cases run only after deployment and in the iOS run
+  contract: pass           # Acceptance gate (contract)
+  security_scan: "not run (the pipeline results name no security scan job)"
+  scope: pass              # sdlc validators: success. The diff touches .github/** and tests/acceptance/build.gradle.kts (COMP-11), plus the two acceptance_support files listed under Harness fixes
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-10.AC-1
+      verdict: met
+      evidence:
+        - ".github/scripts/collect-store-screenshots.sh:18-26 copies the TC-10.2.1 evidence of each platform into <output>/<store>/. deploy.yml 'Store screenshots (Android)' and nightly-ios-e2e.yml 'Store screenshots (iOS)' upload store-screenshots-android and store-screenshots-ios"
+        - "Both workflows join the other platform's newest set into store-screenshots-joined and run :acceptance:storeScreenshotsTest on it. Both jobs now have actions: read (deploy.yml:214, nightly-ios-e2e.yml:34)"
+        - "Whether the post-deployment gate depends on a recent manual iOS run: F-7, waits on Q-TASK-29-2"
+    - id: SPEC-002/US-10.AC-3
+      verdict: met
+      evidence:
+        - ".github/scripts/check-visual-refresh.sh check_screenshots: exactly three files per store, PNG, portrait, one size per store, within the header's store rules. No other folder is allowed when no store is named"
+        - "Fixture dry run test-check-visual-refresh.sh: 31 ok, 0 FAIL (local, at 62480b0), and in the PR pipeline"
+  test_cases:
+    - id: TC-10.1.1
+      verdict: proven
+      evidence:
+        - "StoreScreenshotsE2eTest.kt:18 (TASK-11) runs in :acceptance:storeScreenshotsTest (build.gradle.kts:341-351) with STORE_SCREENSHOTS_DIR=store-screenshots-joined, in deploy.yml and nightly-ios-e2e.yml. e2eBrowserTest excludes it (build.gradle.kts:337)"
+    - id: TC-10.3.1
+      verdict: proven
+      evidence:
+        - "StoreScreenshotsE2eTest.kt:31 runs in storeScreenshotsTest on the joined folder holding android/ and ios/"
+    - id: TC-10.3.2
+      verdict: proven
+      evidence:
+        - "StoreScreenshotsE2eTest.kt:43 runs on the same joined folder. The web run is never an input, and e2eBrowserTest excludes the class"
+  design_conformance:
+    - id: D-11
+      verdict: met
+      evidence:
+        - "Screenshots come from the TC-10.2.1 evidence of the Calendar, log workout (previous performance) and PRs screens: collect-store-screenshots.sh:5-7"
+        - "The copy step is in both e2e workflows, and `check-visual-refresh.sh screenshots` checks the sizes against the rules in the script header (lines 10-16)"
+        - "Device profiles: pixel_2 in deploy.yml (new AVD cache key); iOS test scene 1290x2796 at density 3 (ios/Support.kt:90-95)"
+  findings:
+    - id: F-7
+      severity: major
+      about: "Q-TASK-29-2 (decided by the agent, to confirm); .github/workflows/deploy.yml 'Store screenshots cases' and deploy-prod"
+      text: >-
+        Carried over from round 2. The post-deployment run passes the three cases only when an unexpired store-screenshots-ios artifact
+        exists. The iOS run is manual (FLC-034), and its artifact is kept for 30 days. So the post-deployment run for this merge fails,
+        and deploy-prod is blocked until someone does a manual iOS run and re-runs the post-deployment job. The block comes back
+        whenever the iOS artifact expires. The change request now states this consequence under Q-TASK-29-2. The answers recorded on
+        the change request so far cover only Q-TASK-29-4, so Q-TASK-29-2 is still unanswered.
+      suggestion: >-
+        The human confirms option (a) with this release cost, or picks (b) or (c). Those change the Plan or the Test design, so the
+        author then applies the option the human picks.
+      waits_on: Q-TASK-29-2
+    - id: F-9
+      severity: note
+      about: "Pipeline and release changes: the join steps in deploy.yml and nightly-ios-e2e.yml"
+      text: >-
+        As in F-8 of round 2: no pull-request check runs the download-and-join steps or the actions: read permission. The first
+        post-deployment run and the first iOS run on dev settle them, as the definition of done states. The iOS compile of the
+        Support.kt harness change is also checked only by the iOS run.
+      suggestion: ""
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-6]

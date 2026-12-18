@@ -299,3 +299,26 @@ entries:
     A, say what to change.'
   link: https://github.com/tbgardner/fitness-tracker/pull/472
   status: to_confirm
+- id: D-34
+  at: '2026-12-18T05:28:49Z'
+  kind: decision
+  subject: PLAN-002/TASK-29
+  text: (standing answer) none
+  link: https://github.com/tbgardner/fitness-tracker/pull/482
+  status: to_confirm
+- id: D-35
+  at: '2026-12-18T05:28:49Z'
+  kind: decision
+  subject: PLAN-002/TASK-29
+  text: (agent) Q-TASK-29-1 — keep the store size rules from the stores' help pages in the script header. The PM confirms
+    them in TASK-32.
+  link: https://github.com/tbgardner/fitness-tracker/pull/482
+  status: to_confirm
+- id: D-36
+  at: '2026-12-18T05:28:49Z'
+  kind: decision
+  subject: PLAN-002/TASK-29
+  text: (agent) Q-TASK-29-3 — change the iOS test scene size as a harness fix. The iOS run on dev settles the compile and
+    behaviour.
+  link: https://github.com/tbgardner/fitness-tracker/pull/482
+  status: to_confirm

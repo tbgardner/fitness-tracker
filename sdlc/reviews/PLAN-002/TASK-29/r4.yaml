@@ -1,0 +1,102 @@
+id: REV-TASK-29-r4
+type: review
+task: PLAN-002/TASK-29
+change_request: "pull request #482"
+commit: "70300601a42036343cbb38003777e4102c3fa887"
+round: 4
+date: 2026-12-18
+packet: "e74436549ce009d930c1a469df878ba2ac991317c074e7be92c568b288f7f4b8"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme); Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui). Kotlin (iOS): skipped
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Workflows and release scripts (actionlint, shellcheck, release gate test). test-check-visual-refresh.sh locally at 7030060: 31 ok, 0 FAIL
+  cases: pass              # Acceptance gate (unit, contract, ui, infra). The task's three cases are e2e-ios (TST-002 v4) and run in the iOS run only
+  contract: pass           # Acceptance gate (contract)
+  security_scan: "not run (the pipeline results name no security scan job)"
+  scope: pass              # sdlc validators: success. The diff touches .github/** and tests/acceptance/build.gradle.kts (COMP-11), plus the two acceptance_support files listed under Harness fixes
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: SPEC-002/US-10.AC-1
+      verdict: met
+      evidence:
+        - ".github/scripts/collect-store-screenshots.sh:18-26 copies the TC-10.2.1 evidence of each platform into <output>/<store>/. deploy.yml 'Store screenshots (Android)' uploads store-screenshots-android; nightly-ios-e2e.yml 'Store screenshots (iOS)' uploads store-screenshots-ios"
+        - "nightly-ios-e2e.yml 'Newest Android store screenshots' and download-artifact join both sets in store-screenshots-joined, and 'Store screenshots cases' runs :acceptance:storeScreenshotsTest on it (nightly-ios-e2e.yml:129-153)"
+    - id: SPEC-002/US-10.AC-3
+      verdict: met
+      evidence:
+        - ".github/scripts/check-visual-refresh.sh check_screenshots: exactly three files per store, PNG, portrait, one size per store, within the store rules in the header (lines 10-16); no other folder allowed when no store is named (no web screenshots)"
+        - "Fixture dry run test-check-visual-refresh.sh: 31 ok, 0 FAIL (local, at 7030060), and in the PR pipeline"
+  test_cases:
+    - id: TC-10.1.1
+      verdict: proven
+      evidence:
+        - "StoreScreenshotsE2eTest.kt:18 (TASK-11) runs in :acceptance:storeScreenshotsTest (build.gradle.kts:341-351) in the iOS run only, at level e2e-ios (TST-002.yaml:386). The iOS gate now includes that level: nightly-ios-e2e.yml:162 'acceptance-gate.sh … e2e e2e-ios'. e2eBrowserTest excludes the class (build.gradle.kts:337)"
+    - id: TC-10.3.1
+      verdict: proven
+      evidence:
+        - "StoreScreenshotsE2eTest.kt:31 runs in storeScreenshotsTest on the joined folder holding android/ and ios/; gated at e2e-ios in nightly-ios-e2e.yml:162 (TST-002.yaml:395)"
+    - id: TC-10.3.2
+      verdict: proven
+      evidence:
+        - "StoreScreenshotsE2eTest.kt:43 runs on the same joined folder; the web run is never an input; gated at e2e-ios in nightly-ios-e2e.yml:162 (TST-002.yaml:399)"
+  design_conformance:
+    - id: D-11
+      verdict: met
+      evidence:
+        - "Screenshots come from the TC-10.2.1 evidence of the Calendar, log workout (previous performance) and PRs screens: collect-store-screenshots.sh:5-7"
+        - "The copy step is in both e2e workflows (deploy.yml 'Store screenshots (Android)', nightly-ios-e2e.yml 'Store screenshots (iOS)'); `check-visual-refresh.sh screenshots` checks sizes against the rules in the script header"
+        - "Device profiles: pixel_2 in deploy.yml (new AVD cache key); iOS test scene 1290x2796 at density 3 (ios/Support.kt:90-95)"
+  findings:
+    - id: F-10
+      severity: note
+      about: "Changes since round 3: deploy.yml acceptance-dev and gate; nightly-ios-e2e.yml:162"
+      text: >-
+        The round-4 change applies the human's answer to Q-TASK-29-2 (option b) as TST-002 v4 and PLAN-002 v10 record it. deploy.yml
+        no longer fetches the iOS set or runs storeScreenshotsTest. Its gate still runs only integration and e2e (deploy.yml:374), so
+        the post-deployment run no longer needs a recent iOS run, and deploy-prod is no longer blocked. The iOS run gates e2e and e2e-ios.
+        Only TST-002 has e2e-ios cases, and those are the three store screenshots cases (grep over sdlc/artifacts). The e2e-ios job in
+        release-matrix.yml still gates e2e only (release-matrix.yml:376), so the release matrix does not require these cases. That
+        matches TST-002 v4, which names the iOS run as where they run.
+      suggestion: ""
+      waits_on: null
+    - id: F-11
+      severity: note
+      about: ".github/workflows/deploy.yml:214 'actions: read'"
+      text: >-
+        The `actions: read` permission stays in acceptance-dev, with a new comment about the dev-stack artifact. The existing
+        tests-only path (FLC-032, deploy.yml:229-244) uses it to fetch dev-stack from another run. On main, that path has no such
+        permission, so this line also covers an existing gap outside the task's case wiring. It is harmless (read-only) and inside
+        COMP-11's paths. The human may want it noted as a side fix.
+      suggestion: ""
+      waits_on: null
+    - id: F-12
+      severity: note
+      about: "Pipeline and release changes: nightly-ios-e2e.yml join steps"
+      text: >-
+        As in F-8 and F-9: no pull-request check runs the download-and-join steps or the iOS compile of the Support.kt harness change.
+        The first iOS run on dev settles them, after a post-deployment run has saved store-screenshots-android, as the definition of
+        done states. Before this task merges, check_cases.py treats the three cases as PENDING in the iOS run, because TITLE is not
+        set there.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-7]
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 70300601a42036343cbb38003777e4102c3fa887
+  at: '2026-12-18T05:28:32Z'
