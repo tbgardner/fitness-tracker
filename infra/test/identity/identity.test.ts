@@ -42,6 +42,11 @@ describe.each(ENVIRONMENTS)('%s user pool (D-7)', (env) => {
     });
   });
 
+  // FLC-045: the Lite plan, so the dev pool's test sign-ups cost $0.0055 per monthly active user past the free tier, not $0.015.
+  test('the user pool is on the Lite feature plan', () => {
+    template.hasResourceProperties('AWS::Cognito::UserPool', { UserPoolTier: 'LITE' });
+  });
+
   // PLAN-002/TASK-16, DES-002 D-9: Cognito has one message template for sign-up, new-code and reset codes, so one subject covers
   // TC-9.3.1, TC-9.3.2 and TC-9.3.3. The dev stack sends no email (DES-001 §10), so the subject is checked on the pool.
   test('TC-9.3.1, TC-9.3.2, TC-9.3.3: the one verification template has the subject "Verify your new Liftbook account"', () => {
