@@ -22,12 +22,15 @@ import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.calendar.CalendarScreen
 import io.github.tbgardner.fitness.app.calendar.OpenedWorkout
 import io.github.tbgardner.fitness.app.prs.PrDashboardScreen
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.delete_account_warning
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.StartButton
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.workouts.LogWorkoutScreen
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The app's navigation shell, shown only while the session is signed in (DES-001 §3.1 "Session"): the names of the screens,
@@ -46,9 +49,11 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     // An exercise screen (picker, details, create) is shown over Log workout: the phone's bar is left out (SPEC-002/US-2.AC-8).
     var coversNavigation by remember { mutableStateOf(false) }
     var emailToDelete by remember { mutableStateOf<String?>(null) }
+    // Read while the user is on the other screens, so that the text is loaded when the confirmation is first drawn (FLC-042).
+    val deleteWarning = stringResource(Res.string.delete_account_warning)
     emailToDelete?.let { email ->
         ScreenFrame {
-            DeleteAccountConfirmation(apiClient, email, onDeleted = onSignOut, onCancel = { emailToDelete = null })
+            DeleteAccountConfirmation(apiClient, email, deleteWarning, onDeleted = onSignOut, onCancel = { emailToDelete = null })
         }
         return
     }

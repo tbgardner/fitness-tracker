@@ -22,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -104,6 +106,9 @@ internal fun LogWorkoutScreen(
     // The entry to scroll to; a new value each time, so that the same entry can be asked for again.
     var opened by remember { mutableStateOf<Opened?>(null) }
     val scope = rememberCoroutineScope()
+    // On the web a text is fetched when first read. Read here, when the screen opens, the first-time line is loaded before
+    // the first exercise is added, so that it doesn't grow after the first frame of an entry (FLC-042).
+    val firstTime = stringResource(Res.string.workout_first_time)
 
     // What the screen said about the workout no longer holds once it is changed.
     fun changed() {
@@ -177,6 +182,7 @@ internal fun LogWorkoutScreen(
         ExerciseEntry(
             entry,
             previous = previous(apiClient, draft, entry, excludeWorkoutId),
+            firstTime = firstTime,
             opened = opened?.takeIf { it.entry === entry },
             full = (full as? Full.Exercise)?.entry === entry,
             onChange = ::changed,
@@ -304,6 +310,7 @@ private fun AddExercise(full: Boolean, enabled: Boolean, onClick: () -> Unit) {
 private fun ExerciseEntry(
     entry: ExerciseDraft,
     previous: PreviousState,
+    firstTime: String,
     opened: Opened?,
     full: Boolean,
     onChange: () -> Unit,
@@ -324,13 +331,17 @@ private fun ExerciseEntry(
     Card {
         CardTitle(name)
         if (onRemove != null) TextButton(ScreenLabels.remove(name), enabled = enabled, onClick = onRemove)
-        when (previous) {
-            // An empty line keeps the place of the line that follows, so the controls below don't move when the answer arrives.
-            PreviousState.Loading -> PreviousColumn { PreviousText("") }
-            PreviousState.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
-            // The line stays in the previous-performance column, and wraps there (DES-002 §3.2, D-8).
-            PreviousState.FirstTime -> PreviousColumn { Message(Res.string.workout_first_time, isError = false) }
-            is PreviousState.Found -> PreviousColumn { PreviousText(previousDate(previous.performance.performedAt.dateTime.date)) }
+        // The place is as tall as the first-time line needs at this width, in every state, so that the controls below don't move
+        // when the answer arrives (FLC-042). What only keeps the place is not in the accessibility tree.
+        Box(Modifier.fillMaxWidth()) {
+            PreviousColumn { PreviousText(firstTime, Modifier.alpha(0f).clearAndSetSemantics {}) }
+            when (previous) {
+                PreviousState.Loading -> Unit
+                PreviousState.Failed -> Message(Res.string.auth_error_unexpected, isError = true)
+                // The line stays in the previous-performance column, and wraps there (DES-002 §3.2, D-8).
+                PreviousState.FirstTime -> PreviousColumn { Message(firstTime, isError = false) }
+                is PreviousState.Found -> PreviousColumn { PreviousText(previousDate(previous.performance.performedAt.dateTime.date)) }
+            }
         }
         SetColumnHeadings()
         // A row per set number up to the longer of the two: a previous set with no set entered yet shows alone (US-5.AC-1).
