@@ -3,6 +3,7 @@ package io.github.tbgardner.fitness.acceptance.e2e.support
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.options.AriaRole
+import com.microsoft.playwright.options.WaitForSelectorState
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -29,7 +30,9 @@ fun Visitor.logWorkoutOf(dateTime: String, exercises: List<String>, sets: List<W
         click(WorkoutTexts.ADD_EXERCISE)
         fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
         choose(exercise)
-        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.addSet(exercise))).first().waitFor()
+        // Attached, not visible: the button can be below the window, where Compose reports it hidden; click() scrolls to it.
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.addSet(exercise))).first()
+            .waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED))
         sets.forEachIndexed { index, set ->
             click(WorkoutTexts.addSet(exercise))
             fill(WorkoutTexts.reps(exercise, index + 1), set.reps.toString())
