@@ -1,0 +1,22 @@
+# PLAN-002/TASK-31, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-31
+type: human_task_confirm
+task: PLAN-002/TASK-31
+date: '2026-12-18'
+plan_version: 11
+runbook: sdlc/artifacts/visual-refresh/runbooks/TASK-31.md
+definition_of_done:
+- item: 'Test cases pass: TC-1.1.1'
+  confirmed: true
+- item: TC-1.1.1 confirmed with the evidence named in its checklist; each finding
+    fixed or logged as a fast-lane change or issue
+  confirmed: true
+- item: The manual screen-reader review is done and its result recorded in the place
+    named in the Outputs of runbooks/TASK-31.md (the human confirm record)
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-18T06:52:03Z'
