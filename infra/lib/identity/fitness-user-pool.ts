@@ -2,6 +2,7 @@ import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { IKey } from 'aws-cdk-lib/aws-kms';
 import {
   AccountRecovery,
+  FeaturePlan,
   StringAttribute,
   UserPool,
   UserPoolClient,
@@ -56,6 +57,10 @@ export class FitnessUserPool extends Construct {
     super(scope, id);
     this.userPool = new UserPool(this, 'UserPool', {
       userPoolName: `fitness-${props.environmentName}`,
+      // FLC-044: the Lite plan. Without it AWS puts a new pool on Essentials, $0.015 per monthly active user past the free 10,000,
+      // against Lite's $0.0055; the pool uses nothing that only Essentials has (passwordless, passkeys, email MFA, access-token
+      // customisation, managed login). The acceptance tests sign up fresh dev users on every run, so this keeps SPEC-001/NFR-4.
+      featurePlan: FeaturePlan.LITE,
       selfSignUpEnabled: true,
       // Email only: Cognito makes the email the username (UsernameAttributes), not an alias (DES-001 §3.1).
       signInAliases: { email: true },
