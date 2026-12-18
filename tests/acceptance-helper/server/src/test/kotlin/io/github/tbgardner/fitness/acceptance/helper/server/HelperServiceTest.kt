@@ -165,10 +165,16 @@ class HelperServiceTest {
 
     // FLC-046: resetUserData, only for fixed test accounts.
     private val resetFor = mutableListOf<String>()
-    private val resetService = HelperService(codes, users, workouts) { email ->
-        resetFor += email
-        3
-    }
+    private val resetService =
+        HelperService(
+            codes,
+            users,
+            workouts,
+            userData = { email ->
+                resetFor += email
+                3
+            },
+        )
 
     @Test
     fun resetUserDataResetsAFixedAccountAndAnswersHowManyItemsWentAway() {
