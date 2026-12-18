@@ -41,8 +41,13 @@ class ApiWorkoutLogger(private val config: CognitoConfig, private val apiUrl: St
  * and signed up again; a missing one is signed up (public sign-up with the apps' privacy-notice version, then confirmSignUp with the
  * newest stored code, read like the tests read it). Failures name only the auth error case, never the email or the password.
  */
-class CognitoFixedAccountPreparer(private val config: CognitoConfig, private val codes: CodeStore, private val users: UserPoolAdmin) :
-    FixedAccountPreparer {
+class CognitoFixedAccountPreparer(
+    private val config: CognitoConfig,
+    private val codes: CodeStore,
+    private val users: UserPoolAdmin,
+    private val signUps: SignUpCount? = null,
+    private val cap: Int = HelperProtocol.DEFAULT_SIGN_UP_CAP,
+) : FixedAccountPreparer {
     override fun prepare(email: String, password: String): Boolean = runBlocking {
         if (users.status(email) == AccountStatus.VERIFIED &&
             CognitoClient(config, InMemoryTokenStorage()).signIn(email, password) is AuthResult.Success
