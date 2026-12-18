@@ -5,8 +5,8 @@
 id: PLAN-002
 type: plan
 title: Fitness tracker — visual refresh
-version: 10
-status: approved
+version: 11
+status: draft
 parents:
 - id: DES-002
   version: 5
@@ -18,8 +18,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: '2026-12-15'
 updated: '2026-12-18'
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-18
+approved_by: null
+approved_at: null
 milestones:
 - id: MS-1
   name: Theme and navigation
@@ -1257,12 +1257,12 @@ tasks:
   title: Verify that behaviour, the shared module and the web size are unchanged
   milestone: MS-4
   type: test
-  executor: agent
+  executor: human
   size: S
-  description: 'Run the whole existing pipeline on the restyled app and confirm that nothing but the look changed: the shared module''s unit tests
-    and its 100% Kover coverage (COMP-1 is not touched), DES-001.openapi.yaml and the contract tests unchanged, the accessibility scan with 0
-    violations on the ui and browser e2e runs, every navigation entry at least 48 dp, and the web distribution at most 110% of the baseline. Fix
-    a failure in the task that caused it; this task changes no file unless a harness defect appears.'
+  description: 'The tech lead checks, in the pipeline runs of main after TASK-27, that nothing but the look changed: the shared module''s unit
+    tests and its 100% Kover coverage (COMP-1 is not touched), DES-001.openapi.yaml and the contract tests unchanged, the accessibility scan with
+    0 violations on the ui and browser e2e runs, every navigation entry at least 48 dp, and the web distribution at most 110% of the baseline. A
+    failure goes back to the task that caused it, as a fast-lane change or issue. Runbook: runbooks/TASK-30.md.'
   covers: []
   implements:
     operations: []
@@ -1283,9 +1283,10 @@ tasks:
   - DES-002 §1
   - SPEC-002/NFR-2
   - TST-002 strategy
+  - runbooks/TASK-30.md
   definition_of_done:
-  - The report names the accessibility scan result, the largest distribution size against 110% of the baseline and the unchanged shared-module
-    coverage
+  - The runbook's Outputs name the accessibility scan result, the largest distribution size against 110% of the baseline and the unchanged
+    shared-module coverage, each with its pipeline run
   - The pull-request pipeline and the post-deployment run on dev pass
 - id: TASK-31
   title: PM signs off that every screen matches direction A, and the screen-reader review
@@ -1454,3 +1455,7 @@ changelog:
   date: '2026-12-18'
   author: Claude (by hand, for the tech lead; sdlc/run revise stopped after TST-002 v4 because its checks need this Plan's harness_for)
   change: "TASK-29's Q-TASK-29-2, answered option (b): the store screenshot cases TC-10.1.1, TC-10.3.1 and TC-10.3.2 run in the iOS run only and stay out of the post-deployment gate. TST-002 v4 moves them to the new level e2e-ios. Parent TST-002 v3 → v4. TASK-3 records harness_for [e2e, e2e-ios]: the iOS run uses the e2e harness it extended (Plan rule 14). TASK-29's description and definition of done say where the cases run. No change to scope, coverage, dependencies or numbering. v9 was approved on 2026-12-17 by Tiberiu Gradinariu."
+- version: 11
+  date: '2026-12-18'
+  author: Claude (by hand, for the tech lead)
+  change: "TASK-30 becomes a human check (tech lead's choice, 2026-12-18): it has no test cases, so `sdlc/run close` cannot prove it from pipeline runs, and its agent found nothing to change. The tech lead reads the named results in main's pipeline runs and confirms them; new runbooks/TASK-30.md. No change to scope, coverage, dependencies or numbering. v10 was approved on 2026-12-18 by Tiberiu Gradinariu."
