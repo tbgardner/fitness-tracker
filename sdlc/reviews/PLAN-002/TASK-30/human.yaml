@@ -1,0 +1,20 @@
+# PLAN-002/TASK-30, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-30
+type: human_task_confirm
+task: PLAN-002/TASK-30
+date: '2026-12-18'
+plan_version: 11
+runbook: sdlc/artifacts/visual-refresh/runbooks/TASK-30.md
+definition_of_done:
+- item: The runbook's Outputs name the accessibility scan result, the largest distribution
+    size against 110% of the baseline and the unchanged shared-module coverage, each
+    with its pipeline run
+  confirmed: true
+- item: The pull-request pipeline and the post-deployment run on dev pass
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-18T05:26:58Z'
