@@ -6,7 +6,7 @@ id: TST-002
 type: test
 title: "Fitness tracker — visual refresh"
 version: 4
-status: draft
+status: approved
 parents:
   - id: SPEC-002
     version: 3   # cases are written from this
@@ -18,7 +18,7 @@ created: 2026-12-15
 updated: '2026-12-18'
 approvals:
   cases: { by: "Tiberiu Gradinariu, through FLC-038", at: 2026-12-16 }
-  strategy: { by: null, at: null }
+  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-18 }
 
 strategy:
   levels:
