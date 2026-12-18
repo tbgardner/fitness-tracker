@@ -83,6 +83,8 @@ start_event_log() {
   recorder_pid=$!
 }
 # Stops the recording and keeps only the activity (am_), window (wm_) and configuration_changed events.
+# logcat's threadtime format pads a short tag to 8 characters ("I am_anr  : ...", "I am_kill : ..."), so the colon may follow
+# spaces.
 stop_event_log() {
   local target="$1"
   if [ -n "$recorder_pid" ]; then
@@ -91,7 +93,7 @@ stop_event_log() {
     recorder_pid=""
   fi
   if [ -f "$raw_events" ]; then
-    { grep -E ' (am_|wm_)[A-Za-z0-9_]*: | configuration_changed: ' "$raw_events" > "$target"; } 2> /dev/null || true
+    { grep -E ' (am_|wm_)[A-Za-z0-9_]* *: | configuration_changed *: ' "$raw_events" > "$target"; } 2> /dev/null || true
     rm -f "$raw_events"
   fi
   return 0
