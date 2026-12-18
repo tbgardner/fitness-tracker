@@ -3,6 +3,7 @@ package io.github.tbgardner.fitness.acceptance.e2e
 import io.github.tbgardner.fitness.acceptance.e2e.support.ExerciseTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.HistoryTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
+import io.github.tbgardner.fitness.acceptance.e2e.support.addSet
 import io.github.tbgardner.fitness.acceptance.e2e.support.deviceTimeZone
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.e2e.support.logOutAndIn
@@ -78,7 +79,7 @@ class HistoryE2eTest {
             visitor.click(WorkoutTexts.ADD_EXERCISE)
             visitor.fill(WorkoutTexts.SEARCH_EXERCISES, squat)
             visitor.choose(squat)
-            visitor.click(WorkoutTexts.addSet(squat))
+            visitor.addSet(squat)
             assertTrue(HistoryTexts.setPattern(8, 100).containsMatchIn(visitor.previousCell(1)), "previous performance shows 8 × 100")
             visitor.screenshot("previous-performance-with-edited-set")
         }

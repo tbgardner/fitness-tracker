@@ -34,7 +34,7 @@ fun Visitor.logWorkoutOf(dateTime: String, exercises: List<String>, sets: List<W
         page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.addSet(exercise))).first()
             .waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED))
         sets.forEachIndexed { index, set ->
-            click(WorkoutTexts.addSet(exercise))
+            addSet(exercise)
             fill(WorkoutTexts.reps(exercise, index + 1), set.reps.toString())
             fill(WorkoutTexts.weight(exercise, index + 1), set.weightKg.toString())
         }
@@ -88,6 +88,8 @@ fun Visitor.assertWorkoutListedInPanel(exercises: List<String>, sets: List<Worko
     }
     sets.forEach { set ->
         val texts = setTexts(set)
+        // The sets come with a later answer than the names: wait until they are shown before counting them (FLC-042).
+        waitUntil("the set ${set.reps} × ${set.weightKg} is listed for every exercise") { texts.count() >= exercises.size }
         assertEquals(exercises.size, texts.count(), "\"${set.reps} × ${set.weightKg}\" is listed once per exercise")
         (0 until texts.count()).forEach { texts.nth(it).assertInsideWindow("the set ${set.reps} × ${set.weightKg} (#$it)", width, height) }
     }

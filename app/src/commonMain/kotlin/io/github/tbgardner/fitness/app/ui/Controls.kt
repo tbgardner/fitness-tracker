@@ -185,8 +185,17 @@ const val WORDMARK_LABEL = "Liftbook"
  */
 @Composable
 fun Wordmark(modifier: Modifier = Modifier) {
-    Image(painterResource(Res.drawable.wordmark), contentDescription = WORDMARK_LABEL, modifier = modifier)
+    // The image is loaded after the first frame; its own size keeps the place of what is below until then (FLC-042).
+    Image(
+        painterResource(Res.drawable.wordmark),
+        contentDescription = WORDMARK_LABEL,
+        modifier = modifier.size(WORDMARK_WIDTH, WORDMARK_HEIGHT),
+    )
 }
+
+/** The size of composeResources/drawable/wordmark.xml. */
+private val WORDMARK_WIDTH = 145.63.dp
+private val WORDMARK_HEIGHT = 32.dp
 
 @Composable
 fun Title(text: String) {

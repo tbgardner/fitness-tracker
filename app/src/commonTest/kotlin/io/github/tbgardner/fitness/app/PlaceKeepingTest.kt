@@ -1,0 +1,218 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalTime::class)
+
+package io.github.tbgardner.fitness.app
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.delete_account_warning
+import io.github.tbgardner.fitness.app.resources.workout_first_time
+import io.github.tbgardner.fitness.app.ui.Wordmark
+import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
+import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.ExerciseDto
+import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
+import io.github.tbgardner.fitness.shared.api.PreviousPerformanceResultDto
+import io.github.tbgardner.fitness.shared.api.SetDto
+import io.github.tbgardner.fitness.shared.model.ExerciseSource
+import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import io.github.tbgardner.fitness.shared.model.PerformedAt
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.builtins.ListSerializer
+import org.jetbrains.compose.resources.getString
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+/**
+ * FLC-042: what loads after the first frame does not move the controls below it. Each test records the place of a control
+ * before the answer and compares it with the place after.
+ */
+class PlaceKeepingTest {
+    @Test
+    fun theWordmarkHasItsFullSizeInTheFirstFrame() = runComposeUiTest {
+        setContent { Wordmark() }
+
+        val first = onNodeWithContentDescription("Liftbook").getBoundsInRoot()
+        // The bounds are rounded to whole pixels.
+        assertTrue(abs(first.width.value - 145.63f) < 1f, "width ${first.width}")
+        assertTrue(abs(first.height.value - 32f) < 1f, "height ${first.height}")
+    }
+
+    @Test
+    fun aFirstTimeAnswerDoesNotMoveTheButtonsWithOneExercise() = runComposeUiTest {
+        val api = PreviousApi(answer = PreviousPerformanceResultDto(null))
+        openWithExercises(api, "Bench Press")
+        val before = settledPlaces("Bench Press")
+
+        api.gate.complete(Unit)
+        waitForNode(hasText(getString(Res.string.workout_first_time)))
+
+        assertEquals(before, places("Bench Press"))
+    }
+
+    @Test
+    fun aFirstTimeAnswerDoesNotMoveTheButtonsWithTwoExercises() = runComposeUiTest {
+        val api = PreviousApi(answer = PreviousPerformanceResultDto(null))
+        openWithExercises(api, "Bench Press", "Back Squat")
+        val before = settledPlaces("Bench Press", "Back Squat")
+
+        api.gate.complete(Unit)
+        waitForNode(hasText(getString(Res.string.workout_first_time)))
+
+        assertEquals(before, places("Bench Press", "Back Squat"))
+    }
+
+    @Test
+    fun anEarlierWorkoutsDateDoesNotMoveTheFieldsOfAnExerciseWithAsManySets() = runComposeUiTest {
+        val earlier = PreviousPerformanceDto("w-0", PerformedAt.parse("2026-11-12T18:00:00+02:00"), listOf(SetDto(8, 60.0)))
+        val api = PreviousApi(answer = PreviousPerformanceResultDto(earlier))
+        openWithExercises(api, "Bench Press")
+        press("Add set to Bench Press")
+        val before = settledPlaces("Bench Press")
+        val reps = onNode(hasSetTextAction() and hasText("Bench Press set 1 reps")).getBoundsInRoot()
+
+        api.gate.complete(Unit)
+        waitForNode(hasText("12 November"))
+
+        assertEquals(before, places("Bench Press"))
+        assertEquals(reps, onNode(hasSetTextAction() and hasText("Bench Press set 1 reps")).getBoundsInRoot())
+    }
+
+    @Test
+    fun theLineThatOnlyKeepsThePlaceIsNotInTheAccessibilityTree() = runComposeUiTest {
+        val api = PreviousApi(answer = PreviousPerformanceResultDto(null))
+        openWithExercises(api, "Bench Press")
+
+        onAllNodes(hasText(getString(Res.string.workout_first_time))).assertCountEquals(0)
+    }
+
+    /** The warning is loaded when the confirmation is first drawn: it is there in the frame that shows the screen. */
+    @Test
+    fun theDeletionWarningIsThereInTheFirstFrameOfTheConfirmation() = runComposeUiTest {
+        val api = PreviousApi(answer = PreviousPerformanceResultDto(null))
+        setContent { App(SignedInClient, api.client) }
+        press("Profile")
+        waitForNode(hasText("Delete account") and hasClickAction())
+        press("Delete account")
+
+        onNode(hasText(getString(Res.string.delete_account_warning))).assertExists()
+    }
+
+    private suspend fun ComposeUiTest.openWithExercises(api: PreviousApi, vararg names: String) {
+        val now = Instant.parse("2026-11-19T16:30:00Z")
+        val clock = object : Clock {
+            override fun now() = now
+        }
+        setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2")) }
+        pressInView("Log workout")
+        names.forEach { name ->
+            press("Add exercise")
+            waitForNode(hasText(name) and hasClickAction())
+            press(name)
+        }
+    }
+
+    /** The place of every "Add set to ..." and of "Add exercise", which is below all the entries. */
+    private fun ComposeUiTest.places(vararg names: String): List<DpRect> =
+        names.map { onNode(hasText("Add set to $it") and hasClickAction()).getBoundsInRoot() } +
+            onNode(hasText("Add exercise") and hasClickAction()).getBoundsInRoot()
+
+    /** The places once the texts of the screen itself (resources fetched on the web) are loaded: two reads 50 ms apart agree. */
+    private suspend fun ComposeUiTest.settledPlaces(vararg names: String): List<DpRect> {
+        var last = places(*names)
+        repeat(100) {
+            withContext(Dispatchers.Default) { delay(50) }
+            waitForIdle()
+            val now = places(*names)
+            if (now == last) return now
+            last = now
+        }
+        return last
+    }
+
+    private fun ComposeUiTest.press(text: String) {
+        val node = onNode(hasText(text) and hasClickAction())
+        var parent = node.fetchSemanticsNode().parent
+        var scrolls = false
+        while (parent != null) {
+            if (SemanticsActions.ScrollBy in parent.config) scrolls = true
+            parent = parent.parent
+        }
+        (if (scrolls) node.performScrollTo() else node).performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.pressInView(text: String) {
+        onNode(hasText(text) and hasClickAction()).performClick()
+        waitForIdle()
+    }
+
+    private suspend fun ComposeUiTest.waitForNode(matcher: SemanticsMatcher) {
+        repeat(500) {
+            waitForIdle()
+            if (onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+            withContext(Dispatchers.Default) { delay(10) }
+        }
+        onNode(matcher).assertExists()
+    }
+}
+
+/** listExercises answers two exercises, getPreviousPerformance answers [answer] once [gate] is open, getProfile a profile. */
+private class PreviousApi(private val answer: PreviousPerformanceResultDto) {
+    val gate = CompletableDeferred<Unit>()
+    private val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+
+    val client = FitnessApiClient(
+        baseUrl = "https://api.example.com",
+        tokenProvider = AccessTokenProvider { "fake-access-token" },
+        engine = MockEngine { request ->
+            val path = request.url.encodedPath
+            when {
+                path.endsWith("previous-performance") -> {
+                    gate.await()
+                    respond(ApiJson.encodeToString(PreviousPerformanceResultDto.serializer(), answer), headers = json)
+                }
+                path.endsWith("profile") -> respond(
+                    """{"userId":"user-1","email":"user@example.com","privacyNoticeVersion":"1","privacyAcceptedAt":"2026-03-01T10:00:00Z"}""",
+                    headers = json,
+                )
+                else -> {
+                    val exercises = listOf(
+                        ExerciseDto("bench-press", "Bench Press", MuscleGroup.CHEST, source = ExerciseSource.CATALOGUE),
+                        ExerciseDto("back-squat", "Back Squat", MuscleGroup.LEGS, source = ExerciseSource.CATALOGUE),
+                    )
+                    respond(ApiJson.encodeToString(ListSerializer(ExerciseDto.serializer()), exercises), headers = json)
+                }
+            }
+        },
+    )
+}

@@ -26,7 +26,7 @@ fun Visitor.logWorkoutWithNewCustomExercise(name: String, reps: Int, weightKg: S
     seePickerAfterSave()
     seeRowInPicker(name)
     choose(name)
-    click(WorkoutTexts.addSet(name))
+    addSet(name)
     fill(WorkoutTexts.reps(name, 1), reps.toString())
     fill(WorkoutTexts.weight(name, 1), weightKg)
     saveWorkout()

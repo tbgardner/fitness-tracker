@@ -10,7 +10,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
-import io.github.tbgardner.fitness.app.resources.delete_account_warning
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.Message
@@ -31,11 +30,20 @@ import kotlin.coroutines.cancellation.CancellationException
  * deletion. While the request runs it can't be left, so that its answer is not lost; after a failure the user can try again
  * (DES-001 §9 "Failed account deletions": a repeated request is accepted).
  *
+ * [warning] is the text of the warning, already loaded by the shell: on the web a text is fetched when first read, and a
+ * warning that arrives after the screen moves the fields below it (FLC-042).
+ *
  * The shell shows it alone, in place of its screens, so that nothing else can be pressed. It is not a Compose `Dialog`: on
  * the web (Compose Multiplatform 1.10.3) the accessibility tree keeps a closed dialog and never shows the screen again.
  */
 @Composable
-internal fun DeleteAccountConfirmation(apiClient: FitnessApiClient, accountEmail: String, onDeleted: () -> Unit, onCancel: () -> Unit) {
+internal fun DeleteAccountConfirmation(
+    apiClient: FitnessApiClient,
+    accountEmail: String,
+    warning: String,
+    onDeleted: () -> Unit,
+    onCancel: () -> Unit,
+) {
     var typed by remember { mutableStateOf("") }
     var failure by remember { mutableStateOf<StringResource?>(null) }
     var deleting by remember { mutableStateOf(false) }
@@ -65,7 +73,7 @@ internal fun DeleteAccountConfirmation(apiClient: FitnessApiClient, accountEmail
     }
 
     Title(ScreenLabels.DELETE_YOUR_ACCOUNT)
-    Message(Res.string.delete_account_warning, isError = false)
+    Message(warning, isError = false)
     Line(accountEmail)
     LabelledField(ScreenLabels.CONFIRM_YOUR_EMAIL, typed, { typed = it }, KeyboardType.Email)
     PrimaryButton(ScreenLabels.CONFIRM_DELETION, enabled = confirmed && !deleting, onClick = ::delete)
