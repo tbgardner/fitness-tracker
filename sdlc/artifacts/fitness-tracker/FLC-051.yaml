@@ -5,7 +5,7 @@ id: FLC-051
 version: 1
 type: bug                  # the iOS e2e cases fail on the harness, not on the app
 title: "Start each iOS e2e case logged out, and give its first log-in 30 s"
-status: in_review          # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-19: #524 merged (03bfb39); run 50518430124: no case started logged in, 6 of 7 passed, TC-10.2.1 left to FLC-052
 origin: >
   With FLC-050 the simulator starts the iOS test binary and the Keychain works (probe: add 0, read 0, delete 0), and all 7 iOS
   cases ran for the first time since FLC-033. All 7 failed, on the harness: (1) TC-3.1.1 ran first; sign-up and the code step
@@ -62,7 +62,7 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: null           # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-19 }   # always
   pm: null                  # not needed: no new test case, no behaviour change
 
 links:
