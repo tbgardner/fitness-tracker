@@ -1,0 +1,228 @@
+# Built by sdlc/tools/build_feature.py from the Test designs of CP-001, CP-002: do not edit the cases.
+feature: calendar
+change_proposals:
+- CP-001
+- CP-002
+cases:
+- id: TST-001/TC-8.1.1
+  verifies:
+  - CP-001/US-8.AC-1
+  kind: positive
+  level: unit
+  given: on 3 March a workout with Barbell Curl, Back Squat and Barbell Bench Press
+  when: the month is shown
+  then: 3 March shows three dots in the order chest, legs, arms
+- id: TST-001/TC-8.1.2
+  verifies:
+  - CP-001/US-8.AC-1
+  kind: positive
+  level: integration
+  given: on 3 March a morning workout with Barbell Bench Press and an evening workout with Barbell Bench Press and Barbell
+    Row
+  when: the month is shown
+  then: '3 March shows exactly two dots: chest, back'
+- id: TST-001/TC-8.1.3
+  verifies:
+  - CP-001/US-8.AC-1
+  - CP-001/NFR-10
+  kind: boundary
+  level: e2e
+  given: device time zone UTC+2
+  when: a workout is logged on 1 March at 23:30 local time
+  then: its dot appears on 1 March, not 2 March
+- id: TST-001/TC-8.2.1
+  verifies:
+  - CP-001/US-8.AC-2
+  kind: positive
+  level: unit
+  given: a day with Barbell Bench Press (main chest, secondary arms) and Barbell Row (main back, secondary arms)
+  when: the month is shown
+  then: the day shows exactly chest and back; no arms dot
+- id: TST-001/TC-8.3.1
+  verifies:
+  - CP-001/US-8.AC-3
+  kind: positive
+  level: ui
+  given: today is 10 March 2027
+  when: the calendar opens
+  then: it shows March 2027 with weeks starting on Monday, previous/next month controls and a colour legend
+- id: TST-001/TC-8.4.1
+  verifies:
+  - CP-001/US-8.AC-4
+  kind: positive
+  level: ui
+  given: two workouts on 3 March
+  when: the user taps 3 March and then the second workout
+  then: both workouts are listed with their exercises and the second one opens for viewing or editing
+- id: TST-001/TC-8.5.1
+  verifies:
+  - CP-001/US-8.AC-5
+  kind: positive
+  level: integration
+  given: the only workout on 3 March contains Barbell Bench Press
+  when: it is edited to replace Barbell Bench Press with Back Squat
+  then: 3 March shows a legs dot and no chest dot
+- id: TST-001/TC-8.5.2
+  verifies:
+  - CP-001/US-8.AC-5
+  kind: positive
+  level: integration
+  given: the only workout on 3 March
+  when: it is deleted
+  then: 3 March shows no dots
+- id: TST-002/TC-3.1.1
+  verifies:
+  - CP-002/US-3.AC-1
+  kind: positive
+  level: ui
+  given: a logged-in user on Calendar in a month with 20 days that each list a workout, so that the screen needs scrolling
+  when: they scroll to the end of the screen and back to the start
+  then: a "Log workout" button is fully visible at every scroll position
+- id: TST-002/TC-3.2.1
+  verifies:
+  - CP-002/US-3.AC-2
+  kind: positive
+  level: ui
+  given: a logged-in user on Calendar
+  when: they choose "Log workout"
+  then: a new workout opens with the date and time of now
+- id: TST-002/TC-5.1.1
+  verifies:
+  - CP-002/US-5.AC-1
+  kind: positive
+  level: ui
+  given: today is 2026-12-15 in the user's time zone
+  when: the Calendar shows December 2026
+  then: the day cell of 15 December is marked as today, by a mark that is not colour alone, and no other day cell is marked
+- id: TST-002/TC-5.1.2
+  verifies:
+  - CP-002/US-5.AC-1
+  kind: boundary
+  level: ui
+  given: the user's time zone is UTC+2, and the time is 2026-12-15 23:30 there (2026-12-15 21:30 UTC)
+  when: the Calendar shows December 2026
+  then: the day cell of 15 December is marked as today
+- id: TST-002/TC-5.1.3
+  verifies:
+  - CP-002/US-5.AC-1
+  kind: positive
+  level: ui
+  given: today is 2026-12-15 and the user has a workout on 2026-12-15 with Barbell Bench Press
+  when: the Calendar shows December 2026
+  then: the day cell of 15 December shows the muscle-group dots of that workout and the today mark
+- id: TST-002/TC-5.2.1
+  verifies:
+  - CP-002/US-5.AC-2
+  kind: negative
+  level: ui
+  given: today is 2026-12-15
+  when: the Calendar shows November 2026, then January 2027
+  then: no day cell is marked as today in either month
+- id: TST-002/TC-5.3.1
+  verifies:
+  - CP-002/US-5.AC-3
+  kind: positive
+  level: ui
+  given: the user has no workout in March 2027
+  when: the Calendar shows March 2027
+  then: the message "No workouts this month" is shown, with a "Log workout" button next to it
+- id: TST-002/TC-5.3.2
+  verifies:
+  - CP-002/US-5.AC-3
+  - CP-002/US-5.AC-1
+  kind: positive
+  level: ui
+  given: a new user with no workout at all, and today is 2026-12-15
+  when: the Calendar shows December 2026
+  then: the day cell of 15 December is marked as today and the message "No workouts this month" is shown
+- id: TST-002/TC-5.4.1
+  verifies:
+  - CP-002/US-5.AC-4
+  kind: negative
+  level: ui
+  given: the user has one workout in December 2026, on 2026-12-01
+  when: the Calendar shows December 2026
+  then: the message "No workouts this month" is not shown
+- id: TST-002/TC-5.4.2
+  verifies:
+  - CP-002/US-5.AC-4
+  kind: boundary
+  level: ui
+  given: the user's only workout is on 2026-12-31 and none in January 2027
+  when: the Calendar shows December 2026, then January 2027
+  then: December 2026 does not show "No workouts this month"; January 2027 shows it
+- id: TST-002/TC-5.5.1
+  verifies:
+  - CP-002/US-5.AC-5
+  kind: positive
+  level: ui
+  given: the user has no workout in March 2027
+  when: the Calendar shows March 2027
+  then: the month's days, the weekday headers, "Previous month", "Next month" and the legend are shown
+- id: TST-002/TC-6.1.1
+  verifies:
+  - CP-002/US-6.AC-1
+  kind: positive
+  level: e2e
+  given: a logged-in user in a browser window of 1280 × 800 px, on Calendar, with a workout on 2026-03-08 of 5 exercises with
+    3 sets each, and 2026-03-08 selected
+  when: March 2026 is shown
+  then: the whole month and the whole workout of 2026-03-08 are visible side by side without scrolling
+- id: TST-002/TC-6.1.2
+  verifies:
+  - CP-002/US-6.AC-1
+  kind: boundary
+  level: ui
+  given: the same user and workout, in a browser window of 1024 × 800 px
+  when: March 2026 is shown with 2026-03-08 selected
+  then: the month and the day's workout are side by side
+- id: TST-002/TC-6.2.1
+  verifies:
+  - CP-002/US-6.AC-2
+  kind: positive
+  level: ui
+  given: the wide layout with March 2026 shown and workouts on 2026-03-08 (Barbell Bench Press) and 2026-03-10 (Back Squat)
+  when: the user clicks 2026-03-10
+  then: the workout with Back Squat is listed next to the month, the 2026-03-08 workout is not, and the workout can be opened
+    to view or edit
+- id: TST-002/TC-6.3.1
+  verifies:
+  - CP-002/US-6.AC-3
+  kind: negative
+  level: ui
+  given: a logged-in user in a browser window 400 px wide, on Calendar
+  when: the screen is shown
+  then: 'the phone layout is used: the month and the selected day''s workout are not side by side'
+- id: TST-002/TC-6.3.2
+  verifies:
+  - CP-002/US-6.AC-3
+  kind: boundary
+  level: ui
+  given: a logged-in user in a browser window 1023 px wide, on Calendar
+  when: the screen is shown
+  then: 'the phone layout is used: the month and the selected day''s workout are not side by side'
+- id: TST-002/TC-6.4.1
+  verifies:
+  - CP-002/US-6.AC-4
+  kind: positive
+  level: ui
+  given: a logged-in user in the wide layout, today is 2026-12-15, with a workout on 2026-12-15 and a workout on 2026-12-10
+  when: they have just opened Calendar
+  then: December 2026 is shown with 2026-12-15 selected, and the day panel shows the workout of 2026-12-15 only
+- id: TST-002/TC-6.5.1
+  verifies:
+  - CP-002/US-6.AC-5
+  kind: boundary
+  level: ui
+  given: a logged-in user in a browser window of 1280 × 800 px, on Calendar, with a workout on 2026-03-08 that has 40 exercises,
+    and 2026-03-08 selected
+  when: March 2026 is shown
+  then: the month stays fully visible and the day panel scrolls to show the whole workout down to the 40th exercise
+- id: TST-002/TC-6.6.1
+  verifies:
+  - CP-002/US-6.AC-6
+  kind: positive
+  level: ui
+  given: a logged-in user in the wide layout with 2026-03-12 selected, a day with no workout
+  when: the day panel is shown
+  then: it shows a "Log workout" button and no other new text
