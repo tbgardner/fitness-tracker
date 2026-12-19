@@ -9,27 +9,31 @@ entries:
   at: '2026-12-15T12:49:32Z'
   kind: gate_approval
   subject: TST-002 v1 (cases)
-  text: 'approved by the AI gate in place of the tech_lead: Checked the 61 cases of TST-002 v1 again against CP-002 v1,
-    conventions Test design rules 2, 3 and 6 and the test-design card''s run 3a Musts. check_test.py --part cases: 61 cases,
-    ACs covered 43/43, passed. Every AC has at least one case, IDs match their first `verifies` entry, data is concrete, `level`
-    is empty, and there are no open questions. NFRs without a case (NFR-4) are for the strategy part''s `nfr_approach` (rule
-    5), not the cases. All three round-1 findings are resolved, and the two new cases TC-9.5.2 and TC-9.5.3 assert only what
-    US-9.AC-5 states. Nothing adds cost, accounts, secrets or touches identity, account deletion or permissions. Approved.'
+  text: 'approved by the AI gate in place of the tech_lead: Checked the 61 cases of TST-002 v1 again against CP-002 v1, conventions
+    Test design rules 2, 3 and 6 and the test-design card''s run 3a Musts. check_test.py --part cases: 61 cases, ACs covered
+    43/43, passed. Every AC has at least one case, IDs match their first `verifies` entry, data is concrete, `level` is empty,
+    and there are no open questions. NFRs without a case (NFR-4) are for the strategy part''s `nfr_approach` (rule 5), not
+    the cases. All three round-1 findings are resolved, and the two new cases TC-9.5.2 and TC-9.5.3 assert only what US-9.AC-5
+    states. Nothing adds cost, accounts, secrets or touches identity, account deletion or permissions. Approved.'
   link: sdlc/reviews/gates/TST-002-v1-cases-r2.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-2
   at: '2026-12-15T13:15:51Z'
   kind: gate_approval
   subject: TST-002 v2 (cases)
-  text: 'approved by the AI gate in place of the tech_lead: TST-002 v2 cases checked against CP-002 v2, the TST rules of
-    the conventions and the test-design card (run 3a). The only change from the approved v1 is in TC-9.3.1–TC-9.3.3 and TC-9.5.1–TC-9.5.3.
+  text: 'approved by the AI gate in place of the tech_lead: TST-002 v2 cases checked against CP-002 v2, the TST rules of the
+    conventions and the test-design card (run 3a). The only change from the approved v1 is in TC-9.3.1–TC-9.3.3 and TC-9.5.1–TC-9.5.3.
     They now check the product name in the email subject only, and that the sender and the rest of the email are unchanged.
     This matches CP-002 v2 US-9.AC-3 and US-9.AC-5 (ARCH-002/Q-1, option 1). Every other case is unchanged from v1, and each
     still matches its AC. check_test.py reports all 43 ACs covered by 61 cases. Its only errors are the empty level and nfr_approach
     entries, which belong to the strategy part (run 3c). There are no open questions and no cost or risk items. No checklist
     items were given.'
   link: sdlc/reviews/gates/TST-002-v2-cases-r1.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-3
   at: '2026-12-15T14:31:01Z'
   kind: gate_approval
@@ -44,14 +48,18 @@ entries:
     or through other tasks. Two minor findings are left and neither blocks. Nothing adds cost, an account, a secret or a platform
     setting, and no human decision is needed.'
   link: sdlc/reviews/gates/PLAN-002-v1-r3.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-4
   at: '2026-12-15T14:45:22Z'
   kind: review_mode
   subject: PLAN-002/TASK-1
   text: 'AI review only: no human review for the first implementing task of MS-1 (autonomous mode)'
   link: https://github.com/tbgardner/fitness-tracker/pull/399
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-5
   at: '2026-12-15T14:45:22Z'
   kind: decision
@@ -59,7 +67,9 @@ entries:
   text: (standing answer) SA-7 — format of `store-ids.txt` (`key=value` lines), size measured as the sum of file bytes under
     `app/build/dist/wasmJs/productionExecutable`, optional folder and baseline arguments on the script for the fixture test
   link: https://github.com/tbgardner/fitness-tracker/pull/399
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-6
   at: '2026-12-15T14:45:22Z'
   kind: decision
@@ -70,14 +80,18 @@ entries:
     task''s paths and B is inside COMP-11. B keeps the check: an id found in no Test design is still reported. Commit `716ba11`.
     A would still be the better long-term fix; it can replace B in a fast-lane change.'
   link: https://github.com/tbgardner/fitness-tracker/pull/399
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-7
   at: '2026-12-15T19:10:22Z'
   kind: decision
   subject: PLAN-002/TASK-6
   text: (agent) **Q-TASK-6-2 (review F-3), how TC-1.2.1 asserts the dark theme.**
   link: https://github.com/tbgardner/fitness-tracker/pull/408
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-8
   at: '2026-12-15T19:10:22Z'
   kind: decision
@@ -85,7 +99,9 @@ entries:
   text: (agent) **Question:** TST-002's ui strategy says to assert colour on the `AppTheme` tokens, not on pixels. `AppTheme`
     doesn't exist yet, so a token assertion would not compile.
   link: https://github.com/tbgardner/fitness-tracker/pull/408
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-9
   at: '2026-12-15T19:10:22Z'
   kind: decision
@@ -94,7 +110,9 @@ entries:
     `#0E1013`, plus `bar` `#14171B` for the signed-in Calendar, where the bar is at the edge; within 2 of 255 per channel).
     (B) write the token assertion now behind a guard that fails until the theme task supplies `AppTheme`.
   link: https://github.com/tbgardner/fitness-tracker/pull/408
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-10
   at: '2026-12-15T19:10:22Z'
   kind: decision
@@ -102,7 +120,9 @@ entries:
   text: (agent) **Pick:** A. It compiles today and fails for the right reason. It uses values an approved artifact gives.
     It needs no new version of TST-002.
   link: https://github.com/tbgardner/fitness-tracker/pull/408
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-11
   at: '2026-12-15T19:10:22Z'
   kind: decision
@@ -110,7 +130,9 @@ entries:
   text: (agent) **Follow-up:** no PLAN-002 task moves `assertDarkTheme` onto `AppTheme.background` and `AppTheme.bar`. Once
     the theme task is merged, a fast-lane change or a later test task can do it. I did not change the Plan.
   link: https://github.com/tbgardner/fitness-tracker/pull/408
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-12
   at: '2026-12-15T19:31:19Z'
   kind: decision
@@ -120,14 +142,18 @@ entries:
     any. The implementing task must match this. TASK-14''s DoD says the check reports today''s count without failing until
     TASK-27, so it must still allow TC-1.4.1 to pass once the count is 0.'
   link: https://github.com/tbgardner/fitness-tracker/pull/411
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-13
   at: '2026-12-15T19:59:58Z'
   kind: decision
   subject: PLAN-002/TASK-14
   text: (standing answer) none
   link: https://github.com/tbgardner/fitness-tracker/pull/413
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-14
   at: '2026-12-15T20:20:30Z'
   kind: gate_approval
@@ -137,24 +163,30 @@ entries:
     case needs allowWide, which TASK-19 adds to App (D-4). Checked against Plan rules 2a, 3, 7, 7a and 9 and the TC-1.2.1
     test file. TC-1.2.1 has exactly one implementing task (TASK-19) and one writing task (TASK-6). US-1.AC-2, which TASK-17
     covers, is proven by TASK-19, which depends on TASK-17. TASK-19 depends on TASK-6. Both definitions of done can be checked.
-    No scope, cost, account, secret, platform setting or human-review component changes, and no change to the Brief, Change proposal
-    or UX design. Approve.'
+    No scope, cost, account, secret, platform setting or human-review component changes, and no change to the Brief, Change
+    proposal or UX design. Approve.'
   link: sdlc/reviews/gates/PLAN-002-v2-r1.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-15
   at: '2026-12-15T20:29:50Z'
   kind: decision
   subject: PLAN-002/TASK-17
   text: (standing answer) None.
   link: https://github.com/tbgardner/fitness-tracker/pull/415
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-16
   at: '2026-12-15T20:29:50Z'
   kind: decision
   subject: PLAN-002/TASK-17
   text: (agent) None.
   link: https://github.com/tbgardner/fitness-tracker/pull/415
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-17
   at: '2026-12-16T03:57:23Z'
   kind: decision
@@ -163,28 +195,36 @@ entries:
     §4 asks for "icon and name" and no icon set exists. The rail is 240 dp. Wide screens use a 560 dp content column and phones
     keep 400 dp.'
   link: https://github.com/tbgardner/fitness-tracker/pull/418
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-18
   at: '2026-12-16T19:25:07Z'
   kind: decision
   subject: PLAN-002/TASK-21
   text: (standing answer) none
   link: https://github.com/tbgardner/fitness-tracker/pull/420
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-19
   at: '2026-12-16T19:25:07Z'
   kind: decision
   subject: PLAN-002/TASK-21
   text: (agent) none
   link: https://github.com/tbgardner/fitness-tracker/pull/420
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-20
   at: '2026-12-16T19:53:17Z'
   kind: decision
   subject: PLAN-002/TASK-22
   text: (standing answer) none
   link: https://github.com/tbgardner/fitness-tracker/pull/434
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-21
   at: '2026-12-16T20:28:35Z'
   kind: gate_approval
@@ -199,35 +239,45 @@ entries:
     are as the rules require, and the changelog names the parent move and who approved v5. No cost, identity or data risk.
     Approve.'
   link: sdlc/reviews/gates/PLAN-002-v6-r2.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-22
   at: '2026-12-16T20:35:06Z'
   kind: decision
   subject: PLAN-002/TASK-24
   text: (standing answer) none
   link: https://github.com/tbgardner/fitness-tracker/pull/439
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-23
   at: '2026-12-16T20:35:06Z'
   kind: decision
   subject: PLAN-002/TASK-24
   text: (agent) none
   link: https://github.com/tbgardner/fitness-tracker/pull/439
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-24
   at: '2026-12-17T03:50:57Z'
   kind: review_mode
   subject: PLAN-002/TASK-20
   text: 'AI review only: no human review for the first implementing task of MS-2 (autonomous mode)'
   link: https://github.com/tbgardner/fitness-tracker/pull/449
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-25
   at: '2026-12-17T03:50:57Z'
   kind: decision
   subject: PLAN-002/TASK-20
   text: '(standing answer) SA-1: column headings "Previous", "Reps", "kg" as ARCH-002 §3.2 gives them.'
   link: https://github.com/tbgardner/fitness-tracker/pull/449
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-26
   at: '2026-12-17T03:50:57Z'
   kind: decision
@@ -235,7 +285,9 @@ entries:
   text: '(standing answer) SA-7: CardTitle and ColumnHeading controls; 8 dp column gap; previous performance in text_secondary;
     the date line and "First time" message held to one column''s width.'
   link: https://github.com/tbgardner/fitness-tracker/pull/449
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-27
   at: '2026-12-17T03:51:54Z'
   kind: decision
@@ -243,7 +295,9 @@ entries:
   text: '(standing answer) SA-1: texts "Empty month", "No workouts this month" and "Today" are `ScreenLabels` constants, using
     the words of ARCH-002 §3.2.'
   link: https://github.com/tbgardner/fitness-tracker/pull/450
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-28
   at: '2026-12-17T03:57:36Z'
   kind: gate_approval
@@ -256,7 +310,9 @@ entries:
     and parents (ARCH-002 v3, TST-002 v3, UXD-002 v4) are unchanged, and every open question is answered. No cost, account,
     secret, platform setting or human-review component is touched. Both round-1 findings are resolved.'
   link: sdlc/reviews/gates/PLAN-002-v7-r2.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-29
   at: '2026-12-17T04:46:59Z'
   kind: decision
@@ -265,21 +321,27 @@ entries:
     the variable name STORE_SCREENSHOTS_DIR and the `screenshots` argument of check-visual-refresh.sh are placeholders in
     support/StoreScreenshots.kt; TASK-29 provides them and adjusts that one file if its layout differs."`'
   link: https://github.com/tbgardner/fitness-tracker/pull/464
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-30
   at: '2026-12-17T05:07:31Z'
   kind: review_mode
   subject: PLAN-002/TASK-15
   text: 'AI review only: no human review for the first implementing task of MS-3 (autonomous mode)'
   link: https://github.com/tbgardner/fitness-tracker/pull/468
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-31
   at: '2026-12-17T05:07:31Z'
   kind: decision
   subject: PLAN-002/TASK-15
   text: (standing answer) none
   link: https://github.com/tbgardner/fitness-tracker/pull/468
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-32
   at: '2026-12-17T06:01:19Z'
   kind: decision
@@ -287,7 +349,9 @@ entries:
   text: (standing answer) Q-TASK-18-2 — SA-7 — The generator script lives in `app/src/commonMain/icon/`, the nearest path
     inside `may_change`; Gradle does not compile it.
   link: https://github.com/tbgardner/fitness-tracker/pull/472
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-33
   at: '2026-12-17T06:01:19Z'
   kind: decision
@@ -298,14 +362,18 @@ entries:
     icon in any case, and a change is an edit to `SHAPES` in `generate_icons.py` only. PM: if the drawing differs from board
     A, say what to change.'
   link: https://github.com/tbgardner/fitness-tracker/pull/472
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-34
   at: '2026-12-18T05:28:49Z'
   kind: decision
   subject: PLAN-002/TASK-29
   text: (standing answer) none
   link: https://github.com/tbgardner/fitness-tracker/pull/482
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-35
   at: '2026-12-18T05:28:49Z'
   kind: decision
@@ -313,7 +381,9 @@ entries:
   text: (agent) Q-TASK-29-1 — keep the store size rules from the stores' help pages in the script header. The PM confirms
     them in TASK-32.
   link: https://github.com/tbgardner/fitness-tracker/pull/482
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
 - id: D-36
   at: '2026-12-18T05:28:49Z'
   kind: decision
@@ -321,4 +391,6 @@ entries:
   text: (agent) Q-TASK-29-3 — change the iOS test scene size as a harness fix. The iOS run on dev settles the compile and
     behaviour.
   link: https://github.com/tbgardner/fitness-tracker/pull/482
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-19T13:26:35Z'
