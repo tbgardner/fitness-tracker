@@ -37,7 +37,7 @@ ai_review:
       verdict: proven
       evidence:
         - "tests/acceptance/src/infra/account-email-subject.test.ts:41 'TST-002 TC-9.3.1 the sign-up email names Liftbook in the subject and not \"Fitness tracker\"'"
-        - "Shares expectLiftbookSubject (account-email-subject.test.ts:24), the one assertion on the single message template (DoD, DES-002 §13). Checks VerificationMessageTemplate.EmailSubject and EmailVerificationSubject of both stacks: equal to D-9's 'Verify your new Liftbook account', containing 'Liftbook', not containing 'Fitness tracker'. sam@example.com isn't needed at template level (D-9 consequence: the dev stack sends no email)."
+        - "Shares expectLiftbookSubject (account-email-subject.test.ts:24), the one assertion on the single message template (DoD, ARCH-002 §13). Checks VerificationMessageTemplate.EmailSubject and EmailVerificationSubject of both stacks: equal to D-9's 'Verify your new Liftbook account', containing 'Liftbook', not containing 'Fitness tracker'. sam@example.com isn't needed at template level (D-9 consequence: the dev stack sends no email)."
     - id: TC-9.3.2
       verdict: proven
       evidence:
@@ -71,7 +71,7 @@ ai_review:
       evidence:
         - "tests/acceptance/src/infra/account-email-subject.test.ts:51 'TST-002 TC-9.7.1 the Android package name and the iOS bundle id are unchanged'"
         - "F-1: the test compares the ids in TypeScript (support/store-ids.ts:6-24). It never runs the D-10 store-ids check of check-visual-refresh.sh, which TST-002's infra strategy names for this case and TASK-15 adds."
-  design_conformance:
+  architecture_conformance:
     - id: D-9
       verdict: met
       evidence:
@@ -85,17 +85,17 @@ ai_review:
       verdict: met
       evidence:
         - "app-name-and-icon.test.ts:16-27 Android icon in app/src/androidMain/res and iOS set in iosApp/iosApp/Assets.xcassets; :33-44 favicon in app/src/wasmJsMain/resources"
-    - id: "DES-002 §13 (one assertion for the three subject cases)"
+    - id: "ARCH-002 §13 (one assertion for the three subject cases)"
       verdict: met
       evidence:
         - "account-email-subject.test.ts:41-43 all three cases use expectLiftbookSubject"
   findings:
     - id: F-1
       severity: major
-      about: "TC-9.7.1; tests/acceptance/src/infra/account-email-subject.test.ts:51; DES-002 D-10 check 4"
+      about: "TC-9.7.1; tests/acceptance/src/infra/account-email-subject.test.ts:51; ARCH-002 D-10 check 4"
       text: >-
         TST-002's infra strategy lists store ids among "the pipeline checks of `.github/scripts/check-visual-refresh.sh` (D-10)".
-        Its ownership section gives the tests of those checks to a test agent. DES-002 §BR-5 traceability names "the check of D-10".
+        Its ownership section gives the tests of those checks to a test agent. ARCH-002 §BR-5 traceability names "the check of D-10".
         PLAN-002/TASK-15, which implements TC-9.7.1, must "add the `ids` check to check-visual-refresh.sh with its pipeline step".
         This test doesn't run the script. It compares app/build.gradle.kts and project.pbxproj with .github/store-ids.txt itself,
         so it passes today. It can't hold TASK-15 to the check it must build: TASK-15 could meet "TC-9.7.1 passes" without
@@ -104,7 +104,7 @@ ai_review:
         Make TC-9.7.1 run the store-ids check of check-visual-refresh.sh on the repository through the TASK-5 harness
         (runCheck in support/visual-refresh-script.ts), the same way TC-1.4.1 runs `colours`, and assert that it passes. It then fails now
         because the check doesn't exist. The direct comparison can stay as an extra assertion. The mode's name is "store ids" in
-        DES-002 D-10 and in the script header, and `ids` in TASK-15's description. If the name isn't settled for you, raise it as an open question
+        ARCH-002 D-10 and in the script header, and `ids` in TASK-15's description. If the name isn't settled for you, raise it as an open question
         in the change request. Don't pick one silently.
       waits_on: null
     - id: F-2

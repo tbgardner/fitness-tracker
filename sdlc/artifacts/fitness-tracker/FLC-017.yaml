@@ -11,7 +11,7 @@ origin: >
   the run of a9acbfe: "no code is emailed to it" fails because a new verification code is stored for the verified account after
   "send a new code" in "Verify your email". The dev code catcher's log for the 3 hours to 2026-12-11 09:53 has no error (306
   sign-up, 60 resend and 19 reset codes stored), so the code catcher works: Cognito sent the code. AWS documents that with
-  "prevent user existence errors" on (DES-001 §3.1), Cognito sends a confirmation code to an existing user's email for
+  "prevent user existence errors" on (ARCH-001 §3.1), Cognito sends a confirmation code to an existing user's email for
   ResendConfirmationCode. The app can't stop it, so US-1.AC-8 ("a new 6-digit code is emailed only if it has a pending account")
   can't hold. The person who asks learns nothing (the same confirmation for every email, unchanged); the account's owner gets a
   code that changes nothing. The PM chose option 1 on 2026-12-11: accept it. Option 2 (an email-sender Lambda and SES in prod that
@@ -21,7 +21,7 @@ created: 2026-12-11
 drafted_by: "Claude (chat), for the PM and the tech lead"
 
 affects:
-  acceptance_criteria: [SPEC-001/US-1.AC-8]
+  acceptance_criteria: [CP-001/US-1.AC-8]
   rules: []
   nfrs: []
   test_cases: [TC-1.8.3]
@@ -30,33 +30,33 @@ eligibility:
   no_new_story_or_capability: true
   no_new_or_changed_api_operation: true
   no_data_model_change: true
-  no_new_component_or_decision: true        # DES-001 §3.1 resendCode text only
+  no_new_component_or_decision: true        # ARCH-001 §3.1 resendCode text only
   no_nfr_threshold_change: true
   no_constitution_exception: true
   fits_one_task: true                       # size S: one test and its fixture's checks
 
 artifact_changes:
-  - artifact: SPEC-001
+  - artifact: CP-001
     from_version: 6
     to_version: 7
     change: >-
       US-1.AC-8 Then: the same confirmation for every email (unchanged); a new 6-digit code is emailed if the email has a pending
       account, never if it has no account, and may be emailed to a verified account, where it changes nothing: the account stays
       verified.
-  - artifact: DES-001
+  - artifact: ARCH-001
     from_version: 18
     to_version: 19
-    change: "§3.1 resendCode: Cognito may also email a code to a verified account, never to an email without one. Parent SPEC-001 v7."
+    change: "§3.1 resendCode: Cognito may also email a code to a verified account, never to an email without one. Parent CP-001 v7."
   - artifact: TST-001
     from_version: 8
     to_version: 9
     change: >-
       TC-1.8.3 then: the account is as before (a verified account stays verified, a code may reach it; an email without an account
-      stays without one and gets no code). Parent SPEC-001 v7.
+      stays without one and gets no code). Parent CP-001 v7.
   - artifact: PLAN-001
     from_version: 30
     to_version: 31
-    change: "Parents DES-001 v19 and TST-001 v9; no task changes."
+    change: "Parents ARCH-001 v19 and TST-001 v9; no task changes."
 
 task:
   id: FLC-017/TASK-1
@@ -65,7 +65,7 @@ task:
   executor: agent
   size: S
   review: human
-  covers: [SPEC-001/US-1.AC-8]
+  covers: [CP-001/US-1.AC-8]
   tests: [TC-1.8.3]
   writes_tests: [TC-1.8.3]                  # no app code changes (independence rule)
   components: []                            # tests/acceptance/src has no component in sdlc/scope.yaml

@@ -8,9 +8,9 @@
 # - findings: blocking | major | minor | note. Any blocking or major finding ⇒ not `approve`.
 # - needs_human: the human who must decide (pm | tech_lead) and what, when the outcome is `needs_human`.
 
-id: GATE-<ARTIFACT-ID>-v<version>-r<round>   # e.g. GATE-DES-002-v1-r1
+id: GATE-<ARTIFACT-ID>-v<version>-r<round>   # e.g. GATE-ARCH-002-v1-r1
 type: gate
-artifact: DES-000          # the artifact judged
+artifact: ARCH-000          # the artifact judged
 version: 1
 part: null                 # cases | strategy for a Test design; null otherwise
 round: 1

@@ -36,7 +36,7 @@ ai_review:
       evidence:
         - "StoreScreenshotsE2eTest.kt:31 `tst_002_tc_10_3_1 each store has exactly three screenshots, Calendar, log workout and PRs, in the sizes the store requires` (TST-001 also has TC-10.3.1, line 714, so the prefix is right)"
         - "'exactly three': StoreScreenshotsE2eTest.kt:34-36 compares each store's full file list with [calendar, log-workout, prs].png, so a fourth file fails"
-        - "Sizes: StoreScreenshotsE2eTest.kt:38-39 run `check-visual-refresh.sh screenshots <output>` (support/StoreScreenshots.kt:41-47) as the TST-002 e2e strategy and DES-002 D-11 say. The size rules stay in the script header (TASK-29)"
+        - "Sizes: StoreScreenshotsE2eTest.kt:38-39 run `check-visual-refresh.sh screenshots <output>` (support/StoreScreenshots.kt:41-47) as the TST-002 e2e strategy and ARCH-002 D-11 say. The size rules stay in the script header (TASK-29)"
         - "Pending: the `screenshots` argument isn't in .github/scripts/check-visual-refresh.sh yet (no match), and TASK-29 adds it"
     - id: TC-10.3.2
       verdict: proven
@@ -44,7 +44,7 @@ ai_review:
         - "StoreScreenshotsE2eTest.kt:43 `tc_10_3_2 there are no web screenshots` (TST-001 has no TC-10.3.2, so the bare ID is right)"
         - "Then: StoreScreenshotsE2eTest.kt:50-52 check that the output holds only the android and ios folders and that no file path contains 'web'"
         - "Pending: fails at StoreScreenshots.output() until TASK-29"
-  design_conformance:
+  architecture_conformance:
     - id: D-11
       verdict: met
       evidence:

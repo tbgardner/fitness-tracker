@@ -38,7 +38,7 @@ ai_review:
     - id: TC-4.1.1
       verdict: proven
       evidence:
-        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_1_1: the earlier workout of 2026-12-08 with 5 × 105 and 5 × 100; assertThreeColumns orders the cells left to right (CalendarScreens.kt assertThreeColumns); cell texts '5 × 105' and '5 × 100' (removing ' kg' is allowed by DES-001 §3.2 line 125, 'a unit kg may follow'); the date as '8 December' per DES-001 §3.2's '<day> <month>'"
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_1_1: the earlier workout of 2026-12-08 with 5 × 105 and 5 × 100; assertThreeColumns orders the cells left to right (CalendarScreens.kt assertThreeColumns); cell texts '5 × 105' and '5 × 100' (removing ' kg' is allowed by ARCH-001 §3.2 line 125, 'a unit kg may follow'); the date as '8 December' per ARCH-001 §3.2's '<day> <month>'"
     - id: TC-4.2.1
       verdict: proven
       evidence:
@@ -74,7 +74,7 @@ ai_review:
     - id: TC-5.3.1
       verdict: proven
       evidence:
-        - "CalendarTodayUiTest.tst_002_tc_5_3_1: March 2027; the message and a clickable 'Log workout' inside the group 'Empty month' (DES-002 §3.2)"
+        - "CalendarTodayUiTest.tst_002_tc_5_3_1: March 2027; the message and a clickable 'Log workout' inside the group 'Empty month' (ARCH-002 §3.2)"
     - id: TC-5.3.2
       verdict: proven
       evidence:
@@ -91,12 +91,12 @@ ai_review:
       verdict: not_proven
       evidence:
         - "CalendarTodayUiTest.tc_5_5_1 asserts emptyMonthMessageShown(), which TC-5.5.1's then doesn't state (F-2)"
-  design_conformance: []   # implements is empty (test task); the tests use DES-002 §3.2 labels, D-6 (', Today' and fixed clock/zone) and D-8 (no clipping, no sideways scroll) as the packet gives them
+  architecture_conformance: []   # implements is empty (test task); the tests use ARCH-002 §3.2 labels, D-6 (', Today' and fixed clock/zone) and D-8 (no clipping, no sideways scroll) as the packet gives them
   findings:
     - id: F-1
       severity: major
       about: TC-4.3.1
-      text: "The case's then is 'the previous-performance column shows \"First time logging this exercise\"'. DES-002 §3.2 places this line 'above the exercise's set rows, in the previous-performance column'. The test (PreviousPerformanceColumnUiTest.kt, tst_002_tc_4_3_1) only checks that the text is shown somewhere on the screen. It passes whatever column the line is in, so it doesn't prove where the line is, which is the part US-4.AC-3 adds over SPEC-001/US-5.AC-3."
+      text: "The case's then is 'the previous-performance column shows \"First time logging this exercise\"'. ARCH-002 §3.2 places this line 'above the exercise's set rows, in the previous-performance column'. The test (PreviousPerformanceColumnUiTest.kt, tst_002_tc_4_3_1) only checks that the text is shown somewhere on the screen. It passes whatever column the line is in, so it doesn't prove where the line is, which is the part US-4.AC-3 adds over CP-001/US-5.AC-3."
       suggestion: "Add a set to Barbell Row. Then assert that the line's horizontal bounds fall inside the previous-performance column: left at or after the left of 'Previous performance set 1', and right at or before the left of the 'Barbell Row set 1 reps' cell. Or use an equivalent column check from CalendarScreens.kt."
       waits_on: null
     - id: F-2

@@ -1,4 +1,4 @@
-# sdlc/scope.yaml — which repository paths belong to which Design component (template).
+# sdlc/scope.yaml — which repository paths belong to which Architecture component (template).
 # One per product repository, at sdlc/scope.yaml. Created by the setup task that lays out the repository
 # (e.g. the walking-skeleton setup task) and changed only through a task that adds or moves code.
 # Used by: build_context.py (paths in the packet, effective review mode) and check_change.py (scope check).

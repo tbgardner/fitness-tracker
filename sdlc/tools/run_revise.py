@@ -1,4 +1,4 @@
-"""sdlc/run revise (sdlc/tools/run.py): the Design, Test design and Plan versions an answer needs, drafted by their
+"""sdlc/run revise (sdlc/tools/run.py): the Architecture, Test design and Plan versions an answer needs, drafted by their
 owning agents on one branch, then approved and merged with `--approve`."""
 import datetime, glob, hashlib, os, re, subprocess, sys, yaml
 from run_core import (ART_ID, BASE, PLAN, PLAN_ID, PLAN_PATH, QID, REMOTE, ROOT, STATE_DIR, _await_head,
@@ -9,12 +9,12 @@ from run_gates import ART_DIR, _approval_problems, _approved_text, _artifact_met
 
 # ---------------------------------------------------------------- revise (the artifact versions an answer needs)
 CHANGES_ART = 'changes_artifact'
-# `revise` drafts new versions of the Plan and of the Design and Test design it pins, each by the agent that owns it,
-# in this order and on one branch. The Plan pins their versions (build_context.py refuses a mismatch), so a new Design or
+# `revise` drafts new versions of the Plan and of the Architecture and Test design it pins, each by the agent that owns it,
+# in this order and on one branch. The Plan pins their versions (build_context.py refuses a mismatch), so a new Architecture or
 # Test-design version always comes with a new Plan version, and one approval approves them together (as one FLC record
-# approves every version in its artifact_changes). Spec and Brief changes stay with their owning steps (the PM).
-REVISE_ROLE = {'DES': ('design', 'design'), 'TST': ('test-design', 'test_design'), 'PLAN': ('planning', 'planning')}
-DES_ALWAYS = ('Open questions', 'Approval checklist', 'Changelog')   # Design sections a revision may always touch
+# approves every version in its artifact_changes). Change proposal and Brief changes stay with their owning steps (the PM).
+REVISE_ROLE = {'ARCH': ('architecture', 'architecture'), 'TST': ('test-design', 'test_design'), 'PLAN': ('planning', 'planning')}
+DES_ALWAYS = ('Open questions', 'Approval checklist', 'Changelog')   # Architecture sections a revision may always touch
 TST_CASE_FIXED = ('id', 'verifies', 'kind', 'given', 'when', 'then', 'examples')   # the PM's part of a case
 
 
@@ -78,15 +78,15 @@ def _revisions(st, *statuses):
 
 
 def _parent_ids():
-    """{'DES': 'DES-001', 'TST': 'TST-001'}: the Design and Test design the Plan pins."""
+    """{'ARCH': 'ARCH-001', 'TST': 'TST-001'}: the Architecture and Test design the Plan pins."""
     return {p['id'].split('-')[0]: p['id'] for p in PLAN['parents']}
 
 
 def _revise_targets(arts):
     """(the artifacts `revise` drafts for answers that change `arts`, in dependency order; the ones it can't draft).
-    The Plan comes along whenever its Design or Test design changes, because it pins their versions."""
+    The Plan comes along whenever its Architecture or Test design changes, because it pins their versions."""
     par = _parent_ids()
-    order = [par.get('DES'), par.get('TST'), PLAN_ID]
+    order = [par.get('ARCH'), par.get('TST'), PLAN_ID]
     want = {x for x in arts if x in order}
     if want:
         want.add(PLAN_ID)
@@ -94,7 +94,7 @@ def _revise_targets(arts):
 
 
 def _rev_label(r):
-    """'DES-001 v16 + PLAN-001 v17' for a drafted revision; before that, the artifacts it will change."""
+    """'ARCH-001 v16 + PLAN-001 v17' for a drafted revision; before that, the artifacts it will change."""
     if r.get('versions'):
         return ' + '.join(f'{k} v{v}' for k, v in r['versions'].items())
     if r.get('version'):
@@ -112,16 +112,16 @@ def _revision_waits(task):
 def _plan_files():
     """(plan path relative to the repository, its view, the check_plan.py arguments after the plan file)."""
     rel = os.path.relpath(PLAN_PATH, ROOT)
-    des = next(p['id'] for p in PLAN['parents'] if p['id'].startswith('DES-'))
+    des = next(p['id'] for p in PLAN['parents'] if p['id'].startswith('ARCH-'))
     tst = next(p['id'] for p in PLAN['parents'] if p['id'].startswith('TST-'))
     tmeta = yaml.safe_load(open(os.path.join(ART_DIR, tst + '.yaml'), encoding='utf-8'))
-    spec = next(p['id'] for p in tmeta['parents'] if p['id'].startswith('SPEC-'))
+    spec = next(p['id'] for p in tmeta['parents'] if p['id'].startswith('CP-'))
     return rel, rel[:-len('.yaml')] + '.view.md', [f'{spec}.md', f'{des}.md', f'{des}.openapi.yaml', f'{tst}.yaml']
 
 
 def _art_rel(aid):
-    """An artifact's path relative to the repository: DES-001.md, TST-001.yaml, PLAN-001.yaml."""
-    ext = '.md' if aid.split('-')[0] in ('DES', 'SPEC', 'BRF') else '.yaml'
+    """An artifact's path relative to the repository: ARCH-001.md, TST-001.yaml, PLAN-001.yaml."""
+    ext = '.md' if aid.split('-')[0] in ('ARCH', 'CP', 'BRF') else '.yaml'
     return os.path.relpath(os.path.join(ART_DIR, aid + ext), ROOT)
 
 
@@ -166,7 +166,7 @@ def _in_sections(key, declared):
 
 
 def _section_impact(des, old_text, new_text):
-    """Tasks whose `context` names a Design section this revision changes: [(task, entry, 'merged'|'open'|'not started')]."""
+    """Tasks whose `context` names an Architecture section this revision changes: [(task, entry, 'merged'|'open'|'not started')]."""
     changed = [c[1:] for c in _changed_sections(old_text, new_text) if c.startswith('§')]
     if not changed:
         return []
@@ -235,9 +235,9 @@ The human answered the question(s) below, and the answer needs a new version of 
 """ + (f"\nThis branch already holds: {', '.join(f'{d} v{v}' for d, v, _ in drafted)} (drafted by the step before you, "
        f"not approved yet). Build on it.\n" if drafted else '') + f"\n{_asked(task, pending)}\n### Steps\n"
 
-    if kind == 'DES':
+    if kind == 'ARCH':
         des = aid
-        steps = f"""1. Read `sdlc/conventions.md` (Design rules) and the sections of `{rel}` the question and its follow-up name.
+        steps = f"""1. Read `sdlc/conventions.md` (Architecture rules) and the sections of `{rel}` the question and its follow-up name.
 2. Edit `{rel}` only, plus `{art_rel}/{des}.openapi.yaml` or a data file `{art_rel}/{des}-*.yaml` when the answer
    changes them. Change only the sections the answer needs. Front matter: `version: {new_v}`, `status: draft`,
    `updated: {today}`, `approved_by: null`, `approved_at: null`; nothing else in it. Untick every item of the approval
@@ -249,8 +249,8 @@ The human answered the question(s) below, and the answer needs a new version of 
 
 **Amend, don't redesign.** If the answer needs a design decision rather than an amendment of the sections it names — a
 new component, screen, flow, operation or decision (D-n), a data-model or contract change it doesn't spell out, or
-anything users see that the Spec doesn't state — change nothing and hand over `status: needs_design_step` with the
-reason. If it needs a Spec change, hand over `blocked` with an open question. If the Design needs no change after all,
+anything users see that the Change proposal doesn't state — change nothing and hand over `status: needs_architecture_step` with the
+reason. If it needs a Change proposal change, hand over `blocked` with an open question. If the Architecture needs no change after all,
 change nothing and hand over `no_change` with the reason. The planning agent runs after you and moves the Plan to your
 version: don't edit the Plan.
 
@@ -259,14 +259,14 @@ End your reply with this block:
 
 ```yaml
 revision:
-  status: done            # done | no_change | needs_design_step | blocked
+  status: done            # done | no_change | needs_architecture_step | blocked
   artifact: {des}
   version: {new_v}
   sections: []            # every section you changed, e.g. ["§7"] (front matter, §14, §15 and the Changelog don't count)
   files: []               # every file you changed
   changes: []             # one line per change
   test_design: no         # yes when the Test design's strategy or levels must change with this version
-  reason: null            # for no_change, needs_design_step or blocked
+  reason: null            # for no_change, needs_architecture_step or blocked
   open_questions: []
 ```
 """
@@ -282,7 +282,7 @@ revision:
 4. Commit `{rel}` in one commit titled "Revise {aid} to v{new_v} (answer to {task}'s {qids})". Don't push.
 
 If the answer needs a change to a case's given, when, then or verifies, change nothing and hand over `blocked`: that
-goes back to the PM through the Spec. If the Test design needs no change, change nothing and hand over `no_change`.
+goes back to the PM through the Change proposal. If the Test design needs no change, change nothing and hand over `no_change`.
 
 ### Hand-over
 End your reply with this block:
@@ -306,7 +306,7 @@ revision:
                   if moved else '')
         imp = ''
         if impact:
-            imp = ("\n**Tasks whose context names a changed Design section:**\n" +
+            imp = ("\n**Tasks whose context names a changed Architecture section:**\n" +
                    ''.join(f'- {t} ({e}): {s}\n' for t, e, s in impact) +
                    "Update the context, description or definition of done of tasks that are not merged when the new "
                    "version changes what they must do. Don't change merged tasks: list each one that may need a follow-up "
@@ -324,7 +324,7 @@ revision:
 5. Commit `{rel}` and `{view}` in one commit titled "Revise {PLAN_ID} to v{new_v} (answer to {task}'s {qids})",
    with one body line per change. Don't push.
 
-If the answer needs a change to the Spec, or behaviour the Design doesn't contain, change nothing and hand over
+If the answer needs a change to the Change proposal, or behaviour the Architecture doesn't contain, change nothing and hand over
 `status: blocked` with an open question. If it needs no Plan change after all (and no parent moves), change nothing and
 hand over `status: no_change` with the reason.
 
@@ -374,7 +374,7 @@ def _stage_checks(kind, aid, wt, base, old_text, new_v, h, moved, task):
     if not files:
         return ['no commit with the revision'], []
     art_dir = os.path.dirname(rel)
-    if kind == 'DES':
+    if kind == 'ARCH':
         allowed = {rel, f'{art_dir}/{aid}.openapi.yaml'} | {f for f in files if re.fullmatch(
             re.escape(f'{art_dir}/{aid}-') + r'[\w.-]+\.yaml', f)}
     elif kind == 'TST':
@@ -397,7 +397,7 @@ def _stage_checks(kind, aid, wt, base, old_text, new_v, h, moved, task):
         if new.get(k) != v:
             problems.append(f'{rel}: {k} is {new.get(k)!r}, expected {v!r}')
     changed = []
-    if kind == 'DES':
+    if kind == 'ARCH':
         extra = sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k)
                        and k not in ('version', 'status', 'updated', 'approved_by', 'approved_at'))
         if extra:
@@ -482,22 +482,22 @@ def _revise_stage(a, kind, aid, wt, branch, pending, meta, old_text, new_v, draf
     if status == 'no_change' and not (kind == 'PLAN' and moved):
         sh(['git', 'reset', '--hard', '--quiet', base], cwd=wt)
         return 'no_change', h, out
-    if status == 'needs_design_step':
+    if status == 'needs_architecture_step':
         give_up()
-        report(f"revise — {a.task}: the design agent found that the answer to {qids} needs a design decision, not an "
+        report(f"revise — {a.task}: the architecture agent found that the answer to {qids} needs a design decision, not an "
                f"amendment of {aid}.",
                found=[f"reason: {h.get('reason')}", f'its report: {os.path.relpath(out, ROOT)}'],
-               nxt=f"run the design step yourself for {aid} (design agent, full mode) and approve the new version with "
-                   f"`sdlc/run approve {aid}`; then `sdlc/run task {a.task}`: the revision finds the Design changed and "
+               nxt=f"run the architecture step yourself for {aid} (architecture agent, full mode) and approve the new version with "
+                   f"`sdlc/run approve {aid}`; then `sdlc/run task {a.task}`: the revision finds the Architecture changed and "
                    f"has the planning agent move {PLAN_ID} to it",
-               waiting='the design step', ok=False)
+               waiting='the architecture step', ok=False)
     if status in ('blocked', '') or status not in ('done', 'no_change'):
         give_up()
         report(f"revise — {a.task}: the {role} agent can't make the {aid} revision" +
                ('' if status else ' (no hand-over block)') + '.',
                found=[f"reason: {h.get('reason')}"] + [f'open question: {q}' for q in h.get('open_questions') or []] +
                      [f'its report: {os.path.relpath(out, ROOT)}'],
-               nxt=f"answer it (a Spec change goes to the PM's step first); then `{rerun}`",
+               nxt=f"answer it (a Change proposal change goes to the PM's step first); then `{rerun}`",
                waiting='your decision', ok=False)
     if status == 'no_change':   # the Plan said no_change, but its parents must move
         problems = [f"`no_change` isn't possible: {PLAN_ID}'s parents must move to " +
@@ -524,16 +524,16 @@ def _revise_stage(a, kind, aid, wt, branch, pending, meta, old_text, new_v, draf
 
 
 def cmd_revise(a):
-    """Have the owning agents draft the new artifact versions that an answer to the task's question needs: Design,
+    """Have the owning agents draft the new artifact versions that an answer to the task's question needs: Architecture,
     then Test design, then the Plan, in that order on one branch, as one change request. With --approve, hands over to
     _revise_approve (you reviewed it: approve, merge, pull).
 
     Before: S1 is done and an answer queued a revision (`sdlc/run fix --answer` with `changes_artifact`, or --revise).
     It refuses while a drafted revision waits for your approval, while another revision's change request is open, when
-    the answer changes a Spec or Brief (the PM's step owns those), and when a target artifact on the protected branch
+    the answer changes a Change proposal or Brief (the PM's step owns those), and when a target artifact on the protected branch
     isn't approved.
     Changes: with --dry-run, nothing (it prints the first packet). Otherwise creates branch revise/PLAN-nnn-vM and its
-    worktree, runs each owning agent, pushes, opens "Revise DES-nnn to vN and PLAN-nnn to vM (answer to …)", marks the
+    worktree, runs each owning agent, pushes, opens "Revise ARCH-nnn to vN and PLAN-nnn to vM (answer to …)", marks the
     revision open in the state file and comments on the task's change request. If no agent finds anything to change, it
     removes the branch and marks the revision not needed.
     Stops: always; waits for your review and `sdlc/run revise TASK-n --approve`. The task's `merge` refuses until the
@@ -555,14 +555,14 @@ def cmd_revise(a):
     qids = ', '.join(r['question'] for r in pending)
     targets, other = _revise_targets(sorted({x for r in pending for x in r['artifacts']}))
     if other:
-        report(f"nothing: the answer to {qids} changes {', '.join(other)}. sdlc/run drafts new Design, Test design and "
-               f"Plan versions, not {', '.join(other)}: that is its owning step's (the Spec and the Brief are the PM's).",
+        report(f"nothing: the answer to {qids} changes {', '.join(other)}. sdlc/run drafts new Architecture, Test design and "
+               f"Plan versions, not {', '.join(other)}: that is its owning step's (the Change proposal and the Brief are the PM's).",
                nxt=f"start the owning step for {', '.join(other)} and approve its new version; then `sdlc/run task "
                    f"{a.task}` drafts the rest", waiting='the other artifact', ok=False)
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     texts, metas = {}, {}
     par = _parent_ids()
-    for aid in dict.fromkeys(targets + [par.get('DES'), par.get('TST')]):
+    for aid in dict.fromkeys(targets + [par.get('ARCH'), par.get('TST')]):
         if not aid:
             continue
         rel = _art_rel(aid)
@@ -581,8 +581,8 @@ def cmd_revise(a):
     branch = f'revise/{PLAN_ID}-v{new_v[PLAN_ID]}'
     wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
     pins = {p['id']: p['version'] for p in metas[PLAN_ID].get('parents') or []}
-    # a parent already ahead of the Plan's pin (a Design version approved by hand): the Plan must move to it too
-    behind = [(p, int(metas[p]['version'])) for p in (par.get('DES'), par.get('TST'))
+    # a parent already ahead of the Plan's pin (an Architecture version approved by hand): the Plan must move to it too
+    behind = [(p, int(metas[p]['version'])) for p in (par.get('ARCH'), par.get('TST'))
               if p and p in metas and pins.get(p) != metas[p].get('version')]
     if a.dry_run:
         first = targets[0]
@@ -601,20 +601,20 @@ def cmd_revise(a):
         kind = aid.split('-')[0]
         versions_so_far = {d: v for d, v, _ in drafted}
         moved = [(d, v) for d, v, _ in drafted] + [(p, v) for p, v in behind if p not in {d for d, _, _ in drafted}]
-        if kind == 'PLAN' and par.get('DES') in {d for d, _, _ in drafted}:
-            impact = _section_impact(par['DES'], texts[par['DES']],
-                                     open(os.path.join(wt, _art_rel(par['DES'])), encoding='utf-8').read())
-        if kind == 'TST':   # a Test design pins the Design too: always the current one (`approve` checks it)
-            des = par.get('DES')
+        if kind == 'PLAN' and par.get('ARCH') in {d for d, _, _ in drafted}:
+            impact = _section_impact(par['ARCH'], texts[par['ARCH']],
+                                     open(os.path.join(wt, _art_rel(par['ARCH'])), encoding='utf-8').read())
+        if kind == 'TST':   # a Test design pins the Architecture too: always the current one (`approve` checks it)
+            des = par.get('ARCH')
             moved = [(des, versions_so_far.get(des) or int(metas[des]['version']))] if des else []
         result, h, out = _revise_stage(a, kind, aid, wt, branch, pending, metas[aid], texts[aid], new_v[aid], drafted,
-                                       moved if kind != 'DES' else [], impact if kind == 'PLAN' else [])
+                                       moved if kind != 'ARCH' else [], impact if kind == 'PLAN' else [])
         outs.append(out)
         if result == 'done':
             drafted.append((aid, new_v[aid], h))
             follow += [str(x) for x in h.get('follow_ups') or []]
             tst = par.get('TST')
-            if kind == 'DES' and str(h.get('test_design')).strip().lower() in ('yes', 'true') and tst not in stages:
+            if kind == 'ARCH' and str(h.get('test_design')).strip().lower() in ('yes', 'true') and tst not in stages:
                 stages.insert(stages.index(PLAN_ID), tst)
         i += 1
 
@@ -639,12 +639,12 @@ def cmd_revise(a):
         ''.join(f"**{d} v{v}** ({REVISE_ROLE[d.split('-')[0]][0]} agent)" +
                 (f", sections {', '.join(map(str, h.get('sections') or []))}" if h.get('sections') else '') + '\n\n' +
                 ''.join(f'- {c}\n' for c in h.get('changes') or ['(see the diff)']) + '\n' for d, v, h in drafted) +
-        (('**Tasks whose context names a changed Design section**\n\n' +
+        (('**Tasks whose context names a changed Architecture section**\n\n' +
           ''.join(f'- {t} ({e}): {s}\n' for t, e, s in impact) + '\n') if impact else '') +
         (('**Merged work that may need a follow-up** (for you to decide)\n\n' + ''.join(f'- {x}\n' for x in follow) + '\n')
          if follow else '') +
         f"**Checks** (run by `sdlc/run revise`): each artifact changed only its own files; headers draft at the new "
-        f"versions; the Design changed only the sections it declares and its checklist is unticked; the Test design kept "
+        f"versions; the Architecture changed only the sections it declares and its checklist is unticked; the Test design kept "
         f"every case's given, when and then; {PLAN_ID} pins the new versions; sdlc validators pass; context packets build.\n\n" +
         (f"{a.task}'s change request: {task_cr.get('url')}. It can't merge until this revision is approved and merged.\n\n"
          if task_cr.get('url') else '') +

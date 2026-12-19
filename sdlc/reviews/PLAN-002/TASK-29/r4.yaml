@@ -22,12 +22,12 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-10.AC-1
+    - id: CP-002/US-10.AC-1
       verdict: met
       evidence:
         - ".github/scripts/collect-store-screenshots.sh:18-26 copies the TC-10.2.1 evidence of each platform into <output>/<store>/. deploy.yml 'Store screenshots (Android)' uploads store-screenshots-android; nightly-ios-e2e.yml 'Store screenshots (iOS)' uploads store-screenshots-ios"
         - "nightly-ios-e2e.yml 'Newest Android store screenshots' and download-artifact join both sets in store-screenshots-joined, and 'Store screenshots cases' runs :acceptance:storeScreenshotsTest on it (nightly-ios-e2e.yml:129-153)"
-    - id: SPEC-002/US-10.AC-3
+    - id: CP-002/US-10.AC-3
       verdict: met
       evidence:
         - ".github/scripts/check-visual-refresh.sh check_screenshots: exactly three files per store, PNG, portrait, one size per store, within the store rules in the header (lines 10-16); no other folder allowed when no store is named (no web screenshots)"
@@ -45,7 +45,7 @@ ai_review:
       verdict: proven
       evidence:
         - "StoreScreenshotsE2eTest.kt:43 runs on the same joined folder; the web run is never an input; gated at e2e-ios in nightly-ios-e2e.yml:162 (TST-002.yaml:399)"
-  design_conformance:
+  architecture_conformance:
     - id: D-11
       verdict: met
       evidence:

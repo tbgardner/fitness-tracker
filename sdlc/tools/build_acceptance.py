@@ -19,7 +19,7 @@ pm_signoff, demo.clients, and every issue's classification and follow_up; issues
 `source: generated` and are proposals until the PM classifies them. Prints the YAML (or writes --out); exit 0."""
 import argparse, datetime, os, re, subprocess, sys, yaml
 from check_cases import junit_results
-from sdlc_lib import (case_in_name, case_owners, find_artifact, find_root, retired_cases, spec_items, brief_of,
+from sdlc_lib import (case_in_name, case_owners, find_artifact, find_root, retired_cases, proposal_items, brief_of,
                       _plain)
 
 SOURCE = re.compile(r'`source:\s*([^`]+)`')
@@ -96,7 +96,31 @@ def usage_to_date(root, plan_id):
         return {'error': str(ex)[:200]}
 
 
-def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None, usage=None):
+def digest_to_confirm(root, plan_id, task_ms, ms, digest=None):
+    """The Brief's digest entries (sdlc/autonomy/BRF-NNN.yaml: autonomous decisions, postponed questions) still `to_confirm` that this milestone's
+    sign-off waits for (L-052): every one except those of a task in a later milestone. `digest`: the file's content
+    (e.g. read from the protected branch), or None to read it from `root`. Returns (Brief or None, [entries])."""
+    try:
+        b = brief_of(root, plan_id)
+    except LookupError:
+        return None, []
+    if digest is None:
+        p = os.path.join(root, 'sdlc', 'autonomy', f'{b}.yaml')
+        digest = yaml.safe_load(open(p, encoding='utf-8')) if b and os.path.isfile(p) else None
+    order = {m: n for n, m in enumerate(dict.fromkeys(task_ms.values()))}
+    out = []
+    for e in (digest or {}).get('entries') or []:
+        if e.get('status') != 'to_confirm':
+            continue
+        m = re.fullmatch(rf'{re.escape(plan_id)}/(TASK-\d+)', str(e.get('subject') or '').strip())
+        t_ms = task_ms.get(m.group(1)) if m else None
+        if t_ms and ms in order and t_ms in order and order[t_ms] > order[ms]:
+            continue
+        out.append({'id': e.get('id'), 'kind': e.get('kind'), 'subject': e.get('subject'), 'link': e.get('link')})
+    return b, out
+
+
+def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None, usage=None, digest=None):
     root = root or find_root(os.path.dirname(os.path.abspath(plan_path)))
     plan = yaml.safe_load(open(plan_path, encoding='utf-8'))
     pid = plan['id']
@@ -107,8 +131,8 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
     tst_id = next(p['id'] for p in plan['parents'] if p['id'].startswith('TST-'))
     tst = yaml.safe_load(open(find_artifact(root, tst_id), encoding='utf-8'))
     tst_ver = tst.get('version')
-    spec_id = next(p['id'] for p in tst['parents'] if p['id'].startswith('SPEC-'))
-    spec_items_ = spec_items(open(find_artifact(root, spec_id), encoding='utf-8').read())
+    spec_id = next(p['id'] for p in tst['parents'] if p['id'].startswith('CP-'))
+    spec_items_ = proposal_items(open(find_artifact(root, spec_id), encoding='utf-8').read())
     retired = retired_cases(root)
     cases = {c['id']: c for c in tst['test_cases'] if f"{tst_id}/{c['id']}" not in retired}
     impl, _ = case_owners(plan)
@@ -149,7 +173,7 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
         e['evidence'] = ev.get(cid, [])
         return e
 
-    # ACs this milestone's tasks cover, grouped by story, in Spec order
+    # ACs this milestone's tasks cover, grouped by story, in Change proposal order
     covering = {}
     for t in tasks:
         for ac in t.get('covers') or []:
@@ -274,6 +298,8 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
         ux_review = {'ux_design': f"{upar['id']} v{upar.get('version')}",
                      'mockups': [m for m in ufm.get('mockups') or [] if isinstance(m, dict)],
                      'screens': [r[0] for r in rows if r and r[0]]}
+    # Autonomous decisions (L-052): what no human decided yet is confirmed or overturned before the milestone is accepted
+    dig_brief, dig = digest_to_confirm(root, pid, task_ms, ms, digest)
     num = pid.split('-')[1]
     commits = sorted({r.get('commit', '')[:12] for r in runs if r.get('commit')})
     report = {
@@ -287,8 +313,10 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
             'cases': counts, 'tasks_not_merged': unmerged,
             'inferred_acs': [ac['id'] for st in story_list for ac in st['acceptance_criteria'] if ac['source'] == 'inferred'],
             'automation': f"{round(100 * auto / max(len(cases), 1))}% of {tst_id}'s {len(cases)} cases",
-            'nfr_checks': nfr_checks, 'usage_to_date': usage},
-        'stories': story_list, 'demo': demo, 'ux_review': ux_review, 'issues': issues,
+            'nfr_checks': nfr_checks, 'decisions_to_confirm': len(dig), 'usage_to_date': usage},
+        'stories': story_list, 'demo': demo, 'ux_review': ux_review,
+        'autonomy': {'digest': f'sdlc/autonomy/{dig_brief}.yaml', 'to_confirm': dig} if dig else None,
+        'issues': issues,
         'rounds': rounds, 'round': len(rounds) + 1,
         'pm_signoff': signoff,
     }
@@ -304,8 +332,14 @@ def signoff_problems(report, decision='accepted'):
             out.append(f"{s['stories_total'] - s['stories_accepted']} of {s['stories_total']} stories not accepted")
         out += [f"{n['id']} ({n['task']}): {n['status']}" for n in s['nfr_checks'] if n['status'] != 'pass']
         out += [f'{t} is not merged' for t in s['tasks_not_merged']]
-    out += [f"{i['id']} ({i['about']}): not classified (bug | spec_change | new_brief)" for i in report['issues']
-            if i.get('source') != 'generated' and i.get('classification') not in ('bug', 'spec_change', 'new_brief')]
+        aut = report.get('autonomy') or {}
+        if aut.get('to_confirm'):
+            b = os.path.splitext(os.path.basename(aut['digest']))[0]
+            out.append(f"{len(aut['to_confirm'])} decision(s) not confirmed in {aut['digest']}: "
+                       f"{', '.join(str(e['id']) for e in aut['to_confirm'])} (`sdlc/run digest {b}`: --confirm, or "
+                       f"--overturn with your answer)")
+    out += [f"{i['id']} ({i['about']}): not classified (bug | proposal_change | new_brief)" for i in report['issues']
+            if i.get('source') != 'generated' and i.get('classification') not in ('bug', 'proposal_change', 'new_brief')]
     return out
 
 

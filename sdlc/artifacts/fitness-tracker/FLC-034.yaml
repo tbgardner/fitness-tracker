@@ -13,7 +13,7 @@ origin: >
   MS-1 to MS-4 can't be accepted while web and Android pass every case. The tech lead decided (2026-12-14) to take the iOS e2e
   run out of acceptance to get faster feedback on the framework. iOS stays covered by the shared unit and ui tests that the
   pull-request pipeline runs on iOS, and by the PM's demo on iOS at sign-off (`--clients … ios`). FLC-033 stays approved: its
-  last item (a passing iOS run) waits until the iOS e2e level is brought back. Not changed here: DES-001/D-10 and the release
+  last item (a passing iOS run) waits until the iOS e2e level is brought back. Not changed here: ARCH-001/D-10 and the release
   workflow still require a passing iOS e2e run for a store release; that is decided before the launch (PLAN-001/TASK-63), which
   waits for BRF-002 and BRF-003 anyway.
 created: 2026-12-14

@@ -55,15 +55,15 @@ ai_review:
     - id: TC-4.10.1
       verdict: not_proven
       evidence:
-        - "LogWorkoutUiTest.kt:154: 40 exercises, a 41st, the Spec's exact message (:166), the count stays 40 (:167)"
+        - "LogWorkoutUiTest.kt:154: 40 exercises, a 41st, the Change proposal's exact message (:166), the count stays 40 (:167)"
         - "entryCount (WorkoutScreens.kt:233) counts only the nodes that are composed. A correct screen with a lazy list of 40 entries composes only the visible ones, so :160 fails. 'Add exercise' may also be scrolled out of the tree. See F-12"
     - id: TC-4.11.1
       verdict: not_proven
       evidence:
-        - "LogWorkoutUiTest.kt:172: 50 sets, a 51st, the Spec's exact message, no set-51 fields (:187-188)"
+        - "LogWorkoutUiTest.kt:172: 50 sets, a 51st, the Change proposal's exact message, no set-51 fields (:187-188)"
         - "repeat(50) { addSet(bench) } (:179) and assertFieldShown(reps(bench, 50)) (:180) need the add-set button and set 50 to be composed. A lazy list drops them once they scroll off screen. See F-12"
-  design_conformance:       # implements is empty; checked how the tests use the contract and TST-001
-    - id: DES-001.openapi.yaml
+  architecture_conformance:       # implements is empty; checked how the tests use the contract and TST-001
+    - id: ARCH-001.openapi.yaml
       verdict: met
       evidence: ["FakeWorkoutApi (support/WorkoutScreens.kt) answers listExercises and createWorkout (201, a WorkoutDto) with the shared DTOs"]
     - id: "TST-001 levels.ui / test_data (injectable clock)"
@@ -78,7 +78,7 @@ ai_review:
     - id: F-12
       severity: major
       about: "TC-4.10.1, TC-4.11.1; WorkoutScreens.kt:233 entryCount, :195-204 addSet, :249 assertFieldShown, :183 addExercise"
-      text: "The limit cases assume every one of 40 entries, or 50 set rows, is in the semantics tree. A correct screen with this many rows will very likely use a lazy list, which only composes the visible items. Against it, entryCount returns fewer than 40 (:160 fails), and the add-set button and the set-50 fields go out of the tree (:179-180 fail). The change request mentions this inside Q-TASK-20-1, but that question is non-blocking and unanswered. As written, the tests quietly forbid an ordinary implementation that the Spec doesn't forbid."
+      text: "The limit cases assume every one of 40 entries, or 50 set rows, is in the semantics tree. A correct screen with this many rows will very likely use a lazy list, which only composes the visible items. Against it, entryCount returns fewer than 40 (:160 fails), and the add-set button and the set-50 fields go out of the tree (:179-180 fail). The change request mentions this inside Q-TASK-20-1, but that question is non-blocking and unanswered. As written, the tests quietly forbid an ordinary implementation that the Change proposal doesn't forbid."
       suggestion: "Scroll before every lookup: onNode(hasScrollToNodeAction()).performScrollToNode(matcher) before addSet, addExercise and the field checks. Count the entries by scrolling to each 'Add set to Exercise NN' (1..40) and checking that 41 is absent. Or get an explicit answer to Q-TASK-20-1 that all entries must stay in the tree, and record it as a requirement on PLAN-001/TASK-41."
     - id: F-6
       severity: minor
@@ -102,7 +102,7 @@ ai_review:
       suggestion: "Merge main into the branch, or rebase it onto main, before the next round."
     - id: F-10
       severity: note
-      about: "TST-001 nfr_approach SPEC-001/NFR-10"
+      about: "TST-001 nfr_approach CP-001/NFR-10"
       text: "TC-4.2.1 still covers only UTC+2. TST-001 also asks for a UTC−5 run, but the task's verifies_nfr is empty."
       suggestion: "Leave it to the NFR task, or add a UTC−5 run now that the clock can be injected."
     - id: F-11

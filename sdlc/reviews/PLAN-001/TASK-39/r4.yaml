@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-3.AC-3
+    - id: CP-001/US-3.AC-3
       verdict: met
       evidence:
         - "infra/lib/observability/log-retention.ts:25-29 (a function without a log group gets one with 14-day retention)"
@@ -37,17 +37,17 @@ ai_review:
         - "Account and privacy: infra › TC-3.3.1 no store keeps user data for more than 30 days after deletion (tests/acceptance/src/infra/account-privacy.test.ts), level infra, written by TASK-24, unchanged by this change request; acceptance gate success on 922e004"
         - "It checks PITR windows, AWS Backup plans, log group retention, that every function names a log group, API stage access logs and noncurrent S3 versions, all against the 30-day limit in the case's then"
         - "The deploy-shaped build with the web app upload is covered by infra/test/observability/fitness-observability.test.ts:136-154 (27/27 pass locally)"
-  design_conformance:
-    - id: "DES-001 §8 Data retention (CloudWatch Logs 14-day retention)"
+  architecture_conformance:
+    - id: "ARCH-001 §8 Data retention (CloudWatch Logs 14-day retention)"
       verdict: met
       evidence:
         - "infra/lib/observability/log-retention.ts:25-32"
         - "infra/test/observability/fitness-observability.test.ts:145-153"
-    - id: "DES-001 §8 Data retention (DynamoDB PITR 28-day window)"
+    - id: "ARCH-001 §8 Data retention (DynamoDB PITR 28-day window)"
       verdict: met
       evidence:
         - "infra/lib/database/fitness-table.ts unchanged; TC-3.3.1 passes"
-    - id: SPEC-001/NFR-8
+    - id: CP-001/NFR-8
       verdict: met
       evidence:
         - "infra/lib/observability/retention-review.sh:34-59 is the read-only 'Log review in dev'. It fails when nothing was checked. README.md:35-48 gives the steps"
@@ -56,12 +56,12 @@ ai_review:
   findings:
     - id: F-8
       severity: note
-      about: "DES-001 §8; Q-TASK-39-4 answer"
+      about: "ARCH-001 §8; Q-TASK-39-4 answer"
       text: >-
-        The answer to Q-TASK-39-4 says the next version of DES-001 §8 will record that CloudTrail's 90-day record of the sub
-        is not user data. That Design change is outside this task. README.md:47-48 already points to the question, which is
+        The answer to Q-TASK-39-4 says the next version of ARCH-001 §8 will record that CloudTrail's 90-day record of the sub
+        is not user data. That Architecture change is outside this task. README.md:47-48 already points to the question, which is
         consistent with the answer.
-      suggestion: "The orchestrator tracks the DES-001 §8 update, and the human's post-deploy run of retention-review.sh dev (Q-TASK-39-5)."
+      suggestion: "The orchestrator tracks the ARCH-001 §8 update, and the human's post-deploy run of retention-review.sh dev (Q-TASK-39-5)."
       waits_on: null
   outcome: approved
 

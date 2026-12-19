@@ -22,20 +22,20 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-1.AC-1
+    - id: CP-002/US-1.AC-1
       verdict: not_met
       evidence:
         - "Theme applied to the shared controls: Controls.kt:88 (Title, headline), Controls.kt:143-156 (LabelledField, surface_raised, border, caption, body_strong, accent cursor), Controls.kt:196-200 (PrimaryButton, medium corner, action), Controls.kt:218 (TextButton, body_strong); tnum figures via AppThemeProvider.kt:58"
         - "Not met because the UXD-002 §3 layouts are not built: F-1 (counted, Log in order). F-2 (Password reset divider) and F-3 (upper-case display styles) wait on Q-TASK-21-1 and Q-TASK-21-2"
         - "The author's hand-over is status partial for the same reason"
   test_cases: []           # the task has no tests and no writes_tests
-  design_conformance:
-    - id: "DES-002 §3.2 (Unchanged: sign-up, code entry, login, verify your email, password reset)"
+  architecture_conformance:
+    - id: "ARCH-002 §3.2 (Unchanged: sign-up, code entry, login, verify your email, password reset)"
       verdict: met
       evidence:
         - "The diff changes only styles in Controls.kt. No label, string, field, semantics or click handler changed. LoginScreen.kt, SignUpScreen.kt, CodeEntryScreen.kt, VerifyYourEmailScreen.kt and ForgotPasswordScreen.kt are untouched"
         - "Acceptance gate (ui): success"
-    - id: "DES-002/D-2 (every colour, size and corner from the theme)"
+    - id: "ARCH-002/D-2 (every colour, size and corner from the theme)"
       verdict: met
       evidence:
         - "Controls.kt:60, :152-153, :156, :196, :200, :218 use AppTheme tokens; F-5 lists the type sizes in Controls.kt that are still written by hand"
@@ -66,12 +66,12 @@ ai_review:
         §3 gives Password reset as '"Email" and "Send reset code"; a divider; "Code", "New password", "Change password"',
         with both groups on one screen. The current screen shows them one at a time: after the code is sent, the email field
         is gone and the code group takes its place (ForgotPasswordScreen.kt, "if (codeSent)"). Showing both groups with a
-        divider would change behaviour, which DES-002 §3.2 "Unchanged" rules out. Keeping the two steps leaves the divider
+        divider would change behaviour, which ARCH-002 §3.2 "Unchanged" rules out. Keeping the two steps leaves the divider
         with nothing to separate. Neither source settles this, and the coder did not raise a question.
       suggestion: >-
-        Raise Q-TASK-21-1 (changes_artifact: [UXD-002], or DES-002 if behaviour would change). Options: (a) keep the two
+        Raise Q-TASK-21-1 (changes_artifact: [UXD-002], or ARCH-002 if behaviour would change). Options: (a) keep the two
         steps and leave out the divider, and the next UXD-002 version records that; (b) show both groups with the divider,
-        with the code group disabled until the code is sent (a behaviour change that needs DES-002); (c) another layout the
+        with the code group disabled until the code is sent (a behaviour change that needs ARCH-002); (c) another layout the
         PM picks.
       waits_on: Q-TASK-21-1
     - id: F-3
@@ -81,13 +81,13 @@ ai_review:
         The theme says the display styles are upper case. Title (headline) and PrimaryButton (action) now use those styles,
         but toTextStyle drops upperCase, so the titles and primary buttons show mixed case. That differs from direction A,
         which US-1.AC-1 needs to match. Upper-casing the string would change the text in the accessibility tree, which the
-        ui and e2e tests and DES-002 §3.2 rely on. Drawing upper case while keeping the original words in the accessibility
-        tree is a Design choice that DES-002 does not make. The author noticed this but raised no question.
+        ui and e2e tests and ARCH-002 §3.2 rely on. Drawing upper case while keeping the original words in the accessibility
+        tree is an Architecture choice that ARCH-002 does not make. The author noticed this but raised no question.
       suggestion: >-
-        Raise Q-TASK-21-2 (changes_artifact: [DES-002]). Options: (a) draw the text upper case and keep the semantics text
+        Raise Q-TASK-21-2 (changes_artifact: [ARCH-002]). Options: (a) draw the text upper case and keep the semantics text
         unchanged (for example, upper-case the drawn text and set the semantics text to the original words), checked by the
         existing ui tests; (b) keep mixed case and have UXD-002 drop "case: upper" for these styles; (c) upper-case the
-        words everywhere, which changes DES-002 §3.2 and the tests.
+        words everywhere, which changes ARCH-002 §3.2 and the tests.
       waits_on: Q-TASK-21-2
     - id: F-4
       severity: minor

@@ -22,43 +22,43 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-1.AC-3
+    - id: CP-002/US-1.AC-3
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt DayCell: dots in MuscleGroup.entries order, AppTheme.muscleGroups[group.ordinal], on AppTheme.surface (MonthGrid background)"
         - "CalendarButtonAndDotsUiTest.tst_002_tc_1_3_1"
-    - id: SPEC-002/US-3.AC-1
+    - id: CP-002/US-3.AC-1
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt: StartButton outside ScreenFrame, aligned BottomEnd, only when onCalendar"
         - "CalendarButtonAndDotsUiTest.tst_002_tc_3_1_1"
-    - id: SPEC-002/US-3.AC-2
+    - id: CP-002/US-3.AC-2
       verdict: met
       evidence:
         - "SignedInShell.kt: StartButton onClick sets loggingWorkout = true"
         - "CalendarButtonAndDotsUiTest.tst_002_tc_3_2_1"
-    - id: SPEC-002/US-5.AC-1
+    - id: CP-002/US-5.AC-1
       verdict: met
       evidence:
         - "CalendarScreen.kt:224-228 ring border(AppTheme.todayRing, AppTheme.focus) with contentDescription TODAY as the last child; today from LocalClock and LocalTimeZone"
         - "CalendarScreen.kt:203-207 since c72f2e9, the selected fill is inset by todayRing + 2 dp on today, so a selected today keeps its visible ring"
         - "CalendarTodayUiTest tst_002_tc_5_1_1, tc_5_1_2, tc_5_1_3, tst_002_tc_5_3_2"
-    - id: SPEC-002/US-5.AC-2
+    - id: CP-002/US-5.AC-2
       verdict: met
       evidence:
         - "CalendarScreen.kt MonthGrid: DayCell(..., date == today) only for the shown month's dates"
         - "CalendarTodayUiTest.tst_002_tc_5_2_1"
-    - id: SPEC-002/US-5.AC-3
+    - id: CP-002/US-5.AC-3
       verdict: met
       evidence:
         - "CalendarScreen.kt: EmptyMonth(onLogWorkout) when loaded is Loaded.Workouts and summaries is empty; the group EMPTY_MONTH holds NO_WORKOUTS_THIS_MONTH and StartButton(LOG_WORKOUT)"
         - "CalendarTodayUiTest.tst_002_tc_5_3_1, tst_002_tc_5_3_2"
-    - id: SPEC-002/US-5.AC-4
+    - id: CP-002/US-5.AC-4
       verdict: met
       evidence:
         - "CalendarScreen.kt: EmptyMonth only when the loaded list is empty (AP-1)"
         - "CalendarTodayUiTest.tst_002_tc_5_4_1, tc_5_4_2"
-    - id: SPEC-002/US-5.AC-5
+    - id: CP-002/US-5.AC-5
       verdict: met
       evidence:
         - "CalendarScreen.kt: MonthGrid and Legend drawn whatever the list; EmptyMonth added below them"
@@ -100,7 +100,7 @@ ai_review:
     - id: TC-5.5.1
       verdict: proven
       evidence: ["CalendarTodayUiTest.tc_5_5_1 (ui): days, weekday headers, month buttons, legend"]
-  design_conformance:
+  architecture_conformance:
     - id: D-6
       verdict: met
       evidence:
@@ -112,7 +112,7 @@ ai_review:
     - id: AP-1
       verdict: met
       evidence: ["CalendarScreen.kt: empty month = Loaded.Workouts with an empty listWorkouts result; no new call"]
-    - id: SPEC-002/BR-1
+    - id: CP-002/BR-1
       verdict: met
       evidence: ["Theme.kt muscleGroups in the order chest, back, legs, shoulders, arms, core; tst_002_tc_1_3_1 asserts distinctness and 3:1"]
   findings:

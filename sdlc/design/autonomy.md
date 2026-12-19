@@ -13,7 +13,7 @@ Status: **decided and built 2026-12-15** (Tiberiu, PM and tech lead; LESSONS L-0
 - The orchestrator card (v8) lists the stops and says that run settings "can add stops and human gates, never remove
   the ones in this card". `start: on_signal` is the only start mode built. `sdlc/run task` chains one task and `sdlc/run
   wave` one wave, but each stops at every human point, and the next task waits for a start signal.
-- Steps 2–4 (Spec, Design, UX design, Test design, Plan) have no command: their agents were started by hand, in chat
+- Steps 2–4 (Change proposal, Architecture, UX design, Test design, Plan) have no command: their agents were started by hand, in chat
   sessions, and each artifact waits at a human gate.
 - What PLAN-001 shows (`.sdlc/tasks/*.task.log`, 25 logged tasks, to 15 Dec 2026): **56 stops, 44 of them waiting on a
   human**: 14 for open questions (12 still blocking after the agent's own picks), 11 for a human review of an
@@ -26,15 +26,15 @@ Status: **decided and built 2026-12-15** (Tiberiu, PM and tech lead; LESSONS L-0
 1. **Setting.** `autonomy` in `sdlc/run.yaml`: `mode: supervised | autonomous` (default `supervised`), and `briefs`, the
    Briefs it applies to. A task, revision, fast-lane record or artifact counts as a Brief's work through `brief_of()`
    (sdlc_lib). BRF-003 turns it on; BRF-002 and every other Brief keep today's stops.
-2. **Human gates kept** in autonomous mode: the **Brief** (always the PM's), the **Spec**, the **UX design**, and the
+2. **Human gates kept** in autonomous mode: the **Brief** (always the PM's), the **Change proposal**, the **UX design**, and the
    PM's **milestone acceptance sign-off**, which still blocks the next milestone.
-3. **AI gate for the rest.** The Design, the Test design (cases and strategy), the Plan, their revisions and fast-lane
+3. **AI gate for the rest.** The Architecture, the Test design (cases and strategy), the Plan, their revisions and fast-lane
    records are approved by a **gate-review agent** (new card), after the validators pass. Its approval is recorded as
    such, and the human can overturn it afterwards from the digest (an overturn is an answer, handled like any other:
    a new version or a fast-lane change).
 4. **Questions: decide, log, continue.** An agent decides its open questions itself, records each as "Decided by the
    agent (to confirm)", and the work goes on. Each decision goes to the digest, where the human confirms or overturns
-   them in a batch. The run stops for a question only when the answer would change an approved Brief or Spec, or would
+   them in a batch. The run stops for a question only when the answer would change an approved Brief or Change proposal, or would
    hit a hard stop.
 5. **Runner.** One long command on the human's Mac, on their Claude plan: `sdlc/run auto BRF-NNN`. No cloud runner
    (no API billing).
@@ -53,15 +53,15 @@ Status: **decided and built 2026-12-15** (Tiberiu, PM and tech lead; LESSONS L-0
 
 | Stop today | Autonomous |
 |---|---|
-| Starting each step's agent (Spec, Design, Test design, Plan) | `sdlc/run auto` drafts the next artifact as soon as its parents are approved |
-| Gates: Spec, UX design | Unchanged: the PM approves (`sdlc/run approve`); `auto` waits and says so |
-| Gates: Design, Test design, Plan | Gate-review agent (`sdlc/run approve ID --agent`); a human gate only on `needs_human` |
+| Starting each step's agent (Change proposal, Architecture, Test design, Plan) | `sdlc/run auto` drafts the next artifact as soon as its parents are approved |
+| Gates: Change proposal, UX design | Unchanged: the PM approves (`sdlc/run approve`); `auto` waits and says so |
+| Gates: Architecture, Test design, Plan | Gate-review agent (`sdlc/run approve ID --agent`); a human gate only on `needs_human` |
 | Start signal per task or wave | `auto` starts the next ready task after each merge, in Plan order, waves as today |
-| Open questions still blocking after the agent's picks | Decided and logged; stop only for a Brief/Spec change or a hard stop |
+| Open questions still blocking after the agent's picks | Decided and logged; stop only for a Brief/Change proposal change or a hard stop |
 | Human review: first task of a milestone | AI review |
 | Human review: `review: human` components, `infra`, `release` | Unchanged (hard stop) |
 | Approving a revision or fast-lane record drafted from an answer | Gate-review agent, per artifact, as for its first version |
-| Review waiting on answers only a human can give | Treated as questions: decided and logged, unless a Brief/Spec change |
+| Review waiting on answers only a human can give | Treated as questions: decided and logged, unless a Brief/Change proposal change |
 | Pipeline still failing after the fix limit | Unchanged (hard stop) |
 | Last task of a milestone merged | `auto` builds the acceptance report and stops for the PM's sign-off |
 | Agent hit its usage limit | `auto` waits (up to `wait_on_limit_hours`) and resumes the same step |
@@ -71,7 +71,7 @@ Status: **decided and built 2026-12-15** (Tiberiu, PM and tech lead; LESSONS L-0
   output. Never the author's transcript (independence, README rule 5).
 - **Output:** a gate record, `sdlc/reviews/gates/<ID>-v<n>.yaml`: `outcome: approve | changes_requested | needs_human`,
   findings with severity, and a verdict per approval-checklist item with its reason.
-- **`needs_human`** when the artifact: changes or contradicts an approved Brief or Spec; adds running cost, an account,
+- **`needs_human`** when the artifact: changes or contradicts an approved Brief or Change proposal; adds running cost, an account,
   a secret or a platform setting not already in the constitution; touches a `review: human` component's behaviour;
   deletes or migrates user data; or has an `inferred` item the PM hasn't accepted.
 - **Rounds:** for a draft (steps 2–4), `changes_requested` goes back to the drafting agent (`sdlc/run draft … --findings`,
@@ -92,34 +92,38 @@ Status: **decided and built 2026-12-15** (Tiberiu, PM and tech lead; LESSONS L-0
   FILE` record the human's call in one change request. An overturn is recorded with the human's answer, and `digest`
   says which command acts on it: an answer to the task if it isn't merged, otherwise a fast-lane change, or a new
   version for an AI gate approval. `sdlc/run status` shows the count waiting.
+- Milestone acceptance (L-052): the report lists the entries still `to_confirm` (except a later milestone's tasks'), and
+  `accept --signoff` refuses `accepted` until each is confirmed or overturned. Supervised Briefs get entries too, of
+  kind `deferred`, when the human postpones a question with `--defer`.
 
 ## `sdlc/run draft STEP BRF-NNN`
 - Steps `spec`, `design`, `test-design` (`--part cases|strategy`) and `plan`. The packet holds `_shared.md`, the step's
   card, its template, the conventions, the constitution, the Brief and the approved parents, and names the related
   Briefs' artifacts; `tools/step_context.py` builds it, deterministically, from the protected branch's files.
-- In the autonomous mode the Design, Test design and Plan agents decide their open questions as task agents do
-  ("Decided by the agent (to confirm)", status `answered`); the Spec agent never does, because its gate is the PM's.
+- In the autonomous mode the Architecture, Test design and Plan agents decide their open questions as task agents do
+  ("Decided by the agent (to confirm)", status `answered`); the proposal agent never does, because its gate is the PM's.
 - The agent writes the artifact on `draft/<ID>-v1`; `sdlc/run` runs the step's checker and the validators (one round
   for the agent to fix what they find), then merges it as `status: draft`. A gate needs the file on the protected
   branch (`sdlc/run approve`).
 - **UX design** is the exception: its mockups go on a design canvas that a headless agent can't reach, and its gate is
   the PM's. `auto` stops and asks for the UX step to run in a Claude chat session, then goes on once UXD-NNN is approved.
-  The Design and the Test design are drafted meanwhile.
+  The Architecture and the Test design are drafted meanwhile.
 
 ## `sdlc/run auto BRF-NNN`
 A loop that reads the artifacts and the task state, does the next thing, logs each action's start and finish
 (`.sdlc/auto/BRF-NNN.log`) and goes on until a human gate or a hard stop. Run it again to continue.
 1. Brief not approved → stop (PM).
-2. No Spec → `draft spec`; Spec not approved → stop (PM).
-3. Spec approved → `draft test-design --part cases` and `draft design`, then their AI gates; UX design not approved
+2. No Change proposal → `draft proposal`; Change proposal not approved → stop (PM).
+3. Change proposal approved → `draft test-design --part cases` and `draft architecture`, then their AI gates; UX design not approved
    → stop for the UX step, after the others.
-4. Design, Test design and UX design approved → `draft test-design --part strategy`, `draft plan`, AI gates.
+4. Architecture, Test design and UX design approved → `draft test-design --part strategy`, `draft plan`, AI gates.
 5. Plan approved → the Plan's waves in order, as `sdlc/run wave next`, with the autonomous rules (decisions, AI
    gates for revisions and fast-lane records); `sdlc/run task` keeps its fix loops and limits.
-6. A milestone's last task merged → `sdlc/run accept MS-n` → stop for the PM's sign-off; after it, the next milestone.
-7. Every milestone accepted → done; the digest's `to_confirm` entries are listed.
+6. A milestone's last task merged → `sdlc/run accept MS-n` → stop for the PM's sign-off, which waits until the milestone's
+   digest entries are confirmed or overturned (conventions: Acceptance rule 9); after it, the next milestone.
+7. Every milestone accepted → done. Each milestone's sign-off already waited for its digest entries (L-052).
 
-The Plan of a Brief comes from its Spec chain, not from `run.yaml → plan`: run.py takes the Plan from `SDLC_PLAN`
+The Plan of a Brief comes from its Change proposal chain, not from `run.yaml → plan`: run.py takes the Plan from `SDLC_PLAN`
 when set, and `auto` sets it.
 
 **Bounds** (`autonomy` in `sdlc/run.yaml`): `max_actions` (draft, gate, wave or acceptance report) and `max_hours` per
@@ -135,7 +139,7 @@ of the keychain.
    the stops it removes, the hard stops it can't); conventions (gate table: AI gate; Review rule 6); `SDLC_PLAN`.
 2. **Gate-review agent and digest.** `agents/gate-reviewer.md`, `templates/gate.yaml`, `sdlc/run approve ID --agent`
    (also for `revise` and `flc` approvals), the digest file, `sdlc/run digest`, the count in `status`.
-3. **`sdlc/run draft`** for spec, design, test-design and plan, with `build_context.py --step`.
+3. **`sdlc/run draft`** for proposal, architecture, test-design and plan, with `build_context.py --step`.
 4. **Autonomous `task` and `wave`.** Questions decided and logged; the relaxed review mode; revisions and fast-lane
    records through the AI gate; usage-limit waits.
 5. **`sdlc/run auto`**, the driver, and the README section.
@@ -143,7 +147,7 @@ of the keychain.
 All five were built on 2026-12-15, in one change (L-032).
 
 ## Still open
-- A question whose answer needs a new Design, Test design or Plan version (`changes_artifact`) still stops the task:
+- A question whose answer needs a new Architecture, Test design or Plan version (`changes_artifact`) still stops the task:
   the agent can't queue a revision by itself; the human's answer does, and the AI gate then approves the revision.
 - A findings round for revisions and fast-lane records the gate doesn't approve.
 - A cost bound per run (`max_cost_usd`, from the usage ledger's estimates).

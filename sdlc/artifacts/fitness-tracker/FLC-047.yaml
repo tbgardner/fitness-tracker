@@ -5,7 +5,7 @@
 
 id: FLC-047
 version: 1
-type: small_change         # TST-001 and DES-001 gain the cap; the apps don't change
+type: small_change         # TST-001 and ARCH-001 gain the cap; the apps don't change
 title: "Stop creating new test users once the month's sign-ups in dev reach 9,000"
 status: done               # draft | in_review | approved | done | rejected — done 2026-12-19: #504 merged (2e7abbb); cap 0 skipped tc_1_3_2 on dev, default passed; run 50358003839 logged 78 -> 118
 origin: >
@@ -15,14 +15,14 @@ origin: >
   tests stop at 9,000 new users a month, which leaves room for the fixed accounts (about 200) and for real prod users.
   Decision (tech lead, 2026-12-18): at the cap the affected tests are skipped; check_cases.py counts a skipped required case as
   not passed, so the acceptance gate fails and prod waits until the next month, or the tech lead uses the emergency override
-  (DES-001 D-12, FLC-020) with a written reason. No framework change.
+  (ARCH-001 D-12, FLC-020) with a written reason. No framework change.
 created: 2026-12-18
 drafted_by: "Claude (project thread), for the tech lead and the PM"
 
 affects:
   acceptance_criteria: []
   rules: []
-  nfrs: [SPEC-001/NFR-4]
+  nfrs: [CP-001/NFR-4]
   test_cases: []
 
 eligibility:
@@ -40,13 +40,13 @@ artifact_changes:
     to_version: 13
     change: >
       test_data, new paragraph "Monthly cap": before a test signs up a brand-new user it reads the month's count of sign-ups in the
-      dev pool (the code catcher's counter, DES-001 §10, through the test role). At 9,000 or more (Gradle property
+      dev pool (the code catcher's counter, ARCH-001 §10, through the test role). At 9,000 or more (Gradle property
       acceptance.signUpCap, default 9000) the test is skipped, not failed, with the message "monthly test sign-up cap reached
       (<count>/<cap>): no new test users until <first day of next month, UTC>". A skipped required case leaves the acceptance gate
       failed, so prod waits, unless the tech lead runs the emergency override (D-12). Fixed accounts (FLC-046) that already exist
       are used as usual; one that must be created is subject to the cap too. approvals: strategy re-approved by the tech lead
       through this record; cases unchanged.
-  - artifact: DES-001
+  - artifact: ARCH-001
     from_version: 24           # after FLC-046
     to_version: 25
     change: >

@@ -22,7 +22,7 @@ You draft or update the product constitution (`sdlc/constitution.md`): the rules
 - §6 baselines must be measurable, like NFRs: a threshold and a verification method.
 
 ## Must not
-- Copy feature-specific decisions into the constitution. Those belong in a Design.
+- Copy feature-specific decisions into the constitution. Those belong in an Architecture.
 - Loosen a baseline of an earlier version without an explicit open question to the tech lead and the PM.
 
 ## Checks

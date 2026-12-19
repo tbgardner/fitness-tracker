@@ -17,10 +17,10 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 |---|---|---|---|
 | 0 | [constitution](constitution.md) | extracted v1 | checklinks |
 | 1 | [intake](intake.md) | extracted v3 | check_brief, checklinks |
-| 2 | [spec](spec.md) | extracted v3 | check_spec, check_supersedes, checklinks |
+| 2 | [proposal](proposal.md) | extracted v4 | check_proposal, check_supersedes, checklinks |
 | 3a / 3c | [test-design](test-design.md) | extracted v3 | check_test; revision mode: `sdlc/run revise` checks (cases unchanged) |
 | 3d | [ux](ux.md) | ready v1 | check_ux, checklinks; mockups on a design canvas, 2–3 directions for a product's first theme |
-| 3b | [design](design.md) | extracted v3 | check_design, checklinks; revision mode: `sdlc/run revise` checks (declared sections only) |
+| 3b | [architecture](architecture.md) | extracted v3 | check_architecture, checklinks; revision mode: `sdlc/run revise` checks (declared sections only) |
 | 4 | [planning](planning.md) | extracted v6 | check_plan, build_context (all tasks); revision mode: `sdlc/run revise` checks |
 | 5–7 | [orchestrator](orchestrator.md) | **ready v9** | merge rules, run log, usage ledger; Autonomous mode |
 | 2–4 gates | [gate-reviewer](gate-reviewer.md) | ready v1 | gate record fields and outcome (`sdlc/run approve --agent`); autonomous run mode only |
@@ -54,4 +54,4 @@ Your context packet is the file the orchestrator gave you. Nothing else is a sou
 The same pattern applies to repository-wide instruction files: one line that points to `sdlc/agents/README.md` and the role in use.
 
 ## Per product
-`sdlc/scope.yaml` (template: `templates/scope.yaml`) maps Design components to repository paths and marks components that always need human review. The setup task that lays out the repository creates it.
+`sdlc/scope.yaml` (template: `templates/scope.yaml`) maps Architecture components to repository paths and marks components that always need human review. The setup task that lays out the repository creates it.

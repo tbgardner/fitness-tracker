@@ -16,9 +16,9 @@ Detailed rules: [`conventions.md`](conventions.md) (v1.0). Templates: [`template
 | 0 | Constitution (once per product) | `CON` | `constitution.md` | Tech lead / AI extraction | Tech lead, PM | — |
 | — | PI planning (only with `cadence: pi`) | `PI` | `pi.yaml` | PM + tech lead, AI drafts | PM, tech lead | `check_pi.py` |
 | 1 | Intake | Brief `BRF` | `brief.md` | PM, AI assists | PM | `check_brief.py` |
-| 2 | Specification | Spec `SPEC` | `spec.md` | Spec agent | PM | `check_spec.py`, `check_supersedes.py` |
-| 3a | Test design — cases | `TST` | `test.yaml` | Test agent (Spec only) | PM | `check_test.py` |
-| 3b | Design (parallel with 3a) | `DES` + OpenAPI + data files | `design.md` | Design agent | Tech lead (+ PM for data files) | `check_design.py` |
+| 2 | Change proposal | Change proposal `CP` | `proposal.md` | Proposal agent | PM | `check_proposal.py`, `check_supersedes.py` |
+| 3a | Test design — cases | `TST` | `test.yaml` | Test agent (Change proposal only) | PM | `check_test.py` |
+| 3b | Architecture (parallel with 3a) | `ARCH` + OpenAPI + data files | `architecture.md` | Architecture agent | Tech lead (+ PM for data files) | `check_architecture.py` |
 | 3d | UX design (with 3b; products with screens) | `UXD` + theme file + mockups | `ux.md`, `ux-theme.yaml` | UX agent | PM | `check_ux.py` |
 | 3c | Test design — strategy | `TST` | `test.yaml` | Test agent | Tech lead | `check_test.py` |
 | 4 | Planning | `PLAN` (+ generated view) | `plan.yaml` | Planning agent | Tech lead | `check_plan.py`, `render_plan.py` |
@@ -26,6 +26,7 @@ Detailed rules: [`conventions.md`](conventions.md) (v1.0). Templates: [`template
 | 5 | Implementation | Code + tests per task | — | Orchestrator; test agent (acceptance tests first), coding agent | Review step | `build_context.py`, `check_change.py`, `check_cases.py`, pipeline |
 | 6 | Review | `REV` per round | `review.yaml` | Pipeline + review agent (+ human) | Merge rules | outcome check in `sdlc/run review`, merge rules in `sdlc/run merge` |
 | 7 | Acceptance | `ACC` per milestone | `acceptance.yaml` | Generated (`sdlc/run accept`) | PM | `build_acceptance.py` |
+| 7a | Feature Spec (after a Change proposal's milestones are accepted) | `sdlc/features/<feature>.md` | `feature-spec.md` | Proposal agent (consolidation mode, `sdlc/run consolidate`) | PM | `check_feature_spec.py` |
 | 8 | Release | `REL` | `release.yaml` | Generated + agent | Tech lead, PM | (to build) |
 | 9 | Feedback | `FBK` | `feedback.yaml` | Generated + agent | PM, tech lead | (to build) |
 | — | Fast lane (small changes) | `FLC` | `fastlane.yaml` | Agent | Tech lead (+ PM) | (to build) |
@@ -47,7 +48,7 @@ same in both; only the scheduling layer differs.
 
 **What to approve next:** `sdlc/run status` ends with the readiness check (also `python3 sdlc/tools/readiness.py
 [--date D] [--pi PI-NNN]`). In `pi` it shows the current sprint and its days left, what must be approved by the end of
-it for the next sprint (each Plan, Spec, Design and Test design that isn't approved yet), and anything **overdue**. In
+it for the next sprint (each Plan, Change proposal, Architecture and Test design that isn't approved yet), and anything **overdue**. In
 `flow` it lists the Briefs in planning with what each still needs, and warns above `planning_wip`. In both, it first
 says when the product has Briefs but no `sdlc/constitution.md`, or a constitution that isn't approved yet. It exits 1
 when something is overdue or over the limit, or the constitution is missing.
@@ -64,8 +65,18 @@ Background and the next build steps (wave gating by sprint, gate-load report): [
 6. **Automation:** ≥ 95% of test cases automated; manual only by exception; PM acceptance reviews evidence instead of re-testing.
 7. **Platform-agnostic core:** this folder never depends on a specific agent or git platform; adapters connect it to them.
 
+## Names: Change proposal, Feature Spec, Architecture
+- **Change proposal** (`CP-NNN`): what one Brief changes. Once approved it is never edited: a later change is a new version or a new Change proposal.
+- **Feature Spec** (`sdlc/features/<feature>.md`): how a feature behaves today, consolidated from accepted Change
+  proposals. The only artifact called a spec. *A Change proposal changes a Feature Spec.*
+- **Architecture** (`ARCH-NNN`): the technical design (components, decisions, data, API contract). **UX design**
+  (`UXD-NNN`): how the screens look. **Test design** (`TST-NNN`): the test cases and strategy.
+- A **change request** is still the neutral word for a pull or merge request.
+
+Earlier releases called the Change proposal a Spec (`SPEC-NNN`) and the Architecture a Design (`DES-NNN`) (L-050).
+
 ## Changing earlier work
-A Brief that changes what an earlier Brief delivered lists it in `related` and declares what it changes in `changes` (Brief rule 7). Its Spec marks each replacing item with `supersedes: SPEC-NNN/<item>` (Spec rule 10). `check_supersedes.py` rejects an undeclared or unmarked change. Once the Spec is approved, the later item is the source of truth: the earlier cases are retired, so `check_cases.py` stops requiring them. A test task of the new Plan removes or rewrites their tests (`retires_tests`, Plan rule 15).
+A Brief that changes what an earlier Brief delivered lists it in `related` and declares what it changes in `changes` (Brief rule 7). Its Change proposal marks each replacing item with `supersedes: CP-NNN/<item>` (Change proposal rule 10). `check_supersedes.py` rejects an undeclared or unmarked change. Once the Change proposal is approved, the later item is the source of truth: the earlier cases are retired, so `check_cases.py` stops requiring them. A test task of the new Plan removes or rewrites their tests (`retires_tests`, Plan rule 15). Once its milestones are accepted, the Feature Specs it touches replace the old items with the new ones (conventions: Feature Spec).
 
 ## Improving the framework
 
@@ -86,6 +97,11 @@ The framework lives in its own repository, [tbgardner/sdlc-framework](https://gi
 - **Bring a release into a product:** `sdlc/framework upgrade v0.2.0` replaces the framework's files, removes the ones the release dropped and rewrites the lock. Review the diff, run the validators and merge it as one change request. Each product upgrades when it is ready.
 - **First install** (from the product's root): clone the framework at a tag, then `python3 <checkout>/sdlc/tools/framework.py install --from <checkout>`. Then write the product's own files: `sdlc/constitution.md`, `sdlc/scope.yaml` and `sdlc/run.yaml` (templates in `templates/`), and a pipeline that runs `sdlc/ci/sdlc-validate.sh`.
 - `sdlc/framework status` shows the installed release.
+- **Upgrading from a release with Specs and Designs** (L-050): after `sdlc/framework upgrade`, run
+  `python3 sdlc/tools/migrate_names.py` (a dry run), then again with `--apply`. It renames the product's `SPEC-NNN` and
+  `DES-NNN` files to `CP-NNN` and `ARCH-NNN` and rewrites their IDs, types, roles and usage phases in the product's own
+  files under `sdlc/`; files outside `sdlc/` that name the old IDs are listed, not changed. Merge it as one change
+  request with the upgrade.
 
 ## Folder layout (in a product repository)
 
@@ -93,11 +109,12 @@ The framework lives in its own repository, [tbgardner/sdlc-framework](https://gi
 sdlc/
   constitution.md          includes `cadence: flow | pi`
   scope.yaml               component → paths map (template: templates/scope.yaml)
-  artifacts/<feature>/     BRF, SPEC, TST, DES (+ .openapi.yaml, data files), PLAN (+ view), FLC
+  artifacts/<feature>/     BRF, CP, TST, ARCH (+ .openapi.yaml, data files), UXD, PLAN (+ view), FLC
+  features/                one Feature Spec per product feature: how it behaves today
   pi/                      PI records (cadence: pi only)
   reviews/<PLAN>/<TASK>/   review records, written after merge
   reviews/gates/           AI gate records (autonomous run mode)
-  autonomy/                one digest per autonomous Brief: what agents decided and AI gates approved
+  autonomy/                one digest per Brief: what agents decided and AI gates approved, questions postponed
   releases/                REL, ACC, FBK
   usage/                   one usage ledger per Brief (+ product.yaml)
   run.yaml                 settings for sdlc/run (template: templates/run.yaml)
@@ -116,7 +133,7 @@ The steps, artifacts, IDs, checkers and human gates are the same either way; wha
 - **`sdlc/run` (the orchestrator command, below):** one command per step, worktrees, parallel test agents, waves,
   pipelines waited on and fixed, an autonomous mode. Built for a product with many tasks and several agents at once.
 - **Claude Code mode:** Claude Code itself plays each step's role from its card, guided by the `sdlc` skill
-  ([`.claude/skills/sdlc/SKILL.md`](../.claude/skills/sdlc/SKILL.md), installed with the framework): "draft the Spec for
+  ([`.claude/skills/sdlc/SKILL.md`](../.claude/skills/sdlc/SKILL.md), installed with the framework): "draft the Change proposal for
   BRF-001", "implement TASK-3", "review TASK-3 in a fresh session". It runs the step's checkers, opens a change request
   per step and waits for the human's approval there. The pipeline runs every checker (`sdlc/ci/sdlc-validate.sh`), so
   the guarantees don't depend on the driver. Usage comes from Claude Code's own session log:
@@ -164,7 +181,7 @@ Run the same command again to continue from where it stopped. Every agent run is
 **Review outcome check:** `sdlc/run review` applies the reviewer card's rule to the review record and keeps the stricter outcome. An `approved` or `waiting` record becomes `changes_requested` when it has any of these:
 - an open blocking or major finding (not waiting, not resolved);
 - a failed check;
-- a negative AC, case or design verdict.
+- a negative AC, case or architecture verdict.
 
 The coding agent gets the reasons with the findings. A record it can't check, because the YAML doesn't parse or a verdict is missing, makes an `approved` or `waiting` round `escalated` to you. The change request comment and the committed record (`outcome_check`) show the check whenever it changed the outcome.
 
@@ -174,13 +191,15 @@ The coding agent gets the reasons with the findings. A record it can't check, be
 
 **Only `implement`, `fix`, `review`, `revise` and `flc` start agents and cost tokens.** Every agent goes through `adapters/<runtime>/run_agent`, which writes the usage entry; a run without one counts as a failed step. `sdlc/run.yaml → models` picks a model per role.
 
-**Answering an artifact's questions:** `sdlc/run answer SPEC-002 --answer "Q-1: option 2" [--answer …]` (or `--accept-recommendations [--except Q-4]`, which takes the option each question recommends) gives your answers to the artifact's authoring agent: the intake agent for a Brief, the spec, design, test-design, planning, UX or constitution agent for the others. It writes each answer into its question (status `answered`, your name and the date) and applies it where it belongs, for a Spec with `source: answer:Q-n` on the criteria it changes. The artifact's checker, the links and the validators run, with one round for the agent to fix what they find, and it is merged again as a draft. Drafts only: an approved artifact gets a new version instead (`revise`, or its owner's step). A UX design answer that changes a mockup stays open for the UX step, which needs the design canvas. A task's questions are still answered with `sdlc/run task TASK-n --answer`, a fast-lane record's with `sdlc/run flc TASK-n --answer`.
+**Answering an artifact's questions:** `sdlc/run answer CP-002 --answer "Q-1: option 2" [--answer …]` (or `--accept-recommendations [--except Q-4]`, which takes the option each question recommends) gives your answers to the artifact's authoring agent: the intake agent for a Brief, the spec, design, test-design, planning, UX or constitution agent for the others. It writes each answer into its question (status `answered`, your name and the date) and applies it where it belongs, for a Change proposal with `source: answer:Q-n` on the criteria it changes. The artifact's checker, the links and the validators run, with one round for the agent to fix what they find, and it is merged again as a draft. Drafts only: an approved artifact gets a new version instead (`revise`, or its owner's step). A UX design answer that changes a mockup stays open for the UX step, which needs the design canvas. A task's questions are still answered with `sdlc/run task TASK-n --answer`, a fast-lane record's with `sdlc/run flc TASK-n --answer`.
 
-**Approving artifacts (the human gates):** `sdlc/run approve SPEC-001 [--as "Name (role)"]` checks that the artifact has no open questions, that its parents are approved and that the validators pass. It then asks you to confirm each approval-checklist item, writes `status: approved`, the approver and the date, and merges an "Approve …" change request. Approve in order: Spec → Design → Test design (`--part cases` / `--part strategy`, or both) → Plan. Tasks start only from an approved Plan. It finds an artifact in any feature folder under `sdlc/artifacts/` (a Brief of another feature too), and `sdlc/run approve CON` approves the constitution (`sdlc/constitution.md`; give both roles with `--as "Name (tech lead, PM)"` when one person holds them). Like every artifact, the file must be merged to the protected branch first.
+**Approving artifacts (the human gates):** `sdlc/run approve CP-001 [--as "Name (role)"]` checks that the artifact has no open questions, that its parents are approved and that the validators pass. It then asks you to confirm each approval-checklist item, writes `status: approved`, the approver and the date, and merges an "Approve …" change request. Approve in order: Change proposal → Architecture → Test design (`--part cases` / `--part strategy`, or both) → Plan. Tasks start only from an approved Plan. It finds an artifact in any feature folder under `sdlc/artifacts/` (a Brief of another feature too), and `sdlc/run approve CON` approves the constitution (`sdlc/constitution.md`; give both roles with `--as "Name (tech lead, PM)"` when one person holds them). Like every artifact, the file must be merged to the protected branch first.
 
-**Accepting a milestone (step 7):** `sdlc/run accept MS-n` builds the acceptance report `sdlc/releases/ACC-<plan>-MS-n.yaml` (not committed) from the newest finished run on the protected branch of each workflow in `run.yaml` → `acceptance.workflows` (or the runs you give with `--evidence`). It lists per story, AC and case the result and the evidence, the NFR checks, the inferred ACs to look at, the demo runbook's sections, and a proposed issue for everything that keeps a story from being accepted. A workflow that runs only on pull requests has to be started on the protected branch first, or its cases count as not run. Try the demo, classify your own objections in `issues`, then `sdlc/run accept MS-n --signoff --clients web,android,ios [--decision rejected] [--notes "…"] [--minutes M]` records your decision and merges the report; once accepted it's frozen; a rejected sign-off is kept as a round in the report's history, and the next `accept` starts a new round.
+**Accepting a milestone (step 7):** `sdlc/run accept MS-n` builds the acceptance report `sdlc/releases/ACC-<plan>-MS-n.yaml` (not committed) from the newest finished run on the protected branch of each workflow in `run.yaml` → `acceptance.workflows` (or the runs you give with `--evidence`). It lists per story, AC and case the result and the evidence, the NFR checks, the inferred ACs to look at, the demo runbook's sections, and a proposed issue for everything that keeps a story from being accepted. A workflow that runs only on pull requests has to be started on the protected branch first, or its cases count as not run. Try the demo, classify your own objections in `issues`, then `sdlc/run accept MS-n --signoff --clients web,android,ios [--decision rejected] [--notes "…"] [--minutes M]` records your decision and merges the report; once accepted it's frozen; a rejected sign-off is kept as a round in the report's history, and the next `accept` starts a new round. Signing off as accepted also waits for every digest entry still `to_confirm` (agents' decisions and AI gate approvals in the autonomous mode, questions you postponed in either mode): the report lists them, and `sdlc/run digest BRF-NNN` confirms or overturns them (L-052).
 
-**When an answer changes the Plan, the Design or the Test design:** an agent marks a question whose answer needs new versions with `changes_artifact: [DES-001, PLAN-001]` (agents/_shared.md §2). Your answer (`sdlc/run task TASK-n --answer …`; add `--revise` for a question the agent didn't mark, which means the Plan) queues the revision, and the fix step says which artifacts it needs. `sdlc/run revise TASK-n` (run by `sdlc/run task` on its own) has each owning agent draft its next version, in order, on one branch in its own worktree: the design agent amends the Design (only the sections the answer needs, declared in its hand-over), the test-design agent the Test design's strategy and levels (when asked for, never a case's given/when/then), then the planning agent the Plan, which always moves to the new parents because it pins them. Each stage is checked before the next starts (only its own files changed; header draft at the next version; the Design changed only its declared sections and its approval checklist is unticked; the Test design kept every case's PM part; the Plan pins the new versions; sdlc validators; the context packets of the changed tasks and of TASK-n), with one round for the agent to fix what the checks find. The result is one "Revise DES-001 to vN and PLAN-001 to vM (answer to TASK-n's Q-…)" change request, which also lists the tasks whose context names a changed Design section and the merged work that may need a follow-up. The task waits: review and merge refuse. You review the diff, then `sdlc/run revise TASK-n --approve` confirms each artifact's approval checklist in order (Design, Test design strategy, Plan), adds the approvals to the same change request, merges it and pulls. The next `sdlc/run task TASK-n` merges main into the task branch, has the agent check the task against the new versions, and goes on with pr, review and merge. When the design agent finds that the answer needs a real design decision (a new screen, component, operation or data change), it changes nothing and hands over `needs_design_step`: run the design step yourself and approve it with `sdlc/run approve DES-001`; the next `sdlc/run task TASK-n` then has the planning agent move the Plan to it. A Spec or Brief change still goes to the PM's step first. `--dry-run` prints the first agent's packet. In a wave, a task waiting for your approval of a revision is parked like one waiting for an FLC.
+**Updating the Feature Specs (step 7a):** once every milestone of a Change proposal's Plan is accepted, `sdlc/run consolidate CP-NNN` has the proposal agent fold its items into exactly the Feature Specs its `features` names (Change proposal rule 12: proposed by the agent, confirmed by the PM at the Change proposal's gate), check them with `check_feature_spec.py`, and open "Consolidate CP-NNN into …". An item that fits none of them, or contradicts a Feature Spec, stops it with a question instead of a guess. Read the diff, then `sdlc/run consolidate CP-NNN --approve --as "Name (PM)"` merges it. `sdlc/run status` lists every delivered Change proposal not yet consolidated, and `sdlc/run auto` runs this step before it calls a Brief delivered.
+
+**When an answer changes the Plan, the Architecture or the Test design:** an agent marks a question whose answer needs new versions with `changes_artifact: [ARCH-001, PLAN-001]` (agents/_shared.md §2). Your answer (`sdlc/run task TASK-n --answer …`; add `--revise` for a question the agent didn't mark, which means the Plan) queues the revision, and the fix step says which artifacts it needs. `sdlc/run revise TASK-n` (run by `sdlc/run task` on its own) has each owning agent draft its next version, in order, on one branch in its own worktree: the architecture agent amends the Architecture (only the sections the answer needs, declared in its hand-over), the test-design agent the Test design's strategy and levels (when asked for, never a case's given/when/then), then the planning agent the Plan, which always moves to the new parents because it pins them. Each stage is checked before the next starts (only its own files changed; header draft at the next version; the Architecture changed only its declared sections and its approval checklist is unticked; the Test design kept every case's PM part; the Plan pins the new versions; sdlc validators; the context packets of the changed tasks and of TASK-n), with one round for the agent to fix what the checks find. The result is one "Revise ARCH-001 to vN and PLAN-001 to vM (answer to TASK-n's Q-…)" change request, which also lists the tasks whose context names a changed Architecture section and the merged work that may need a follow-up. The task waits: review and merge refuse. You review the diff, then `sdlc/run revise TASK-n --approve` confirms each artifact's approval checklist in order (Architecture, Test design strategy, Plan), adds the approvals to the same change request, merges it and pulls. The next `sdlc/run task TASK-n` merges main into the task branch, has the agent check the task against the new versions, and goes on with pr, review and merge. When the architecture agent finds that the answer needs a real design decision (a new screen, component, operation or data change), it changes nothing and hands over `needs_architecture_step`: run the architecture step yourself and approve it with `sdlc/run approve ARCH-001`; the next `sdlc/run task TASK-n` then has the planning agent move the Plan to it. A Change proposal or Brief change still goes to the PM's step first. `--dry-run` prints the first agent's packet. In a wave, a task waiting for your approval of a revision is parked like one waiting for an FLC.
 
 **When an answer needs another component's change:** a blocking question with `needs_change_in: [COMP-n]` stops the task (Found names it). Your answer queues a fast-lane change. `sdlc/run flc TASK-n` (run by `sdlc/run task` on its own) has the fast-lane agent write the FLC record and make its change in the component's paths, in its own worktree; `sdlc/run` checks the record (fields, eligibility, `resolves_questions`), that the diff stays inside those paths, the validators and the local checks, and opens one `FLC-NNN/TASK-1: …` change request. You review it, then `sdlc/run flc TASK-n --approve` writes your approval into the record (and the PM's, for a small_change), merges it once the pipeline passes, pulls and runs `sdlc/run done FLC-NNN`. The next `sdlc/run task TASK-n` has the task's agent merge main and close the question, then goes on. `--dry-run` prints the packet. A record you write by hand works as before.
 
@@ -196,7 +215,7 @@ The coding agent gets the reasons with the findings. A record it can't check, be
 
 For the Briefs listed in `sdlc/run.yaml → autonomy` (`mode: autonomous`, `briefs: [BRF-003]`), one command takes the
 Brief from its approved version to accepted milestones and stops only where a human is needed. Every other Brief runs
-supervised, as above. Design and reasons: [`design/autonomy.md`](design/autonomy.md); the rules: orchestrator card v9,
+supervised, as above. Architecture and reasons: [`design/autonomy.md`](design/autonomy.md); the rules: orchestrator card v10,
 Autonomous mode.
 
 ```bash
@@ -206,22 +225,27 @@ sdlc/run digest BRF-003                  # what the agents decided and the AI ga
 sdlc/run digest BRF-003 --confirm all    # or --confirm D-1,D-4; --overturn D-3 --message answer.md
 ```
 
-- **What it does by itself:** drafts the Spec, the Test design (cases, then strategy), the Design and the Plan as soon as
+- **What it does by itself:** drafts the Change proposal, the Test design (cases, then strategy), the Architecture and the Plan as soon as
   their parents are approved (`sdlc/run draft STEP BRF-NNN`, the step's agent through the adapter; its checker and the
-  validators run, then the draft is merged as `status: draft`); approves the Design, the Test design and the Plan through
+  validators run, then the draft is merged as `status: draft`); approves the Architecture, the Test design and the Plan through
   the AI gate (`sdlc/run approve ID --agent`: the gate-review agent, `agents/gate-reviewer.md`; `changes_requested` goes
   back to the drafting agent, at most `max_gate_rounds` times); then runs the Plan's tasks, milestone by milestone, as
   `sdlc/run wave` does, without start signals. Agents decide their own open questions; revisions and fast-lane records
   an answer needs are approved through the AI gate.
-- **Where it stops for you:** the Brief, the Spec and the UX design gates (answer their questions with `sdlc/run answer`,
-  then `sdlc/run approve SPEC-nnn`; the UX
+- **Where it stops for you:** the Brief, the Change proposal and the UX design gates (answer their questions with `sdlc/run answer`,
+  then `sdlc/run approve CP-nnn`; the UX
   step, which runs in a Claude chat because its mockups go on a design canvas); each milestone's acceptance report
   (`sdlc/run accept MS-n --signoff`); and the hard stops: money, accounts, secrets and platform settings, human review of
   identity, infra and release tasks, harness fixes, human tasks, repeated pipeline failures, escalated reviews,
   `needs_human` from a gate, and anything a step refuses. Each stop says what to run; then `sdlc/run auto BRF-NNN` again.
 - **What it never hides:** every agent decision, AI gate approval and relaxed review mode is a digest entry in
   `sdlc/autonomy/BRF-NNN.yaml`, committed with the change request it belongs to. `sdlc/run status` shows how many wait for
-  you. An overturn records your answer and says which command acts on it.
+  you. An overturn records your answer and says which command acts on it. A milestone's sign-off waits until its
+  entries are confirmed or overturned (L-052).
+- **Supervised Briefs get a digest too, when you want one:** `sdlc/run task TASK-n --defer Q-…` (or `--defer "Q-…:
+  option b"`) postpones a question: the agent goes on with its recommended option (or yours) as a provisional answer,
+  and the task's records add it to the digest, to decide before the milestone is accepted. Not for a question that
+  changes an approved artifact or needs another component's change.
 - **Bounds:** `max_actions` and `max_hours` per invocation. An agent that hits its usage limit makes `auto` wait (up to
   `wait_on_limit_hours`) and run the same step again. Log: `.sdlc/auto/BRF-NNN.log`.
 - **Unattended on a Mac:** `caffeinate -i` keeps it awake. A locked screen locks the keychain and pushes fail with

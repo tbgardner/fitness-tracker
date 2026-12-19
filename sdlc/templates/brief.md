@@ -10,7 +10,7 @@ updated: YYYY-MM-DD
 priority: medium         # low | medium | high | critical
 target_date: null        # YYYY-MM-DD or null
 related: []              # optional: earlier Briefs this one builds on, e.g. [BRF-001]
-changes: []              # required with `related`: what of them this Brief changes, e.g. [BRF-001/CAP-2] or [SPEC-001/BR-11]; [] if nothing (Brief rule 7)
+changes: []              # required with `related`: what of them this Brief changes, e.g. [BRF-001/CAP-2] or [CP-001/BR-11]; [] if nothing (Brief rule 7)
 approved_by: null
 approved_at: null
 ---
@@ -41,7 +41,7 @@ approved_at: null
 | <a id="m-1"></a>M-1 | [G-1](#g-1) | | <!-- or "unknown" --> | | |
 
 ## 6. Capabilities
-<!-- What users must be able to do, in PM language. High level — the Spec turns these into user stories.
+<!-- What users must be able to do, in PM language. High level — the Change proposal turns these into user stories.
 Each capability states which goals it serves: "(serves [G-1](#g-1), [G-2](#g-2))", or "(enabler)" for things needed but not tied to a goal (login, platforms).
 Every goal in §3 must be served by at least one capability. -->
 - <a id="cap-1"></a>**CAP-1** (serves [G-1](#g-1)): 

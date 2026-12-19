@@ -38,11 +38,11 @@ dependencies {
 // PLAN-001/TASK-31: the approved exercise catalogue is bundled with the backend, copied from the artifacts folder so that there
 // is one copy of it in the repository.
 tasks.processResources {
-    from(rootProject.layout.projectDirectory.file("sdlc/artifacts/fitness-tracker/DES-001-catalogue.yaml"))
+    from(rootProject.layout.projectDirectory.file("sdlc/artifacts/fitness-tracker/ARCH-001-catalogue.yaml"))
 }
 
 // The contract tests read the approved OpenAPI document straight from the artifacts folder (read-only).
-val openApiDocument = rootProject.layout.projectDirectory.file("sdlc/artifacts/fitness-tracker/DES-001.openapi.yaml")
+val openApiDocument = rootProject.layout.projectDirectory.file("sdlc/artifacts/fitness-tracker/ARCH-001.openapi.yaml")
 
 tasks.test {
     useJUnitPlatform()

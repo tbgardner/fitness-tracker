@@ -26,13 +26,13 @@ ai_review:
                            #   TC-3.1.1: proven (browser proves "can't be retrieved", per the answer to Q-TASK-25-2;
                            #             Android and iOS prove logout and no login)
                            #   TC-3.2.1: proven; TC-3.2.2: proven
-  design_conformance:
-    - id: DES-001 §3.2
+  architecture_conformance:
+    - id: ARCH-001 §3.2
       verdict: met
       evidence:
         - "Listed labels \"Profile\", \"Log out\", \"Log in\", \"Calendar day <date>\", \"Chest dot\" and the workout controls are used as given"
-        - "\"Delete account\", \"Confirm your email\", \"Confirm deletion\" follow the human's answer to Q-TASK-25-1 (F-6 waits on DES-001)"
-    - id: "Contract: listWorkouts (DES-001.openapi.yaml:111-135)"
+        - "\"Delete account\", \"Confirm your email\", \"Confirm deletion\" follow the human's answer to Q-TASK-25-1 (F-6 waits on ARCH-001)"
+    - id: "Contract: listWorkouts (ARCH-001.openapi.yaml:111-135)"
       verdict: met
       evidence:
         - "e2eBrowser/.../support/AccountJourney.kt:89 calls /workouts?from=<today>&to=<today>. `to` is inclusive and at most 62 days after `from` (line 124), so a one-day range is valid and holds both workouts, which are dated now"
@@ -54,9 +54,9 @@ ai_review:
     - id: F-6
       severity: note
       about: "Q-TASK-25-1 follow-up (carried over)"
-      text: "DES-001 §3.2 still needs \"Delete account\", \"Confirm your email\" and \"Confirm deletion\", added through the design step before TASK-38 is built."
+      text: "ARCH-001 §3.2 still needs \"Delete account\", \"Confirm your email\" and \"Confirm deletion\", added through the architecture step before TASK-38 is built."
       suggestion: ""
-      waits_on: DES-001
+      waits_on: ARCH-001
     - id: F-10
       severity: note
       about: "TC-3.2.1 — ui/account/AccountDeletionUiTest.kt:38-41"

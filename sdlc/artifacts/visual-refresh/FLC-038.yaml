@@ -3,8 +3,8 @@
 # .sdlc/acceptance/49714238525/, and the PM's choice in chat on 2026-12-16 (hide the bar on the exercise screens only).
 
 id: FLC-038
-version: 2                 # v2 (2026-12-16): adds DES-002, UXD-002 and PLAN-002, which a new SPEC-002 version needs (the validators)
-type: small_change         # UXD-002 §4 already says the exercise screens cover the bar; SPEC-002 has no AC for it, so one is added
+version: 2                 # v2 (2026-12-16): adds ARCH-002, UXD-002 and PLAN-002, which a new CP-002 version needs (the validators)
+type: small_change         # UXD-002 §4 already says the exercise screens cover the bar; CP-002 has no AC for it, so one is added
 title: "Hide the phone navigation bar on the exercise picker, exercise details and create exercise screens"
 status: done                  # draft | in_review | approved | done | rejected — done 2026-12-16: #425 merged (39a22ca)
 origin: >
@@ -21,7 +21,7 @@ created: 2026-12-16
 drafted_by: "Claude (chat), for the tech lead and the PM"
 
 affects:
-  acceptance_criteria: [SPEC-002/US-2.AC-1]
+  acceptance_criteria: [CP-002/US-2.AC-1]
   rules: []
   nfrs: []
   test_cases: [TC-2.1.1]
@@ -36,7 +36,7 @@ eligibility:
   fits_one_task: true                       # size S: SignedInShell, LogWorkoutScreen/ExercisePicker, one ui test
 
 artifact_changes:
-  - artifact: SPEC-002
+  - artifact: CP-002
     from_version: 2
     to_version: 3
     change: >
@@ -48,31 +48,31 @@ artifact_changes:
     from_version: 2
     to_version: 3
     change: >
-      Add TC-2.8.1 (verifies SPEC-002/US-2.AC-8, kind: positive, level: ui): given a logged-in user in a window 400 px wide on
+      Add TC-2.8.1 (verifies CP-002/US-2.AC-8, kind: positive, level: ui): given a logged-in user in a window 400 px wide on
       Log workout, when they choose "Add exercise", then the exercise picker is shown with no navigation bar; when they choose
-      "Cancel", then Log workout is shown with the navigation bar at the bottom. Add TC-2.8.2 (verifies SPEC-002/US-2.AC-8,
+      "Cancel", then Log workout is shown with the navigation bar at the bottom. Add TC-2.8.2 (verifies CP-002/US-2.AC-8,
       kind: boundary, level: ui): in a browser window 1280 × 800 px with allowWide, the picker keeps the rail on the left.
-  - artifact: DES-002
+  - artifact: ARCH-002
     from_version: 1
     to_version: 2
     change: >
-      Parent SPEC-002 v2 → v3. §8 (requirements to components): add US-2.AC-8 to the row of US-2.AC-1, AC-2, AC-5 and AC-7
+      Parent CP-002 v2 → v3. §8 (requirements to components): add US-2.AC-8 to the row of US-2.AC-1, AC-2, AC-5 and AC-7
       (COMP-2/COMP-3, the navigation bar in the signed-in shell), with "; left out in `Phone` while an exercise screen covers Log
       workout (UXD-002 §4)". No decision changes. Changelog row naming FLC-038.
   - artifact: UXD-002
     from_version: 1
     to_version: 2
     change: >
-      Parent SPEC-002 v2 → v3. §4 Navigation, phone bullet: after "Screens opened from these (Log workout, the exercise screens)
+      Parent CP-002 v2 → v3. §4 Navigation, phone bullet: after "Screens opened from these (Log workout, the exercise screens)
       cover the bar and return to where they were opened from." add "The exercise screens do so now
-      ([SPEC-002/US-2.AC-8](SPEC-002.md#us-2-ac-8)); Log workout keeps the bar until it has a Back control." No mockup, theme or
+      ([CP-002/US-2.AC-8](CP-002.md#us-2-ac-8)); Log workout keeps the bar until it has a Back control." No mockup, theme or
       other change. Changelog row naming FLC-038.
   - artifact: PLAN-002
     from_version: 2
     to_version: 3
     change: >
-      Parents DES-002 v2, TST-002 v3, UXD-002 v2. TASK-6 `writes_tests` += TC-2.8.1, TC-2.8.2; TASK-19 `covers` +=
-      SPEC-002/US-2.AC-8 and `tests` += TC-2.8.1, TC-2.8.2: the navigation bar's tasks own its cases, as for US-2.AC-1 to AC-7.
+      Parents ARCH-002 v2, TST-002 v3, UXD-002 v2. TASK-6 `writes_tests` += TC-2.8.1, TC-2.8.2; TASK-19 `covers` +=
+      CP-002/US-2.AC-8 and `tests` += TC-2.8.1, TC-2.8.2: the navigation bar's tasks own its cases, as for US-2.AC-1 to AC-7.
       Both tasks are already merged; FLC-038/TASK-1 writes the cases and the change, which the changelog row says. No other task,
       wave or milestone changes. PLAN-002.view.md regenerated (render_plan.py).
 
@@ -83,14 +83,14 @@ task:
   executor: agent
   size: S
   review: human
-  covers: [SPEC-002/US-2.AC-8]
+  covers: [CP-002/US-2.AC-8]
   tests: [TC-2.8.1, TC-2.8.2]
   writes_tests: [TC-2.8.1, TC-2.8.2]
   components: [COMP-2, COMP-3]
   context:
     - "UXD-002 §3 (wide screens keep the rail) and §4 (the exercise screens cover the bar)"
-    - "sdlc/artifacts/fitness-tracker/FLC-037.yaml and PLAN-001 v36's changelog row: how a fast-lane record moves a Plan and a Design to new parents"
-    - "DES-002 §4 D-4, D-5"
+    - "sdlc/artifacts/fitness-tracker/FLC-037.yaml and PLAN-001 v36's changelog row: how a fast-lane record moves a Plan and an Architecture to new parents"
+    - "ARCH-002 §4 D-4, D-5"
     - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt (Navigation in the Column of the phone layout)"
     - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt (`picking` shows ExercisePicker) and exercises/ExercisePicker.kt (search, details, create pages)"
     - "deploy run 49714238525: tests/acceptance-android/build/e2e-screens/tc_4_1_1_*-last-tree.txt shows the bar under the picker"
@@ -100,7 +100,7 @@ task:
     one. 2. In LayoutMode.Phone the shell leaves out the bottom bar while it is covered; LayoutMode.Wide keeps the rail.
     3. Leaving the picker (a chosen exercise, Cancel, Back from details or create) shows the bar again; the workout being
     logged keeps its state. 4. Write TC-2.8.1 and TC-2.8.2 in the ui tests next to NavigationBarUiTest, with the harness
-    helpers as they are. No colour, size or text of its own (SPEC-002/BR-3).
+    helpers as they are. No colour, size or text of its own (CP-002/BR-3).
   definition_of_done:
     - "TC-2.8.1 failed before the change and passes after it; TC-2.8.2 passes"
     - "TC-2.1.1 to TC-2.7.2 still pass"

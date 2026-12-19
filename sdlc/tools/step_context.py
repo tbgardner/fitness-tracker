@@ -1,6 +1,6 @@
-"""Build the context packet for a step agent of steps 2–4 (spec, design, test-design, planning): what `sdlc/run draft`
+"""Build the context packet for a step agent of steps 2–4 (proposal, architecture, test-design, planning): what `sdlc/run draft`
 gives the agent that drafts a Brief's next artifact (autonomous run mode, sdlc/design/autonomy.md).
-Usage: step_context.py <spec|design|test-design|plan> <BRF-NNN> --target <ID> [--part cases|strategy]
+Usage: step_context.py <proposal|architecture|test-design|plan> <BRF-NNN> --target <ID> [--part cases|strategy]
                        [--parents ID ...] [--autonomous] [--findings FILE] [-o packet.md]
 The packet inlines, in order: the shared rules, the step's role card, its template, the conventions, the constitution,
 the Brief and the step's parents; it names the related Briefs' approved artifacts for the agent to read as needed.
@@ -10,9 +10,9 @@ import argparse, hashlib, os, sys
 from sdlc_lib import find_root, find_artifact, front_matter
 import yaml
 
-CARD = {'spec': 'spec', 'design': 'design', 'test-design': 'test-design', 'plan': 'planning'}
-TEMPLATE = {'spec': 'spec.md', 'design': 'design.md', 'test-design': 'test.yaml', 'plan': 'plan.yaml'}
-FILES = {'spec': '{id}.md', 'design': '{id}.md, {id}.openapi.yaml and any data files {id}-<name>.yaml',
+CARD = {'proposal': 'proposal', 'architecture': 'architecture', 'test-design': 'test-design', 'plan': 'planning'}
+TEMPLATE = {'proposal': 'proposal.md', 'architecture': 'architecture.md', 'test-design': 'test.yaml', 'plan': 'plan.yaml'}
+FILES = {'proposal': '{id}.md', 'architecture': '{id}.md, {id}.openapi.yaml and any data files {id}-<name>.yaml',
          'test-design': '{id}.yaml', 'plan': '{id}.yaml (then run `python3 sdlc/tools/render_plan.py <path>` for {id}.view.md)'}
 QUESTIONS_SUPERVISED = """Open questions: anything you can't trace to the Brief, a parent or an answer goes into the artifact's
 Open questions with the options you see, status `open` (conventions §4, "ask, don't guess"). A human answers them at
@@ -22,10 +22,10 @@ QUESTIONS_AUTONOMOUS = """Open questions (autonomous run mode: no human answers 
 - Otherwise, if the question can be decided within the Brief and the approved parents, choose the option you recommend,
   write it into the artifact, and record the question with status `answered` and the answer
   "Decided by the agent (to confirm): <your pick>. Options: <…>. Why: <…>".
-- Keep it `open` only when deciding it would change or add to the approved Brief, Spec or UX design, or needs money, an
+- Keep it `open` only when deciding it would change or add to the approved Brief, Change proposal or UX design, or needs money, an
   account, a secret or a platform setting, or a choice only the PM or the tech lead can make. Those stop the run for a
   human, so keep them few and specific."""
-QUESTIONS_SPEC = """Open questions: the Spec's gate is the PM's in every mode. Anything you can't trace to the Brief or
+QUESTIONS_SPEC = """Open questions: the Change proposal's gate is the PM's in every mode. Anything you can't trace to the Brief or
 an answer goes into Open questions with the options you see and your recommendation, status `open`; the PM answers
 them at the gate. Mark every proposal you make `inferred`."""
 
@@ -45,7 +45,7 @@ def meta_of(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('step', choices=list(CARD)); ap.add_argument('brief')
-    ap.add_argument('--target', required=True, help='the artifact ID to write, e.g. SPEC-002')
+    ap.add_argument('--target', required=True, help='the artifact ID to write, e.g. CP-002')
     ap.add_argument('--part', choices=['cases', 'strategy'])
     ap.add_argument('--parents', nargs='*', default=[], help='parent artifact IDs besides the Brief (approved)')
     ap.add_argument('--context', nargs='*', default=[], help='other artifacts to inline, not parents (any status)')
@@ -83,7 +83,7 @@ def main():
             if f.endswith(('.md', '.yaml')) and not f.endswith('.view.md'):
                 related.append(os.path.relpath(os.path.join(rdir, f), root))
 
-    if a.step == 'spec':
+    if a.step == 'proposal':
         questions = QUESTIONS_SPEC
     else:
         questions = QUESTIONS_AUTONOMOUS if a.autonomous else QUESTIONS_SUPERVISED
@@ -95,7 +95,7 @@ def main():
                open(a.findings, encoding='utf-8').read().strip())
     elif exists:
         job = (f"Complete {a.target}{part} in `{target_rel}`: it exists as a draft. "
-               + ("Fill the strategy part (levels, environments, tooling, `strategy` fields) from the approved Design; "
+               + ("Fill the strategy part (levels, environments, tooling, `strategy` fields) from the approved Architecture; "
                   "don't change any case's given/when/then, data or `verifies` (the cases part is approved)."
                   if a.part == 'strategy' else "Finish it without changing what is already approved."))
     else:

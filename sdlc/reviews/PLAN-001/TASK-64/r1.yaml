@@ -28,10 +28,10 @@ ai_review:
       evidence:
         - "LogWorkoutE2eTest.`tc_4_1_1 a saved workout shows a chest dot on today in the calendar` (tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LogWorkoutE2eTest.kt:31). Name starts with the underscore form of the case ID; e2eTest(\"TC-4.1.1\") at e2e level (full web app against dev)"
         - "Case data unchanged by the diff: lifter@example.com, Barbell Bench Press, sets 60×10, 65×8, 70×6 (LogWorkoutE2eTest.kt:33-49)"
-        - "Then: stored (log out and in again, LogWorkoutE2eTest.kt:54-58); today shows a chest dot (LogWorkoutE2eTest.kt:60-61). The test now calls the shared Visitor.seeDotInside (support/HistoryJourney.kt:100). That helper matches the day cell's merged button label '^Calendar day <today>(,.*)?, Chest dot(,.*)?$' (HistoryJourney.kt:89-98), as DES-001 §3.2 and Q-14 say"
+        - "Then: stored (log out and in again, LogWorkoutE2eTest.kt:54-58); today shows a chest dot (LogWorkoutE2eTest.kt:60-61). The test now calls the shared Visitor.seeDotInside (support/HistoryJourney.kt:100). That helper matches the day cell's merged button label '^Calendar day <today>(,.*)?, Chest dot(,.*)?$' (HistoryJourney.kt:89-98), as ARCH-001 §3.2 and Q-14 say"
         - "DoD: private seeChestDotInside removed (grep finds no use left in tests/); seeDotInside(today, WorkoutTexts.CHEST_DOT) used at LogWorkoutE2eTest.kt:61; e2eBrowser compiles in the pipeline (Kotlin JVM job and lint: success)"
-  design_conformance:
-    - id: "DES-001 §3.2"
+  architecture_conformance:
+    - id: "ARCH-001 §3.2"
       verdict: met
       evidence:
         - "support/HistoryJourney.kt:89-100 reads a day's dots from the merged label 'Calendar day <yyyy-MM-dd>, <Muscle group> dot'. The removed helper looked for a separately labelled dot node, which §3.2 rules out ('the dots are not separate labelled nodes')"
@@ -39,7 +39,7 @@ ai_review:
     - id: F-1
       severity: note
       about: TC-4.1.1
-      text: "The assertion has the same meaning as before: a Chest dot in today's day cell. Only the locator changes, to the merged-label form that DES-001 §3.2 (Q-14) prescribes. No step, data or assertion of the case changed. The case is not easier to pass: the regex anchors both the date and the exact text ', Chest dot'."
+      text: "The assertion has the same meaning as before: a Chest dot in today's day cell. Only the locator changes, to the merged-label form that ARCH-001 §3.2 (Q-14) prescribes. No step, data or assertion of the case changed. The case is not easier to pass: the regex anchors both the date and the exact text ', Chest dot'."
       suggestion: ""
       waits_on: null
     - id: F-2

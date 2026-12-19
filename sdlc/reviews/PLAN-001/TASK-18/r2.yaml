@@ -31,12 +31,12 @@ ai_review:
     - { id: TC-4.11.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_11_2_anExerciseWithExactly50SetsIsStored (LogWorkoutTest.kt:112-123): one exercise, 50 sets; asserts all 50 are stored. Unchanged."] }
     - { id: TC-5.3.1, verdict: proven, evidence: ["LogWorkoutTest.tc_5_3_1_hipThrustNeverLoggedHasNoPreviousPerformance (LogWorkoutTest.kt:125-135): fresh user; asserts previous == null (contract: 'previous null if none (US-5.AC-3)'). The text is checked at ui level. Unchanged."] }
     - { id: TC-5.3.2, verdict: proven, evidence: ["LogWorkoutTest.tc_5_3_2_hipThrustLoggedOnlyLaterHasNoPreviousPerformance (LogWorkoutTest.kt:137-149): Hip Thrust on 1 March, edited workout on 1 February; getPreviousPerformance(before = Feb performedAt, excludeWorkoutId = Feb id); asserts previous == null. Unchanged."] }
-  design_conformance:      # implements: all empty (test task); checked against TST-001 v5 test_data and the contract
+  architecture_conformance:      # implements: all empty (test task); checked against TST-001 v5 test_data and the contract
     - { id: "TST-001 test_data: Users", verdict: met, evidence: ["ApiUser.kt:40 SignUpFixture.verifiedAccount(caseEmail) — tagged example.com email, public signUp + confirmSignUp"] }
     - { id: "TST-001 test_data: Removal", verdict: met, evidence: ["ApiUser.kt:53-58 account deletion (AP-8) first; ApiUser.kt:39 SignUpFixture.use → admin delete as fallback"] }
     - { id: "TST-001 test_data: Other data (clock)", verdict: met, evidence: ["TST-001 v5: integration cases run on the real clock with dates well in the past; LogWorkoutTest.kt:84-88 uses 15 January 2025 on the real clock"] }
-    - { id: "TST-001 test_data: catalogue from DES-001-catalogue.yaml", verdict: met, evidence: ["LogWorkoutTest.kt:16-18 back-squat, barbell-bench-press, hip-thrust are catalogue ids"] }
-    - { id: "DES-001.openapi.yaml (createWorkout, getWorkout, listWorkouts, listExercises, getPreviousPerformance, requestAccountDeletion)", verdict: met, evidence: ["All calls go through the shared FitnessApiClient; the token comes from the Cognito client (ApiUser.kt:47-50); the only status asserted is the contract's 422, with no error codes"] }
+    - { id: "TST-001 test_data: catalogue from ARCH-001-catalogue.yaml", verdict: met, evidence: ["LogWorkoutTest.kt:16-18 back-squat, barbell-bench-press, hip-thrust are catalogue ids"] }
+    - { id: "ARCH-001.openapi.yaml (createWorkout, getWorkout, listWorkouts, listExercises, getPreviousPerformance, requestAccountDeletion)", verdict: met, evidence: ["All calls go through the shared FitnessApiClient; the token comes from the Cognito client (ApiUser.kt:47-50); the only status asserted is the contract's 422, with no error codes"] }
   findings:
     - id: F-5
       severity: minor

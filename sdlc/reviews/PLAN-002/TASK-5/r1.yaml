@@ -23,7 +23,7 @@ ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria: []  # the task covers no AC
   test_cases: []           # the task has no tests and no writes_tests
-  design_conformance:
+  architecture_conformance:
     - id: D-9
       verdict: met
       evidence:

@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-3.AC-1
+    - id: CP-001/US-3.AC-1
       verdict: met
       evidence:
         - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/deletion/RequestAccountDeletion.kt:49-50 (disable, then start, both before 202)"
@@ -30,22 +30,22 @@ ai_review:
         - "RequestAccountDeletionContractTest.theAccountsEmailIsAcceptedWith202AfterTheAccountIsDisabledAndTheDeletionStarted"
         - "RequestAccountDeletionContractTest.afterTheDeletionStartedAStillValidTokenGets404AndStoresNothing"
         - "DeleteAccountTest.theProfileItemIsDeletedBeforeThePartitionIsQueriedAndTheAccountIsDeletedLast"
-        - "Server side only. The proof against dev is TC-3.1.2 (TASK-58, TASK-60, PLAN-001 v21). The race fix and failure handling of DES-001 v13 §9 are TASK-60's work"
-    - id: SPEC-001/US-3.AC-2
+        - "Server side only. The proof against dev is TC-3.1.2 (TASK-58, TASK-60, PLAN-001 v21). The race fix and failure handling of ARCH-001 v13 §9 are TASK-60's work"
+    - id: CP-001/US-3.AC-2
       verdict: met
       evidence:
         - "RequestAccountDeletion.kt:47-48 (email read with AdminGetUser for the token's username, exact compare, 422 EMAIL_MISMATCH), as Q-TASK-32-2 (a) confirms"
         - "RequestAccountDeletionContractTest.anotherEmailIsEmailMismatchAndNothingHappens (other address, empty, padded and upper-case: nothing disabled or started)"
         - "RequestAccountDeletionContractTest.anAccountThatNoLongerExistsHasNoEmailToMatch (422, as Q-TASK-32-3 (a) confirms)"
   test_cases: []              # the task's tests and writes_tests are empty
-  design_conformance:
+  architecture_conformance:
     - id: requestAccountDeletion
       verdict: met
       evidence:
         - "infra/lib/service/api-routes.ts:16 POST /profile/deletion, a JWT route (infra/test/service/api-stack.test.ts)"
         - "RequestAccountDeletion.kt:43-57: 202 with an empty body; 422 EMAIL_MISMATCH or VALIDATION_ERROR, both in the contract's Error enum"
         - "Identity from the token only: Caller(userId, username) from the claims; AccountDeletion.kt:10-12"
-        - "DES-001 v13 §9: a disabled, not yet deleted account answers 202 and starts again (anAccountThatIsAlreadyDisabledCanBeDeletedAgain); a failed start answers 500 (aDeletionThatCouldNotBeStartedIsNotAccepted). The AccountDeletionStartFailed metric belongs to TASK-60"
+        - "ARCH-001 v13 §9: a disabled, not yet deleted account answers 202 and starts again (anAccountThatIsAlreadyDisabledCanBeDeletedAgain); a failed start answers 500 (aDeletionThatCouldNotBeStartedIsNotAccepted). The AccountDeletionStartFailed metric belongs to TASK-60"
     - id: AP-8
       verdict: met
       evidence:
@@ -54,7 +54,7 @@ ai_review:
         - "DynamoDbUserData.kt:28-45 Query PK = USER#u with consistentRead(true), paged; BatchWriteItem in chunks of 25, unprocessed items retried (DynamoDbUserData.kt:48-57)"
         - "DeleteAccount.kt:25 AdminDeleteUser last (CognitoAccountAdmin.kt:17-23)"
         - "DeleteAccountTest (7 tests), AccountDeletionHandlerTest"
-        - "AP-8's on-failure destination (DES-001 v13) is assigned to TASK-60 in PLAN-001 v21"
+        - "AP-8's on-failure destination (ARCH-001 v13) is assigned to TASK-60 in PLAN-001 v21"
     - id: D-4
       verdict: met
       evidence:

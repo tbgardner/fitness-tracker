@@ -34,9 +34,9 @@ ai_review:
     - { id: TC-2.5.1, verdict: proven, evidence: ["LoginE2eTest.tc_2_5_1 password reset changes the password (LoginE2eTest.kt:54)", "newest RESET code + Squat2027; log-in with Squat2027 works; Lift2026 refused with auth_error_invalid_credentials (:78)"] }
     - { id: TC-2.7.3, verdict: proven, evidence: ["LoginUiTest.tc_2_7_3 ... (LoginUiTest.kt:46)", "verified.user@example.com, TooManyAttempts faked, too-many-attempts message shown, invalid-credentials message not shown, signed out"] }
     - { id: TC-2.8.3, verdict: proven, evidence: ["PasswordResetUiTest tc_2_8_3 x2 (PasswordResetUiTest.kt:24,27), one per example row", "startPasswordReset / confirmPasswordReset (with Squat2027) refused with TooManyAttempts; message shown as text and label; signed out"] }
-  design_conformance:
-    - { id: "DES-001 §3.1 Message resources (context)", verdict: met, evidence: ["AuthScreens.kt:123 checks getString(key) as text and as contentDescription", "Journey.kt:137 checks the strings.xml value with getByText and getByLabel"] }
-    - { id: "DES-001 §3.1 Cognito client faked by its public results (TST-001 levels: ui)", verdict: met, evidence: ["FakeCognitoClient.kt implements CognitoClient and returns only AuthResult success values / AuthError cases", "AuthScreens.kt:56 starts App(cognitoClient, apiClient) with a MockEngine API client"] }
+  architecture_conformance:
+    - { id: "ARCH-001 §3.1 Message resources (context)", verdict: met, evidence: ["AuthScreens.kt:123 checks getString(key) as text and as contentDescription", "Journey.kt:137 checks the strings.xml value with getByText and getByLabel"] }
+    - { id: "ARCH-001 §3.1 Cognito client faked by its public results (TST-001 levels: ui)", verdict: met, evidence: ["FakeCognitoClient.kt implements CognitoClient and returns only AuthResult success values / AuthError cases", "AuthScreens.kt:56 starts App(cognitoClient, apiClient) with a MockEngine API client"] }
   findings:
     - id: F-1
       severity: major
@@ -61,7 +61,7 @@ ai_review:
         opened directly.
       suggestion: >
         Assert the login screen right after the back navigation. Also open the calendar directly (its URL or route) and assert the
-        login screen again. If the Spec/Design doesn't name how the calendar is opened, add it to Q-TASK-14-3.
+        login screen again. If the Change proposal/Architecture doesn't name how the calendar is opened, add it to Q-TASK-14-3.
     - id: F-3
       severity: major
       about: Definition of done item 3; change request description
@@ -79,7 +79,7 @@ ai_review:
       about: TC-1.2.1, Q-TASK-14-1, Q-TASK-14-3
       text: >
         How "the privacy-notice checkbox is highlighted" is observed is a reading the test chose (SemanticsProperties.Error,
-        AuthScreens.kt:111). Q-TASK-14-3 rightly leaves it open, so TC-1.2.1 isn't proven against the Spec yet. Q-TASK-14-1 (field
+        AuthScreens.kt:111). Q-TASK-14-3 rightly leaves it open, so TC-1.2.1 isn't proven against the Change proposal yet. Q-TASK-14-1 (field
         labels, button texts) is also open, and 8 cases depend on it. Merging now would turn these guesses into requirements on
         TASK-28 / TASK-29 without a decision.
       suggestion: Get Q-TASK-14-1 and Q-TASK-14-3 answered (or recorded as accepted proposals), then adjust AuthTexts / Texts and the highlight check.

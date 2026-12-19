@@ -21,7 +21,7 @@ checks:
 
 ai_review:
   reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
-  acceptance_criteria: []  # the task's covers is empty (test task; PLAN-001/TASK-48 covers SPEC-001/US-2.AC-4 and SPEC-001/US-7.AC-2)
+  acceptance_criteria: []  # the task's covers is empty (test task; PLAN-001/TASK-48 covers CP-001/US-2.AC-4 and CP-001/US-7.AC-2)
   test_cases:              # the task's writes_tests (its tests list is empty)
     - id: TC-2.4.1
       verdict: proven
@@ -50,7 +50,7 @@ ai_review:
         - "Given: A creates 'Landmine Press', the case's exact name (:88)"
         - "When: B lists exercises, then requests previous performance for A's exercise id (:92-95)"
         - "Then: the exercise is not listed, by id or by name (:99), and the request gets 404 with code NOT_FOUND (:94, :100)"
-  design_conformance: []   # implements is empty
+  architecture_conformance: []   # implements is empty
   findings:
     - id: F-1
       severity: minor
@@ -59,7 +59,7 @@ ai_review:
         The DoD asks the change request to list each case that may fail with its implementing task. The description
         only says "the hardening implementation (the task that implements the isolation behaviour)". It names no task
         and doesn't list the cases one by one. PLAN-001/TASK-48 is the task with tests [TC-2.4.1, TC-2.4.2, TC-2.4.3,
-        TC-7.2.1] and covers SPEC-001/US-2.AC-4 and SPEC-001/US-7.AC-2.
+        TC-7.2.1] and covers CP-001/US-2.AC-4 and CP-001/US-7.AC-2.
       suggestion: "Add to the description: TC-2.4.1, TC-2.4.2, TC-2.4.3 and TC-7.2.1 → PLAN-001/TASK-48."
       waits_on: null
     - id: F-2

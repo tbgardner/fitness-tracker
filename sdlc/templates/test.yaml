@@ -1,17 +1,17 @@
 # TST-000 — acceptance test design (template)
 #
 # Two parts, two authors, two gates:
-#   1. test_cases — written right after the Spec is approved, by a test agent that sees ONLY the Spec
+#   1. test_cases — written right after the Change proposal is approved, by a test agent that sees ONLY the Change proposal
 #      (black-box). Approved by the PM: "these examples are what I meant".
-#   2. strategy + each case's `level` — added after the Design is approved. Approved by the tech lead.
+#   2. strategy + each case's `level` — added after the Architecture is approved. Approved by the tech lead.
 # The artifact is `approved` only when both approvals are recorded. The Plan consumes approved TSTs only.
 #
 # AGENT INSTRUCTIONS — test cases (delete when filled)
-# - Every Spec AC gets at least one case. Add boundary and negative cases the AC implies
+# - Every Change proposal AC gets at least one case. Add boundary and negative cases the AC implies
 #   (limits ±1, empty, duplicates, other users' data, time zones).
 # - Use concrete data and real values. One case = one behaviour.
-# - Never invent an expected result the Spec doesn't state. If the Spec is silent, raise an open
-#   question; its answer may need a new Spec version (Spec rule 9).
+# - Never invent an expected result the Change proposal doesn't state. If the Change proposal is silent, raise an open
+#   question; its answer may need a new Change proposal version (Change proposal rule 9).
 # - `examples` turns one case into a data-driven table (each row must give the same outcome).
 #
 # AGENT INSTRUCTIONS — strategy (delete when filled)
@@ -21,13 +21,13 @@
 
 id: TST-000
 type: test
-title: "<same name as the spec>"
+title: "<same name as the Change proposal>"
 version: 1
 status: draft            # draft | in_review | approved | superseded
 parents:
-  - id: SPEC-000
+  - id: CP-000
     version: 1           # cases are written from this
-  - id: DES-000
+  - id: ARCH-000
     version: 1           # strategy and levels are based on this
 owner: "<PM for cases, tech lead for strategy>"
 drafted_by: "<agent or person>"
@@ -49,14 +49,14 @@ strategy:
   environments: []
   test_data: ""
   ownership: ""
-  nfr_approach: {}       # SPEC-000/NFR-n: how it is tested
+  nfr_approach: {}       # CP-000/NFR-n: how it is tested
   automation_target: 95  # % of cases not `manual` (framework default 95)
   automation_exception: null  # tech lead's written reason if below target
   exit_criteria: []
 
 test_cases:
   - id: TC-1.1.1         # TC-<story>.<AC>.<n>
-    verifies: [SPEC-000/US-1.AC-1]
+    verifies: [CP-000/US-1.AC-1]
     kind: positive       # positive | negative | boundary
     level: null          # filled in the strategy part
     # manual_reason:     # required if level is manual: human_judgement | physical_device_or_service | legal_requirement
@@ -78,4 +78,4 @@ changelog:
   - version: 1
     date: YYYY-MM-DD
     author: ""
-    change: Initial test design from SPEC-000 v1 and DES-000 v1
+    change: Initial test design from CP-000 v1 and ARCH-000 v1

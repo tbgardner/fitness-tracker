@@ -16,7 +16,7 @@ origin: >
   `workflow_dispatch`, so `gh workflow run pr-pipeline.yml --ref <branch>` runs everything, iOS included. Also corrects FLC-034:
   TST-001 v10 says iOS stays covered by "shared unit and ui tests on iOS" in the pull-request pipeline; only the shared unit tests
   ran there, and after this change they run only by hand. Not changed: release.yml and release-matrix.yml keep their iOS jobs,
-  so a store release still builds and tests iOS (DES-001/D-10).
+  so a store release still builds and tests iOS (ARCH-001/D-10).
 created: 2026-12-14
 drafted_by: "Claude (chat), for the tech lead"
 
@@ -36,7 +36,7 @@ eligibility:
   fits_one_task: true                       # size S: one workflow file
 
 artifact_changes:
-  - artifact: DES-001
+  - artifact: ARCH-001
     from_version: 21
     to_version: 22
     change: >
@@ -55,7 +55,7 @@ artifact_changes:
   - artifact: PLAN-001
     from_version: 34
     to_version: 35
-    change: "parents: DES-001 v22, TST-001 v11; a changelog row naming FLC-035; the view regenerated. No task changes."
+    change: "parents: ARCH-001 v22, TST-001 v11; a changelog row naming FLC-035; the view regenerated. No task changes."
   - artifact: CON
     from_version: 1
     to_version: 2
@@ -77,7 +77,7 @@ task:
   components: [COMP-11]    # .github/workflows/pr-pipeline.yml
   context:
     - ".github/workflows/pr-pipeline.yml: jobs ios, acceptance-gate (needs ios), release-lanes (matrix os), pr-pipeline (needs all)"
-    - "DES-001 §10 (Pipeline on every pull request); TST-001 strategy.levels.unit and .e2e; constitution P-15"
+    - "ARCH-001 §10 (Pipeline on every pull request); TST-001 strategy.levels.unit and .e2e; constitution P-15"
   change: >
     1. Job `ios`: run only on workflow_dispatch (its `if` adds github.event_name == 'workflow_dispatch'). 2. Job `release-lanes`:
     the matrix is [ubuntu-latest, macos-latest] on workflow_dispatch and [ubuntu-latest] otherwise. 3. Job `acceptance-gate`: it

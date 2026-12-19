@@ -8,10 +8,10 @@ title: "Add a workflow_dispatch release-matrix workflow and make the acceptance 
 status: done                        # draft | in_review | approved | done | rejected — done 2026-12-10: #251 merged (f3f99b4)
 origin: >
   PLAN-001/TASK-55 open question Q-TASK-55-1 (blocking: yes, needs_change_in: [COMP-11]); TASK-55 has no change
-  request yet. TASK-55 must run the ui suite on the device and browser matrix (SPEC-001/NFR-6) and the date checks in
-  UTC+2 and UTC−5 (SPEC-001/NFR-10). TST-001's nfr_approach: "The ui and e2e suites run on the full device and browser
+  request yet. TASK-55 must run the ui suite on the device and browser matrix (CP-001/NFR-6) and the date checks in
+  UTC+2 and UTC−5 (CP-001/NFR-10). TST-001's nfr_approach: "The ui and e2e suites run on the full device and browser
   matrix before each release" (NFR-6) and "Time-zone cases (TC-4.2.1, TC-8.1.3) run with device time zones UTC+2 and
-  UTC−5" (NFR-10); DES-001 §8 names a "browser test matrix" for NFR-6. No workflow runs that matrix, and `.github/**`
+  UTC−5" (NFR-10); ARCH-001 §8 names a "browser test matrix" for NFR-6. No workflow runs that matrix, and `.github/**`
   is COMP-11's, outside TASK-55's paths (COMP-2, COMP-3). Evidence from the question and the earlier draft of this
   record: the post-deployment job (deploy.yml, acceptance-dev) runs e2e only in Playwright Chromium and on one Android
   emulator (API 34); the nightly iOS run uses the default simulator; the ui level runs only in Karma's headless Chrome;
@@ -42,7 +42,7 @@ eligibility:
   no_new_story_or_capability: true
   no_new_or_changed_api_operation: true
   no_data_model_change: true
-  no_new_component_or_decision: true        # COMP-11 pipeline; DES-001 §8 already names the browser test matrix for NFR-6,
+  no_new_component_or_decision: true        # COMP-11 pipeline; ARCH-001 §8 already names the browser test matrix for NFR-6,
                                             # §10's environment dev and test role are reused as the nightly iOS run uses them
   no_nfr_threshold_change: true
   no_constitution_exception: true
@@ -63,7 +63,7 @@ task:
   components: [COMP-11]
   context:
     - "PLAN-001/TASK-55 Q-TASK-55-1 and Q-FLC-013-1, with the human's answers (origin)"
-    - "SPEC-001/NFR-6, SPEC-001/NFR-10; TST-001 nfr_approach for both; DES-001 §8 (NFR-6), §10"
+    - "CP-001/NFR-6, CP-001/NFR-10; TST-001 nfr_approach for both; ARCH-001 §8 (NFR-6), §10"
     - ".github/workflows/nightly-ios-e2e.yml (pattern: environment dev, test role, acceptance helper, check_cases.py gate)"
     - ".github/workflows/deploy.yml, job acceptance-dev (pattern for the browser and Android e2e steps)"
     - "tests/acceptance/build.gradle.kts: generateKarmaConfig, e2eBrowserTest, installPlaywrightBrowsers"

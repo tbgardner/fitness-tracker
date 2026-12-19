@@ -15,7 +15,7 @@ origin: >
   (onVerifiedWithoutSignIn); logging in after "Verify your email" (TC-1.6.2) ends in "Something went wrong. Please try again."
   The test output has the cause: "Cognito client: unexpected error TokenStorage" 26 times and "unexpected error
   IllegalStateException" 14 times. DefaultCognitoClient.signIn writes the tokens to the iOS Keychain right after Cognito answers
-  (DES-001 D-11), and KeychainValue's check() throws IllegalStateException ("Keychain write failed: <status>") when SecItemAdd
+  (ARCH-001 D-11), and KeychainValue's check() throws IllegalStateException ("Keychain write failed: <status>") when SecItemAdd
   fails. The iOS e2e cases run as a Kotlin/Native test binary (linkDebugTestIosSimulatorArm64, started by simctl spawn), not as
   a signed app: it has no entitlements, and the iOS Keychain refuses a process without them (typically errSecMissingEntitlement,
   -34018). The installed, signed app is not affected: PLAN-001/TASK-56's screen-reader review signed in on iOS. HTTPS and
@@ -67,7 +67,7 @@ task:
     and a developer running :acceptance:e2eIosTest, get it the same way; the workflow file needs no change. 3. Run nightly-ios-e2e
     by hand after merge and read the result. If the probe still fails, don't change the app or replace the Keychain in the tests
     (that would stop the e2e level from testing D-11's storage): raise an open question for the tech lead with the status and the
-    options (a hosted test app; an in-memory token storage for the e2e level only, as a Design decision). The cases' data and
+    options (a hosted test app; an in-memory token storage for the e2e level only, as an Architecture decision). The cases' data and
     assertions stay as they are; FLC-030's 70 s evidence wait can stay.
   definition_of_done:
     - "The pull-request pipeline passes; ktlint passes"

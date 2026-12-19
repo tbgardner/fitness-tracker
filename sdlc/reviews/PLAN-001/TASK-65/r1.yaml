@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-4.AC-1
+    - id: CP-001/US-4.AC-1
       verdict: unclear
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:99-121 (send: createWorkout, then onSaved)"
@@ -35,8 +35,8 @@ ai_review:
         - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LogWorkoutE2eTest.kt:31 `tc_4_1_1 a saved workout shows a chest dot on today in the calendar` (case data and then: Barbell Bench Press 60×10, 65×8, 70×6; Chest dot inside today's cell; level e2e)"
         - "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/LogWorkoutE2eTest.kt:30 tc_4_1_1_aSavedWorkoutShowsAChestDotOnTodayInTheCalendar (same data)"
         - "The last dev run (48947066933) failed on browser and Android. Head dddba55 has not run against dev, and the change request has no cause or fix for the Android failure (F-1)."
-  design_conformance:
-    - id: "DES-001 §3.2"
+  architecture_conformance:
+    - id: "ARCH-001 §3.2"
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:337-339 'Add set to <exercise name>' (ScreenLabels.addSet), unchanged"
@@ -44,7 +44,7 @@ ai_review:
   findings:
     - id: F-1
       severity: major
-      about: "TC-4.1.1 on Android; SPEC-001/US-4.AC-1"
+      about: "TC-4.1.1 on Android; CP-001/US-4.AC-1"
       text: >-
         The human's answer on the change request reports two separate failures in deploy run 48947066933. This commit
         addresses only the browser one: the "Add set to" click lands where the button used to be after the layout shifts.
@@ -55,7 +55,7 @@ ai_review:
         listWorkouts for December returns the workout. The change request reports none of them, raises no question,
         and doesn't mention Android. So the definition-of-done item "Acceptance tests pass: TC-4.1.1" has a known
         failure with no cause found. One cause the code allows: the server refuses with 422 FUTURE_DATE when the
-        device clock is more than 5 minutes ahead of the server's (DES-001 D-8; LogWorkoutScreen.kt:107-109 then shows
+        device clock is more than 5 minutes ahead of the server's (ARCH-001 D-8; LogWorkoutScreen.kt:107-109 then shows
         the error and stays on the screen). The test's `app.see("Calendar")` passes anyway, and TC-8.1.3, which uses an
         explicit past date, passes. This is a hypothesis, not a confirmed cause.
       suggestion: >-

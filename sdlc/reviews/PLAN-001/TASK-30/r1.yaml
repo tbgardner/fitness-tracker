@@ -22,12 +22,12 @@ checks:
 ai_review:
   reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria:
-    - { id: SPEC-001/US-2.AC-1, verdict: unclear, evidence: ["auth/LoginScreen.kt:41 (signIn)", "home/SignedInShell.kt:36-42 (Calendar, PRs, Profile; the calendar first)", "home/ProfileScreen.kt:34 (getProfile)", "LoginAndProfileTest.aLoginLeadsToTheCalendarAndALogoutBackToAnEmptyLoginForm, theProfileScreenShowsTheProfileOfGetProfile", "The workouts, calendar and PRs are empty until TASK-46 and TASK-47, and TC-2.1.1 can't run: waits on F-1 (Q-TASK-30-1)"] }
-    - { id: SPEC-001/US-2.AC-2, verdict: met, evidence: ["auth/LoginScreen.kt:41-45 (any failure shows AuthError.message)", "auth/AuthMessages.kt:19 (InvalidCredentials -> auth_error_invalid_credentials)", "LoginUiTest.tc_2_2_2 refused login shows the one generic error"] }
-    - { id: SPEC-001/US-2.AC-3, verdict: met, evidence: ["home/SignedInShell.kt:39 (Log out)", "App.kt:60-62 (signOut)", "App.kt:52-53 (user-data screens only while the session is SignedIn; the shell keeps no back stack)", "LoginE2eTest.tc_2_3_1 after logout the calendar needs a login again (runs against dev after deployment)", "LoginAndProfileTest.aLoginLeadsToTheCalendarAndALogoutBackToAnEmptyLoginForm"] }
-    - { id: SPEC-001/US-2.AC-5, verdict: met, evidence: ["auth/ForgotPasswordScreen.kt:65 (startPasswordReset)", "auth/ForgotPasswordScreen.kt:76-82 (rule check, confirmPasswordReset, then onPasswordChanged)", "auth/AuthFlow.kt (Login with auth_info_password_changed)", "LoginE2eTest.tc_2_5_1 password reset changes the password (dev, after deployment)", "LoginAndProfileTest.aChangedPasswordLeadsToTheLoginScreen"] }
-    - { id: SPEC-001/US-2.AC-7, verdict: met, evidence: ["auth/LoginScreen.kt:43", "auth/AuthMessages.kt:24 (TooManyAttempts -> auth_error_too_many_attempts)", "LoginUiTest.tc_2_7_3 login refused for too many attempts shows the too-many-attempts error"] }
-    - { id: SPEC-001/US-2.AC-8, verdict: met, evidence: ["auth/ForgotPasswordScreen.kt:65,81 with showError", "PasswordResetUiTest.tc_2_8_3 asking for a reset code is refused for too many attempts", "PasswordResetUiTest.tc_2_8_3 entering a reset code with the new password is refused for too many attempts"] }
+    - { id: CP-001/US-2.AC-1, verdict: unclear, evidence: ["auth/LoginScreen.kt:41 (signIn)", "home/SignedInShell.kt:36-42 (Calendar, PRs, Profile; the calendar first)", "home/ProfileScreen.kt:34 (getProfile)", "LoginAndProfileTest.aLoginLeadsToTheCalendarAndALogoutBackToAnEmptyLoginForm, theProfileScreenShowsTheProfileOfGetProfile", "The workouts, calendar and PRs are empty until TASK-46 and TASK-47, and TC-2.1.1 can't run: waits on F-1 (Q-TASK-30-1)"] }
+    - { id: CP-001/US-2.AC-2, verdict: met, evidence: ["auth/LoginScreen.kt:41-45 (any failure shows AuthError.message)", "auth/AuthMessages.kt:19 (InvalidCredentials -> auth_error_invalid_credentials)", "LoginUiTest.tc_2_2_2 refused login shows the one generic error"] }
+    - { id: CP-001/US-2.AC-3, verdict: met, evidence: ["home/SignedInShell.kt:39 (Log out)", "App.kt:60-62 (signOut)", "App.kt:52-53 (user-data screens only while the session is SignedIn; the shell keeps no back stack)", "LoginE2eTest.tc_2_3_1 after logout the calendar needs a login again (runs against dev after deployment)", "LoginAndProfileTest.aLoginLeadsToTheCalendarAndALogoutBackToAnEmptyLoginForm"] }
+    - { id: CP-001/US-2.AC-5, verdict: met, evidence: ["auth/ForgotPasswordScreen.kt:65 (startPasswordReset)", "auth/ForgotPasswordScreen.kt:76-82 (rule check, confirmPasswordReset, then onPasswordChanged)", "auth/AuthFlow.kt (Login with auth_info_password_changed)", "LoginE2eTest.tc_2_5_1 password reset changes the password (dev, after deployment)", "LoginAndProfileTest.aChangedPasswordLeadsToTheLoginScreen"] }
+    - { id: CP-001/US-2.AC-7, verdict: met, evidence: ["auth/LoginScreen.kt:43", "auth/AuthMessages.kt:24 (TooManyAttempts -> auth_error_too_many_attempts)", "LoginUiTest.tc_2_7_3 login refused for too many attempts shows the too-many-attempts error"] }
+    - { id: CP-001/US-2.AC-8, verdict: met, evidence: ["auth/ForgotPasswordScreen.kt:65,81 with showError", "PasswordResetUiTest.tc_2_8_3 asking for a reset code is refused for too many attempts", "PasswordResetUiTest.tc_2_8_3 entering a reset code with the new password is refused for too many attempts"] }
   test_cases:
     - { id: TC-2.1.1, verdict: not_proven, evidence: ["LoginE2eTest.tc_2_1_1 login shows the user's own workout, PRs and profile: ends in an unconditional fail() at LoginE2eTest.kt:21. The Given needs a logged workout and the Then needs the calendar and PR screens from later tasks. Waits on F-1 (Q-TASK-30-1)"] }
     - { id: TC-2.2.2, verdict: proven, evidence: ["LoginUiTest.tc_2_2_2 refused login shows the one generic error: ui level, user@example.com; asserts the text and content description of auth_error_invalid_credentials, SignedOut, Log in still shown, no signed-in screen; Acceptance gate success"] }
@@ -35,17 +35,17 @@ ai_review:
     - { id: TC-2.5.1, verdict: proven, evidence: ["LoginE2eTest.tc_2_5_1 password reset changes the password: e2e level, Squat2027; logs in with the new password, then shows auth_error_invalid_credentials for the old one. The labels match ScreenLabels (Send reset code, Code, New password, Change password). Checked against the author's faked stand-in; the dev run happens after deployment"] }
     - { id: TC-2.7.3, verdict: proven, evidence: ["LoginUiTest.tc_2_7_3 login refused for too many attempts shows the too-many-attempts error: ui level, verified.user@example.com; asserts auth_error_too_many_attempts is shown, auth_error_invalid_credentials is not, and SignedOut; Acceptance gate success"] }
     - { id: TC-2.8.3, verdict: proven, evidence: ["PasswordResetUiTest.tc_2_8_3 asking for a reset code …, tc_2_8_3 entering a reset code with the new password Squat2027 …: one test per row, ui level, verified.user@example.com; asserts auth_error_too_many_attempts (text and label), SignedOut, no signed-in screen; Acceptance gate success"] }
-  design_conformance:
+  architecture_conformance:
     - { id: D-7, verdict: met, evidence: ["The email is the username: the screens send the trimmed email to signIn and startPasswordReset (LoginScreen.kt:41, ForgotPasswordScreen.kt:65). No Cognito call outside COMP-1"] }
     - { id: D-11, verdict: met, evidence: ["Every auth call goes through the COMP-1 CognitoClient (LoginScreen.kt:41, ForgotPasswordScreen.kt:65,81, App.kt:62). The app stores no tokens; the session comes from cognitoClient.session (App.kt:45)"] }
-    - { id: getProfile, verdict: met, evidence: ["home/ProfileScreen.kt:34 via FitnessApiClient (token from the AccessTokenProvider, no user id sent)", "ProfileScreen.kt:38: a 404 signs out (DES-001 §9 'The apps treat a 404 from getProfile as signed out')", "LoginAndProfileTest.aProfileThatIsNotFoundSignsOutWithoutSayingTheSessionExpired"] }
-    - { id: "DES-001 §3.1 Message resources", verdict: met, evidence: ["ui/Controls.kt:96-105 (Message sets the resource value as text and contentDescription)", "auth/AuthMessages.kt"] }
-    - { id: "DES-001 §3.1 SessionExpired", verdict: met, evidence: ["App.kt:52-62,78-87 (a session that ends without the app asking shows auth_info_session_expired)", "LoginAndProfileTest.aSessionThatEndsByItselfIsSaidOnTheLoginScreen"] }
-    - { id: "DES-001 §3.2 Screen labels", verdict: met, evidence: ["ui/ScreenLabels.kt (New password, Send reset code, Change password, Calendar, PRs, Profile)", "home/SignedInShell.kt:19-23"] }
+    - { id: getProfile, verdict: met, evidence: ["home/ProfileScreen.kt:34 via FitnessApiClient (token from the AccessTokenProvider, no user id sent)", "ProfileScreen.kt:38: a 404 signs out (ARCH-001 §9 'The apps treat a 404 from getProfile as signed out')", "LoginAndProfileTest.aProfileThatIsNotFoundSignsOutWithoutSayingTheSessionExpired"] }
+    - { id: "ARCH-001 §3.1 Message resources", verdict: met, evidence: ["ui/Controls.kt:96-105 (Message sets the resource value as text and contentDescription)", "auth/AuthMessages.kt"] }
+    - { id: "ARCH-001 §3.1 SessionExpired", verdict: met, evidence: ["App.kt:52-62,78-87 (a session that ends without the app asking shows auth_info_session_expired)", "LoginAndProfileTest.aSessionThatEndsByItselfIsSaidOnTheLoginScreen"] }
+    - { id: "ARCH-001 §3.2 Screen labels", verdict: met, evidence: ["ui/ScreenLabels.kt (New password, Send reset code, Change password, Calendar, PRs, Profile)", "home/SignedInShell.kt:19-23"] }
   findings:
     - id: F-1
       severity: major
-      about: "TC-2.1.1, SPEC-001/US-2.AC-1"
+      about: "TC-2.1.1, CP-001/US-2.AC-1"
       text: "TC-2.1.1 is in this task's tests, but its acceptance test ends in an unconditional fail() (tests/acceptance/src/e2eBrowser/.../LoginE2eTest.kt:21). Its Given needs a logged workout and its Then needs the calendar and PR screens (TASK-46, TASK-47, which depend on TASK-30). Nothing in this task's paths can make it pass. The test's comment still names TASK-29 as the implementing task."
       suggestion: "Answer Q-TASK-30-1. The author proposes (a): a new PLAN-001 version moves TC-2.1.1 to a task after TASK-46 and TASK-47, and a test task writes the Given."
       waits_on: Q-TASK-30-1
@@ -58,7 +58,7 @@ ai_review:
     - id: F-3
       severity: major
       about: "home/ProfileScreen.kt:38-41"
-      text: "For a getProfile failure other than 404, the screen shows auth_error_unexpected (an error answer) or auth_error_network (no readable answer). Choosing the tab again retries. DES-001 §3.1 defines these keys for Cognito client errors, and no source says which messages API failures show. This is a chosen reading."
+      text: "For a getProfile failure other than 404, the screen shows auth_error_unexpected (an error answer) or auth_error_network (no readable answer). Choosing the tab again retries. ARCH-001 §3.1 defines these keys for Cognito client errors, and no source says which messages API failures show. This is a chosen reading."
       suggestion: "Answer Q-TASK-30-3."
       waits_on: Q-TASK-30-3
     - id: F-4
@@ -70,7 +70,7 @@ ai_review:
     - id: F-5
       severity: note
       about: "auth/ForgotPasswordScreen.kt:76"
-      text: "Password reset now also uses the app-side meetsPasswordRule (auth/PasswordRule.kt). DES-001 §3.1 puts the rule in the COMP-1 validators. This was already raised in TASK-29, and the draft FLC-008 moves the rule to COMP-1; this call site will need to follow it."
+      text: "Password reset now also uses the app-side meetsPasswordRule (auth/PasswordRule.kt). ARCH-001 §3.1 puts the rule in the COMP-1 validators. This was already raised in TASK-29, and the draft FLC-008 moves the rule to COMP-1; this call site will need to follow it."
       suggestion: "Update this call when FLC-008 merges."
       waits_on: COMP-1
     - id: F-6

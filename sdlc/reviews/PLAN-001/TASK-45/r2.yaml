@@ -22,14 +22,14 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-5.AC-1
+    - id: CP-001/US-5.AC-1
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:258-273 shows one row per set number up to the larger of entered and previous sets. A row with no set entered yet shows only PreviousCell, so previous sets appear as soon as the exercise is added"
-        - "LogWorkoutScreen.kt:261 shows the date line '<day> <month>' (previousDate, DES-001 §3.2)"
+        - "LogWorkoutScreen.kt:261 shows the date line '<day> <month>' (previousDate, ARCH-001 §3.2)"
         - "LogWorkoutScreen.kt:282-286 PreviousCell puts contentDescription 'Previous performance set <n>' on the text node, with text '<reps> × <weight>'"
         - "Proven by TC-5.1.1 (see below)"
-    - id: SPEC-001/US-5.AC-2
+    - id: CP-001/US-5.AC-2
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:265-266 SetRow gets previousSets.getOrNull(index), so rows line up by set number. PreviousCell gives empty text when there is no previous set (LogWorkoutScreen.kt:285)"
@@ -45,8 +45,8 @@ ai_review:
       verdict: proven
       evidence:
         - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/PreviousPerformanceUiTest.kt:23 name starts with tc_5_2_1; level ui; 3 previous sets and 4 entered; asserts rows 1-3 line up by number and row 4 is empty. Passed in 'Acceptance gate (unit, contract, ui, infra)' at 2d258fc"
-  design_conformance:
-    - id: SPEC-001/BR-3
+  architecture_conformance:
+    - id: CP-001/BR-3
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:166-183 sends the draft's performedAt as before, plus excludeWorkoutId. The server picks the workout (getPreviousPerformance)"
@@ -54,7 +54,7 @@ ai_review:
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:173 apiClient.getPreviousPerformance(exerciseId, performedAt, excludeWorkoutId). A null previous gives FirstTime (LogWorkoutScreen.kt:174, 259). A failure gives the catch-all message (LogWorkoutScreen.kt:178, 258)"
-    - id: DES-001 §3.2 (previous performance labels)
+    - id: ARCH-001 §3.2 (previous performance labels)
       verdict: met
       evidence:
         - "ScreenLabels.previousOfSet = 'Previous performance set <n>' on the node that shows the text (LogWorkoutScreen.kt:285). Text '<reps> × <weight>'. Date '<day> <month>' (previousDate)"
@@ -63,8 +63,8 @@ ai_review:
       severity: note
       about: "Decided by standing answer: SA-1 (first-time text)"
       text: >-
-        "First time logging this exercise" is given word for word in SPEC-001/US-5.AC-3, so it needs no standing answer.
-        Adding it as a string resource follows DES-001 §3.1. This is only a correction to the description.
+        "First time logging this exercise" is given word for word in CP-001/US-5.AC-3, so it needs no standing answer.
+        Adding it as a string resource follows ARCH-001 §3.1. This is only a correction to the description.
       suggestion: ""
       waits_on: null
   outcome: approved

@@ -101,7 +101,7 @@ android {
 }
 
 // The contract tests read the approved OpenAPI document straight from the artifacts folder (read-only).
-val openApiDocument = rootProject.layout.projectDirectory.file("sdlc/artifacts/fitness-tracker/DES-001.openapi.yaml")
+val openApiDocument = rootProject.layout.projectDirectory.file("sdlc/artifacts/fitness-tracker/ARCH-001.openapi.yaml")
 
 tasks.named<Test>("jvmTest") {
     inputs.file(openApiDocument).withPropertyName("openApiDocument").withPathSensitivity(PathSensitivity.RELATIVE)

@@ -1,7 +1,7 @@
 """Add anchors to item definitions and turn item references into Markdown links.
 Usage: linkify.py <file> [<parent-brief-id>]
 A reference to another artifact links to its file wherever it is under sdlc/artifacts/ (another feature's folder too,
-L-033); a bare ID links only when this file defines it (a foreign one, such as another Spec's BR-5, stays plain)."""
+L-033); a bare ID links only when this file defines it (a foreign one, such as another Change proposal's BR-5, stays plain)."""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sdlc_lib import find_root, find_artifact
@@ -36,7 +36,7 @@ def keep(s):
     ph.append(s); return f'\x00{len(ph)-1}\x00'
 
 LOCAL = r'US-\d+\.AC-\d+|US-\d+|BR-\d+|NFR-\d+|G-\d+|CAP-\d+|M-\d+|Q-\d+|COMP-\d+|AP-\d+|D-\d+'
-ART = r'(?:BRF|SPEC|DES)-\d{3}'
+ART = r'(?:BRF|CP|ARCH)-\d{3}'
 out = []
 for line in body.split('\n'):
     # 0. inline code stays plain (links don't render inside it); existing links are left alone
@@ -55,7 +55,7 @@ for line in body.split('\n'):
     # 2. references to other artifacts
     line = re.sub(r'\b(' + ART + r')/(' + LOCAL + r')(?![\w-])', lambda m: keep(f'[{m.group(0)}]({art_href(m.group(1))}#{anchor(m.group(2))})'), line)
     line = re.sub(r'\b(' + ART + r') (Q-\d+)\b', lambda m: keep(f'[{m.group(1)}/{m.group(2)}]({art_href(m.group(1))}#{anchor(m.group(2))})'), line)
-    # 3. references within this artifact (skip Brief-only ids in a Spec and vice versa is not needed: ids are local)
+    # 3. references within this artifact (skip Brief-only ids in a Change proposal and vice versa is not needed: ids are local)
     line = re.sub(r'(?<![\w/#\[-])(' + LOCAL + r')(?![\w-])', lambda m: keep(f'[{m.group(1)}](#{anchor(m.group(1))})'), line)
     # restore
     while '\x00' in line:

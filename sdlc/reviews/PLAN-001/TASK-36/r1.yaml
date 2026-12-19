@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-4.AC-1
+    - id: CP-001/US-4.AC-1
       verdict: met
       evidence:
         - "backend/.../workout/CreateWorkout.kt:44-56 (201 with the stored workout)"
@@ -30,51 +30,51 @@ ai_review:
         - "CreateWorkoutTest.anEnabledUserWithoutAProfileGetsOneAndTheWorkoutIsCreated"
         - "DynamoDbWorkoutStoreTest.aCreateChecksTheProfileAndPutsTheWorkoutAndOnePerformanceItemPerExerciseInOneTransaction"
         - "WorkoutContractTest.theCreatedWorkoutMatchesTheSchemaOfStatus201"
-    - id: SPEC-001/US-4.AC-3
+    - id: CP-001/US-4.AC-3
       verdict: met
       evidence:
         - "backend/.../workout/DynamoDbWorkoutStore.kt:93 (sets stored as an ordered list)"
         - "CreateWorkoutTest.theWorkoutIsReadAsItWasLoggedWithDerivedValuesAndExerciseNames"
         - "LogWorkoutTest.tc_4_3_1_setsAreShownInTheOrderTheyWereEntered"
-    - id: SPEC-001/US-4.AC-4
+    - id: CP-001/US-4.AC-4
       verdict: met
       evidence:
         - "backend/.../workout/CreateWorkout.kt:45-47 (shared validateWorkout → 422) and :82-87 (non-integer reps → 422)"
         - "WorkoutContractTest.aRejectedInputMatchesTheSchemaOfStatus422 (reps 7.5, 101; weight 0, 1e400)"
-    - id: SPEC-001/US-4.AC-5
+    - id: CP-001/US-4.AC-5
       verdict: met
       evidence:
         - "backend/.../workout/CreateWorkout.kt:45-47 (NO_EXERCISES / NO_SETS from shared Validators.kt)"
         - "WorkoutContractTest.aRejectedInputMatchesTheSchemaOfStatus422 (exercises [] and sets [])"
-    - id: SPEC-001/US-4.AC-6
+    - id: CP-001/US-4.AC-6
       verdict: met
       evidence:
         - "backend/.../workout/CreateWorkout.kt:45-47 (DUPLICATE_EXERCISE from shared validateWorkout)"
         - "WorkoutContractTest.aRejectedInputMatchesTheSchemaOfStatus422 (squat twice → DUPLICATE_EXERCISE)"
-    - id: SPEC-001/US-4.AC-8
+    - id: CP-001/US-4.AC-8
       verdict: met
       evidence:
         - "backend/.../workout/CreateWorkout.kt:45 (only future dates rejected)"
         - "CreateWorkoutTest.theWorkoutIsReadAsItWasLoggedWithDerivedValuesAndExerciseNames (a past date is stored with its local date)"
-    - id: SPEC-001/US-4.AC-9
+    - id: CP-001/US-4.AC-9
       verdict: met
       evidence:
         - "backend/.../workout/CreateWorkout.kt:45 (SERVER_CLOCK_TOLERANCE from shared module, D-8)"
-        - "CreateWorkoutTest.theServerAllowsFiveMinutesOfClockDifference (FUTURE_DATE with the Spec's message)"
-    - id: SPEC-001/US-4.AC-10
+        - "CreateWorkoutTest.theServerAllowsFiveMinutesOfClockDifference (FUTURE_DATE with the Change proposal's message)"
+    - id: CP-001/US-4.AC-10
       verdict: met
       evidence:
         - "backend/.../workout/CreateWorkout.kt:45-47"
         - "CreateWorkoutTest.theLargestWorkoutIsStored"
         - "CreateWorkoutTest.aWorkoutOverTheSizeLimitsIsRejectedWithTheSpecsMessage"
         - "LogWorkoutTest.tc_4_10_2_aWorkoutWithExactly40ExercisesIsStored"
-    - id: SPEC-001/US-4.AC-11
+    - id: CP-001/US-4.AC-11
       verdict: met
       evidence:
         - "backend/.../workout/CreateWorkout.kt:45-47"
         - "CreateWorkoutTest.aWorkoutOverTheSizeLimitsIsRejectedWithTheSpecsMessage"
         - "LogWorkoutTest.tc_4_11_2_anExerciseWithExactly50SetsIsStored"
-    - id: SPEC-001/US-2.AC-4
+    - id: CP-001/US-2.AC-4
       verdict: met
       evidence:
         - "backend/.../workout/GetWorkout.kt:15-18 (user id from the token's claims; key USER#<caller>)"
@@ -94,10 +94,10 @@ ai_review:
       verdict: proven
       evidence:
         - "LogWorkoutTest.tc_4_11_2_anExerciseWithExactly50SetsIsStored: one exercise with 50 sets; asserts all are stored; runs after deployment (F-4)"
-  design_conformance:
+  architecture_conformance:
     - id: createWorkout
       verdict: met
-      evidence: ["backend/.../workout/CreateWorkout.kt:41-88", "infra/lib/service/api-routes.ts:17", "WorkoutContractTest (201, 404, 422 against DES-001.openapi.yaml)"]
+      evidence: ["backend/.../workout/CreateWorkout.kt:41-88", "infra/lib/service/api-routes.ts:17", "WorkoutContractTest (201, 404, 422 against ARCH-001.openapi.yaml)"]
     - id: getWorkout
       verdict: met
       evidence: ["backend/.../workout/GetWorkout.kt:14-24", "infra/lib/service/api-routes.ts:18", "WorkoutContractTest.theWorkoutMatchesTheSchemaOfStatus200", "WorkoutContractTest.anUnknownWorkoutMatchesTheSchemaOfStatus404"]
@@ -113,25 +113,25 @@ ai_review:
     - id: D-8
       verdict: met
       evidence: ["backend/.../workout/DynamoDbWorkoutStore.kt:70 (localDate in GSI1SK, UTC instant for order)", "backend/.../workout/CreateWorkout.kt:45 (5 minutes of tolerance)", "DynamoDbWorkoutStoreTest.theInstantsOfTheSortKeysSortInTheOrderOfTime"]
-    - id: SPEC-001/BR-4
+    - id: CP-001/BR-4
       verdict: met
       evidence: ["shared validateWorkout called at CreateWorkout.kt:45; not reimplemented in the backend"]
-    - id: SPEC-001/BR-7
+    - id: CP-001/BR-7
       verdict: met
       evidence: ["CreateWorkout.kt:45 via shared Validators.kt"]
-    - id: SPEC-001/BR-8
+    - id: CP-001/BR-8
       verdict: met
       evidence: ["CreateWorkout.kt:45 via shared Validators.kt"]
-    - id: SPEC-001/BR-9
+    - id: CP-001/BR-9
       verdict: met
       evidence: ["no PR or calendar snapshot stored; exercise names and muscle groups read on each request (WorkoutResponses.kt:16-37)"]
-    - id: SPEC-001/BR-10
+    - id: CP-001/BR-10
       verdict: met
       evidence: ["CreateWorkout.kt:45 via shared validatePerformedAt"]
-    - id: SPEC-001/BR-11
+    - id: CP-001/BR-11
       verdict: met
       evidence: ["CreateWorkout.kt:45 via shared Validators.kt"]
-    - id: "DES-001 §9 Deleted accounts"
+    - id: "ARCH-001 §9 Deleted accounts"
       verdict: met
       evidence: ["CreateWorkout.kt:69 and :75-80 (ensure-profile, then a second try, otherwise 404)", "CreateWorkoutTest.aDisabledOrUnknownUserWithoutAProfileIsNotFoundAndNothingIsStored", "CreateWorkoutTest.aProfileThatIsDeletedAgainBeforeTheWriteIsNotFound"]
   findings:
@@ -150,7 +150,7 @@ ai_review:
     - id: F-3
       severity: note
       about: "backend/.../workout/CreateWorkout.kt:69"
-      text: "If an exercise id is unknown, ensure-profile runs before the 422. A deleted account therefore gets 404, but an enabled user without a profile gets a profile even though the workout is rejected. This follows DES-001 §5.1 ('the first time ... a write finds no profile item') and is listed under Other choices."
+      text: "If an exercise id is unknown, ensure-profile runs before the 422. A deleted account therefore gets 404, but an enabled user without a profile gets a profile even though the workout is rejected. This follows ARCH-001 §5.1 ('the first time ... a write finds no profile item') and is listed under Other choices."
       suggestion: "None."
       waits_on: null
     - id: F-4

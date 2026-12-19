@@ -23,7 +23,7 @@ ai_review:
   reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []  # covers: []
   test_cases: []           # tests: [], writes_tests: []
-  design_conformance:
+  architecture_conformance:
     - id: D-12
       verdict: met
       evidence:
@@ -32,13 +32,13 @@ ai_review:
         - "infra/test/test-role.test.ts — trust, permissions, 'has no other policy attached', 'prod stack › has no test role and no role the GitHub OIDC provider can assume'"
         - ".github/workflows/deploy.yml acceptance-dev (environment dev, main only, test role); .github/workflows/nightly-ios-e2e.yml (environment dev, test role)"
         - "No pull_request_target; pr-pipeline runs only the ui and infra acceptance levels, never tests against dev"
-    - id: "DES-001 §9 (test role; no codes, tokens or emails in CI logs)"
+    - id: "ARCH-001 §9 (test role; no codes, tokens or emails in CI logs)"
       verdict: met
       evidence:
         - "tests/acceptance/build.gradle.kts — ignoreFailures; console shows FAILED events only, with no streams, exceptions, causes or stack traces; Karma captureConsole=false"
         - ".github/scripts/run-android-e2e.sh:19 — Gradle's output goes to build/e2e-android-gradle.log; the console prints only failed test names and totals (checked in round 2 with a fake Gradle that leaked an email and a code)"
         - "Helper Main.kt prints only the listen address and the error's class; test-role-arn.sh masks the account id"
-    - id: "DES-001 §10 (post-deployment job, nightly iOS run)"
+    - id: "ARCH-001 §10 (post-deployment job, nightly iOS run)"
       verdict: met
       evidence:
         - ".github/workflows/deploy.yml acceptance-dev — needs deploy-dev, environment dev, test role, helper, integration, browser e2e, Android emulator e2e, gate --levels integration e2e"
@@ -47,7 +47,7 @@ ai_review:
       verdict: met
       evidence:
         - "tests/acceptance-android/build.gradle.kts — com.android.test, targetProjectPath ':app', sources in ../acceptance/src/e2eAndroid/kotlin"
-        - "tests/acceptance/build.gradle.kts — e2eBrowser compilation and e2eBrowserTest (Playwright, acceptance.webAppUrl); DES-001 §9 CORS unchanged"
+        - "tests/acceptance/build.gradle.kts — e2eBrowser compilation and e2eBrowserTest (Playwright, acceptance.webAppUrl); ARCH-001 §9 CORS unchanged"
         - "tests/acceptance-helper/server/.../Main.kt loopbackServerSocket (InetAddress.getLoopbackAddress()); HelperServiceTest.theHelperListensOnTheLoopbackAddressOnly; DefaultHost.android.kt 10.0.2.2; HelperService accepts only @example.com"
   findings:
     - id: F-1

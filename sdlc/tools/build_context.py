@@ -37,10 +37,10 @@ def main():
             errors.append(f'{pid} is {d.get("status")}, not approved')
         if d.get('version') != ver:
             errors.append(f'{plan["id"]} expects {pid} v{ver}, found v{d.get("version")}')
-    des_id = next(p for p in parents if p.startswith('DES-'))
+    des_id = next(p for p in parents if p.startswith('ARCH-'))
     tst_id = next(p for p in parents if p.startswith('TST-'))
     des = arts.data(des_id); tst = arts.data(tst_id)
-    spec_id = next(p['id'] for p in des['parents'] if p['id'].startswith('SPEC-'))
+    spec_id = next(p['id'] for p in des['parents'] if p['id'].startswith('CP-'))
     contract_file = des['contracts'][0]
     contract = yaml.safe_load(arts.text(contract_file))
     if errors and not a.allow_draft:
@@ -165,7 +165,7 @@ def main():
                 errors.append(f'{cid} not in {tst_id}'); continue
             blocks.append((f'{tst_id}/{cid}', f'{cid} ({"writes" if field == "writes_tests" else "must pass"})',
                            yaml_block(cases[cid])))
-    if task.get('retires_tests'):   # Spec rule 10: cases of other Test designs whose AC a later Spec supersedes
+    if task.get('retires_tests'):   # Change proposal rule 10: cases of other Test designs whose AC a later Change proposal supersedes
         others, retired = all_cases(root), retired_cases(root)
         for cid in task['retires_tests']:
             if cid not in others or cid not in retired:
@@ -173,7 +173,7 @@ def main():
             blocks.append((cid, f'{cid} (retire: superseded by {retired[cid]})', yaml_block(others[cid])))
     add('Test cases', blocks)
 
-    # --- 6. design items
+    # --- 6. architecture items
     impl = task['implements']; blocks = []
     try:
         des_text = arts.text(des_id); spec_text = arts.text(spec_id)
@@ -189,7 +189,7 @@ def main():
             blocks.append((f'op:{op}', f'operation {op} ({contract_file}#{ptr})', contract_slice(ptr)))
     except LookupError as ex:
         errors.append(str(ex))
-    add('Design items', blocks)
+    add('Architecture items', blocks)
 
     # --- 7. context
     blocks = []

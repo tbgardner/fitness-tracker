@@ -37,21 +37,21 @@ summary:
   inferred_acs: []
   automation: 100% of TST-001's 110 cases
   nfr_checks:
-  - id: SPEC-001/NFR-5
+  - id: CP-001/NFR-5
     task: TASK-34
     status: pass
     evidence:
     - PLAN-001/TASK-34/r1
     - PLAN-001/TASK-34/r2
     - PLAN-001/TASK-34/r3
-  - id: SPEC-001/NFR-8
+  - id: CP-001/NFR-8
     task: TASK-34
     status: pass
     evidence:
     - PLAN-001/TASK-34/r1
     - PLAN-001/TASK-34/r2
     - PLAN-001/TASK-34/r3
-  - id: SPEC-001/NFR-2
+  - id: CP-001/NFR-2
     task: TASK-51
     status: pass
     evidence:
@@ -60,35 +60,35 @@ summary:
     - TC-2.4.2
     - TC-2.4.3
     - TC-7.2.1
-  - id: SPEC-001/NFR-1
+  - id: CP-001/NFR-1
     task: TASK-52
     status: pass
     evidence:
     - PLAN-001/TASK-52/r1
     - PLAN-001/TASK-52/r2
-  - id: SPEC-001/NFR-4
+  - id: CP-001/NFR-4
     task: TASK-52
     status: pass
     evidence:
     - PLAN-001/TASK-52/r1
     - PLAN-001/TASK-52/r2
-  - id: SPEC-001/NFR-7
+  - id: CP-001/NFR-7
     task: TASK-54
     status: pass
     evidence:
     - PLAN-001/TASK-54/r1
     - PLAN-001/TASK-54/r2
-  - id: SPEC-001/NFR-6
+  - id: CP-001/NFR-6
     task: TASK-55
     status: pass
     evidence:
     - PLAN-001/TASK-55/r1
-  - id: SPEC-001/NFR-10
+  - id: CP-001/NFR-10
     task: TASK-55
     status: pass
     evidence:
     - PLAN-001/TASK-55/r1
-  - id: SPEC-001/NFR-7
+  - id: CP-001/NFR-7
     task: TASK-56
     status: pass
     evidence:
@@ -114,10 +114,10 @@ summary:
     - design
     - planning
 stories:
-- id: SPEC-001/US-2
+- id: CP-001/US-2
   status: accepted
   acceptance_criteria:
-  - id: SPEC-001/US-2.AC-4
+  - id: CP-001/US-2.AC-4
     source: brief
     tasks:
     - TASK-51
@@ -142,10 +142,10 @@ stories:
       evidence: []
     review:
     - PLAN-001/TASK-51/r1
-- id: SPEC-001/US-3
+- id: CP-001/US-3
   status: accepted
   acceptance_criteria:
-  - id: SPEC-001/US-3.AC-1
+  - id: CP-001/US-3.AC-1
     source: brief
     tasks:
     - TASK-62
@@ -167,10 +167,10 @@ stories:
     review:
     - PLAN-001/TASK-62/r1
     - PLAN-001/TASK-62/r2
-- id: SPEC-001/US-7
+- id: CP-001/US-7
   status: accepted
   acceptance_criteria:
-  - id: SPEC-001/US-7.AC-2
+  - id: CP-001/US-7.AC-2
     source: brief
     tasks:
     - TASK-51

@@ -1,9 +1,9 @@
-"""Validate a Spec against its parent Brief (conventions: Spec rules 1–8, vague-word list §7).
-Usage: check_spec.py <SPEC-NNN.md> [--root <repository root>]
+"""Validate a Change proposal against its parent Brief (conventions: Change proposal rules 1–8, vague-word list §7).
+Usage: check_proposal.py <CP-NNN.md> [--root <repository root>]
 
 Checks:
-  1. Front matter: `type: spec`; `parents` names a Brief that exists, at its current version (and approved, once this
-     Spec is in_review or approved).
+  1. Front matter: `type: proposal`; `parents` names a Brief that exists, at its current version (and approved, once this
+     Change proposal is in_review or approved).
   2. Coverage: every capability of the Brief has a row in §3 with at least one story; every row names an existing
      capability and existing stories (a range "US-1 … US-11" counts as every story in it); every story covers at least
      one capability, and the row of each capability it covers lists it.
@@ -15,12 +15,12 @@ Checks:
   6. IDs unique (stories, criteria, business rules, NFRs); every business rule applies to at least one existing story.
   7. Vague words in criteria and NFRs (warnings, as the list says: flag, not auto-fail).
   8. `status: approved` ⇒ no open question and `approved_by` set.
-Changes to earlier Specs (Spec rule 10) are checked by check_supersedes.py.
-An approved Spec only gets warnings: the rules came after it, so fix them in its next version.
+Changes to earlier Change proposals (Change proposal rule 10) are checked by check_supersedes.py.
+An approved Change proposal only gets warnings: the rules came after it, so fix them in its next version.
 Exit code 1 on any error."""
 import argparse, os, re, sys
 from collections import Counter
-from sdlc_lib import find_root, find_artifact, front_matter, story_caps
+from sdlc_lib import find_root, find_artifact, front_matter, story_caps, feature_specs, FEATURE_NAME
 from md_rules import plain, section, rows, open_questions, vague, empty, report
 
 AC_DEF = re.compile(r'^\s*-\s*<a id="us-\d+-ac-\d+"></a>\*\*(US-(\d+)\.AC-\d+)\*\*(.*)$')
@@ -57,17 +57,17 @@ def criteria(text):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('spec'); ap.add_argument('--root')
+    ap = argparse.ArgumentParser(); ap.add_argument('proposal'); ap.add_argument('--root')
     a = ap.parse_args()
-    root = os.path.abspath(a.root) if a.root else find_root(os.path.dirname(os.path.abspath(a.spec)))
-    text = open(a.spec, encoding='utf-8').read()
-    fm = front_matter(text); sid = fm.get('id', os.path.basename(a.spec)[:-3])
+    root = os.path.abspath(a.root) if a.root else find_root(os.path.dirname(os.path.abspath(a.proposal)))
+    text = open(a.proposal, encoding='utf-8').read()
+    fm = front_matter(text); sid = fm.get('id', os.path.basename(a.proposal)[:-3])
     status = fm.get('status')
     err, warn = [], []
 
     # 1. parent Brief
-    if fm.get('type') != 'spec':
-        err.append(f'{sid}: `type` is {fm.get("type")!r}, not spec')
+    if fm.get('type') != 'proposal':
+        err.append(f'{sid}: `type` is {fm.get("type")!r}, not proposal')
     parents = [p for p in fm.get('parents') or [] if str(p.get('id', '')).startswith('BRF-')]
     brief_caps = []
     if not parents:
@@ -180,6 +180,21 @@ def main():
         for s in applies:
             if s not in stories:
                 err.append(f'{sid}/{rid}: applies to {s}, which is not a story (rule 6)')
+
+    # 12. features: which Feature Specs this Change proposal changes (conventions: Change proposal rule 12)
+    feats = fm.get('features')
+    if not isinstance(feats, list) or not feats:
+        err.append(f'{sid}: `features` names no feature: list the Feature Specs it changes, e.g. [logging] or '
+                   f'[new:personal-records] (rule 12)')
+    else:
+        known = feature_specs(root)
+        for f in feats:
+            m = FEATURE_NAME.match(str(f).strip())
+            if not m:
+                err.append(f'{sid}: feature {f!r} is not a name like logging or new:personal-records (rule 12)')
+            elif not m.group(1) and m.group(2) not in known:
+                err.append(f'{sid}: feature {m.group(2)} has no Feature Spec (sdlc/features/{m.group(2)}.md); '
+                           f'write new:{m.group(2)} for a new feature (rule 12)')
 
     # 8. approval
     if status == 'approved':

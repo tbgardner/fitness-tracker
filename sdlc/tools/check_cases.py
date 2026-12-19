@@ -8,8 +8,8 @@ name starts with the case ID (TC-4.4.1, or tc_4_4_1 where names can't hold dots)
 A case ID that an earlier Test design also has is named with its Test design (TST-002 TC-1.2.1, tst_002_tc_1_2_1); a bare
 ID is the first Test design's. Tests of another Test design's cases are left out of this Plan's gate (L-041).
 Quarantined cases (max 5 working days, with an issue) are reported as not passing but don't fail the check;
-an expired quarantine does. A case whose acceptance criterion an approved later Spec supersedes (`supersedes:`,
-Spec rule 10) is RETIRED: never required; a test still named after it is reported. --levels limits the gate to the levels this pipeline runs (e.g. unit contract
+an expired quarantine does. A case whose acceptance criterion an approved later Change proposal supersedes (`supersedes:`,
+Change proposal rule 10) is RETIRED: never required; a test still named after it is reported. --levels limits the gate to the levels this pipeline runs (e.g. unit contract
 integration ui); cases at other levels are reported as not run here. Exit code 1 on any error."""
 import argparse, datetime, os, re, sys, yaml
 import xml.etree.ElementTree as ET

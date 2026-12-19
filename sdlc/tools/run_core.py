@@ -414,17 +414,17 @@ def runner_only(checks):
 QID = r'Q-[A-Z]*-?\d+(?:-\d+)?'
 
 
-ART_ID = r'\b(?:PLAN|SPEC|DES|TST|BRF|FLC)-\d{3}\b'
+ART_ID = r'\b(?:PLAN|CP|ARCH|TST|BRF|FLC)-\d{3}\b'
 
 
 # ---------------------------------------------------------------- autonomous run mode (sdlc/design/autonomy.md)
 AUTO = CFG.get('autonomy') or {}
-AI_GATE_TYPES = ('DES', 'TST', 'PLAN', 'FLC')   # BRF, SPEC, UXD, CON and PI gates are always human
+AI_GATE_TYPES = ('ARCH', 'TST', 'PLAN', 'FLC')   # BRF, CP, UXD, CON and PI gates are always human
 AUTO_DIR = os.path.join(ROOT, '.sdlc', 'auto')
 GATE_DIR = os.path.join(ROOT, '.sdlc', 'gates')
 GATE_ROLE = 'gate-reviewer'
 # artifact type → (author's card, template, usage phase, the human the gate stands in for)
-GATE_FOR = {'DES': ('design', 'design.md', 'design', 'tech_lead'), 'TST': ('test-design', 'test.yaml', 'test_design', 'tech_lead'),
+GATE_FOR = {'ARCH': ('architecture', 'architecture.md', 'architecture', 'tech_lead'), 'TST': ('test-design', 'test.yaml', 'test_design', 'tech_lead'),
             'PLAN': ('planning', 'plan.yaml', 'planning', 'tech_lead'), 'FLC': ('fastlane', 'fastlane.yaml', 'fastlane', 'tech_lead')}
 
 

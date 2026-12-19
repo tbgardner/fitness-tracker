@@ -23,7 +23,7 @@ ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []  # task covers no AC
   test_cases: []           # task has no tests or writes_tests
-  design_conformance:
+  architecture_conformance:
     - id: D-3
       verdict: met
       evidence:
@@ -31,17 +31,17 @@ ai_review:
         - "infra/lib/service/api-function.ts:41-43 (1,024 MB, SnapStart ON_PUBLISHED_VERSIONS), from earlier tasks"
         - "LoadModelTest `report groups by operation and flags cold requests`"
         - "Whether the NFR-1 verdict must give cold starts their real weight at the target load is F-3"
-    - id: "DES-001 §8 NFR-1"
+    - id: "ARCH-001 §8 NFR-1"
       verdict: not_met
       evidence:
         - "LoadModel.kt:50-53 nfr1Verdict (p95 per operation and overall < 500 ms, no 5xx or 429); LoadModelTest `NFR-1 needs p95 under 500 ms and no 5xx or 429`"
         - "The load is not 10x the target traffic and will be throttled: F-1"
         - "A single error ends the run with no report: F-2"
-    - id: "DES-001 §11 / SPEC-001/NFR-4"
+    - id: "ARCH-001 §11 / CP-001/NFR-4"
       verdict: met
       evidence:
         - "LoadModel.kt:95-116 projectMonthlyCost: requests and Lambda time measured per session and scaled to targetWorkoutsPerMonth(); fixed costs from §11"
-        - "LoadModelTest `a generous session stays inside the budget ...`, `the Design's own assumption of 100k requests at 200 ms fits the budget`"
+        - "LoadModelTest `a generous session stays inside the budget ...`, `the Architecture's own assumption of 100k requests at 200 ms fits the budget`"
     - id: "Definition of done (both items)"
       verdict: unclear
       evidence:
@@ -49,13 +49,13 @@ ai_review:
   findings:
     - id: F-1
       severity: major
-      about: "LoadTest.kt:33, 157-175 (load profile) / DES-001 §8 NFR-1, §9 throttling"
+      about: "LoadTest.kt:33, 157-175 (load profile) / ARCH-001 §8 NFR-1, §9 throttling"
       text: >-
         The runner plays 578 sessions (about 6,400 requests) back to back on 8 threads, with no pacing. Each thread sends
         its next request as soon as the last one answers, so the request rate is 8 divided by the latency. At
         100–200 ms that is 40–80 requests/second. A day at 10x the target is about 0.07 requests/second, so this is
-        hundreds of times the target rate, not 10x as DES-001 §8 says. It is also above the HTTP API's steady rate of
-        20 requests/second (DES-001 §9). Once the 50-request burst is used up, API Gateway answers 429, and
+        hundreds of times the target rate, not 10x as ARCH-001 §8 says. It is also above the HTTP API's steady rate of
+        20 requests/second (ARCH-001 §9). Once the 50-request burst is used up, API Gateway answers 429, and
         nfr1Verdict (LoadModel.kt:52) fails on any 429. NFR-1 would then be reported failed because of the test's own
         rate, not the API's latency. The comment at LoadTest.kt:33 ("default 8, below the API's 20 requests/second
         rate limit") confuses concurrent users with requests per second.
@@ -79,7 +79,7 @@ ai_review:
       waits_on: null
     - id: F-3
       severity: major
-      about: "D-3 / SPEC-001/NFR-1 / TST-001 nfr_approach NFR-1 ('including cold starts') — LoadTest.kt:45, 167; LoadModel.kt:50-53"
+      about: "D-3 / CP-001/NFR-1 / TST-001 nfr_approach NFR-1 ('including cold starts') — LoadTest.kt:45, 167; LoadModel.kt:50-53"
       text: >-
         Only 3 requests in each of the first 8 sessions count as cold: about 24 of about 6,400 samples, 8 of 578 per
         operation (about 1.4%). They can never move an overall or per-operation p95, so the verdict effectively
@@ -110,7 +110,7 @@ ai_review:
         The DynamoDB on-demand prices (1.4846 / 0.2969 per million) look like the prices before the late-2024 price cut,
         roughly twice today's. Both errors only overestimate the cost, so the NFR-4 verdict is conservative, but
         the report's line items are off.
-      suggestion: "Check the prices in the AWS Pricing Calculator (DES-001 §11) and drop the SnapStart restore line or set it to 0 with a comment."
+      suggestion: "Check the prices in the AWS Pricing Calculator (ARCH-001 §11) and drop the SnapStart restore line or set it to 0 with a comment."
       waits_on: null
     - id: F-6
       severity: minor

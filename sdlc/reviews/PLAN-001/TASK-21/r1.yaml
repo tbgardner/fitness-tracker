@@ -33,14 +33,14 @@ ai_review:
       verdict: not_proven
       evidence:
         - "PreviousPerformanceUiTest.`tc_5_2_1 rows are aligned by set number and set 4 has an empty previous cell`"
-        - "Counted: it uses \"New workout\", \"Add set\", \"Reps set n\" and \"Weight set n\", not the DES-001 §3.2 labels (F-1)"
+        - "Counted: it uses \"New workout\", \"Add set\", \"Reps set n\" and \"Weight set n\", not the ARCH-001 §3.2 labels (F-1)"
         - "Waiting: the weight × reps regex at PreviousPerformanceUiTest.kt:46 (F-5)"
         - "Otherwise correct: 3 previous sets, 4 entered, rows 1-3 checked by set number, row 4 asserted empty (:55)"
     - id: TC-6.2.1
       verdict: not_proven
       evidence:
         - "ExercisePickerUiTest.`tc_6_2_1 typing a name part lists matching exercises whatever the letter case`"
-        - "Data and assertion are right: \"curl\" and \"CURL\", exact list of 7 compared with assertEquals (ExercisePickerUiTest.kt:40-46). CatalogueData.kt matches DES-001-catalogue.yaml row for row (59 rows, checked by script)"
+        - "Data and assertion are right: \"curl\" and \"CURL\", exact list of 7 compared with assertEquals (ExercisePickerUiTest.kt:40-46). CatalogueData.kt matches ARCH-001-catalogue.yaml row for row (59 rows, checked by script)"
         - "Not proven only because openExercisePicker presses \"New workout\", not \"Log workout\" (F-1)"
     - id: TC-6.2.2
       verdict: not_proven
@@ -57,33 +57,33 @@ ai_review:
       evidence:
         - "ExerciseE2eTest.tc_7_1_1 (browser, Android, iOS)"
         - "Counted: \"New workout\" (F-1); on Android/iOS the final check also matches the create form's own Name field (F-3)"
-  design_conformance:
-    - id: DES-001 §3.2
+  architecture_conformance:
+    - id: ARCH-001 §3.2
       verdict: not_met
       evidence:
         - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/ExerciseScreens.kt:44,46,63,64"
         - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/ExerciseJourney.kt:11,18"
         - "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/ExerciseE2eTest.kt:23"
         - "tests/acceptance/src/e2e/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ios/ExerciseE2eTest.kt:22"
-    - id: TST-001 test_data (catalogue from DES-001-catalogue.yaml)
+    - id: TST-001 test_data (catalogue from ARCH-001-catalogue.yaml)
       verdict: met
       evidence: ["tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/CatalogueData.kt:13-73, identical to the YAML's 59 rows"]
     - id: TST-001 levels (ui: API faked from the contract, Cognito client faked; e2e: full app against dev)
       verdict: met
       evidence:
-        - "ExerciseScreens.kt FakeApi: answers on /exercises (GET, POST) and /exercises/{id}/previous-performance, paths in DES-001.openapi.yaml:48,85"
+        - "ExerciseScreens.kt FakeApi: answers on /exercises (GET, POST) and /exercises/{id}/previous-performance, paths in ARCH-001.openapi.yaml:48,85"
         - "ExerciseScreens.kt startLoggedIn: App(cognitoClient = FakeCognitoClient, apiClient = FakeApi.client)"
   findings:
     - id: F-1
       severity: major
-      about: "DES-001 §3.2; TC-5.1.1, TC-5.2.1, TC-6.2.1, TC-6.2.2, TC-6.3.1, TC-7.1.1"
+      about: "ARCH-001 §3.2; TC-5.1.1, TC-5.2.1, TC-6.2.1, TC-6.2.2, TC-6.3.1, TC-7.1.1"
       text: >
-        The tests use control words that contradict the approved screen-label contract (DES-001 v8 §3.2, approved on main in #90):
+        The tests use control words that contradict the approved screen-label contract (ARCH-001 v8 §3.2, approved on main in #90):
         - "New workout" instead of "Log workout": ExerciseScreens.kt:44, ExerciseJourney.kt:11, Android ExerciseE2eTest.kt:23, iOS ExerciseE2eTest.kt:22.
         - "Add set" instead of "Add set to <exercise name>": ExerciseScreens.kt:46, ExerciseJourney.kt:18.
         - "Reps set <n>" and "Weight set <n>" instead of "<exercise name> set <n> reps" and "<exercise name> set <n> weight (kg)": ExerciseScreens.kt:63-64.
         Every case reaches the picker through NEW_WORKOUT. A screen built correctly to §3.2 would fail all six tests. The branch was
-        cut before DES-001 v8 was merged, but the packet sources are v8.
+        cut before ARCH-001 v8 was merged, but the packet sources are v8.
       suggestion: >
         Rebase on main and use the §3.2 words everywhere: "Log workout", "Add set to Back Squat", "Back Squat set <n> reps",
         "Back Squat set <n> weight (kg)", and "Date and time" for the workout date. In Q-TASK-21-1, keep only the words §3.2 doesn't
@@ -123,16 +123,16 @@ ai_review:
         5 × 105, passes. The case says set 1: 105 × 5, set 2: 105 × 4. Nothing checks that the 1 March sets are absent. The code
         can't run yet, but it is the deliverable that runs once the helper exists.
       suggestion: >
-        Set the date through "Date and time" (DES-001 §3.2) to 10 March of a fixed past year that matches the Given's workouts.
+        Set the date through "Date and time" (ARCH-001 §3.2) to 10 March of a fixed past year that matches the Given's workouts.
         Assert both reps and weight per set on all platforms, as the browser does (:41-42).
     - id: F-5
       severity: major
       about: "TC-5.1.1, TC-5.2.1: previous-performance cell format and date format"
       waits_on: Q-TASK-21-3
       text: >
-        SPEC-001/US-5.AC-1 says "reps × weight". TC-5.1.1's data ("105 × 5", "105 × 4") reads as weight × reps. The tests guessed
+        CP-001/US-5.AC-1 says "reps × weight". TC-5.1.1's data ("105 × 5", "105 × 4") reads as weight × reps. The tests guessed
         weight first: PreviousPerformanceUiTest.kt:46 and browser ExerciseE2eTest.kt:41-42. The shown date is also guessed as
-        "8 March" (browser :39, Android :79, iOS :74). Neither the Spec nor the Design gives a date format.
+        "8 March" (browser :39, Android :79, iOS :74). Neither the Change proposal nor the Architecture gives a date format.
       suggestion: Add the date format to Q-TASK-21-3 (or ask a new question). Once answered, make the regexes and date checks match.
     - id: F-6
       severity: major

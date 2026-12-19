@@ -22,14 +22,14 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-9.AC-1
+    - id: CP-001/US-9.AC-1
       verdict: met
       evidence:
         - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/ListPersonalRecords.kt:17-35 (one entry per exercise that has a PR, with reps, weightKg, setScore, workoutId, performedAt, setNumber, name and main muscle group)"
         - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/calculation/Calculations.kt:76-79 (personalRecords leaves out exercises without sets, so an exercise never logged is not listed)"
         - "HistoryAndPersonalRecordsTest.tc_9_1_1_theDashboardListsLoggedExercisesOnly (integration, after deployment)"
         - "ListPersonalRecordsTest.TC_9_1_1 and PersonalRecordsContractTest.theListMatchesTheSchemaOfStatus200 (backend, in the gate)"
-    - id: SPEC-001/US-9.AC-2
+    - id: CP-001/US-9.AC-2
       verdict: met
       evidence:
         - "ListPersonalRecords.kt:17 uses the shared personalRecords(); Calculations.kt:64-70 picks the set with the highest set score (prOrder)"
@@ -44,33 +44,33 @@ ai_review:
       verdict: proven
       evidence:
         - "HistoryAndPersonalRecordsTest.kt:105 tc_9_2_2_theHigherSetScoreIsThePr. Integration level, not changed here. It logs squat 120 × 5 on 2025-03-01 and 110 × 5 on 2025-03-08. It asserts weightKg 120, reps 5, the 1 March workout id and the local date 2025-03-01. Served by the same code, with the shared prOrder (Calculations.kt:64-70). It runs against dev after deployment (F-3)."
-  design_conformance:
+  architecture_conformance:
     - id: listPersonalRecords
       verdict: met
       evidence:
         - "ListPersonalRecords.kt:15 GET /personal-records answers 200 with an array of PersonalRecordDto that holds every required field (:23-33). The function never answers 401: the route sits behind the JWT authorizer (infra/lib/service/api-routes.ts:21, infra/test/service/api-stack.test.ts)."
         - "ApiHandler.kt:83 and productionRouter (ListPersonalRecords(visibleExercises, workouts))"
-        - "PersonalRecordsContractTest.theListMatchesTheSchemaOfStatus200 and .anEmptyListMatchesTheSchemaOfStatus200 (assertMatchesResponse against DES-001.openapi.yaml)"
+        - "PersonalRecordsContractTest.theListMatchesTheSchemaOfStatus200 and .anEmptyListMatchesTheSchemaOfStatus200 (assertMatchesResponse against ARCH-001.openapi.yaml)"
         - "The user id comes from the token only: ListPersonalRecords.kt:16 request.caller.userId (api/Router.kt:30)"
-    - id: DES-001/AP-5
+    - id: ARCH-001/AP-5
       verdict: met
       evidence:
         - "DynamoDbWorkoutStore.kt:113-132: a query 'PK = :pk AND begins_with(SK, :prefix)' with :pk = USER#<userId> and :prefix = PERF# (:26). It is a consistent read and follows LastEvaluatedKey."
         - "DynamoDbWorkoutStoreTest.thePerformanceItemsOfAUserAreAConsistentQueryOnThePerfPrefix (another user's items are left out; asserts the key condition, the prefix and the consistent read)"
-    - id: SPEC-001/BR-1
+    - id: CP-001/BR-1
       verdict: met
       evidence:
         - "setScore comes from the shared PersonalRecord.setScore (ListPersonalRecords.kt:30). The backend has no copy of the rule."
         - "ListPersonalRecordsTest.TC_9_1_1 asserts 600.0 for 120 × 5"
-    - id: SPEC-001/BR-2
+    - id: CP-001/BR-2
       verdict: met
       evidence:
         - "The shared personalRecords()/prOrder (Calculations.kt:64-79) applies the highest score, then the earliest workout date/time, then the lowest set number. The backend has no copy of the rule."
-    - id: SPEC-001/BR-9
+    - id: CP-001/BR-9
       verdict: met
       evidence:
         - "PRs are computed on every request from the current performance items (ListPersonalRecords.kt:17). Nothing is stored or cached."
-    - id: DES-001/D-6
+    - id: ARCH-001/D-6
       verdict: met
       evidence:
         - "PRs are computed on read from the performance items with COMP-1 (shared personalRecords). No PR value is stored: the diff adds no write path."
@@ -96,7 +96,7 @@ ai_review:
     - id: F-4
       severity: note
       about: "ListPersonalRecords.kt:22 and :35 (SA-7 choices)"
-      text: "The entries are sorted by exerciseName. That matches the alphabetical order the Spec gives in US-9.AC-5, and no filter is added, so the change adds no behaviour the Spec doesn't describe. A missing custom exercise is skipped. This can happen only during the account-deletion sweep, which is the same choice ListWorkouts made and REV-TASK-42-r1 F-5 accepted. Both fit SA-7."
+      text: "The entries are sorted by exerciseName. That matches the alphabetical order the Change proposal gives in US-9.AC-5, and no filter is added, so the change adds no behaviour the Change proposal doesn't describe. A missing custom exercise is skipped. This can happen only during the account-deletion sweep, which is the same choice ListWorkouts made and REV-TASK-42-r1 F-5 accepted. Both fit SA-7."
       suggestion: ""
       waits_on: null
   outcome: approved

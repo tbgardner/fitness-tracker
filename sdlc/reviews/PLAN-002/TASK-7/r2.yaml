@@ -46,7 +46,7 @@ ai_review:
     - id: TC-4.3.1
       verdict: proven
       evidence:
-        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_3_1 now adds a set to Barbell Row and calls CalendarScreens.assertLineInPreviousColumn. That helper checks that the line is shown exactly once and that its left edge is at or after the left edge of 'Previous performance set 1' (LogWorkoutScreen.kt:357), and its right edge at or before the left edge of 'Barbell Row set 1 reps'. This proves the line is in the previous-performance column (DES-002 §3.2). Resolves F-1."
+        - "PreviousPerformanceColumnUiTest.tst_002_tc_4_3_1 now adds a set to Barbell Row and calls CalendarScreens.assertLineInPreviousColumn. That helper checks that the line is shown exactly once and that its left edge is at or after the left edge of 'Previous performance set 1' (LogWorkoutScreen.kt:357), and its right edge at or before the left edge of 'Barbell Row set 1 reps'. This proves the line is in the previous-performance column (ARCH-002 §3.2). Resolves F-1."
     - id: TC-4.4.1
       verdict: proven
       evidence:
@@ -91,7 +91,7 @@ ai_review:
       verdict: proven
       evidence:
         - "CalendarTodayUiTest.tc_5_5_1 no longer asserts the empty-month message. It asserts only what the case's then states: the 31 days of March 2027, the weekday headers, the 'Previous month' and 'Next month' buttons, and the legend with its groups. Resolves F-2. The change request reports that it passes today."
-  design_conformance: []   # implements is empty (test task)
+  architecture_conformance: []   # implements is empty (test task)
   findings:
     - id: F-6
       severity: note

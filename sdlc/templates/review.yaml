@@ -41,10 +41,10 @@ checks:                    # copied from the pipeline; deterministic
 ai_review:
   reviewer: "<same as agents.reviewer>"
   acceptance_criteria:
-    - { id: SPEC-000/US-1.AC-1, verdict: met, evidence: ["<file:line>", "<test name>"] }   # met | not_met | unclear
+    - { id: CP-000/US-1.AC-1, verdict: met, evidence: ["<file:line>", "<test name>"] }   # met | not_met | unclear
   test_cases:
     - { id: TC-1.1.1, verdict: proven, evidence: ["<test name>"] }                          # proven | not_proven
-  design_conformance:
+  architecture_conformance:
     - { id: D-1, verdict: met, evidence: [] }
   findings:
     - id: F-1

@@ -10,7 +10,7 @@ agent: gate-reviewer@1 (Claude Code / claude-opus-5-5)
 author: planning@6
 outcome: approve
 summary: Checked the round-2 revision of PLAN-002 v1 (commit d9ce9a8) against round 2's findings, the Plan rules, the planning
-  card, DES-002 v1 (D-5, D-6, §3.2), TST-002 v2, UXD-002 v1, the constitution and scope.yaml. I searched the acceptance tests
+  card, ARCH-002 v1 (D-5, D-6, §3.2), TST-002 v2, UXD-002 v1, the constitution and scope.yaml. I searched the acceptance tests
   again for "Log out", LOG_OUT, the day-cell label and the login heading. Every place that clicks or checks "Log out" is now
   in TASK-2's or TASK-3's file list, and the definitions of done use a search that doesn't depend on that list. TASK-3 gives
   the Android and iOS e2e a prefix-matching day-cell locator and names every test that matches today's cell. The browser locators
@@ -23,7 +23,7 @@ findings:
   severity: minor
   where: TASK-2, TASK-3 (description); TASK-19 (definition_of_done)
   text: 'The plans say to add "the D-5 signed-in check" and a sign-out helper, but not D-5''s "not logged in" check ("Log
-    in" shown and no entry of the navigation bar, DES-002 §3.2). The existing not-logged-in helpers check that "Log out" is
+    in" shown and no entry of the navigation bar, ARCH-002 §3.2). The existing not-logged-in helpers check that "Log out" is
     absent: ui/AuthScreens.kt:140, e2eBrowser WebApp.kt:148 and AccountJourney.kt:48, IosApp.kt:240, AndroidApp.kt:280 and
     BlackboxApp.kt:221. Once TASK-19 shows "Log out" only on Profile, these checks also pass while a user is signed in on
     Calendar. They would no longer fail when they should. The definitions of done ("finds it only inside the helpers", "the
@@ -41,7 +41,7 @@ findings:
 - id: G-3
   severity: note
   where: TASK-16
-  text: 'Round 1''s G-7 (round 2''s G-4) still holds. TASK-16 changes COMP-4 (identity) only in the email subject that DES-002
+  text: 'Round 1''s G-7 (round 2''s G-4) still holds. TASK-16 changes COMP-4 (identity) only in the email subject that ARCH-002
     D-9 decides. The tech lead approved that by hand, and the task has review: human. Nothing changes identity, permissions
     or account deletion.'
   fix: ''

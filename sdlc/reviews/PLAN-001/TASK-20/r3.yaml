@@ -55,8 +55,8 @@ ai_review:
         - "LogWorkoutUiTest.kt:174. The data and the message as written are correct"
         - "addSet (WorkoutScreens.kt:221-223) clicks an add-set button that is composed but may be off screen, without scrolling to it (same cause as above)"
         - "assertFieldShown (WorkoutScreens.kt:274) never scrolls. In a lazy list, :182 (the set-50 field) can fail against a correct screen. :189-190 (no set 51) pass even when a 51st row was added off screen, so 'it is not added' is not reliably asserted. See F-12"
-  design_conformance:
-    - id: DES-001.openapi.yaml
+  architecture_conformance:
+    - id: ARCH-001.openapi.yaml
       verdict: met
       evidence: ["FakeWorkoutApi (support/WorkoutScreens.kt) answers listExercises and createWorkout (201, a WorkoutDto) with the shared DTOs"]
     - id: "TST-001 levels.ui / test_data (injectable clock)"
@@ -90,7 +90,7 @@ ai_review:
       suggestion: "Revisit when Q-TASK-20-1 is answered."
     - id: F-10
       severity: note
-      about: "TST-001 nfr_approach SPEC-001/NFR-10"
+      about: "TST-001 nfr_approach CP-001/NFR-10"
       text: "TC-4.2.1 still covers only UTC+2. TST-001 also asks for UTC−5, but the task's verifies_nfr is empty."
       suggestion: "Leave it to the NFR task."
     - id: F-11

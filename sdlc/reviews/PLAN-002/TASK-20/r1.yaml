@@ -16,29 +16,29 @@ checks:
   cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
   contract: pass           # covered by the acceptance gate (contract level): success
   security_scan: pass      # no separate job reported; pr-pipeline: success
-  scope: pass              # "Which parts changed": success; diff checked by hand, see design_conformance and F-3
+  scope: pass              # "Which parts changed": success; diff checked by hand, see architecture_conformance and F-3
   sdlc_validators: pass    # "sdlc validators": success
 
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-4.AC-1
+    - id: CP-002/US-4.AC-1
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:406-412 (SetRow: PreviousCell first, then reps and weight, each weight(1f))"
         - "LogWorkoutScreen.kt:333 (the date line in the previous-performance column)"
         - "PreviousPerformanceColumnUiTest.`tst_002_tc_4_1_1 each set row has three columns and the previous sets show in the first with their date`"
-    - id: SPEC-002/US-4.AC-2
+    - id: CP-002/US-4.AC-2
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:338 (a row per set number up to the longer list), LogWorkoutScreen.kt:398-403 (empty cell when no previous set)"
         - "PreviousPerformanceColumnUiTest.`tst_002_tc_4_2_1 four sets against three previous ones are aligned by set number, set 4 has an empty cell`"
-    - id: SPEC-002/US-4.AC-3
+    - id: CP-002/US-4.AC-3
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:332 (PreviousColumn { Message(workout_first_time) })"
         - "PreviousPerformanceColumnUiTest.`tst_002_tc_4_3_1 an exercise never logged before shows First time logging this exercise`"
-    - id: SPEC-002/US-4.AC-4
+    - id: CP-002/US-4.AC-4
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:372-374 (PreviousText: BasicText, default soft wrap, no maxLines or ellipsis), LogWorkoutScreen.kt:378-384 and 406-412 (three weight(1f) columns, 8 dp gap)"
@@ -65,7 +65,7 @@ ai_review:
       verdict: proven
       evidence:
         - "PreviousPerformanceColumnUiTest.kt:135: 360 dp, 5 × 1000; same assertions; ui level"
-  design_conformance:
+  architecture_conformance:
     - id: D-8
       verdict: met
       evidence:
@@ -74,7 +74,7 @@ ai_review:
         - "Wraps instead of clipping: PreviousText uses BasicText with default softWrap and no maxLines (LogWorkoutScreen.kt:372-374)"
         - "Headings visible and hidden from accessibility: ui/Controls.kt:191-193 (clearAndSetSemantics {}), LogWorkoutScreen.kt:388-393"
         - "Cell labels unchanged: PreviousCell keeps ScreenLabels.previousOfSet (LogWorkoutScreen.kt:398-403); reps and weight LabelledField labels unchanged"
-    - id: "DES-002 §3.2 Log workout (Set row, Column headings)"
+    - id: "ARCH-002 §3.2 Log workout (Set row, Column headings)"
       verdict: met
       evidence:
         - "Column order previous, reps, weight: LogWorkoutScreen.kt:412; date line and 'First time' line above the rows in the first column: LogWorkoutScreen.kt:329-335; headings 'Previous', 'Reps', 'kg': LogWorkoutScreen.kt:390-392"
@@ -98,14 +98,14 @@ ai_review:
     - id: F-3
       severity: note
       about: "Decided by standing answer"
-      text: "SA-1 cites column headings that DES-002 §3.2 already gives ('Previous', 'Reps', 'kg'), so these words don't need a standing answer. The SA-7 choices are inside the task's paths and nobody outside the task sees them. The text_secondary colour for previous performance is the theme's own assignment (UXD-002-theme.yaml `text_secondary`). Both match."
+      text: "SA-1 cites column headings that ARCH-002 §3.2 already gives ('Previous', 'Reps', 'kg'), so these words don't need a standing answer. The SA-7 choices are inside the task's paths and nobody outside the task sees them. The text_secondary colour for previous performance is the theme's own assignment (UXD-002-theme.yaml `text_secondary`). Both match."
       suggestion: ""
       waits_on: null
     - id: F-4
       severity: note
       about: "LogWorkoutScreen.kt:331 (PreviousState.Failed)"
       text: "The error line shown when loading previous performance fails is still full width, not held to the previous-performance column. No AC of US-4 covers this state, so it is outside this task's cases."
-      suggestion: "Consider it when DES-002 next names where this line goes."
+      suggestion: "Consider it when ARCH-002 next names where this line goes."
       waits_on: null
     - id: F-5
       severity: note

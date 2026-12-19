@@ -1,4 +1,4 @@
-# sdlc/scope.yaml — which repository paths belong to which Design component (DES-001 §3).
+# sdlc/scope.yaml — which repository paths belong to which Architecture component (ARCH-001 §3).
 # Created by PLAN-001/TASK-1 (repository skeleton; TASK-2 since PLAN-001 v5); changed only through a task that adds or moves code.
 # Used by build_context.py (paths in the packet, effective review mode) and check_change.py (scope check).
 # Globs are relative to the repository root; ** matches any number of folders.

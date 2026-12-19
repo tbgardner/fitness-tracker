@@ -31,8 +31,8 @@ ai_review:
         - "Backups: DynamoDB PITR ≤ 30 days (lines 30-44), AWS Backup DeleteAfterDays ≤ 30 (46-52), versioned S3 noncurrent expiry ≤ 30 days (80-91)"
         - "Logs: every AWS::Logs::LogGroup has RetentionInDays ≤ 30 (54-58). Every AWS::Lambda::Function must have LoggingConfig.LogGroup as a Ref or GetAtt to a log group in the same template (60-66). A missing LoggingConfig gives target undefined, so the test fails. Every API stage with AccessLogSettings must send its logs to a log group in the template (68-78)"
         - "Synthesised templates at 11b6ccf: fitness-dev CodeCatcherFunction LoggingConfig.LogGroup → Ref CodeCatcherLogGroup (14 days). The ApiHttpApiDefaultStage in dev and prod has no AccessLogSettings. Both stacks pass"
-  design_conformance:
-    - { id: "DES-001 §8 Data retention", verdict: met, evidence: ["account-privacy.test.ts:36-43 checks the 28-day PITR window against the 30-day limit", "account-privacy.test.ts:54-66 checks the 14-day log retention, including the log groups that Lambda functions use"] }
+  architecture_conformance:
+    - { id: "ARCH-001 §8 Data retention", verdict: met, evidence: ["account-privacy.test.ts:36-43 checks the 28-day PITR window against the 30-day limit", "account-privacy.test.ts:54-66 checks the 14-day log retention, including the log groups that Lambda functions use"] }
   findings:
     - id: F-3
       severity: note

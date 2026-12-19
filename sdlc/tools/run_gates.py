@@ -98,7 +98,7 @@ def _approved_text(aid, rel, meta, text, who, today, parts=None):
 
 
 def cmd_approve(a):
-    """Approve a draft artifact (Brief, Spec, Design, Test design, Plan, UX design, fast-lane record, CON) in one
+    """Approve a draft artifact (Brief, Change proposal, Architecture, Test design, Plan, UX design, fast-lane record, CON) in one
     change request; with --agent, the gate-review agent approves it in the human's place (the AI gate).
 
     Before: the artifact exists under sdlc/artifacts/ and isn't approved yet (for a two-part artifact, the part isn't),
@@ -346,14 +346,14 @@ def _gate_approve(aid, rel, wt, meta, text, today, parts=None, subject=None, wri
 
 
 # ---- draft: steps 2–4 by their agents
-STEP_KIND = {'spec': 'SPEC', 'design': 'DES', 'test-design': 'TST', 'plan': 'PLAN'}
-STEP_ROLE = {'spec': 'spec', 'design': 'design', 'test-design': 'test-design', 'plan': 'planning'}
-STEP_PHASE = {'spec': 'spec', 'design': 'design', 'test-design': 'test_design', 'plan': 'planning'}
-ART_RE = re.compile(r'^(SPEC|DES|TST|UXD|PLAN)-(\d{3})\.(md|yaml)$')
+STEP_KIND = {'proposal': 'CP', 'architecture': 'ARCH', 'test-design': 'TST', 'plan': 'PLAN'}
+STEP_ROLE = {'proposal': 'proposal', 'architecture': 'architecture', 'test-design': 'test-design', 'plan': 'planning'}
+STEP_PHASE = {'proposal': 'proposal', 'architecture': 'architecture', 'test-design': 'test_design', 'plan': 'planning'}
+ART_RE = re.compile(r'^(CP|ARCH|TST|UXD|PLAN)-(\d{3})\.(md|yaml)$')
 
 
 def _chain(brief, root=None):
-    """The Brief's artifacts, following `parents`: {'BRF': (id, meta), 'SPEC': …, 'DES', 'TST', 'UXD', 'PLAN'} (the
+    """The Brief's artifacts, following `parents`: {'BRF': (id, meta), 'CP': …, 'ARCH', 'TST', 'UXD', 'PLAN'} (the
     highest number when there are several; missing types are absent)."""
     root = root or ROOT
     arts = {}
@@ -368,15 +368,15 @@ def _chain(brief, root=None):
         ids = [i for i, m in arts.items() if i.startswith(kind + '-') and
                parent in [str(p.get('id')) for p in m.get('parents') or [] if isinstance(p, dict)]]
         return max(ids, key=lambda i: int(i.split('-')[1])) if ids else None
-    spec = child('SPEC', brief)
+    spec = child('CP', brief)
     if spec:
-        out['SPEC'] = (spec, arts[spec])
-        for kind in ('DES', 'TST', 'UXD'):
+        out['CP'] = (spec, arts[spec])
+        for kind in ('ARCH', 'TST', 'UXD'):
             c = child(kind, spec)
             if c:
                 out[kind] = (c, arts[c])
-        if 'DES' in out:
-            plan = child('PLAN', out['DES'][0])
+        if 'ARCH' in out:
+            plan = child('PLAN', out['ARCH'][0])
             if plan:
                 out['PLAN'] = (plan, arts[plan])
     return out
@@ -399,17 +399,17 @@ def _draft_checks(step, target, folder, wt, chain, part=None):
     """The step's checker, links and (for a Plan) the validators, in worktree `wt`. Returns a list of failures."""
     tools = os.path.join(wt, 'sdlc', 'tools')
     d = os.path.join(wt, folder)
-    spec = chain.get('SPEC', (None,))[0]
+    spec = chain.get('CP', (None,))[0]
     cmds = []
-    if step == 'spec':
-        cmds = [['check_spec.py', f'{d}/{target}.md', '--root', wt], ['check_supersedes.py', f'{d}/{target}.md']]
-    elif step == 'design':
+    if step == 'proposal':
+        cmds = [['check_proposal.py', f'{d}/{target}.md', '--root', wt], ['check_supersedes.py', f'{d}/{target}.md']]
+    elif step == 'architecture':
         cat = sorted(p for p in glob.glob(f'{d}/{target}-*.yaml') if not p.endswith('.openapi.yaml'))
-        cmds = [['check_design.py', f'{d}/{target}.md', f'{d}/{spec}.md', f'{d}/{target}.openapi.yaml', *cat]]
+        cmds = [['check_architecture.py', f'{d}/{target}.md', f'{d}/{spec}.md', f'{d}/{target}.openapi.yaml', *cat]]
     elif step == 'test-design':
         cmds = [['check_test.py', f'{d}/{target}.yaml', f'{d}/{spec}.md'] + (['--part', 'cases'] if part == 'cases' else [])]
     elif step == 'plan':
-        des, tst = chain['DES'][0], chain['TST'][0]
+        des, tst = chain['ARCH'][0], chain['TST'][0]
         cmds = [['check_plan.py', f'{d}/{target}.yaml', f'{d}/{spec}.md', f'{d}/{des}.md', f'{d}/{des}.openapi.yaml',
                  f'{d}/{tst}.yaml'], ['render_plan.py', f'{d}/{target}.yaml']]
     fails = []
@@ -434,7 +434,7 @@ def _draft_checks(step, target, folder, wt, chain, part=None):
 
 def cmd_draft(a):
     """Steps 2–4 by their agents: draft (or complete, or fix after a gate round) the Brief's next artifact, check it, and
-    merge it as `status: draft`. The gate follows: the PM's for a Spec, `approve --agent` for the others in the
+    merge it as `status: draft`. The gate follows: the PM's for a Change proposal, `approve --agent` for the others in the
     autonomous run mode, the human's otherwise."""
     bpath = _artifact_file(a.brief)
     if not bpath:
@@ -456,15 +456,15 @@ def cmd_draft(a):
                    (f" ({ch[k][0]} is {ch[k][1].get('status')})." if k in ch else ' (there is none yet).'), ok=False)
         return ch[k][0]
     parents, context = [], []
-    if a.step != 'spec':
-        parents.append(need('SPEC'))
-    if a.step == 'design' and 'UXD' in ch:
+    if a.step != 'proposal':
+        parents.append(need('CP'))
+    if a.step == 'architecture' and 'UXD' in ch:
         context.append(ch['UXD'][0])
     if part == 'strategy':
-        parents.append(need('DES'))
+        parents.append(need('ARCH'))
     if a.step == 'plan':
-        parents = [need('DES'), need('TST')] + ([need('UXD')] if 'UXD' in ch else [])
-        context.append(ch['SPEC'][0])
+        parents = [need('ARCH'), need('TST')] + ([need('UXD')] if 'UXD' in ch else [])
+        context.append(ch['CP'][0])
     existing = ch.get(kind)
     if a.findings or part == 'strategy':
         if not existing:
@@ -579,7 +579,7 @@ def cmd_draft(a):
 
 
 def _draft_next(target, part=None):
-    if target.startswith('SPEC-'):
+    if target.startswith('CP-'):
         return f'the PM reads it, answers its open questions and approves it: `sdlc/run approve {target} --as "Name (PM)"`'
     gate = ' --agent' if ai_gate_allowed(target) else ''
     return f"its gate: `sdlc/run approve {target}{gate}" + (f' --part {part}' if part else '') + '`'
@@ -588,8 +588,8 @@ def _draft_next(target, part=None):
 
 # ---------------------------------------------------------------- answer: a human's answers to a draft artifact's questions
 # artifact type → (author's role card, usage phase)
-AUTHOR = {'BRF': ('intake', 'intake'), 'SPEC': ('spec', 'spec'), 'DES': ('design', 'design'),
-          'TST': ('test-design', 'test_design'), 'PLAN': ('planning', 'planning'), 'UXD': ('ux', 'design'),
+AUTHOR = {'BRF': ('intake', 'intake'), 'CP': ('proposal', 'proposal'), 'ARCH': ('architecture', 'architecture'),
+          'TST': ('test-design', 'test_design'), 'PLAN': ('planning', 'planning'), 'UXD': ('ux', 'ux'),
           'CON': ('constitution', 'constitution')}
 
 
@@ -628,23 +628,23 @@ def _artifact_checks(aid, rel, wt):
     par = {str(p.get('id')).split('-')[0]: str(p.get('id')) for p in meta.get('parents') or [] if isinstance(p, dict)}
 
     def spec_of(x):
-        m = _artifact_meta(os.path.join(d, x + ('.md' if x.startswith(('DES', 'SPEC', 'UXD')) else '.yaml')))[0]
-        return next(str(p['id']) for p in m.get('parents') or [] if str(p.get('id')).startswith('SPEC-'))
+        m = _artifact_meta(os.path.join(d, x + ('.md' if x.startswith(('ARCH', 'CP', 'UXD')) else '.yaml')))[0]
+        return next(str(p['id']) for p in m.get('parents') or [] if str(p.get('id')).startswith('CP-'))
     cmds = []
     if kind == 'BRF':
         cmds = [['check_brief.py', path, '--root', wt]]
-    elif kind == 'SPEC':
-        cmds = [['check_spec.py', path, '--root', wt], ['check_supersedes.py', path, '--root', wt]]
-    elif kind == 'DES':
+    elif kind == 'CP':
+        cmds = [['check_proposal.py', path, '--root', wt], ['check_supersedes.py', path, '--root', wt]]
+    elif kind == 'ARCH':
         cat = sorted(p for p in glob.glob(f'{d}/{aid}-*.yaml') if not p.endswith('.openapi.yaml'))
-        cmds = [['check_design.py', path, f"{d}/{par['SPEC']}.md", f'{d}/{aid}.openapi.yaml', *cat]]
+        cmds = [['check_architecture.py', path, f"{d}/{par['CP']}.md", f'{d}/{aid}.openapi.yaml', *cat]]
     elif kind == 'TST':
-        cmds = [['check_test.py', path, f"{d}/{par['SPEC']}.md"] +
+        cmds = [['check_test.py', path, f"{d}/{par['CP']}.md"] +
                 ([] if ((meta.get('approvals') or {}).get('cases') or {}).get('by') else ['--part', 'cases'])]
     elif kind == 'UXD':
-        cmds = [['check_ux.py', path, f"{d}/{par['SPEC']}.md"]]
+        cmds = [['check_ux.py', path, f"{d}/{par['CP']}.md"]]
     elif kind == 'PLAN':
-        des, tst = par['DES'], par['TST']
+        des, tst = par['ARCH'], par['TST']
         cmds = [['check_plan.py', path, f'{d}/{spec_of(tst)}.md', f'{d}/{des}.md', f'{d}/{des}.openapi.yaml',
                  f'{d}/{tst}.yaml'], ['render_plan.py', path]]
     fails = []
@@ -672,7 +672,7 @@ def cmd_answer(a):
     if kind == 'FLC':
         report(f'nothing: a fast-lane record\'s questions are answered with `sdlc/run flc TASK-n --answer "Q-…: …"`.', ok=False)
     if kind not in AUTHOR:
-        report(f'nothing: {a.artifact}: `sdlc/run answer` takes a Brief, Spec, Design, Test design, Plan, UX design or the '
+        report(f'nothing: {a.artifact}: `sdlc/run answer` takes a Brief, Change proposal, Architecture, Test design, Plan, UX design or the '
                f'constitution (CON). A task\'s questions: `sdlc/run task TASK-n --answer …`.', ok=False)
     path = _artifact_file(a.artifact)
     if not path:
@@ -684,8 +684,8 @@ def cmd_answer(a):
     if meta.get('status') == 'approved':
         report(f'nothing: {a.artifact} v{version} is approved, and an approved artifact never changes (conventions §3).',
                nxt=('a new version through `sdlc/run revise TASK-n` (an answer to a task\'s question), or by its owner\'s '
-                    'step' if kind in ('DES', 'TST', 'PLAN') else 'a new version by its owner\'s step (the PM\'s, for a '
-                    'Brief or Spec)'), ok=False)
+                    'step' if kind in ('ARCH', 'TST', 'PLAN') else 'a new version by its owner\'s step (the PM\'s, for a '
+                    'Brief or Change proposal)'), ok=False)
     open_q = _open_qids(path)
     if not open_q:
         report(f'nothing: {a.artifact} v{version} has no open questions.',
@@ -735,7 +735,7 @@ def cmd_answer(a):
         report(done, found=found, nxt=nxt, ok=False)
     if open(os.path.join(wt, rel), encoding='utf-8').read() != text:
         drop(f'nothing: {rel} on {REMOTE}/{BASE} differs from your copy.', nxt='`git pull`, then run this again')
-    template = {'BRF': 'brief.md', 'SPEC': 'spec.md', 'DES': 'design.md', 'TST': 'test.yaml', 'PLAN': 'plan.yaml',
+    template = {'BRF': 'brief.md', 'CP': 'proposal.md', 'ARCH': 'architecture.md', 'TST': 'test.yaml', 'PLAN': 'plan.yaml',
                 'UXD': 'ux.md', 'CON': 'constitution.md'}[kind]
     parents = '; '.join(f"{p['id']} v{p.get('version')}: `{os.path.relpath(_artifact_file(p['id'], wt) or p['id'], wt)}`"
                         for p in meta.get('parents') or [] if isinstance(p, dict)) or '-'
@@ -762,9 +762,9 @@ Read and follow, in order: `sdlc/agents/_shared.md`, `sdlc/agents/{card}.md`. Yo
 - For each answered question: set its status to `answered` and write the answer into its Answer field, in the human's
   words (shortened only where it says "as recommended": then write out the option the question recommended), followed
   by "({who}, {today})". Keep the question's text.
-- Apply each answer where it belongs, as your role card says: the items it changes or settles (for a Spec, the
+- Apply each answer where it belongs, as your role card says: the items it changes or settles (for a Change proposal, the
   acceptance criteria, rules and NFRs it affects, with `source: answer:Q-n`; for a Brief, the goals, capabilities,
-  non-goals and metrics it settles, with *(proposed)* removed where the answer confirms a proposal; for a Design, Test
+  non-goals and metrics it settles, with *(proposed)* removed where the answer confirms a proposal; for an Architecture, Test
   design or Plan, the sections, cases or tasks it affects), the Coverage table and the approval checklist if they
   change.
 - An answer that raises a new question: add it to Open questions (next free ID), status `open`, with your

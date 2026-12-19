@@ -23,7 +23,7 @@ ai_review:
   reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []      # task covers: []
   test_cases: []               # task tests: []
-  design_conformance:
+  architecture_conformance:
     - id: D-11
       verdict: met
       evidence:
@@ -35,17 +35,17 @@ ai_review:
         - "SessionState.kt:4-8 SignedOut | SignedIn(userId, email); CognitoClient.kt:21 session: StateFlow — §3.1 Session"
         - "TokenStorage.kt:18-41 TokenStorage + InMemoryTokenStorage; platform secure storage is left to TASK-28"
         - "CognitoClient.kt:64-92 the interim client fails every call with Unexpected and the session stays SignedOut; shared/src/commonTest/.../CognitoClientInterfaceTest.kt interimClientFailsEveryOperationAndStaysSignedOut"
-        - "TokenStorage.kt:10, AuthResult.kt:73 toString hides tokens (SPEC-001/NFR-8); test tokensNeverShowInToString"
-    - id: "DES-001 §3.1 Message resources"
+        - "TokenStorage.kt:10, AuthResult.kt:73 toString hides tokens (CP-001/NFR-8); test tokensNeverShowInToString"
+    - id: "ARCH-001 §3.1 Message resources"
       verdict: met
       evidence:
         - "app/src/commonMain/composeResources/values/strings.xml:8-20 — all 13 keys, with the §3.1 names"
         - "app/build.gradle.kts compose.resources { publicResClass = true; packageOfResClass = io.github.tbgardner.fitness.app.resources }"
   definition_of_done:
-    - item: "The interface compiles for all targets and matches DES-001 §3.1"
+    - item: "The interface compiles for all targets and matches ARCH-001 §3.1"
       verdict: met
       evidence: "pipeline jobs 'Kotlin (JVM, Android, wasmJs) and lint' and 'Kotlin (iOS)' succeed; conformance evidence above"
-    - item: "All 13 message-resource keys of DES-001 §3.1 exist"
+    - item: "All 13 message-resource keys of ARCH-001 §3.1 exist"
       verdict: met
       evidence: "strings.xml:8-20"
     - item: "App() starts with a faked Cognito client and API client in a ui test, and with the real ones by default"

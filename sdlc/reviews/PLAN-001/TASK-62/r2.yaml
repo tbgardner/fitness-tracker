@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-3.AC-1
+    - id: CP-001/US-3.AC-1
       verdict: met
       evidence:
         - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/profile/EnsureProfile.kt:48-54 (second AdminGetUser after the conditional put; deletes the created profile and answers 404)"
@@ -37,8 +37,8 @@ ai_review:
       evidence:
         - "DeletedAccountTokenTest.kt:16 tc_3_1_2_stillValidTokenAfterAccountDeletionIsRefusedAsNotFound: TASK-60's test, not changed by this change request. It uses the case's data (\"Sled Push\", legs), asserts 404 NOT_FOUND for getProfile and for createExercise, and checks that the exercise can't be retrieved afterwards. It is an integration test and runs against dev after merge (same precedent as REV-TASK-27-r1)."
         - "Server path it exercises: EnsureProfile.kt:39 (disabled user, 404) and EnsureProfile.kt:48-54 (the race this task closes)"
-  design_conformance:
-    - id: "DES-001 §9 Deleted accounts (ensure-profile second read)"
+  architecture_conformance:
+    - id: "ARCH-001 §9 Deleted accounts (ensure-profile second read)"
       verdict: met
       evidence:
         - "EnsureProfile.kt:48-54"
@@ -55,7 +55,7 @@ ai_review:
         - "RequestAccountDeletion.kt:87-94: on a start failure it logs one EMF line (namespace Fitness, AccountDeletionStartFailed, userId and username, no email) and rethrows, so the answer is 500 with the user already disabled"
         - "RequestAccountDeletionContractTest.aDeletionThatCouldNotBeStartedLogsTheMetricWithTheUserIdAndUsernameButNoEmail; aDeletionThatStartsLogsNoMetric"
         - "Asynchronous invocation with an on-failure destination: see AP-8"
-    - id: "DES-001 §9 Failed account deletions (queue, 14 days, two alarms, README)"
+    - id: "ARCH-001 §9 Failed account deletions (queue, 14 days, two alarms, README)"
       verdict: met
       evidence:
         - "Queue fitness-account-deletion-failed-<env>, 14 days: account-deletion-function.ts:39-43; account-deletion.test.ts"

@@ -4,15 +4,15 @@
 
 id: FLC-046
 version: 1
-type: small_change         # TST-001, TST-002 and DES-001 change how tests get users and what the test role may do; the apps don't change
+type: small_change         # TST-001, TST-002 and ARCH-001 change how tests get users and what the test role may do; the apps don't change
 title: "Let acceptance tests reuse fixed test accounts, so only tests of a new sign-up create users"
 status: done               # draft | in_review | approved | done | rejected — done 2026-12-18: #502 merged (d9cf313); run 50355326368 created the fixed accounts, run 50358003839 passed creating none, 40 new users per run
 origin: >
   Cognito bills each user once per calendar month (monthly active users, MAU); the first 10,000 per account are free. TST-001
   test_data has every test sign up its own users and remove them afterwards, and a removed user still counts for the month. The
   post-deployment job creates about 105 users per run (Cost Explorer, 2026-12-13 to 12-18, matched to the job's runs), 238 runs from
-  12-01 to 12-18, so December passed the free 10,000 on 12-11 and cost $114.80 by 12-18, against SPEC-001/NFR-4 ($10 a month for the
-  whole product) and DES-001 §11 (Cognito $0). The tech lead decided that tests must cost nothing: tests that only need a logged-in
+  12-01 to 12-18, so December passed the free 10,000 on 12-11 and cost $114.80 by 12-18, against CP-001/NFR-4 ($10 a month for the
+  whole product) and ARCH-001 §11 (Cognito $0). The tech lead decided that tests must cost nothing: tests that only need a logged-in
   user reuse a fixed account, which Cognito counts once a month however many runs use it.
 created: 2026-12-18
 drafted_by: "Claude (project thread), for the tech lead and the PM"
@@ -20,7 +20,7 @@ drafted_by: "Claude (project thread), for the tech lead and the PM"
 affects:
   acceptance_criteria: []
   rules: []
-  nfrs: [SPEC-001/NFR-4]
+  nfrs: [CP-001/NFR-4]
   test_cases: []           # every case keeps its steps and expectations; only where its user comes from changes
 
 eligibility:
@@ -55,7 +55,7 @@ artifact_changes:
     change: >
       test_data: "each test creates its own users on example.com addresses" becomes "each test gets its users as TST-001 test_data
       says (a fixed account of its own, or a brand-new user where the test needs one), on example.com addresses". Nothing else.
-  - artifact: DES-001
+  - artifact: ARCH-001
     from_version: 23
     to_version: 24
     change: >
@@ -81,7 +81,7 @@ task:
     - "tests/acceptance/src/e2eBrowser/.../support/Journey.kt (signUpAndVerify, logIn), browser/TestAccount.kt, e2eAndroid/.../TestAccount.kt, AndroidApp.kt, src/e2e (iOS)"
     - "tests/acceptance-helper: Protocol.kt, HelperService.kt, Aws.kt, Main.kt, standin/* (the local stand-in must answer the new op too)"
     - "infra/lib/test-role.ts and infra/test/test-role.test.ts; infra/lib/fitness-stack.ts (where TestRole is built)"
-    - "DES-001 §5.2: all of a user's data is under PK USER#<sub>; the profile is SK PROFILE"
+    - "ARCH-001 §5.2: all of a user's data is under PK USER#<sub>; the profile is SK PROFILE"
     - "Cognito: AdminGetUser returns the user's sub; a removed user signed up again is a new user (a new MAU)"
   change: >
     1. Test role (dev stack): allow dynamodb:Query and dynamodb:BatchWriteItem on the dev data table only; update its doc comment,

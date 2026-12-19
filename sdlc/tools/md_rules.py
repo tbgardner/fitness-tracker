@@ -1,4 +1,4 @@
-"""Shared parsing for check_brief.py and check_spec.py: Markdown sections, table rows, open questions, the vague-word
+"""Shared parsing for check_brief.py and check_proposal.py: Markdown sections, table rows, open questions, the vague-word
 lint (conventions §7). Plain Python 3.9+; no platform-specific code."""
 import re
 

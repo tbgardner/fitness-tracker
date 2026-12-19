@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-1.AC-1
+    - id: CP-002/US-1.AC-1
       verdict: met
       evidence:
         - "This task's share (theme at the root, bundled fonts, dark background): app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:45 (ProvideAppTheme wraps the whole app)"
@@ -30,14 +30,14 @@ ai_review:
         - "AppThemeProvider.kt:51-59 (toTextStyle: theme family, size, weight, line height, tracking; fontFeatureSettings tnum)"
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:66 (ScreenFrame background = AppTheme.background); Controls.kt:170-252 (accent, onAccent, surface tokens)"
         - "Restyling each screen and the PM sign-off are later PLAN-002 tasks (restyle tasks; PM sign-off of direction A)"
-    - id: SPEC-002/US-1.AC-2
+    - id: CP-002/US-1.AC-2
       verdict: met
       evidence:
         - "AppThemeProvider.kt:43 provides the single AppTheme; no read of isSystemInDarkTheme or the device setting anywhere in the app sources"
         - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/theme/DarkThemeUiTest.kt: 'tst_002_tc_1_2_1 login and calendar are shown in the dark theme on a phone set to a light appearance' (DeviceAppearance.Light; asserts the background on Login and Calendar) — green in the acceptance gate"
         - "The browser run (allowWide = true) belongs to PLAN-002/TASK-19 per PLAN-002 v2 (Q-TASK-17-1, option A)"
   test_cases: []           # TASK-17 has tests: [] and writes_tests: [] in PLAN-002 v2
-  design_conformance:
+  architecture_conformance:
     - id: D-2
       verdict: met
       evidence:
@@ -57,7 +57,7 @@ ai_review:
         - "app/src/commonMain/composeResources/font/: barlow_condensed_semibold/bold, inter_regular/medium/semibold (30–45 KB each, consistent with Latin subsets)"
         - "OFL texts and source note: app/src/commonMain/font-licences/{Barlow-Condensed-OFL.txt,Inter-OFL.txt,README.md}; fonts load from Compose resources, no third-party host"
         - "Size check: 'check-visual-refresh.sh size' step green in the pipeline (14155549 ≤ 15315293 as reported)"
-    - id: SPEC-002/BR-2
+    - id: CP-002/BR-2
       verdict: met
       evidence:
         - "AppThemeProvider.kt:27-43 — one token set, the device setting is never read; Info.plist and MainViewController force Dark on iOS"

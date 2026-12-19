@@ -23,26 +23,26 @@ ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []  # covers is empty (harness task, harness_for: e2e)
   test_cases: []           # tests and writes_tests are empty
-  design_conformance:
-    - id: "DES-001 §3.2 (calendar day cell, merged label; Q-14)"
+  architecture_conformance:
+    - id: "ARCH-001 §3.2 (calendar day cell, merged label; Q-14)"
       verdict: met
       evidence:
         - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/HistoryJourney.kt:81 dayCellOf matches the button named '^Calendar day <date>(,.*)?$'"
         - "HistoryJourney.kt:91 dotsInside matches the button whose label is 'Calendar day <date>' followed by ', <Muscle group> dot' anywhere in the list; anchored, so 'Chest dot' cannot match a longer word"
         - "HistoryJourney.kt:103 seeNoDotInside: waits for the cell with or without dots, then asserts 0 matching cells; same assertion as before, no step, data or assertion changed"
         - "LogWorkoutE2eTest.kt:67 seeChestDotInside is left unchanged: PLAN-001 v29 TASK-64 takes it (answer to Q-TASK-61-4); see F-2"
-    - id: "DES-001 §6 / DES-001.openapi.yaml (401/403 by the gateway, router unchanged)"
+    - id: "ARCH-001 §6 / ARCH-001.openapi.yaml (401/403 by the gateway, router unchanged)"
       verdict: met
       evidence:
         - "standin/ApiGateway.kt:41 401 {\"message\":\"Unauthorized\"} for a missing or invalid token; :42 403 {\"message\":\"Forbidden\"} without the scope aws.cognito.signin.user.admin"
         - "standin/InMemoryApi.kt:139 runs COMP-6's own apiRouter with in-memory stores; no file of backend/ changed"
         - "the user is taken only from the verified token's claims (ApiGateway.kt:40-43 → Router.kt:50-53, token_use=access, sub, username)"
-    - id: "DES-001 §3.1 (Cognito exception names the client maps)"
+    - id: "ARCH-001 §3.1 (Cognito exception names the client maps)"
       verdict: met
       evidence:
         - "standin/FakeCognito.kt: UsernameExistsException, CodeMismatchException, NotAuthorizedException ('User cannot be confirmed. Current status is CONFIRMED'), InvalidParameterException ('User is already confirmed.'), UserNotConfirmedException, InvalidPasswordException"
         - "SRP checked on the server (ServerSrp.kt), so a wrong password gives NotAuthorizedException"
-    - id: "DES-001 §10 (codes stored, not emailed; helper protocol)"
+    - id: "ARCH-001 §10 (codes stored, not emailed; helper protocol)"
       verdict: met
       evidence:
         - "standin/StandInState.kt issueCode/newestCode with strictly increasing storedAt; HelperService backed by StandInState (StandInMain.kt:56)"

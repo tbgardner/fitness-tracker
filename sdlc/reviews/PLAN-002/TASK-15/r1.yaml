@@ -22,13 +22,13 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-9.AC-1
+    - id: CP-002/US-9.AC-1
       verdict: met
       evidence: ["app/src/androidMain/AndroidManifest.xml:5 android:label=\"Liftbook\"", "iosApp/iosApp/Info.plist:8 CFBundleDisplayName Liftbook", "tests/acceptance/src/infra/app-name-and-icon.test.ts 'TST-002 TC-9.1.1 the name under the app icon reads \"Liftbook\" on Android and iOS'"]
-    - id: SPEC-002/US-9.AC-2
+    - id: CP-002/US-9.AC-2
       verdict: met
       evidence: ["app/src/wasmJsMain/resources/index.html:6 <title>Liftbook</title>", "TabTitleE2eTest 'tst_002_tc_9_2_1 the title of the browser tab is Liftbook'"]
-    - id: SPEC-002/US-9.AC-7
+    - id: CP-002/US-9.AC-7
       verdict: met
       evidence: ["app/build.gradle.kts:146 applicationId unchanged", "iosApp/iosApp.xcodeproj/project.pbxproj:177,205 PRODUCT_BUNDLE_IDENTIFIER unchanged", ".github/scripts/check-visual-refresh.sh check_ids", "tests/acceptance/src/infra/account-email-subject.test.ts 'TST-002 TC-9.7.1 the Android package name and the iOS bundle id are unchanged'"]
   test_cases:
@@ -41,14 +41,14 @@ ai_review:
     - id: TC-9.7.1
       verdict: proven
       evidence: ["account-email-subject.test.ts 'TST-002 TC-9.7.1 …': infra level, runs check-visual-refresh.sh ids (exit 0, no usage error) and compares applicationId and every PRODUCT_BUNDLE_IDENTIFIER with .github/store-ids.txt; passes in the acceptance gate. Local run: 'ids: ok — Android io.github.tbgardner.fitness, iOS io.github.tbgardner.fitness, as recorded'"]
-  design_conformance:
+  architecture_conformance:
     - id: D-9
       verdict: met
       evidence: ["AndroidManifest.xml:5, Info.plist:8, index.html:6 set Liftbook", "Info.plist:12 CFBundleIdentifier stays $(PRODUCT_BUNDLE_IDENTIFIER); no id changed. The login wordmark and the email subject belong to other tasks"]
     - id: D-10
       verdict: met
       evidence: ["check 4: .github/scripts/check-visual-refresh.sh check_ids reads .github/store-ids.txt and fails on a different applicationId or on any PRODUCT_BUNDLE_IDENTIFIER that differs (or more than one value)", ".github/workflows/pr-pipeline.yml:183 step in the build job, run on this pull request (job success)", ".github/scripts/test-check-visual-refresh.sh: fixture cases for a pass, a changed applicationId and a changed bundle id, run at pr-pipeline.yml:372; all 4 ids cases pass locally"]
-    - id: SPEC-002/BR-5
+    - id: CP-002/BR-5
       verdict: met
       evidence: ["The name is written 'Liftbook' in all three places in the diff"]
   findings:

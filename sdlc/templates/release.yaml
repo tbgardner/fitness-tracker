@@ -18,7 +18,7 @@ contents:
 
 evidence:                  # all must be present before approval
   acceptance: [ACC-000-MS-1]   # signed acceptance reports
-  nfr_checks: []               # { id: SPEC-000/NFR-1, status: pass, evidence: "" }
+  nfr_checks: []               # { id: CP-000/NFR-1, status: pass, evidence: "" }
   open_issues: []              # known issues shipped on purpose, each with the PM's acceptance
   quarantined_tests: []        # must be empty, or each listed with a written exception
 

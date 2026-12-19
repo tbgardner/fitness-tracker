@@ -22,26 +22,26 @@ checks:
 ai_review:
   reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:     # Unchanged from r1 except where noted; the changes since r1 touch only sign-out, refresh-rejection storage handling, platform storage and the pins build
-    - { id: SPEC-001/US-1.AC-3, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUpAndSignIn (confirm, then SRP signIn)", "CognitoClientTest.confirmSignUpAndSignInConfirmsThenSignsIn; acceptance tc_1_3_2_*"] }
-    - { id: SPEC-001/US-1.AC-6, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUp: one ConfirmSignUp call, no sign-in", "CognitoClientTest.confirmSignUpNeverSignsIn; acceptance tc_1_6_1_*"] }
-    - { id: SPEC-001/US-1.AC-8, verdict: met, evidence: ["AuthErrorMapping.kt:33-35 meansCodeSent", "AuthErrorMappingTest.verifyYourEmailHidesWhetherTheEmailHasAnAccount; acceptance tc_1_8_1_*, tc_1_8_2_*, tc_1_8_3_*. Real Cognito answers not pinned yet (F-1)"] }
-    - { id: SPEC-001/US-1.AC-9, verdict: met, evidence: ["AuthErrorMapping.kt:46-47, :55", "AuthErrorMappingTest.verifyYourEmailHidesWhetherTheEmailHasAnAccount; acceptance tc_1_9_1_*"] }
-    - { id: SPEC-001/US-1.AC-10, verdict: met, evidence: ["AuthErrorMapping.kt:56", "AuthErrorMappingTest.kt:99 tc_1_10_1_expiredCodeInVerifyYourEmailGivesExpiredCode"] }
-    - { id: SPEC-001/US-1.AC-11, verdict: met, evidence: ["AuthErrorMapping.kt:57; confirm-step failure returned as is", "AuthErrorMappingTest.exceptionsThatMeanTheSameInEveryOperation; acceptance tc_1_11_1_*, tc_1_11_2_*, tc_1_11_3_*. Limits not pinned yet (F-1)"] }
-    - { id: SPEC-001/US-1.AC-12, verdict: met, evidence: ["DefaultCognitoClient.kt resendCode", "acceptance tc_1_12_1_*"] }
-    - { id: SPEC-001/US-1.AC-13, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUpAndSignIn", "acceptance tc_1_13_1_*"] }
-    - { id: SPEC-001/US-2.AC-1, verdict: met, evidence: ["DefaultCognitoClient.kt signIn with CognitoSrpSignIn.kt", "CognitoClientTest.signInUsesSrpAndStoresTheTokens; SrpTest; SrpServerTest"] }
-    - { id: SPEC-001/US-2.AC-2, verdict: met, evidence: ["AuthErrorMapping.kt:40-44", "AuthErrorMappingTest.signInGivesOneGenericErrorAndTellsTheLockoutByItsMessage; acceptance tc_2_2_1_*"] }
-    - id: SPEC-001/US-2.AC-3
+    - { id: CP-001/US-1.AC-3, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUpAndSignIn (confirm, then SRP signIn)", "CognitoClientTest.confirmSignUpAndSignInConfirmsThenSignsIn; acceptance tc_1_3_2_*"] }
+    - { id: CP-001/US-1.AC-6, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUp: one ConfirmSignUp call, no sign-in", "CognitoClientTest.confirmSignUpNeverSignsIn; acceptance tc_1_6_1_*"] }
+    - { id: CP-001/US-1.AC-8, verdict: met, evidence: ["AuthErrorMapping.kt:33-35 meansCodeSent", "AuthErrorMappingTest.verifyYourEmailHidesWhetherTheEmailHasAnAccount; acceptance tc_1_8_1_*, tc_1_8_2_*, tc_1_8_3_*. Real Cognito answers not pinned yet (F-1)"] }
+    - { id: CP-001/US-1.AC-9, verdict: met, evidence: ["AuthErrorMapping.kt:46-47, :55", "AuthErrorMappingTest.verifyYourEmailHidesWhetherTheEmailHasAnAccount; acceptance tc_1_9_1_*"] }
+    - { id: CP-001/US-1.AC-10, verdict: met, evidence: ["AuthErrorMapping.kt:56", "AuthErrorMappingTest.kt:99 tc_1_10_1_expiredCodeInVerifyYourEmailGivesExpiredCode"] }
+    - { id: CP-001/US-1.AC-11, verdict: met, evidence: ["AuthErrorMapping.kt:57; confirm-step failure returned as is", "AuthErrorMappingTest.exceptionsThatMeanTheSameInEveryOperation; acceptance tc_1_11_1_*, tc_1_11_2_*, tc_1_11_3_*. Limits not pinned yet (F-1)"] }
+    - { id: CP-001/US-1.AC-12, verdict: met, evidence: ["DefaultCognitoClient.kt resendCode", "acceptance tc_1_12_1_*"] }
+    - { id: CP-001/US-1.AC-13, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUpAndSignIn", "acceptance tc_1_13_1_*"] }
+    - { id: CP-001/US-2.AC-1, verdict: met, evidence: ["DefaultCognitoClient.kt signIn with CognitoSrpSignIn.kt", "CognitoClientTest.signInUsesSrpAndStoresTheTokens; SrpTest; SrpServerTest"] }
+    - { id: CP-001/US-2.AC-2, verdict: met, evidence: ["AuthErrorMapping.kt:40-44", "AuthErrorMappingTest.signInGivesOneGenericErrorAndTellsTheLockoutByItsMessage; acceptance tc_2_2_1_*"] }
+    - id: CP-001/US-2.AC-3
       verdict: met
       evidence:
         - "DefaultCognitoClient.kt:133-140 signOut: revoke, discardTokens (:146: clear, else overwrite with NO_TOKENS :31), session signed out in finally"
         - "Start-up (:55), accessToken (:196) and revocation (:161) treat an empty refresh token as nothing stored"
         - "CognitoClientTest.signOutRevokesTheRefreshTokenAndDeletesTheTokens, signOutSucceedsWhenRevocationFails, :151 tokensThatCannotBeDeletedAreOverwritten, :165 signOutFailsWhenTheTokensCanNeitherBeDeletedNorOverwritten"
-    - { id: SPEC-001/US-2.AC-5, verdict: met, evidence: ["DefaultCognitoClient.kt confirmPasswordReset", "AuthErrorMappingTest.passwordResetHidesWhetherTheEmailHasAnAccount"] }
-    - { id: SPEC-001/US-2.AC-6, verdict: met, evidence: ["AuthErrorMapping.kt:44", "acceptance tc_2_6_1_*"] }
-    - { id: SPEC-001/US-2.AC-7, verdict: met, evidence: ["AuthErrorMapping.kt:42-43, :57", "acceptance tc_2_7_1_*, tc_2_7_2_*. Lockout for pending and unknown emails not pinned yet (F-1)"] }
-    - { id: SPEC-001/US-2.AC-8, verdict: met, evidence: ["DefaultCognitoClient.kt startPasswordReset (Q-TASK-27-2), confirmPasswordReset; AuthErrorMapping.kt:48-49, :57", "acceptance tc_2_8_1_*, tc_2_8_2_*. Not pinned yet (F-1)"] }
+    - { id: CP-001/US-2.AC-5, verdict: met, evidence: ["DefaultCognitoClient.kt confirmPasswordReset", "AuthErrorMappingTest.passwordResetHidesWhetherTheEmailHasAnAccount"] }
+    - { id: CP-001/US-2.AC-6, verdict: met, evidence: ["AuthErrorMapping.kt:44", "acceptance tc_2_6_1_*"] }
+    - { id: CP-001/US-2.AC-7, verdict: met, evidence: ["AuthErrorMapping.kt:42-43, :57", "acceptance tc_2_7_1_*, tc_2_7_2_*. Lockout for pending and unknown emails not pinned yet (F-1)"] }
+    - { id: CP-001/US-2.AC-8, verdict: met, evidence: ["DefaultCognitoClient.kt startPasswordReset (Q-TASK-27-2), confirmPasswordReset; AuthErrorMapping.kt:48-49, :57", "acceptance tc_2_8_1_*, tc_2_8_2_*. Not pinned yet (F-1)"] }
   test_cases:              # The integration tests are unchanged here and run against dev after merge
     - { id: TC-1.3.2, verdict: proven, evidence: ["signup/CodeEntryAfterSignUpTest.kt tc_1_3_2_wrongVerificationCodeLeavesTheAccountUnverified"] }
     - { id: TC-1.6.1, verdict: proven, evidence: ["signup/VerifyYourEmailTest.kt tc_1_6_1_codeInVerifyYourEmailAfterAnAppRestartVerifiesWithoutLogin"] }
@@ -66,7 +66,7 @@ ai_review:
     - { id: TC-2.7.2, verdict: proven, evidence: ["login/TooManyLoginAttemptsTest.kt tc_2_7_2_fiveWrongPasswordsGiveTheGenericLoginErrorNotTheTooManyAttemptsError"] }
     - { id: TC-2.8.1, verdict: proven, evidence: ["login/TooManyResetAttemptsTest.kt tc_2_8_1_resetCodeRequestAfterTooManyAttemptsGivesTheSameErrorForEveryEmail"] }
     - { id: TC-2.8.2, verdict: proven, evidence: ["login/TooManyResetAttemptsTest.kt tc_2_8_2_resetCodeAfterTooManyAttemptsGivesTheSameErrorForEveryEmail"] }
-  design_conformance:
+  architecture_conformance:
     - { id: D-7, verdict: met, evidence: ["DefaultCognitoClient.kt signUp: Username = email, custom:privacy_version (:28)"] }
     - id: D-11
       verdict: met
@@ -75,7 +75,7 @@ ai_review:
         - "Android SecureTokenStorage.android.kt:41-56 read: key lookup and decrypt inside try, GeneralSecurityException/ProviderException count as nothing stored; :58-66, :96-99 write: an unusable key is replaced once"
         - "iOS SecureTokenStorage.ios.kt:70-76: SecItemUpdate, then SecItemAdd with WhenUnlockedThisDeviceOnly if not found"
         - "web: SecureTokenStorage.wasmJs.kt unchanged (access/ID token in memory, refresh token in sessionStorage)"
-    - id: "DES-001 §3.1 (operations, session, auth errors, no enumeration, too many attempts)"
+    - id: "ARCH-001 §3.1 (operations, session, auth errors, no enumeration, too many attempts)"
       verdict: met
       evidence:
         - "AuthErrorMapping.kt unchanged since r1, matches the tables"
@@ -83,15 +83,15 @@ ai_review:
   findings:
     - id: F-1
       severity: major
-      about: "Definition of done item 6; DES-001 §13; SPEC-001/US-1.AC-8, AC-9, AC-11, US-2.AC-7, AC-8"
+      about: "Definition of done item 6; ARCH-001 §13; CP-001/US-1.AC-8, AC-9, AC-11, US-2.AC-7, AC-8"
       text: >-
-        The change request still doesn't report the pinned DES-001 §13 results. Run 47725477101 of dev-pool-pins found 0 tests.
+        The change request still doesn't report the pinned ARCH-001 §13 results. Run 47725477101 of dev-pool-pins found 0 tests.
         The cause is fixed in this commit: DevPoolPinsTest.kt moved to src/jvmDevPoolPins, which the devPoolPins compilation reads,
         and requireDevPoolPins (shared/build.gradle.kts:148-158) fails the task with "devPoolPins found no tests". The pins have
         still never run against Cognito.
       suggestion: >-
         The tech lead starts the dev-pool-pins workflow from main with ref = task/PLAN-001-TASK-27 and posts the three reports
-        from the artifact. If the answers differ between emails, that becomes an open question for the Spec quoting DES-001 Q-9.
+        from the artifact. If the answers differ between emails, that becomes an open question for the Change proposal quoting ARCH-001 Q-9.
         ExpiredCodeException for a verified or unknown email also becomes an open question. If the pinning tests themselves fail,
         the coder fixes them in this task.
       waits_on: Q-TASK-27-1

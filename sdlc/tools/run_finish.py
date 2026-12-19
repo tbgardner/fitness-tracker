@@ -1,9 +1,11 @@
 """sdlc/run commands that finish work outside the task path (sdlc/tools/run.py): `ship` (a branch made by hand), `accept`
-(a milestone's acceptance report), `close` (a task that needs no code change) and `confirm` (a human task)."""
-import datetime, glob, os, re, sys, tempfile, time, yaml
+(a milestone's acceptance report), `consolidate` (an accepted Change proposal into its Feature Specs), `close` (a task that needs no code change) and `confirm` (a human task)."""
+import datetime, glob, hashlib, os, re, sys, tempfile, time, yaml
 from run_core import (BASE, CFG, PLAN, PLAN_ID, PLAN_PATH, REMOTE, ROOT, _await_head, _finish_bookkeeping, _timing,
-    _usage_entries, _wait_pipeline, changed_paths, git_hint, load_state, merged_tasks, need_state, need_task, platform,
-    report, sh, write_tmp)
+    _reset_usage, _usage_entries, _wait_pipeline, card_version, changed_paths, git_hint, load_state, merged_tasks,
+    need_state, need_task, platform, report, run_agent, sh, write_tmp)
+from run_gates import _artifact_file, _artifact_meta
+from sdlc_lib import consolidation, feature_specs, front_matter
 from run_questions import _agent_status
 from run_steps import _records_done
 
@@ -13,7 +15,7 @@ OWNED_BRANCHES = (('task/', 'sdlc/run task TASK-n'), ('flc/', 'sdlc/run flc FLC-
                   ('close/', 'sdlc/run close TASK-n'), ('approve/', 'sdlc/run approve ARTIFACT'),
                   ('done/', 'sdlc/run done FLC-nnn'), ('revise/', 'sdlc/run revise TASK-n'), ('accept/', 'sdlc/run accept MS-n'),
                   ('draft/', 'sdlc/run draft STEP BRF-nnn'), ('digest/', 'sdlc/run digest BRF-nnn'),
-                  ('answer/', 'sdlc/run answer ARTIFACT'))
+                  ('answer/', 'sdlc/run answer ARTIFACT'), ('consolidate/', 'sdlc/run consolidate CP-nnn'))
 
 
 def cmd_ship(a):
@@ -203,7 +205,7 @@ def cmd_accept(a):
     if main_doc and (main_doc.get('pm_signoff') or {}).get('decision') == 'accepted':   # rejected: a new round (L-027)
         so = main_doc['pm_signoff']
         report(f"nothing: {acc_id} is accepted ({so.get('by')}, {so.get('at')}) and frozen.",
-               nxt='a change after sign-off is a new issue: a fast-lane change or a new Spec version', ok=False)
+               nxt='a change after sign-off is a new issue: a fast-lane change or a new Change proposal version', ok=False)
     plat = platform()
     if not all(hasattr(plat, f) for f in ('run_info', 'download_test_results')):
         report(f'nothing: the platform adapter ({CFG["adapters"]["platform"]}) has no run_info / '
@@ -224,7 +226,15 @@ def cmd_accept(a):
         q = {x['case']: x for x in yaml.safe_load(open(qp, encoding='utf-8')) or []}
     print('Reading the usage ledger (this takes a while on a long one)…', flush=True)
     usage = ba.usage_to_date(ROOT, PLAN_ID)
-    doc = ba.build(PLAN_PATH, ms, merged_tasks(), runs, previous, q, ROOT, usage)
+    digest = None   # the protected branch's digest, as `sdlc/run digest` reads it (L-052)
+    try:
+        dbrief = ba.brief_of(ROOT, PLAN_ID)
+    except LookupError:
+        dbrief = None
+    if dbrief:
+        shown = sh(['git', 'show', f'{REMOTE}/{BASE}:sdlc/autonomy/{dbrief}.yaml'], check=False)
+        digest = (yaml.safe_load(shown.stdout) or {}) if shown.returncode == 0 else {}
+    doc = ba.build(PLAN_PATH, ms, merged_tasks(), runs, previous, q, ROOT, usage, digest=digest)
     os.makedirs(os.path.dirname(local), exist_ok=True)
     with open(local, 'w', encoding='utf-8') as f:
         f.write(ba.dump(doc))
@@ -237,21 +247,28 @@ def cmd_accept(a):
         lines.append(f"inferred ACs, seen working for the first time in the demo: {', '.join(s['inferred_acs'])}")
     lines += [f"{n['id']} ({n['task']}): {n['status']}" for n in s['nfr_checks'] if n['status'] != 'pass']
     lines += [f"issue {i['id']} ({i['about']}): {i['text'][:110]}" for i in doc['issues']][:25]
+    aut = doc.get('autonomy') or {}
+    if aut.get('to_confirm'):
+        lines.append(f"decisions to confirm before sign-off ({aut['digest']}, `sdlc/run digest "
+                     f"{os.path.splitext(os.path.basename(aut['digest']))[0]}`):")
+        lines += [f"  {e['id']} {e['kind']}: {e['subject']}" for e in aut['to_confirm']][:40]
     if not a.signoff:
         demo = doc['demo']
         report(f"accept — {ms}: {rel} generated (not committed)" +
                (f", round {doc['round']} (round(s) {', '.join(str(r['round']) for r in doc['rounds'])} rejected)" if doc['rounds'] else '') + '.',
                found=lines + ([f"demo: {demo['runbook']}, sections: {'; '.join(demo['sections'])}"] if demo['runbook']
                               else ['no demo runbook (runbooks/acceptance-demo.md next to the Plan)']),
-               nxt=(f"read the report and try the demo; classify your own objections in its `issues` (bug | "
-                    f"spec_change | new_brief), then `sdlc/run accept {ms} {ev} --signoff --clients web,android,ios "
+               nxt=(("confirm or overturn the decisions above (`sdlc/run digest`), then " if aut.get('to_confirm') else '') +
+                    f"read the report and try the demo; classify your own objections in its `issues` (bug | "
+                    f"proposal_change | new_brief), then `sdlc/run accept {ms} {ev} --signoff --clients web,android,ios "
                     f"[--decision rejected] [--notes \"…\"] [--as NAME] [--minutes M]`"),
                waiting='your review')
     decision = a.decision
     blockers = ba.signoff_problems(doc, decision)
     if blockers:
         report(f'accept — {ms}: not signed off as {decision}.', found=blockers + lines,
-               nxt=('a failing case is a bug (fast lane) or a wrong AC (new Spec version): classify it, fix it, then run '
+               nxt=(('decisions waiting in the digest: `sdlc/run digest` (--confirm, or --overturn with your answer); '
+                     if aut.get('to_confirm') else '') + 'a failing case is a bug (fast lane) or a wrong AC (new Change proposal version): classify it, fix it, then run '
                     f'`sdlc/run accept {ms}` again; or sign off with `--decision rejected`'),
                waiting='your decision', ok=False)
     if not a.clients:
@@ -266,7 +283,7 @@ def cmd_accept(a):
             f"The screens ({', '.join(ux['screens'])}) match the approved UX design {ux['ux_design']} "
             f"({'; '.join(m.get('link', '') for m in ux['mockups'])})? [y/N] ").strip().lower() != 'y':
         report(f'nothing: {acc_id} is not signed off. A screen that doesn\'t match is an issue: add it to `issues` and '
-               f'classify it (bug | spec_change | new_brief), or sign off with `--decision rejected`.', ok=False)
+               f'classify it (bug | proposal_change | new_brief), or sign off with `--decision rejected`.', ok=False)
     if input(f'Sign off {ms} as {decision}, as {who}? [y/N] ').strip().lower() != 'y':
         report(f'nothing: {acc_id} is not signed off.', ok=False)
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -545,3 +562,179 @@ def _confirm_done(task, st, cr, sha, what):
     st = st or {'task': task, 'plan_version': PLAN.get('version'), 'executor': 'human', 'steps': ['S1']}
     st['steps'].append('S6'); st['merged'] = {'by': 'sdlc/run confirm (human task)', 'commit': sha}
     _records_done(task, st, cr, sha, what)
+
+
+# ---------------------------------------------------------------- consolidate (step 7a: Feature Specs; L-051)
+def _consolidate_packet(cp, cmeta, crel, names, specs, plans):
+    """The proposal agent's packet for consolidation mode: what to read and which files it may change."""
+    folder = os.path.dirname(crel)
+    related = sorted({os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, folder, '*'))
+                      if re.match(r'(ARCH|TST|UXD)-\d+', os.path.basename(p)) and not p.endswith('.view.md')})
+    files = '\n'.join(f"- `sdlc/features/{n}.md`" + ('' if n in specs else ' (new: start from `sdlc/templates/feature-spec.md`)')
+                      for n in names)
+    return f"""# Consolidate {cp} into its Feature Specs
+
+Read and follow, in order: `sdlc/agents/_shared.md`, `sdlc/agents/proposal.md` (section *Consolidation mode*), the
+Feature Spec rules in `sdlc/conventions.md` (Feature Spec; Change proposal rules 10 and 12).
+
+Every milestone of {', '.join(plans)} is accepted, so {cp} v{cmeta.get('version')} (`{crel}`) is delivered. Fold its
+items into exactly these Feature Specs, the ones its `features` names, and change no other file:
+
+{files}
+
+Sources: `{crel}`; for §6 Interfaces and §7 Tests also {', '.join(f'`{r}`' for r in related) or 'its folder'}. The
+Change proposals each Feature Spec already lists are context for what is there today.
+
+- Add every AC, BR and NFR of {cp} that isn't superseded, with its full ID in bold (`**{cp}/US-1.AC-1**`); replace
+  every item it supersedes (its `supersedes:` tags) with the superseding one.
+- Put {cp} in each file's `change_proposals`, set `updated` to today, add a §8 Change log line.
+- Check each file: `python3 sdlc/tools/check_feature_spec.py sdlc/features/<name>.md`. Every item of {cp} must end
+  up in one of the files above.
+- An item that fits none of these features, or a contradiction with what a Feature Spec says: don't guess. Change
+  nothing and hand over `blocked` with the question for the PM.
+
+Commit your changes in one commit titled "Consolidate {cp} into {', '.join(names)}". Don't push. End with:
+
+```yaml
+hand_over:
+  status: done            # done | blocked
+  question: null          # for blocked: what the PM must decide
+```
+"""
+
+
+def cmd_consolidate(a):
+    """Step 7a (conventions: Feature Spec): consolidate an accepted Change proposal into the Feature Specs its
+    `features` names, by the proposal agent; --approve: the PM approves and merges it.
+
+    Before: the Change proposal is approved, names its features (rule 12), every milestone of its Plan(s) is accepted,
+    and not every named Feature Spec lists it yet.
+    Changes: on branch consolidate/<CP> (its own worktree), the agent writes sdlc/features/<name>.md for each named
+    feature; check_feature_spec.py runs on each, with one round for the agent to fix what it finds. Commits the usage
+    entries, pushes, opens "Consolidate <CP> into <features>" and waits for its pipeline.
+    Stops: for the PM's review of the change request (then `--approve`), a blocked agent, failing checks, or a failed
+    pipeline. --approve confirms, merges and pulls."""
+    cp = a.proposal.upper()
+    path = _artifact_file(cp)
+    if not path or not cp.startswith('CP-'):
+        report(f'nothing: no Change proposal {cp} under sdlc/artifacts/.', ok=False)
+    cmeta, _ = _artifact_meta(path)
+    crel = os.path.relpath(path, ROOT)
+    branch = f'consolidate/{cp}'
+    rerun = f'sdlc/run consolidate {cp}'
+    plat = platform()
+    cr = plat.find_change_request(branch)
+    if cr:
+        if not a.approve:
+            report(f"consolidate — {cp}: {cr['url']} is open for the PM's review.",
+                   nxt=f'read the Feature Spec diff; then `{rerun} --approve --as "Name (PM)"`, or comment and close it '
+                       f'and run `{rerun}` again', waiting="the PM's approval", ok=False)
+        who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+        if not a.yes and input(f"Do the Feature Specs in {cr['url']} describe what {cp} delivered, and nothing more? "
+                               f"[y/N] ").strip().lower() not in ('y', 'yes'):
+            report(f'consolidate — {cp}: not approved; {cr["url"]} stays open.', ok=False)
+        title = f"{cr['title']} (#{cr['number']}), approved by {who}"
+        sha = _finish_bookkeeping(plat, cr, title, None, f'consolidate — {cp}', f'{rerun} --approve')
+        if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
+            sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
+        report(f"consolidate — {cp} is in its Feature Specs, approved by {who} and merged to {BASE} ({sha[:7]}, "
+               f"{cr['url']}).", nxt='run `git pull`; then `sdlc/run status`', waiting='your next command')
+    if a.approve:
+        report(f'nothing: no consolidation change request for {cp} is open.', nxt=f'`{rerun}` drafts one', ok=False)
+    if cmeta.get('status') != 'approved':
+        report(f"nothing: {cp} is {cmeta.get('status')}; only an approved Change proposal is consolidated.", ok=False)
+    c = consolidation(ROOT, cp, cmeta)
+    if not c['features']:
+        report(f'nothing: {cp} names no `features` (Change proposal rule 12), so where its items go is not decided.',
+               nxt=f'a new version of {cp} with `features`, approved by the PM; or write the Feature Specs by hand',
+               ok=False)
+    if not c['plans']:
+        report(f'nothing: {cp} has no Plan yet, so nothing of it is delivered.', ok=False)
+    if c['not_accepted']:
+        report(f"nothing: {cp}'s work isn't accepted yet: the Feature Specs describe only what is delivered.",
+               found=[f'not accepted: {m}' for m in c['not_accepted']], nxt='`sdlc/run accept MS-n` for each', ok=False)
+    if not c['pending']:
+        report(f"nothing: {cp} is already in every Feature Spec it names ({', '.join(c['features'])}).", ok=True)
+    specs = feature_specs(ROOT)
+    packet_text = _consolidate_packet(cp, cmeta, crel, c['features'], specs, c['plans'])
+    packet = os.path.join(ROOT, '.sdlc', 'packets', f'{cp}-consolidate.md')
+    os.makedirs(os.path.dirname(packet), exist_ok=True)
+    with open(packet, 'w', encoding='utf-8') as f:
+        f.write(packet_text)
+    phash = hashlib.sha256(packet_text.encode()).hexdigest()
+    if a.dry_run:
+        report(f"dry run: the proposal agent would get {os.path.relpath(packet, ROOT)} and write "
+               f"{', '.join(f'sdlc/features/{n}.md' for n in c['features'])}.", ok=True)
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    if os.path.isdir(wt):
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+
+    def drop(why, found=None, nxt=None):
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+        sh(['git', 'branch', '-D', branch], check=False)
+        report(f'consolidate — {cp}: {why}', found=found, nxt=nxt, ok=False)
+    st = {'worktree': wt}
+    role = f'proposal@{card_version("proposal")}'
+    s = run_agent(st, cp, 'proposal', role, 'consolidate', packet=packet, packet_hash=phash, subject=cp,
+                  step=f'consolidate — {cp}', rerun=rerun)
+    result = (s or {}).get('result') or ''
+    if re.search(r'^\s*status:\s*blocked', result, re.M):
+        drop('the proposal agent is blocked: a question for the PM.', found=[result.strip()[-1500:]],
+             nxt=f'answer it (a new version of {cp}, or its `features`, or a Feature Spec fixed by hand); then `{rerun}`')
+    allowed = {f'sdlc/features/{n}.md' for n in c['features']}
+    for attempt in (1, 2):
+        sh(['git', 'add', '-A', 'sdlc/features'], cwd=wt)
+        changed = set(sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}'], cwd=wt).stdout.split()) | \
+            {l[3:] for l in sh(['git', 'status', '--porcelain'], cwd=wt).stdout.splitlines() if l.strip()}
+        outside = sorted(f for f in changed if f not in allowed)
+        if outside:
+            drop('the agent changed files outside the Feature Specs its `features` names — not merged.', found=outside[:10])
+        fails = []
+        for n in c['features']:
+            fp = os.path.join(wt, 'sdlc', 'features', f'{n}.md')
+            if not os.path.isfile(fp):
+                fails.append(f'sdlc/features/{n}.md is missing')
+                continue
+            p = sh([sys.executable, os.path.join(wt, 'sdlc', 'tools', 'check_feature_spec.py'), fp], cwd=wt, check=False)
+            if p.returncode != 0:
+                fails += [f'{n}: {l}' for l in p.stdout.splitlines() if l.strip()][:8]
+            elif cp not in [str(x) for x in (front_matter(open(fp, encoding='utf-8').read()) or {})
+                            .get('change_proposals') or []]:
+                fails.append(f'{n}: `change_proposals` does not list {cp}')
+        if not fails:
+            break
+        if attempt == 2 or not (s or {}).get('session_id'):
+            report(f'consolidate — {cp}: the checks still fail; the work is in {os.path.relpath(wt, ROOT)} (not merged).',
+                   found=fails, nxt=f'fix it there and `sdlc/run ship --no-merge` it, or run `{rerun}` again', ok=False)
+        msg = write_tmp('The checks fail on your Feature Specs. Fix every failure below, run the checks again, commit, '
+                        'and end with the hand-over block.\n\n' + '\n'.join(f'- {f}' for f in fails))
+        s = run_agent(st, cp, 'proposal', role, 'consolidate-fix', resume=s['session_id'], message=msg, subject=cp,
+                      step=f'consolidate — {cp} (checks)', rerun=rerun)
+        os.unlink(msg)
+    sh(['git', 'add', '-A', 'sdlc/features'], cwd=wt)
+    if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
+        sh(['git', 'commit', '--quiet', '-m', f'Consolidate {cp} into {", ".join(c["features"])}'], cwd=wt)
+    if not sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.strip():
+        drop('the agent wrote nothing.', found=[result.strip()[-800:]])
+    ufiles, _ = _usage_entries(wt)
+    if ufiles:
+        sh(['git', 'add', *ufiles], cwd=wt)
+        sh(['git', 'commit', '--quiet', '-m', f'{cp}: usage of the consolidation run'], cwd=wt)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    title = f"Consolidate {cp} into {', '.join(c['features'])}"
+    body = write_tmp(f"The proposal agent consolidated **{cp}** v{cmeta.get('version')} into the Feature Specs its "
+                     f"`features` names, now that every milestone of {', '.join(c['plans'])} is accepted "
+                     f"(`sdlc/run consolidate`; packet hash {phash[:12]}…).\n\nThe PM reviews the diff and approves with "
+                     f"`{rerun} --approve`.\n\nAgent's hand-over:\n\n```\n{result.strip()[-1500:]}\n```\n")
+    cr = plat.open_change_request(branch, BASE, title, body)
+    os.unlink(body)
+    sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    _reset_usage()
+    passed, checks = _wait_pipeline(plat, cr['number'], f"{title} (#{cr['number']})")
+    report(f"consolidate — {cp}: {cr['url']} is open" + ('' if passed else ', but its pipeline failed') + '.',
+           found=[f'{r:8} {n}' for n, r, _ in checks] if not passed else None,
+           nxt=(f'the PM reads the diff, then `{rerun} --approve --as "Name (PM)"`' if passed else
+                f"`sdlc/run rerun {cr['number']}` for a runner problem; a failing check: fix it on {branch}"),
+           waiting="the PM's approval" if passed else 'your decision', ok=False)

@@ -23,25 +23,25 @@ ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []  # task covers no AC
   test_cases: []           # task has no tests or writes_tests
-  design_conformance:
+  architecture_conformance:
     - id: D-3
       verdict: met
       evidence:
         - "LoadTest.kt:111-115 marks the first 3 requests of the first `concurrency` sessions as the cold window; LoadModel.kt:43 reports the cold p95 on its own"
         - "LoadModel.kt:55-63 nfr1Verdict requires cold.p95 < 500 ms and fails a run with no cold window (Q-TASK-52-2, option a)"
         - "LoadModelTest `NFR-1 also needs the cold window under 500 ms, and a cold window to judge`"
-    - id: "DES-001 §8 NFR-1"
+    - id: "ARCH-001 §8 NFR-1"
       verdict: met
       evidence:
-        - "Pacing: LoadModel.kt:128-159 Pacer (default 10, at most 15 requests/second, below the 20/s steady rate in DES-001 §9); LoadTest.kt:88 calls pacer.await() before each request; LoadTest.kt:202-203 checks LOAD_TEST_RATE; the report names the rate (LoadTest.kt:163)"
+        - "Pacing: LoadModel.kt:128-159 Pacer (default 10, at most 15 requests/second, below the 20/s steady rate in ARCH-001 §9); LoadTest.kt:88 calls pacer.await() before each request; LoadTest.kt:202-203 checks LOAD_TEST_RATE; the report names the rate (LoadTest.kt:163)"
         - "LoadModelTest `the pacer spaces requests by the interval and starts at once`, `the pacer refuses a rate above the API's steady rate`"
         - "Failures: LoadTest.kt:99 throws RequestFailed on any non-2xx answer after recording the sample; LoadTest.kt:115-121 and 129-135 record a bad body as 598; LoadTest.kt:212-222 catches every session exception, so the cleanup (232-243) and the report (247-258) always run; LoadModel.kt:46 counts every non-2xx except 429 as an error"
         - "LoadModelTest `any answer that is not 2xx or 429 is a failure`"
-    - id: "DES-001 §11 / SPEC-001/NFR-4"
+    - id: "ARCH-001 §11 / CP-001/NFR-4"
       verdict: met
       evidence:
         - "LoadModel.kt:105-124 projectMonthlyCost; the SnapStart restore line is removed (Java has no SnapStart charge); the DynamoDB on-demand prices are the reduced ones (LoadModel.kt:71-74)"
-        - "LoadModelTest `a generous session stays inside the budget ...`, `the Design's own assumption of 100k requests at 200 ms fits the budget`"
+        - "LoadModelTest `a generous session stays inside the budget ...`, `the Architecture's own assumption of 100k requests at 200 ms fits the budget`"
     - id: "Definition of done (both items)"
       verdict: unclear
       evidence:

@@ -41,7 +41,7 @@ ai_review:
       evidence:
         - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:110 'TC-1.4.2 a screen source file with Color(0xFF123456) fails the colour check, which finds 1 colour value'"
         - "Unchanged since round 1: the fixture (support/visual-refresh-script.ts:69-84) holds exactly one Color(0xFF123456) outside ui/theme/. The test asserts exit 1 and '1 colour value'."
-  design_conformance:
+  architecture_conformance:
     - id: D-10
       verdict: met
       evidence:

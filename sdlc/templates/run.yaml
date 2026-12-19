@@ -12,15 +12,15 @@ settings:
                                 # A task parked on another component's change (FLC) holds a slot: 3 = 2 agents + 1 parked
   checkpoints: per_step         # every command does one step and stops
 
-# Autonomous run mode (orchestrator card v9: Autonomous mode; sdlc/design/autonomy.md). For the Briefs listed, `sdlc/run
-# auto BRF-NNN` drafts each artifact, approves Design, Test design, Plan, revisions and fast-lane records through the AI
+# Autonomous run mode (orchestrator card v10: Autonomous mode; sdlc/design/autonomy.md). For the Briefs listed, `sdlc/run
+# auto BRF-NNN` drafts each artifact, approves Architecture, Test design, Plan, revisions and fast-lane records through the AI
 # gate (agents/gate-reviewer.md), runs the Plan's tasks without start signals and lets agents decide their questions
-# (logged in sdlc/autonomy/BRF-NNN.yaml; `sdlc/run digest`). The Brief, Spec and UX design gates, the milestone sign-off
+# (logged in sdlc/autonomy/BRF-NNN.yaml; `sdlc/run digest`). The Brief, Change proposal and UX design gates, the milestone sign-off
 # and the hard stops stay with the humans. Every other Brief runs supervised.
 autonomy:
   mode: supervised              # supervised | autonomous
   briefs: []                    # the Briefs whose work runs autonomously, e.g. [BRF-002]
-  human_gates: []               # extra artifact types kept for a human (DES, TST, PLAN, FLC); BRF, SPEC, UXD always are
+  human_gates: []               # extra artifact types kept for a human (ARCH, TST, PLAN, FLC); BRF, CP, UXD always are
   max_gate_rounds: 2            # gate rounds of a draft before the human decides
   ux_design: true               # the Plan waits for an approved UX design (products with screens; L-029)
   max_actions: 60               # actions per `sdlc/run auto` invocation (draft, gate, wave, accept)
@@ -53,8 +53,8 @@ models:
   coder: claude-sonnet-5-5
   implementation-test: claude-sonnet-5-5
   reviewer: claude-opus-5-5
-  spec: claude-sonnet-5-5          # `sdlc/run draft` (steps 2–4)
-  design: claude-sonnet-5-5
+  proposal: claude-sonnet-5-5          # `sdlc/run draft` (steps 2–4)
+  architecture: claude-sonnet-5-5
   test-design: claude-sonnet-5-5
   planning: claude-sonnet-5-5
   gate-reviewer: claude-opus-5-5   # AI gates (autonomous mode): a different model from the drafting agents, as for reviews

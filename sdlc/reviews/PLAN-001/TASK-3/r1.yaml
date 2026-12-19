@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-3.AC-3
+    - id: CP-001/US-3.AC-3
       verdict: met
       evidence:
         - "infra/lib/database/fitness-table.ts:28-31 (PITR enabled, recoveryPeriodInDays 28); synthesized fitness-dev: Replicas[0].PointInTimeRecoverySpecification {PointInTimeRecoveryEnabled: true, RecoveryPeriodInDays: 28}"
@@ -31,9 +31,9 @@ ai_review:
         - "test: 'dev and prod stacks › %s: one on-demand table fitness-%s with PK/SK and GSI1, PITR 28 days' (infra/test/database/fitness-table.test.ts:24)"
         - "test: 'log retention in the stacks › %s: every log group added to the stack keeps logs 14 days' (infra/test/database/fitness-table.test.ts:68)"
         - "test: 'ApiFunction › logs to its own log group with 14-day retention' (infra/test/service/api-function.test.ts:30)"
-        - "This task delivers the retention settings (DES-001 §8 Data retention). The end-to-end check is PLAN-001/TASK-40."
+        - "This task delivers the retention settings (ARCH-001 §8 Data retention). The end-to-end check is PLAN-001/TASK-40."
   test_cases: []           # the task's `tests` is empty
-  design_conformance:
+  architecture_conformance:
     - id: D-3
       verdict: met
       evidence:
@@ -53,18 +53,18 @@ ai_review:
       verdict: met
       evidence:
         - "infra/bin/fitness.ts:9-17 (fitness-dev and fitness-prod), :20-25 (account-level fitness-account stack), :28 (entry point synthesizes all three)"
-        - "test: 'dev and prod stacks › every stack of the CDK app, the account-level stack included, is in eu-central-1 (SPEC-001/NFR-3)' (infra/test/database/fitness-table.test.ts:15)"
-    - id: SPEC-001/NFR-3
+        - "test: 'dev and prod stacks › every stack of the CDK app, the account-level stack included, is in eu-central-1 (CP-001/NFR-3)' (infra/test/database/fitness-table.test.ts:15)"
+    - id: CP-001/NFR-3
       verdict: met
       evidence:
         - "infra/bin/fitness.ts:13,22 region REGION (infra/lib/config.ts:2 'eu-central-1'); table replica region eu-central-1 (synthesized)"
         - "tests: infra/test/database/fitness-table.test.ts:15, infra/test/observability/budget-stack.test.ts:12"
-    - id: SPEC-001/NFR-4
+    - id: CP-001/NFR-4
       verdict: met
       evidence:
         - "infra/lib/observability/budget-stack.ts:34-50: one COST/MONTHLY budget, $10, ACTUAL > 80 PERCENTAGE, one SNS subscriber; :24-32 topic policy for budgets.amazonaws.com limited to aws:SourceAccount; :53 dependency (synthesized DependsOn: topic and topic policy)"
         - "tests: infra/test/observability/budget-stack.test.ts:16, :28, :43, :58 (no AWS::SNS::Subscription, no email-like string in the template)"
-    - id: "DES-001 §9 throttling (COMP-5)"
+    - id: "ARCH-001 §9 throttling (COMP-5)"
       verdict: met
       evidence:
         - "infra/lib/api/fitness-http-api.ts:27-38: HttpUserPoolAuthorizer as defaultAuthorizer; $default stage with burstLimit 50 and rateLimit 20"
@@ -72,7 +72,7 @@ ai_review:
   findings:
     - id: F-1
       severity: minor
-      about: "infra/lib/observability/log-retention.ts:12-17 (SPEC-001/US-3.AC-3, DES-001 §8)"
+      about: "infra/lib/observability/log-retention.ts:12-17 (CP-001/US-3.AC-3, ARCH-001 §8)"
       text: >
         The aspect sets 14 days only on CfnLogGroup resources. A Lambda function that a later task adds without an explicit logGroup
         writes to a log group that Lambda creates at runtime. That log group never expires, and the aspect cannot reach it. The same

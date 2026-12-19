@@ -12,15 +12,15 @@
 
 brief: BRF-000
 title: "<copied from the Brief>"
-not_measured: []           # phases done before usage was logged, e.g. [intake, spec]; never estimated afterwards
+not_measured: []           # phases done before usage was logged, e.g. [intake, proposal]; never estimated afterwards
 
 entries:
   # One agent run
   - kind: agent
     at: YYYY-MM-DDThh:mm:ssZ        # start, UTC
-    phase: implementation           # intake | spec | test_design | design | planning | orchestration |
+    phase: implementation           # intake | proposal | test_design | architecture | ux | planning | orchestration |
                                     # implementation | review | acceptance | release | feedback | fastlane
-    subject: PLAN-000/TASK-1        # the artifact (with version) or task the run worked on, e.g. "SPEC-000 v2",
+    subject: PLAN-000/TASK-1        # the artifact (with version) or task the run worked on, e.g. "CP-000 v2",
                                     # PLAN-000/TASK-1, REV-TASK-1-r2 is written as PLAN-000/TASK-1 with round: 2
     round: null                     # review round, when the run belongs to one
     role: coder@1                   # card name @ card version from sdlc/agents/
@@ -36,8 +36,8 @@ entries:
   # Human time at a gate (optional but recommended: shows what automation saves)
   - kind: human
     at: YYYY-MM-DDThh:mm:ssZ
-    phase: design
-    subject: DES-000 v1
+    phase: architecture
+    subject: ARCH-000 v1
     who: "<name (role)>"
     activity: approval              # approval | answering_questions | review | acceptance_demo | human_task
     minutes: 0

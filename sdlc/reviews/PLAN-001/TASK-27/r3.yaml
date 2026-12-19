@@ -22,21 +22,21 @@ checks:
 ai_review:
   reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:     # The client code hasn't changed since r2, apart from one Android catch. Evidence as in r2, plus the pinned results where they matter
-    - { id: SPEC-001/US-1.AC-3, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUpAndSignIn (confirm, then SRP signIn)", "CognitoClientTest.confirmSignUpAndSignInConfirmsThenSignsIn; acceptance tc_1_3_2_*"] }
-    - { id: SPEC-001/US-1.AC-6, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUp: one ConfirmSignUp call, no sign-in", "CognitoClientTest.confirmSignUpNeverSignsIn; acceptance tc_1_6_1_*"] }
-    - { id: SPEC-001/US-1.AC-8, verdict: met, evidence: ["AuthErrorMapping.kt:33-35 meansCodeSent", "Pins (run 47728503577): ResendConfirmationCode ok for pending, verified and unknown emails; acceptance tc_1_8_1_*, tc_1_8_2_*, tc_1_8_3_*"] }
-    - { id: SPEC-001/US-1.AC-9, verdict: met, evidence: ["AuthErrorMapping.kt:46-47, :55", "Pins: ConfirmSignUp with a wrong code gives CodeMismatchException for all three emails, so InvalidCode; acceptance tc_1_9_1_*"] }
-    - { id: SPEC-001/US-1.AC-10, verdict: met, evidence: ["AuthErrorMapping.kt:56", "AuthErrorMappingTest.tc_1_10_1_expiredCodeInVerifyYourEmailGivesExpiredCode"] }
-    - { id: SPEC-001/US-1.AC-11, verdict: met, evidence: ["AuthErrorMapping.kt:57; confirm-step failure returned as is", "Pins: Resend limited at attempt 6 and ConfirmSignUp at 16 (15+1 for verified), all with LimitExceededException, for all three emails; acceptance tc_1_11_1_*, tc_1_11_2_*, tc_1_11_3_*"] }
-    - { id: SPEC-001/US-1.AC-12, verdict: met, evidence: ["DefaultCognitoClient.kt resendCode", "acceptance tc_1_12_1_*"] }
-    - { id: SPEC-001/US-1.AC-13, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUpAndSignIn", "Pin: an older code gives CodeMismatchException after a new one; acceptance tc_1_13_1_* enters the newest code"] }
-    - { id: SPEC-001/US-2.AC-1, verdict: met, evidence: ["DefaultCognitoClient.kt signIn with CognitoSrpSignIn.kt", "SrpTest; SrpServerTest; the pins' SRP sign-in reached Cognito and got the expected NotAuthorized / UserNotConfirmed answers"] }
-    - { id: SPEC-001/US-2.AC-2, verdict: met, evidence: ["AuthErrorMapping.kt:40-44", "Pins: a wrong password gives NotAuthorizedException 'Incorrect username or password.' for all three emails; acceptance tc_2_2_1_*"] }
-    - { id: SPEC-001/US-2.AC-3, verdict: met, evidence: ["DefaultCognitoClient.kt signOut / discardTokens (unchanged since r2)", "CognitoClientTest.signOutRevokesTheRefreshTokenAndDeletesTheTokens, tokensThatCannotBeDeletedAreOverwritten"] }
-    - { id: SPEC-001/US-2.AC-5, verdict: met, evidence: ["DefaultCognitoClient.kt confirmPasswordReset", "AuthErrorMappingTest.passwordResetHidesWhetherTheEmailHasAnAccount"] }
-    - { id: SPEC-001/US-2.AC-6, verdict: met, evidence: ["AuthErrorMapping.kt:44", "Pin: a pending account with the right password gives UserNotConfirmedException, so InvalidCredentials; acceptance tc_2_6_1_*"] }
-    - { id: SPEC-001/US-2.AC-7, verdict: met, evidence: ["AuthErrorMapping.kt:42-43, :57", "Pins: 'Password attempts exceeded' at attempt 6 for pending, verified and unknown emails; acceptance tc_2_7_1_*, tc_2_7_2_*"] }
-    - { id: SPEC-001/US-2.AC-8, verdict: met, evidence: ["DefaultCognitoClient.kt startPasswordReset (Q-TASK-27-2), confirmPasswordReset; AuthErrorMapping.kt:48-49, :57", "Pins: ForgotPassword and ConfirmForgotPassword limited at attempt 6 with LimitExceededException for all three emails; the pending account's InvalidParameterException in ForgotPassword is mapped to *code sent*; acceptance tc_2_8_1_*, tc_2_8_2_*"] }
+    - { id: CP-001/US-1.AC-3, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUpAndSignIn (confirm, then SRP signIn)", "CognitoClientTest.confirmSignUpAndSignInConfirmsThenSignsIn; acceptance tc_1_3_2_*"] }
+    - { id: CP-001/US-1.AC-6, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUp: one ConfirmSignUp call, no sign-in", "CognitoClientTest.confirmSignUpNeverSignsIn; acceptance tc_1_6_1_*"] }
+    - { id: CP-001/US-1.AC-8, verdict: met, evidence: ["AuthErrorMapping.kt:33-35 meansCodeSent", "Pins (run 47728503577): ResendConfirmationCode ok for pending, verified and unknown emails; acceptance tc_1_8_1_*, tc_1_8_2_*, tc_1_8_3_*"] }
+    - { id: CP-001/US-1.AC-9, verdict: met, evidence: ["AuthErrorMapping.kt:46-47, :55", "Pins: ConfirmSignUp with a wrong code gives CodeMismatchException for all three emails, so InvalidCode; acceptance tc_1_9_1_*"] }
+    - { id: CP-001/US-1.AC-10, verdict: met, evidence: ["AuthErrorMapping.kt:56", "AuthErrorMappingTest.tc_1_10_1_expiredCodeInVerifyYourEmailGivesExpiredCode"] }
+    - { id: CP-001/US-1.AC-11, verdict: met, evidence: ["AuthErrorMapping.kt:57; confirm-step failure returned as is", "Pins: Resend limited at attempt 6 and ConfirmSignUp at 16 (15+1 for verified), all with LimitExceededException, for all three emails; acceptance tc_1_11_1_*, tc_1_11_2_*, tc_1_11_3_*"] }
+    - { id: CP-001/US-1.AC-12, verdict: met, evidence: ["DefaultCognitoClient.kt resendCode", "acceptance tc_1_12_1_*"] }
+    - { id: CP-001/US-1.AC-13, verdict: met, evidence: ["DefaultCognitoClient.kt confirmSignUpAndSignIn", "Pin: an older code gives CodeMismatchException after a new one; acceptance tc_1_13_1_* enters the newest code"] }
+    - { id: CP-001/US-2.AC-1, verdict: met, evidence: ["DefaultCognitoClient.kt signIn with CognitoSrpSignIn.kt", "SrpTest; SrpServerTest; the pins' SRP sign-in reached Cognito and got the expected NotAuthorized / UserNotConfirmed answers"] }
+    - { id: CP-001/US-2.AC-2, verdict: met, evidence: ["AuthErrorMapping.kt:40-44", "Pins: a wrong password gives NotAuthorizedException 'Incorrect username or password.' for all three emails; acceptance tc_2_2_1_*"] }
+    - { id: CP-001/US-2.AC-3, verdict: met, evidence: ["DefaultCognitoClient.kt signOut / discardTokens (unchanged since r2)", "CognitoClientTest.signOutRevokesTheRefreshTokenAndDeletesTheTokens, tokensThatCannotBeDeletedAreOverwritten"] }
+    - { id: CP-001/US-2.AC-5, verdict: met, evidence: ["DefaultCognitoClient.kt confirmPasswordReset", "AuthErrorMappingTest.passwordResetHidesWhetherTheEmailHasAnAccount"] }
+    - { id: CP-001/US-2.AC-6, verdict: met, evidence: ["AuthErrorMapping.kt:44", "Pin: a pending account with the right password gives UserNotConfirmedException, so InvalidCredentials; acceptance tc_2_6_1_*"] }
+    - { id: CP-001/US-2.AC-7, verdict: met, evidence: ["AuthErrorMapping.kt:42-43, :57", "Pins: 'Password attempts exceeded' at attempt 6 for pending, verified and unknown emails; acceptance tc_2_7_1_*, tc_2_7_2_*"] }
+    - { id: CP-001/US-2.AC-8, verdict: met, evidence: ["DefaultCognitoClient.kt startPasswordReset (Q-TASK-27-2), confirmPasswordReset; AuthErrorMapping.kt:48-49, :57", "Pins: ForgotPassword and ConfirmForgotPassword limited at attempt 6 with LimitExceededException for all three emails; the pending account's InvalidParameterException in ForgotPassword is mapped to *code sent*; acceptance tc_2_8_1_*, tc_2_8_2_*"] }
   test_cases:              # The integration tests are unchanged and run against dev after merge
     - { id: TC-1.3.2, verdict: proven, evidence: ["signup/CodeEntryAfterSignUpTest.kt tc_1_3_2_wrongVerificationCodeLeavesTheAccountUnverified"] }
     - { id: TC-1.6.1, verdict: proven, evidence: ["signup/VerifyYourEmailTest.kt tc_1_6_1_codeInVerifyYourEmailAfterAnAppRestartVerifiesWithoutLogin"] }
@@ -56,7 +56,7 @@ ai_review:
     - { id: TC-2.7.2, verdict: proven, evidence: ["login/TooManyLoginAttemptsTest.kt tc_2_7_2_fiveWrongPasswordsGiveTheGenericLoginErrorNotTheTooManyAttemptsError; pins: lockout first at attempt 6"] }
     - { id: TC-2.8.1, verdict: proven, evidence: ["login/TooManyResetAttemptsTest.kt tc_2_8_1_resetCodeRequestAfterTooManyAttemptsGivesTheSameErrorForEveryEmail"] }
     - { id: TC-2.8.2, verdict: proven, evidence: ["login/TooManyResetAttemptsTest.kt tc_2_8_2_resetCodeAfterTooManyAttemptsGivesTheSameErrorForEveryEmail; pins: a pending account's wrong codes reach LimitExceeded at attempt 6, like the others"] }
-  design_conformance:
+  architecture_conformance:
     - { id: D-7, verdict: met, evidence: ["DefaultCognitoClient.kt signUp: Username = email, custom:privacy_version (:28)"] }
     - id: D-11
       verdict: met
@@ -64,12 +64,12 @@ ai_review:
         - "CognitoApi.kt, CognitoSrpSignIn.kt, srp/Srp.kt, srp/BigNumbers.kt unchanged since r1; the SRP flow works against the dev pool (pins)"
         - "SecureTokenStorage.android.kt:56-58: IOException from KeyStore.load in read() now counts as nothing stored"
         - "iOS and web storage unchanged since r2"
-    - id: "DES-001 §3.1 (operations, session, auth errors, no enumeration, too many attempts)"
+    - id: "ARCH-001 §3.1 (operations, session, auth errors, no enumeration, too many attempts)"
       verdict: met
       evidence:
         - "AuthErrorMapping.kt unchanged; confirmPasswordReset maps ExpiredCodeException to ExpiredCode as §3.1 states"
         - "§3.1 'Too many attempts' / Q-9: the pins show no difference in limits between emails, so nothing changes"
-    - id: "DES-001 §13 (pinning)"
+    - id: "ARCH-001 §13 (pinning)"
       verdict: met
       evidence:
         - "The change request reports dev-pool-pins run 47728503577 (3 tests passed), its raw answers match the tech lead's posted reports"
@@ -77,7 +77,7 @@ ai_review:
   findings:
     - id: F-1
       severity: major
-      about: "Definition of done item 6; DES-001 §13"
+      about: "Definition of done item 6; ARCH-001 §13"
       text: >-
         Resolved. The change request reports the pinned results: the older-code result, normal answers and answers at the limits
         for pending, verified and unknown emails, matching the reports the tech lead posted on 2026-12-07. The pins ran on
@@ -103,7 +103,7 @@ ai_review:
       waits_on: null
     - id: F-10
       severity: note
-      about: "Q-TASK-27-4; DES-001 §3.1 confirmPasswordReset; DevPoolPinsTest.kt:183-185"
+      about: "Q-TASK-27-4; ARCH-001 §3.1 confirmPasswordReset; DevPoolPinsTest.kt:183-185"
       text: >-
         The pins show that ConfirmForgotPassword with a wrong code gives ExpiredCodeException for a pending account and
         CodeMismatchException for verified and unknown emails. So the client gives ExpiredCode for pending and InvalidCode
@@ -111,7 +111,7 @@ ai_review:
         (US-2.AC-8 covers only too many attempts). The coder raised it as Q-TASK-27-4 (non-blocking) and didn't change
         behaviour, as the task requires. The pinning test skips the comparison for CONFIRM_FORGOT, and with it the "no
         ExpiredCode for verified or unknown" check, but the report shows CodeMismatchException for those two. If the human
-        picks option (b), the Design needs a new version and a later task changes the mapping.
+        picks option (b), the Architecture needs a new version and a later task changes the mapping.
       suggestion: "The human answers Q-TASK-27-4. No change is needed in this task."
       waits_on: null
   outcome: approved

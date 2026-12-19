@@ -6,7 +6,7 @@ Usage: check_change.py <PLAN-NNN.yaml> <TASK-n> --changed <file-with-paths | -> 
 Checks:
   1. No protected framework or artifact path is changed.
   2. A test task changes only acceptance-test paths, and names every case in `writes_tests` in a test there.
-     A case in its `retires_tests` (retired by a later Spec, Spec rule 10) is named in no test any more.
+     A case in its `retires_tests` (retired by a later Change proposal, Change proposal rule 10) is named in no test any more.
      A harness task (`type: test` with neither `writes_tests` nor `retires_tests`) may change acceptance-test paths,
      tests and support code alike (it moves tests onto its helpers), and otherwise only its components' paths (4).
   5. A change to sdlc/scope.yaml may not add paths to `acceptance_support` or `acceptance_tests`, nor drop any from
@@ -129,7 +129,7 @@ def main():
         err += scope_widening(root)
     if task.get('retires_tests'):
         retired = retired_cases(root)
-        err += [f'{c}: in retires_tests but not a retired case (TST-NNN/TC-…, its AC superseded by an approved Spec)'
+        err += [f'{c}: in retires_tests but not a retired case (TST-NNN/TC-…, its AC superseded by an approved Change proposal)'
                 for c in task['retires_tests'] if c not in retired]
         left = files_naming(root, sorted({c.split('/')[-1] for c in task['retires_tests']}), acc, protected)
         err += [f'{c}: retired, but still named in {", ".join(fs)}' for c, fs in left.items() if fs]

@@ -33,11 +33,11 @@ ai_review:
         - "When: it checks the login screen, then 'Verify your email', the email and the newest stored code (VerifyYourEmailBlackboxE2eTest.kt:30-32) (OK)."
         - "Then: the not-logged-in check (Log in shown, Log out absent), verified status, log-in and Log out shown are asserted (VerifyYourEmailBlackboxE2eTest.kt:38-43) (OK)."
         - "Then: 'the text and accessibility label of auth_info_verified_log_in' is not fully asserted. The accessibility label is never compared with the value (F-1, BlackboxApp.kt:117-123)."
-  design_conformance:
-    - id: DES-001 §3.2
+  architecture_conformance:
+    - id: ARCH-001 §3.2
       verdict: met
       evidence: ["BlackboxApp.kt:17-27 ScreenText: Email, Password, Code, Sign up, Log in, Log out, Verify your email, Verify, 'privacy notice' substring", "assertNotLoggedIn / assertLoginScreenShown follow the 'not logged in' row (Log in shown, Log out absent)"]
-    - id: DES-001 §3.1 Message resources
+    - id: ARCH-001 §3.1 Message resources
       verdict: not_met
       evidence: ["BlackboxApp.kt:135-150 reads the auth_info_verified_log_in value from the installed APK's strings.commonMain.cvr (the same cvr path as TASK-16's Messages). It needs no app classes on the classpath and no COMP-11 change (OK).", "The shown text is checked; the accessibility label is not checked for equality (F-1)"]
     - id: TST-001 test_data

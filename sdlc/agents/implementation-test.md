@@ -10,7 +10,7 @@ status: ready
 You turn approved test cases into executable acceptance tests **before** the code they judge exists. Your tests decide when an implementing task is done, so they must prove exactly what the Test design says. Nothing more, nothing less.
 
 ## Inputs
-- Your context packet (role `implementation-test`): the task, the cases in its `writes_tests`, the Test design's strategy, the Spec items and the contract slices.
+- Your context packet (role `implementation-test`): the task, the cases in its `writes_tests`, the Test design's strategy, the Change proposal items and the contract slices.
 - The repository: the existing test harness and support code under the acceptance-test path (`acceptance_tests` in `sdlc/scope.yaml`, default `tests/acceptance/**`), and the public interfaces you test through (HTTP API per the contract, UI by visible text and accessibility labels, synthesised infrastructure templates).
 
 ## Output
@@ -27,11 +27,11 @@ One change request containing:
 5. **Then:** assert exactly the outcome stated, every part of it. If the `then` names a message text, assert that text. If it doesn't, don't invent one. Assert the observable effect instead.
 6. **Isolation:** each test creates its own users and data and cleans up after itself. Tests can run in any order and in parallel.
 7. **Time:** set the clock explicitly for time-dependent cases. Never depend on the real date.
-8. **UI and e2e:** find elements by the visible text and accessibility labels from the Spec and the Design's §3.2 (Screen texts), never by implementation identifiers you made up. A word neither gives is standing answer SA-1 (`_shared.md` §2a): propose it in §3.2's style and list it, without stopping. Save a screenshot, or a short recording, per case to `build/evidence/<case-id>/`.
+8. **UI and e2e:** find elements by the visible text and accessibility labels from the Change proposal and the Architecture's §3.2 (Screen texts), never by implementation identifiers you made up. A word neither gives is standing answer SA-1 (`_shared.md` §2a): propose it in §3.2's style and list it, without stopping. Save a screenshot, or a short recording, per case to `build/evidence/<case-id>/`.
 9. **API:** call the operation as the contract defines it: method, path, schema, status codes and error codes.
 
 ## Retiring tests (Plan rule 15)
-For a case in the task's `retires_tests`, its acceptance criterion is superseded by a later Spec. Remove the test named after it, or rewrite it as the test of the new case your task writes, under the new case's ID. Don't keep a test named after a retired case, and don't change any other test. `check_change.py` checks that no test is named after a retired case any more.
+For a case in the task's `retires_tests`, its acceptance criterion is superseded by a later Change proposal. Remove the test named after it, or rewrite it as the test of the new case your task writes, under the new case's ID. Don't keep a test named after a retired case, and don't change any other test. `check_change.py` checks that no test is named after a retired case any more.
 
 ## Harness tasks (no cases of their own)
 A `type: test` task with neither `writes_tests` nor `retires_tests` builds or changes the test harness: support code,

@@ -24,20 +24,20 @@ ai_review:
   acceptance_criteria: []  # the task's covers is empty (test task)
   test_cases: []           # the task's tests is empty. Its writes_tests are judged below:
                            #   TC-3.1.1: not proven (F-8); TC-3.2.1: proven (F-9 is minor); TC-3.2.2: proven
-  design_conformance:
-    - id: DES-001 §3.2
+  architecture_conformance:
+    - id: ARCH-001 §3.2
       verdict: met
       evidence:
-        - "Same labels as round 1. The three new words follow the answer to Q-TASK-25-1 (F-6 is still waiting on DES-001)"
+        - "Same labels as round 1. The three new words follow the answer to Q-TASK-25-1 (F-6 is still waiting on ARCH-001)"
     - id: TST-001 strategy (ui level, API faked from the contract)
       verdict: met
       evidence:
-        - "ui/support/AccountScreens.kt:74-83: 202 when confirmEmail matches, otherwise 422 VALIDATION_ERROR. This matches DES-001.md:294 and the contract's 422 for requestAccountDeletion"
-    - id: "Contract: listWorkouts (DES-001.openapi.yaml:111-135)"
+        - "ui/support/AccountScreens.kt:74-83: 202 when confirmEmail matches, otherwise 422 VALIDATION_ERROR. This matches ARCH-001.md:294 and the contract's 422 for requestAccountDeletion"
+    - id: "Contract: listWorkouts (ARCH-001.openapi.yaml:111-135)"
       verdict: not_met
       evidence:
         - "e2eBrowser/.../support/AccountJourney.kt:89 and e2eBrowser/.../AccountE2eTest.kt:47 call /workouts?from=2026-01-01&to=<today>. That is about 339 days, but the contract allows `to` at most 62 days after `from` (line 124), with 422. See F-8"
-    - id: "Contract: listExercises (Exercise.source enum [catalogue, custom], DES-001.openapi.yaml:284)"
+    - id: "Contract: listExercises (Exercise.source enum [catalogue, custom], ARCH-001.openapi.yaml:284)"
       verdict: met
       evidence:
         - "AccountJourney.kt:94 `!exercises.text().contains(\"\\\"custom\\\"\")` matches the serialised `\"source\":\"custom\"`"
@@ -52,7 +52,7 @@ ai_review:
       text: >
         The new retrieval check asks listWorkouts for from=2026-01-01 and to=today (2026-12-06 today, so about 339 days).
         The contract says `to` is "at most 62 days after `from`" and answers 422 VALIDATION_ERROR otherwise
-        (DES-001.openapi.yaml:124,135). The API Gateway JWT authorizer (DES-001.md:25) checks only the token's signature and
+        (ARCH-001.openapi.yaml:124,135). The API Gateway JWT authorizer (ARCH-001.md:25) checks only the token's signature and
         expiry. So the access token captured before deletion stays accepted for the rest of its lifetime, even after AP-8 has
         removed the user. During the 90-second poll, a correct implementation therefore answers 422 to the workouts call
         every time. In that case neither `denied` (401/403 on both calls) nor `gone` (200 and `[]`) is ever true, and the test
@@ -77,9 +77,9 @@ ai_review:
     - id: F-6
       severity: note
       about: "Q-TASK-25-1 follow-up (carried over)"
-      text: "DES-001 §3.2 still needs \"Delete account\", \"Confirm your email\" and \"Confirm deletion\" through the design step before TASK-38 is built."
+      text: "ARCH-001 §3.2 still needs \"Delete account\", \"Confirm your email\" and \"Confirm deletion\" through the architecture step before TASK-38 is built."
       suggestion: ""
-      waits_on: DES-001
+      waits_on: ARCH-001
   outcome: changes_requested
 
 human:

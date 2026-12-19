@@ -52,7 +52,7 @@ task:
   context:
     - "deploy run 49325286804, artifact acceptance-dev-results (main checkout: .sdlc/acceptance/49325286804/): acceptance-results/android/blackbox/connected/debug/ (JUnit and logcat of tc_1_6_2), tests/acceptance-android-blackbox/build/e2e-screens/blackbox-1797264529164.{png,xml}"
     - "tests/acceptance/src/e2eAndroidBlackbox/kotlin/…/androidblackbox/BlackboxApp.kt (signUp, type, field, press, failWithScreen) and VerifyYourEmailBlackboxE2eTest.kt"
-    - "DES-001 §3.2 Screen texts: what only the sign-up screen shows (its privacy-notice checkbox), what only the login screen shows (Forgot password, Verify your email)"
+    - "ARCH-001 §3.2 Screen texts: what only the sign-up screen shows (its privacy-notice checkbox), what only the login screen shows (Forgot password, Verify your email)"
   change: >
     1. A screen change waits for the new screen: after signUp's first press of "Sign up", wait until the sign-up screen shows
     (its privacy-notice checkbox label, which the login screen doesn't have) before typing; the same for every press in

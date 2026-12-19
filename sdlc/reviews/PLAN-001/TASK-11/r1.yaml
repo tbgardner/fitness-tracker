@@ -14,7 +14,7 @@ checks:
   build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success; "CDK synth and diff": success
   tests: pass              # pr-pipeline: success (includes infra jest and :app:wasmJsBrowserTest)
   cases: pass              # task has tests: [], so no cases are required
-  contract: pass           # no operations in implements; nothing in DES-001.openapi.yaml changed
+  contract: pass           # no operations in implements; nothing in ARCH-001.openapi.yaml changed
   security_scan: pass      # pr-pipeline: success
   scope: pass              # "Which parts changed": success. All 8 paths are COMP-8 (infra/lib/web-hosting/**, infra/test/web-hosting/**), COMP-5 (infra/lib/api/**, infra/test/api/**) or files in the task's may_change (.github/workflows/deploy.yml, infra/lib/fitness-stack.ts, app/build.gradle.kts, App.kt). No change under tests/acceptance/src/**.
   sdlc_validators: pass    # "sdlc validators": success
@@ -23,32 +23,32 @@ ai_review:
   reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []  # covers: []
   test_cases: []           # tests: []
-  design_conformance:
+  architecture_conformance:
     - id: D-2
       verdict: met
       evidence:
         - ".github/workflows/deploy.yml:101-122 (dev) and :169-190 (prod): ./gradlew :app:wasmJsBrowserDistribution, then upload of app/build/dist/wasmJs/productionExecutable"
         - "infra/lib/web-hosting/fitness-web-hosting.ts:46 BucketDeployment of the wasmJs distribution"
-    - id: COMP-8 (DES-001 §3: private S3 + CloudFront, default *.cloudfront.net address)
+    - id: COMP-8 (ARCH-001 §3: private S3 + CloudFront, default *.cloudfront.net address)
       verdict: met
       evidence:
         - "infra/lib/web-hosting/fitness-web-hosting.ts:31 BlockPublicAccess.BLOCK_ALL; :34 enforceSSL; :38 S3BucketOrigin.withOriginAccessControl; :39 REDIRECT_TO_HTTPS; no domainNames/certificate"
         - "infra/test/web-hosting/fitness-web-hosting.test.ts:33 'the bucket is not public: all public access is blocked and objects are owned by the bucket owner'"
         - "infra/test/web-hosting/fitness-web-hosting.test.ts:47 'the bucket policy lets only the CloudFront distribution read, and denies non-HTTPS requests'"
         - "infra/test/web-hosting/fitness-web-hosting.test.ts:61 'CloudFront reads the bucket with origin access control, serves HTTPS only, at its default address' (Aliases and ViewerCertificate absent)"
-    - id: COMP-5 / DES-001 §9 CORS (only this stack's CloudFront origin, the OpenAPI methods, headers Authorization and Content-Type)
+    - id: COMP-5 / ARCH-001 §9 CORS (only this stack's CloudFront origin, the OpenAPI methods, headers Authorization and Content-Type)
       verdict: met
       evidence:
-        - "infra/lib/api/fitness-http-api.ts:11-12, :43-46 corsPreflight. Methods GET/POST/PUT/DELETE match the 6 get, 3 post, 1 put and 1 delete operations in DES-001.openapi.yaml. The OpenAPI defines no other request headers."
+        - "infra/lib/api/fitness-http-api.ts:11-12, :43-46 corsPreflight. Methods GET/POST/PUT/DELETE match the 6 get, 3 post, 1 put and 1 delete operations in ARCH-001.openapi.yaml. The OpenAPI defines no other request headers."
         - "infra/lib/fitness-stack.ts:53-59 the stack's own webHosting.origin is passed as corsAllowedOrigin"
         - "infra/test/web-hosting/fitness-web-hosting.test.ts:102 for fitness-dev and fitness-prod: AllowOrigins equals exactly [https:// + GetAtt <distribution>.DomainName]"
         - "infra/test/api/fitness-http-api.test.ts:55 'CORS allows only the given origin, the OpenAPI methods and the headers Authorization and Content-Type'"
-    - id: DES-001 §9 preflight never reaches the JWT authorizer; no OPTIONS route
+    - id: ARCH-001 §9 preflight never reaches the JWT authorizer; no OPTIONS route
       verdict: met
       evidence:
         - "infra/test/api/fitness-http-api.test.ts:66 'a preflight request never reaches the JWT authorizer: CORS is configured and there is no OPTIONS route' (also excludes ANY routes)"
         - "infra/test/web-hosting/fitness-web-hosting.test.ts:113 'FitnessHttpApi has no OPTIONS route, so preflight requests are answered from CORS without a token' (dev and prod)"
-    - id: DES-001 §3.1 "Construction" (region, user pool id, app client id from build configuration; values from CDK stack outputs)
+    - id: ARCH-001 §3.1 "Construction" (region, user pool id, app client id from build configuration; values from CDK stack outputs)
       verdict: met
       evidence:
         - "app/build.gradle.kts:18-21 fitness.region/userPoolId/appClientId/apiUrl Gradle properties; defaults eu-central-1 and empty strings, as before; :76 generated source added to commonMain, so all targets read it"
@@ -56,7 +56,7 @@ ai_review:
         - "infra/lib/fitness-stack.ts:63-66 outputs UserPoolId, MobileAppClientId, WebAppClientId, ApiUrl; test fitness-web-hosting.test.ts:118"
         - ".github/workflows/deploy.yml:101-117 reads UserPoolId, WebAppClientId (the web client) and ApiUrl from the fitness-dev outputs; :169-185 the same for fitness-prod"
         - "ApiUrl is apiEndpoint with no trailing slash. shared/.../FitnessApiClient.kt:48 adds the slash itself, so the format fits."
-    - id: DES-001 §9 / D-12 (no secrets; values not printed by workflow steps)
+    - id: ARCH-001 §9 / D-12 (no secrets; values not printed by workflow steps)
       verdict: met
       evidence:
         - ".github/workflows/deploy.yml:101-117: values pass through shell variables and are never echoed; a missing output fails the step by name only (set -e covers the failing command substitution)"
@@ -81,7 +81,7 @@ ai_review:
       text: >-
         The new workflow comments say "no step prints them". But `cdk deploy` always prints an "Outputs:" section at the end, so
         the deploy steps print UserPoolId, MobileAppClientId and WebAppClientId (already true since TASK-9). They now also print the new ApiUrl
-        and WebAppUrl in the public CI log. None of these is a secret, token, account id or personal data (DES-001 §3.1, §9),
+        and WebAppUrl in the public CI log. None of these is a secret, token, account id or personal data (ARCH-001 §3.1, §9),
         so this is not a security problem. The comment overstates what the workflow guarantees.
       suggestion: >-
         Reword the comment to say the build step prints nothing. Or, if the tech lead reads the task's sentence strictly, keep
@@ -97,7 +97,7 @@ ai_review:
         describes this openly.
       suggestion: >-
         Accept it for now, or have a follow-up COMP-11 task read the existing outputs before the first deployment (this needs
-        a decision on the deploy role's permissions, DES-001 §9).
+        a decision on the deploy role's permissions, ARCH-001 §9).
     - id: F-3
       severity: note
       about: "infra/lib/fitness-stack.ts:67-68 (WebAppUrl output)"

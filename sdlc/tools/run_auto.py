@@ -12,6 +12,7 @@ from run_revise import _revision_waits
 from run_questions import _outside_blockers
 from run_flc import _flc_waits, _flcs
 from run_task import _step
+from sdlc_lib import consolidation
 
 
 # ---------------------------------------------------------------- wave (one start signal for a Plan wave)
@@ -280,7 +281,7 @@ def cmd_digest(a):
     nxt = None
     if over:
         m = re.match(r'(PLAN-\d{3})/(TASK-\d+)$', str(over.get('subject')))
-        if over['kind'] == 'decision' and m:
+        if over['kind'] in ('decision', 'deferred') and m:
             nxt = (f"your answer acts like any answer: if {m.group(2)} isn't merged yet, `sdlc/run task {m.group(2)} --answer "
                    f"\"<question id>: <your answer>\"`; if it is, a fast-lane change (an FLC record, then `sdlc/run flc FLC-nnn`)")
         elif over['kind'] == 'gate_approval':
@@ -320,11 +321,11 @@ def _gate_step(brief, aid, meta, step, part=None):
     version = meta.get('version', 1)
     path = _artifact_file(aid)
     oq = _open_qids(path) if path else []
-    if oq:   # the drafting agent kept these open for a human (Brief, Spec or UX design change; cost; accounts)
+    if oq:   # the drafting agent kept these open for a human (Brief, Change proposal or UX design change; cost; accounts)
         return ('stop', f"{aid} v{version} has open question(s) its agent left for a human: {', '.join(oq)}.",
                 _question_rows(path, oq),
                 f'answer them: `sdlc/run answer {aid} --answer "{oq[0]}: …"` (one --answer each; an answer that needs a '
-                f'Spec or Brief change waits for that version first); then `sdlc/run auto {brief}`')
+                f'Change proposal or Brief change waits for that version first); then `sdlc/run auto {brief}`')
     sfx = f'-{part}' if part else ''
     last_p = os.path.join(GATE_DIR, f'{aid}-v{version}{sfx}.last.yaml')
     last = yaml.safe_load(open(last_p, encoding='utf-8')) if os.path.isfile(last_p) else None
@@ -377,13 +378,13 @@ def _auto_next(brief):
         return ('stop', f"{brief} is {bm.get('status')}: the Brief's gate is the PM's.", [],
                 f'answer its open questions (`sdlc/run answer {brief} --answer "Q-n: …"` or --accept-recommendations); '
                 f'`sdlc/run approve {brief} --as "Name (PM)"`; then `sdlc/run auto {brief}`')
-    if 'SPEC' not in ch:
-        return ('run', 'Draft the Spec (spec agent)', ['draft', 'spec', brief], {})
-    sid, sm = ch['SPEC']
+    if 'CP' not in ch:
+        return ('run', 'Draft the Change proposal (proposal agent)', ['draft', 'proposal', brief], {})
+    sid, sm = ch['CP']
     if sm.get('status') != 'approved':
         path = _artifact_file(sid)
         oq = _open_questions(sm, _artifact_meta(path)[1], path) if path else []
-        return ('stop', f"{sid} is {sm.get('status')}: the Spec's gate is the PM's.",
+        return ('stop', f"{sid} is {sm.get('status')}: the Change proposal's gate is the PM's.",
                 [f"open questions: {', '.join(oq)}"] if oq else [],
                 (f'read {sid}; answer its open questions: `sdlc/run answer {sid} --answer "Q-1: …" [--answer …]` (or '
                  f'--accept-recommendations [--except Q-n,…]); then ' if oq else f'read {sid}, then ') +
@@ -394,11 +395,11 @@ def _auto_next(brief):
     tid, tm = ch['TST']
     if not _approved(tm, 'cases'):
         return _gate_step(brief, tid, tm, 'test-design', 'cases')
-    if 'DES' not in ch:
-        return ('run', 'Draft the Design (design agent)', ['draft', 'design', brief], {})
-    did, dm = ch['DES']
+    if 'ARCH' not in ch:
+        return ('run', 'Draft the Architecture (architecture agent)', ['draft', 'architecture', brief], {})
+    did, dm = ch['ARCH']
     if dm.get('status') != 'approved':
-        return _gate_step(brief, did, dm, 'design')
+        return _gate_step(brief, did, dm, 'architecture')
     if not _approved(tm, 'strategy'):
         if not (st.get('drafted') or {}).get(f"{tid}-v{tm.get('version', 1)}-strategy"):
             return ('run', 'Draft the Test design strategy (test-design agent)',
@@ -460,6 +461,18 @@ def _auto_tasks(brief, pid):
         these = sorted((t for t in agents if w(t) == n), key=lambda x: int(x[5:]))
         return ('run', f"{pid}/{ms['id']}: wave {n} ({', '.join(these)})", ['wave', str(n), '--tasks', ','.join(these)],
                 {}, env)
+    arch = next((p['id'] for p in plan.get('parents') or [] if str(p.get('id', '')).startswith('ARCH-')), None)
+    apath = _artifact_file(arch) if arch else None
+    cp = next((p['id'] for p in (_artifact_meta(apath)[0].get('parents') or []) if str(p.get('id', '')).startswith('CP-')),
+              None) if apath else None
+    c = consolidation(ROOT, cp) if cp else None
+    if c and c['features'] and c['pending'] and not c['not_accepted']:   # step 7a before the Brief counts as delivered
+        cr = platform().find_change_request(f'consolidate/{cp}')
+        if cr:
+            return ('stop', f"{cp}: its Feature Spec consolidation waits for the PM's review.", [cr['url']],
+                    f'`sdlc/run consolidate {cp} --approve --as "Name (PM)"`; then `sdlc/run auto {brief}`')
+        return ('run', f"{cp}: consolidate into the Feature Specs {', '.join(c['pending'])} (proposal agent)",
+                ['consolidate', cp], {})
     return ('stop', f'every milestone of {pid} is accepted: {brief} is delivered.',
             [f'digest: {_digest_count(brief)} entries to confirm (`sdlc/run digest {brief}`)'], None, True)
 

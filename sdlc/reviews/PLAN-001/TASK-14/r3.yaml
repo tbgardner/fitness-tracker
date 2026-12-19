@@ -34,9 +34,9 @@ ai_review:
     - { id: TC-2.5.1, verdict: proven, evidence: ["LoginE2eTest.tc_2_5_1 password reset changes the password (LoginE2eTest.kt:65)", "newest RESET code with Squat2027; log-in with Squat2027 works; Lift2026 refused with auth_error_invalid_credentials"] }
     - { id: TC-2.7.3, verdict: proven, evidence: ["LoginUiTest.tc_2_7_3 ... (LoginUiTest.kt:48)", "verified.user@example.com with TooManyAttempts faked; too-many-attempts shown, invalid-credentials not shown; no 'Log out'"] }
     - { id: TC-2.8.3, verdict: proven, evidence: ["PasswordResetUiTest tc_2_8_3 x2 (PasswordResetUiTest.kt:24-27), one test per example row", "startPasswordReset / confirmPasswordReset with Squat2027 refused with TooManyAttempts; message shown as text and label; assertNoSignedInScreen"] }
-  design_conformance:
-    - { id: "DES-001 §3.1 Message resources (context)", verdict: met, evidence: ["AuthScreens.kt assertMessageShown: getString(key) checked as text and as contentDescription", "Journey.kt Visitor.seeMessage: the strings.xml value checked with getByText and getByLabel"] }
-    - { id: "DES-001 §3.1 Cognito client faked by its public results (TST-001 levels: ui)", verdict: met, evidence: ["FakeCognitoClient.kt implements CognitoClient and returns only AuthResult success values and AuthError cases", "AuthScreens.kt startApp: App(cognitoClient, apiClient) with a MockEngine API client"] }
+  architecture_conformance:
+    - { id: "ARCH-001 §3.1 Message resources (context)", verdict: met, evidence: ["AuthScreens.kt assertMessageShown: getString(key) checked as text and as contentDescription", "Journey.kt Visitor.seeMessage: the strings.xml value checked with getByText and getByLabel"] }
+    - { id: "ARCH-001 §3.1 Cognito client faked by its public results (TST-001 levels: ui)", verdict: met, evidence: ["FakeCognitoClient.kt implements CognitoClient and returns only AuthResult success values and AuthError cases", "AuthScreens.kt startApp: App(cognitoClient, apiClient) with a MockEngine API client"] }
   findings:
     - id: F-1
       severity: major

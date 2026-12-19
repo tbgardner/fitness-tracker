@@ -23,14 +23,14 @@ ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []  # the task's covers is empty
   test_cases: []           # the task has no tests or writes_tests
-  design_conformance:
+  architecture_conformance:
     - id: D-10
       verdict: not_met
       evidence:
         - "fastlane/Gemfile:7 with .github/workflows/release.yml:28 (runs-on ubuntu-latest) and .github/scripts/release-prepare.sh:45 - bundle install fails in the Android job, so no App Bundle reaches Play internal testing (F-8)"
         - "resolved since r2: fastlane/Gemfile.lock removed and fastlane pinned to a version accepting Bundler < 5 (F-6); user gem home .github/scripts/release-prepare.sh:42-48 (F-7)"
         - "met parts, unchanged: tag trigger release.yml:10-12; tag on main release-prepare.sh:11-16; Play upload key signing app/build.gradle.kts:151-164; gradle defaults and json_key_data Fastfile:26-32; iOS signing and TestFlight lane Fastfile:44-100 (macos-latest has Ruby 3.3.14, so the iOS install satisfies fastlane 2.243.0); no production lane, so promotion stays manual; secrets only in the environment release"
-    - id: "DES-001 §10 (Store testing row)"
+    - id: "ARCH-001 §10 (Store testing row)"
       verdict: met
       evidence: [".github/workflows/release.yml:10-12 (push of tag v[0-9]+.[0-9]+.[0-9]+)", ".github/workflows/release.yml:30,81 (environment release)"]
   findings:

@@ -5454,10 +5454,10 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-10T04:19:24Z'
-  phase: design
+  phase: architecture
   subject: PLAN-001/TASK-54
   round: null
-  role: design@3
+  role: architecture@3
   runtime: Claude Code 2.1.332
   packet: b263c2f8f199eb42a318dd47e50f566076b98c9f3587bfd18b7e334f5ce4b5ba
   duration_s: 38
@@ -5886,10 +5886,10 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-10T15:15:56Z'
-  phase: design
+  phase: architecture
   subject: PLAN-001/TASK-61
   round: null
-  role: design@3
+  role: architecture@3
   runtime: Claude Code 2.1.332
   packet: 4e491548e811a871dd96d00c46bd17b38781f6155bb0f9d805995be97179af76
   duration_s: 44

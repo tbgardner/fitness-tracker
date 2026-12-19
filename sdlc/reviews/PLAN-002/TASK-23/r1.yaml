@@ -22,45 +22,45 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-1.AC-3
+    - id: CP-002/US-1.AC-3
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt DayCell: dots in MuscleGroup.entries order, AppTheme.muscleGroups[group.ordinal], cell on AppTheme.surface (MonthGrid background)"
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/theme/Theme.kt:42-50"
         - "CalendarButtonAndDotsUiTest.tst_002_tc_1_3_1 six dots in the order of the muscle groups, six different colours, each 3 to 1 against the cell"
-    - id: SPEC-002/US-3.AC-1
+    - id: CP-002/US-3.AC-1
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt: StartButton placed outside ScreenFrame, aligned BottomEnd, only when onCalendar"
         - "CalendarScreen.kt: Spacer(72.dp) under the content so the button never covers the last row"
         - "CalendarButtonAndDotsUiTest.tst_002_tc_3_1_1 the Log workout button is fully visible at every scroll position"
-    - id: SPEC-002/US-3.AC-2
+    - id: CP-002/US-3.AC-2
       verdict: met
       evidence:
         - "SignedInShell.kt: StartButton onClick sets loggingWorkout = true (LogWorkoutScreen, unchanged behaviour)"
         - "CalendarButtonAndDotsUiTest.tst_002_tc_3_2_1 Log workout opens a new workout with the date and time of now"
-    - id: SPEC-002/US-5.AC-1
+    - id: CP-002/US-5.AC-1
       verdict: met
       evidence:
         - "CalendarScreen.kt CalendarScreen: today from LocalClock and LocalTimeZone; DayCell isToday ring Box border(AppTheme.todayRing, AppTheme.focus) with contentDescription TODAY as the last child"
         - "CalendarTodayUiTest tst_002_tc_5_1_1, tc_5_1_2, tc_5_1_3, tst_002_tc_5_3_2"
         - "A selected today loses the visible ring (F-1). The label still carries ', Today', so the AC holds; the defect goes against D-6 and UXD-002 §5"
-    - id: SPEC-002/US-5.AC-2
+    - id: CP-002/US-5.AC-2
       verdict: met
       evidence:
         - "CalendarScreen.kt MonthGrid: DayCell(..., date == today) only for dates of the shown month"
         - "CalendarTodayUiTest.tst_002_tc_5_2_1 no day cell is marked as today in November 2026 or January 2027"
-    - id: SPEC-002/US-5.AC-3
+    - id: CP-002/US-5.AC-3
       verdict: met
       evidence:
         - "CalendarScreen.kt: if (loaded is Loaded.Workouts && summaries.isEmpty()) EmptyMonth(onLogWorkout); EmptyMonth holds Line(NO_WORKOUTS_THIS_MONTH) and StartButton(LOG_WORKOUT) under contentDescription EMPTY_MONTH"
         - "CalendarTodayUiTest.tst_002_tc_5_3_1, tst_002_tc_5_3_2"
-    - id: SPEC-002/US-5.AC-4
+    - id: CP-002/US-5.AC-4
       verdict: met
       evidence:
         - "CalendarScreen.kt: EmptyMonth only when the loaded list is empty (AP-1)"
         - "CalendarTodayUiTest.tst_002_tc_5_4_1, tc_5_4_2"
-    - id: SPEC-002/US-5.AC-5
+    - id: CP-002/US-5.AC-5
       verdict: met
       evidence:
         - "CalendarScreen.kt: MonthGrid and Legend are drawn whatever the list; EmptyMonth is added below them"
@@ -102,7 +102,7 @@ ai_review:
     - id: TC-5.5.1
       verdict: proven
       evidence: ["CalendarTodayUiTest.tc_5_5_1 (ui): 31 day cells of March 2027, Mon-Sun, Previous month, Next month, Legend and six group names"]
-  design_conformance:
+  architecture_conformance:
     - id: D-6
       verdict: not_met
       evidence:
@@ -115,7 +115,7 @@ ai_review:
     - id: AP-1
       verdict: met
       evidence: ["CalendarScreen.kt: empty month = Loaded.Workouts with an empty listWorkouts result; no new call"]
-    - id: SPEC-002/BR-1
+    - id: CP-002/BR-1
       verdict: met
       evidence: ["Theme.kt:42-50 muscleGroups in the order chest, back, legs, shoulders, arms, core; distinct; tst_002_tc_1_3_1 asserts distinctness and 3:1 against surface"]
   findings:
@@ -161,7 +161,7 @@ ai_review:
         Checked: they change only acceptance support code. dayCellMatcher is stricter than before (an exact label or the
         label plus a comma, and no more substring or Text matching), so no case is easier to pass. startNewWorkout does
         what click() did (performClick, waitForIdle, scanAccessibility) and only leaves out the button inside "Empty month".
-        The task asks for exactly this (Q-1, DES-002 §3.2). The e2e locators compile in "Acceptance tests (compile all
+        The task asks for exactly this (Q-1, ARCH-002 §3.2). The e2e locators compile in "Acceptance tests (compile all
         levels…)". They run only in the post-deployment e2e jobs.
       suggestion: ""
       waits_on: null

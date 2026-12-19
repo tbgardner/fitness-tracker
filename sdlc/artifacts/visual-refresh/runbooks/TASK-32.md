@@ -4,7 +4,7 @@ Executor: human (Tiberiu, PM). Depends on TASK-4 (the checklists), TASK-15 (name
 Definition of done (PLAN-002): TC-9.4.1 and TC-10.2.1 confirmed with their evidence; the name search and the size rules recorded.
 
 ## Steps
-1. Search the name "Liftbook" in Google Play, the App Store and the EUIPO and USPTO trademark databases (SPEC-002 section 7); record the result. A clash is a new Brief or a question, not a fix here.
+1. Search the name "Liftbook" in Google Play, the App Store and the EUIPO and USPTO trademark databases (CP-002 section 7); record the result. A clash is a new Brief or a question, not a fix here.
 2. Check the screenshot size rules the `screenshots` check uses (header of `.github/scripts/check-visual-refresh.sh`) against the live store pages; a difference is a fast-lane change to the script.
 3. Download the e2e pipeline output with the six screenshots (Calendar, log workout, PRs, for each store) and judge them (checklist `tests/acceptance/src/manual/TC-10.2.1.md`).
 4. Read the app name in both store listing texts (checklist `tests/acceptance/src/manual/TC-9.4.1.md`).

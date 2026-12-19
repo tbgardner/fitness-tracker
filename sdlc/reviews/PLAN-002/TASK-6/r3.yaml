@@ -74,7 +74,7 @@ ai_review:
       verdict: proven
       evidence:
         - "NavigationBarUiTest.kt:218 'tst_002_tc_2_7_2 at 1023 px the bar is at the bottom, not on the left'. JUST_BELOW_WIDE with allowWide. Unchanged since round 2"
-  design_conformance:
+  architecture_conformance:
     - id: D-4
       verdict: met
       evidence:
@@ -83,7 +83,7 @@ ai_review:
       verdict: met
       evidence:
         - "Logged in means a navigation entry is shown. Not logged in means 'Log in' is shown and no entry is. TC-2.3.1 reaches 'Log out' through 'Profile'"
-    - id: "DES-002 §3.2"
+    - id: "ARCH-002 §3.2"
       verdict: met
       evidence:
         - "The tests use only §3.2's words and the selected state. The colours come from UXD-002-theme.yaml (background, bar)"

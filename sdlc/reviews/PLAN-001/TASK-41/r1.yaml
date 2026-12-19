@@ -22,43 +22,43 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-4.AC-1
+    - id: CP-001/US-4.AC-1
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:80-81 (createWorkout, then onSaved returns to the calendar)"
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:136-145 (toInput)"
         - "LogWorkoutFlowTest.aPastWorkoutIsSentAsTypedAndTheCalendarIsShownAgain"
         - "the case that proves it on the calendar, TC-4.1.1, moved to PLAN-001/TASK-46 in PLAN-001 v25 (Q-TASK-41-1 answer a)"
-    - id: SPEC-001/US-4.AC-2
+    - id: CP-001/US-4.AC-2
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:59 (draft opened at clock.now() in LocalTimeZone)"
         - "WorkoutDraft.kt:78-80, 105-117"
         - "LogWorkoutUiTest.tc_4_2_1 a new workout is dated now in the user's time zone"
-    - id: SPEC-001/US-4.AC-5
+    - id: CP-001/US-4.AC-5
       verdict: met
       evidence:
         - "WorkoutDraft.kt:129-130"
         - "LogWorkoutScreen.kt:143, 237-238 (workout_error_no_exercises, workout_error_no_sets naming the exercise)"
         - "LogWorkoutUiTest.tc_4_5_1 saving a workout with no exercises or an exercise with no sets is blocked"
-    - id: SPEC-001/US-4.AC-6
+    - id: CP-001/US-4.AC-6
       verdict: met
       evidence:
         - "WorkoutDraft.kt:88-89 (existing entry returned, nothing added)"
         - "LogWorkoutScreen.kt:110-113 (entry opened and scrolled to its Add set button)"
         - "LogWorkoutUiTest.tc_4_6_1 adding an exercise already in the workout opens the existing entry"
-    - id: SPEC-001/US-4.AC-7
+    - id: CP-001/US-4.AC-7
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:91-93, 145 (workout_error_not_saved); draft kept in remember at :59 and never cleared on failure"
         - "LogWorkoutUiTest.tc_4_7_1 a save without a connection reports the error and keeps everything entered"
-    - id: SPEC-001/US-4.AC-10
+    - id: CP-001/US-4.AC-10
       verdict: met
       evidence:
         - "WorkoutDraft.kt:90 (shared addExerciseViolation)"
         - "LogWorkoutScreen.kt:112, 175"
         - "LogWorkoutUiTest.tc_4_10_1 a 41st exercise is not added"
-    - id: SPEC-001/US-4.AC-11
+    - id: CP-001/US-4.AC-11
       verdict: met
       evidence:
         - "WorkoutDraft.kt:96 (shared addSetViolation)"
@@ -89,25 +89,25 @@ ai_review:
       verdict: proven
       evidence:
         - "LogWorkoutUiTest.tc_4_11_1 a 51st set is not added: 50 sets, exact message 'An exercise can have at most 50 sets', no set 51 fields; ui level"
-  design_conformance:
+  architecture_conformance:
     - id: createWorkout
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:80 sends WorkoutInputDto (performedAt, exercises with exerciseId and sets in entry order) per WorkoutInput"
-        - "LogWorkoutScreen.kt:86 handles only the contract's FUTURE_DATE code; other refusals map to the catch-all auth_error_unexpected (DES-001 §3.1)"
+        - "LogWorkoutScreen.kt:86 handles only the contract's FUTURE_DATE code; other refusals map to the catch-all auth_error_unexpected (ARCH-001 §3.1)"
         - "LogWorkoutFlowTest.theServersFutureDateRefusalIsShownAndTheSetsStay, anyOtherRefusalShowsTheCatchAllAndTheSetsStay"
     - id: D-8
       verdict: met
       evidence:
         - "WorkoutDraft.kt:105-117 local date-time plus the zone's offset at that moment; untouched default keeps the offset it was opened at (DST overlap)"
         - "LogWorkoutFlowTest.aPastWorkoutIsSentAsTypedAndTheCalendarIsShownAgain asserts 2025-01-15T07:05:00+02:00"
-    - id: SPEC-001/BR-8
+    - id: CP-001/BR-8
       verdict: met
       evidence: ["WorkoutDraft.kt:89"]
-    - id: SPEC-001/BR-11
+    - id: CP-001/BR-11
       verdict: met
       evidence: ["WorkoutDraft.kt:90, 96 use the shared validators addExerciseViolation and addSetViolation (shared/.../validation/Validators.kt:110, 117), not a copy"]
-    - id: "DES-001 §3.2"
+    - id: "ARCH-001 §3.2"
       verdict: met
       evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt: SAVE_WORKOUT, DATE_AND_TIME, addSet, reps, weight match §3.2 exactly; date field uses yyyy-MM-dd HH:mm (WorkoutDraft.kt:45-49)"]
   findings:
@@ -126,8 +126,8 @@ ai_review:
     - id: F-3
       severity: note
       about: "Q-TASK-41-2 (SA-2)"
-      text: "The standing answer is applied correctly: the Design maps no message to a malformed 'Date and time', so the catch-all is shown (LogWorkoutScreen.kt:236). The field itself gets no error state, and 'Something went wrong. Please try again.' does not help the user fix the input. The proposed specific message is listed for the next Design version."
-      suggestion: "Human to confirm SA-2 or approve the proposed message for DES-001."
+      text: "The standing answer is applied correctly: the Architecture maps no message to a malformed 'Date and time', so the catch-all is shown (LogWorkoutScreen.kt:236). The field itself gets no error state, and 'Something went wrong. Please try again.' does not help the user fix the input. The proposed specific message is listed for the next Architecture version."
+      suggestion: "Human to confirm SA-2 or approve the proposed message for ARCH-001."
       waits_on: null
     - id: F-4
       severity: note

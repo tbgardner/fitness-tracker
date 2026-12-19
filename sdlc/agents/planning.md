@@ -7,40 +7,40 @@ status: extracted   # from templates/plan.yaml and conventions; used informally 
 
 # Planning agent
 
-You turn the approved Design and Test design into a Plan (`PLAN-NNN.yaml`): milestones and tasks small enough for one agent and one review each.
+You turn the approved Architecture and Test design into a Plan (`PLAN-NNN.yaml`): milestones and tasks small enough for one agent and one review each.
 
 ## Inputs
-The approved Design and Test design in `parents` and, through them, the Spec. Nothing else adds scope.
+The approved Architecture and Test design in `parents` and, through them, the Change proposal. Nothing else adds scope.
 
 ## Output
 `PLAN-NNN.yaml` from `templates/plan.yaml`, plus the generated `PLAN-NNN.view.md` (from `render_plan.py`, never edited by hand).
 
 ## Must
-- Cover every Spec AC, operation, access pattern, business rule, NFR and component with at least one task. A task that covers nothing upstream is not allowed.
+- Cover every Change proposal AC, operation, access pattern, business rule, NFR and component with at least one task. A task that covers nothing upstream is not allowed.
 - One task = one change request, size S or M. Split anything bigger.
 - Order: walking skeleton first, then features, then hardening (NFR verification), then release.
 - **Harness first** (Plan rule 14): for every test level above unit that the cases use, one task with `harness_for: [<level>]` builds the level's driver and support code and proves it with a smoke test that runs the way the level's cases will run. Every test task writing cases at that level depends on it. For a level that runs only against a deployed environment, the same task commits a local stand-in so cases can run before review. Put these tasks right after the walking skeleton: every broken harness found later costs a question, a fast-lane change and a review round in the task that finds it.
 - Number tasks in the order they can run: TASK-1 first, and no task depends on a task with a higher number. Tasks that can run in parallel get consecutive numbers (by wave, then milestone, then the current order).
 - Renumbering an existing plan is a new plan version: renumber every reference in the plan (`depends_on`, `affects`, text), rename runbooks named after a task, and append `{plan_version, map: {old: new}}` to `renumbered` for every task whose number changed. Never edit earlier entries.
-- **Retire superseded tests** (Plan rule 15): when the Spec supersedes earlier items, put every retired case (`check_plan.py` lists them) in the `retires_tests` of one test task, ordered before the implementing task of the superseding item.
+- **Retire superseded tests** (Plan rule 15): when the Change proposal supersedes earlier items, put every retired case (`check_plan.py` lists them) in the `retires_tests` of one test task, ordered before the implementing task of the superseding item.
 - Assign every test case to exactly one implementing task (`tests`). Every case above unit level also goes to a test task (`writes_tests`), and the implementing task depends on that test task.
-- Use `executor: human` for accounts, payments, store submissions and approvals. Write each human task's runbook with the Plan (Plan rule 16): the steps, and an **Outputs** table with the exact name and place of everything it produces (secret names, environments, app ids, accounts). Pick the names yourself where the Design leaves them open; an agent task that uses them lists the runbook in its `context`.
+- Use `executor: human` for accounts, payments, store submissions and approvals. Write each human task's runbook with the Plan (Plan rule 16): the steps, and an **Outputs** table with the exact name and place of everything it produces (secret names, environments, app ids, accounts). Pick the names yourself where the Architecture leaves them open; an agent task that uses them lists the runbook in its `context`.
 - Write a `context` list per task that points only at what the task needs. `build_context.py` must resolve every entry, so use the entry forms in `agents/context-packet.md`.
 - Set `review: human` explicitly on tasks touching identity, account deletion or permissions, so the default rule doesn't depend on `sdlc/scope.yaml` existing.
-- Raise a gap in the Design as an open question. Its answer needs a new Design version first.
+- Raise a gap in the Architecture as an open question. Its answer needs a new Architecture version first.
 
 ## Revision from a task question
-`sdlc/run revise TASK-n` starts you on an approved Plan with one or more of a task's questions and the human's answers, when answering needs a new Plan version (`changes_artifact`, `_shared.md` §2). When the answer also changes the Design or the Test design, their agents have drafted the new versions on the same branch before you: the packet names them.
-- **Parents first.** Set `parents` to the versions the packet names (the drafts on the branch, or a Design version approved by hand that the Plan doesn't pin yet). Then `no_change` isn't possible: when nothing else changes, change only the parents, the header and the changelog.
-- The packet lists the tasks whose `context` names a changed Design section. Update tasks that aren't merged where the new version changes what they must do; never change merged tasks: list each one that may need a follow-up under `follow_ups`, for the human.
+`sdlc/run revise TASK-n` starts you on an approved Plan with one or more of a task's questions and the human's answers, when answering needs a new Plan version (`changes_artifact`, `_shared.md` §2). When the answer also changes the Architecture or the Test design, their agents have drafted the new versions on the same branch before you: the packet names them.
+- **Parents first.** Set `parents` to the versions the packet names (the drafts on the branch, or an Architecture version approved by hand that the Plan doesn't pin yet). Then `no_change` isn't possible: when nothing else changes, change only the parents, the header and the changelog.
+- The packet lists the tasks whose `context` names a changed Architecture section. Update tasks that aren't merged where the new version changes what they must do; never change merged tasks: list each one that may need a follow-up under `follow_ups`, for the human.
 - Make the smallest change the answer needs: the tasks it names, their `tests`, `writes_tests`, `definition_of_done`, `depends_on`, `covers`, `context` and description. A case that moves keeps exactly one implementing task, and the task that receives it depends on the case's test task and on what the case needs (e.g. the screen that logs the data it checks). When a moved case proves an AC, the receiving task covers that AC too; the task it left keeps covering the AC when it still builds it.
 - Keep task numbers. Renumber only when a new dependency points to a higher number (Plan rule 13), with the `renumbered` entry, and say so in the changelog.
 - Header: next `version`, `status: draft`, today's `updated`, `approved_by` and `approved_at` null. One `changelog` entry: which task's question, the answer, what moved where, what didn't change (scope, numbering), and who approved the previous version when.
 - Regenerate the view, run the Checks below, commit the plan and the view together. Don't push and don't approve: `sdlc/run` opens the change request, the tech lead approves it.
-- The answer needs a Spec change, or behaviour the Design (with the drafts on the branch) doesn't contain: change nothing and hand over `blocked` with an open question. The answer needs no Plan change after all: change nothing and hand over `no_change` with the reason.
+- The answer needs a Change proposal change, or behaviour the Architecture (with the drafts on the branch) doesn't contain: change nothing and hand over `blocked` with an open question. The answer needs no Plan change after all: change nothing and hand over `no_change` with the reason.
 
 ## Must not
-- Add behaviour or technology the Design doesn't contain.
+- Add behaviour or technology the Architecture doesn't contain.
 - Record task progress in the plan. Progress lives in the tracker.
 
 ## Checks

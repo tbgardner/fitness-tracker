@@ -1,5 +1,5 @@
 # FLC — fast-lane change (template). A light path for small, low-risk changes that would otherwise need the
-# full Brief → Spec → Test design → Design → Plan sequence.
+# full Brief → Change proposal → Test design → Architecture → Plan sequence.
 #
 # Types:
 #   bug          — the code doesn't match an approved AC, rule or NFR. No artifact behaviour changes.
@@ -13,7 +13,7 @@
 # - Fill `eligibility` honestly; the validator re-checks what it can (contract, data model, components, decisions, NFRs).
 # - bug: name the AC/rule it breaks and the test case that reproduces it. If no existing case fails while the bug
 #   exists, that is a test gap: add a case in `artifact_changes` (Test design edit) — it must fail before the fix.
-# - small_change: list every artifact edit (Spec, Test design, Design, Plan) with the exact change; the resulting
+# - small_change: list every artifact edit (Change proposal, Test design, Architecture, Plan) with the exact change; the resulting
 #   versions are produced together and approved together through this record.
 
 id: FLC-000
@@ -25,7 +25,7 @@ created: YYYY-MM-DD
 drafted_by: ""
 
 affects:                   # existing approved items this change is about
-  acceptance_criteria: []  # e.g. [SPEC-001/US-4.AC-9]
+  acceptance_criteria: []  # e.g. [CP-001/US-4.AC-9]
   rules: []
   nfrs: []
   test_cases: []
@@ -40,7 +40,7 @@ eligibility:               # all must be true, otherwise the full path applies
   fits_one_task: true                       # size S or M
 
 artifact_changes:          # empty for bug (unless a test gap is closed) and maintenance
-  - artifact: SPEC-000
+  - artifact: CP-000
     from_version: 1
     to_version: 2
     change: "<exact edit, e.g. US-4.AC-10 limit 40 → 50 exercises>"

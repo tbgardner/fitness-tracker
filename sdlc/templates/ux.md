@@ -1,11 +1,11 @@
 ---
 id: UXD-000
 type: ux
-title: "<same name as the spec>"
+title: "<same name as the Change proposal>"
 version: 1
 status: draft            # draft | in_review | approved | superseded
 parents:
-  - id: SPEC-000
+  - id: CP-000
     version: 1           # must be an approved version
 theme: UXD-000-theme.yaml   # the theme data file (templates/ux-theme.yaml), approved with this artifact
 mockups:                 # where the PM looks at and comments on the screens; one entry per board or page
@@ -22,11 +22,11 @@ approved_at: null
 
 <!--
 AGENT INSTRUCTIONS (delete when filled) — agents/ux.md
-- Input: the approved Spec in `parents`, the constitution (its accessibility baseline and any visual rule), and for an
+- Input: the approved Change proposal in `parents`, the constitution (its accessibility baseline and any visual rule), and for an
   existing product the screens as they are today (screenshots from the UI and e2e evidence).
-- Decide how the product looks and how its screens are laid out; never what it does. A screen element the Spec doesn't
+- Decide how the product looks and how its screens are laid out; never what it does. A screen element the Change proposal doesn't
   ask for (a statistic, a new control) is an Open question for the PM, not part of the design.
-- The words on screens and controls stay the Design's (§3.2 Screen texts): use the Spec's words in mockups; a label you
+- The words on screens and controls stay the Architecture's (§3.2 Screen texts): use the Change proposal's words in mockups; a label you
   need that neither gives is an Open question.
 - Without an approved theme yet, show the PM 2–3 directions on the canvas and record the one chosen in §2.
 - Every colour pair the theme uses for text or controls meets the constitution's accessibility baseline
@@ -42,7 +42,7 @@ AGENT INSTRUCTIONS (delete when filled) — agents/ux.md
 - **Alternatives shown:** 
 
 ## 3. Screens
-<!-- One row per screen. Stories: the Spec stories the screen serves (US-n). Mockup: the label of a `mockups` entry. -->
+<!-- One row per screen. Stories: the Change proposal stories the screen serves (US-n). Mockup: the label of a `mockups` entry. -->
 | Screen | Stories | Layout | Mockup |
 |---|---|---|---|
 | | | | |
@@ -51,7 +51,7 @@ AGENT INSTRUCTIONS (delete when filled) — agents/ux.md
 <!-- How users move between screens, per platform (phone, wide web window). -->
 
 ## 5. States
-<!-- Per screen: empty, loading, error and other states a user sees. Texts are the Design's or Open questions. -->
+<!-- Per screen: empty, loading, error and other states a user sees. Texts are the Architecture's or Open questions. -->
 
 ## 6. Theme
 <!-- What the theme file holds and how screens use it: every colour, type size, spacing and corner value comes from the
@@ -68,7 +68,7 @@ AGENT INSTRUCTIONS (delete when filled) — agents/ux.md
 
 ## Approval checklist
 - [ ] The mockups show every screen in §3 in the chosen direction
-- [ ] Nothing on a screen does more than the Spec asks; extras are open questions or dropped
+- [ ] Nothing on a screen does more than the Change proposal asks; extras are open questions or dropped
 - [ ] The theme file is approved and check_ux.py passes
 
 ## Changelog

@@ -17,7 +17,7 @@ PICKS = """No human is available to answer open questions right now. For every o
 - Otherwise, if it can be decided within your task (its allowed paths, its description, the approved artifacts), choose the
   option you recommend, apply it, and record it in the change request description under "Decided by the agent
   (to confirm)": the question, the options, your pick and why.
-- If it can't be decided without changing an approved artifact (Spec, Design, Test design, Plan), without money,
+- If it can't be decided without changing an approved artifact (Change proposal, Architecture, Test design, Plan), without money,
   an account or a platform setting, or without guessing what the human wants, keep it open and mark it
   `blocking: yes`.
 Then continue the task as far as you can. Commit on the same branch, don't push. End with your hand-over report;
@@ -27,8 +27,8 @@ PICKS_AUTO = PICKS.replace('No human is available to answer open questions right
                            'decision you record goes to a digest the human confirms later. Decide as much as you can.') + \
     """
 
-Keep a question open and `blocking: yes` only when deciding it would change the approved Brief, Spec or UX design, or
-needs money, an account, a secret or a platform setting, or a new version of the Design, the Test design or the Plan
+Keep a question open and `blocking: yes` only when deciding it would change the approved Brief, Change proposal or UX design, or
+needs money, an account, a secret or a platform setting, or a new version of the Architecture, the Test design or the Plan
 (mark that one `changes_artifact: [...]` as usual, with the option you recommend first).
 
 Never "decide" to make a failing check pass by changing what it checks against: sdlc/scope.yaml (what is support code,
@@ -106,6 +106,7 @@ class _TaskRun:
     def send_answers(self, a, answers):
         """The human's answers first (the fix step, S4); then the task goes on from there."""
         args = ['fix', self.task] + [y for x in answers for y in ('--answer', x)]
+        args += [y for x in getattr(a, 'defer', None) or [] if x.strip() for y in ('--defer', x.strip())]
         args += (['--message', a.message] if a.message else []) + (['--no-post'] if a.no_post else []) + \
             (['--force'] if a.force else []) + (['--revise'] if a.revise else []) + \
             (['--no-revise'] if getattr(a, 'no_revise', False) else [])
@@ -188,7 +189,7 @@ class _TaskRun:
                 parts.append(f"{', '.join(others + [f'{PLAN_ID} v{v}'])} {'are' if others else 'is'} approved and on "
                              f"{BASE}, made from the answer to {', '.join(r['question'] for r in todo)}. Check this "
                              f"task against {'them' if others else 'it'}: its tests, definition_of_done and depends_on" +
-                             (", and the changed Design sections it builds" if others else '') +
+                             (", and the changed Architecture sections it builds" if others else '') +
                              "; change code or tests only where the new versions ask for it, and close the "
                              "questions they answer.")
             if ftodo:
@@ -390,7 +391,7 @@ def cmd_task(a):
     escalation, repeated pipeline failures, and anything a step refuses."""
     tr = _TaskRun(a)
     answers = [x.strip() for x in a.answer or [] if x.strip()]
-    if answers or a.message:
+    if answers or a.message or [x for x in getattr(a, 'defer', None) or [] if x.strip()]:
         tr.send_answers(a, answers)
     steps = {'S2': tr.after_agent, 'S4': tr.after_agent, 'S3-failed': tr.pipeline_failed, 'S3': tr.review,
              'S5': tr.after_review, 'S6': tr.records, 'S7': tr.done}

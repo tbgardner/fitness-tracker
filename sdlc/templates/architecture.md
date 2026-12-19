@@ -1,16 +1,16 @@
 ---
-id: DES-000
-type: design
-title: "<same name as the spec>"
+id: ARCH-000
+type: architecture
+title: "<same name as the Change proposal>"
 version: 1
 status: draft            # draft | in_review | approved | superseded
 parents:
-  - id: SPEC-000
+  - id: CP-000
     version: 1           # must be an approved version
 contracts:
-  - DES-000.openapi.yaml # API contract; add event/schema contracts if any
-data_files: []           # e.g. DES-000-catalogue.yaml (seed/reference data)
-ui_components: []        # components that show screens, e.g. [COMP-2, COMP-3]; non-empty ⇒ §3.2 Screen texts required (Design rule 7a)
+  - ARCH-000.openapi.yaml # API contract; add event/schema contracts if any
+data_files: []           # e.g. ARCH-000-catalogue.yaml (seed/reference data)
+ui_components: []        # components that show screens, e.g. [COMP-2, COMP-3]; non-empty ⇒ §3.2 Screen texts required (Architecture rule 7a)
 owner: "<tech lead>"     # human accountable for approval
 drafted_by: "<agent or person>"
 created: YYYY-MM-DD
@@ -19,24 +19,24 @@ approved_by: null
 approved_at: null
 ---
 
-# <Title> — Design
+# <Title> — Architecture
 
 <!--
 AGENT INSTRUCTIONS (delete when filled)
-- Input: the approved Spec in `parents` (and, through it, the Brief's constraints). For an
+- Input: the approved Change proposal in `parents` (and, through it, the Brief's constraints). For an
   existing system, also the codebase context artifact.
 - Do not change behaviour. If a technical limit is visible to users (a maximum, an error,
-  a delay), raise an Open question: accepting it needs a new Spec version (conventions rule 9).
-- Every Spec AC must be covered by an API operation (`x-sdlc-covers`) or by §12.
+  a delay), raise an Open question: accepting it needs a new Change proposal version (conventions rule 9).
+- Every Change proposal AC must be covered by an API operation (`x-sdlc-covers`) or by §12.
 - Every decision lists at least one alternative and its consequences.
-- Write plain IDs; run sdlc/tools/linkify.py, checklinks.py and check_design.py before review.
+- Write plain IDs; run sdlc/tools/linkify.py, checklinks.py and check_architecture.py before review.
 -->
 
 ## 1. Summary
 <!-- 3–5 sentences: overall shape of the solution and the estimated running cost. -->
 
 ## 2. Inputs and constraints
-<!-- Parent Spec version; Brief constraints carried forward; usage assumptions behind NFR numbers. -->
+<!-- Parent Change proposal version; Brief constraints carried forward; usage assumptions behind NFR numbers. -->
 - 
 
 ## 3. Components
@@ -48,10 +48,10 @@ AGENT INSTRUCTIONS (delete when filled)
 <!-- Optional: interfaces other components or the acceptance tests compile against (a client library's surface, events). -->
 
 ### 3.2 Screen texts
-<!-- Required when `ui_components` is not empty (Design rule 7a); otherwise write "No user interface."
+<!-- Required when `ui_components` is not empty (Architecture rule 7a); otherwise write "No user interface."
      The words the screens and their UI and end-to-end tests share. Go through every story with a screen in it. Per
      screen: its name, and the visible text or accessibility label of every control, field, heading and fixed line.
-     Copy texts the Spec gives as written and mark them (Spec). Where text varies, give the pattern and an example.
+     Copy texts the Change proposal gives as written and mark them (Change proposal). Where text varies, give the pattern and an example.
      Messages that explain errors and rules are string resources, not listed here. -->
 | Screen | Control | Text |
 |---|---|---|
@@ -68,7 +68,7 @@ AGENT INSTRUCTIONS (delete when filled)
 ## 5. Data model
 
 ### 5.1 Entities
-<!-- Every Spec glossary entity appears here. -->
+<!-- Every Change proposal glossary entity appears here. -->
 | Entity | Fields | Notes |
 |---|---|---|
 | | | |
@@ -86,19 +86,19 @@ AGENT INSTRUCTIONS (delete when filled)
 <!-- Full contract in the file listed in `contracts`. Summary table: one row per operationId. -->
 | Operation | Method and path | Main stories |
 |---|---|---|
-| | | [SPEC-000/US-1](SPEC-000.md#us-1) |
+| | | [CP-000/US-1](CP-000.md#us-1) |
 
 ## 7. Business rule enforcement
-<!-- One row per Spec BR. -->
+<!-- One row per Change proposal BR. -->
 | Rule | Implemented in | Enforced at |
 |---|---|---|
-| [SPEC-000/BR-1](SPEC-000.md#br-1) | [COMP-1](#comp-1) | |
+| [CP-000/BR-1](CP-000.md#br-1) | [COMP-1](#comp-1) | |
 
 ## 8. Non-functional requirements
-<!-- One row per Spec NFR. -->
+<!-- One row per Change proposal NFR. -->
 | Requirement | How it is met | Verification |
 |---|---|---|
-| [SPEC-000/NFR-1](SPEC-000.md#nfr-1) | | |
+| [CP-000/NFR-1](CP-000.md#nfr-1) | | |
 
 ## 9. Security
 - 
@@ -117,7 +117,7 @@ AGENT INSTRUCTIONS (delete when filled)
 <!-- ACs handled by client-only logic, a managed service, or configuration. -->
 | Acceptance criteria | Covered by |
 |---|---|
-| [SPEC-000/US-1.AC-1](SPEC-000.md#us-1-ac-1) | [COMP-1](#comp-1) |
+| [CP-000/US-1.AC-1](CP-000.md#us-1-ac-1) | [COMP-1](#comp-1) |
 
 ## 13. Risks
 | Risk | Impact | Mitigation |
@@ -131,14 +131,14 @@ AGENT INSTRUCTIONS (delete when filled)
 
 ## 15. Approval checklist
 - [ ] Decisions accepted (tech lead)
-- [ ] Every Spec acceptance criterion covered (§6 operations + §12)
+- [ ] Every Change proposal acceptance criterion covered (§6 operations + §12)
 - [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
 - [ ] Every business rule and NFR has an implementation and verification (§7, §8)
-- [ ] Cost estimate within the Spec's cost NFR
+- [ ] Cost estimate within the Change proposal's cost NFR
 - [ ] Data files approved by their owner (e.g. PM for product content)
 - [ ] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
 |---|---|---|---|
-| 1 | YYYY-MM-DD | | Initial draft from SPEC-000 v1 |
+| 1 | YYYY-MM-DD | | Initial draft from CP-000 v1 |

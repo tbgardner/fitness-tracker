@@ -6,10 +6,10 @@ not_measured: []
 entries:
 - kind: agent
   at: '2026-12-15T12:12:09Z'
-  phase: spec
+  phase: proposal
   subject: BRF-003
   round: null
-  role: spec@3
+  role: proposal@3
   runtime: Claude Code 2.1.332
   packet: 98097f8175538a69d3743226c617454632a87288f222c4ce5a0fd319fb751ff1
   duration_s: 144
@@ -24,10 +24,10 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-15T12:12:16Z'
-  phase: spec
+  phase: proposal
   subject: BRF-003
   round: null
-  role: spec@3
+  role: proposal@3
   runtime: Claude Code 2.1.332
   packet: null
   duration_s: 6
@@ -42,10 +42,10 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-15T12:31:09Z'
-  phase: spec
+  phase: proposal
   subject: BRF-003
   round: null
-  role: spec@3
+  role: proposal@3
   runtime: Claude Code 2.1.332
   packet: da7baebecab12abe8d66ec6324ed15781a2cf2d11a59caea01f86fa3b095c36a
   duration_s: 39
@@ -168,10 +168,10 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-15T12:56:15Z'
-  phase: design
+  phase: architecture
   subject: BRF-003
   round: null
-  role: design@3
+  role: architecture@3
   runtime: Claude Code 2.1.332
   packet: 199efc9a67fb3426591bc815e70940545e2265711b2ae37f084e6146c6d95e43
   duration_s: 357
@@ -186,10 +186,10 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-15T13:06:46Z'
-  phase: design
+  phase: architecture
   subject: BRF-003
   round: null
-  role: design@3
+  role: architecture@3
   runtime: Claude Code 2.1.332
   packet: edfdf30357c30149437f23738f2f44359bd3a4cd5f95192ca1d56d355944aa6c
   duration_s: 23
@@ -222,8 +222,8 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-15T13:18:08Z'
-  phase: design
-  subject: DES-002
+  phase: architecture
+  subject: ARCH-002
   round: null
   role: gate-reviewer@1
   runtime: Claude Code 2.1.332
@@ -1442,10 +1442,10 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-16T19:03:23Z'
-  phase: design
+  phase: architecture
   subject: PLAN-002/TASK-21
   round: null
-  role: design@3
+  role: architecture@3
   runtime: Claude Code 2.1.332
   packet: 3deffbd0e7d0109442e594f2277f337299d2eb09ab6886346dd7da9b0e94aa48
   duration_s: 22
@@ -1478,7 +1478,7 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-16T19:05:16Z'
-  phase: design
+  phase: architecture
   subject: PLAN-002/TASK-21
   round: null
   role: gate-reviewer@1
@@ -1748,10 +1748,10 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-16T20:20:14Z'
-  phase: design
+  phase: architecture
   subject: PLAN-002/TASK-24
   round: null
-  role: design@3
+  role: architecture@3
   runtime: Claude Code 2.1.332
   packet: a28a6583fb14b994f31a4f8db66a8679e7441e8ad01513d6c2044ce43e293ccb
   duration_s: 9
@@ -2792,10 +2792,10 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-17T06:03:58Z'
-  phase: design
+  phase: architecture
   subject: PLAN-002/TASK-25
   round: null
-  role: design@3
+  role: architecture@3
   runtime: Claude Code 2.1.332
   packet: 9545f8169cbe30e7319e13e9be814ad3b635c6a00b704007527f165f2f84f80c
   duration_s: 23
@@ -2828,7 +2828,7 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-17T06:05:30Z'
-  phase: design
+  phase: architecture
   subject: PLAN-002/TASK-25
   round: null
   role: gate-reviewer@1
@@ -2918,10 +2918,10 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-17T06:24:49Z'
-  phase: design
+  phase: architecture
   subject: PLAN-002/TASK-25
   round: null
-  role: design@3
+  role: architecture@3
   runtime: Claude Code 2.1.332
   packet: 76625cc896c1a4df724bfb8573a8e8e3dcf85599bb40a77061fd8272b234cb2e
   duration_s: 24
@@ -2954,7 +2954,7 @@ entries:
   outcome: done
 - kind: agent
   at: '2026-12-17T06:25:59Z'
-  phase: design
+  phase: architecture
   subject: PLAN-002/TASK-25
   round: null
   role: gate-reviewer@1

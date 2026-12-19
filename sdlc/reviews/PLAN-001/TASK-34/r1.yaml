@@ -23,42 +23,42 @@ ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria: []  # task covers no AC
   test_cases: []           # task has no tests and no writes_tests
-  design_conformance:
-    - id: "DES-001 §8 SPEC-001/NFR-5 (5xx and latency alarms)"
+  architecture_conformance:
+    - id: "ARCH-001 §8 CP-001/NFR-5 (5xx and latency alarms)"
       verdict: met
       evidence:
         - "infra/lib/observability/fitness-observability.ts:72 (5xx rate > 0.5%, MathExpression 100*FILL(errors,0)/requests on AWS/ApiGateway 5xx and Count, ApiId)"
         - "infra/lib/observability/fitness-observability.ts:80 (p95 Latency > 500 ms, 3 x 5 min)"
         - "fitness-observability.test.ts 'alarms when more than 0.5% of the API requests answer 5xx (NFR-5)' and 'alarms when the p95 latency stays above 500 ms for 15 minutes', dev and prod"
         - "limits are the agent's proposal, Q-TASK-34-2 (F-5)"
-    - id: "DES-001 §8 SPEC-001/NFR-5 (CloudWatch availability metric)"
+    - id: "ARCH-001 §8 CP-001/NFR-5 (CloudWatch availability metric)"
       verdict: met
       evidence:
         - "infra/lib/observability/fitness-observability.ts:96 dashboard fitness-<env>-availability, default 30 days"
         - "fitness-observability.test.ts 'has the availability dashboard (NFR-5)'"
-    - id: "DES-001 §8 SPEC-001/NFR-8 (request id and user id, no headers/bodies, 14-day retention)"
+    - id: "ARCH-001 §8 CP-001/NFR-8 (request id and user id, no headers/bodies, 14-day retention)"
       verdict: met
       evidence:
         - "infra/lib/observability/fitness-observability.ts:36 ACCESS_LOG_FIELDS (requestId, sub, routeKey, status only)"
         - "infra/lib/observability/fitness-observability.ts:186 retention LOG_RETENTION"
         - "fitness-observability.test.ts 'logs each API request with request id and user id, and no header, body or token (NFR-8)', 'keeps every log group 14 days'"
         - "function log line: RouterTest.anUnexpectedFailureAnswers500AndLogsItsTypeButNeverItsMessage (existing)"
-    - id: "DES-001 §8 Data retention (logs contain no email addresses)"
+    - id: "ARCH-001 §8 Data retention (logs contain no email addresses)"
       verdict: unclear
       evidence:
         - "infra/lib/observability/fitness-observability.ts:150 data protection policy masks EmailAddress when the log is read; it doesn't stop the address from being stored"
         - "F-3 (waits_on Q-TASK-34-5)"
-    - id: "DES-001 §13 (alarm on Cognito email delivery errors)"
+    - id: "ARCH-001 §13 (alarm on Cognito email delivery errors)"
       verdict: met
       evidence:
         - "infra/lib/observability/fitness-observability.ts:87 and :152 (CfnLogDeliveryConfiguration userNotification/ERROR, metric filter on all events, alarm > 0)"
-        - "fitness-observability.test.ts \"exports Cognito's email delivery errors to a log group and alarms on any of them (DES-001 §13)\""
+        - "fitness-observability.test.ts \"exports Cognito's email delivery errors to a log group and alarms on any of them (ARCH-001 §13)\""
         - "coverage of a daily-limit refusal unverified, Q-TASK-34-5"
-    - id: "DES-001 §9 / §8 NFR-4 (no email address in the repository)"
+    - id: "ARCH-001 §9 / §8 NFR-4 (no email address in the repository)"
       verdict: met
       evidence:
         - "infra/lib/observability/fitness-observability.ts:67 topic without subscription"
-        - "fitness-observability.test.ts 'puts no email subscription or address into the template (DES-001 §9)'"
+        - "fitness-observability.test.ts 'puts no email subscription or address into the template (ARCH-001 §9)'"
   findings:
     - id: F-1
       severity: major
@@ -90,13 +90,13 @@ ai_review:
       waits_on: Q-TASK-34-3
     - id: F-3
       severity: major
-      about: "infra/lib/observability/fitness-observability.ts:146-150; README.md:27; DES-001 §8 Data retention"
+      about: "infra/lib/observability/fitness-observability.ts:146-150; README.md:27; ARCH-001 §8 Data retention"
       text: >-
         A CloudWatch Logs data protection policy masks matching data when the log is read. Users with
         logs:Unmask can still see it, and the event is stored unchanged for the 14-day retention. If Cognito's
-        userNotification entries contain the recipient address, logs would hold email addresses, which DES-001 §8
-        rules out. The comment at :146 ("any email address in them is masked (DES-001 §8: no email addresses in
-        logs)") states the Design is met when it may not be. Whether this is acceptable is Q-TASK-34-5.
+        userNotification entries contain the recipient address, logs would hold email addresses, which ARCH-001 §8
+        rules out. The comment at :146 ("any email address in them is masked (ARCH-001 §8: no email addresses in
+        logs)") states the Architecture is met when it may not be. Whether this is acceptable is Q-TASK-34-5.
       suggestion: >-
         The human answers Q-TASK-34-5, knowing that masking doesn't stop the address being stored. If the answer
         keeps the approach, reword the comment at :146 to say "masked when read".
@@ -129,7 +129,7 @@ ai_review:
         lib/fitness-stack.ts (COMP-11) and the fast-lane change. The same pattern was accepted in REV-TASK-31-r1 F-5.
         The drawbacks: fitness-stack.ts doesn't show that the stacks have alarms, and a rename in FitnessStack
         silently removes them. The test "has three alarms" on both stacks catches the second. The comment names the
-        owner, not a DES-001 section, as SA-4 asks.
+        owner, not a ARCH-001 section, as SA-4 asks.
       suggestion: "Do the proposed fast-lane change soon after merge."
       waits_on: null
     - id: F-7

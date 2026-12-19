@@ -22,13 +22,13 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-1.AC-3
+    - id: CP-002/US-1.AC-3
       verdict: met
       evidence:
         - "sdlc/tools/check_ux.py on UXD-002 (run locally): all 16 pairs ok, text >= 7.45:1, accent/focus >= 13.14:1, the six dots >= 4.74:1 on surface; 'ux checks passed'"
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/theme/Theme.kt:29-48 carries every theme colour unchanged (D-2), so the computed contrast is the one on screen"
         - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:60 'TST-002 TC-1.3.2 ...' passes in the Acceptance gate"
-    - id: SPEC-002/US-1.AC-4
+    - id: CP-002/US-1.AC-4
       verdict: met
       evidence:
         - "This task's share is the check that can fail. Removing the 21 literals and wiring the step in (TC-1.4.1) is PLAN-002/TASK-27 (PLAN-002.yaml:1127-1151)."
@@ -44,11 +44,11 @@ ai_review:
       evidence:
         - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:111 'TC-1.4.2 a screen source file with Color(0xFF123456) fails the colour check, which finds 1 colour value'. Infra level. Fixture from tests/acceptance/src/infra/support/visual-refresh-script.ts:70-86 with the exact line Color(0xFF123456). It asserts exit 1 and '1 colour value'. It passes in the Acceptance gate."
         - "Local run of check-visual-refresh.sh colours on an equivalent fixture: exit 1, 'colours: FAIL — 1 colour values written in screen code outside the theme (ui/theme/)'"
-  design_conformance:
+  architecture_conformance:
     - id: D-2
       verdict: met
       evidence:
-        - ".github/scripts/generate-theme.py:44-117 writes Theme.kt (AppTheme with every token of DES-002 §3.1: colours, muscle groups, type styles, spacing, corners, touch target 48 dp) and LocalAppTheme (Theme.kt:143)"
+        - ".github/scripts/generate-theme.py:44-117 writes Theme.kt (AppTheme with every token of ARCH-002 §3.1: colours, muscle groups, type styles, spacing, corners, touch target 48 dp) and LocalAppTheme (Theme.kt:143)"
         - "app/build.gradle.kts:138 excludes the generated Theme.kt from ktlint"
         - "No new UI library added"
         - "D-2's 'the pipeline fails when the committed Theme.kt differs' holds only for code pull requests; see F-1 under D-10"
@@ -63,11 +63,11 @@ ai_review:
       evidence:
         - "Checks 1 and 2 exist: .github/scripts/check-visual-refresh.sh:36-63. The theme step is in .github/workflows/pr-pipeline.yml:118, inside the job `kotlin`, which runs only when needs.changes.outputs.code == 'true' (pr-pipeline.yml:~86). The theme file is under sdlc/, which the job `changes` classifies as not code (pr-pipeline.yml:~51), so a pull request that changes only the theme file never runs the theme check. See F-1."
         - "The fixture test runs in the pipeline: pr-pipeline.yml:280 'Visual refresh checks (fixtures)' -> test-check-visual-refresh.sh:24-47"
-    - id: SPEC-002/BR-3
+    - id: CP-002/BR-3
       verdict: met
       evidence:
         - "Theme.kt is the only new file with colour values. The colours check excludes ui/theme/ (check-visual-refresh.sh:40) and fails on a literal elsewhere (test-check-visual-refresh.sh:31-33)"
-    - id: SPEC-002/NFR-1
+    - id: CP-002/NFR-1
       verdict: met
       evidence:
         - "check_ux.py runs on every pull request through the sdlc job (pr-pipeline.yml:72 -> .github/scripts/sdlc-validate.sh:60), which has no path condition; TC-1.3.2 passes"

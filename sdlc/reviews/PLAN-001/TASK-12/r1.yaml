@@ -23,7 +23,7 @@ ai_review:
   reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []  # covers: []
   test_cases: []           # tests: [], writes_tests: []
-  design_conformance:
+  architecture_conformance:
     - id: D-12
       verdict: met
       evidence:
@@ -33,12 +33,12 @@ ai_review:
         - "infra/test/test-role.test.ts — 'trusts the GitHub OIDC provider only for jobs of this repository in the environment dev', 'allows only dynamodb:Query on fitness-test-codes-dev and AdminGetUser and AdminDeleteUser on the dev user pool', 'has no other policy attached', 'prod stack › has no test role and no role the GitHub OIDC provider can assume'"
         - ".github/workflows/deploy.yml:143-149 (acceptance-dev, environment dev, main only), :183 (test role); .github/workflows/nightly-ios-e2e.yml:26,73 (environment dev, test role)"
         - "No pull_request_target; pr-pipeline runs no tests against dev (pr-pipeline.yml acceptance steps run ui/infra only)"
-    - id: "DES-001 §9 (test role, no secrets/emails/codes in logs)"
+    - id: "ARCH-001 §9 (test role, no secrets/emails/codes in logs)"
       verdict: not_met
       evidence:
         - "Met for :acceptance (tests/acceptance/build.gradle.kts:234-240 ignoreFailures, no exceptions/streams; :96 captureConsole=false), the helper (Main.kt:58 prints only the exception class), test-role-arn.sh (account masked)"
         - "Not met for the Android e2e run: see F-1"
-    - id: "DES-001 §10 (post-deployment job, nightly iOS run)"
+    - id: "ARCH-001 §10 (post-deployment job, nightly iOS run)"
       verdict: met
       evidence:
         - ".github/workflows/deploy.yml:143-236 — needs deploy-dev, env dev, test role, helper, integration, browser e2e (:196), Android emulator e2e (:206), gate --levels integration e2e (:236)"
@@ -47,12 +47,12 @@ ai_review:
       verdict: met
       evidence:
         - "tests/acceptance-android/build.gradle.kts — com.android.test, targetProjectPath ':app', sources at ../acceptance/src/e2eAndroid/kotlin"
-        - "tests/acceptance/build.gradle.kts e2eBrowser compilation + e2eBrowserTest (Playwright, acceptance.webAppUrl); DES-001 §9 CORS unchanged"
+        - "tests/acceptance/build.gradle.kts e2eBrowser compilation + e2eBrowserTest (Playwright, acceptance.webAppUrl); ARCH-001 §9 CORS unchanged"
         - "tests/acceptance-helper/server/.../Main.kt:35 — ServerSocket bound to InetAddress.getLoopbackAddress(); DefaultHost.android.kt 10.0.2.2; HelperService accepts only @example.com; Aws.kt query matches the code catcher's PK/SK/code attributes (backend CodeCatcherHandler.kt:68-70)"
   findings:
     - id: F-1
       severity: major
-      about: "DoD 'No workflow step prints codes, tokens or email addresses'; DES-001 §9; .github/scripts/run-android-e2e.sh:11"
+      about: "DoD 'No workflow step prints codes, tokens or email addresses'; ARCH-001 §9; .github/scripts/run-android-e2e.sh:11"
       text: >
         The Android e2e level runs `:acceptance-android:connectedDebugAndroidTest` at Gradle's default log level, and nothing
         suppresses its failure output. AGP 8.13.0 prints every failed instrumentation test to the console. Its

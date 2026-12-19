@@ -23,7 +23,7 @@ ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []  # the task has covers: []
   test_cases: []           # the task has tests: [] and writes_tests: []
-  design_conformance:
+  architecture_conformance:
     - id: D-8
       verdict: met
       evidence:
@@ -32,14 +32,14 @@ ai_review:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/AppTime.kt:20, App.kt:42 (zone = TimeZone.currentSystemDefault(), the device's zone)"
         - "TimeZoneDatesTest.aNewWorkoutStartsAtTheLocalTimeOfTheDevice (16:30Z gives 18:30 at +02:00 and 11:30 at -05:00)"
         - "TimeZoneDatesTest.aWorkoutLoggedLateInTheEveningKeepsItsLocalDate (23:30 on 1 March keeps localDate 2027-03-01 in both zones; at -05:00 the instant is 2027-03-02T04:30Z)"
-    - id: SPEC-001/NFR-6
+    - id: CP-001/NFR-6
       verdict: met
       evidence:
         - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt:205-214 (launchSelectedBrowser: chromium, msedge channel, firefox, webkit; unknown values fail)"
         - "WebApp.kt:63 and Journey.kt:226 both use launchSelectedBrowser"
         - ".github/workflows/release-matrix.yml (FLC-013): ui and e2e-browser jobs in 4 browsers × Etc/GMT-2 and Etc/GMT+5; Android API 26 and 37.0; iOS 16 and latest"
         - "Proof that the matrix passes is pending: the workflow_dispatch run on main (see F-1)"
-    - id: SPEC-001/NFR-10
+    - id: CP-001/NFR-10
       verdict: met
       evidence:
         - "Journey.kt:195-199 restartInTimeZone and Journey.kt:217-220 newBrowserContext use Playwright's timezoneId, which works in every browser, in place of the Chromium-only CDP call"
