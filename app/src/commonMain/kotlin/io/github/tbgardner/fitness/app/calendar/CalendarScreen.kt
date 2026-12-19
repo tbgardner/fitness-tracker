@@ -375,7 +375,7 @@ private fun MonthGrid(
  * 2 dp ring in `focus` and ", Today" last in its label, so the mark is not colour alone (D-6); a selected cell is filled with the accent.
  */
 @Composable
-private fun DayCell(date: LocalDate, groups: Set<MuscleGroup>, selected: Boolean, isToday: Boolean, onClick: () -> Unit) {
+internal fun DayCell(date: LocalDate, groups: Set<MuscleGroup>, selected: Boolean, isToday: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(AppTheme.cornerSmall)
     Box(
         modifier = Modifier
@@ -396,9 +396,10 @@ private fun DayCell(date: LocalDate, groups: Set<MuscleGroup>, selected: Boolean
                     .background(AppTheme.accent, shape),
             )
         }
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             BasicText("${date.day}", style = AppTheme.body.toTextStyle(if (selected) AppTheme.onAccent else AppTheme.text))
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            // The row keeps the dots' height without dots, so the numbers of a week are at one height.
+            Row(Modifier.heightIn(min = AppTheme.dot), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 MuscleGroup.entries.filter { it in groups }.forEach { group ->
                     Box(
                         Modifier

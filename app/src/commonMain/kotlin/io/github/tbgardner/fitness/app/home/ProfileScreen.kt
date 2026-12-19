@@ -56,7 +56,7 @@ internal fun ProfileScreen(
     failure?.let { ErrorCard(it) }
     // The email line keeps its place from the first frame, so "Log out" does not move down when the profile arrives (FLC-041).
     // Until then it is an empty line that a screen reader skips.
-    Line(email.orEmpty(), if (email == null) Modifier.clearAndSetSemantics {} else Modifier)
+    Line(email.orEmpty(), if (email == null) Modifier.clearAndSetSemantics {} else Modifier, centered = true)
     TextButton(ScreenLabels.LOG_OUT, onClick = onLogOut)
     // "Delete account" at the bottom, in the error colour (UXD-002 §3).
     email?.let { accountEmail -> DestructiveTextButton(ScreenLabels.DELETE_ACCOUNT) { onDeleteAccount(accountEmail) } }

@@ -1,0 +1,81 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in chat, for the tech lead) from three
+# screenshots the tech lead sent on 2026-12-19 (web, wide window) and a reading of the code at c6ff085.
+# Waiting for the tech lead's approval.
+
+id: FLC-049
+version: 1
+type: small_change         # a change of look only; UXD-002 says nothing on these alignments, so no artifact changes
+title: "Center the message under the buttons before login, the email on Profile, and the day number in its calendar cell"
+status: approved                       # draft | in_review | approved | done | rejected
+origin: >
+  Request by the tech lead, 2026-12-19, with screenshots of the web app at about 1430 px. (1) Login: after a wrong password,
+  "The email or password is not correct." starts at the left edge of the column while the wordmark's column, the fields and the
+  text buttons above it are centred. Message() in ui/Controls.kt is a BasicText without fillMaxWidth or textAlign, so it sits at
+  the start of the column. The same Message sits under centred text buttons on Forgot password, the code entry, Verify your email
+  and Sign up (its general error under the buttons). (2) Profile: the email line starts at the left of the 560 px column, while
+  "Log out" and "Delete account" are centred in it: Line() has the same cause. (3) Calendar: DayCell is a Box of at least 48 dp
+  whose Column (number, then the dots) is at the top, so the number touches the top of the cell, and of the today ring and the
+  selected fill.
+created: 2026-12-19
+drafted_by: "Claude (chat), for the tech lead"
+
+affects:
+  acceptance_criteria: [SPEC-002/US-1.AC-1]
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: Controls.kt, five auth screens, ProfileScreen, DayCell, unit tests
+
+artifact_changes: []         # no text, label, order or theme value changes
+
+task:
+  id: FLC-049/TASK-1
+  title: "Center the message under the buttons before login, the email on Profile, and the day number in its calendar cell"
+  type: mobile
+  executor: agent
+  size: S
+  review: human
+  covers: [SPEC-002/US-1.AC-1]
+  tests: []
+  writes_tests: []
+  components: [COMP-2]
+  context:
+    - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt: Line(), Message(), TextButton() (fillMaxWidth, contentAlignment Center)"
+    - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/: LoginScreen.kt, ForgotPasswordScreen.kt, CodeEntryScreen.kt, VerifyYourEmailScreen.kt (`message?.let { Message(it, messageIsError) }`), SignUpScreen.kt (the general error under the buttons)"
+    - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/ProfileScreen.kt: the email Line, which keeps its place while loading (FLC-041)"
+    - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt: DayCell"
+    - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/LoginAndProfileTest.kt and the calendar tests: the patterns for bounds-based unit tests"
+    - "Local runs: ~/.gradle/gradle.properties points at PROD. Never run tests or the app against prod; pass the dev -P values explicitly for anything that talks to a backend"
+  change: >
+    1. Messages before login: give Message() a way to be centred (for example a `centered` parameter that fills the width and
+    centres the text, default off), and use it for the message under the buttons on Login, Forgot password, the code entry,
+    Verify your email and Sign up's general error. Messages under a field (Sign up's password rule and privacy messages) and
+    every Message after login stay as they are. 2. Profile: the email line fills the column and its text is centred, also while it
+    is the empty placeholder line, so "Log out" keeps its place (FLC-041). 3. Calendar: in DayCell the number and its dots are
+    centred vertically in the cell. The dots' row keeps its height when a day has no dots, so every number of a week is at the
+    same height whether or not the day has workouts. The cell's size, the selected fill, the today ring and the loading shape do
+    not change. 4. Unit tests: the centre x of the Login message and of the Profile email equals the centre x of "Log out" /
+    "Log in"'s column within 1 px; in a day cell the number's top is below the cell's top by at least a quarter of the cell's
+    height, and two days of the same week, one with dots and one without, have their numbers at the same y. Each fails before
+    its step. 5. Change no text, label, semantics or order, and no acceptance case. If a step needs anything else, stop and ask.
+  definition_of_done:
+    - "The new unit tests failed before the change and pass after it"
+    - "The pull-request pipeline passes; all existing tests, lint and the sdlc validators pass"
+    - "The deploy run after the merge passes acceptance-dev, so deploy-prod waits for the tech lead's approval"
+    - "No acceptance case or assertion changed"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-19 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-19 }          # required for small_change
+
+links:
+  reviews: []
+  release: null

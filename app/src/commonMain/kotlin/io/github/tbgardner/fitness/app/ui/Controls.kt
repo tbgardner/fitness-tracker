@@ -55,6 +55,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.resources.Res
@@ -219,8 +220,12 @@ fun ColumnHeading(text: String, modifier: Modifier = Modifier) {
 
 /** A line of plain text, such as a value the user's data holds. */
 @Composable
-fun Line(text: String, modifier: Modifier = Modifier) {
-    BasicText(text, modifier = modifier, style = Body)
+fun Line(text: String, modifier: Modifier = Modifier, centered: Boolean = false) {
+    BasicText(
+        text,
+        modifier = if (centered) modifier.fillMaxWidth() else modifier,
+        style = if (centered) Body.copy(textAlign = TextAlign.Center) else Body,
+    )
 }
 
 /** A short explanation next to a control. */
@@ -234,20 +239,23 @@ fun Hint(message: StringResource) {
  * resources"). Screen readers announce it when it appears.
  */
 @Composable
-fun Message(message: StringResource, isError: Boolean, modifier: Modifier = Modifier) {
-    Message(stringResource(message), isError, modifier)
+fun Message(message: StringResource, isError: Boolean, modifier: Modifier = Modifier, centered: Boolean = false) {
+    Message(stringResource(message), isError, modifier, centered)
 }
 
 /** [Message] for a resource's value that has been filled in, such as one that names an exercise. */
 @Composable
-fun Message(value: String, isError: Boolean, modifier: Modifier = Modifier) {
+fun Message(value: String, isError: Boolean, modifier: Modifier = Modifier, centered: Boolean = false) {
     BasicText(
         value,
-        modifier = modifier.semantics {
+        modifier = (if (centered) modifier.fillMaxWidth() else modifier).semantics {
             contentDescription = value
             liveRegion = LiveRegionMode.Polite
         },
-        style = Body.copy(color = if (isError) ErrorColour else TextColour),
+        style = Body.copy(
+            color = if (isError) ErrorColour else TextColour,
+            textAlign = if (centered) TextAlign.Center else TextAlign.Unspecified,
+        ),
     )
 }
 

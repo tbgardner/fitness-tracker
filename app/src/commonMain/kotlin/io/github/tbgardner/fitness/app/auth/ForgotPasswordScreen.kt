@@ -102,5 +102,5 @@ internal fun ForgotPasswordScreen(cognitoClient: CognitoClient, onPasswordChange
     }
     TextButton(ScreenLabels.BACK, enabled = !busy, onClick = onBack)
     // Below the buttons: a message that arrives never moves a button away from under the user's pointer.
-    message?.let { Message(it, messageIsError) }
+    message?.let { Message(it, messageIsError, centered = true) }
 }
