@@ -1,0 +1,62 @@
+# Built by sdlc/tools/build_feature.py from the Test designs of CP-001, CP-002: do not edit the cases.
+feature: product
+change_proposals:
+- CP-001
+- CP-002
+cases:
+- id: TST-001/TC-8.1.3
+  verifies:
+  - CP-001/US-8.AC-1
+  - CP-001/NFR-10
+  kind: boundary
+  level: e2e
+  given: device time zone UTC+2
+  when: a workout is logged on 1 March at 23:30 local time
+  then: its dot appears on 1 March, not 2 March
+- id: TST-002/TC-1.3.1
+  verifies:
+  - CP-002/US-1.AC-3
+  - CP-002/NFR-1
+  kind: positive
+  level: ui
+  given: a day on which the user trained chest, back, legs, shoulders, arms and core
+  when: the Calendar shows that month
+  then: the day shows six dots in the order chest, back, legs, shoulders, arms, core; no two of the six colours are the same;
+    each dot's colour differs from the day cell's background by a contrast of at least 3:1
+- id: TST-002/TC-1.3.2
+  verifies:
+  - CP-002/US-1.AC-3
+  - CP-002/NFR-1
+  kind: boundary
+  level: infra
+  given: the theme file with the colours of the text, the controls, the focus mark and the six muscle-group dots
+  when: the contrast of each pair is computed against its background
+  then: every text colour is at least 4.5:1, and every control, focus mark and muscle-group dot colour is at least 3:1
+- id: TST-002/TC-1.4.1
+  verifies:
+  - CP-002/US-1.AC-4
+  - CP-002/NFR-3
+  kind: positive
+  level: infra
+  given: the source of the app's screens (app/src/commonMain), with colour values only in the theme
+  when: the pipeline check for colour values runs
+  then: it finds 0 colour values written in screen code outside the theme
+- id: TST-002/TC-1.4.2
+  verifies:
+  - CP-002/US-1.AC-4
+  - CP-002/NFR-3
+  kind: negative
+  level: infra
+  given: a screen source file that contains the line Color(0xFF123456)
+  when: the pipeline check for colour values runs
+  then: the check fails and finds 1 colour value written in screen code outside the theme
+- id: TST-002/TC-2.1.1
+  verifies:
+  - CP-002/US-2.AC-1
+  - CP-002/NFR-2
+  kind: positive
+  level: ui
+  given: a logged-in user on a phone (Android or iOS), on Calendar
+  when: the screen is shown
+  then: the navigation bar is at the bottom with the entries "Calendar", "PRs" and "Profile", "Calendar" is marked as the
+    current entry, and every entry is at least 48 dp

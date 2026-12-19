@@ -1,0 +1,517 @@
+# Built by sdlc/tools/build_feature.py from the Test designs of CP-001, CP-002: do not edit the cases.
+feature: workout-logging
+change_proposals:
+- CP-001
+- CP-002
+cases:
+- id: TST-001/TC-4.1.1
+  verifies:
+  - CP-001/US-4.AC-1
+  kind: positive
+  level: e2e
+  given: a logged-in user, on the device's real clock
+  when: they log Barbell Bench Press with sets 60 kg × 10, 65 kg × 8, 70 kg × 6 and save
+  then: the workout is stored and today shows a chest dot on the calendar
+- id: TST-001/TC-4.2.1
+  verifies:
+  - CP-001/US-4.AC-2
+  kind: positive
+  level: ui
+  given: device time zone UTC+2 and current time 18:30 local
+  when: the user starts a new workout
+  then: its date/time is today, 18:30
+- id: TST-001/TC-4.3.1
+  verifies:
+  - CP-001/US-4.AC-3
+  kind: positive
+  level: integration
+  given: a workout saved with squat sets 100 kg × 5, 105 kg × 5, 110 kg × 3 in that order
+  when: the workout is reopened
+  then: 'the sets are shown as set 1: 100 kg × 5, set 2: 105 kg × 5, set 3: 110 kg × 3'
+- id: TST-001/TC-4.4.1
+  verifies:
+  - CP-001/US-4.AC-4
+  kind: boundary
+  level: unit
+  given: a set being entered
+  when: these valid values are entered
+  then: no error is shown
+  examples:
+  - reps: 1
+    weight: 0.01
+  - reps: 100
+    weight: 1000
+  - reps: 8
+    weight: 62.55
+- id: TST-001/TC-4.4.2
+  verifies:
+  - CP-001/US-4.AC-4
+  kind: boundary
+  level: unit
+  given: a set being entered
+  when: these invalid values are entered
+  then: the field shows an error and the workout can't be saved
+  examples:
+  - reps: 0
+  - reps: 101
+  - reps: 7.5
+  - weight: 0
+  - weight: -5
+  - weight: 1000.01
+  - weight: 62.555
+- id: TST-001/TC-4.4.3
+  verifies:
+  - CP-001/US-4.AC-4
+  kind: negative
+  level: integration
+  given: a client that skips its own validation
+  when: it sends a workout with a set of 101 reps
+  then: the workout is rejected and not stored
+- id: TST-001/TC-4.5.1
+  verifies:
+  - CP-001/US-4.AC-5
+  kind: negative
+  level: ui
+  given: a new workout
+  when: the user saves (a) with no exercises, (b) with one exercise that has no sets
+  then: saving is blocked with a message naming what is missing
+- id: TST-001/TC-4.6.1
+  verifies:
+  - CP-001/US-4.AC-6
+  kind: negative
+  level: ui
+  given: a workout containing Barbell Bench Press with 2 sets
+  when: the user adds Barbell Bench Press again
+  then: there is still one Barbell Bench Press entry and it is opened for adding a third set
+- id: TST-001/TC-4.6.2
+  verifies:
+  - CP-001/US-4.AC-6
+  kind: negative
+  level: integration
+  given: a client that skips its own validation
+  when: it sends a workout listing Barbell Bench Press twice
+  then: the workout is rejected and not stored
+- id: TST-001/TC-4.7.1
+  verifies:
+  - CP-001/US-4.AC-7
+  kind: negative
+  level: ui
+  given: a workout with 3 exercises entered and no connection
+  when: the user saves
+  then: an error says it was not saved and all 3 exercises and their sets are still on screen
+- id: TST-001/TC-4.8.1
+  verifies:
+  - CP-001/US-4.AC-8
+  kind: positive
+  level: integration
+  given: the dev stack's real clock (any current date after 15 January 2025)
+  when: the user saves a workout dated 15 January 2025, 10:00
+  then: it is stored and appears on the calendar on 15 January 2025
+- id: TST-001/TC-4.9.1
+  verifies:
+  - CP-001/US-4.AC-9
+  kind: negative
+  level: unit
+  given: current time 10 March 2027, 18:00
+  when: a workout is dated 10 March 2027, 19:00
+  then: saving is blocked with "Workouts can't be dated in the future"
+- id: TST-001/TC-4.9.2
+  verifies:
+  - CP-001/US-4.AC-9
+  kind: boundary
+  level: unit
+  given: current time 10 March 2027, 18:00
+  when: a workout is dated exactly 10 March 2027, 18:00
+  then: saving is allowed
+- id: TST-001/TC-4.9.3
+  verifies:
+  - CP-001/US-4.AC-9
+  kind: negative
+  level: integration
+  given: a client that skips its own validation
+  when: it sends a workout dated one day in the future
+  then: the workout is rejected and not stored
+- id: TST-001/TC-4.10.1
+  verifies:
+  - CP-001/US-4.AC-10
+  kind: boundary
+  level: ui
+  given: a workout with 40 exercises
+  when: the user tries to add a 41st
+  then: it is not added and "A workout can have at most 40 exercises" is shown
+- id: TST-001/TC-4.10.2
+  verifies:
+  - CP-001/US-4.AC-10
+  kind: boundary
+  level: integration
+  given: a workout with exactly 40 exercises, one set each
+  when: it is saved
+  then: it is stored
+- id: TST-001/TC-4.11.1
+  verifies:
+  - CP-001/US-4.AC-11
+  kind: boundary
+  level: ui
+  given: a workout exercise with 50 sets
+  when: the user tries to add a 51st set
+  then: it is not added and "An exercise can have at most 50 sets" is shown
+- id: TST-001/TC-4.11.2
+  verifies:
+  - CP-001/US-4.AC-11
+  kind: boundary
+  level: integration
+  given: a workout with one exercise that has exactly 50 sets
+  when: it is saved
+  then: it is stored
+- id: TST-001/TC-5.1.1
+  verifies:
+  - CP-001/US-5.AC-1
+  kind: positive
+  level: e2e
+  given: squat logged on 1 March (100 kg × 5, 100 kg × 5) and on 8 March (105 kg × 5, 105 kg × 4)
+  when: the user adds squat to a new workout dated 10 March
+  then: 'the 8 March sets, shown reps × weight (set 1: 5 × 105, set 2: 4 × 105), and the date are shown next to the sets being
+    entered'
+- id: TST-001/TC-5.2.1
+  verifies:
+  - CP-001/US-5.AC-2
+  kind: positive
+  level: ui
+  given: previous performance with 3 sets
+  when: the user enters 4 sets
+  then: rows are aligned by set number and row 4 has an empty previous-performance cell
+- id: TST-001/TC-5.3.1
+  verifies:
+  - CP-001/US-5.AC-3
+  kind: positive
+  level: integration
+  given: the user has never logged Hip Thrust
+  when: they add Hip Thrust to a workout
+  then: the previous-performance column shows "First time logging this exercise"
+- id: TST-001/TC-5.3.2
+  verifies:
+  - CP-001/US-5.AC-3
+  kind: boundary
+  level: integration
+  given: Hip Thrust logged only on 1 March
+  when: the user edits a workout dated 1 February and adds Hip Thrust
+  then: the previous-performance column shows "First time logging this exercise"
+- id: TST-001/TC-5.4.1
+  verifies:
+  - CP-001/US-5.AC-4
+  kind: positive
+  level: integration
+  given: squat logged on 1, 8 and 10 March
+  when: the user edits the 8 March workout
+  then: previous performance shows the 1 March sets — not 10 March, and not the 8 March workout itself
+- id: TST-001/TC-6.1.1
+  verifies:
+  - CP-001/US-6.AC-1
+  kind: positive
+  level: integration
+  given: a user with one custom exercise, Landmine Press
+  when: the exercise picker opens
+  then: it lists the 59 catalogue exercises and Landmine Press, each with its main muscle group
+- id: TST-001/TC-6.2.1
+  verifies:
+  - CP-001/US-6.AC-2
+  kind: positive
+  level: ui
+  given: the exercise picker with the catalogue
+  when: the user types "curl", and separately "CURL"
+  then: both show exactly Barbell Curl, Cable Curl, Dumbbell Curl, Hammer Curl, Lying Leg Curl, Preacher Curl, Wrist Curl
+- id: TST-001/TC-6.2.2
+  verifies:
+  - CP-001/US-6.AC-2
+  kind: positive
+  level: ui
+  given: the exercise picker with the catalogue
+  when: the user selects the arms filter and types "press"
+  then: only Close-Grip Bench Press is listed
+- id: TST-001/TC-6.3.1
+  verifies:
+  - CP-001/US-6.AC-3
+  kind: positive
+  level: ui
+  given: the catalogue
+  when: the user opens Barbell Bench Press, then Dumbbell Fly
+  then: Barbell Bench Press shows main chest and secondary arms; Dumbbell Fly shows main chest and no secondary group
+- id: TST-001/TC-6.4.1
+  verifies:
+  - CP-001/US-6.AC-4
+  kind: positive
+  level: integration
+  given: the approved catalogue ARCH-001-catalogue.yaml
+  when: a new user opens the exercise picker
+  then: exactly those 59 exercises are listed, with at least one for each of the six main muscle groups
+- id: TST-001/TC-7.1.1
+  verifies:
+  - CP-001/US-7.AC-1
+  kind: positive
+  level: e2e
+  given: a logged-in user
+  when: they create Landmine Press with main shoulders and secondary chest
+  then: it is saved and appears in their exercise picker immediately
+- id: TST-001/TC-7.2.1
+  verifies:
+  - CP-001/US-7.AC-2
+  kind: negative
+  level: integration
+  given: user A created Landmine Press
+  when: user B lists exercises and requests previous performance for A's Landmine Press id
+  then: Landmine Press is not listed and the request returns not found
+- id: TST-001/TC-7.3.1
+  verifies:
+  - CP-001/US-7.AC-3
+  kind: negative
+  level: integration
+  given: the catalogue contains Barbell Bench Press
+  when: a user creates a custom exercise named "barbell bench press"
+  then: creation is blocked with "An exercise with this name already exists"
+- id: TST-001/TC-7.3.2
+  verifies:
+  - CP-001/US-7.AC-3
+  kind: negative
+  level: integration
+  given: the user already created Landmine Press
+  when: they create "LANDMINE PRESS"
+  then: creation is blocked with "An exercise with this name already exists"
+- id: TST-001/TC-7.3.3
+  verifies:
+  - CP-001/US-7.AC-3
+  kind: boundary
+  level: integration
+  given: user A created Landmine Press
+  when: user B creates Landmine Press
+  then: it is created for user B
+- id: TST-001/TC-7.4.1
+  verifies:
+  - CP-001/US-7.AC-4
+  kind: negative
+  level: unit
+  given: the create-exercise form
+  when: main and secondary muscle group are both legs
+  then: creation is blocked with "Secondary muscle group must differ from the main one"
+- id: TST-001/TC-7.5.1
+  verifies:
+  - CP-001/US-7.AC-5
+  kind: positive
+  level: integration
+  given: a logged-in user
+  when: they create Sled Push with main legs and no secondary group
+  then: it is saved and appears in their exercise picker
+- id: TST-001/TC-7.6.1
+  verifies:
+  - CP-001/US-7.AC-6
+  kind: negative
+  level: integration
+  given: the catalogue contains Barbell Bench Press
+  when: a user creates a custom exercise with main muscle group chest and the name in the table
+  then: creation is blocked with "An exercise with this name already exists" and nothing is stored
+  examples:
+  - name: ' barbell bench press '
+    whitespace: one space before and one after
+  - name: "\tBarbell Bench Press\t"
+    whitespace: one tab before and one after
+  - name:  barbell bench press 
+    whitespace: one non-breaking space before and one after
+- id: TST-001/TC-7.6.2
+  verifies:
+  - CP-001/US-7.AC-6
+  kind: negative
+  level: integration
+  given: the user already created Landmine Press
+  when: they create a custom exercise with main muscle group shoulders and the name in the table
+  then: creation is blocked with "An exercise with this name already exists" and they still have one Landmine Press
+  examples:
+  - name: ' landmine press '
+    whitespace: one space before and one after
+  - name: "\tLANDMINE PRESS"
+    whitespace: one tab before
+  - name: Landmine Press 
+    whitespace: one non-breaking space after
+- id: TST-001/TC-7.6.3
+  verifies:
+  - CP-001/US-7.AC-6
+  kind: boundary
+  level: unit
+  given: the create-exercise form, with Barbell Bench Press in the catalogue
+  when: the name in the table is entered, with other whitespace characters before and after
+  then: creation is blocked with "An exercise with this name already exists"
+  examples:
+  - name: 　Barbell Bench Press　
+    whitespace: ideographic space U+3000 before and after
+  - name: ' barbell bench press
+
+      '
+    whitespace: em space U+2003 before, line feed after
+  - name: " \t Barbell Bench Press"
+    whitespace: space, tab and non-breaking space before
+- id: TST-001/TC-7.6.4
+  verifies:
+  - CP-001/US-7.AC-6
+  kind: boundary
+  level: unit
+  given: the create-exercise form, with Barbell Bench Press in the catalogue
+  when: the name "​Barbell Bench Press" is entered (a zero-width space U+200B before it, which is not whitespace)
+  then: creation is not blocked with "An exercise with this name already exists"
+- id: TST-001/TC-7.7.1
+  verifies:
+  - CP-001/US-7.AC-7
+  kind: boundary
+  level: integration
+  given: Barbell Bench Press in the catalogue, the user's own custom exercise Landmine Press, and no exercise with the name
+    in the table
+  when: the user creates a custom exercise with the name in the table and a main muscle group
+  then: it is saved and their exercise list returns it with exactly that name, next to the existing exercise
+  examples:
+  - name: Barbell  Bench Press
+    whitespace: two spaces between Barbell and Bench
+  - name: "Barbell\tBench Press"
+    whitespace: a tab instead of the first space
+  - name: Barbell Bench Press
+    whitespace: a non-breaking space instead of the first space
+  - name: Landmine  Press
+    whitespace: two spaces between the words
+- id: TST-001/TC-7.8.1
+  verifies:
+  - CP-001/US-7.AC-8
+  kind: positive
+  level: integration
+  given: a new logged-in user with no exercise named Landmine Press (a new user per row)
+  when: they create a custom exercise with main muscle group shoulders and the name in the table
+  then: it is saved, and their exercise list returns it named exactly "Landmine Press"
+  examples:
+  - name: ' Landmine Press '
+    whitespace: one space before and one after
+  - name: "\tLandmine Press\t"
+    whitespace: one tab before and one after
+  - name:  Landmine Press 
+    whitespace: one non-breaking space before and one after
+- id: TST-001/TC-7.9.1
+  verifies:
+  - CP-001/US-7.AC-9
+  kind: negative
+  level: unit
+  given: the create-exercise form with main muscle group legs
+  when: the name in the table is entered
+  then: creation is blocked with a message naming the name as missing
+  examples:
+  - name: ''
+    whitespace: empty
+  - name: '   '
+    whitespace: three spaces
+  - name: "\t"
+    whitespace: one tab
+  - name:  
+    whitespace: one non-breaking space
+  - name: " \t 　"
+    whitespace: space, tab, non-breaking space and ideographic space
+- id: TST-001/TC-7.9.2
+  verifies:
+  - CP-001/US-7.AC-9
+  kind: negative
+  level: integration
+  given: a client that skips its own validation
+  when: it creates a custom exercise with main muscle group legs and the name in the table
+  then: creation is rejected and nothing is stored
+  examples:
+  - name: ''
+    whitespace: empty
+  - name: '   '
+    whitespace: three spaces
+  - name: "\t"
+    whitespace: one tab
+  - name:  
+    whitespace: one non-breaking space
+- id: TST-001/TC-10.1.1
+  verifies:
+  - CP-001/US-10.AC-1
+  kind: positive
+  level: integration
+  given: a saved workout dated 8 March with Back Squat 100 × 5
+  when: it is changed to 7 March, Back Squat 102.5 × 5, and Leg Press 150 × 10 is added
+  then: reopening shows exactly those changes
+- id: TST-001/TC-10.1.2
+  verifies:
+  - CP-001/US-10.AC-1
+  kind: negative
+  level: ui
+  given: a saved workout
+  when: a set is edited to 101 reps, or the date is moved to tomorrow
+  then: saving is blocked with the same messages as when logging
+- id: TST-001/TC-10.2.1
+  verifies:
+  - CP-001/US-10.AC-2
+  kind: positive
+  level: e2e
+  given: a saved workout that holds the squat PR
+  when: it is edited and saved
+  then: the calendar, PR dashboard and previous performance all show the edited data
+- id: TST-001/TC-10.3.1
+  verifies:
+  - CP-001/US-10.AC-3
+  kind: negative
+  level: ui
+  given: a saved workout with one exercise
+  when: the user removes that exercise
+  then: saving is blocked and the user is offered to delete the workout instead
+- id: TST-001/TC-11.1.1
+  verifies:
+  - CP-001/US-11.AC-1
+  kind: positive
+  level: integration
+  given: a workout on 3 March that holds the squat PR and is the latest squat workout
+  when: it is deleted
+  then: it disappears from the calendar, workout lists, PRs and previous performance
+- id: TST-001/TC-11.2.1
+  verifies:
+  - CP-001/US-11.AC-2
+  kind: positive
+  level: ui
+  given: a workout dated 3 March
+  when: the user chooses Delete workout, then Cancel
+  then: a confirmation showing 3 March appears, and after Cancel the workout still exists
+- id: TST-002/TC-4.1.1
+  verifies:
+  - CP-002/US-4.AC-1
+  kind: positive
+  level: ui
+  given: the user's most recent earlier workout, on 2026-12-08, has Barbell Bench Press set 1 of 5 reps × 105 kg and set 2
+    of 5 reps × 100 kg
+  when: they add Barbell Bench Press to a new workout
+  then: 'each set row has three separate columns: previous performance, reps and weight; set 1 shows "5 × 105" and set 2 shows
+    "5 × 100" in the previous-performance column; the date 2026-12-08 is shown'
+- id: TST-002/TC-4.2.1
+  verifies:
+  - CP-002/US-4.AC-2
+  kind: boundary
+  level: ui
+  given: previous performance has 3 sets and the user enters 4 sets
+  when: the sets are shown
+  then: the rows are aligned by set number, sets 1 to 3 show their previous performance, and set 4 has an empty cell in the
+    previous-performance column
+- id: TST-002/TC-4.3.1
+  verifies:
+  - CP-002/US-4.AC-3
+  kind: positive
+  level: ui
+  given: the user has never logged Barbell Row before the workout's date
+  when: they add Barbell Row
+  then: the previous-performance column shows "First time logging this exercise"
+- id: TST-002/TC-4.4.1
+  verifies:
+  - CP-002/US-4.AC-4
+  kind: boundary
+  level: ui
+  given: a phone 360 dp wide and a set row with previous performance "5 × 105"
+  when: the log-workout screen is shown
+  then: the previous-performance, reps and weight columns of every set row are fully visible without scrolling sideways
+- id: TST-002/TC-4.4.2
+  verifies:
+  - CP-002/US-4.AC-4
+  kind: boundary
+  level: ui
+  given: a phone 360 dp wide and a set row with previous performance "5 × 1000"
+  when: the log-workout screen is shown
+  then: the previous-performance, reps and weight columns of every set row are fully visible without scrolling sideways
