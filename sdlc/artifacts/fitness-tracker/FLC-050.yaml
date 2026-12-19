@@ -5,7 +5,7 @@ id: FLC-050
 version: 1
 type: bug                  # the iOS e2e level hasn't run since FLC-033: the simulator refuses to start the test binary
 title: "Give the iOS e2e test binary its entitlements the way a simulator build does, so the simulator starts it"
-status: in_review          # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-19: #523 merged (22f0277)
 origin: >
   Every nightly-ios-e2e run since FLC-033 merged (#339, 14 Dec 2026) stops before the first case: right after
   :acceptance:signIosTestBinary, `simctl spawn` fails with "An error was encountered processing the command
@@ -64,7 +64,7 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: null           # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-19 }   # always
   pm: null                  # not needed: no new test case, no behaviour change
 
 links:
