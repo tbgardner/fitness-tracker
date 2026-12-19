@@ -384,7 +384,8 @@ def _chain(brief, root=None):
 
 def _next_id(kind, root=None):
     nums = [int(ART_RE.match(os.path.basename(p)).group(2))
-            for p in glob.glob(os.path.join(root or ROOT, 'sdlc', 'artifacts', '**', f'{kind}-*.*'), recursive=True)
+            for d in ('artifacts', 'archive')   # IDs stay unique across archived Briefs (L-056)
+            for p in glob.glob(os.path.join(root or ROOT, 'sdlc', d, '**', f'{kind}-*.*'), recursive=True)
             if ART_RE.match(os.path.basename(p))]
     return f'{kind}-{max(nums or [0]) + 1:03d}'
 
