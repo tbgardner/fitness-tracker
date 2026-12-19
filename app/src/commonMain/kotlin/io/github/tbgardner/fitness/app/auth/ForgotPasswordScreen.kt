@@ -20,6 +20,7 @@ import io.github.tbgardner.fitness.app.ui.Wordmark
 import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
+import io.github.tbgardner.fitness.shared.validation.isValidPassword
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -74,7 +75,7 @@ internal fun ForgotPasswordScreen(cognitoClient: CognitoClient, onPasswordChange
     }
 
     fun changePassword() {
-        if (!meetsPasswordRule(newPassword)) {
+        if (!isValidPassword(newPassword)) {
             showError(AuthError.PasswordRule)
             return
         }
