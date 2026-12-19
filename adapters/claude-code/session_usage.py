@@ -1,7 +1,7 @@
 """Usage of an interactive Claude Code session, per framework step (conventions: Usage), for products that run the steps
 with Claude Code itself (the `sdlc` skill, .claude/skills/sdlc/SKILL.md) instead of `sdlc/run`.
 
-  session_usage.py begin --subject "SPEC-001 v1" --phase spec --role spec@3
+  session_usage.py begin --subject "CP-001 v1" --phase proposal --role proposal@3
   session_usage.py end [--outcome done|blocked|failed]
   session_usage.py status
   session_usage.py hook            # SessionStart / SessionEnd hook (adapters/claude-code/settings.example.json)

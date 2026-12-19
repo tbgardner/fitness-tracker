@@ -31,8 +31,8 @@ ai_review:
     - { id: TC-10.2.1, verdict: proven, evidence: ["e2eBrowser/.../HistoryE2eTest.kt:46, e2eAndroid/.../HistoryE2eTest.kt:125, e2e/.../ios/HistoryE2eTest.kt:76 tc_10_2_1_…: squat 5 × 100 edited to 8 reps and 2026-03-05; after log out/in: no legs dot today, legs dot 2026-03-05, PR 8 × 100 / 800, previous performance set 1 shows 8 × 100"] }
     - { id: TC-10.3.1, verdict: not_proven, evidence: ["ui/.../history/EditWorkoutUiTest.kt:112; the 'offered to delete instead' part is not proven, see F-1"] }
     - { id: TC-11.2.1, verdict: proven, evidence: ["ui/.../history/EditWorkoutUiTest.kt:132 `tc_11_2_1 …`: after Delete workout, '3 March 2027' and Cancel are shown with no DELETE; after Cancel, still no DELETE request and the workout is still open"] }
-  design_conformance:      # implements is empty; DES-001 §3.2 labels are the only Design contract involved
-    - { id: DES-001 §3.2, verdict: met, evidence: ["'Calendar', 'PRs', 'Calendar day <yyyy-MM-dd>', '<Muscle group> dot', the log-workout labels: ui/.../support/HistoryScreens.kt HistoryTexts; words §3.2 doesn't give are proposals in one HistoryTexts object per level (Q-TASK-23-1)"] }
+  architecture_conformance:      # implements is empty; ARCH-001 §3.2 labels are the only Architecture contract involved
+    - { id: ARCH-001 §3.2, verdict: met, evidence: ["'Calendar', 'PRs', 'Calendar day <yyyy-MM-dd>', '<Muscle group> dot', the log-workout labels: ui/.../support/HistoryScreens.kt HistoryTexts; words §3.2 doesn't give are proposals in one HistoryTexts object per level (Q-TASK-23-1)"] }
   findings:
     - id: F-1
       severity: major
@@ -83,7 +83,7 @@ ai_review:
       waits_on: null
     - id: F-6
       severity: note
-      about: TC-8.1.3 / SPEC-001/NFR-10
+      about: TC-8.1.3 / CP-001/NFR-10
       text: >-
         There is no iOS test (a simulator's time zone can't be set), and Android runs only UTC+2. The case only asks for
         UTC+2, and NFR-10 isn't in verifies_nfr. Running UTC−5 depends on the pipeline setting acceptance.timeZone for the

@@ -1,5 +1,5 @@
 """Check a UX design and its theme (conventions: UX design rules 1–7).
-Usage: check_ux.py <UXD-NNN.md> <SPEC-NNN.md>
+Usage: check_ux.py <UXD-NNN.md> <CP-NNN.md>
 The theme file is the one the UX design names in `theme`, next to it. Prints the contrast of every colour pair the theme
 must meet (WCAG 2.1: 4.5:1 for text, 3:1 for controls, focus and meaningful graphics); exit code 1 on any error."""
 import os, re, sys, yaml
@@ -76,11 +76,11 @@ def main():
             errors.append(f'missing front matter field: {k}')
     if fm.get('type') != 'ux':
         errors.append('type must be ux')
-    par = next((p for p in fm.get('parents') or [] if str(p.get('id', '')).startswith('SPEC-')), None)
+    par = next((p for p in fm.get('parents') or [] if str(p.get('id', '')).startswith('CP-')), None)
     if not par or par.get('id') != spec.get('id'):
         errors.append(f"parents must name {spec.get('id')}")
     elif par.get('version') != spec.get('version') or spec.get('status') != 'approved':
-        errors.append(f"parent {par['id']} v{par.get('version')} is not the approved Spec "
+        errors.append(f"parent {par['id']} v{par.get('version')} is not the approved Change proposal "
                       f"(it is v{spec.get('version')}, {spec.get('status')})")
     marks = fm.get('mockups') or []
     labels = {str(m.get('label')) for m in marks if isinstance(m, dict) and m.get('link')}

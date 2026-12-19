@@ -1,12 +1,13 @@
 ---
-id: SPEC-000
-type: spec
+id: CP-000
+type: proposal
 title: "<same name as the brief, or a sub-scope of it>"
 version: 1
 status: draft            # draft | in_review | approved | superseded
 parents:
   - id: BRF-000
     version: 1           # must be an approved version
+features: [<feature-name>]   # the Feature Specs (sdlc/features/) this changes; new:<name> for a feature that has none yet
 owner: "<PM name>"       # human accountable for approval
 drafted_by: "<agent or person>"
 created: YYYY-MM-DD
@@ -15,20 +16,22 @@ approved_by: null
 approved_at: null
 ---
 
-# <Title> — Specification
+# <Title> — Change proposal
 
 <!--
 AGENT INSTRUCTIONS (delete when filled)
 - Input: the approved Brief referenced in `parents`. Nothing else is a source of requirements.
+- `features`: propose the features this changes, from the names in sdlc/features/ (new:<name> for a feature without a
+  Feature Spec yet). The PM confirms them at the gate; after acceptance its items go exactly there (rule 12).
 - Do not invent behaviour. If the Brief does not say it, either add an Open question
   or write the AC with `source: inferred` so the PM must accept it explicitly.
 - Every Brief CAP-n must appear in the Coverage table. Goals are covered transitively
   through the Brief's capability → goal links, so they are not mapped here.
 - Acceptance criteria must be testable: concrete inputs, concrete observable outcomes.
-- If the Brief has `related`: compare every AC, BR and NFR with the approved Specs of those Briefs. An item that
-  replaces an earlier one carries `supersedes: SPEC-NNN/<item>` (inline code) on its definition line, e.g.
-  `- <a id="us-1-ac-1"></a>**US-1.AC-1** `source: brief` `supersedes: SPEC-001/US-4.AC-10``. Only what the Brief lists
-  in `changes` may be superseded; any other contradiction is an Open question for the PM (Spec rule 10).
+- If the Brief has `related`: compare every AC, BR and NFR with the approved Change proposals of those Briefs. An item that
+  replaces an earlier one carries `supersedes: CP-NNN/<item>` (inline code) on its definition line, e.g.
+  `- <a id="us-1-ac-1"></a>**US-1.AC-1** `source: brief` `supersedes: CP-001/US-4.AC-10``. Only what the Brief lists
+  in `changes` may be superseded; any other contradiction is an Open question for the PM (Change proposal rule 10).
 -->
 
 ## 1. Summary
@@ -88,7 +91,7 @@ AGENT INSTRUCTIONS (delete when filled)
 - 
 
 ## 8. Open questions
-<!-- Status: open | answered | dropped. Spec cannot be approved with any "open". When answered, update the affected ACs with `source: answer:Q-n`. -->
+<!-- Status: open | answered | dropped. Change proposal cannot be approved with any "open". When answered, update the affected ACs with `source: answer:Q-n`. -->
 | ID | Question | Raised by | Affects | Status | Answer |
 |---|---|---|---|---|---|
 | <a id="q-1"></a>Q-1 | | | [US-1](#us-1) | open | |
@@ -99,6 +102,7 @@ AGENT INSTRUCTIONS (delete when filled)
 - [ ] All `source: inferred` ACs reviewed and accepted: <!-- list IDs -->
 - [ ] Every business rule is exercised by at least one acceptance criterion (a rule no criterion tests is never proven)
 - [ ] Out of scope agreed
+- [ ] `features` names the right features (the Feature Specs this changes once it is accepted)
 - [ ] No open questions remain
 
 ## Changelog

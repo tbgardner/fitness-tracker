@@ -19,9 +19,9 @@ resolves_questions:        # not in the template; `sdlc/run` keeps waiting tasks
   - PLAN-001/Q-TASK-33-4
 
 affects:
-  acceptance_criteria: [SPEC-001/US-1.AC-1, SPEC-001/US-1.AC-2]   # sign-up records the accepted version (D-7); the checkbox
+  acceptance_criteria: [CP-001/US-1.AC-1, CP-001/US-1.AC-2]   # sign-up records the accepted version (D-7); the checkbox
   rules: []
-  nfrs: [SPEC-001/NFR-3]
+  nfrs: [CP-001/NFR-3]
   test_cases: []           # no case checks the version value or the link; TC-1.1.1 and TC-1.2.1 keep passing
 
 eligibility:
@@ -33,7 +33,7 @@ eligibility:
   no_constitution_exception: true
   fits_one_task: true                       # size S
 
-artifact_changes: []       # the link's words follow standing answer SA-1 ("Read the notice"); DES-001 §3.2 adds them in its next version
+artifact_changes: []       # the link's words follow standing answer SA-1 ("Read the notice"); ARCH-001 §3.2 adds them in its next version
 
 task:
   id: FLC-009/TASK-1
@@ -48,7 +48,7 @@ task:
   components: [COMP-2, COMP-3, COMP-11]
   context:
     - "PLAN-001/TASK-33 Q-TASK-33-3, Q-TASK-33-4; PLAN-001/TASK-29 Q-TASK-29-2"
-    - "DES-001 §3.2 (privacy-notice checkbox), §4 D-7, §4 D-10"
+    - "ARCH-001 §3.2 (privacy-notice checkbox), §4 D-7, §4 D-10"
     - "app/src/commonMain/.../app/auth/SignUpScreen.kt, ui/ScreenLabels.kt; app/build.gradle.kts; .github/workflows/deploy.yml"
   change: >
     PRIVACY_NOTICE_VERSION becomes "2026-12-07", the version TASK-33 publishes. A new Gradle property fitness.webUrl (the stack
@@ -66,7 +66,7 @@ task:
 follow_up:                 # not in the template; not part of this record's task
   - "The store release builds (TASK-56, fastlane) must pass -Pfitness.webUrl too, or the released apps have no link."
   - "If the PM approves a different text than 2026-12-07 in Q-TASK-33-2, the version here changes with it."
-  - "DES-001 §3.2's next version lists \"Read the notice\" (standing answer SA-1)."
+  - "ARCH-001 §3.2's next version lists \"Read the notice\" (standing answer SA-1)."
 
 approvals:
   tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-07 }   # always

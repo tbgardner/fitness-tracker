@@ -22,14 +22,14 @@ checks:
 ai_review:
   reviewer: "reviewer@4 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria:
-    - { id: SPEC-001/US-1.AC-1, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:62 (signUp with email, password, privacy-notice version)", "SignUpUiTest.tc_1_4_1 password Lift2026 is accepted (signUp called once with the password)", "e2e proof waits on F-1 (TC-1.1.1)"] }
-    - { id: SPEC-001/US-1.AC-2, verdict: met, evidence: ["SignUpScreen.kt:54 (blocked without acceptance)", "ui/Controls.kt:133 (error semantics and red border on the checkbox)", "SignUpUiTest.tc_1_2_1 sign-up without the privacy notice is blocked and the checkbox is highlighted"] }
-    - { id: SPEC-001/US-1.AC-3, verdict: met, evidence: ["auth/CodeEntryScreen.kt:57 (confirmSignUpAndSignIn with the sign-up password)", "auth/AuthFlow.kt:31,36 (password kept with remember only)", "App.kt:44-45 (signed-in screen only while the session is signed in)", "SignUpFlowTest.theCodeEntryConfirmsAndSignsInWithTheEmailAndPasswordOfSignUp", "e2e proof waits on F-1 (TC-1.3.1)"] }
-    - { id: SPEC-001/US-1.AC-4, verdict: met, evidence: ["auth/PasswordRule.kt:10-11", "SignUpScreen.kt:55,74", "SignUpUiTest tc_1_4_1 (4 rows)", "PasswordRuleTest"] }
-    - { id: SPEC-001/US-1.AC-5, verdict: met, evidence: ["SignUpScreen.kt:89-93 (auth_error_account_exists with the offers Log in and Forgot password)", "auth/AuthMessages.kt (AccountExists -> auth_error_account_exists)", "e2e proof waits on F-1 (TC-1.5.1)"] }
-    - { id: SPEC-001/US-1.AC-11, verdict: met, evidence: ["CodeEntryScreen.kt:57-66 (failures show result.error.message)", "auth/AuthMessages.kt:24 (TooManyAttempts -> auth_error_too_many_attempts)", "TooManyAttemptsUiTest.tc_1_11_4_tooManyAttemptsShowsTheTooManyAttemptsError, code-entry rows (the author reports they pass; the Verify your email rows belong to TASK-35)", "SignUpFlowTest.aRefusedCodeKeepsTheCodeEntryOpen"] }
-    - { id: SPEC-001/US-1.AC-12, verdict: met, evidence: ["CodeEntryScreen.kt:64-65 (resendCode, then auth_info_code_sent)", "CodeEntryNewCodeUiTest.tc_1_12_2_newCodeOnTheCodeEntryAfterSignUpIsConfirmedAndTheEntryStaysOpen"] }
-    - { id: SPEC-001/US-1.AC-13, verdict: met, evidence: ["CodeEntryScreen.kt:57 (the same code entry stays open after a new code and confirms with the newest code)", "e2e proof waits on F-1 (browser row) and on F-3 (Android, iOS rows)"] }
+    - { id: CP-001/US-1.AC-1, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:62 (signUp with email, password, privacy-notice version)", "SignUpUiTest.tc_1_4_1 password Lift2026 is accepted (signUp called once with the password)", "e2e proof waits on F-1 (TC-1.1.1)"] }
+    - { id: CP-001/US-1.AC-2, verdict: met, evidence: ["SignUpScreen.kt:54 (blocked without acceptance)", "ui/Controls.kt:133 (error semantics and red border on the checkbox)", "SignUpUiTest.tc_1_2_1 sign-up without the privacy notice is blocked and the checkbox is highlighted"] }
+    - { id: CP-001/US-1.AC-3, verdict: met, evidence: ["auth/CodeEntryScreen.kt:57 (confirmSignUpAndSignIn with the sign-up password)", "auth/AuthFlow.kt:31,36 (password kept with remember only)", "App.kt:44-45 (signed-in screen only while the session is signed in)", "SignUpFlowTest.theCodeEntryConfirmsAndSignsInWithTheEmailAndPasswordOfSignUp", "e2e proof waits on F-1 (TC-1.3.1)"] }
+    - { id: CP-001/US-1.AC-4, verdict: met, evidence: ["auth/PasswordRule.kt:10-11", "SignUpScreen.kt:55,74", "SignUpUiTest tc_1_4_1 (4 rows)", "PasswordRuleTest"] }
+    - { id: CP-001/US-1.AC-5, verdict: met, evidence: ["SignUpScreen.kt:89-93 (auth_error_account_exists with the offers Log in and Forgot password)", "auth/AuthMessages.kt (AccountExists -> auth_error_account_exists)", "e2e proof waits on F-1 (TC-1.5.1)"] }
+    - { id: CP-001/US-1.AC-11, verdict: met, evidence: ["CodeEntryScreen.kt:57-66 (failures show result.error.message)", "auth/AuthMessages.kt:24 (TooManyAttempts -> auth_error_too_many_attempts)", "TooManyAttemptsUiTest.tc_1_11_4_tooManyAttemptsShowsTheTooManyAttemptsError, code-entry rows (the author reports they pass; the Verify your email rows belong to TASK-35)", "SignUpFlowTest.aRefusedCodeKeepsTheCodeEntryOpen"] }
+    - { id: CP-001/US-1.AC-12, verdict: met, evidence: ["CodeEntryScreen.kt:64-65 (resendCode, then auth_info_code_sent)", "CodeEntryNewCodeUiTest.tc_1_12_2_newCodeOnTheCodeEntryAfterSignUpIsConfirmedAndTheEntryStaysOpen"] }
+    - { id: CP-001/US-1.AC-13, verdict: met, evidence: ["CodeEntryScreen.kt:57 (the same code entry stays open after a new code and confirms with the newest code)", "e2e proof waits on F-1 (browser row) and on F-3 (Android, iOS rows)"] }
   test_cases:
     - { id: TC-1.1.1, verdict: not_proven, evidence: ["SignUpE2eTest.tc_1_1_1 sign-up creates a pending account and sends a verification email: not run; waits on F-1 (Q-TASK-29-3)"] }
     - { id: TC-1.2.1, verdict: proven, evidence: ["SignUpUiTest.tc_1_2_1 sign-up without the privacy notice is blocked and the checkbox is highlighted: ui level, new.user@example.com / Lift2026, asserts zero signUp calls and Error semantics on the privacy-notice node"] }
@@ -38,14 +38,14 @@ ai_review:
     - { id: TC-1.5.1, verdict: not_proven, evidence: ["SignUpE2eTest.tc_1_5_1 sign-up with a taken email creates no second account: not run; waits on F-1"] }
     - { id: TC-1.12.2, verdict: proven, evidence: ["CodeEntryNewCodeUiTest.tc_1_12_2_newCodeOnTheCodeEntryAfterSignUpIsConfirmedAndTheEntryStaysOpen: again.user@example.com, waitForMessage checks text and content description of auth_info_code_sent, Code field still present"] }
     - { id: TC-1.13.2, verdict: not_proven, evidence: ["browser/android/ios VerifyYourEmailE2eTest.tc_1_13_2: not run (needs dev); browser row waits on F-1, Android and iOS rows at risk from F-3"] }
-  design_conformance:
+  architecture_conformance:
     - { id: D-7, verdict: met, evidence: ["SignUpScreen.kt:62 sends PRIVACY_NOTICE_VERSION only after the box is ticked (SignUpScreen.kt:54)", "SignUpScreen.kt:32 placeholder 'unpublished' until PLAN-001/TASK-33, which stores the real version at sign-up (see F-5)"] }
     - { id: D-11, verdict: met, evidence: ["App.kt:73 (rememberSecureTokenStorage)", "TokenStorage.android.kt, TokenStorage.ios.kt, TokenStorage.wasmJs.kt return SecureTokenStorage", "DefaultTokenStorageTest (wasmJs)"] }
-    - { id: "DES-001 §3.1 confirmSignUpAndSignIn / verified without sign-in", verdict: met, evidence: ["CodeEntryScreen.kt:58", "AuthFlow.kt (Login with auth_info_verified_log_in)", "SignUpFlowTest.verifiedWithoutASignInLeadsToTheLoginScreen"] }
-    - { id: "DES-001 §3.1 password in memory only", verdict: met, evidence: ["AuthFlow.kt:20,31 (remember, not rememberSaveable; CodeEntry is not a data class)"] }
-    - { id: "DES-001 §3.1 message resources", verdict: met, evidence: ["ui/Controls.kt:94 (value as text and contentDescription)", "auth/AuthMessages.kt"] }
-    - { id: "DES-001 §3.1 password rule in COMP-1 validators", verdict: not_met, evidence: ["auth/PasswordRule.kt in app/, not shared/ (F-2)"] }
-    - { id: "DES-001 §3.2 screen labels", verdict: met, evidence: ["ui/ScreenLabels.kt"] }
+    - { id: "ARCH-001 §3.1 confirmSignUpAndSignIn / verified without sign-in", verdict: met, evidence: ["CodeEntryScreen.kt:58", "AuthFlow.kt (Login with auth_info_verified_log_in)", "SignUpFlowTest.verifiedWithoutASignInLeadsToTheLoginScreen"] }
+    - { id: "ARCH-001 §3.1 password in memory only", verdict: met, evidence: ["AuthFlow.kt:20,31 (remember, not rememberSaveable; CodeEntry is not a data class)"] }
+    - { id: "ARCH-001 §3.1 message resources", verdict: met, evidence: ["ui/Controls.kt:94 (value as text and contentDescription)", "auth/AuthMessages.kt"] }
+    - { id: "ARCH-001 §3.1 password rule in COMP-1 validators", verdict: not_met, evidence: ["auth/PasswordRule.kt in app/, not shared/ (F-2)"] }
+    - { id: "ARCH-001 §3.2 screen labels", verdict: met, evidence: ["ui/ScreenLabels.kt"] }
   findings:
     - id: F-1
       severity: major
@@ -55,8 +55,8 @@ ai_review:
       waits_on: Q-TASK-29-3
     - id: F-2
       severity: major
-      about: "DES-001 §3.1 (PasswordRule: COMP-1 validators check the rule before calling Cognito)"
-      text: "The password rule is implemented in the app (app/.../auth/PasswordRule.kt:10-11), not in the COMP-1 shared validators where the Design puts it. The behaviour matches SPEC-001/US-1.AC-4, but it is a Design deviation. Only a COMP-1 change (shared/**) can fix it."
+      about: "ARCH-001 §3.1 (PasswordRule: COMP-1 validators check the rule before calling Cognito)"
+      text: "The password rule is implemented in the app (app/.../auth/PasswordRule.kt:10-11), not in the COMP-1 shared validators where the Architecture puts it. The behaviour matches CP-001/US-1.AC-4, but it is an Architecture deviation. Only a COMP-1 change (shared/**) can fix it."
       suggestion: "The human confirms Q-TASK-29-1 option (a) and schedules a COMP-1 change to move the rule, or chooses option (b)."
       waits_on: Q-TASK-29-1
     - id: F-3
@@ -87,7 +87,7 @@ ai_review:
       severity: note
       about: "Q-TASK-29-5, SignUpScreen.kt"
       text: "A malformed email in sign-up reaches Cognito and shows auth_error_unexpected. That follows the §3.1 mapping (any other exception is Unexpected), but the message is unhelpful. The code entry has no way back to correct a mistyped email except an app restart (then 'Verify your email', TASK-35)."
-      suggestion: "Consider a specific message in a later Design version; no change needed in this task."
+      suggestion: "Consider a specific message in a later Architecture version; no change needed in this task."
       waits_on: null
   outcome: waiting
 

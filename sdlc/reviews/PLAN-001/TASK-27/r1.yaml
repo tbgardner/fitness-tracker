@@ -21,70 +21,70 @@ checks:
 
 ai_review:
   reviewer: "reviewer@4 (Claude Code / claude-opus-5-5)"
-  acceptance_criteria:     # "met" = the client's part of the AC is implemented per DES-001 §3.1, and the acceptance test that proves it exists and is unchanged. Those tests run against dev after merge
-    - id: SPEC-001/US-1.AC-3
+  acceptance_criteria:     # "met" = the client's part of the AC is implemented per ARCH-001 §3.1, and the acceptance test that proves it exists and is unchanged. Those tests run against dev after merge
+    - id: CP-001/US-1.AC-3
       verdict: met
       evidence:
         - "shared/.../auth/DefaultCognitoClient.kt:87-99 confirmSignUpAndSignIn: confirm, then SRP signIn; a wrong code fails at the confirm step and gives InvalidCode (AuthErrorMapping.kt:55)"
         - "CognitoClientTest.confirmSignUpAndSignInConfirmsThenSignsIn; acceptance signup/CodeEntryAfterSignUpTest.kt:28 tc_1_3_2_*"
-    - id: SPEC-001/US-1.AC-6
+    - id: CP-001/US-1.AC-6
       verdict: met
       evidence:
         - "DefaultCognitoClient.kt:101-111 confirmSignUp: one ConfirmSignUp call, no sign-in"
         - "CognitoClientTest.confirmSignUpNeverSignsIn; acceptance signup/VerifyYourEmailTest.kt:21 tc_1_6_1_*"
-    - id: SPEC-001/US-1.AC-8
+    - id: CP-001/US-1.AC-8
       verdict: met
       evidence:
         - "DefaultCognitoClient.kt:113-117 resendCode with codeSent; AuthErrorMapping.kt:33-35: UserNotFound/NotAuthorized/InvalidParameter give *code sent*"
         - "AuthErrorMappingTest.verifyYourEmailHidesWhetherTheEmailHasAnAccount; acceptance tc_1_8_1_*, tc_1_8_2_*, tc_1_8_3_*. Cognito's real answers are not pinned yet (F-1)"
-    - id: SPEC-001/US-1.AC-9
+    - id: CP-001/US-1.AC-9
       verdict: met
       evidence:
         - "AuthErrorMapping.kt:46-47 (ConfirmSignUp: UserNotFound, NotAuthorized, InvalidParameter give InvalidCode), :55 (CodeMismatch)"
         - "AuthErrorMappingTest.verifyYourEmailHidesWhetherTheEmailHasAnAccount; acceptance signup/WrongCodeSameErrorTest.kt:27 tc_1_9_1_*"
-    - id: SPEC-001/US-1.AC-10
+    - id: CP-001/US-1.AC-10
       verdict: met
       evidence:
         - "AuthErrorMapping.kt:56 ExpiredCodeException gives ExpiredCode"
         - "AuthErrorMappingTest.tc_1_10_1_expiredCodeInVerifyYourEmailGivesExpiredCode"
-    - id: SPEC-001/US-1.AC-11
+    - id: CP-001/US-1.AC-11
       verdict: met
       evidence:
         - "AuthErrorMapping.kt:57 LimitExceeded/TooManyRequests/TooManyFailedAttempts give TooManyAttempts in every operation; confirmSignUpAndSignIn returns the confirm-step failure as is (DefaultCognitoClient.kt:93)"
         - "AuthErrorMappingTest.exceptionsThatMeanTheSameInEveryOperation; acceptance tc_1_11_1_*, tc_1_11_2_*, tc_1_11_3_*. Same-for-every-email behaviour at the limits is not pinned yet (F-1)"
-    - id: SPEC-001/US-1.AC-12
+    - id: CP-001/US-1.AC-12
       verdict: met
       evidence: ["DefaultCognitoClient.kt:113-117", "acceptance signup/CodeEntryAfterSignUpTest.kt:65 tc_1_12_1_*"]
-    - id: SPEC-001/US-1.AC-13
+    - id: CP-001/US-1.AC-13
       verdict: met
       evidence: ["DefaultCognitoClient.kt:87-99 (uses whatever code the user enters)", "acceptance signup/CodeEntryAfterSignUpTest.kt:80 tc_1_13_1_*"]
-    - id: SPEC-001/US-2.AC-1
+    - id: CP-001/US-2.AC-1
       verdict: met
       evidence:
         - "DefaultCognitoClient.kt:119-128 signIn: SRP (CognitoSrpSignIn.kt:59, :85), stores tokens and sets the session under the mutex"
         - "CognitoClientTest.signInUsesSrpAndStoresTheTokens; SrpTest (AWS-library vectors), SrpServerTest (JDK server side)"
-    - id: SPEC-001/US-2.AC-2
+    - id: CP-001/US-2.AC-2
       verdict: met
       evidence:
         - "AuthErrorMapping.kt:40-44: in signIn, NotAuthorized (not the lockout), UserNotFound, UserNotConfirmed and PasswordResetRequired all give InvalidCredentials"
         - "AuthErrorMappingTest.signInGivesOneGenericErrorAndTellsTheLockoutByItsMessage; acceptance login/WrongLoginSameErrorTest.kt:17 tc_2_2_1_*"
-    - id: SPEC-001/US-2.AC-3
+    - id: CP-001/US-2.AC-3
       verdict: met
       evidence:
         - "DefaultCognitoClient.kt:130-157 signOut: RevokeToken, clear storage, session signed out; revocation failure still succeeds"
         - "CognitoClientTest.signOutRevokesTheRefreshTokenAndDeletesTheTokens, signOutSucceedsWhenRevocationFails"
-    - id: SPEC-001/US-2.AC-5
+    - id: CP-001/US-2.AC-5
       verdict: met
       evidence: ["DefaultCognitoClient.kt:165-176 confirmPasswordReset (ConfirmForgotPassword)", "AuthErrorMappingTest.passwordResetHidesWhetherTheEmailHasAnAccount"]
-    - id: SPEC-001/US-2.AC-6
+    - id: CP-001/US-2.AC-6
       verdict: met
       evidence: ["AuthErrorMapping.kt:44 UserNotConfirmedException gives InvalidCredentials", "acceptance login/WrongLoginSameErrorTest.kt:36 tc_2_6_1_*"]
-    - id: SPEC-001/US-2.AC-7
+    - id: CP-001/US-2.AC-7
       verdict: met
       evidence:
         - "AuthErrorMapping.kt:42-43 'Password attempts exceeded' gives TooManyAttempts in signIn only; :57"
         - "AuthErrorMappingTest.signInGivesOneGenericErrorAndTellsTheLockoutByItsMessage; acceptance tc_2_7_1_*, tc_2_7_2_*. Lockout for pending and unknown emails not pinned yet (F-1)"
-    - id: SPEC-001/US-2.AC-8
+    - id: CP-001/US-2.AC-8
       verdict: met
       evidence:
         - "DefaultCognitoClient.kt:159-163 startPasswordReset (code sent per Q-TASK-27-2); AuthErrorMapping.kt:48-49, :57"
@@ -100,7 +100,7 @@ ai_review:
       verdict: proven
       evidence:
         - "shared/src/commonTest/.../auth/AuthErrorMappingTest.kt:92 tc_1_10_1_expiredCodeInVerifyYourEmailGivesExpiredCode: name in underscore form (conventions:200), level unit in commonTest, runs on JVM and wasmJs"
-        - "data: expired.user@example.com, faked ExpiredCodeException on ConfirmSignUp (:93, :97); confirmSignUp is the 'Verify your email' operation (DES-001 §3.1)"
+        - "data: expired.user@example.com, faked ExpiredCodeException on ConfirmSignUp (:93, :97); confirmSignUp is the 'Verify your email' operation (ARCH-001 §3.1)"
         - "then: Failure(ExpiredCode) :99 (so not InvalidCode); only ConfirmSignUp called, no sign-in :100; no tokens stored :101; session signed out :102"
         - "one assertion beyond the case: :103 (F-2, minor)"
     - { id: TC-1.11.1, verdict: proven, evidence: ["signup/CodeEntryAfterSignUpTest.kt:44 tc_1_11_1_correctCodeAfterTooManyAttemptsOnTheCodeEntryAfterSignUp", "confirm-step TooManyAttempts returned as is, DefaultCognitoClient.kt:93"] }
@@ -114,7 +114,7 @@ ai_review:
     - { id: TC-2.7.2, verdict: proven, evidence: ["login/TooManyLoginAttemptsTest.kt:60 tc_2_7_2_fiveWrongPasswordsGiveTheGenericLoginErrorNotTheTooManyAttemptsError", "lockout is recognised only by its message (AuthErrorMapping.kt:42-43)"] }
     - { id: TC-2.8.1, verdict: proven, evidence: ["login/TooManyResetAttemptsTest.kt:35 tc_2_8_1_resetCodeRequestAfterTooManyAttemptsGivesTheSameErrorForEveryEmail"] }
     - { id: TC-2.8.2, verdict: proven, evidence: ["login/TooManyResetAttemptsTest.kt:81 tc_2_8_2_resetCodeAfterTooManyAttemptsGivesTheSameErrorForEveryEmail"] }
-  design_conformance:
+  architecture_conformance:
     - id: D-7
       verdict: met
       evidence:
@@ -126,7 +126,7 @@ ai_review:
         - "CognitoSrpSignIn.kt:47-97 USER_SRP_AUTH -> PASSWORD_VERIFIER; srp/Srp.kt: RFC 5054 3072-bit group, k, u, x, HKDF 'Caldera Derived Key' as in amazon-cognito-identity-js; checked by SrpTest (library vectors), SrpServerTest, BigNumbersTest"
         - "SecureTokenStorage expect/actual: Android Keystore AES-GCM in noBackupFilesDir; iOS Keychain WhenUnlockedThisDeviceOnly; web access/ID token in memory, refresh token in sessionStorage (WebTokenStorageTest)"
         - "app client allows SRP and refresh (fitness-user-pool.ts:88), token revocation on (:90)"
-    - id: "DES-001 §3.1 (operations, session, auth errors, no enumeration, too many attempts)"
+    - id: "ARCH-001 §3.1 (operations, session, auth errors, no enumeration, too many attempts)"
       verdict: met
       evidence:
         - "AuthErrorMapping.kt:38-59 matches the 'Auth errors' table row by row; mapping uses only operation, code and the lockout message"
@@ -135,16 +135,16 @@ ai_review:
   findings:
     - id: F-1
       severity: major
-      about: "Definition of done item 6; DES-001 §13; SPEC-001/US-1.AC-8, AC-9, AC-11, US-2.AC-7, AC-8"
+      about: "Definition of done item 6; ARCH-001 §13; CP-001/US-1.AC-8, AC-9, AC-11, US-2.AC-7, AC-8"
       text: >-
-        The change request does not report the pinned DES-001 §13 results yet: whether an older code works after a new one,
+        The change request does not report the pinned ARCH-001 §13 results yet: whether an older code works after a new one,
         and Cognito's answers for pending, verified and unknown emails, both normally and at the limits. The pinning tests
         exist (shared/src/devPoolPins/.../DevPoolPinsTest.kt) but have never run. Without them, the "same result for every email"
         parts of five ACs rest on Cognito behaviour that is documented only in part. A difference would show up only after merge,
         as integration failures in the post-deployment job.
       suggestion: >-
         The tech lead runs `./gradlew :shared:devPoolPins` once, as answered in Q-TASK-27-1, and posts the three report files.
-        A difference between emails becomes an open question for the Spec that quotes DES-001 Q-9.
+        A difference between emails becomes an open question for the Change proposal that quotes ARCH-001 Q-9.
         ExpiredCodeException for a verified or unknown email becomes an open question too. If the tests themselves are faulty,
         the coder fixes them in this task.
       waits_on: Q-TASK-27-1
@@ -158,7 +158,7 @@ ai_review:
       waits_on: null
     - id: F-3
       severity: minor
-      about: "SPEC-001/US-2.AC-3; DefaultCognitoClient.kt:130-143"
+      about: "CP-001/US-2.AC-3; DefaultCognitoClient.kt:130-143"
       text: >-
         If tokenStorage.clear() throws (for example a Keychain delete error), signOut returns Failure(Unexpected) and sets the
         session to signed out. The tokens are still stored, though, so at the next start the stored refresh token means

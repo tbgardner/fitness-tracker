@@ -31,7 +31,7 @@ ai_review:
         - "The diff (origin/main...c311e8f) is 2 lines, one per file, and only in waitForNode. The test names (tc_3_1_1_aConfirmedAccountDeletionLogsTheUserOutAndRemovesTheAccountWorkoutsAndCustomExercise), the data (user@example.com, Lift2026, the two workouts, the custom exercise Landmine Press), the steps and the assertions (logged out, can't log in again, account status NONE, empty calendar) are unchanged."
         - "Level e2e unchanged: the Android emulator, and the iOS simulator in the nightly run, against dev"
         - "The waits now match the existing merged-tree waits in ExerciseE2eTest.kt (Android :64-66, iOS :60-62)"
-  design_conformance: []   # TASK-47 implements no operations, access patterns, rules or decisions
+  architecture_conformance: []   # TASK-47 implements no operations, access patterns, rules or decisions
   findings:
     - id: F-1
       severity: note

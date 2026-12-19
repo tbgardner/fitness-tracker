@@ -2,7 +2,7 @@
 
 Executor: human (Tiberiu). Blocks TASK-58 (store releases with fastlane) and TASK-63 (submission and launch).
 Definition of done (PLAN-001): both accounts active, app records created; secrets available only to the release workflow.
-Design: DES-001 D-10 (signed builds uploaded by fastlane from GitHub Actions; Android uses Play App Signing), D-12
+Architecture: ARCH-001 D-10 (signed builds uploaded by fastlane from GitHub Actions; Android uses Play App Signing), D-12
 (public repository: nothing secret committed or printed in a log).
 
 Written after the fact (LESSONS L-011): TASK-57 was confirmed without a runbook, and TASK-58 had to ask which secrets and

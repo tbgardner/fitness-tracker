@@ -51,11 +51,11 @@ ai_review:
     - id: TC-1.13.2
       verdict: not_proven
       evidence: ["e2e/…/ios/VerifyYourEmailE2eTest.kt:62-66, e2eAndroid/…/VerifyYourEmailE2eTest.kt:70-74, e2eBrowser/…/VerifyYourEmailE2eTest.kt:64-68: 'logged in' is the absence of 'Log in', which is already true on the code entry, and the VERIFIED check races the confirm call (F-10)"]
-  design_conformance:
-    - id: DES-001 §3.1 "Message resources"
+  architecture_conformance:
+    - id: ARCH-001 §3.1 "Message resources"
       verdict: met
       evidence: ["ui: getString(Res.string.<key>) + waitForMessage (text and content description), AppScreens.kt", "Android: Messages from the .cvr asset, AndroidApp.kt:47-67", "web: Messages from strings.xml, WebApp.kt:33-50", "iOS: Res.string, ios/VerifyYourEmailE2eTest.kt:37"]
-    - id: DES-001 §3.1 "Verify your email" uses only resendCode and confirmSignUp; the form never signs in
+    - id: ARCH-001 §3.1 "Verify your email" uses only resendCode and confirmSignUp; the form never signs in
       verdict: met
       evidence: ["ScriptedCognitoClient records every call; assertNotLoggedIn (AppScreens.kt) checks a signed-out session and that signIn was never called"]
     - id: TST-001 strategy ui (Cognito client faked by its public results; API faked from the contract)

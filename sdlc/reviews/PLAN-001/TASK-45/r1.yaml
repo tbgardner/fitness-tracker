@@ -22,13 +22,13 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-5.AC-1
+    - id: CP-001/US-5.AC-1
       verdict: not_met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:256-258 builds previous cells only inside entry.sets.forEachIndexed"
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:89 addExercise creates ExerciseDraft with zero sets"
         - "See F-1"
-    - id: SPEC-001/US-5.AC-2
+    - id: CP-001/US-5.AC-2
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:257 sets.getOrNull(index) aligns by set number; LogWorkoutScreen.kt:291-292 empty text when no previous set"
@@ -44,8 +44,8 @@ ai_review:
       verdict: proven
       evidence:
         - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/PreviousPerformanceUiTest.kt:23 name starts with tc_5_2_1; level ui; 3 previous sets, 4 entered; asserts rows 1-3 match by number and row 4 empty; passed in 'Acceptance gate (unit, contract, ui, infra)'"
-  design_conformance:
-    - id: SPEC-001/BR-3
+  architecture_conformance:
+    - id: CP-001/BR-3
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:166-171 sends the draft's performedAt as before and excludeWorkoutId; selection is the server's (getPreviousPerformance)"
@@ -53,14 +53,14 @@ ai_review:
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:170 apiClient.getPreviousPerformance(exerciseId, performedAt, excludeWorkoutId); null previous -> FirstTime (LogWorkoutScreen.kt:171, 253)"
-    - id: DES-001 §3.2 (previous performance labels)
+    - id: ARCH-001 §3.2 (previous performance labels)
       verdict: met
       evidence:
         - "ScreenLabels.kt previousOfSet = 'Previous performance set <n>' on the text node (LogWorkoutScreen.kt:292); text '<reps> × <weight>' (LogWorkoutScreen.kt:190-194); date '<day> <month>' (LogWorkoutScreen.kt:200)"
   findings:
     - id: F-1
       severity: blocking
-      about: "SPEC-001/US-5.AC-1, TC-5.1.1; LogWorkoutScreen.kt:256-258"
+      about: "CP-001/US-5.AC-1, TC-5.1.1; LogWorkoutScreen.kt:256-258"
       text: >-
         Previous sets are shown only next to set rows that already exist. A new exercise entry starts with zero sets
         (WorkoutDraft.kt:89), so when the user adds X, only the date line shows. None of the previous sets (set number,
@@ -71,7 +71,7 @@ ai_review:
       suggestion: >-
         Show a row per set number up to max(entered sets, previous sets). Each row shows the previous cell. Rows past the
         entered sets have the previous cell and no input fields. Alternatively, pre-fill the entry with one set row per previous set,
-        if the Spec allows it (it doesn't say so: ask first). Then run TC-5.1.1 against dev, or at least add a ui-level check
+        if the Change proposal allows it (it doesn't say so: ask first). Then run TC-5.1.1 against dev, or at least add a ui-level check
         through the fake API that the cells exist right after adding the exercise.
       waits_on: null
     - id: F-2
@@ -79,10 +79,10 @@ ai_review:
       about: "Decided by standing answer: SA-2 (fetch failure); LogWorkoutScreen.kt:174-177"
       text: >-
         The change request cites SA-2 for a failed getPreviousPerformance call, but does something SA-2 doesn't say. SA-2
-        says to use the Design's catch-all mapping (an 'unexpected error' message). The code instead shows nothing and gives
+        says to use the Architecture's catch-all mapping (an 'unexpected error' message). The code instead shows nothing and gives
         no message, which is behaviour no source states. A user can't tell 'not loaded' from 'no data yet'.
       suggestion: >-
-        Either show the Design's catch-all message (auth_error_unexpected), as SA-2 says, or raise an open question (`blocking: no`) for
+        Either show the Architecture's catch-all message (auth_error_unexpected), as SA-2 says, or raise an open question (`blocking: no`) for
         the human on whether a failed fetch should be silent.
       waits_on: null
     - id: F-3
@@ -98,7 +98,7 @@ ai_review:
       severity: note
       about: "Decided by standing answer: SA-1"
       text: >-
-        The '<day> <month>' date format is already in DES-001 §3.2 (previous-performance row), so it needs no SA-1. Only
+        The '<day> <month>' date format is already in ARCH-001 §3.2 (previous-performance row), so it needs no SA-1. Only
         the visible placement as a line above the sets is the coder's choice. US-5.AC-3/AC-4 behaviour (first-time message,
         excludeWorkoutId) is in line with the task description. Nothing sets excludeWorkoutId yet, because no edit screen exists.
       suggestion: ""

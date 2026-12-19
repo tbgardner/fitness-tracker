@@ -22,12 +22,12 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-10.AC-1
+    - id: CP-002/US-10.AC-1
       verdict: not_met
       evidence:
         - ".github/scripts/collect-store-screenshots.sh:18-26 copies the TC-10.2.1 evidence into <output>/<store>/. deploy.yml:339-349 does this for Android and nightly-ios-e2e.yml:114-125 for iOS, each into its own artifact"
         - "No pipeline run gives the PM one set that StoreScreenshotsE2eTest proves: STORE_SCREENSHOTS_DIR is set nowhere (F-1)"
-    - id: SPEC-002/US-10.AC-3
+    - id: CP-002/US-10.AC-3
       verdict: not_met
       evidence:
         - ".github/scripts/check-visual-refresh.sh:110-140 check_screenshots: exactly three files per store, PNG, portrait, one size per store, within the store rules in the header (lines 10-16). No web folder is allowed when no store is named (lines 114-118)"
@@ -46,7 +46,7 @@ ai_review:
       verdict: not_proven
       evidence:
         - "StoreScreenshotsE2eTest.kt:43 `tc_10_3_2 there are no web screenshots` expects the folders to be exactly [android, ios]. Nothing ever gives it such a folder (F-1)"
-  design_conformance:
+  architecture_conformance:
     - id: D-11
       verdict: met
       evidence:

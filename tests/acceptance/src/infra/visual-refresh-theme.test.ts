@@ -21,7 +21,7 @@ function contrastTable(): { status: number; output: string; pairs: Pair[] } {
     [
       repoPath('sdlc', 'tools', 'check_ux.py'),
       repoPath('sdlc', 'artifacts', 'visual-refresh', 'UXD-002.md'),
-      repoPath('sdlc', 'artifacts', 'visual-refresh', 'SPEC-002.md'),
+      repoPath('sdlc', 'artifacts', 'visual-refresh', 'CP-002.md'),
     ],
     { encoding: 'utf8', cwd: repoPath('sdlc', 'tools') },
   );

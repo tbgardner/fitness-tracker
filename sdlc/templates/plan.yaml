@@ -1,8 +1,8 @@
 # PLAN-000 — implementation plan (template)
 #
 # AGENT INSTRUCTIONS (delete when filled)
-# - Inputs: the approved Design and Test design in `parents` and, through them, the Spec. Nothing else adds scope.
-# - Every Spec AC, API operation, access pattern, business rule and NFR must be covered by at
+# - Inputs: the approved Architecture and Test design in `parents` and, through them, the Change proposal. Nothing else adds scope.
+# - Every Change proposal AC, API operation, access pattern, business rule and NFR must be covered by at
 #   least one task. A task that covers nothing upstream is not allowed (scope creep).
 # - One task = one change request (pull/merge request), reviewable in under an hour: size S or M. Split anything bigger.
 # - Order: walking skeleton first (one thin end-to-end path deployed), then features, then
@@ -21,11 +21,11 @@
 
 id: PLAN-000
 type: plan
-title: "<same name as the spec>"
+title: "<same name as the Change proposal>"
 version: 1
 status: draft            # draft | in_review | approved | superseded
 parents:
-  - id: DES-000
+  - id: ARCH-000
     version: 1           # must be an approved version
   - id: TST-000
     version: 1           # must be an approved version
@@ -53,29 +53,29 @@ tasks:
     size: M                # S (≤ 2 h of agent work, small diff) | M (≤ half a day); L is not allowed
     review: ai             # ai | human — see the Review rules for the default when absent
     description: >
-      What to build, in 2–4 sentences, in the Design's words. No new behaviour.
-    covers:                # Spec ACs this task delivers (fully or its part of them)
-      - SPEC-000/US-1.AC-1
-    implements:            # Design items this task builds
+      What to build, in 2–4 sentences, in the Architecture's words. No new behaviour.
+    covers:                # Change proposal ACs this task delivers (fully or its part of them)
+      - CP-000/US-1.AC-1
+    implements:            # Architecture items this task builds
       operations: [operationId]
       access_patterns: [AP-1]
-      rules: [SPEC-000/BR-1]
+      rules: [CP-000/BR-1]
       decisions: [D-1]
-    verifies_nfr: []       # Spec NFRs this task measures or proves, e.g. [SPEC-000/NFR-1]
+    verifies_nfr: []       # Change proposal NFRs this task measures or proves, e.g. [CP-000/NFR-1]
     components: [COMP-1]
     may_change: []         # optional: extra paths/globs beyond the components' paths in sdlc/scope.yaml (owned, not protected)
     tests: [TC-1.1.1]      # test cases this task must make pass
     writes_tests: []       # test tasks only: cases this task turns into executable tests (before implementation)
     harness_for: []        # optional: test levels whose harness this task builds and proves (Plan rule 14), e.g. [e2e]
-    retires_tests: []      # test tasks only: earlier cases retired by this Plan's Spec, e.g. [TST-001/TC-4.10.1], whose tests it removes or rewrites (Plan rule 15)
+    retires_tests: []      # test tasks only: earlier cases retired by this Plan's Change proposal, e.g. [TST-001/TC-4.10.1], whose tests it removes or rewrites (Plan rule 15)
     depends_on: []         # TASK ids that must be merged first
     context:               # what the implementing agent must read (the "context packet")
-      - DES-000 §5.3 AP-1
-      - DES-000.openapi.yaml#/paths/~1example
-      - SPEC-000/US-1
+      - ARCH-000 §5.3 AP-1
+      - ARCH-000.openapi.yaml#/paths/~1example
+      - CP-000/US-1
     definition_of_done:
       - "Test cases pass: TC-1.1.1"   # every case in `tests`, by ID
-      - Contract test for operationId passes against DES-000.openapi.yaml
+      - Contract test for operationId passes against ARCH-000.openapi.yaml
       - Lint, type checks and existing tests pass
       - sdlc validators pass
 
@@ -99,4 +99,4 @@ changelog:
   - version: 1
     date: YYYY-MM-DD
     author: ""
-    change: Initial plan from DES-000 v1
+    change: Initial plan from ARCH-000 v1

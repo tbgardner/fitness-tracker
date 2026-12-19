@@ -8,7 +8,7 @@ title: "Move the sign-up password rule from the app into the COMP-1 shared valid
 status: approved              # draft | in_review | approved | done | rejected
 origin: >
   PLAN-001/TASK-29 open question Q-TASK-29-1, answered (a) by the tech lead on 2026-12-07: keep the password rule in the app
-  for TASK-29 and move it to COMP-1 in a later change. This is that change. DES-001 §3.1 (error mapping, PasswordRule row) and
+  for TASK-29 and move it to COMP-1 in a later change. This is that change. ARCH-001 §3.1 (error mapping, PasswordRule row) and
   D-1 put the rule with the COMP-1 validators, which check it before calling Cognito; TASK-29 put it in
   app/src/commonMain/.../app/auth/PasswordRule.kt (review REV-TASK-29-r1..r3 finding F-2). Cognito can't require a letter, so
   this function is the only letter check, and every client should get it from one place.
@@ -21,21 +21,21 @@ depends_on: [PLAN-001/TASK-29]   # not in the template; the app's PasswordRule.k
 # until this record is done, which is what (a) avoids.
 
 affects:
-  acceptance_criteria: [SPEC-001/US-1.AC-4]   # same behaviour, new home
+  acceptance_criteria: [CP-001/US-1.AC-4]   # same behaviour, new home
   rules: []
   nfrs: []
   test_cases: [TC-1.4.1]   # must still pass unchanged
 
 eligibility:
   no_new_story_or_capability: true
-  no_new_or_changed_api_operation: true     # the Cognito client's public interface (DES-001 §3.1) is unchanged
+  no_new_or_changed_api_operation: true     # the Cognito client's public interface (ARCH-001 §3.1) is unchanged
   no_data_model_change: true
   no_new_component_or_decision: true        # follows D-1 and §3.1 as written
   no_nfr_threshold_change: true
   no_constitution_exception: true
   fits_one_task: true                       # size S
 
-artifact_changes: []       # maintenance: the code moves to where DES-001 already says it is
+artifact_changes: []       # maintenance: the code moves to where ARCH-001 already says it is
 
 task:
   id: FLC-008/TASK-1
@@ -49,11 +49,11 @@ task:
   writes_tests: []
   components: [COMP-1, COMP-2, COMP-3]   # shared/** and app/src/commonMain|commonTest (COMP-2 and COMP-3 share app/)
   context:
-    - "DES-001 §3.1 (error mapping, PasswordRule row) and D-1"
-    - "SPEC-001/US-1.AC-4"
+    - "ARCH-001 §3.1 (error mapping, PasswordRule row) and D-1"
+    - "CP-001/US-1.AC-4"
     - "PLAN-001/TASK-29 Q-TASK-29-1 and REV-TASK-29 F-2"
     - "app/src/commonMain/.../app/auth/PasswordRule.kt, app/.../auth/SignUpScreen.kt, app/src/commonTest/.../PasswordRuleTest.kt"
-    - "shared/src/commonMain/.../shared/validation/Validators.kt (style: plain functions and named constants, SPEC ids in KDoc)"
+    - "shared/src/commonMain/.../shared/validation/Validators.kt (style: plain functions and named constants, CP ids in KDoc)"
   change: >
     Add a public `fun isValidPassword(password: String): Boolean` and `const val MIN_PASSWORD_LENGTH = 8` to COMP-1's validation
     package (shared/src/commonMain/.../shared/validation/, in Validators.kt or a new PasswordRule.kt beside it), with the same

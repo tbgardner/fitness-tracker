@@ -41,7 +41,7 @@ ai_review:
       evidence:
         - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:77 'TC-1.4.2 a screen source file with Color(0xFF123456) fails the colour check, which finds 1 colour value'"
         - "Bare ID is right: TST-001 has no TC-1.4.2. The fixture tests/acceptance/src/infra/support/visual-refresh-script.ts:69-84 writes a screen file outside ui/theme/ containing 'Color(0xFF123456)' (exactly 1 literal). The test asserts exit 1 and '1 colour value'. That is the case's `then`, with nothing extra."
-  design_conformance:
+  architecture_conformance:
     - id: D-10
       verdict: met
       evidence:

@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  GitHub Actions OIDC access for the fitness-tracker repository (PLAN-001/TASK-1, DES-001 D-9 and section 9).
+  GitHub Actions OIDC access for the fitness-tracker repository (PLAN-001/TASK-1, ARCH-001 D-9 and section 9).
   No stored AWS keys: CI exchanges its GitHub token for short-lived credentials.
 
 Parameters:
@@ -81,7 +81,7 @@ Resources:
                 Action: sts:AssumeRole
                 Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/cdk-${CdkQualifier}-*
 
-  # Used by the pull-request pipeline for `cdk diff` (DES-001 section 10). Read-only.
+  # Used by the pull-request pipeline for `cdk diff` (ARCH-001 section 10). Read-only.
   CheckRole:
     Type: AWS::IAM::Role
     Properties:

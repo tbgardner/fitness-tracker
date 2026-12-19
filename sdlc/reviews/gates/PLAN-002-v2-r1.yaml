@@ -14,7 +14,7 @@ summary: 'v2 changes only TASK-17 and TASK-19 (diff against v1, commit c72aebc).
   (D-4). Checked against Plan rules 2a, 3, 7, 7a and 9 and the TC-1.2.1 test file. TC-1.2.1 has exactly one implementing task
   (TASK-19) and one writing task (TASK-6). US-1.AC-2, which TASK-17 covers, is proven by TASK-19, which depends on TASK-17.
   TASK-19 depends on TASK-6. Both definitions of done can be checked. No scope, cost, account, secret, platform setting or
-  human-review component changes, and no change to the Brief, Spec or UX design. Approve.
+  human-review component changes, and no change to the Brief, Change proposal or UX design. Approve.
 
   '
 checklist: []

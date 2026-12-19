@@ -33,9 +33,9 @@ ai_review:
     - { id: TC-9.4.2, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:139 tc_9_4_2_deletingTheOnlyWorkoutOfAnExerciseUnlistsIt"] }
     - { id: TC-10.1.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:152 tc_10_1_1_editedWorkoutShowsExactlyTheChanges", "8 Mar squat 100×5 → 7 Mar squat 102.5×5 + leg-press 150×10; getWorkout asserts date, localDate, exercises and sets exactly (:163-168)"] }
     - { id: TC-11.1.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:172 tc_11_1_1_aDeletedWorkoutIsGoneEverywhere", "given made true with an earlier 1 March workout (PR and latest checked); asserts calendar, listWorkouts, PR and previous performance no longer use the deleted workout"] }
-  design_conformance:
-    - { id: DES-001.openapi.yaml, verdict: met, evidence: ["only contract operations through COMP-1 FitnessApiClient; statuses 422/404 are contract statuses; listWorkouts range 31 days ≤ 62"] }
-    - { id: TST-001 test_data, verdict: met, evidence: ["apiTest (support/ApiUser.kt): own verified user per test; removed through account deletion with admin-delete fallback; dates fixed in the past (March 2025); catalogue ids match DES-001-catalogue.yaml:13,25,27,38,42"] }
+  architecture_conformance:
+    - { id: ARCH-001.openapi.yaml, verdict: met, evidence: ["only contract operations through COMP-1 FitnessApiClient; statuses 422/404 are contract statuses; listWorkouts range 31 days ≤ 62"] }
+    - { id: TST-001 test_data, verdict: met, evidence: ["apiTest (support/ApiUser.kt): own verified user per test; removed through account deletion with admin-delete fallback; dates fixed in the past (March 2025); catalogue ids match ARCH-001-catalogue.yaml:13,25,27,38,42"] }
   findings:
     - id: F-1
       severity: major
@@ -57,7 +57,7 @@ ai_review:
       text: >-
         The tests turn workout summaries into dots themselves (distinct, then sorted by MuscleGroup.ordinal). The shared
         calendarDots() (Calculations.kt:109) does the same, but it takes domain Workouts, not WorkoutSummaryDto. The two match
-        today and the Design puts dots on the client (DES-001 §BR-5 row). A shared helper would keep them in step.
+        today and the Architecture puts dots on the client (ARCH-001 §BR-5 row). A shared helper would keep them in step.
       suggestion: "Optional."
       waits_on: null
     - id: F-3

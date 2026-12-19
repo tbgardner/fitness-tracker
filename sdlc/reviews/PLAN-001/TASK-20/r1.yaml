@@ -24,14 +24,14 @@ ai_review:
   acceptance_criteria: []   # task covers: [] (test task)
   test_cases:               # task tests: []. The writes_tests cases are judged as written tests: name, data, then, level
     - { id: TC-4.1.1, verdict: not_proven, evidence: ["e2eBrowser/.../e2e/LogWorkoutE2eTest.kt:28, e2eAndroid/.../LogWorkoutE2eTest.kt:28, e2e/.../ios/LogWorkoutE2eTest.kt:27: names, e2e level, real clock, case data (60×10, 65×8, 70×6) are correct", "'today shows a chest dot' is asserted as 'a Chest dot is somewhere on screen' (browser :55 setExact(false), Android :52, iOS :51). See F-1. Android and iOS also hit F-4 at :42 / :41"] }
-    - { id: TC-4.2.1, verdict: not_proven, evidence: ["ui/.../workouts/LogWorkoutUiTest.kt:38. Clock 2026-11-19T16:30Z at +2h (:41) matches the case", "startLoggedInApp always throws when a clock is given (support/WorkoutScreens.kt:142), so the test can never pass without a later test change. It also asserts the ISO text '2026-11-19' (:49), a display format the Spec does not give. See F-2"] }
+    - { id: TC-4.2.1, verdict: not_proven, evidence: ["ui/.../workouts/LogWorkoutUiTest.kt:38. Clock 2026-11-19T16:30Z at +2h (:41) matches the case", "startLoggedInApp always throws when a clock is given (support/WorkoutScreens.kt:142), so the test can never pass without a later test change. It also asserts the ISO text '2026-11-19' (:49), a display format the Change proposal does not give. See F-2"] }
     - { id: TC-4.5.1, verdict: not_proven, evidence: ["LogWorkoutUiTest.kt:54. (a) and (b) are both exercised; blocking is asserted by createCalls == 0 and the screen staying open; 'names what is missing' is checked by a substring count", "part (b) adds the exercise with addExercise, which hits F-4 (WorkoutScreens.kt:180)"] }
     - { id: TC-4.6.1, verdict: not_proven, evidence: ["LogWorkoutUiTest.kt:81. Given 2 sets and the one-entry assertion are correct", "'opened for adding a third set' is not asserted: :101 checks a button that already existed. :100 hard-codes one reading (no third set row) that Q-TASK-20-1 leaves open. See F-3. Also hits F-4 and F-5"] }
     - { id: TC-4.7.1, verdict: not_proven, evidence: ["LogWorkoutUiTest.kt:106. 3 exercises × 2 sets; no connection faked by an IOException from the mock engine; error and every reps/weight value asserted after the save", "blocked by F-4 (adding exercises) and F-5 (assertEntryCountOf by text only)"] }
-    - { id: TC-4.10.1, verdict: not_proven, evidence: ["LogWorkoutUiTest.kt:145. 40 exercises, then a 41st; the Spec's exact message; count stays 40", "blocked by F-4 and F-5 (entryCount, WorkoutScreens.kt:217)"] }
-    - { id: TC-4.11.1, verdict: not_proven, evidence: ["LogWorkoutUiTest.kt:163. 50 sets, then a 51st; the Spec's exact message; no set 51 fields", "blocked by F-4 (addExercise) and F-5 (addSet found by text only)"] }
-  design_conformance:       # implements is empty; checked the tests' use of the contract and of TST-001
-    - { id: DES-001.openapi.yaml, verdict: met, evidence: ["FakeWorkoutApi (support/WorkoutScreens.kt) answers listExercises and createWorkout (201, echoes a WorkoutDto) with the shared DTOs"] }
+    - { id: TC-4.10.1, verdict: not_proven, evidence: ["LogWorkoutUiTest.kt:145. 40 exercises, then a 41st; the Change proposal's exact message; count stays 40", "blocked by F-4 and F-5 (entryCount, WorkoutScreens.kt:217)"] }
+    - { id: TC-4.11.1, verdict: not_proven, evidence: ["LogWorkoutUiTest.kt:163. 50 sets, then a 51st; the Change proposal's exact message; no set 51 fields", "blocked by F-4 (addExercise) and F-5 (addSet found by text only)"] }
+  architecture_conformance:       # implements is empty; checked the tests' use of the contract and of TST-001
+    - { id: ARCH-001.openapi.yaml, verdict: met, evidence: ["FakeWorkoutApi (support/WorkoutScreens.kt) answers listExercises and createWorkout (201, echoes a WorkoutDto) with the shared DTOs"] }
     - { id: TST-001 levels.ui / test_data, verdict: met, evidence: ["app root with FakeCognitoClient and a faked API client (startLoggedInApp)", "e2e accounts use example.com addresses, are tagged and removed through withAccount / TestAccount / e2eTest", "screenshots are saved per case at e2e level"] }
   findings:
     - id: F-1
@@ -42,7 +42,7 @@ ai_review:
     - id: F-2
       severity: major
       about: "TC-4.2.1, support/WorkoutScreens.kt:142, LogWorkoutUiTest.kt:49"
-      text: "(1) The test always fails by design: startLoggedInApp throws when a clock is given. The test stays red after TASK-41 merges until a test task changes it, so the DoD item 'executable tests exist for every case' is not met for this case. Q-TASK-20-2 has needs_change_in (COMP-2, COMP-3) but blocking: no. That is inconsistent: per _shared.md §2 a needs_change_in question stops the task until a fast-lane change resolves it. (2) The test checks the text '2026-11-19'. The Spec gives no date format, so a correct screen showing '19 Nov 2026, 18:30' would fail."
+      text: "(1) The test always fails by design: startLoggedInApp throws when a clock is given. The test stays red after TASK-41 merges until a test task changes it, so the DoD item 'executable tests exist for every case' is not met for this case. Q-TASK-20-2 has needs_change_in (COMP-2, COMP-3) but blocking: no. That is inconsistent: per _shared.md §2 a needs_change_in question stops the task until a fast-lane change resolves it. (2) The test checks the text '2026-11-19'. The Change proposal gives no date format, so a correct screen showing '19 Nov 2026, 18:30' would fail."
       suggestion: "Mark Q-TASK-20-2 blocking and finish the test once App takes a clock and time zone. Check the date without relying on display format, for example from performedAt (localDate 2026-11-19, 18:30, +02:00) in the createWorkout request the fake API records. Or raise the display format as an open question."
     - id: F-3
       severity: major
@@ -81,7 +81,7 @@ ai_review:
       suggestion: "Save one capture per ui case, or confirm that the rule means e2e only."
     - id: F-10
       severity: note
-      about: "TST-001 nfr_approach SPEC-001/NFR-10"
+      about: "TST-001 nfr_approach CP-001/NFR-10"
       text: "TST-001 says TC-4.2.1 runs with device time zones UTC+2 and UTC−5. The test covers only UTC+2. The task's verifies_nfr is empty, so this is not a finding against the task."
       suggestion: "Add a UTC−5 run when the clock injection exists, or leave it to the NFR task."
     - id: F-11

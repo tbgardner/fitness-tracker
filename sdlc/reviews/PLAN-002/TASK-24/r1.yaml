@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-1.AC-1
+    - id: CP-002/US-1.AC-1
       verdict: not_met
       evidence:
         - "PRs card: app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/prs/PrDashboardScreen.kt:78-88, which has no muscle-group name (F-3, counted)"
@@ -30,7 +30,7 @@ ai_review:
         - "Profile: app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/ProfileScreen.kt:54-58 (met)"
         - "This AC's sign-off is the PM's. Code review can only check conformance to UXD-002 §3 and §5"
   test_cases: []           # tests: [] and writes_tests: [] in the task
-  design_conformance:
+  architecture_conformance:
     - id: "UXD-002 §3 PRs"
       verdict: not_met
       evidence:
@@ -58,7 +58,7 @@ ai_review:
     - id: "UXD-002 §5 Empty (PR list)"
       verdict: not_met
       evidence: ["PrDashboardScreen.kt:77 an empty list shows nothing; ui/Controls.kt:244 MessageCard is unused (F-1, waits on Q-TASK-24-1)"]
-    - id: "DES-002 §3.2 PRs and Profile texts"
+    - id: "ARCH-002 §3.2 PRs and Profile texts"
       verdict: met
       evidence:
         - "PrDashboardScreen.kt:84-87 keeps the existing row texts"
@@ -69,13 +69,13 @@ ai_review:
       severity: major
       about: "UXD-002 §5 Empty; Q-TASK-24-1"
       text: >-
-        UXD-002 §5 says an empty PR list shows "the existing message on a card", but strings.xml and DES-001 §3.1 have
+        UXD-002 §5 says an empty PR list shows "the existing message on a card", but strings.xml and ARCH-001 §3.1 have
         no such message. The sources contradict each other, and §2a has no standing answer for this. The coder still
         listed Q-TASK-24-1 as "answered, blocking: no" under a heading of their own ("Decided by the agent") and took
-        option (b), which shows nothing. Option (a) needs a new message, which is a Design change (DES-002, UXD-002).
+        option (b), which shows nothing. Option (a) needs a new message, which is an Architecture change (ARCH-002, UXD-002).
         Option (b) contradicts UXD-002 §5 as written. Either way, the human has to choose.
       suggestion: >-
-        Reopen Q-TASK-24-1 as an open question with changes_artifact [DES-002, UXD-002], and list the exact edits for
+        Reopen Q-TASK-24-1 as an open question with changes_artifact [ARCH-002, UXD-002], and list the exact edits for
         each option. Keep the code as it is until the human answers.
       waits_on: Q-TASK-24-1
     - id: F-2
@@ -85,7 +85,7 @@ ai_review:
         UXD-002 §3 starts both PRs and Profile with "Title". The code shows no title, and the change request lists this
         under "Other choices (SA-7)". SA-7 covers only choices that no artifact covers, and UXD-002 §3 covers this one.
         It is the same conflict that Q-TASK-22-2 settled for Exercise picker and Create exercise: there is no heading
-        today, DES-002 §3.2 keeps the words unchanged, and a title "PRs" or "Profile" would repeat the text of a
+        today, ARCH-002 §3.2 keeps the words unchanged, and a title "PRs" or "Profile" would repeat the text of a
         navigation-bar entry that tests look up. That answer changed UXD-002 (v3).
       suggestion: >-
         Raise Q-TASK-24-2 with changes_artifact [UXD-002]. Options: (a) no title on PRs and Profile, as Q-TASK-22-2
@@ -101,7 +101,7 @@ ai_review:
         group by colour only. The change request doesn't mention that the name is left out, so nobody decided it.
       suggestion: >-
         Add the PR's main muscle group, with the names the app already uses (filter chips, legend), next to or under
-        the exercise name. If that would clash with DES-002 §3.2 "Unchanged" for PRs, or with a ui test, raise a
+        the exercise name. If that would clash with ARCH-002 §3.2 "Unchanged" for PRs, or with a ui test, raise a
         question instead.
       waits_on: null
     - id: F-4

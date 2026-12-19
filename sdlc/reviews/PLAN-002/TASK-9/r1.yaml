@@ -14,7 +14,7 @@ checks:
   build: pass              # "Android and web builds", "Kotlin unit tests", "Kotlin lint": success
   tests: pass              # "Acceptance tests (compile all levels, helper, ui)": success
   cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
-  contract: pass           # "CDK synth and diff": success; no contract change (DES-002 D-1)
+  contract: pass           # "CDK synth and diff": success; no contract change (ARCH-002 D-1)
   security_scan: pass      # pr-pipeline: success
   scope: pass              # "Which parts changed": success; the diff adds 2 files under tests/acceptance/src/ui only
   sdlc_validators: pass    # "sdlc validators": success
@@ -36,9 +36,9 @@ ai_review:
       verdict: proven
       evidence:
         - "WordmarkUiTest.kt:73-108 `tst_002_tc_8_2_1 the wordmark on <Log in | Sign up | Verify your email | Password reset | the rail> has the text alternative Liftbook`"
-        - "WordmarkScreens.kt:26-32: the tests find the node by hasContentDescription(\"Liftbook\") in the unmerged tree, which is the accessibility label that DES-002 §3.2 gives ('Any screen that shows the wordmark')."
-  design_conformance:
-    - id: "DES-002 §3.2 (Wordmark / Logo rows)"
+        - "WordmarkScreens.kt:26-32: the tests find the node by hasContentDescription(\"Liftbook\") in the unmerged tree, which is the accessibility label that ARCH-002 §3.2 gives ('Any screen that shows the wordmark')."
+  architecture_conformance:
+    - id: "ARCH-002 §3.2 (Wordmark / Logo rows)"
       verdict: met
       evidence: ["WordmarkScreens.kt:22 LABEL = \"Liftbook\"; tests find elements only by the §3.2 words, as the TST-002 ui strategy says"]
     - id: "UXD-002 §4 (where the wordmark appears)"
@@ -49,7 +49,7 @@ ai_review:
       severity: minor
       about: "TC-8.1.1, WordmarkUiTest.kt:40,48,56"
       text: "After click(SIGN_UP), click(FORGOT_PASSWORD) and chooseVerifyYourEmail(), the tests don't check that the expected screen has opened before looking for the wordmark. Suppose the wordmark is placed in a shared header that stays visible and the navigation doesn't happen. The Sign up, Verify your email and Password reset tests would then still pass while showing only the Log in screen. In today's app the click helpers throw when the button is missing, so the risk is small."
-      suggestion: "After each navigation, assert one control that only that screen has, using the unchanged DES-001 §3.2 words (for example the sign-up privacy-notice checkbox, or the 'Verify' button of the Verify your email form)."
+      suggestion: "After each navigation, assert one control that only that screen has, using the unchanged ARCH-001 §3.2 words (for example the sign-up privacy-notice checkbox, or the 'Verify' button of the Verify your email form)."
       waits_on: null
     - id: F-2
       severity: minor

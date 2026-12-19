@@ -53,9 +53,9 @@ ai_review:
       verdict: proven
       evidence:
         - "tests/acceptance/src/manual/TC-10.2.1.md:1 named after the case; lines 6-13 give the case's given, when and then"
-        - "tests/acceptance/src/manual/TC-10.2.1.md:15-18 lists the evidence: six e2e screenshots (Calendar, log workout with previous performance, PRs × 2 stores; SPEC-002/US-10.AC-3) and the result of check-visual-refresh.sh screenshots (TST-002 e2e strategy)"
+        - "tests/acceptance/src/manual/TC-10.2.1.md:15-18 lists the evidence: six e2e screenshots (Calendar, log workout with previous performance, PRs × 2 stores; CP-002/US-10.AC-3) and the result of check-visual-refresh.sh screenshots (TST-002 e2e strategy)"
         - "tests/acceptance/src/manual/TC-10.2.1.md:35-40 has the result block; matches runbooks/TASK-32.md:17 'Screenshot sign-off'"
-  design_conformance: []
+  architecture_conformance: []
   findings:
     - id: F-1
       severity: minor

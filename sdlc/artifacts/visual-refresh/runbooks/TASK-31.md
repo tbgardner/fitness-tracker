@@ -5,8 +5,8 @@ Definition of done (PLAN-002): TC-1.1.1 confirmed with its evidence; the screen-
 
 ## Steps
 1. Take the screenshot evidence of the latest browser, Android and iOS e2e runs on `main` (pipeline outputs) and the checklist `tests/acceptance/src/manual/TC-1.1.1.md`.
-2. Open each screen of SPEC-002/US-1.AC-1 on the three platforms and compare it with the direction-A boards of UXD-002 (dark background, lime accent, condensed headings, fixed-width numbers).
-3. With VoiceOver (iPhone) or TalkBack (Android) and a screen reader on the web, go through Log in, Calendar, Log workout and Profile: the navigation entries, "Log workout", the day cells ("Today") and the wordmark ("Liftbook") are read as DES-002 §3.2 says (SPEC-002/NFR-2).
+2. Open each screen of CP-002/US-1.AC-1 on the three platforms and compare it with the direction-A boards of UXD-002 (dark background, lime accent, condensed headings, fixed-width numbers).
+3. With VoiceOver (iPhone) or TalkBack (Android) and a screen reader on the web, go through Log in, Calendar, Log workout and Profile: the navigation entries, "Log workout", the day cells ("Today") and the wordmark ("Liftbook") are read as ARCH-002 §3.2 says (CP-002/NFR-2).
 4. Record each finding as fixed, or as a fast-lane change or issue; then `sdlc/run confirm TASK-31`.
 
 ## Outputs

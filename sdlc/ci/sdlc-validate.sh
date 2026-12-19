@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs the sdlc artifact validators (DES-001 §10, last pipeline step) for every Plan in sdlc/artifacts/.
-# For each PLAN-NNN.yaml it follows the parents (Design, Test design → Spec) and runs check_design, check_test,
+# Runs the sdlc artifact validators (ARCH-001 §10, last pipeline step) for every Plan in sdlc/artifacts/.
+# For each PLAN-NNN.yaml it follows the parents (Architecture, Test design → Change proposal) and runs check_architecture, check_test,
 # check_plan and checklinks, then checks that the generated plan view is up to date (conventions: Plan rule 11).
 set -euo pipefail
 
@@ -9,7 +9,7 @@ tools="$root/sdlc/tools"
 export PYTHONDONTWRITEBYTECODE=1
 status=0
 
-parent() {  # parent <yaml-or-md file> <ID prefix> -> parent id, e.g. DES-001
+parent() {  # parent <yaml-or-md file> <ID prefix> -> parent id, e.g. ARCH-001
   python3 - "$1" "$2" <<'PY'
 import re, sys, yaml
 text = open(sys.argv[1], encoding='utf-8').read()
@@ -35,33 +35,37 @@ run() {  # run <label> <command...>
 shopt -s nullglob
 for plan in "$root"/sdlc/artifacts/*/PLAN-*.yaml; do
   dir="$(dirname "$plan")"
-  des="$(parent "$plan" DES-)"; tst="$(parent "$plan" TST-)"; spec="$(parent "$dir/$tst.yaml" SPEC-)"
+  des="$(parent "$plan" ARCH-)"; tst="$(parent "$plan" TST-)"; prop="$(parent "$dir/$tst.yaml" CP-)"
   catalogue=("$dir/$des"-*.yaml)
   cd "$dir"
-  run "$des design checks" python3 "$tools/check_design.py" "$des.md" "$spec.md" "$des.openapi.yaml" "${catalogue[@]##*/}"
-  run "$tst test design checks" python3 "$tools/check_test.py" "$tst.yaml" "$spec.md"
-  run "$(basename "$plan" .yaml) plan checks" python3 "$tools/check_plan.py" "$(basename "$plan")" "$spec.md" "$des.md" "$des.openapi.yaml" "$tst.yaml"
+  run "$des architecture checks" python3 "$tools/check_architecture.py" "$des.md" "$prop.md" "$des.openapi.yaml" "${catalogue[@]##*/}"
+  run "$tst test design checks" python3 "$tools/check_test.py" "$tst.yaml" "$prop.md"
+  run "$(basename "$plan" .yaml) plan checks" python3 "$tools/check_plan.py" "$(basename "$plan")" "$prop.md" "$des.md" "$des.openapi.yaml" "$tst.yaml"
   docs=(*.md runbooks/*.md)
   run "links in $(basename "$dir")" checklinks "${docs[@]}"
   view="${plan%.yaml}.view.md"
   run "$(basename "$view") is up to date" bash -c "python3 '$tools/render_plan.py' '$plan' && git -C '$root' diff --exit-code -- '$view'"
   cd "$root"
 done
-# Brief rules 1–7 and Spec rules 1–8, for every Brief and Spec (also those without a Plan yet; L-025)
+# Brief rules 1–7 and Change proposal rules 1–8, for every Brief and Change proposal (also those without a Plan yet; L-025)
 for brief in "$root"/sdlc/artifacts/*/BRF-*.md; do
   run "$(basename "$brief" .md) brief checks" python3 "$tools/check_brief.py" "$brief"
 done
-for spec in "$root"/sdlc/artifacts/*/SPEC-*.md; do
-  run "$(basename "$spec" .md) spec checks" python3 "$tools/check_spec.py" "$spec"
+for prop in "$root"/sdlc/artifacts/*/CP-*.md; do
+  run "$(basename "$prop" .md) change proposal checks" python3 "$tools/check_proposal.py" "$prop"
 done
-# UX design rules 1–7 (L-029), for every UX design, against its parent Spec in the same folder
+# UX design rules 1–7 (L-029), for every UX design, against its parent Change proposal in the same folder
 for ux in "$root"/sdlc/artifacts/*/UXD-*.md; do
-  uxspec="$(parent "$ux" SPEC-)"
-  run "$(basename "$ux" .md) ux checks" python3 "$tools/check_ux.py" "$ux" "$(dirname "$ux")/$uxspec.md"
+  uxprop="$(parent "$ux" CP-)"
+  run "$(basename "$ux" .md) ux checks" python3 "$tools/check_ux.py" "$ux" "$(dirname "$ux")/$uxprop.md"
 done
-# Spec rule 10: changes to earlier Specs, for every Spec (also those without a Plan yet)
-for spec in "$root"/sdlc/artifacts/*/SPEC-*.md; do
-  run "$(basename "$spec" .md) changes to earlier Specs" python3 "$tools/check_supersedes.py" "$spec"
+# Change proposal rule 10: changes to earlier Change proposals, for every Change proposal (also those without a Plan yet)
+for prop in "$root"/sdlc/artifacts/*/CP-*.md; do
+  run "$(basename "$prop" .md) changes to earlier Change proposals" python3 "$tools/check_supersedes.py" "$prop"
+done
+# Feature Specs (conventions: Feature Spec): what each feature does today, consolidated from accepted Change proposals
+for fs in "$root"/sdlc/features/*.md; do
+  run "$(basename "$fs" .md) feature spec checks" python3 "$tools/check_feature_spec.py" "$fs"
 done
 # PI records (conventions: PI), only with cadence: pi
 for pi in "$root"/sdlc/pi/PI-*.yaml; do

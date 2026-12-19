@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-8.AC-1
+    - id: CP-001/US-8.AC-1
       verdict: met
       evidence:
         - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/ListWorkouts.kt:31-44 (summaries of the range, each with the stored mainMuscleGroups)"
@@ -46,7 +46,7 @@ ai_review:
       verdict: proven
       evidence:
         - "tests/acceptance/src/integration/.../workouts/LogWorkoutTest.kt:83 tc_4_8_1_aWorkoutInThePastIsStoredAndOnTheCalendarOnThatDate: integration level; dev's real clock; saves 2025-01-15T10:00Z; asserts localDate, getWorkout and that listWorkouts(2025-01-15, 2025-01-15) returns exactly its id. Unchanged by this task. GSI1SK starts with localDate (DynamoDbWorkoutStore.kt:120), and the upper bound '2025-01-15~' takes in every key of that date (:52). Runs against dev after deployment (F-3, F-4)"
-  design_conformance:
+  architecture_conformance:
     - id: listWorkouts
       verdict: met
       evidence:
@@ -54,19 +54,19 @@ ai_review:
         - "infra/lib/service/api-routes.ts:17 and infra/test/service/api-stack.test.ts (route behind the JWT authorizer, so 401 is the gateway's)"
         - "ApiHandler.kt (registered in apiRouter and productionRouter)"
         - "WorkoutContractTest.theListMatchesTheSchemaOfStatus200AndTheRejectedRangeThatOfStatus422; ListWorkoutsTest.aRangeOf62DaysIsAllowedAndOf63IsNot (2026-01-01..2026-03-04 = 62 days gets 200; ..03-05 gets 422)"
-    - id: DES-001/AP-1
+    - id: ARCH-001/AP-1
       verdict: met
       evidence:
         - "DynamoDbWorkoutStore.kt:50-69: Query on indexName GSI1, 'GSI1PK = :pk AND GSI1SK BETWEEN :from AND :to' with :pk = USER#<userId>, :from = from, :to = '<to>~'; follows LastEvaluatedKey (:66)"
-        - "Only workout items carry GSI1 keys (DES-001 §5.2; DynamoDbWorkoutStore.kt:119-120), so workoutOf never meets another item type. GSI1 projects all attributes (TableV2 default, infra/lib/database/fitness-table.ts:33-35)"
+        - "Only workout items carry GSI1 keys (ARCH-001 §5.2; DynamoDbWorkoutStore.kt:119-120), so workoutOf never meets another item type. GSI1 projects all attributes (TableV2 default, infra/lib/database/fitness-table.ts:33-35)"
         - "DynamoDbWorkoutStoreTest.theWorkoutsOfALocalDateRangeAreQueriedOnGsi1 (local-date boundaries across offsets: 2026-11-20T23:59-05:00 is in, 2026-11-21T00:00+02:00 is out)"
         - "User id from the token only: ListWorkouts.kt:25 request.caller.userId, from claim sub (api/Router.kt:52)"
-    - id: SPEC-001/BR-5
+    - id: CP-001/BR-5
       verdict: met
       evidence:
         - "mainMuscleGroups comes from the stored workout (ListWorkouts.kt:39), derived at create time by the shared rule mainMuscleGroups()/inDotOrder (shared/.../calculation/Calculations.kt:102). Not re-implemented in the backend"
         - "ListWorkoutsTest.theRangeIsInclusiveByLocalDateAndOrderedByInstant asserts [CHEST, BACK]"
-    - id: DES-001/D-8
+    - id: ARCH-001/D-8
       verdict: met
       evidence:
         - "The range is selected on localDate (GSI1SK prefix, DynamoDbWorkoutStore.kt:120 and :52); the order is the UTC instant (ListWorkouts.kt:31)"
@@ -93,13 +93,13 @@ ai_review:
     - id: F-4
       severity: note
       about: "TC-4.8.1, TC-8.1.2 (GSI1 reads)"
-      text: "GSI1 reads are eventually consistent. DynamoDB doesn't allow a consistent read on a GSI, and AP-1 requires GSI1. TC-4.8.1 and TC-8.1.2 list right after creating, so they may fail now and then. The coder noted this too. A fix belongs to the test agent (polling) or to the Design, not to this task."
-      suggestion: "If the post-deployment job shows flaky failures, raise it for a test task or a Design change."
+      text: "GSI1 reads are eventually consistent. DynamoDB doesn't allow a consistent read on a GSI, and AP-1 requires GSI1. TC-4.8.1 and TC-8.1.2 list right after creating, so they may fail now and then. The coder noted this too. A fix belongs to the test agent (polling) or to the Architecture, not to this task."
+      suggestion: "If the post-deployment job shows flaky failures, raise it for a test task or an Architecture change."
       waits_on: null
     - id: F-5
       severity: note
       about: "ListWorkouts.kt:41 (SA-7 choice)"
-      text: "A custom exercise that is missing is left out of exerciseNames. This can happen only while the account-deletion sweep runs (DES-001 §9), when the user can no longer read anything. It doesn't change any behaviour the Spec describes, so SA-7 fits. The 422 messages and fields for bad dates follow the existing 'Invalid input' pattern of CreateWorkout and CreateExercise."
+      text: "A custom exercise that is missing is left out of exerciseNames. This can happen only while the account-deletion sweep runs (ARCH-001 §9), when the user can no longer read anything. It doesn't change any behaviour the Change proposal describes, so SA-7 fits. The 422 messages and fields for bad dates follow the existing 'Invalid input' pattern of CreateWorkout and CreateExercise."
       suggestion: ""
       waits_on: null
   outcome: approved

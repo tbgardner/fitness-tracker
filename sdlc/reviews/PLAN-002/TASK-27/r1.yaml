@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-1.AC-4
+    - id: CP-002/US-1.AC-4
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/NavigationBar.kt:105-110,120: the last literal (Color.Transparent) is gone; an unselected entry gets no background modifier, which draws the same as a transparent fill"
@@ -35,14 +35,14 @@ ai_review:
       evidence:
         - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:105-109: name starts with 'TST-002 TC-1.4.1'; infra level; runs the check on the app's own sources and asserts exit 0 and '0 colour values' (the case's whole `then`, nothing more)"
         - "Acceptance gate (unit, contract, ui, infra): success at bd3e3d9; the pipeline steps 'No colour values outside the theme' and 'Check the colours (visual refresh)' ran green on this pull request"
-  design_conformance:
+  architecture_conformance:
     - id: D-10
       verdict: met
       evidence:
         - ".github/workflows/pr-pipeline.yml:183-185: check 1 runs in the existing build job, as D-10 says; :96-97 also runs it in the fast job, so a pull request that skips the Kotlin jobs is still checked"
         - ".github/scripts/check-visual-refresh.sh:37-51: fails on Color(…), Color.White/Black/Transparent/… in app/src/**/*.kt outside /ui/theme/"
         - "D-10 Consequences: the fixture test exists (.github/scripts/test-check-visual-refresh.sh, 'a colour literal fails the colour check', 'it finds 1'), runs at pr-pipeline.yml:377, and the reviewer re-ran it: all ok"
-    - id: SPEC-002/BR-3
+    - id: CP-002/BR-3
       verdict: met
       evidence:
         - "No Compose colour literal is left in app/src/commonMain outside ui/theme/ (reviewer grep for Color(, Color.<name>, 0x hex in *.kt)"

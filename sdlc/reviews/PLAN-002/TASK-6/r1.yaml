@@ -33,7 +33,7 @@ ai_review:
       verdict: proven
       evidence:
         - "NavigationBarUiTest.kt:45 'tst_002_tc_2_1_1 the bar is at the bottom of a phone with three entries, Calendar marked, each at least 48 dp'"
-        - "NavigationBarUiTest.kt:48 PHONE (400 dp), signed in, on Calendar; :52 assertBarAtBottom (NavigationAssertions.kt:46-57); :53 assertThreeEntries; :54 assertMarkedEntry(Calendar): only Calendar reports Selected (NavigationAssertions.kt:72-79, UiHarness.kt:188-189, DES-002 §3.2 'selected state'); :55 assertEntriesAtLeast48dp, width and height (NFR-2); :56 scanAccessibility"
+        - "NavigationBarUiTest.kt:48 PHONE (400 dp), signed in, on Calendar; :52 assertBarAtBottom (NavigationAssertions.kt:46-57); :53 assertThreeEntries; :54 assertMarkedEntry(Calendar): only Calendar reports Selected (NavigationAssertions.kt:72-79, UiHarness.kt:188-189, ARCH-002 §3.2 'selected state'); :55 assertEntriesAtLeast48dp, width and height (NFR-2); :56 scanAccessibility"
     - id: TC-2.1.2
       verdict: proven
       evidence:
@@ -80,7 +80,7 @@ ai_review:
       verdict: proven
       evidence:
         - "NavigationBarUiTest.kt:210 'tst_002_tc_2_7_2 at 1023 px the bar is at the bottom, not on the left'; :212 JUST_BELOW_WIDE = 1023 with allowWide; :214 assertBarAtBottom spans the window width, so the bar is not on the left"
-  design_conformance:
+  architecture_conformance:
     - id: D-4
       verdict: met
       evidence:
@@ -89,7 +89,7 @@ ai_review:
       verdict: met
       evidence:
         - "Logged in = a navigation entry is shown; not logged in = 'Log in' and no entry (UiHarness.kt:192-204); TC-2.3.1 reaches 'Log out' through 'Profile' (NavigationBarUiTest.kt:98)"
-    - id: "DES-002 §3.2"
+    - id: "ARCH-002 §3.2"
       verdict: met
       evidence:
         - "Uses only §3.2's words: 'Navigation bar', 'Calendar', 'PRs', 'Profile', 'Log out', 'Log in', and the selected state for the marked entry (UiHarness.kt:165-189)"
@@ -98,7 +98,7 @@ ai_review:
       severity: major
       about: "TC-2.2.1, NavigationBarUiTest.kt:87-89"
       text: "The case's then says 'the PR dashboard is shown'. The test only checks that two calendar texts ('Legend', 'Previous month') are gone. An empty screen, or any screen other than Calendar, would pass. Nothing on the PR dashboard is checked."
-      suggestion: "Check something the PR dashboard shows (DES-002 §3.2 'PRs: Rows and filter Unchanged'). For example, seed one record with personalRecord(...) in FakeHistoryApi.records (HistoryScreens.kt:98, :175) and check that its row '<reps> × <weight>' is shown, or check that a '<Muscle group> filter' (HistoryTexts.filter) is shown."
+      suggestion: "Check something the PR dashboard shows (ARCH-002 §3.2 'PRs: Rows and filter Unchanged'). For example, seed one record with personalRecord(...) in FakeHistoryApi.records (HistoryScreens.kt:98, :175) and check that its row '<reps> × <weight>' is shown, or check that a '<Muscle group> filter' (HistoryTexts.filter) is shown."
       waits_on: null
     - id: F-2
       severity: major
@@ -133,7 +133,7 @@ ai_review:
     - id: F-7
       severity: note
       about: "NavigationAssertions.kt:53-56"
-      text: "assertBarAtBottom also requires the bar to span the whole window width. Neither the case nor DES-002 §3.2 states this, though UXD-002 §3's bottom bar is consistent with it. A floating bar with side margins would fail this check."
+      text: "assertBarAtBottom also requires the bar to span the whole window width. Neither the case nor ARCH-002 §3.2 states this, though UXD-002 §3's bottom bar is consistent with it. A floating bar with side margins would fail this check."
       suggestion: "Keep it only if UXD-002's canvas shows a full-width bar. Otherwise drop the width check, and give TC-2.7.2 its own 'not on the left' check (e.g. wider than tall)."
       waits_on: null
     - id: F-8

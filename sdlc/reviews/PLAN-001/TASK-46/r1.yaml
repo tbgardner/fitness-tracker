@@ -22,14 +22,14 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-8.AC-1
+    - id: CP-001/US-8.AC-1
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:96 (listWorkouts for the shown month)"
         - "CalendarScreen.kt:146 (distinct mainMuscleGroups of the summaries whose server localDate is the day)"
-        - "CalendarScreen.kt:169 (dots in MuscleGroup enum order = BR-5 order); colours: see F-1 (waits on DES-001)"
+        - "CalendarScreen.kt:169 (dots in MuscleGroup enum order = BR-5 order); colours: see F-1 (waits on ARCH-001)"
         - "tests/acceptance/src/e2eBrowser/.../e2e/HistoryE2eTest.kt tc_8_1_3 (post-deployment)"
-    - id: SPEC-001/US-8.AC-3
+    - id: CP-001/US-8.AC-3
       verdict: met
       evidence:
         - "CalendarScreen.kt:87-88 (current month from LocalClock in LocalTimeZone)"
@@ -37,7 +37,7 @@ ai_review:
         - "CalendarScreen.kt:109-111 (Previous month, '<Month> <yyyy>', Next month)"
         - "CalendarScreen.kt:118, :183-199 (Legend, one entry per muscle group)"
         - "CalendarUiTest.tc_8_3_1 the calendar opens on the current month, weeks start on Monday, with month controls and a legend"
-    - id: SPEC-001/US-8.AC-4
+    - id: CP-001/US-8.AC-4
       verdict: met
       evidence:
         - "CalendarScreen.kt:119-121, :203-212 (tapped day's workouts, time and exercise names, clickable row)"
@@ -45,7 +45,7 @@ ai_review:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:153-168 (saved sets in the draft)"
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:61-65"
         - "CalendarUiTest.tc_8_4_1 tapping a day lists its workouts with their exercises and a workout opens for viewing or editing"
-    - id: SPEC-001/US-4.AC-1
+    - id: CP-001/US-4.AC-1
       verdict: met
       evidence:
         - "SignedInShell.kt:60 (saving returns to the calendar), :65 (CalendarScreen reloads on being shown, CalendarScreen.kt:91)"
@@ -69,35 +69,35 @@ ai_review:
       verdict: proven
       evidence:
         - "LogWorkoutE2eTest.tc_4_1_1 a saved workout shows a chest dot on today in the calendar (e2e, real clock, sets 60×10, 65×8, 70×6, logs out and in, Chest dot inside today's cell); runs post-deployment, not run here"
-  design_conformance:
+  architecture_conformance:
     - id: listWorkouts
       verdict: met
       evidence: ["CalendarScreen.kt:93-96 (from = 1st, to = last day of month, at most 31 days < 62)"]
     - id: getWorkout
       verdict: met
       evidence: ["OpenedWorkout.kt:27; failure -> catch-all message OpenedWorkout.kt:36 (SA-2)"]
-    - id: SPEC-001/BR-5
+    - id: CP-001/BR-5
       verdict: unclear
       evidence:
         - "Order met: CalendarScreen.kt:169 uses MuscleGroup.entries (chest, back, legs, shoulders, arms, core)"
-        - "Colours: CalendarScreen.kt:56-63 picks Okabe-Ito; DES-001 v14 chooses no palette. See F-1 (waits_on DES-001)"
-    - id: "DES-001 §3.2 (Calendar labels)"
+        - "Colours: CalendarScreen.kt:56-63 picks Okabe-Ito; ARCH-001 v14 chooses no palette. See F-1 (waits_on ARCH-001)"
+    - id: "ARCH-001 §3.2 (Calendar labels)"
       verdict: met
       evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:46-52; CalendarScreen.kt:110, :68, :164, :176, :185"]
   findings:
     - id: F-1
       severity: major
-      about: "SPEC-001/BR-5; CalendarScreen.kt:56-63"
+      about: "CP-001/BR-5; CalendarScreen.kt:56-63"
       text: >-
-        BR-5 says the colour-blind-safe palette is chosen in Design, but DES-001 v14 names no palette or colours.
+        BR-5 says the colour-blind-safe palette is chosen in Architecture, but ARCH-001 v14 names no palette or colours.
         The code chose the Okabe-Ito colours itself (chest D55E00, back 0072B2, legs 009E73, shoulders CC79A7,
         arms E69F00, core 000000). This is a product-visible choice, not one a standing answer covers (SA-7 is for
         choices nobody outside the task sees), and no open question records it.
       suggestion: >-
-        Raise Q-TASK-46-1 (changes_artifact: [DES-001]): "Which dot colours does the calendar use (BR-5)?" Option A:
-        keep the Okabe-Ito mapping above and add it to the next DES-001 version. Option B: the human names another
+        Raise Q-TASK-46-1 (changes_artifact: [ARCH-001]): "Which dot colours does the calendar use (BR-5)?" Option A:
+        keep the Okabe-Ito mapping above and add it to the next ARCH-001 version. Option B: the human names another
         palette, and CalendarScreen.kt:56-63 changes to match. If A is chosen, no code change is needed.
-      waits_on: DES-001
+      waits_on: ARCH-001
     - id: F-2
       severity: minor
       about: "LogWorkoutScreen.kt:93; OpenedWorkout.kt"

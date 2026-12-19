@@ -49,8 +49,8 @@ ai_review:
       evidence:
         - "Android and iOS are unchanged since round 3 (proven then)."
         - "Browser: seePickerAfterSave now waits for WaitForSelectorState.HIDDEN (ExerciseJourney.kt:56). HIDDEN accepts a Name field that is hidden and one that is removed from the page, and it still waits for the form to close before it checks the search field and the row."
-  design_conformance:
-    - id: DES-001 §3.2
+  architecture_conformance:
+    - id: ARCH-001 §3.2
       verdict: met
       evidence: ["Unchanged since round 2: \"Log workout\", \"Add exercise\", \"Search exercises\", \"Date and time\" and the per-set labels come from WorkoutTexts. The words §3.2 doesn't give were accepted by the human (Q-TASK-21-1)."]
     - id: TST-001 test_data (catalogue; e2e dates well in the past; squat = Back Squat)

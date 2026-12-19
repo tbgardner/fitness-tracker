@@ -1,6 +1,6 @@
 # PLAN-002 v11 — Fitness tracker — visual refresh
 
-> Generated from `PLAN-002.yaml` — do not edit. Status: **approved**. Parent: DES-002 v5, TST-002 v4, UXD-002 v4.
+> Generated from `PLAN-002.yaml` — do not edit. Status: **approved**. Parent: ARCH-002 v5, TST-002 v4, UXD-002 v4.
 
 **32 tasks** — 28 agent, 4 human — in 12 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
 

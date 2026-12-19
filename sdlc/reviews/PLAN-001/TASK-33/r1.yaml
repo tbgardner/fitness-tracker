@@ -23,7 +23,7 @@ ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria: []
   test_cases: []
-  design_conformance:
+  architecture_conformance:
     - id: D-10
       verdict: met
       evidence:
@@ -34,13 +34,13 @@ ai_review:
         - "infra/test/web-hosting/fitness-web-hosting.test.ts:109 'the distribution runs that function on every viewer request'"
         - "infra/test/web-hosting/fitness-web-hosting.test.ts:127 'the page is uploaded together with the web app, in the one deployment'"
         - "The real /privacy address on the deployed stack can be checked only after deployment (DoD 2)"
-    - id: SPEC-001/NFR-3
+    - id: CP-001/NFR-3
       verdict: met
       evidence:
         - "web/privacy/privacy.html:12 and :24 version 2026-12-07 in the meta tag and the visible text"
         - "infra/test/web-hosting/fitness-web-hosting.test.ts:140 'the page states its version, the same in the meta tag and in the text'"
         - "origin/main app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:34 PRIVACY_NOTICE_VERSION = \"2026-12-07\" (FLC-009) is the same value, sent as custom:privacy_version (shared/.../DefaultCognitoClient.kt:28, D-7)"
-        - "The notice's statements match DES-001 §8 and §9: 14-day logs, 28-day PITR, 14-day failed-deletion queue, eu-central-1, SRP (password never reaches our servers), tokens in secure storage or tab session"
+        - "The notice's statements match ARCH-001 §8 and §9: 14-day logs, 28-day PITR, 14-day failed-deletion queue, eu-central-1, SRP (password never reaches our servers), tokens in secure storage or tab session"
   findings:
     - id: F-1
       severity: blocking
@@ -62,8 +62,8 @@ ai_review:
       waits_on: null
     - id: F-4
       severity: note
-      about: "SPEC-001/NFR-3"
-      text: "NFR-3 says all user data is processed in eu-central-1, but CloudFront edge servers outside the EU see visitors' IP addresses. The notice says this openly, and DES-001 §8 accepts CloudFront for static files only. The coder raised this under noticed, and it is partly covered by Q-TASK-33-2 (b). Whether the Spec needs rewording is for the human."
+      about: "CP-001/NFR-3"
+      text: "NFR-3 says all user data is processed in eu-central-1, but CloudFront edge servers outside the EU see visitors' IP addresses. The notice says this openly, and ARCH-001 §8 accepts CloudFront for static files only. The coder raised this under noticed, and it is partly covered by Q-TASK-33-2 (b). Whether the Change proposal needs rewording is for the human."
       suggestion: ""
       waits_on: null
     - id: F-5

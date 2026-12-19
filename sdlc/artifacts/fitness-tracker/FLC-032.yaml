@@ -33,7 +33,7 @@ eligibility:
   fits_one_task: true                       # size M: deploy.yml, release-gate.sh and its test, one helper script
 
 artifact_changes:
-  - artifact: DES-001
+  - artifact: ARCH-001
     from_version: 20
     to_version: 21
     change: >-
@@ -47,7 +47,7 @@ artifact_changes:
   - artifact: PLAN-001
     from_version: 32
     to_version: 33
-    change: "Parent DES-001 v21; no task changes."
+    change: "Parent ARCH-001 v21; no task changes."
 
 task:
   id: FLC-032/TASK-1
@@ -75,10 +75,10 @@ task:
     nightly-ios-e2e does); deploy-prod is skipped (nothing new to deploy). code: as today. A manual run (the emergency run of
     FLC-020) is always `code`. The job conditions must still never let deploy-prod run without a passed acceptance-dev of the
     same run. 2. release-gate.sh: a deploy run counts only if its deploy-prod job succeeded; for a tagged commit without one, apply
-    D-10 as DES-001 v21 says (nearest ancestor with a prod deployment, only records or test commits between, and a passed
+    D-10 as ARCH-001 v21 says (nearest ancestor with a prod deployment, only records or test commits between, and a passed
     acceptance-dev for a test-only tagged commit); extend its unit test with these cases. 3. Cache the Android emulator's AVD
     snapshot as android-emulator-runner documents (an actions/cache step keyed on the API level, target and arch, and a
-    snapshot-creating first run). 4. Write DES-001 v21 and PLAN-001 v33 as artifact_changes say. Prove it in the pipeline (L-013):
+    snapshot-creating first run). 4. Write ARCH-001 v21 and PLAN-001 v33 as artifact_changes say. Prove it in the pipeline (L-013):
     after merge, the merge of this change is `code` and runs in full; then a records-only commit (for instance this record's
     "Mark FLC-032 done") must skip the deploy, and the next test-only merge must run acceptance-dev only.
   definition_of_done:
@@ -86,7 +86,7 @@ task:
     - "The deploy run of this change's merge runs in full and passes, with the emulator's AVD cache saved"
     - "The deploy run of the next records-only merge (\"Mark FLC-032 done\" at the latest) skips every deploy job and passes in under 2 minutes"
     - "The deploy run of the next test-only merge skips build and deploy-dev, runs acceptance-dev against the deployed dev, and skips deploy-prod"
-    - "DES-001 v21 and PLAN-001 v33 are approved through this record; sdlc validators pass"
+    - "ARCH-001 v21 and PLAN-001 v33 are approved through this record; sdlc validators pass"
 
 approvals:
   tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-13 }   # always

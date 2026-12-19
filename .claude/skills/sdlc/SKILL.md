@@ -1,6 +1,6 @@
 ---
 name: sdlc
-description: Run a step of this repository's SDLC framework (constitution, Brief, Spec, Test design, Design, UX design, Plan, a Plan task, review, acceptance, fast lane) with Claude Code itself instead of sdlc/run. Use for "write/draft/revise BRF-…/SPEC-…/DES-…/UXD-…/PLAN-…", "implement/review TASK-n", "approve …", or "what's next" in a repository that has sdlc/framework.lock.yaml.
+description: Run a step of this repository's SDLC framework (constitution, Brief, Change proposal, Test design, Architecture, UX design, Plan, a Plan task, review, acceptance, fast lane) with Claude Code itself instead of sdlc/run. Use for "write/draft/revise BRF-…/CP-…/ARCH-…/UXD-…/PLAN-…", "implement/review TASK-n", "approve …", or "what's next" in a repository that has sdlc/framework.lock.yaml.
 ---
 
 # SDLC framework, run by Claude Code
@@ -18,14 +18,15 @@ waiting. Then pick the row for what the human asked:
 |---|---|---|---|---|---|
 | 0 Constitution | constitution.md | `sdlc/constitution.md` | checklinks | constitution | tech lead (+ PM §1, §6) |
 | 1 Brief | intake.md | `sdlc/artifacts/<feature>/BRF-NNN.md` | check_brief | intake | PM |
-| 2 Spec | spec.md | `SPEC-NNN.md` | check_spec, check_supersedes | spec | PM |
+| 2 Change proposal | proposal.md | `CP-NNN.md` | check_proposal, check_supersedes | proposal | PM |
 | 3a/3c Test design | test-design.md | `TST-NNN.yaml` | check_test | test_design | PM (cases), tech lead (strategy) |
-| 3b Design | design.md | `DES-NNN.md` (+ openapi, data files) | check_design | design | tech lead |
-| 3d UX design | ux.md | `UXD-NNN.md`, `UXD-NNN-theme.yaml`, mockups | check_ux | design | PM |
+| 3b Architecture | architecture.md | `ARCH-NNN.md` (+ openapi, data files) | check_architecture | architecture | tech lead |
+| 3d UX design | ux.md | `UXD-NNN.md`, `UXD-NNN-theme.yaml`, mockups | check_ux | ux | PM |
 | 4 Plan | planning.md | `PLAN-NNN.yaml` + `render_plan.py` view | check_plan | planning | tech lead |
 | 5 Test task | implementation-test.md | tests in `acceptance_tests` | check_change | implementation | review step |
 | 5 Code task | coder.md | code in the task's components | check_change, check_cases, pipeline | implementation | review step |
 | 6 Review | reviewer.md | review record (`templates/review.yaml`) | the card's outcome rule | review | merge rules |
+| 7a Feature Spec (`sdlc/run consolidate`) | proposal.md (consolidation mode) | `sdlc/features/<feature>.md` | check_feature_spec | proposal | PM |
 | FLC | fastlane.md | `FLC-NNN.yaml` | — | fastlane | tech lead (+ PM) |
 
 Checkers are `python3 sdlc/tools/<name>.py`; run each with `-h` for its arguments, or copy the call from

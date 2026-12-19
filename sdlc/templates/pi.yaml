@@ -34,7 +34,7 @@ objectives:                   # OBJ-1..n, highest business value first
 schedule:
   milestones:                 # every milestone in the objectives → the sprint it is done in
     - { milestone: PLAN-000/MS-1, sprint: SPR-1 }
-  briefs_ready:               # a Brief with no Plan yet → the sprint by whose end its Spec, Design, Test design
+  briefs_ready:               # a Brief with no Plan yet → the sprint by whose end its Change proposal, Architecture, Test design
     - { brief: BRF-000, by: SPR-1 }   # and Plan are approved; its milestones go in SPR-(by+1) or later
 
 dependencies:                 # on people or systems outside the team

@@ -412,7 +412,7 @@ def _flc_record_checks(wt, rel, t, meta=None):
     allowed = [p for c in t.get('components') or [] for p in ((scope.get('components') or {}).get(c) or {}).get('paths') or []]
     if t.get('writes_tests'):
         allowed += [scope.get('acceptance_tests', 'tests/acceptance/src/**')] + list(scope.get('acceptance_support') or [])
-    arts = set()   # Fast lane rule 3: the artifact versions the record lists come with its change (FLC-017: SPEC, DES, TST, PLAN)
+    arts = set()   # Fast lane rule 3: the artifact versions the record lists come with its change (FLC-017: CP, ARCH, TST, PLAN)
     for x in (meta or {}).get('artifact_changes') or []:
         ap = _artifact_file(str(x.get('artifact'))) if isinstance(x, dict) else None
         if not ap:
@@ -759,7 +759,7 @@ def cmd_flc(a):
                ("found the change not eligible for the fast lane." if status == 'not_eligible' else "needs a decision first."),
                found=[f"reason: {h.get('reason')}"] + [f'open question: {q}' for q in h.get('open_questions') or []] +
                      [f'its report: {os.path.relpath(out, ROOT)}'],
-               nxt=('the full path applies: a new Spec, Design or Plan version for the other component\'s change' if
+               nxt=('the full path applies: a new Change proposal, Architecture or Plan version for the other component\'s change' if
                     status == 'not_eligible' else
                     f'answer it: `{rerun} --answer "Q-…: …"` (one per question), then `sdlc/run task {a.task}`'),
                waiting='your decision', ok=False)
@@ -849,8 +849,8 @@ def _flc_approve(a, st):
             change_txt = re.sub(r'\s+', ' ', str(t.get('change') or '')).strip()
             extra = []
             if agent:   # the AI gate (orchestrator card: Autonomous mode): record and change together
-                if re.search(r'\b(BRF|SPEC|UXD)-\d+', ' '.join(str(x) for x in rec.get('artifact_changes') or [])):
-                    report(f'nothing: {fid} changes an approved Brief, Spec or UX design: its gate is the human\'s.',
+                if re.search(r'\b(BRF|CP|UXD)-\d+', ' '.join(str(x) for x in rec.get('artifact_changes') or [])):
+                    report(f'nothing: {fid} changes an approved Brief, Change proposal or UX design: its gate is the human\'s.',
                            nxt=f'review {cr["url"]}, then `sdlc/run flc {a.task} --approve`', ok=False)
                 _, extra, who = _gate_approve(fid, rel, wt, rec, text, today, None, subject=f'{PLAN_ID}/{a.task}',
                                               write=False)

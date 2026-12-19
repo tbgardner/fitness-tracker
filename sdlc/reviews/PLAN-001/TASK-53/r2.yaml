@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-10.AC-1
+    - id: CP-001/US-10.AC-1
       verdict: met
       evidence:
         - "Removing sets while editing: app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:167-176 (onRemoveSet removes the SetDraft from entry.sets, a mutableStateListOf at WorkoutDraft.kt:73), :320-329, :377 ('Remove <exercise name> set <n>')"
@@ -30,17 +30,17 @@ ai_review:
         - "Removing the last set of an exercise hits NoSets (WorkoutDraft.kt:134); an invalid set can now be removed, which clears InvalidSet (WorkoutDraft.kt:135)"
         - "Date/time, adding and removing exercises, adding and changing sets: LogWorkoutScreen.kt:151-196. Same validation as logging: WorkoutDraft.problems (WorkoutDraft.kt:125-137); updateWorkout is called in send()"
         - "EditWorkoutUiTest.tc_10_1_2 editing a set to 101 reps or moving the date to tomorrow blocks saving with the messages of logging"
-    - id: SPEC-001/US-10.AC-2
+    - id: CP-001/US-10.AC-2
       verdict: met
       evidence:
         - "Saved through updateWorkout in LogWorkoutScreen.send(); closing returns to the calendar, which fetches again"
         - "tests/acceptance/src/e2eBrowser/.../e2e/HistoryE2eTest.kt tc_10_2_1 (post-deployment job)"
-    - id: SPEC-001/US-10.AC-3
+    - id: CP-001/US-10.AC-3
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:126 (offerDelete), WorkoutDraft NoExercises blocks send, LogWorkoutScreen.kt:200-206 ('Delete workout instead')"
         - "EditWorkoutUiTest.tc_10_3_1 removing the only exercise blocks saving and offers to delete the workout"
-    - id: SPEC-001/US-11.AC-2
+    - id: CP-001/US-11.AC-2
       verdict: met
       evidence:
         - "DeleteWorkoutConfirmation.kt:37-38 (date as '<day> <month> <yyyy>'), :60-65 (deleteWorkout only after 'Confirm deletion')"
@@ -63,17 +63,17 @@ ai_review:
       verdict: proven
       evidence:
         - "EditWorkoutUiTest.kt:130-154, ui level, with the date 3 March 2027; passes in the acceptance gate"
-  design_conformance:
+  architecture_conformance:
     - id: updateWorkout
       verdict: met
       evidence: ["LogWorkoutScreen.send(): apiClient.updateWorkout(existing.id, input); FUTURE_DATE handled, other ApiException mapped to the catch-all"]
     - id: deleteWorkout
       verdict: met
       evidence: ["DeleteWorkoutConfirmation.kt:45 apiClient.deleteWorkout(workout.id); failures mapped to the catch-all (SA-2) at :50-52 and the network message at :53-55"]
-    - id: "DES-001 §3.2 labels"
+    - id: "ARCH-001 §3.2 labels"
       verdict: met
       evidence: ["ScreenLabels.kt: 'Remove <exercise name>', 'Delete workout instead'; new SA-1 words 'Delete workout', 'Delete this workout', 'Remove <exercise name> set <n>'"]
-    - id: "DES-001 §12 (US-10.AC-3, US-11.AC-2 in COMP-2/COMP-3)"
+    - id: "ARCH-001 §12 (US-10.AC-3, US-11.AC-2 in COMP-2/COMP-3)"
       verdict: met
       evidence: ["Both are app-only, in app/src/commonMain/**"]
     - id: "Harness fix (SA-6)"

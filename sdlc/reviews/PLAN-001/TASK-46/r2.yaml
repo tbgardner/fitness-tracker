@@ -22,14 +22,14 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-8.AC-1
+    - id: CP-001/US-8.AC-1
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:93-96 (listWorkouts for the shown month)"
         - "CalendarScreen.kt:137 (distinct mainMuscleGroups of the summaries whose server localDate is the day)"
-        - "CalendarScreen.kt:158 (dots in MuscleGroup.entries order = BR-5 order); colours CalendarScreen.kt:55-62 = DES-001 v15 §7"
+        - "CalendarScreen.kt:158 (dots in MuscleGroup.entries order = BR-5 order); colours CalendarScreen.kt:55-62 = ARCH-001 v15 §7"
         - "tests/acceptance/src/e2eBrowser/.../e2e/HistoryE2eTest.kt tc_8_1_3 (post-deployment)"
-    - id: SPEC-001/US-8.AC-3
+    - id: CP-001/US-8.AC-3
       verdict: met
       evidence:
         - "CalendarScreen.kt:85-86 (current month from LocalClock in LocalTimeZone)"
@@ -37,7 +37,7 @@ ai_review:
         - "CalendarScreen.kt:105-107 (Previous month, '<Month> <yyyy>', Next month)"
         - "CalendarScreen.kt:113, :172-188 (Legend, one entry per muscle group)"
         - "CalendarUiTest.tc_8_3_1 the calendar opens on the current month, weeks start on Monday, with month controls and a legend"
-    - id: SPEC-001/US-8.AC-4
+    - id: CP-001/US-8.AC-4
       verdict: met
       evidence:
         - "CalendarScreen.kt:114-116, :192-209 (tapped day's workouts, time and exercise names, clickable row)"
@@ -45,7 +45,7 @@ ai_review:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:153-168 (saved sets in the draft)"
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:61-65"
         - "CalendarUiTest.tc_8_4_1 tapping a day lists its workouts with their exercises and a workout opens for viewing or editing"
-    - id: SPEC-001/US-4.AC-1
+    - id: CP-001/US-4.AC-1
       verdict: met
       evidence:
         - "SignedInShell.kt:60 (saving returns to the calendar), :65 (CalendarScreen loaded afresh when shown, CalendarScreen.kt:89)"
@@ -69,20 +69,20 @@ ai_review:
       verdict: proven
       evidence:
         - "LogWorkoutE2eTest.tc_4_1_1 a saved workout shows a chest dot on today in the calendar (e2e, real clock, 60×10, 65×8, 70×6, Chest dot inside today's cell); runs post-deployment, not run here"
-  design_conformance:
+  architecture_conformance:
     - id: listWorkouts
       verdict: met
       evidence: ["CalendarScreen.kt:91-94 (from = 1st, to = last day of month, at most 31 days, under the 62-day limit)"]
     - id: getWorkout
       verdict: met
       evidence: ["OpenedWorkout.kt:27; failure -> catch-all message OpenedWorkout.kt:31-36 (SA-2)"]
-    - id: SPEC-001/BR-5
+    - id: CP-001/BR-5
       verdict: met
       evidence:
         - "Order: CalendarScreen.kt:158 uses MuscleGroup.entries (chest, back, legs, shoulders, arms, core)"
-        - "Colours: CalendarScreen.kt:55-62 (D55E00, 0072B2, 009E73, CC79A7, E69F00, 000000) = DES-001 v15 §7 line 273 / Q-12; legend uses dotColour too (CalendarScreen.kt:181)"
+        - "Colours: CalendarScreen.kt:55-62 (D55E00, 0072B2, 009E73, CC79A7, E69F00, 000000) = ARCH-001 v15 §7 line 273 / Q-12; legend uses dotColour too (CalendarScreen.kt:181)"
         - "See F-6 (note): the day's groups are computed on the screen, not with COMP-1 calendarDots()"
-    - id: "DES-001 §3.2 (Calendar labels)"
+    - id: "ARCH-001 §3.2 (Calendar labels)"
       verdict: met
       evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:46-52; CalendarScreen.kt:105-107, :67, :149, :163, :174"]
   findings:
@@ -113,9 +113,9 @@ ai_review:
       waits_on: null
     - id: F-6
       severity: note
-      about: "CalendarScreen.kt:137, :158; DES-001 §7 line 273"
+      about: "CalendarScreen.kt:137, :158; ARCH-001 §7 line 273"
       text: >-
-        DES-001 §7 assigns BR-5 to COMP-1 calendarDots() (shared/.../calculation/Calculations.kt:109). The
+        ARCH-001 §7 assigns BR-5 to COMP-1 calendarDots() (shared/.../calculation/Calculations.kt:109). The
         screen works out the day's groups itself (filter by localDate, flatMap mainMuscleGroups, toSet, then
         MuscleGroup.entries order). The result is the same. calendarDots() takes domain Workouts, not the
         WorkoutSummaryDto that listWorkouts returns. These lines were already in the code round 1 reviewed, so

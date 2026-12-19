@@ -34,9 +34,9 @@ ai_review:
     - { id: TC-2.5.1, verdict: proven, evidence: ["LoginE2eTest.tc_2_5_1 password reset changes the password (LoginE2eTest.kt:63)", "the newest RESET code with Squat2027; logging in with Squat2027 works (:79-80); Lift2026 is refused with auth_error_invalid_credentials (:84-85)"] }
     - { id: TC-2.7.3, verdict: proven, evidence: ["LoginUiTest.tc_2_7_3 ... (LoginUiTest.kt:48)", "verified.user@example.com with TooManyAttempts faked; too-many-attempts shown and invalid-credentials not shown; login screen still there and no 'Log out' (:64-65)"] }
     - { id: TC-2.8.3, verdict: proven, evidence: ["PasswordResetUiTest tc_2_8_3 x2 (PasswordResetUiTest.kt:24-27), one test per example row", "startPasswordReset / confirmPasswordReset with Squat2027 refused with TooManyAttempts; the message is shown as text and label; assertNoSignedInScreen (:55)"] }
-  design_conformance:
-    - { id: "DES-001 §3.1 Message resources (context)", verdict: met, evidence: ["AuthScreens.kt:124-129 checks getString(key) as text and as contentDescription", "Journey.kt:139-143 checks the strings.xml value with getByText and getByLabel"] }
-    - { id: "DES-001 §3.1 Cognito client faked by its public results (TST-001 levels: ui)", verdict: met, evidence: ["FakeCognitoClient.kt implements CognitoClient and returns only AuthResult success values and AuthError cases", "AuthScreens.kt:56-67 starts App(cognitoClient, apiClient) with a MockEngine API client"] }
+  architecture_conformance:
+    - { id: "ARCH-001 §3.1 Message resources (context)", verdict: met, evidence: ["AuthScreens.kt:124-129 checks getString(key) as text and as contentDescription", "Journey.kt:139-143 checks the strings.xml value with getByText and getByLabel"] }
+    - { id: "ARCH-001 §3.1 Cognito client faked by its public results (TST-001 levels: ui)", verdict: met, evidence: ["FakeCognitoClient.kt implements CognitoClient and returns only AuthResult success values and AuthError cases", "AuthScreens.kt:56-67 starts App(cognitoClient, apiClient) with a MockEngine API client"] }
   findings:
     - id: F-1
       severity: major

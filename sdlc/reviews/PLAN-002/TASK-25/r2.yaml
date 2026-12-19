@@ -22,34 +22,34 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-6.AC-1
+    - id: CP-002/US-6.AC-1
       verdict: met
       evidence:
         - "SignedInShell.kt:69 and :104-105 (the wide calendar is laid out outside ScreenFrame)"
         - "CalendarScreen.kt:197-205 (the month is at most 560 dp in its own column, the day panel next to it)"
         - "WideCalendarE2eTest.tst_002_tc_6_1_1 (the coder ran it on the local stand-in); WideCalendarUiTest.tc_6_1_2"
-    - id: SPEC-002/US-6.AC-2
+    - id: CP-002/US-6.AC-2
       verdict: met
       evidence:
         - "CalendarScreen.kt:189 (dayWorkouts is filtered by the selected day); :275-291 (pointer, Enter/Space and semantics onClick open the workout)"
         - "SignedInShell.kt:89 (onOpenWorkout opens the workout to view or edit)"
         - "WideCalendarUiTest.tst_002_tc_6_2_1"
-    - id: SPEC-002/US-6.AC-3
+    - id: CP-002/US-6.AC-3
       verdict: met
       evidence:
         - "SignedInShell.kt:69 (wide calendar only in LayoutMode.Wide)"
         - "WideCalendarUiTest.tst_002_tc_6_3_1, WideCalendarUiTest.tc_6_3_2"
-    - id: SPEC-002/US-6.AC-4
+    - id: CP-002/US-6.AC-4
       verdict: met
       evidence:
         - "CalendarScreen.kt:114 and :116 (today is selected when the wide calendar opens)"
         - "WideCalendarUiTest.tst_002_tc_6_4_1"
-    - id: SPEC-002/US-6.AC-5
+    - id: CP-002/US-6.AC-5
       verdict: met
       evidence:
         - "CalendarScreen.kt:230 (the day panel has its own scroll area); :199 (the month column scrolls separately)"
         - "WideCalendarUiTest.tst_002_tc_6_5_1"
-    - id: SPEC-002/US-6.AC-6
+    - id: CP-002/US-6.AC-6
       verdict: met
       evidence:
         - "CalendarScreen.kt:237 (an empty day's panel holds only StartButton 'Log workout')"
@@ -83,42 +83,42 @@ ai_review:
     - id: TC-6.6.1
       verdict: proven
       evidence: ["WideCalendarUiTest.tc_6_6_1: 2026-03-12 without a workout; 'Log workout' in the Day panel and dayPanelTexts() == ['Log workout']"]
-  design_conformance:
+  architecture_conformance:
     - id: D-4
       verdict: met
       evidence:
         - "SignedInShell.kt:69, :104-108 (wide calendar side by side; other screens keep the 560 px column through ScreenFrame)"
         - "CalendarScreen.kt:114-116 (today selected when the screen opens), :230 (the panel scrolls)"
-    - id: SPEC-002/BR-4
+    - id: CP-002/BR-4
       verdict: met
       evidence: ["SignedInShell.kt:69 (Wide only from layoutModeFor); TC-6.3.2 at 1023 px, TC-6.1.2 at 1024 px"]
     - id: AP-1
       verdict: met
       evidence: ["CalendarScreen.kt:259 (one getWorkout per workout of the selected day, keyed by summary.id); listWorkouts for the month unchanged"]
-    - id: "DES-002 §3.2 upper-case display text (Q-8)"
+    - id: "ARCH-002 §3.2 upper-case display text (Q-8)"
       verdict: met
-      evidence: ["CalendarScreen.kt:248 ExerciseName draws exercise names in mixed case, the exception DES-002 v4 §3.2 now states (Q-8)"]
-    - id: "UXD-002 §3 'Calendar, wide, a day without workouts'; DES-002 §3.2 Start button; DES-002 §13"
+      evidence: ["CalendarScreen.kt:248 ExerciseName draws exercise names in mixed case, the exception ARCH-002 v4 §3.2 now states (Q-8)"]
+    - id: "UXD-002 §3 'Calendar, wide, a day without workouts'; ARCH-002 §3.2 Start button; ARCH-002 §13"
       verdict: unclear
       evidence: ["CalendarScreen.kt:190-193 hides the top 'Log workout' when the panel holds one; see F-2 (waits_on Q-TASK-25-1)"]
   findings:
     - id: F-2
       severity: major
-      about: "CalendarScreen.kt:190-193; UXD-002 §3; DES-002 §3.2 'Start button'; DES-002 §13 risk 'Two Log workout buttons'"
+      about: "CalendarScreen.kt:190-193; UXD-002 §3; ARCH-002 §3.2 'Start button'; ARCH-002 §13 risk 'Two Log workout buttons'"
       text: >-
         F-2 from round 1 is still open. Q-TASK-25-1 has no answer from the human. The recorded answers cover only
         Q-TASK-25-2. In the change request the coder lists Q-TASK-25-1 under "Decided by the agent", marks it answered and
         picks (b): the top button is hidden. Hiding a button users see is behaviour. It is not an SA-7 choice, and no
         standing answer covers it, so only the human can answer it. One more piece of evidence for the human: the
-        approved DES-002 (since v1, still in v4) §13 names the risk "Two 'Log workout' buttons on the calendar of an empty
+        approved ARCH-002 (since v1, still in v4) §13 names the risk "Two 'Log workout' buttons on the calendar of an empty
         month, and on the wide layout's empty day". Its mitigation is that the groups "Empty month" and "Day panel" tell
-        the two apart. So the Design expects both buttons on an empty day, which is option (a). Option (a) means the top
+        the two apart. So the Architecture expects both buttons on an empty day, which is option (a). Option (a) means the top
         button stays at CalendarScreen.kt:193. If a wide-layout ui case then finds two buttons, the support's
         startNewWorkout (WorkoutScreens.kt:212) also needs to exclude the "Day panel" group, the same way it excludes
         "Empty month".
       suggestion: >-
-        Reopen Q-TASK-25-1 (status: open, blocking: no, changes_artifact: [DES-002] for option b). Move it from
-        "Decided by the agent" to "Open questions", and cite DES-002 §13 under option (a).
+        Reopen Q-TASK-25-1 (status: open, blocking: no, changes_artifact: [ARCH-002] for option b). Move it from
+        "Decided by the agent" to "Open questions", and cite ARCH-002 §13 under option (a).
       waits_on: Q-TASK-25-1
     - id: F-4
       severity: minor
@@ -130,7 +130,7 @@ ai_review:
       severity: minor
       about: "CalendarScreen.kt:189-193, 237"
       text: "Carried over from round 1 and unchanged. After a month change in the wide layout, the selection stays in the old month, so the panel shows only 'Log workout' for a day that isn't on screen."
-      suggestion: "At most raise a question; any new behaviour needs the Spec."
+      suggestion: "At most raise a question; any new behaviour needs the Change proposal."
       waits_on: null
     - id: F-9
       severity: note

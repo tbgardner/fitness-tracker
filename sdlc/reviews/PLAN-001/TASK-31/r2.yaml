@@ -22,58 +22,58 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-6.AC-1
+    - id: CP-001/US-6.AC-1
       verdict: met
       evidence:
         - "ListExercises.kt:11-14 (catalogue plus the caller's own custom exercises, each with mainMuscleGroup); unchanged since round 1"
         - "ExercisePickerTest.tc_6_1_1_pickerListsCatalogueAndOwnExercisesWithMainMuscleGroup; ExerciseContractTest.theExercisesMatchTheSchemaOfStatus200"
-    - id: SPEC-001/US-6.AC-3
+    - id: CP-001/US-6.AC-3
       verdict: met
       evidence:
         - "API part: ListExercises.kt:17 returns mainMuscleGroup and secondaryMuscleGroup; Catalogue.kt:29-38"
         - "CatalogueTest.anEntryIsReadWithItsMuscleGroups"
-    - id: SPEC-001/US-6.AC-4
+    - id: CP-001/US-6.AC-4
       verdict: met
       evidence:
-        - "backend/build.gradle.kts processResources bundles DES-001-catalogue.yaml; Catalogue.kt:18-27"
+        - "backend/build.gradle.kts processResources bundles ARCH-001-catalogue.yaml; Catalogue.kt:18-27"
         - "CatalogueTest.theBundledCatalogueHas59ExercisesWithUniqueIdsAndNamesAndEveryMuscleGroup; ExercisePickerTest.tc_6_4_1_newUserSeesExactlyTheApprovedCatalogue"
-    - id: SPEC-001/US-7.AC-1
+    - id: CP-001/US-7.AC-1
       verdict: met
       evidence:
         - "CreateExercise.kt:47-62; DynamoDbExerciseStore.kt:74-80"
         - "ExerciseContractTest.theCreatedExerciseMatchesTheSchemaOfStatus201, .aPropertyTheSchemaDoesNotNameIsIgnored (a contract-valid body with extra properties now gets 201)"
         - "DynamoDbExerciseStoreTest.aCreateChecksTheProfileAndPutsTheExerciseAndItsNameLockInOneTransaction"
-    - id: SPEC-001/US-7.AC-2
+    - id: CP-001/US-7.AC-2
       verdict: met
       evidence:
         - "Router.kt:29, :48-53 (user id only from the authorizer's claims); DynamoDbExerciseStore.kt:23-41 (query on PK = USER#<caller>)"
         - "CustomExerciseTest.tc_7_3_3_sameNameForAnotherUserIsCreated"
-    - id: SPEC-001/US-7.AC-3
+    - id: CP-001/US-7.AC-3
       verdict: met
       evidence:
         - "CreateExercise.kt:76-77 (catalogue name keys through COMP-1 validateNewExercise); DynamoDbExerciseStore.kt:50-65 (EXNAME# lock, attribute_not_exists → 409)"
         - "CreateExerciseTest.namesThatAreTheSameAfterTrimmingAndIgnoringCaseAreDuplicates; CustomExerciseTest.tc_7_3_1_..., .tc_7_3_2_..., .tc_7_3_3_..."
-    - id: SPEC-001/US-7.AC-5
+    - id: CP-001/US-7.AC-5
       verdict: met
       evidence:
         - "DynamoDbExerciseStore.kt:79 (secondary left out when null), :86"
         - "CustomExerciseTest.tc_7_5_1_exerciseWithoutSecondaryGroupIsSavedAndListed"
-    - id: SPEC-001/US-7.AC-6
+    - id: CP-001/US-7.AC-6
       verdict: met
       evidence:
         - "CreateExercise.kt:49-51 (COMP-1 exerciseNameToSave / normaliseExerciseName)"
         - "CreateExerciseTest.namesThatAreTheSameAfterTrimmingAndIgnoringCaseAreDuplicates; CatalogueNameTrimmedDuplicateTest.tc_7_6_1_..., OwnNameTrimmedDuplicateTest.tc_7_6_2_..."
-    - id: SPEC-001/US-7.AC-7
+    - id: CP-001/US-7.AC-7
       verdict: met
       evidence:
         - "COMP-1 normaliseExerciseName keeps inner whitespace"
         - "CreateExerciseTest.otherInnerWhitespaceMakesAnotherName; InnerWhitespaceIsDifferentNameTest.tc_7_7_1_..."
-    - id: SPEC-001/US-7.AC-8
+    - id: CP-001/US-7.AC-8
       verdict: met
       evidence:
         - "CreateExercise.kt:49-50 (the trimmed name is stored and returned)"
         - "CreateExerciseTest.theNameIsStoredTrimmedAndLockedByItsNameKey; OuterWhitespaceTrimmedTest.tc_7_8_1_nameIsSavedWithoutOuterWhitespace"
-    - id: SPEC-001/US-7.AC-9
+    - id: CP-001/US-7.AC-9
       verdict: met
       evidence:
         - "API part: CreateExercise.kt:75-78 answers 422 VALIDATION_ERROR on $.name before any write"
@@ -90,7 +90,7 @@ ai_review:
     - { id: TC-7.7.1, verdict: proven, evidence: ["InnerWhitespaceIsDifferentNameTest.tc_7_7_1_nameWithOtherInnerWhitespaceIsSavedNextToTheExistingOne: four rows"] }
     - { id: TC-7.8.1, verdict: proven, evidence: ["OuterWhitespaceTrimmedTest.tc_7_8_1_nameIsSavedWithoutOuterWhitespace: a new user per row, three rows"] }
     - { id: TC-7.9.2, verdict: proven, evidence: ["EmptyNameRejectedTest.tc_7_9_2_emptyOrWhitespaceNameIsRejectedAndNothingStored: four rows, legs; 422 and nothing stored"] }
-  design_conformance:
+  architecture_conformance:
     - id: listExercises
       verdict: met
       evidence:
@@ -111,20 +111,20 @@ ai_review:
       evidence:
         - "CreateExercise.kt:48-51, :71-79; DynamoDbExerciseStore.kt:44-66"
         - "DynamoDbExerciseStoreTest.aCreateChecksTheProfileAndPutsTheExerciseAndItsNameLockInOneTransaction, .aCancelledTransactionSaysWhichConditionFailed"
-    - id: SPEC-001/BR-6
+    - id: CP-001/BR-6
       verdict: met
       evidence:
         - "COMP-1 exerciseNameToSave, normaliseExerciseName and validateNewExercise (CreateExercise.kt:49-51, :76); visibility comes from the token's sub (Router.kt:48-53)"
-    - id: "DES-001 §5.2 (keys, name key)"
+    - id: "ARCH-001 §5.2 (keys, name key)"
       verdict: met
       evidence:
         - "DynamoDbExerciseStore.kt:69-80"
-    - id: "DES-001 §9 Deleted accounts / §5.1 ensure-profile"
+    - id: "ARCH-001 §9 Deleted accounts / §5.1 ensure-profile"
       verdict: met
       evidence:
         - "DynamoDbExerciseStore.kt:45-47, :61-62; CreateExercise.kt:53-61"
         - "CreateExerciseTest.aDisabledOrUnknownUserWithoutAProfileIsNotFoundAndNothingIsStored, .anEnabledUserWithoutAProfileGetsOneAndTheExerciseIsCreated, .aProfileThatIsDeletedAgainBeforeTheWriteIsNotFound"
-    - id: "DES-001 §8 NFR-2 (least privilege)"
+    - id: "ARCH-001 §8 NFR-2 (least privilege)"
       verdict: met
       evidence:
         - "infra/lib/service/api-routes.ts API_TABLE_ACTIONS on the stack's table only; infra/test/service/api-stack.test.ts asserts the exact action list"
@@ -133,8 +133,8 @@ ai_review:
       severity: note
       about: "Q-TASK-31-2 (SA-2); CreateExercise.kt:26"
       text: >-
-        Carried over from round 1. "Invalid input" is the coder's own text, because the Design has no catch-all API message.
-        It is accepted as SA-2 in spirit. The next Design version should name it.
+        Carried over from round 1. "Invalid input" is the coder's own text, because the Architecture has no catch-all API message.
+        It is accepted as SA-2 in spirit. The next Architecture version should name it.
       suggestion: ""
       waits_on: null
     - id: F-3

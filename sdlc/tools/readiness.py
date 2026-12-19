@@ -8,17 +8,18 @@ cadence: pi   — reads the PI record whose sprints cover the date (or the next 
                for the coming sprint, every scheduled milestone whose Plan isn't approved and every `briefs_ready`
                Brief that is due by the end of the current sprint, with the artifacts still missing or unapproved.
                Anything that should already be approved is listed as overdue.
+Both: lists every delivered Change proposal not yet consolidated into its Feature Specs (step 7a).
 Both: a product with Briefs but no sdlc/constitution.md is a problem; a constitution not yet approved is listed first.
 Exit code 0 when nothing is overdue, over the limit or missing, 1 otherwise (so a pipeline or a script can use it)."""
 import argparse, datetime, glob, os, re, sys, yaml
-from sdlc_lib import find_root, front_matter
+from sdlc_lib import consolidation, find_root, front_matter
 
-ART_RE = re.compile(r'^(BRF|SPEC|UXD|DES|TST|PLAN)-\d{3}\.(md|yaml)$')
-STAGES = (('SPEC', 'Spec'), ('DES', 'Design'), ('TST', 'Test design'), ('PLAN', 'Plan'))
+ART_RE = re.compile(r'^(BRF|CP|UXD|ARCH|TST|PLAN)-\d{3}\.(md|yaml)$')
+STAGES = (('CP', 'Change proposal'), ('ARCH', 'Architecture'), ('TST', 'Test design'), ('PLAN', 'Plan'))
 
 
 def load_artifacts(root):
-    """id -> meta for every Brief, Spec, Design, Test design and Plan under sdlc/artifacts/."""
+    """id -> meta for every Brief, Change proposal, Architecture, Test design and Plan under sdlc/artifacts/."""
     arts = {}
     for p in glob.glob(os.path.join(root, 'sdlc', 'artifacts', '**', '*'), recursive=True):
         if not ART_RE.match(os.path.basename(p)):
@@ -26,7 +27,7 @@ def load_artifacts(root):
         text = open(p, encoding='utf-8').read()
         meta = front_matter(text) if p.endswith('.md') else (yaml.safe_load(text) or {})
         if isinstance(meta, dict) and meta.get('id'):
-            if meta['id'].startswith('DES-'):   # a Design with screens: ui_components, or §3.2 Screen texts (older ones)
+            if meta['id'].startswith('ARCH-'):   # an Architecture with screens: ui_components, or §3.2 Screen texts (older ones)
                 meta['_screens'] = bool(meta.get('ui_components')) or bool(re.search(r'^### 3\.2 Screen', text, re.M))
             arts[meta['id']] = meta
     return arts
@@ -41,32 +42,32 @@ def children(arts, parent_id, kind):
 
 
 def brief_chain(arts, brief):
-    """(ready, [what is still missing or unapproved]) for one Brief: ready when it has at least one Spec and every
-    Spec has an approved Plan (through its Design). A Spec of a product with screens also needs a UX design (L-029)."""
+    """(ready, [what is still missing or unapproved]) for one Brief: ready when it has at least one Change proposal and every
+    Change proposal has an approved Plan (through its Architecture). A Change proposal of a product with screens also needs a UX design (L-029)."""
     def st(aid):
         m = arts[aid]
         return f"{aid} v{m.get('version')} is {m.get('status')}"
     if brief not in arts:
         return False, [f'{brief} not found']
     todo = [] if arts[brief].get('status') == 'approved' else [st(brief)]
-    specs = [s for s in children(arts, brief, 'SPEC') if arts[s].get('status') != 'superseded']
+    specs = [s for s in children(arts, brief, 'CP') if arts[s].get('status') != 'superseded']
     if not specs:
-        return False, todo + ['no Spec yet']
+        return False, todo + ['no Change proposal yet']
     ready = True
-    product_has_screens = any(m.get('_screens') for a, m in arts.items() if a.startswith('DES-'))
+    product_has_screens = any(m.get('_screens') for a, m in arts.items() if a.startswith('ARCH-'))
     for s in specs:
-        des = [d for d in children(arts, s, 'DES') if arts[d].get('status') != 'superseded']
+        des = [d for d in children(arts, s, 'ARCH') if arts[d].get('status') != 'superseded']
         tst = [t for t in children(arts, s, 'TST') if arts[t].get('status') != 'superseded']
         plans = [p for d in des for p in children(arts, d, 'PLAN') if arts[p].get('status') != 'superseded']
         uxd = [u for u in children(arts, s, 'UXD') if arts[u].get('status') != 'superseded']
         if any(arts[p].get('status') == 'approved' for p in plans):
             continue
         ready = False
-        if uxd:   # UX design rules (L-029): approved by the PM, with the Design
+        if uxd:   # UX design rules (L-029): approved by the PM, with the Architecture
             todo += [st(u) for u in uxd if arts[u].get('status') != 'approved']
         elif any(arts[d].get('_screens') for d in des) or (not des and product_has_screens):
             todo.append('no UX design yet (needed if it changes screens)' + (f' (for {s})' if len(specs) > 1 else ''))
-        for kind, label, ids in (('SPEC', 'Spec', [s]), ('DES', 'Design', des), ('TST', 'Test design', tst),
+        for kind, label, ids in (('CP', 'Change proposal', [s]), ('ARCH', 'Architecture', des), ('TST', 'Test design', tst),
                                  ('PLAN', 'Plan', plans)):
             if not ids:
                 todo.append(f'no {label} yet' + (f' (for {s})' if len(specs) > 1 else ''))
@@ -75,8 +76,8 @@ def brief_chain(arts, brief):
 
 
 def plan_brief(arts, plan_id):
-    d = next(iter(parents(arts.get(plan_id, {}), 'DES-')), None)
-    s = next(iter(parents(arts.get(d, {}), 'SPEC-')), None) if d else None
+    d = next(iter(parents(arts.get(plan_id, {}), 'ARCH-')), None)
+    s = next(iter(parents(arts.get(d, {}), 'CP-')), None) if d else None
     return next(iter(parents(arts.get(s, {}), 'BRF-')), None) if s else None
 
 
@@ -170,7 +171,24 @@ def readiness(root, today=None, want_pi=None):
     else:
         lines, problem = flow_lines(arts, int(con.get('planning_wip', 2)))
     c_lines, c_problem = constitution_lines(os.path.isfile(cp), con, arts)
-    return c_lines + lines, problem or c_problem
+    return c_lines + lines + consolidation_lines(root, arts), problem or c_problem
+
+
+def consolidation_lines(root, arts):
+    """Step 7a (conventions: Feature Spec): every approved Change proposal whose Plan's milestones are all accepted
+    and that isn't in every Feature Spec its `features` names yet. A to-do, not a problem."""
+    out = []
+    for aid in sorted(a for a, m in arts.items() if a.startswith('CP-') and m.get('status') == 'approved'):
+        c = consolidation(root, aid, arts[aid])
+        if not c['plans'] or c['not_accepted']:
+            continue
+        if not c['features']:
+            out.append(f'{aid} is delivered and names no `features` (from before Change proposal rule 12): write its '
+                       f'items into the Feature Specs by hand.')
+        elif c['pending']:
+            out.append(f"{aid} is delivered: consolidate it into {', '.join(c['pending'])} "
+                       f"(`sdlc/run consolidate {aid}`; the PM approves).")
+    return (['Feature Specs to update:'] + [f'  {l}' for l in out]) if out else []
 
 
 def constitution_lines(exists, con, arts):
@@ -183,7 +201,7 @@ def constitution_lines(exists, con, arts):
                 ' extracted from the code base: conventions Constitution rule 4) before the next Brief goes further.'], True
     if con.get('status') != 'approved':
         return [f"Constitution v{con.get('version')} is {con.get('status')}: approve it first (tech lead; PM for §1,"
-                ' §6 and the cadence). Specs, Designs and Plans inherit it.'], False
+                ' §6 and the cadence). Change proposals, Architectures and Plans inherit it.'], False
     return [], False
 
 

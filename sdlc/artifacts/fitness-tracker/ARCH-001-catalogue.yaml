@@ -1,8 +1,8 @@
-# Predefined exercise catalogue for DES-001 (SPEC-001/US-6.AC-4, answer to SPEC-001 Q-3)
-# Strength exercises with external weight only (BRF-001 Q-9; SPEC-001/BR-4 requires weight > 0),
+# Predefined exercise catalogue for ARCH-001 (CP-001/US-6.AC-4, answer to CP-001 Q-3)
+# Strength exercises with external weight only (BRF-001 Q-9; CP-001/BR-4 requires weight > 0),
 # so bodyweight movements appear only in weighted form.
 # Ids are permanent slugs: never rename or reuse an id; to retire an exercise, set retired: true.
-artifact: DES-001
+artifact: ARCH-001
 version: 1
 status: approved
 approved_by: "Tiberiu (PM)"

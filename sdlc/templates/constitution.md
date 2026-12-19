@@ -17,13 +17,13 @@ approved_at: null
 
 <!--
 The rules that apply to EVERY feature of this product, so they are decided once instead of in every Brief
-or Design. One constitution per product (repository). Each rule has an ID (P-n) so artifacts can cite it.
+or Architecture. One constitution per product (repository). Each rule has an ID (P-n) so artifacts can cite it.
 
-- Briefs and Specs inherit §1 and §6 (their constraints and NFRs need not repeat them).
-- Designs must follow every rule. A Design that needs to break one records a decision with
+- Briefs and Change proposals inherit §1 and §6 (their constraints and NFRs need not repeat them).
+- Architectures must follow every rule. An Architecture that needs to break one records a decision with
   `exception_to: CON/P-n` and the reason; the tech lead approves the exception explicitly.
 - A rule that is broken repeatedly should be changed here (new version), not excepted again.
-- Design and Plan list the constitution version they follow in `parents`.
+- Architecture and Plan list the constitution version they follow in `parents`.
 - For an existing product, the first version is extracted from the code base and current practice
   (stage 3 starts here).
 -->
@@ -53,8 +53,8 @@ or Design. One constitution per product (repository). Each rule has an ID (P-n) 
 ## 5. Coding standards
 - **P-6:** <style, formatting and lint tools; naming; error handling; logging format>
 
-## 6. Baselines inherited by every Spec
-<!-- Defaults every Spec gets without restating them. A Spec may tighten them, never loosen them without an exception. -->
+## 6. Baselines inherited by every Change proposal
+<!-- Defaults every Change proposal gets without restating them. A Change proposal may tighten them, never loosen them without an exception. -->
 - **P-7 Security:** <e.g. data isolation per user, no secrets in code, dependency scanning>
 - **P-8 Privacy:** <e.g. GDPR, data region, retention limits>
 - **P-9 Accessibility:** <e.g. WCAG 2.1 AA>
@@ -75,7 +75,7 @@ or Design. One constitution per product (repository). Each rule has an ID (P-n) 
 <!-- Answers to questions that come back in every task, so agents apply them instead of stopping (conventions §4).
      They add to or override the framework's list in sdlc/agents/_shared.md §2a: give the framework's id (SA-n) to
      override one, a new id (P-SA-n) to add one. Each says when it applies and what the agent does. Never behaviour,
-     limits or messages the Spec doesn't state, contract or data-model changes, money, accounts or platform settings. -->
+     limits or messages the Change proposal doesn't state, contract or data-model changes, money, accounts or platform settings. -->
 - **P-SA-1:** <when … → the agent …>
 
 ## Changelog

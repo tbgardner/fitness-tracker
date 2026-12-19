@@ -34,11 +34,11 @@ summary:
     not_run: 0
   tasks_not_merged: []
   inferred_acs:
-  - SPEC-001/US-8.AC-3
-  - SPEC-001/US-8.AC-4
-  - SPEC-001/US-9.AC-5
-  - SPEC-001/US-10.AC-3
-  - SPEC-001/US-11.AC-2
+  - CP-001/US-8.AC-3
+  - CP-001/US-8.AC-4
+  - CP-001/US-9.AC-5
+  - CP-001/US-10.AC-3
+  - CP-001/US-11.AC-2
   automation: 100% of TST-001's 110 cases
   nfr_checks: []
   usage_to_date:
@@ -62,10 +62,10 @@ summary:
     - design
     - planning
 stories:
-- id: SPEC-001/US-2
+- id: CP-001/US-2
   status: accepted
   acceptance_criteria:
-  - id: SPEC-001/US-2.AC-1
+  - id: CP-001/US-2.AC-1
     source: brief
     tasks:
     - TASK-50
@@ -78,7 +78,7 @@ stories:
       evidence: []
     review:
     - PLAN-001/TASK-50/r1
-  - id: SPEC-001/US-2.AC-4
+  - id: CP-001/US-2.AC-4
     source: brief
     tasks:
     - TASK-44
@@ -103,10 +103,10 @@ stories:
       evidence: []
     review:
     - PLAN-001/TASK-44/r1
-- id: SPEC-001/US-4
+- id: CP-001/US-4
   status: accepted
   acceptance_criteria:
-  - id: SPEC-001/US-4.AC-1
+  - id: CP-001/US-4.AC-1
     source: brief
     tasks:
     - TASK-46
@@ -126,7 +126,7 @@ stories:
     - PLAN-001/TASK-65/r1
     - PLAN-001/TASK-65/r2
     - PLAN-001/TASK-65/r3
-  - id: SPEC-001/US-4.AC-9
+  - id: CP-001/US-4.AC-9
     source: answer:Q-2
     tasks:
     - TASK-44
@@ -151,10 +151,10 @@ stories:
       evidence: []
     review:
     - PLAN-001/TASK-44/r1
-- id: SPEC-001/US-8
+- id: CP-001/US-8
   status: accepted
   acceptance_criteria:
-  - id: SPEC-001/US-8.AC-1
+  - id: CP-001/US-8.AC-1
     source: brief
     tasks:
     - TASK-42
@@ -184,7 +184,7 @@ stories:
     - PLAN-001/TASK-42/r1
     - PLAN-001/TASK-46/r1
     - PLAN-001/TASK-46/r2
-  - id: SPEC-001/US-8.AC-3
+  - id: CP-001/US-8.AC-3
     source: inferred
     tasks:
     - TASK-46
@@ -198,7 +198,7 @@ stories:
     review:
     - PLAN-001/TASK-46/r1
     - PLAN-001/TASK-46/r2
-  - id: SPEC-001/US-8.AC-4
+  - id: CP-001/US-8.AC-4
     source: inferred
     tasks:
     - TASK-46
@@ -212,7 +212,7 @@ stories:
     review:
     - PLAN-001/TASK-46/r1
     - PLAN-001/TASK-46/r2
-  - id: SPEC-001/US-8.AC-5
+  - id: CP-001/US-8.AC-5
     source: brief
     tasks:
     - TASK-44
@@ -231,10 +231,10 @@ stories:
       evidence: []
     review:
     - PLAN-001/TASK-44/r1
-- id: SPEC-001/US-9
+- id: CP-001/US-9
   status: accepted
   acceptance_criteria:
-  - id: SPEC-001/US-9.AC-1
+  - id: CP-001/US-9.AC-1
     source: brief
     tasks:
     - TASK-43
@@ -248,7 +248,7 @@ stories:
       evidence: []
     review:
     - PLAN-001/TASK-43/r1
-  - id: SPEC-001/US-9.AC-2
+  - id: CP-001/US-9.AC-2
     source: brief
     tasks:
     - TASK-43
@@ -268,7 +268,7 @@ stories:
       evidence: []
     review:
     - PLAN-001/TASK-43/r1
-  - id: SPEC-001/US-9.AC-4
+  - id: CP-001/US-9.AC-4
     source: brief
     tasks:
     - TASK-44
@@ -287,7 +287,7 @@ stories:
       evidence: []
     review:
     - PLAN-001/TASK-44/r1
-  - id: SPEC-001/US-9.AC-5
+  - id: CP-001/US-9.AC-5
     source: inferred
     tasks:
     - TASK-50
@@ -300,10 +300,10 @@ stories:
       evidence: []
     review:
     - PLAN-001/TASK-50/r1
-- id: SPEC-001/US-10
+- id: CP-001/US-10
   status: accepted
   acceptance_criteria:
-  - id: SPEC-001/US-10.AC-1
+  - id: CP-001/US-10.AC-1
     source: brief
     tasks:
     - TASK-44
@@ -325,7 +325,7 @@ stories:
     - PLAN-001/TASK-44/r1
     - PLAN-001/TASK-53/r1
     - PLAN-001/TASK-53/r2
-  - id: SPEC-001/US-10.AC-2
+  - id: CP-001/US-10.AC-2
     source: brief
     tasks:
     - TASK-44
@@ -343,7 +343,7 @@ stories:
     - PLAN-001/TASK-44/r1
     - PLAN-001/TASK-53/r1
     - PLAN-001/TASK-53/r2
-  - id: SPEC-001/US-10.AC-3
+  - id: CP-001/US-10.AC-3
     source: inferred
     tasks:
     - TASK-53
@@ -357,10 +357,10 @@ stories:
     review:
     - PLAN-001/TASK-53/r1
     - PLAN-001/TASK-53/r2
-- id: SPEC-001/US-11
+- id: CP-001/US-11
   status: accepted
   acceptance_criteria:
-  - id: SPEC-001/US-11.AC-1
+  - id: CP-001/US-11.AC-1
     source: brief
     tasks:
     - TASK-44
@@ -373,7 +373,7 @@ stories:
       evidence: []
     review:
     - PLAN-001/TASK-44/r1
-  - id: SPEC-001/US-11.AC-2
+  - id: CP-001/US-11.AC-2
     source: inferred
     tasks:
     - TASK-53

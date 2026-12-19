@@ -1,8 +1,8 @@
-"""Validate a Test design against its parent Spec.
-Usage: check_test.py <TST-NNN.yaml> <SPEC-NNN.md> [--part cases]
-Checks: every Spec AC has a test case; every `verifies` entry exists; IDs unique and matching their first AC;
-kind and level valid; every Spec NFR has a strategy entry. Reports the share of automated cases.
---part cases: the cases part only (run 3a, before the Design: test-design card), so levels, NFR strategy entries and
+"""Validate a Test design against its parent Change proposal.
+Usage: check_test.py <TST-NNN.yaml> <CP-NNN.md> [--part cases]
+Checks: every Change proposal AC has a test case; every `verifies` entry exists; IDs unique and matching their first AC;
+kind and level valid; every Change proposal NFR has a strategy entry. Reports the share of automated cases.
+--part cases: the cases part only (run 3a, before the Architecture: test-design card), so levels, NFR strategy entries and
 the automation share, which the strategy part (run 3c) fills in, aren't checked yet (L-034).
 Exit code 1 on any error, so pipelines can block on it."""
 import re, sys, yaml

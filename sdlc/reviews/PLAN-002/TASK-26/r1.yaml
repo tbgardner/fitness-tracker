@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-8.AC-1
+    - id: CP-002/US-8.AC-1
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/LoginScreen.kt:56 (Wordmark() replaces Title(\"Fitness tracker\"))"
@@ -33,7 +33,7 @@ ai_review:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/NavigationBar.kt:71 (first child of the rail, LayoutMode.Wide only; the phone bar has no wordmark, UXD-002 §4)"
         - "app/src/commonMain/composeResources/drawable/wordmark.xml (badge #C8F03C with #0E1013 bar shape, LIFT #F2F4F5 = text, BOOK #C8F03C = accent, Barlow Condensed Bold outlines; matches UXD-002 §3 option 1 and UXD-002-theme.yaml)"
         - "WordmarkUiTest tst_002_tc_8_1_1 * (5 tests)"
-    - id: SPEC-002/US-8.AC-2
+    - id: CP-002/US-8.AC-2
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:180 WORDMARK_LABEL = \"Liftbook\"; :187-188 Image(painterResource(Res.drawable.wordmark), contentDescription = WORDMARK_LABEL)"
@@ -50,14 +50,14 @@ ai_review:
       evidence:
         - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/WordmarkUiTest.kt:74-108: names start tst_002_tc_8_2_1, find the node by content description \"Liftbook\" on each of the five screens (WordmarkScreens.kt:26-31)"
         - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/AppStartTest.kt:49,58,66 onNodeWithContentDescription(\"Liftbook\")"
-  design_conformance:
+  architecture_conformance:
     - id: D-11
       verdict: met
       evidence:
         - "app/src/commonMain/composeResources/drawable/wordmark.xml: one vector drawable in Compose resources, glyphs drawn as paths (no live text, so a missing font can't change the logo)"
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:187 used from commonMain, so the same drawable serves every platform"
         - "app/src/commonMain/icon/generate_wordmark.py:21 reads the bundled font; nothing loaded from a third-party host"
-    - id: "DES-002 §3.2 (Login logo / Any screen that shows the wordmark)"
+    - id: "ARCH-002 §3.2 (Login logo / Any screen that shows the wordmark)"
       verdict: met
       evidence:
         - "LoginScreen.kt:56 heading 'Fitness tracker' removed; label 'Liftbook' per Controls.kt:180"

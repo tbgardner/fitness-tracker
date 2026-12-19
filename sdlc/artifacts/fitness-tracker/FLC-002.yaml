@@ -26,12 +26,12 @@ eligibility:
   no_new_story_or_capability: true
   no_new_or_changed_api_operation: true
   no_data_model_change: true
-  no_new_component_or_decision: true        # a second Android test module inside COMP-11, like Q-TASK-12-1's; DES-001 §9 and D-12 still hold
+  no_new_component_or_decision: true        # a second Android test module inside COMP-11, like Q-TASK-12-1's; ARCH-001 §9 and D-12 still hold
   no_nfr_threshold_change: true
   no_constitution_exception: true
   fits_one_task: true                       # size M
 
-artifact_changes: []       # maintenance: TST-001 already has the row; nothing in SPEC, TST or DES changes
+artifact_changes: []       # maintenance: TST-001 already has the row; nothing in CP, TST or ARCH changes
 
 # Why not "kill the process from the runner and run the rest of the row in a second instrumentation run"
 # (Q-TASK-16-3 option (1) as worded): :acceptance-android is a com.android.test module targeting :app, so its tests run
@@ -52,8 +52,8 @@ task:
   writes_tests: []         # the row itself is written by a test task (see follow_up): check_change.py lets no infra task touch tests/acceptance/src/**
   components: [COMP-11]
   context:
-    - "DES-001 §9"
-    - "DES-001 §4 D-12"
+    - "ARCH-001 §9"
+    - "ARCH-001 §4 D-12"
     - "PLAN-001 Q-TASK-12-1, Q-TASK-12-3"
     - "PLAN-001/TASK-16 Q-TASK-16-3"
     - "TST-001 TC-1.6.2"
@@ -82,7 +82,7 @@ task:
   definition_of_done:
     - "First, on the emulator image CI uses (API 34, google_apis, x86_64), the premise is checked and the result written on the change request: an instrumentation run started after Home leaves the app's previous task without saved state (force-stopped), while `am kill` after Home ends the process and opening the app again restores its task"
     - "On a throwaway branch, a probe test in tests/acceptance/src/e2eAndroidBlackbox opens the app, presses Home, ends the process with `am kill`, and opens the app again: the app's pid (`pidof`) differs before and after, the probe itself keeps running, and the acceptance-dev job reports the probe in its JUnit XML"
-    - "On the same branch, the probe fails on purpose once: the job reports it as a failed test by name only, and neither the CI log nor any uploaded artifact other than the Gradle log holds its failure message (DES-001 §9, D-12)"
+    - "On the same branch, the probe fails on purpose once: the job reports it as a failed test by name only, and neither the CI log nor any uploaded artifact other than the Gradle log holds its failure message (ARCH-001 §9, D-12)"
     - "With no test sources in the new module, run-android-e2e.sh and the acceptance-dev job still pass"
     - "check_change.py, run on a change that adds a file under tests/acceptance/src/e2eAndroidBlackbox/ for a test task, accepts it as an acceptance-test path (sdlc/scope.yaml `acceptance_tests` still covers it)"
     - All existing tests pass

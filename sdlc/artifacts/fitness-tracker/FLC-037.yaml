@@ -7,7 +7,7 @@ type: small_change         # D-10's release gate gains a recorded override; the 
 title: "Let a store release go ahead without a passed iOS end-to-end run, with a written reason and a manual TestFlight check"
 status: done                  # draft | in_review | approved | done | rejected — done 2026-12-15: #366 merged (7461023)
 origin: >
-  The release gate (FLC-020, DES-001 D-10) lets a version tag reach the stores only when the tagged commit has a passed deploy
+  The release gate (FLC-020, ARCH-001 D-10) lets a version tag reach the stores only when the tagged commit has a passed deploy
   run and a passed nightly-ios-e2e run. Every iOS end-to-end run since 2026-12-12 has failed (e.g. 49231778235 on b2c3dd0, after
   FLC-033), and FLC-027 to FLC-033 went into getting the iOS e2e level to run at all: the failures so far are in the harness
   (simctl's standalone mode, the test binary's Keychain access), not shown to be in the app. FLC-034 (2026-12-14) took the run
@@ -34,7 +34,7 @@ eligibility:
   fits_one_task: true                       # size S: release.yml, release-gate.sh and its test, the demo runbook
 
 artifact_changes:
-  - artifact: DES-001
+  - artifact: ARCH-001
     from_version: 22
     to_version: 23
     change: >-
@@ -50,7 +50,7 @@ artifact_changes:
   - artifact: PLAN-001
     from_version: 35
     to_version: 36
-    change: "Parent DES-001 v23; no task changes. TASK-63's check that the release record is complete includes the manual TestFlight check when the override was used."
+    change: "Parent ARCH-001 v23; no task changes. TASK-63's check that the release record is complete includes the manual TestFlight check when the override was used."
 
 task:
   id: FLC-037/TASK-1
@@ -64,8 +64,8 @@ task:
   writes_tests: []
   components: [COMP-11]
   context:
-    - DES-001 §4 D-10
-    - DES-001 §10
+    - ARCH-001 §4 D-10
+    - ARCH-001 §10
     - FLC-020.yaml
     - FLC-034.yaml
   change: >
@@ -73,7 +73,7 @@ task:
     started on the tag (`gh workflow run release.yml --ref v1.0.0 -f override_ios_e2e="..."`), so GITHUB_SHA is the tagged
     commit; the gate fails a manual run whose ref isn't a version tag (`refs/tags/vMAJOR.MINOR.PATCH`). A tag push behaves as
     today. The reason reaches the gate step through an environment variable, never interpolated into the script
-    (public repository, DES-001 §9). 2. .github/scripts/release-gate.sh: `decide` takes the reason as an optional argument; with
+    (public repository, ARCH-001 §9). 2. .github/scripts/release-gate.sh: `decide` takes the reason as an optional argument; with
     a non-empty reason, a missing or failed iOS run is a `::warning::` naming the reason, and the gate writes the reason, the
     commit and the run link to $GITHUB_STEP_SUMMARY; the deploy-run check is unchanged and has no override. Without a reason,
     the iOS error message also names the override command. 3. .github/scripts/test-release-gate.sh: cases for an override

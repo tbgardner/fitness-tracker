@@ -23,8 +23,8 @@ ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria: []     # the task covers no AC
   test_cases: []              # the task has no tests and no writes_tests
-  design_conformance:
-    - id: DES-002/D-11
+  architecture_conformance:
+    - id: ARCH-002/D-11
       verdict: met
       evidence:
         - "Every e2e level still has its screenshot-per-case helper: e2eBrowser support/Journey.kt:125 Visitor.screenshot, browser/WebApp.kt screenshot(caseId, name), e2eAndroid AndroidApp.screenshot, e2e/ios IosApp.screenshot (unchanged, and still called with the case id in AccountE2eTest, HistoryE2eTest and LogWorkoutE2eTest on Android and iOS)"
@@ -34,7 +34,7 @@ ai_review:
     - id: F-1
       severity: note
       about: "e2eBrowser support/Journey.kt:227-249, browser/WebApp.kt:146-166 (signed-in check and signOut)"
-      text: "The browser helpers find the Profile entry with getByRole(BUTTON, name 'Profile'), which matches part of the name and ignores case. This holds on the restyled app only if the navigation entry keeps the button role. Today's ScreenTab does (app/.../ui/Controls.kt:218-225: Role.Button plus selected). DES-002 §3.2 fixes only the selected state, not the role. If a screen task gives the entries Role.Tab, seeSignedIn, signOut and seeNotSignedIn will stop finding them in the browser. The Android, iOS and blackbox helpers match on text and click action, so the role does not affect them."
+      text: "The browser helpers find the Profile entry with getByRole(BUTTON, name 'Profile'), which matches part of the name and ignores case. This holds on the restyled app only if the navigation entry keeps the button role. Today's ScreenTab does (app/.../ui/Controls.kt:218-225: Role.Button plus selected). ARCH-002 §3.2 fixes only the selected state, not the role. If a screen task gives the entries Role.Tab, seeSignedIn, signOut and seeNotSignedIn will stop finding them in the browser. The Android, iOS and blackbox helpers match on text and click action, so the role does not affect them."
       suggestion: "Optional: also accept AriaRole.TAB (button.or(tab)) with setExact(true), or find 'Profile' inside the 'Navigation bar' group."
       waits_on: null
     - id: F-2
@@ -46,7 +46,7 @@ ai_review:
     - id: F-3
       severity: note
       about: "Change request description, handover.covers"
-      text: "The hand-over lists covers: [DES-002/D-11, DES-002/D-5, DES-002/D-6]. The task's covers is empty and its implements is D-11. D-5 and D-6 are only the readings the helpers follow. This is traceability only; the code is not affected."
+      text: "The hand-over lists covers: [ARCH-002/D-11, ARCH-002/D-5, ARCH-002/D-6]. The task's covers is empty and its implements is D-11. D-5 and D-6 are only the readings the helpers follow. This is traceability only; the code is not affected."
       suggestion: "In a later description update, list D-11 under implements and leave covers empty."
       waits_on: null
   outcome: approved

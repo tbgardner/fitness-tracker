@@ -50,11 +50,11 @@ ai_review:
     - id: TC-1.13.2
       verdict: not_proven
       evidence: ["e2e/…/ios/VerifyYourEmailE2eTest.kt:44, e2eAndroid/…/VerifyYourEmailE2eTest.kt:51, e2eBrowser/…/VerifyYourEmailE2eTest.kt:46 — sign-up never opens the sign-up form (F-1)"]
-  design_conformance:
-    - id: DES-001 §3.1 "Message resources"
+  architecture_conformance:
+    - id: ARCH-001 §3.1 "Message resources"
       verdict: met
       evidence: ["ui: getString(Res.string.<key>) + waitForMessage, AppScreens.kt:101-104", "Android: Messages from the .cvr asset, AndroidApp.kt:46-63", "web: Messages from strings.xml, WebApp.kt:31-47", "iOS: Res.string, ios/VerifyYourEmailE2eTest.kt:31"]
-    - id: DES-001 §3.1 "Verify your email" uses only resendCode and confirmSignUp; the form never signs in
+    - id: ARCH-001 §3.1 "Verify your email" uses only resendCode and confirmSignUp; the form never signs in
       verdict: met
       evidence: ["ScriptedCognitoClient.kt:52-63 records the calls; assertNotLoggedIn AppScreens.kt:119-122 checks that no signIn was made"]
     - id: TST-001 strategy ui (Cognito client faked by its public results; API faked from the contract)

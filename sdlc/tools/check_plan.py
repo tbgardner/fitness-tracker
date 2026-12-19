@@ -1,13 +1,13 @@
-"""Validate a Plan against its parent Spec, Design and Test design.
-Usage: check_plan.py <PLAN-NNN.yaml> <SPEC-NNN.md> <DES-NNN.md> <DES-NNN.openapi.yaml> <TST-NNN.yaml>
+"""Validate a Plan against its parent Change proposal, Architecture and Test design.
+Usage: check_plan.py <PLAN-NNN.yaml> <CP-NNN.md> <ARCH-NNN.md> <ARCH-NNN.openapi.yaml> <TST-NNN.yaml>
 Plan rule 13: no task depends on a higher-numbered task (error), numbers run TASK-1..TASK-n (warning),
 and the optional `renumbered` history is well formed.
-Plan rule 15: every case retired by this Plan's Spec (its AC superseded, Spec rule 10) is in the `retires_tests` of one
+Plan rule 15: every case retired by this Plan's Change proposal (its AC superseded, Change proposal rule 10) is in the `retires_tests` of one
 test task, and `retires_tests` holds only such cases.
 Plan rule 14: every test level above unit that a test task writes has a `harness_for` task, and every test task writing
 cases at that level depends on it (errors); a plan with no `harness_for` at all, from before the rule, gets a warning.
 Plan rule 17: a feature with a UX design lists it in parents, and its agent tasks that build UI components cite it in
-`context`; a Design with UI components and no UX design gets a warning.
+`context`; an Architecture with UI components and no UX design gets a warning.
 Exit code 1 on any error."""
 import os, re, sys, yaml
 from sdlc_lib import find_root, load_scope, matches, overlaps, context_form_ok, retired_cases
@@ -89,7 +89,7 @@ if any('may_change' in t for t in plan['tasks']):   # extra paths a task may cha
             elif not matches(g, owned): err.append(f'{tid}: may_change {g} is not owned by any component or shared_path in sdlc/scope.yaml')
             elif matches(g, mine): warn.append(f'{tid}: may_change {g} is already covered by its components')
 # Plan rule 15: retire the tests of superseded acceptance criteria
-retired = retired_cases(find_root(os.path.dirname(os.path.abspath(plan_p))), by_spec=sid)
+retired = retired_cases(find_root(os.path.dirname(os.path.abspath(plan_p))), by_proposal=sid)
 retirer = {}
 for t in plan['tasks']:
     for c in t.get('retires_tests') or []:
@@ -154,7 +154,7 @@ if plan['status'] == 'approved':
     err += [f"open question {q['id']}" for q in plan.get('open_questions', []) if q['status'] == 'open']
 # Plan rule 17 (L-029): a feature with screens has an approved UX design; its Plan lists it in parents, and every agent task
 # that builds a UI component cites it (a UXD section or its theme file) in `context`. A Plan from before the UX step whose
-# Design has UI components and no UX design gets a warning.
+# Architecture has UI components and no UX design gets a warning.
 dfm = re.match(r'---\n(.*?)\n---\n', D, re.S)
 ui = set((yaml.safe_load(dfm.group(1)) or {}).get('ui_components') or []) if dfm else set()
 fdir = os.path.dirname(os.path.abspath(plan_p))
@@ -167,9 +167,9 @@ for f in sorted(os.listdir(fdir)):
         ufm = yaml.safe_load(um.group(1)) if um else {}
         if any(p.get('id') == sid for p in ufm.get('parents') or []):
             uxds.append((m.group(1), ufm))
-has_screens = bool(ui) or bool(re.search(r'^### 3\.2 Screen (texts|labels)\b', D, re.M))   # older Designs: §3.2 only
+has_screens = bool(ui) or bool(re.search(r'^### 3\.2 Screen (texts|labels)\b', D, re.M))   # older Architectures: §3.2 only
 if has_screens and not uxds:
-    warn.append(f"the Design has screens ({', '.join(sorted(ui)) or '§3.2 Screen texts'}) but {sid} has no UX design "
+    warn.append(f"the Architecture has screens ({', '.join(sorted(ui)) or '§3.2 Screen texts'}) but {sid} has no UX design "
                 f"(Plan rule 17): how the screens look is left to the coding agents (L-020)")
 for uid, ufm in uxds:
     if uid not in parents:

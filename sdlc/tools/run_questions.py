@@ -194,7 +194,7 @@ def _artifact_now(aid):
 
 def _round_artifact_version(rnd, aid):
     """The version of `aid` a review round saw: recorded since rounds keep `artifact_versions`, else read from the review
-    record ("DES-001 v14"); for the Plan, as _round_plan_version reads it."""
+    record ("ARCH-001 v14"); for the Plan, as _round_plan_version reads it."""
     if (rnd.get('artifact_versions') or {}).get(aid) is not None:
         return int(rnd['artifact_versions'][aid])
     if aid == PLAN_ID:

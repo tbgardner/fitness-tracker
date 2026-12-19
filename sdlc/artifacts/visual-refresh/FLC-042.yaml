@@ -39,7 +39,7 @@ created: 2026-12-18
 drafted_by: "Claude (chat), for the tech lead"
 
 affects:
-  acceptance_criteria: [SPEC-001/US-1.AC-1, SPEC-001/US-3.AC-1, SPEC-001/US-4.AC-1, SPEC-001/US-5.AC-3, SPEC-002/US-6.AC-1]
+  acceptance_criteria: [CP-001/US-1.AC-1, CP-001/US-3.AC-1, CP-001/US-4.AC-1, CP-001/US-5.AC-3, CP-002/US-6.AC-1]
   rules: []
   nfrs: []
   test_cases:
@@ -67,7 +67,7 @@ task:
   executor: agent
   size: M
   review: human              # acceptance-test support code changes
-  covers: [SPEC-001/US-1.AC-1, SPEC-001/US-3.AC-1, SPEC-001/US-4.AC-1, SPEC-001/US-5.AC-3, SPEC-002/US-6.AC-1]
+  covers: [CP-001/US-1.AC-1, CP-001/US-3.AC-1, CP-001/US-4.AC-1, CP-001/US-5.AC-3, CP-002/US-6.AC-1]
   tests: [TC-3.1.1, TC-4.1.1, TC-8.1.3, TC-10.2.1, TC-6.1.1]
   writes_tests: [TC-3.1.1, TC-4.1.1, TC-8.1.3, TC-10.2.1, TC-6.1.1]   # harness and support code only (as FLC-040, FLC-041); no case changes
   components: [COMP-2, COMP-3]
@@ -79,7 +79,7 @@ task:
     - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/: MouseClick.kt, WideCalendarJourney.kt (logWorkoutOf, assertWorkoutListedInPanel), HistoryJourney.kt (logWorkout), AccountJourney.kt (logWorkoutWithNewCustomExercise)"
     - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LogWorkoutE2eTest.kt and HistoryE2eTest.kt: the two cases that choose an exercise and click \"Add set to ...\" themselves"
     - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/workouts/PreviousPerformanceColumnUiTest.kt (TST-002 TC-4.3.1): finds the first-time line by its text"
-    - "DES-002 §3.2 and D-8: the line stays in the previous-performance column and wraps there; UXD-002 §5 (Loading)"
+    - "ARCH-002 §3.2 and D-8: the line stays in the previous-performance column and wraps there; UXD-002 §5 (Loading)"
     - "Local runs: ~/.gradle/gradle.properties points at PROD. Never run tests or the app against prod; pass the dev -P values explicitly for anything that talks to a backend"
   change: >
     1. Wordmark: give it its own size, 145.63 dp × 32 dp, from the first frame, before the image has loaded. The loaded look stays

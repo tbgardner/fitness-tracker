@@ -24,8 +24,8 @@ object Catalogue {
     val exercises: List<CatalogueExercise> by lazy {
         val file =
             generateSequence(File("").absoluteFile) { it.parentFile }
-                .map { File(it, "sdlc/artifacts/fitness-tracker/DES-001-catalogue.yaml") }
-                .firstOrNull { it.isFile } ?: fail("DES-001-catalogue.yaml not found above ${File("").absoluteFile}")
+                .map { File(it, "sdlc/artifacts/fitness-tracker/ARCH-001-catalogue.yaml") }
+                .firstOrNull { it.isFile } ?: fail("ARCH-001-catalogue.yaml not found above ${File("").absoluteFile}")
         val line = Regex("""^\s*-\s*\{\s*id:\s*([^,]+?),\s*name:\s*([^,]+?),\s*main:\s*(\w+)""")
         file.readLines().mapNotNull { line.find(it) }.map {
             CatalogueExercise(it.groupValues[1], it.groupValues[2], it.groupValues[3])

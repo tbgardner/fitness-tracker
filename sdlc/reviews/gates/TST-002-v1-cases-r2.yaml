@@ -9,7 +9,7 @@ stands_in_for: pm
 agent: gate-reviewer@1 (Claude Code / claude-opus-5-5)
 author: test-design@3
 outcome: approve
-summary: 'Checked the 61 cases of TST-002 v1 again against SPEC-002 v1, conventions Test design rules 2, 3 and 6 and the
+summary: 'Checked the 61 cases of TST-002 v1 again against CP-002 v1, conventions Test design rules 2, 3 and 6 and the
 
   test-design card''s run 3a Musts. check_test.py --part cases: 61 cases, ACs covered 43/43, passed. Every AC has at least
 

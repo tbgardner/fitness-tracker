@@ -74,7 +74,7 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
   label, an unmapped error, a value a later task provides, or code in someone else's component. The agent
   applies them and lists them for confirmation. The constitution's §8 can add to or override them. (#149)
 - **Put recurring gaps into the upstream template.** Missing screen labels came back in five tasks, and
-  reviews flagged each guess. The Design now has a required §3.2 Screen texts section whenever there are UI
+  reviews flagged each guess. The Architecture now has a required §3.2 Screen texts section whenever there are UI
   components. (#89, #149)
 - **Answers must reach the reviewer, not just the agent.** At first, answers lived only in a local file, and
   the change request description was written once from the first hand-over. TASK-14 spent three review
@@ -93,7 +93,7 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
   limit for findings that wait on someone else. In later rounds, raise new major findings only on what
   changed since the previous round. (#88)
 - **Re-review on its own** once an artifact a review waits on gets a newer approved version, whether Plan or
-  Design. (#184, #216)
+  Architecture. (#184, #216)
 - **Use a different model to review than to write.** Pin full model IDs so a new release doesn't silently
   change what runs. (#51)
 - **Results to 9 Dec 2026:** of 39 reviewed tasks, 13 merged after 1 round, 14 after 2, 8 after 3 and 4
@@ -105,7 +105,7 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
   harness with a smoke test. Levels that only run against a deployed environment get a local stand-in. (#149)
 - **Allow harness fixes, within limits.** A coding agent may fix support code under `acceptance_support`, but
   never a test, its data or its assertions. The merge needs the human's approval. (#149)
-- **Plan testability hooks in the Design:** an injectable clock and time zone (FLC-003), real clocks for
+- **Plan testability hooks in the Architecture:** an injectable clock and time zone (FLC-003), real clocks for
   integration and e2e tests (TST-001 v5), and an Android module that can end the app's process from outside it
   (FLC-002).
 
@@ -130,7 +130,7 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
 - **Expect many versions.** PLAN-001 reached v26 and DES-001 v15. Immutability, plus refusing to build
   packets against mismatched parent versions, keeps things consistent. The cost is that every upstream version
   forces a follow-up Plan version (#75, #89). That is worth automating next.
-- **Changes to earlier Briefs need explicit links:** Brief `changes`, Spec `supersedes`, and retired test
+- **Changes to earlier Briefs need explicit links:** Brief `changes`, Change proposal `supersedes`, and retired test
   cases removed by a test task (`retires_tests`). Otherwise the conflict only shows up as failing tests after
   merge. (#161)
 - **Number tasks in execution order.** Renumbering has a cost: keep a `renumbered` map, and warn only about
@@ -159,7 +159,7 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
   not a tested fact.
 - Steps 8–9 (release, feedback) have templates but haven't run yet; step 7 has a command (L-023) but no milestone signed off with it yet.
 - Human time isn't logged consistently, so the human vs. agent effort split is unreliable.
-- Design revisions drafted by `sdlc/run revise` (L-003) haven't run on a real answer yet.
+- Architecture revisions drafted by `sdlc/run revise` (L-003) haven't run on a real answer yet.
 - PI mode (`cadence: pi`) hasn't run on a real PI yet; the capacity figures it needs depend on human minutes being
   logged (L-008).
 - The UX design step (L-029) hasn't run on a feature yet; BRF-003 is the first.
@@ -371,3 +371,15 @@ Oldest first. Add new entries at the end, with the next free ID, in this form:
   - Evidence: PLAN-002/TASK-22 (fitness-tracker, BRF-003 ledger, records #436) logged $2.18; the agents cost $1.67. Its implementation run logged $0.5033 (sonnet: 10,723 output, 1,377,777 cache-read tokens) and the round-2 fix, which `sdlc/run fix` runs by resuming that session (`claude -p --resume`), logged $0.5845 (12,700 output, 1,651,697 cache read) in 18 s: the CLI's `modelUsage` and `total_cost_usd` count the whole session, earlier runs included, while `duration_ms` is the run's own. The fix itself cost $0.08. Every resumed round since the first Plan was logged the same way: in fitness-tracker's ledgers 56 implementation entries of round 2 or later hold their session's earlier runs, about $107 counted twice (BRF-001 $102 of $522, BRF-003 $4.49 of $68.60).
   - Lesson: a runtime's usage figures have a scope (one call, one run, one session); find it out before logging, and test the logger against a resumed run, not just a fresh one: a sum over entries is only right if no two entries count the same work.
   - Change: `adapters/claude-code/run_agent.py` keeps each session's last result in `.sdlc/agent-sessions/<session-id>.json` (outside git) and, on `--resume`, passes it to `log_usage.py --baseline` (or, for a session from before this change, the newest raw result of that session in the worktree's `.sdlc/runs/`); `log_usage.py` logs only what the run added, per model (`run_delta`), and so does the summary's `cost_usd` that `sdlc/run` reports. If any figure is below the baseline's, the runtime reported the run alone, and the entry is logged as it came. Offline test `tests/test_agent_usage.py` (fake `claude` CLI), run by this repository's checks. Entries already in products' ledgers are not changed by this release.
+- **L-050** (2026-12-18) The artifact names misled people: "Design" read as UX design, and "Spec" meant two things
+  - Evidence: feedback from a team trying the framework: `DES` (the technical design) was taken for UX design, next to `UXD`; and the per-Brief Spec (`SPEC-NNN`) collided with the idea of a living feature spec, the consolidated description of what a feature does today, which the framework didn't have. With people of different levels of framework knowledge on one team, "Spec" and "Feature Spec" side by side would be confused. "Change request" was not free as the new name: the framework uses it for a pull or merge request in about 300 places.
+  - Lesson: name an artifact after what it is to someone who hasn't read the conventions, and give each name one meaning: a document that describes a change and a document that describes the present are different artifacts and need different words. Check a new name against the words the framework already uses.
+  - Change: Spec → **Change proposal** (`CP-NNN`, `type: proposal`, `agents/proposal.md` v4, `templates/proposal.md`, `check_proposal.py`, step and usage phase `proposal`, acceptance and feedback outcome `proposal_change`); Design → **Architecture** (`ARCH-NNN`, `type: architecture`, `agents/architecture.md`, `templates/architecture.md`, `check_architecture.py`, step and phase `architecture`, review verdict `architecture_conformance`, hand-over `needs_architecture_step`); UX design gets its own usage phase `ux`. New: the **Feature Spec** (`sdlc/features/<feature>.md`, `templates/feature-spec.md`, conventions: Feature Spec), how a feature behaves today, consolidated by the proposal agent (consolidation mode) once a Change proposal's milestones are accepted, items keeping their CP IDs; checked by `check_feature_spec.py` in `sdlc-validate.sh`. Products upgrade with `sdlc/tools/migrate_names.py`, which renames their SPEC/DES files and rewrites IDs and names in their own files under `sdlc/`. Offline test `tests/test_rename.py`. Log entries above keep the old names.
+- **L-051** (2026-12-18) A Feature Spec left to an agent's role card goes stale, and an agent choosing the feature at consolidation time files the same behaviour in different places
+  - Evidence: L-050 added the Feature Spec with consolidation as a mode of the proposal card only: no command started it and no check noticed when it was skipped, so a delivered Change proposal could stay out of the Feature Specs, and they would stop being the source of truth. Where its items go was decided by the agent at consolidation time, so two runs could file the same behaviour under different features and the specs would fragment. Raised by the PM in review of PR 10 (Dec 2026).
+  - Lesson: a step that only a card asks for gets skipped under time pressure; give it a command, a place in `status` and in `auto`. Decide a mapping once, early, by a human, and let the later step only follow it.
+  - Change: Change proposal rule 12: `features` names the Feature Specs a Change proposal changes (`new:<name>` for a new one), proposed by the proposal agent and confirmed by the PM at its gate (approval checklist), checked by `check_proposal.py`; `check_feature_spec.py` checks that a listed Change proposal names the feature. New step 7a, `sdlc/run consolidate CP-NNN` (`run_finish.py`): once every milestone of its Plan is accepted, the proposal agent (card v4, consolidation mode) writes exactly the named Feature Specs in its own worktree, the checks run with one fix round, files outside them are refused, and "Consolidate CP-NNN into …" waits for the PM; `--approve` merges it. A blocked agent stops with the PM's question. `readiness.py` (`sdlc/run status`) lists delivered Change proposals not yet consolidated; `sdlc/run auto` runs the step before it calls a Brief delivered. Offline tests in `tests/test_run_steps.py` and `tests/test_rename.py`.
+- **L-052** (2026-12-19) Decisions no human made piled up unreviewed, because nothing asked for them before a milestone was accepted
+  - Evidence: fitness-tracker's BRF-003 (PLAN-002) ran in the autonomous mode. Its digest held 36 entries on 19 Dec 2026, all still `to_confirm`: 6 AI gate approvals in the tech lead's place, 3 relaxed reviews and 27 agent decisions, some of which asked the PM something real (TASK-18's icon drawing against the approved board, TASK-29's store size rules) or named follow-ups no task carried (TASK-6's dark-theme assertion, TASK-1's acceptance gate filter). Its milestones were signed off all the same: `accept --signoff` never read the digest, and `auto` listed the entries only once every milestone was accepted. The tech lead asked where the agents' open questions had been logged; nobody had looked at them. In the supervised mode the only choices for a blocking question were to answer it now or leave the task waiting.
+  - Lesson: a log of things to confirm needs a gate that reads it, at the last point where a wrong call is still cheap to fix; a count in `status` is not a gate. And a human who could postpone a question, the way the autonomous mode does, keeps a task moving without losing the question.
+  - Change: Acceptance rule 9: `build_acceptance.py` lists the Brief's digest entries still `to_confirm` (from the protected branch; all but a later milestone's tasks') under `autonomy`, with `summary.decisions_to_confirm`, and `signoff_problems` refuses `accepted` until each is confirmed or overturned (`sdlc/run digest`); a rejection doesn't wait. New `--defer Q-…[: answer]` on `sdlc/run task` and `fix`, in either mode: the agent goes on with its recommended option (or the human's) as a provisional answer, and `records` adds a `deferred` digest entry, so supervised Briefs get a digest too; refused for a `changes_artifact` or `needs_change_in` question. An overturned `deferred` entry is handled like an agent's decision. Conventions (Task questions, Acceptance), README, orchestrator card v10, design/autonomy.md, acceptance template. Offline tests in `tests/test_run_steps.py`.

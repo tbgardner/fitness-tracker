@@ -26,7 +26,7 @@ eligibility:
   no_new_story_or_capability: true
   no_new_or_changed_api_operation: true     # the helper calls the existing createWorkout as the user
   no_data_model_change: true
-  no_new_component_or_decision: true        # COMP-11 harness (tests/acceptance-helper/**, Q-TASK-12-3); DES-001 §9 still holds
+  no_new_component_or_decision: true        # COMP-11 harness (tests/acceptance-helper/**, Q-TASK-12-3); ARCH-001 §9 still holds
   no_nfr_threshold_change: true
   no_constitution_exception: true
   fits_one_task: true                       # size S
@@ -45,8 +45,8 @@ task:
   writes_tests: []
   components: [COMP-11]
   context:
-    - "DES-001 §3.1 (Cognito client), §9, §10"
-    - "DES-001.openapi.yaml createWorkout"
+    - "ARCH-001 §3.1 (Cognito client), §9, §10"
+    - "ARCH-001.openapi.yaml createWorkout"
     - "PLAN-001 Q-TASK-12-3, PLAN-001/TASK-14 Q-TASK-14-2, PLAN-001/TASK-21 Q-TASK-21-2"
     - "tests/acceptance-helper/**, .github/scripts/start-acceptance-helper.sh"
   change: >

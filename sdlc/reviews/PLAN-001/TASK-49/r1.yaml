@@ -29,10 +29,10 @@ ai_review:
         - "LoginE2eTest.`tc_2_1_1 login shows the user's own workout, PRs and profile` (LoginE2eTest.kt:18): the name starts with the underscore form of the case ID, and it runs at e2e level (browser, e2eTest(\"TC-2.1.1\"))"
         - "Given: a verified user from signUpAndVerify (LoginE2eTest.kt:20-21), with an example.com email tagged per run by accounts.email. One workout is logged through the acceptance helper's logWorkout (FLC-004) at LoginE2eTest.kt:24-32: back-squat, 1 × (5, 100.0), 2026-03-01T10:00 +00:00. That is a past date, as TST-001 test_data asks for the real clock. The call has the same shape as ExerciseE2eTest.kt:20-28. The fail(\"not implemented …\") is removed."
         - "When: logIn with the same credentials (LoginE2eTest.kt:35-36), unchanged from TASK-14"
-        - "Then, workout on the calendar: showMonthOf(\"2026-03-01\") (HistoryJourney.kt:70) and seeDotInside(\"2026-03-01\", \"Legs dot\") (HistoryJourney.kt:82) find the cell by the label \"Calendar day 2026-03-01\" and the dot \"Legs dot\" in it, as DES-001 §3.2 names them. back-squat's main group is legs (DES-001-catalogue.yaml:38)."
-        - "Then, PRs and profile: the screen names \"PRs\" and \"Profile\" (DES-001 §3.2) are checked at LoginE2eTest.kt:42-45, as TASK-14 wrote them, plus a navigation click (see F-1)"
-  design_conformance:
-    - id: "DES-001 §3.2"
+        - "Then, workout on the calendar: showMonthOf(\"2026-03-01\") (HistoryJourney.kt:70) and seeDotInside(\"2026-03-01\", \"Legs dot\") (HistoryJourney.kt:82) find the cell by the label \"Calendar day 2026-03-01\" and the dot \"Legs dot\" in it, as ARCH-001 §3.2 names them. back-squat's main group is legs (ARCH-001-catalogue.yaml:38)."
+        - "Then, PRs and profile: the screen names \"PRs\" and \"Profile\" (ARCH-001 §3.2) are checked at LoginE2eTest.kt:42-45, as TASK-14 wrote them, plus a navigation click (see F-1)"
+  architecture_conformance:
+    - id: "ARCH-001 §3.2"
       verdict: met
       evidence:
         - "Texts.CALENDAR/PRS/PROFILE = \"Calendar\"/\"PRs\"/\"Profile\" (Journey.kt:49-51)"
@@ -47,7 +47,7 @@ ai_review:
     - id: F-1
       severity: minor
       about: "LoginE2eTest.kt:42-45 / PLAN-001/TASK-49 description"
-      text: "The task says the rest of the test stays as TASK-14 wrote it, but the Then now also clicks \"PRs\" and \"Profile\" before it checks the screen names. The author disclosed this. The case's then is not stricter because of it. The clicks use the DES-001 §3.2 screen names as buttons, as HistoryE2eTest.kt:73 and AccountJourney.kt:38 already do, so the test fails on nothing that the case and the Design don't state. It is still a small step outside the task's text."
+      text: "The task says the rest of the test stays as TASK-14 wrote it, but the Then now also clicks \"PRs\" and \"Profile\" before it checks the screen names. The author disclosed this. The case's then is not stricter because of it. The clicks use the ARCH-001 §3.2 screen names as buttons, as HistoryE2eTest.kt:73 and AccountJourney.kt:38 already do, so the test fails on nothing that the case and the Architecture don't state. It is still a small step outside the task's text."
       suggestion: "No change needed for this task. If the planner wants the TASK-14 Then kept exactly, remove the two clicks in a later test task."
       waits_on: null
     - id: F-2

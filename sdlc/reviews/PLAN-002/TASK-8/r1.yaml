@@ -27,7 +27,7 @@ ai_review:
       verdict: proven
       evidence:
         - "WideCalendarE2eTest.kt:22 tst_002_tc_6_1_1 at 1280 x 800 the whole month and the whole workout of 2026-03-08 are visible side by side (e2eBrowser, level e2e)"
-        - "Window set to 1280 × 800 (WideCalendarE2eTest.kt:28); workout logged on 2026-03-08 with 5 catalogue exercises (DES-001-catalogue.yaml has Deadlift and Overhead Press) × 3 sets, then 2026-03-08 clicked"
+        - "Window set to 1280 × 800 (WideCalendarE2eTest.kt:28); workout logged on 2026-03-08 with 5 catalogue exercises (ARCH-001-catalogue.yaml has Deadlift and Overhead Press) × 3 sets, then 2026-03-08 clicked"
         - "Then: every exercise name and every set text inside the window (WideCalendarJourney.kt:80-91); all 31 day cells inside the window (:55); panel right of the month and sharing its height (:65-77); screenshot saved"
         - "TST-001 also has TC-6.1.1, so the tst_002 prefix is required and present"
     - id: TC-6.1.2
@@ -42,7 +42,7 @@ ai_review:
       evidence:
         - "WideCalendarUiTest.kt:71 tst_002_tc_6_2_1 clicking 2026-03-10 lists its workout next to the month and the workout can be opened (ui)"
         - "Data: Barbell Bench Press on 2026-03-08, Back Squat on 2026-03-10; click by touch (selectDay without byAction)"
-        - "Then: Back Squat in the panel, panel side by side, Bench Press not in the panel, row opened and 'Save workout' shown (the same proof as CalendarUiTest.kt:103 for SPEC-001/US-8.AC-4)"
+        - "Then: Back Squat in the panel, panel side by side, Bench Press not in the panel, row opened and 'Save workout' shown (the same proof as CalendarUiTest.kt:103 for CP-001/US-8.AC-4)"
     - id: TC-6.3.1
       verdict: proven
       evidence:
@@ -70,17 +70,17 @@ ai_review:
       evidence:
         - "WideCalendarUiTest.kt:166 tc_6_6_1 a day with no workout shows only a Log workout button in the day panel (ui)"
         - "Empty API, 2026-03-12 selected (asserted); the panel exists, holds a clickable 'Log workout', and dayPanelTexts() == ['Log workout'] (no other text)"
-  design_conformance:
+  architecture_conformance:
     - id: "TST-002 strategy (ui level)"
       verdict: met
       evidence:
-        - "Width set in the test window with allowWide (WideCalendarScreens.kt:59-67); clock and time zone injected; elements found by the DES-002 §3.2 words ('Day panel', 'Log workout', 'Calendar day <date>', Selected state)"
+        - "Width set in the test window with allowWide (WideCalendarScreens.kt:59-67); clock and time zone injected; elements found by the ARCH-002 §3.2 words ('Day panel', 'Log workout', 'Calendar day <date>', Selected state)"
         - "Accessibility scan runs on every test: logInAs → click → scanAccessibility (AuthScreens.kt:84-88), plus selectDay (WideCalendarScreens.kt:113)"
     - id: "TST-002 strategy (e2e level)"
       verdict: met
       evidence:
         - "Browser window 1280 × 800, workout created on 2026-03-08 (test_data); users on example.com with a run tag; screenshot per case"
-    - id: "DES-002 §3.2 Day panel"
+    - id: "ARCH-002 §3.2 Day panel"
       verdict: met
       evidence:
         - "NavigationTexts.DAY_PANEL = 'Day panel' (UiHarness.kt:182); DAY_PANEL (WideCalendarJourney.kt:16); sets read as '<reps> × <weight>' (HistoryJourney.kt:26)"

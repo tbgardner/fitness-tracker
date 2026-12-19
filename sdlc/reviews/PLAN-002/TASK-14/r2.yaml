@@ -22,13 +22,13 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-1.AC-3
+    - id: CP-002/US-1.AC-3
       verdict: met
       evidence:
         - "check_ux.py runs on UXD-002-theme.yaml in the sdlc job (.github/scripts/sdlc-validate.sh), which runs on every pull request"
         - "Theme.kt:29-48 carries every theme colour unchanged (D-2), so the computed contrast is the one on screen; check-visual-refresh.sh theme now enforces this on every pull request (pr-pipeline.yml:73-76)"
         - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:60 'TST-002 TC-1.3.2 ...' passes in the Acceptance gate"
-    - id: SPEC-002/US-1.AC-4
+    - id: CP-002/US-1.AC-4
       verdict: met
       evidence:
         - "This task's share is the check that can fail; removing the 21 literals and wiring the step in (TC-1.4.1) is PLAN-002/TASK-27"
@@ -43,11 +43,11 @@ ai_review:
       verdict: proven
       evidence:
         - "tests/acceptance/src/infra/visual-refresh-theme.test.ts:111 'TC-1.4.2 a screen source file with Color(0xFF123456) fails the colour check, which finds 1 colour value'. Infra level, the exact line Color(0xFF123456), asserts exit 1 and the count 1 (unchanged since round 1). Passes in the Acceptance gate on 5b24a7a."
-  design_conformance:
+  architecture_conformance:
     - id: D-2
       verdict: met
       evidence:
-        - ".github/scripts/generate-theme.py:47-118 writes AppTheme with the tokens of DES-002 §3.1, and LocalAppTheme"
+        - ".github/scripts/generate-theme.py:47-118 writes AppTheme with the tokens of ARCH-002 §3.1, and LocalAppTheme"
         - "app/build.gradle.kts:138 excludes the generated Theme.kt from ktlint; no UI library added"
         - "The committed Theme.kt is now compared with a fresh generation on every pull request (pr-pipeline.yml:73-76, sdlc job, no path condition)"
     - id: D-3
@@ -62,11 +62,11 @@ ai_review:
         - "theme runs in the job `kotlin` (pr-pipeline.yml:120-123) and in the job `sdlc validators` (pr-pipeline.yml:73-76), which runs on every pull request, also a theme-only one; it passed on 5b24a7a"
         - "Fixture test in the pipeline: pr-pipeline.yml 'Visual refresh checks (fixtures)' -> test-check-visual-refresh.sh; local run: 13 ok, exit 0"
         - "colours is not wired in yet; the task assigns that to TASK-27"
-    - id: SPEC-002/BR-3
+    - id: CP-002/BR-3
       verdict: met
       evidence:
         - "The colours check excludes only ui/theme/ (check-visual-refresh.sh:40) and fails on a literal elsewhere (test-check-visual-refresh.sh:31-34)"
-    - id: SPEC-002/NFR-1
+    - id: CP-002/NFR-1
       verdict: met
       evidence:
         - "check_ux.py on every pull request through the sdlc job; TC-1.3.2 passes"

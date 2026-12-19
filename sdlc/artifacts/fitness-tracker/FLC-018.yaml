@@ -46,7 +46,7 @@ task:
   writes_tests: []
   components: [COMP-11]
   context:
-    - DES-001 §4 D-10
+    - ARCH-001 §4 D-10
     - runbooks/TASK-57.md
   change: >
     1. .github/workflows/release.yml: in both jobs, set up Ruby with ruby/setup-ruby pinned to a commit SHA (ruby-version 3.3,

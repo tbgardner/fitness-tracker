@@ -23,11 +23,11 @@ ai_review:
   reviewer: "reviewer@3 (Claude Code / claude-opus-5-5)"
   acceptance_criteria: []  # task covers: []
   test_cases: []           # task tests: []
-  design_conformance:
+  architecture_conformance:
     - id: D-9
       verdict: met
       evidence:
-        - ".github/workflows/deploy.yml:89 deploys fitness-dev and fitness-account (the account-level budget stack goes out with dev, DES-001 §10)"
+        - ".github/workflows/deploy.yml:89 deploys fitness-dev and fitness-account (the account-level budget stack goes out with dev, ARCH-001 §10)"
         - ".github/workflows/deploy.yml:126 deploys fitness-prod"
         - "infra/bin/fitness.ts:11 defines fitness-${environmentName} (dev, prod); infra/bin/fitness.ts:21 defines fitness-account"
     - id: D-12
@@ -38,11 +38,11 @@ ai_review:
         - "Only deploy-dev (:67) and deploy-prod (:105) request id-token: write; the workflow default is contents: read (:13-14)"
         - "infra/bootstrap/github-oidc.yaml:69-74 deploy role trusts only the environment:dev and environment:prod subjects"
         - "sdlc/artifacts/fitness-tracker/runbooks/TASK-1.md:50-53 limits dev and prod to main and makes the tech lead the required reviewer of prod"
-    - id: "DES-001 §9"
+    - id: "ARCH-001 §9"
       verdict: met
       evidence:
         - ".github/workflows/deploy.yml:80-84 and :118-122 assume the OIDC role through vars.AWS_DEPLOY_ROLE_ARN with mask-aws-account-id: true; no secrets referenced; no step prints identities or emails"
-    - id: "DES-001 §10"
+    - id: "ARCH-001 §10"
       verdict: met
       evidence:
         - ".github/workflows/deploy.yml:62-64 job-level concurrency group deploy-dev, so a dev deployment never waits on a prod approval"
@@ -51,7 +51,7 @@ ai_review:
   findings:
     - id: F-6
       severity: note
-      about: ".github/workflows/deploy.yml:62-64; DES-001 §10"
+      about: ".github/workflows/deploy.yml:62-64; ARCH-001 §10"
       text: >
         GitHub keeps only one pending job per concurrency group. Suppose merges B and C both arrive while A's deploy-dev
         is still running. B's deploy-dev is then cancelled and C's runs. Dev still ends up with all of B's changes,

@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-4.AC-1
+    - id: CP-001/US-4.AC-1
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:99-121 (send: createWorkout, then onSaved), built by TASK-41; the calendar dot comes from TASK-46. The task description says the app already does what the case checks."
@@ -35,8 +35,8 @@ ai_review:
         - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/LogWorkoutE2eTest.kt:32 `tc_4_1_1 a saved workout shows a chest dot on today in the calendar`. The name starts with the case ID. It uses the case's data, Barbell Bench Press 10×60, 8×65, 6×70 (:46). It asserts 'Chest dot' inside today's cell (CHEST_DOT :17). Level e2e."
         - "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/LogWorkoutE2eTest.kt:31 tc_4_1_1_aSavedWorkoutShowsAChestDotOnTodayInTheCalendar: same data (:46), same Chest dot assertion, level e2e."
         - "The tests encode the case correctly. Per the human's decision on Q-TASK-65-2, the run against dev is the post-deployment job after this change and FLC-019 merge. It doesn't run on the change request (_shared §11: 'not run here')."
-  design_conformance:
-    - id: "DES-001 §3.2"
+  architecture_conformance:
+    - id: "ARCH-001 §3.2"
       verdict: met
       evidence:
         - "LogWorkoutScreen.kt:337-339 'Add set to <exercise name>' (ScreenLabels.addSet), unchanged"

@@ -6,7 +6,7 @@ import org.snakeyaml.engine.v2.api.Load
 import org.snakeyaml.engine.v2.api.LoadSettings
 
 /** The approved catalogue, copied into the module's resources by the build (backend/build.gradle.kts). */
-private const val CATALOGUE_RESOURCE = "/DES-001-catalogue.yaml"
+private const val CATALOGUE_RESOURCE = "/ARCH-001-catalogue.yaml"
 
 private val ENTRY_KEYS = setOf("id", "name", "main", "secondary")
 

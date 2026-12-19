@@ -53,12 +53,12 @@ ai_review:
         - "iOS: the same order with ComposeUiTest.waitUntil (iOS ExerciseE2eTest.kt assertPickerShown)."
         - "Browser: seePickerAfterSave waits for getByLabel(\"Name\", exact).first() to reach DETACHED before it waits for the search field (ExerciseJourney.kt:53-57). seeRowInPicker then waits for exact page text \"Landmine Press\" after searching."
         - "The data matches the case on all three platforms: Landmine Press, main shoulders, secondary chest, a fresh verified user that is logged in."
-  design_conformance:
-    - id: DES-001 §3.2
+  architecture_conformance:
+    - id: ARCH-001 §3.2
       verdict: met
       evidence:
         - "Unchanged since round 2: \"Log workout\", \"Add exercise\", \"Search exercises\", \"Date and time\" and the per-set labels come from WorkoutTexts. No \"New workout\", \"Add set\" or \"Reps set\" is left."
-    - id: TST-001 test_data (catalogue from DES-001-catalogue.yaml; e2e dates well in the past)
+    - id: TST-001 test_data (catalogue from ARCH-001-catalogue.yaml; e2e dates well in the past)
       verdict: met
       evidence: ["CatalogueData.kt:13-73, unchanged; TC-5.1.1 uses March 2026"]
     - id: TST-001 levels (ui: API faked from the contract, Cognito client faked; e2e: full app against dev)
@@ -71,8 +71,8 @@ ai_review:
       waits_on: Q-TASK-21-3
       text: >
         Still open, carried over from round 1. Every level guesses weight × reps (PreviousPerformanceUiTest.kt:46; assertPreviousSets
-        on all three e2e platforms) and the shown date "8 March". SPEC-001/US-5.AC-1 says "reps × weight". Neither the Spec nor the
-        Design gives a date format.
+        on all three e2e platforms) and the shown date "8 March". CP-001/US-5.AC-1 says "reps × weight". Neither the Change proposal nor the
+        Architecture gives a date format.
       suggestion: Once Q-TASK-21-3 is answered (with the date format included), make the regexes and date checks match.
     - id: F-6
       severity: major

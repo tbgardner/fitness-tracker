@@ -9,7 +9,7 @@ title: "Put both Cognito user pools on the Lite feature plan"
 status: done               # draft | in_review | approved | done | rejected — done 2026-12-18: #501 merged (d746c71); dev acceptance run 50358003839 passed on Lite
 origin: >
   Cost Explorer, Cognito, 2026-12-01 to 2026-12-18 (daily export from the tech lead): $0 through 12-11, then $17.70, $24.75, $9.42,
-  $15.69, $18.855, $17.37 and $11.01 a day, $114.80 in all, against SPEC-001/NFR-4 (whole product at most $10 a month). Every daily
+  $15.69, $18.855, $17.37 and $11.01 a day, $114.80 in all, against CP-001/NFR-4 (whole product at most $10 a month). Every daily
   amount is a whole number of $0.015, the Essentials price per monthly active user (MAU) past the free 10,000 MAU per account; Lite
   ($0.0055) and Plus ($0.02) don't divide them. The CDK user pool sets no feature plan, so AWS created both pools on Essentials.
   The users are the acceptance tests' own: the job "Acceptance tests against dev" (deploy.yml) ran 238 times from 12-01 to 12-18,
@@ -21,7 +21,7 @@ drafted_by: "Claude (project thread), for the tech lead"
 affects:
   acceptance_criteria: []
   rules: []
-  nfrs: [SPEC-001/NFR-4]   # the cost the change brings back towards; its threshold is unchanged
+  nfrs: [CP-001/NFR-4]   # the cost the change brings back towards; its threshold is unchanged
   test_cases: []
 
 eligibility:

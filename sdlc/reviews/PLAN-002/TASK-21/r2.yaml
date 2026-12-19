@@ -22,25 +22,25 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-1.AC-1
+    - id: CP-002/US-1.AC-1
       verdict: met
       evidence:
         - "Theme on the shared controls of the screens before login: Controls.kt:112-115 (Title, headline, upper case), Controls.kt:125 (Hint, small), Controls.kt:168-181 (LabelledField, bodyStrong, accent cursor, surface_raised, border, caption), Controls.kt:204-205 (checkbox, theme corner), Controls.kt:222-227 (PrimaryButton, accent, medium corner, action, upper case), Controls.kt:241-246 (TextButton, bodyStrong, accent)"
         - "UXD-002 §3 layouts: Log in has Email, Password, Log in, Forgot password, then Sign up last (LoginScreen.kt:57-62). Sign up (SignUpScreen.kt:75-103), Verify your email (VerifyYourEmailScreen.kt:77-83) and code entry (CodeEntryScreen.kt:70-74) already follow title, fields, primary button. Password reset keeps two steps with no divider, as Q-TASK-21-1 option a decided (ForgotPasswordScreen.kt:88-101). The wordmark comes with TASK-26 (task description)"
         - "The PM's sign-off against the mockups is part of milestone acceptance, not of this review"
   test_cases: []           # the task has no tests and no writes_tests
-  design_conformance:
-    - id: "DES-002 §3.2 (Unchanged: sign-up, code entry, login, verify your email, password reset)"
+  architecture_conformance:
+    - id: "ARCH-002 §3.2 (Unchanged: sign-up, code entry, login, verify your email, password reset)"
       verdict: met
       evidence:
         - "No label, string resource, field or click handler changed. The only change to a screen is the order of two existing buttons on Log in (LoginScreen.kt:61-62)"
         - "Acceptance gate (ui): success, with no test file in the diff"
-    - id: "DES-002 §3.2 upper-case display text (Q-7)"
+    - id: "ARCH-002 §3.2 upper-case display text (Q-7)"
       verdict: met
       evidence:
         - "UpperCaseText (Controls.kt:99-109) draws text.uppercase() and sets the semantics text to the original words with clearAndSetSemantics, keeping heading() for Title. Used by Title (Controls.kt:114) and PrimaryButton (Controls.kt:227)"
         - "The ui gate finds controls by their mixed-case words and passes"
-    - id: "DES-002/D-2 (every colour, size and corner from the theme)"
+    - id: "ARCH-002/D-2 (every colour, size and corner from the theme)"
       verdict: met
       evidence: ["Controls.kt uses AppTheme tokens for every control on these screens; see F-8 for hand-written sizes left in controls these screens don't use"]
     - id: "UXD-002 §3 (layouts of Log in, Sign up, Verify your email, Password reset)"

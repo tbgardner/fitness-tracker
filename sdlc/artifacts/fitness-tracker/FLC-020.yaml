@@ -31,7 +31,7 @@ eligibility:
   fits_one_task: true                       # size S: deploy.yml, release.yml, one helper script
 
 artifact_changes:
-  - artifact: DES-001
+  - artifact: ARCH-001
     from_version: 19
     to_version: 20
     change: >-
@@ -45,7 +45,7 @@ artifact_changes:
   - artifact: PLAN-001
     from_version: 31
     to_version: 32
-    change: "Parent DES-001 v20; no task changes."
+    change: "Parent ARCH-001 v20; no task changes."
 
 task:
   id: FLC-020/TASK-1
@@ -59,9 +59,9 @@ task:
   writes_tests: []
   components: [COMP-11]
   context:
-    - DES-001 §4 D-10
-    - DES-001 §4 D-12
-    - DES-001 §10
+    - ARCH-001 §4 D-10
+    - ARCH-001 §4 D-12
+    - ARCH-001 §10
   change: >
     1. .github/workflows/deploy.yml: `deploy-prod` gets `needs: [deploy-dev, acceptance-dev]` and runs only when acceptance-dev
     succeeded. 2. Override: a `workflow_dispatch` trigger with a required input `override_reason`; in a manual run from main with

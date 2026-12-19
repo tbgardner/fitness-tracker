@@ -42,8 +42,8 @@ ai_review:
       evidence:
         - "ui/.../history/EditWorkoutUiTest.kt `tc_11_2_1 …`: '3 March 2027' and Cancel are shown, deleteCalls == 0 before Cancel"
         - "after Cancel, the test waits until no clickable 'Cancel' is left (:150-152), then checks deleteCalls == 0 (:153), which proves the workout still exists; the checks of the screen-wide date and of the open workout from r1 are gone"
-  design_conformance:
-    - { id: DES-001 §3.2, verdict: met, evidence: ["the §3.2 labels are used as they are (HistoryScreens.kt HistoryTexts); 'Delete workout instead' is added as a proposal and is listed with the other words in Q-TASK-23-1 in the change request"] }
+  architecture_conformance:
+    - { id: ARCH-001 §3.2, verdict: met, evidence: ["the §3.2 labels are used as they are (HistoryScreens.kt HistoryTexts); 'Delete workout instead' is added as a proposal and is listed with the other words in Q-TASK-23-1 in the change request"] }
   findings:
     - id: F-8
       severity: note
@@ -51,7 +51,7 @@ ai_review:
       text: >-
         After Cancel, the test waits until no clickable control with the exact text "Cancel" is left (EditWorkoutUiTest.kt:150).
         If the edit screen ever has its own "Cancel" control (for example, to leave editing), that wait fails wrongly. Nothing in
-        SPEC-001 or DES-001 §3.2 gives the edit screen such a control, so for now this is information only.
+        CP-001 or ARCH-001 §3.2 gives the edit screen such a control, so for now this is information only.
       suggestion: "If PLAN-001/TASK-50 adds a Cancel control to the edit screen, look for the dialog's Cancel only inside the dialog."
       waits_on: null
   outcome: approved

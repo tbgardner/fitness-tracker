@@ -12,6 +12,11 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run task TASK-n --answer "Q-TASK-n-1: option a" [--answer ...] [--message FILE]
                                   answers the agent's open questions (the fix step, S4), then goes on as above:
                                   pr → review → merge → records
+  sdlc/run task TASK-n --defer Q-TASK-n-1 [--defer "Q-TASK-n-2: option b"]
+                                  postpones questions (L-052): the agent goes on with its recommended option (or
+                                  yours) as a provisional answer; the task's records add it to the Brief's digest,
+                                  which the milestone's sign-off waits for. Not for `changes_artifact` or
+                                  `needs_change_in` questions
   sdlc/run wave N|next [--dry-run] every ready agent task of Plan wave N on one start signal: test agents in parallel
                                   (sdlc/run.yaml → parallel), then `sdlc/run task` one task at a time; stops where
                                   `task` stops. Re-run it to continue.
@@ -25,14 +30,14 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
   sdlc/run fix TASK-n --answer "Q-TASK-n-1: option a" [--answer ...] [--revise]
                                   S4: answers to the agent's open questions, typed inline (repeat --answer, one
                                   per question; with --message FILE too, the file follows the answers). An answer
-                                  to a question with `changes_artifact: [DES-nnn|TST-nnn|PLAN-nnn]` (or any answer,
+                                  to a question with `changes_artifact: [ARCH-nnn|TST-nnn|PLAN-nnn]` (or any answer,
                                   with --revise) also queues a revision: `sdlc/run revise TASK-n` drafts it
   sdlc/run revise TASK-n [--dry-run]
                                   the owning agents draft the new versions an answer needs, in order on one branch:
-                                  Design (design agent: only the sections the answer needs), Test design (test-design
+                                  Architecture (architecture agent: only the sections the answer needs), Test design (test-design
                                   agent: strategy and levels only), then the Plan (planning agent; it always moves to
-                                  the new parents). One "Revise DES-nnn to vN and PLAN-nnn to vM" change request; the
-                                  task waits for it (merge refuses). Spec and Brief changes stay with the PM's step
+                                  the new parents). One "Revise ARCH-nnn to vN and PLAN-nnn to vM" change request; the
+                                  task waits for it (merge refuses). Change proposal and Brief changes stay with the PM's step
   sdlc/run revise TASK-n --approve [--as NAME]
                                   you reviewed the revision: confirms each artifact's approval checklist in that
                                   order, adds the approvals to the same change request, merges it, pulls; then
@@ -66,9 +71,13 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   "PLAN-nnn/TASK-n: …" change request that holds the confirm record
                                   (sdlc/reviews/…/human.yaml, with your findings) and the usage entries, so the task
                                   counts as merged and the tasks that depend on it can start
+  sdlc/run consolidate CP-nnn [--dry-run] | --approve [--as NAME] [--yes]
+                                  step 7a, once every milestone of the Change proposal's Plan is accepted: the proposal
+                                  agent consolidates its items into the Feature Specs its `features` names; opens
+                                  "Consolidate CP-nnn into …" and waits for the PM; --approve merges it
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
   sdlc/run answer ARTIFACT-ID --answer "Q-1: …" [--answer …] | --accept-recommendations [--except Q-n,…] [--as NAME]
-                                  your answers to a draft artifact's open questions (Brief, Spec, Design, Test design,
+                                  your answers to a draft artifact's open questions (Brief, Change proposal, Architecture, Test design,
                                   Plan, UX design, CON): its authoring agent applies them, the checks run, it is merged
                                   again as a draft; then its gate
   sdlc/run approve ARTIFACT-ID [--as NAME] [--part cases|strategy]
@@ -80,13 +89,13 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
 Autonomous run mode (run.yaml → autonomy; orchestrator card: Autonomous mode; sdlc/design/autonomy.md):
   sdlc/run auto BRF-nnn [--dry-run]
                                   one Brief from its approved version to accepted milestones: drafts, AI gates, waves,
-                                  acceptance reports; stops only at the Spec, UX design and milestone sign-off gates and
+                                  acceptance reports; stops only at the Change proposal, UX design and milestone sign-off gates and
                                   the hard stops. Run it again to continue
-  sdlc/run draft spec|design|test-design|plan BRF-nnn [--part cases|strategy] [--findings FILE] [--dry-run]
+  sdlc/run draft proposal|architecture|test-design|plan BRF-nnn [--part cases|strategy] [--findings FILE] [--dry-run]
                                   steps 2–4: the step's agent drafts the Brief's next artifact (packet: step_context.py);
                                   its checker and the validators run; it is merged as `status: draft`
   sdlc/run approve ARTIFACT-ID --agent [--part cases|strategy]
-                                  the AI gate: the gate-review agent approves a Design, Test design, Plan or fast-lane
+                                  the AI gate: the gate-review agent approves an Architecture, Test design, Plan or fast-lane
                                   record in the human's place (also `revise TASK-n --approve --agent`, `flc TASK-n
                                   --approve --agent`, `done FLC-nnn --agent`); its record goes to sdlc/reviews/gates/
   sdlc/run digest BRF-nnn [--confirm D-1,D-2|all] [--overturn D-n --message FILE]
@@ -106,7 +115,7 @@ Exit code 1 when the step failed or isn't allowed now."""
 #   run_flc        flc and done (fast-lane changes)
 #   run_steps      status and the task steps S1–S7: start, implement, pr, adopt, review, fix, merge, records; rerun
 #   run_task       task (the steps in order)
-#   run_finish     ship, accept, close and confirm
+#   run_finish     ship, accept, consolidate, close and confirm
 #   run_auto       use, wave, auto and digest
 import argparse
 from run_core import BASE
@@ -116,7 +125,7 @@ from run_flc import cmd_done, cmd_flc
 from run_steps import (cmd_adopt, cmd_fix, cmd_implement, cmd_merge, cmd_pr, cmd_records, cmd_rerun, cmd_review,
                        cmd_start, cmd_status)
 from run_task import cmd_task
-from run_finish import cmd_accept, cmd_close, cmd_confirm, cmd_ship
+from run_finish import cmd_accept, cmd_close, cmd_confirm, cmd_consolidate, cmd_ship
 from run_auto import cmd_auto, cmd_digest, cmd_use, cmd_wave
 
 
@@ -142,6 +151,11 @@ def main():
                            help='an answer to one of the agent\'s open questions, e.g. "Q-TASK-18-1: option a"; repeat for '
                                 'each question. Sent like --message (and posted on the change request unless --no-post)')
             p.add_argument('--no-post', action='store_true', help='send --message or --answer to the agent without posting it')
+            p.add_argument('--defer', action='append', metavar='Q[: ANSWER]',
+                           help='postpone a question (L-052): "Q-TASK-18-1" takes the agent\'s recommended option, "Q-TASK-18-1: option b" '
+                                '"yours; either way provisional: the task goes on and the question becomes a digest entry to '
+                                'confirm or overturn before the milestone is accepted. Refused for a question that changes an '
+                                'approved artifact or needs another component\'s change. Repeat for each question')
             p.add_argument('--force', action='store_true', help='run the agent even when an open blocking question needs '
                                                                 'another component\'s change (see FLC)')
             p.add_argument('--revise', action='store_true', help='these answers need new artifact versions (a Plan version by default), also for questions '
@@ -160,6 +174,11 @@ def main():
                         'then the task goes on')
     p.add_argument('--message', help='a file sent to the agent with the answers (like `sdlc/run fix --message`)')
     p.add_argument('--no-post', action='store_true', help='send --answer or --message without posting it')
+    p.add_argument('--defer', action='append', metavar='Q[: ANSWER]',
+                   help='postpone a question (L-052): "Q-TASK-18-1" takes the agent\'s recommended option, "Q-TASK-18-1: option b" '
+                '"yours; either way provisional: the task goes on and the question becomes a digest entry to '
+                'confirm or overturn before the milestone is accepted. Refused for a question that changes an '
+                'approved artifact or needs another component\'s change. Repeat for each question')
     p.add_argument('--force', action='store_true', help='with --answer: run the agent even when an open blocking question '
                                                         'needs another component\'s change')
     p.add_argument('--revise', action='store_true', help='with --answer: the answers need new artifact versions (drafted by '
@@ -167,7 +186,7 @@ def main():
     p.add_argument('--no-revise', action='store_true', help='with --answer: no new artifact version, even for a question '
                                                             'marked `changes_artifact`')
     p.set_defaults(fn=cmd_task)
-    p = sub.add_parser('revise', help='draft the Design, Test-design and Plan versions an answer needs (their owning agents), or approve and merge them')
+    p = sub.add_parser('revise', help='draft the Architecture, Test-design and Plan versions an answer needs (their owning agents), or approve and merge them')
     p.add_argument('task')
     p.add_argument('--approve', action='store_true', help='you reviewed the drafted revision: approve it and merge it')
     p.add_argument('--as', dest='as_', help='with --approve: approver name and role; default: git user.name')
@@ -202,6 +221,14 @@ def main():
     p.add_argument('--as', dest='as_', help='with --signoff: your name and role; default: git user.name')
     p.add_argument('--minutes', type=int, help='with --signoff: minutes you spent (logged as human usage)')
     p.set_defaults(fn=cmd_accept)
+    p = sub.add_parser('consolidate', help='step 7a: the proposal agent consolidates an accepted Change proposal into the '
+                                           'Feature Specs its `features` names; --approve: the PM approves and merges it')
+    p.add_argument('proposal', help='CP-nnn, every milestone of its Plan accepted')
+    p.add_argument('--approve', action='store_true', help='approve and merge the open consolidation change request')
+    p.add_argument('--as', dest='as_', help='with --approve: your name and role; default: git user.name')
+    p.add_argument('--yes', action='store_true', help='with --approve: skip the confirmation question')
+    p.add_argument('--dry-run', action='store_true', help='write the packet and stop')
+    p.set_defaults(fn=cmd_consolidate)
     p = sub.add_parser('ship', help='push this branch, open its change request, wait for the pipeline, merge, then pull '
                                     f'{BASE}: for changes made by hand')
     p.add_argument('--title', help="the change request's title (default: the commit's subject, or the branch name)")
@@ -221,11 +248,11 @@ def main():
     p.add_argument('target', help='TASK-n, or a change request number')
     p.set_defaults(fn=cmd_rerun)
     p = sub.add_parser('approve', help='approve a draft artifact (the human gate)')
-    p.add_argument('artifact', help='artifact id, e.g. SPEC-001, BRF-003, or CON for the constitution')
+    p.add_argument('artifact', help='artifact id, e.g. CP-001, BRF-003, or CON for the constitution')
     p.add_argument('--as', dest='as_', help='approver name and role, e.g. "Tiberiu (PM)"; default: git user.name')
     p.add_argument('--part', choices=['cases', 'strategy'], help='for a test design: approve only this part')
     p.add_argument('--agent', action='store_true', help='the AI gate (autonomous run mode): the gate-review agent approves '
-                                                        'a Design, Test design, Plan or fast-lane record in your place')
+                                                        'an Architecture, Test design, Plan or fast-lane record in your place')
     p.set_defaults(fn=cmd_approve)
     p = sub.add_parser('auto', help='autonomous run mode: one Brief from approved to accepted milestones, until a human gate or a hard stop')
     p.add_argument('brief', help='BRF-nnn, listed in sdlc/run.yaml → autonomy.briefs')
@@ -239,7 +266,7 @@ def main():
     p.add_argument('--dry-run', action='store_true', help='build the packet only')
     p.set_defaults(fn=cmd_draft)
     p = sub.add_parser('answer', help='your answers to a draft artifact\'s open questions: its author applies them; checks; merged')
-    p.add_argument('artifact', help='BRF-nnn, SPEC-nnn, DES-nnn, TST-nnn, PLAN-nnn, UXD-nnn or CON (a draft)')
+    p.add_argument('artifact', help='BRF-nnn, CP-nnn, ARCH-nnn, TST-nnn, PLAN-nnn, UXD-nnn or CON (a draft)')
     p.add_argument('--answer', action='append', metavar='TEXT', help='"Q-n: your answer"; repeat for each question')
     p.add_argument('--accept-recommendations', action='store_true',
                    help='answer every other open question with the option it recommends')

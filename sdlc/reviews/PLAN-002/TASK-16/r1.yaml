@@ -22,12 +22,12 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-9.AC-3
+    - id: CP-002/US-9.AC-3
       verdict: met
       evidence:
         - "infra/lib/identity/fitness-user-pool.ts:27 VERIFICATION_EMAIL_SUBJECT = 'Verify your new Liftbook account'; :69 passed as userVerification.emailSubject on the one user pool, used by both the dev and prod stacks"
         - "tests/acceptance/src/infra/account-email-subject.test.ts:45-47 TST-002 TC-9.3.1/9.3.2/9.3.3 pass, both run here and in the Acceptance gate"
-    - id: SPEC-002/US-9.AC-5
+    - id: CP-002/US-9.AC-5
       verdict: met
       evidence:
         - "fitness-user-pool.ts:69 the only change to the pool's props. emailStyle CODE, UserPoolEmail.withCognito() (:80) and the custom-sender wiring (:81, :84) are unchanged"
@@ -41,7 +41,7 @@ ai_review:
     - id: TC-9.3.2
       verdict: proven
       evidence:
-        - "account-email-subject.test.ts:46 'TST-002 TC-9.3.2 the password reset email names Liftbook in the subject and not \"Fitness tracker\"': passed. It uses the same single-template assertion (D-9, DES-002 §13)"
+        - "account-email-subject.test.ts:46 'TST-002 TC-9.3.2 the password reset email names Liftbook in the subject and not \"Fitness tracker\"': passed. It uses the same single-template assertion (D-9, ARCH-002 §13)"
     - id: TC-9.3.3
       verdict: proven
       evidence:
@@ -58,7 +58,7 @@ ai_review:
       verdict: proven
       evidence:
         - "account-email-subject.test.ts:51 'TST-002 TC-9.5.3 the password reset email differs from the recorded one only in the subject': passed"
-  design_conformance:
+  architecture_conformance:
     - id: D-9
       verdict: met
       evidence:
@@ -67,7 +67,7 @@ ai_review:
         - "COMP-9 paths (infra/lib/identity/email/**) are not touched"
         - "DoD 'second message template': the pool has no EmailSubjectByLink and no InviteMessageTemplate (infra/test/identity/identity.test.ts:55-56, passes), so it needs no open question"
         - "DoD 'cdk diff shows no other change': the pipeline job 'CDK synth and diff' succeeded. Adding emailSubject in CDK sets only VerificationMessageTemplate.EmailSubject and EmailVerificationSubject, and TC-9.5.x proves the other template fields unchanged. The hand-over says the other lines in the local diff are asset hashes from unbuilt local assets (see F-3)"
-    - id: SPEC-002/BR-5
+    - id: CP-002/BR-5
       verdict: met
       evidence:
         - "fitness-user-pool.ts:27 spells the name 'Liftbook' exactly so"

@@ -36,7 +36,7 @@ ai_review:
     - id: TC-9.3.1
       verdict: proven
       evidence:
-        - "tests/acceptance/src/infra/account-email-subject.test.ts:45 uses the shared expectLiftbookSubject (:28), the one assertion on the single template (DES-002 §13). It fails now on the old subject."
+        - "tests/acceptance/src/infra/account-email-subject.test.ts:45 uses the shared expectLiftbookSubject (:28), the one assertion on the single template (ARCH-002 §13). It fails now on the old subject."
     - id: TC-9.3.2
       verdict: proven
       evidence:
@@ -68,7 +68,7 @@ ai_review:
         - "tests/acceptance/src/infra/account-email-subject.test.ts:55 'TST-002 TC-9.7.1 the Android package name and the iOS bundle id are unchanged'"
         - "The test now runs the D-10 store-ids mode of check-visual-refresh.sh through the TASK-5 harness (runCheck, support/visual-refresh-script.ts:17) and requires exit 0 with no usage error (:57-58). It still compares the ids directly with .github/store-ids.txt (:60-66)."
         - "Ran here: the script exits 2 with 'usage: ... size|colours|theme', so the test fails only because TASK-15 hasn't added the check yet. The mode name 'ids' comes from PLAN-002/TASK-15 and is Q-TASK-13-1 (see F-6)."
-  design_conformance:
+  architecture_conformance:
     - id: D-9
       verdict: met
       evidence:
@@ -82,7 +82,7 @@ ai_review:
       verdict: met
       evidence:
         - "app-name-and-icon.test.ts:16-32 Android icon in app/src/androidMain/res; iOS AppIcon set in iosApp/iosApp/Assets.xcassets; :38-49 favicon in app/src/wasmJsMain/resources"
-    - id: "DES-002 §13 (one assertion for the three subject cases)"
+    - id: "ARCH-002 §13 (one assertion for the three subject cases)"
       verdict: met
       evidence:
         - "account-email-subject.test.ts:45-47 all three cases use expectLiftbookSubject"

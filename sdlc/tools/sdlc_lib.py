@@ -358,7 +358,7 @@ def case_owners(plan):
 
 
 # ---------------------------------------------------------------- usage attribution (conventions: Usage rule 3)
-PHASES = ('intake', 'spec', 'test_design', 'design', 'planning', 'orchestration', 'implementation', 'review',
+PHASES = ('intake', 'proposal', 'test_design', 'architecture', 'ux', 'planning', 'orchestration', 'implementation', 'review',
           'acceptance', 'release', 'feedback', 'fastlane', 'constitution', 'framework')
 
 
@@ -391,7 +391,7 @@ def _parent(data, prefix):
 
 
 def _case_verifies(root, case_id):
-    """The first item a test case verifies (SPEC-NNN/US-n.AC-m), from the Test designs under sdlc/artifacts/, or None."""
+    """The first item a test case verifies (CP-NNN/US-n.AC-m), from the Test designs under sdlc/artifacts/, or None."""
     for path in glob.glob(os.path.join(root, 'sdlc', 'artifacts', '**', 'TST-*.yaml'), recursive=True):
         d = yaml.safe_load(open(path, encoding='utf-8')) or {}
         for c in d.get('test_cases') or []:
@@ -402,7 +402,7 @@ def _case_verifies(root, case_id):
 
 def brief_of(root, subject, _seen=None):
     """Brief ID that a subject belongs to, or None for product-level work (constitution, framework).
-    subject: 'SPEC-001 v2', 'PLAN-001/TASK-7', 'ACC-001-MS-1', 'REL-001', 'FBK-002', 'FLC-003', 'CON', 'framework'."""
+    subject: 'CP-001 v2', 'PLAN-001/TASK-7', 'ACC-001-MS-1', 'REL-001', 'FBK-002', 'FLC-003', 'CON', 'framework'."""
     seen = _seen or set()
     s = subject.strip().split()[0]
     if s in seen:
@@ -416,7 +416,7 @@ def brief_of(root, subject, _seen=None):
     m = re.fullmatch(r'ACC-(\d+)-MS-\d+', s)
     if m:
         return brief_of(root, f'PLAN-{m.group(1)}', seen)
-    m = re.fullmatch(r'(SPEC|UXD|DES|TST|PLAN|BRF|REL|FBK|FLC)-\d+(?:/.*)?', s)
+    m = re.fullmatch(r'(CP|UXD|ARCH|TST|PLAN|BRF|REL|FBK|FLC)-\d+(?:/.*)?', s)
     if not m:
         raise LookupError(f'unrecognised subject: {subject!r}')
     art = s.split('/')[0]
@@ -425,12 +425,12 @@ def brief_of(root, subject, _seen=None):
         find_artifact(root, art)
         return art
     d = _load(find_artifact(root, art))
-    if kind == 'SPEC':
+    if kind == 'CP':
         nxt = _parent(d, 'BRF-')
-    elif kind in ('DES', 'TST', 'UXD'):
-        nxt = _parent(d, 'SPEC-')
+    elif kind in ('ARCH', 'TST', 'UXD'):
+        nxt = _parent(d, 'CP-')
     elif kind == 'PLAN':
-        nxt = _parent(d, 'DES-')
+        nxt = _parent(d, 'ARCH-')
     elif kind == 'REL':
         nxt = d.get('plan')
     elif kind == 'FBK':
@@ -469,19 +469,19 @@ def context_form_ok(entry):
     return any(re.fullmatch(f, entry.strip()) for f in CONTEXT_FORMS)
 
 
-# ---------------------------------------------------------------- changes to earlier Specs (conventions: Spec rule 10)
+# ---------------------------------------------------------------- changes to earlier Change proposals (conventions: Change proposal rule 10)
 SUPERSEDES = re.compile(r'`supersedes:\s*([^`]+)`')
 ITEM_DEF = re.compile(r'<a id="[^"]+"></a>\**((?:US-\d+\.AC-\d+)|(?:BR-\d+)|(?:NFR-\d+))\b')
-SPEC_ITEM = re.compile(r'(SPEC-\d+)/((?:US-\d+\.AC-\d+)|(?:BR-\d+)|(?:NFR-\d+))$')
+CP_ITEM = re.compile(r'(CP-\d+)/((?:US-\d+\.AC-\d+)|(?:BR-\d+)|(?:NFR-\d+))$')
 
 
 def _plain(text):
     return re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', text)
 
 
-def spec_items(text):
-    """Item definitions of a Spec: id -> {'line', 'story' (US-n for an AC), 'stories' (a BR's 'Applies to'),
-    'supersedes' [SPEC-NNN/ITEM, ...]}."""
+def proposal_items(text):
+    """Item definitions of a Change proposal: id -> {'line', 'story' (US-n for an AC), 'stories' (a BR's 'Applies to'),
+    'supersedes' [CP-NNN/ITEM, ...]}."""
     items, story = {}, None
     for line in text.split('\n'):
         h = re.match(r'^###\s+<a id="us-\d+"></a>(US-\d+)\b', line)
@@ -510,12 +510,12 @@ def story_caps(text):
     return out
 
 
-def all_specs(root):
-    """SPEC id -> (path, front matter, text) for every Spec under sdlc/artifacts/."""
+def all_proposals(root):
+    """CP id -> (path, front matter, text) for every Change proposal under sdlc/artifacts/."""
     out = {}
     for d, _, files in os.walk(os.path.join(root, 'sdlc', 'artifacts')):
         for f in files:
-            m = re.fullmatch(r'(SPEC-\d+)\.md', f)
+            m = re.fullmatch(r'(CP-\d+)\.md', f)
             if m:
                 p = os.path.join(d, f)
                 t = open(p, encoding='utf-8').read()
@@ -524,13 +524,13 @@ def all_specs(root):
 
 
 def supersessions(root, approved_only=True):
-    """Earlier item -> superseding item, from the `supersedes:` tags of (approved) Specs:
-    {'SPEC-001/US-4.AC-10': 'SPEC-002/US-1.AC-1', ...}."""
+    """Earlier item -> superseding item, from the `supersedes:` tags of (approved) Change proposals:
+    {'CP-001/US-4.AC-10': 'CP-002/US-1.AC-1', ...}."""
     out = {}
-    for sid, (_, fm, text) in sorted(all_specs(root).items()):
+    for sid, (_, fm, text) in sorted(all_proposals(root).items()):
         if approved_only and fm.get('status') != 'approved':
             continue
-        for iid, it in spec_items(text).items():
+        for iid, it in proposal_items(text).items():
             for old in it['supersedes']:
                 out.setdefault(old, f'{sid}/{iid}')
     return out
@@ -548,10 +548,75 @@ def all_cases(root):
     return out
 
 
-def retired_cases(root, by_spec=None):
-    """Cases whose first `verifies` item is superseded by an approved Spec (only by `by_spec`, if given):
+def retired_cases(root, by_proposal=None):
+    """Cases whose first `verifies` item is superseded by an approved Change proposal (only by `by_proposal`, if given):
     'TST-NNN/TC-x.y.z' -> superseding item."""
     sup = supersessions(root)
     return {ref: sup[c['verifies'][0]] for ref, c in all_cases(root).items()
             if c.get('verifies') and c['verifies'][0] in sup
-            and (by_spec is None or sup[c['verifies'][0]].startswith(by_spec + '/'))}
+            and (by_proposal is None or sup[c['verifies'][0]].startswith(by_proposal + '/'))}
+
+
+# ---------------------------------------------------------------- Feature Specs (conventions: Feature Spec)
+FEATURE_NAME = re.compile(r'^(new:)?([a-z0-9]+(?:-[a-z0-9]+)*)$')
+
+
+def proposal_features(meta):
+    """The feature names a Change proposal's `features` maps it to, without the `new:` mark: ['logging', …]."""
+    out = []
+    for f in meta.get('features') or []:
+        m = FEATURE_NAME.match(str(f).strip())
+        if m:
+            out.append(m.group(2))
+    return out
+
+
+def feature_specs(root):
+    """Feature name -> front matter of every Feature Spec under sdlc/features/."""
+    out = {}
+    for p in sorted(glob.glob(os.path.join(root, 'sdlc', 'features', '*.md'))):
+        out[os.path.basename(p)[:-3]] = front_matter(open(p, encoding='utf-8').read()) or {}
+    return out
+
+
+def proposal_plans(root, cp):
+    """(plan id, plan) of every Plan whose Architecture's parent is Change proposal `cp`."""
+    out = []
+    for d, _, files in os.walk(os.path.join(root, 'sdlc', 'artifacts')):
+        for f in sorted(files):
+            if not re.fullmatch(r'PLAN-\d+\.yaml', f):
+                continue
+            plan = yaml.safe_load(open(os.path.join(d, f), encoding='utf-8')) or {}
+            arch = next((p['id'] for p in plan.get('parents') or [] if str(p.get('id', '')).startswith('ARCH-')), None)
+            try:
+                ameta = front_matter(open(find_artifact(root, arch), encoding='utf-8').read()) if arch else {}
+            except LookupError:
+                ameta = {}
+            if cp in [p.get('id') for p in (ameta or {}).get('parents') or []]:
+                out.append((plan.get('id', f[:-5]), plan))
+    return out
+
+
+def milestones_not_accepted(root, plan_id, plan):
+    """The Plan's milestones without an accepted acceptance report (sdlc/releases/ACC-<plan number>-MS-n.yaml)."""
+    left = []
+    for ms in plan.get('milestones') or []:
+        p = os.path.join(root, 'sdlc', 'releases', f"ACC-{plan_id.split('-', 1)[1]}-{ms['id']}.yaml")
+        doc = yaml.safe_load(open(p, encoding='utf-8')) if os.path.isfile(p) else None
+        if ((doc or {}).get('pm_signoff') or {}).get('decision') != 'accepted':
+            left.append(f"{plan_id}/{ms['id']}")
+    return left
+
+
+def consolidation(root, cp, meta=None):
+    """Where Change proposal `cp` stands on its way into the Feature Specs:
+    {'features': names it maps to, 'pending': names whose Feature Spec doesn't list it yet, 'plans': its Plan ids,
+     'not_accepted': milestones still to accept}. Consolidated when it has features and nothing is pending."""
+    if meta is None:
+        meta = front_matter(open(find_artifact(root, cp), encoding='utf-8').read()) or {}
+    names = proposal_features(meta)
+    specs = feature_specs(root)
+    pending = [n for n in names if cp not in [str(c) for c in (specs.get(n) or {}).get('change_proposals') or []]]
+    plans = proposal_plans(root, cp)
+    return {'features': names, 'pending': pending, 'plans': [p for p, _ in plans],
+            'not_accepted': [m for p, pl in plans for m in milestones_not_accepted(root, p, pl)]}

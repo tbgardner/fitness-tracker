@@ -1,6 +1,6 @@
 ---
 card: orchestrator
-version: 9
+version: 10
 step: 5–7 (implementation, review, hand-off to acceptance)
 status: ready
 ---
@@ -76,21 +76,22 @@ Use the task's `review` field. If it's absent, the mode is `human` for:
 Every other task is `ai`. `build_context.py` prints the effective mode in the packet header. Run settings can add human gates, never remove these.
 
 ## Stop and ask the human when
-- An agent raises an open question. Pause that task and pass the question on to the human, quoting the agent's words. A question about an approved artifact goes to the step that owns it: Spec, Test design, Design or Plan. Start the agent of that step (planning, design, test design) only when the human says so. One exception: a question marked `changes_artifact` with the Plan, the Design or the Test design (`_shared.md` §2). The human's answer to it is the go-ahead for their owning agents to **draft** the new versions (`sdlc/run revise TASK-n`, revision mode of the design, test-design and planning cards), in that order, as one change request; the Plan always comes along, because it pins the other two. The design agent only amends the sections the answer needs; a real design decision comes back as `needs_design_step` for the human to run in full. Approving and merging stays with the human (`sdlc/run revise TASK-n --approve`, one checklist per artifact). Until it is merged, the task waits: no review, no merge. After it, merge the protected branch into the task branch and have the task's agent check the task against the new versions before the review. Spec versions are still started by the human (the PM). The same holds for a blocking question with `needs_change_in: [COMP-n]`: the answer is the go-ahead for the fast-lane agent to draft the record and its change (`sdlc/run flc TASK-n`); approving, merging and marking it done stay with the human (`sdlc/run flc TASK-n --approve`, which ends with `sdlc/run done`). Then the task's agent merges the protected branch and closes the question before the pipeline runs again.
+- An agent raises an open question. Pause that task and pass the question on to the human, quoting the agent's words. A question about an approved artifact goes to the step that owns it: Change proposal, Test design, Architecture or Plan. Start the agent of that step (planning, design, test design) only when the human says so. One exception: a question marked `changes_artifact` with the Plan, the Architecture or the Test design (`_shared.md` §2). The human's answer to it is the go-ahead for their owning agents to **draft** the new versions (`sdlc/run revise TASK-n`, revision mode of the design, test-design and planning cards), in that order, as one change request; the Plan always comes along, because it pins the other two. The architecture agent only amends the sections the answer needs; a real design decision comes back as `needs_architecture_step` for the human to run in full. Approving and merging stays with the human (`sdlc/run revise TASK-n --approve`, one checklist per artifact). Until it is merged, the task waits: no review, no merge. After it, merge the protected branch into the task branch and have the task's agent check the task against the new versions before the review. Change proposal versions are still started by the human (the PM). The same holds for a blocking question with `needs_change_in: [COMP-n]`: the answer is the go-ahead for the fast-lane agent to draft the record and its change (`sdlc/run flc TASK-n`); approving, merging and marking it done stay with the human (`sdlc/run flc TASK-n --approve`, which ends with `sdlc/run done`). Then the task's agent merges the protected branch and closes the question before the pipeline runs again.
 - An implementing agent says an acceptance test is wrong. Don't let it edit the test. The fix is a change by a test task, or a new Test design version.
 - A task needs something that doesn't exist yet: an account, a secret, a cloud resource.
 - Anything would cost money, create an account or change platform settings.
 - The last task of a milestone is merged. The milestone's acceptance report comes next (step 7), and the PM signs off before tasks of the next milestone start, unless the human has said otherwise.
+- The last milestone of a Change proposal's Plan is accepted. Its consolidation into the Feature Specs comes next (step 7a, `sdlc/run consolidate CP-NNN`); the PM approves it. In Autonomous mode, `auto` runs it and stops for that approval before it calls the Brief delivered.
 
 ## Autonomous mode
 On for a task, an artifact or a fast-lane record when `autonomy.mode` is `autonomous` and the Brief it belongs to
 (`brief_of()`) is in `autonomy.briefs`. `sdlc/run auto BRF-NNN` is the driver: it drafts each artifact when its parents
 are approved (`sdlc/run draft`), approves through the AI gate where allowed, runs the Plan's waves and stops only at the
-human gates and hard stops below. Design and reasons: `sdlc/design/autonomy.md`.
+human gates and hard stops below. Architecture and reasons: `sdlc/design/autonomy.md`.
 
-- **Human gates kept:** the Brief, the Spec, the UX design (all the PM's), and the PM's milestone sign-off, which still
+- **Human gates kept:** the Brief, the Change proposal, the UX design (all the PM's), and the PM's milestone sign-off, which still
   comes before the next milestone's tasks start.
-- **AI gate:** the Design, the Test design (cases and strategy), the Plan, their revisions and fast-lane records are
+- **AI gate:** the Architecture, the Test design (cases and strategy), the Plan, their revisions and fast-lane records are
   approved by the gate-review agent (`agents/gate-reviewer.md`; `sdlc/run approve ID --agent`, `revise --approve
   --agent`, `flc --approve --agent`) once the validators pass. `changes_requested` goes back to the author (draft
   steps: at most 2 rounds); `needs_human`, or a revision or fast-lane record that isn't approved, stops for the human.
@@ -100,7 +101,9 @@ human gates and hard stops below. Design and reasons: `sdlc/design/autonomy.md`.
   a review `waiting` on answers after one round in which the agent decides them.
 - **Review mode:** the "first non-test agent task of each milestone" rule doesn't apply; every other human review does.
 - **Digest:** every agent decision, AI gate approval and relaxed review mode is an entry in `sdlc/autonomy/BRF-NNN.yaml`,
-  committed in the change request that creates it. The human confirms or overturns them with `sdlc/run digest`.
+  committed in the change request that creates it. The human confirms or overturns them with `sdlc/run digest`; a
+  milestone's sign-off waits for its entries (Acceptance rule 9). In either mode, a question the human postpones
+  (`--defer`) is a `deferred` entry too.
 - **Hard stops** (never removed): money, accounts, secrets, platform settings; the production deployment's reviewer;
   human review of `review: human` components and of `infra` and `release` tasks; harness fixes; human tasks; a red
   protected branch; a pipeline still failing after a re-run and two fixes; an escalated review; anything a step
@@ -111,7 +114,7 @@ human gates and hard stops below. Design and reasons: `sdlc/design/autonomy.md`.
 - Write or change code, tests, review records or approved artifacts.
 - Give an agent another agent's transcript, or your own reasoning.
 - Start a task whose dependency isn't merged, or merge without the rules above.
-- Start a task, a step or any other agent (planning, design, framework work) the run settings don't allow yet (in Autonomous mode, `auto` is the start signal for the Brief's work). A human answer to a question is not a start signal for the work it leads to, unless the human says so or the question is marked `changes_artifact: [PLAN-NNN]` or `needs_change_in: [COMP-n]` (then: the draft of the Plan revision or of the fast-lane change only).
+- Start a task, a step or any other agent (planning, architecture, framework work) the run settings don't allow yet (in Autonomous mode, `auto` is the start signal for the Brief's work). A human answer to a question is not a start signal for the work it leads to, unless the human says so or the question is marked `changes_artifact: [PLAN-NNN]` or `needs_change_in: [COMP-n]` (then: the draft of the Plan revision or of the fast-lane change only).
 - Retry the same failing agent run more than twice without changing something (packet, instructions or plan). Report instead.
 
 ## Report

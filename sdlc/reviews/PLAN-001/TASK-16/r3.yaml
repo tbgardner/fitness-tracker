@@ -53,11 +53,11 @@ ai_review:
       evidence:
         - "Web Reload and NewTab (e2eBrowser/…/VerifyYourEmailE2eTest.kt), Android CloseAndOpen (e2eAndroid/…/VerifyYourEmailE2eTest.kt) and iOS (e2e/…/ios/VerifyYourEmailE2eTest.kt): assertMessage(auth_info_verified_log_in) now comes before assertStatus(VERIFIED), 'not logged in' is checked as 'Log in' shown and 'Log out' absent, and logging in afterwards waits for 'Log out'. Resolves r2 F-10 and F-11"
         - "The Android row 'the OS ends the app in the background and the user opens it again' still has no executable test. Q-TASK-16-3 (blocking, needs_change_in COMP-11) is still open (F-9)"
-  design_conformance:
-    - id: DES-001 §3.1 "Message resources"
+  architecture_conformance:
+    - id: ARCH-001 §3.1 "Message resources"
       verdict: met
       evidence: ["ui: getString(Res.string.<key>) + waitForMessage (text and content description), AppScreens.kt", "Android: Messages from the .cvr asset, AndroidApp.kt", "web: Messages from strings.xml, WebApp.kt", "iOS: Res.string, ios/VerifyYourEmailE2eTest.kt"]
-    - id: DES-001 §3.1 "Verify your email" uses only resendCode and confirmSignUp; the form never signs in
+    - id: ARCH-001 §3.1 "Verify your email" uses only resendCode and confirmSignUp; the form never signs in
       verdict: met
       evidence: ["ScriptedCognitoClient records every call; assertNotLoggedIn (AppScreens.kt) checks a signed-out session and that signIn was never called"]
     - id: TST-001 strategy ui (Cognito client faked by its public results; API faked from the contract)

@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-002/US-1.AC-1
+    - id: CP-002/US-1.AC-1
       verdict: met
       evidence:
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:319-341 FilterChip: pill corner (AppTheme.cornerPill), surface_raised/accent fill, border token, bodyStrong type"
@@ -33,28 +33,28 @@ ai_review:
         - "All colours/type come from AppTheme; the removed sp/hex-free literals (Controls.kt diff); the PM's sign-off against the mockups is the human part of this AC"
         - "Existing ui tests pass: pipeline jobs 'Acceptance tests (compile all levels, helper, ui)' and 'Kotlin unit tests' (ExercisePickerFlowTest, ExercisePickerUiTest)"
   test_cases: []
-  design_conformance:
-    - id: "DES-002 §3.2 Exercise picker (Filter and rows: Unchanged)"
+  architecture_conformance:
+    - id: "ARCH-002 §3.2 Exercise picker (Filter and rows: Unchanged)"
       verdict: not_met
       evidence:
         - "Controls.kt:155 adds contentDescription '<Muscle group> dot' to each picker row (F-1)"
-    - id: "DES-002 §3.2 Exercise details (Controls and lines: Unchanged)"
+    - id: "ARCH-002 §3.2 Exercise details (Controls and lines: Unchanged)"
       verdict: met
       evidence: ["ExerciseDetailsScreen.kt:14-19: same Back, title and 'Main/Secondary muscle group: <group>' lines; only wrapped in Card"]
-    - id: "DES-002 §3.2 Create exercise (Form: Unchanged)"
+    - id: "ARCH-002 §3.2 Create exercise (Form: Unchanged)"
       verdict: met
       evidence: ["CreateExerciseScreen.kt:80-84: same fields, messages and 'Save' label and enabled rule; only placed in BottomBar"]
-    - id: "UXD-002-theme.yaml tokens (DES-002/D-2)"
+    - id: "UXD-002-theme.yaml tokens (ARCH-002/D-2)"
       verdict: met
       evidence: ["Controls.kt:131-157, 319-341, 375-390, 408-428: colours, corners and type styles from AppTheme"]
   findings:
     - id: F-1
       severity: major
-      about: "DES-002 §3.2 Exercise picker rows; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:155"
+      about: "ARCH-002 §3.2 Exercise picker rows; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:155"
       text: >-
         MuscleGroupDot gives every picker row a new accessibility label, "<Muscle group> dot"
-        (ScreenLabels.dot), so the rows now carry words that DES-002 §3.2 does not list. The task
-        and DES-002 §3.2 say the picker's "Filter and rows" are "Unchanged" (restyle only), and the
+        (ScreenLabels.dot), so the rows now carry words that ARCH-002 §3.2 does not list. The task
+        and ARCH-002 §3.2 say the picker's "Filter and rows" are "Unchanged" (restyle only), and the
         hand-over says "No text, label ... changed". It also doesn't list this text as a decision by
         standing answer. Screen readers now read the group twice per row ("Chest dot", then the
         detail "Chest"). The detail text already names the group, so the dot doesn't need its own
@@ -62,7 +62,7 @@ ai_review:
       suggestion: >-
         Make the list dot decorative: remove the contentDescription in MuscleGroupDot, or clear its
         semantics (Modifier.clearAndSetSemantics {}), so the rows' accessibility tree is the same as
-        before. If a label is wanted, raise it as an open question for the Design rather than adding it.
+        before. If a label is wanted, raise it as an open question for the Architecture rather than adding it.
       waits_on: null
     - id: F-2
       severity: minor

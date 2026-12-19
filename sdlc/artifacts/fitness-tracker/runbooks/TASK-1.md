@@ -5,8 +5,8 @@ Definition of done (PLAN-001): repository exists with branch protection on `main
 
 Files: `github-oidc.yaml` (CloudFormation template for the OIDC provider and CI roles). TASK-2 will commit it to the repository under `infra/bootstrap/`.
 
-## Decision: DES-001/Q-5 (answered)
-The repository is **public, on GitHub's free plan**, and the prod deployment waits for your approval in the GitHub environment `prod` (DES-001 v6, D-12). This costs nothing, and standard runners, macOS included, are free on public repositories. In exchange, the code, the `sdlc/` artifacts and the CI logs are readable by anyone, so nothing secret or personal may be committed or printed in a log.
+## Decision: ARCH-001/Q-5 (answered)
+The repository is **public, on GitHub's free plan**, and the prod deployment waits for your approval in the GitHub environment `prod` (ARCH-001 v6, D-12). This costs nothing, and standard runners, macOS included, are free on public repositories. In exchange, the code, the `sdlc/` artifacts and the CI logs are readable by anyone, so nothing secret or personal may be committed or printed in a log.
 
 ## A. AWS account (~30 min)
 
@@ -88,7 +88,7 @@ jobs:
 - [ ] The ruleset on `main` is active
 - [ ] `CDKToolkit` stack exists in eu-central-1
 - [ ] `prod` environment has you as required reviewer; fork workflows need approval
-- [ ] DES-001 v6, TST-001 v3 and PLAN-001 v4 approved
+- [ ] ARCH-001 v6, TST-001 v3 and PLAN-001 v4 approved
 
 ## D. Hand back to Claude
 

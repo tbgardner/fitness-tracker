@@ -23,7 +23,7 @@ ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []  # task covers no AC
   test_cases: []           # task has no tests or writes_tests
-  design_conformance:
+  architecture_conformance:
     - id: D-7
       verdict: met
       evidence:
@@ -34,10 +34,10 @@ ai_review:
         - "infra/lib/fitness-stack.ts:61-65: created and wired in both stacks; infra/lib/identity/fitness-user-pool.ts:75-79 sets lambdaTriggers.preSignUp"
         - "PreSignUpHandlerTest: aSignUpWithoutThePrivacyVersionIsRejected, aBlankPrivacyVersionIsRejected, aNonStringOrNullVersionIsRejected, anEventWithoutAttributesOrThatIsNotJsonIsRejectedWithoutQuotingIt, aSignUpWithAVersionPassesUnchanged"
         - "infra/test/identity/identity.test.ts:236-273 'dev/prod pre-sign-up trigger (D-7)': LambdaConfig.PreSignUp, Lambda permission from cognito-idp scoped to the pool, role with one statement logs:CreateLogStream+PutLogEvents on its own log group"
-    - id: SPEC-001/NFR-3
+    - id: CP-001/NFR-3
       verdict: met
       evidence:
-        - "DES-001 §8 verification for NFR-3 (trigger unit tests + CDK test that both stacks' pools have the trigger): PreSignUpHandlerTest and identity.test.ts:236-273 (describe.each(ENVIRONMENTS))"
+        - "ARCH-001 §8 verification for NFR-3 (trigger unit tests + CDK test that both stacks' pools have the trigger): PreSignUpHandlerTest and identity.test.ts:236-273 (describe.each(ENVIRONMENTS))"
   findings:
     - id: F-1
       severity: note
@@ -49,7 +49,7 @@ ai_review:
       severity: note
       about: "DoD item 3; infra/lib/identity/pre-sign-up.ts:11"
       text: "The trigger is an unsnapped JVM Lambda with a 5 s timeout, the same as the code catcher. Cognito allows a trigger only about 5 s. A cold start that runs over would fail a sign-up. The dev deployment and the sign-up integration and end-to-end tests (DoD item 3, not run here) will show this. All callers (SignUpFixture.kt:24,91; app SignUpScreen.kt:34,67; ui support AccountScreens.kt:71) send a non-blank version, so the trigger should not reject them."
-      suggestion: "Watch the post-deployment job. If sign-ups time out, raise it with the Design (SnapStart or more memory)."
+      suggestion: "Watch the post-deployment job. If sign-ups time out, raise it with the Architecture (SnapStart or more memory)."
       waits_on: null
   outcome: approved
 

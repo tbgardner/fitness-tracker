@@ -24,7 +24,7 @@ ai_review:
   acceptance_criteria: []   # task covers: [] (test task)
   test_cases:              # task tests: [] — the writes_tests cases are judged as written tests (name, data, then, level); they have not run yet
     - { id: TC-5.4.1, verdict: proven, evidence: ["workouts/PreviousPerformanceWhenEditingTest.kt:17 tc_5_4_1_editingEarlierWorkoutShowsTheOneBeforeIt", "squat logged on 1, 8 and 10 March (2026, in the past, per TST-001 test_data 'dates well in the past'); asserts previous.workoutId == 1 March workout and sets == 1 March sets (:33-34), which excludes 10 March and 8 March; getPreviousPerformance with before + excludeWorkoutId per contract"] }
-    - { id: TC-6.1.1, verdict: proven, evidence: ["exercises/ExercisePickerTest.kt:16 tc_6_1_1_pickerListsCatalogueAndOwnExercisesWithMainMuscleGroup", "asserts the 59 catalogue (id, name, main) triples from DES-001-catalogue.yaml, custom == [Landmine Press] with mainMuscleGroup, total 60 (:24-35)"] }
+    - { id: TC-6.1.1, verdict: proven, evidence: ["exercises/ExercisePickerTest.kt:16 tc_6_1_1_pickerListsCatalogueAndOwnExercisesWithMainMuscleGroup", "asserts the 59 catalogue (id, name, main) triples from ARCH-001-catalogue.yaml, custom == [Landmine Press] with mainMuscleGroup, total 60 (:24-35)"] }
     - { id: TC-6.4.1, verdict: proven, evidence: ["exercises/ExercisePickerTest.kt:39 tc_6_4_1_newUserSeesExactlyTheApprovedCatalogue", "fresh user from apiTest; exact list equality with the catalogue file (59 lines verified with grep) and one exercise per MuscleGroup entry (:49-55)"] }
     - { id: TC-7.3.1, verdict: proven, evidence: ["exercises/CustomExerciseTest.kt:18 tc_7_3_1_catalogueNameInOtherCaseIsBlocked", "given asserted (:20-23); expectDuplicate('barbell bench press') checks 409, DUPLICATE_NAME, exact message (support/ExerciseSupport.kt:54-58)"] }
     - { id: TC-7.3.2, verdict: proven, evidence: ["exercises/CustomExerciseTest.kt:31 tc_7_3_2_ownNameInOtherCaseIsBlocked", "creates Landmine Press, then 'LANDMINE PRESS' is blocked with the message"] }
@@ -35,8 +35,8 @@ ai_review:
     - { id: TC-7.7.1, verdict: proven, evidence: ["exercises/ExerciseNameWhitespaceTest.kt:74 tc_7_7_1_nameWithOtherInnerWhitespaceIsSavedNextToTheExistingOne", "rows :105-108 match the case; all three parts of the given asserted; listed once with exactly row.name, next to Landmine Press (custom) and Barbell Bench Press (catalogue)"] }
     - { id: TC-7.8.1, verdict: proven, evidence: ["exercises/ExerciseNameWhitespaceTest.kt:117 tc_7_8_1_nameIsSavedWithoutOuterWhitespace", "rows :132-134 match the case; a new apiTest user per parameterised run; main shoulders; custom names == [Landmine Press]"] }
     - { id: TC-7.9.2, verdict: proven, evidence: ["exercises/ExerciseNameWhitespaceTest.kt:143 tc_7_9_2_emptyOrWhitespaceNameIsRejectedAndNothingStored", "rows :157-160 match the case; main legs; API called directly (FitnessApiClient.createExercise has no client-side validation, shared/.../FitnessApiClient.kt:72); 422 per contract; no custom exercises stored"] }
-  design_conformance:      # implements is empty; the tests' use of the contract was checked
-    - { id: DES-001.openapi.yaml, verdict: met, evidence: ["statuses asserted (409 DUPLICATE_NAME, 422) are the createExercise responses in the contract", "getPreviousPerformance called with before and excludeWorkoutId as specified", "test users: apiTest (support/ApiUser.kt) creates verified users with tagged example.com emails and removes them through account deletion with the admin delete as fallback (TST-001 test_data: Removal)"] }
+  architecture_conformance:      # implements is empty; the tests' use of the contract was checked
+    - { id: ARCH-001.openapi.yaml, verdict: met, evidence: ["statuses asserted (409 DUPLICATE_NAME, 422) are the createExercise responses in the contract", "getPreviousPerformance called with before and excludeWorkoutId as specified", "test users: apiTest (support/ApiUser.kt) creates verified users with tagged example.com emails and removes them through account deletion with the admin delete as fallback (TST-001 test_data: Removal)"] }
   findings:
     - id: F-1
       severity: note
@@ -46,7 +46,7 @@ ai_review:
     - id: F-2
       severity: note
       about: "support/ExerciseSupport.kt:57 (duplicate message)"
-      text: "The tests assert the API's error message text exactly. The source is the contract's 409 description and the case's 'then'. The Design's message-resource rule (DES-001 §3.1) covers only auth messages, so this reading is consistent. TASK-31 must return exactly this text in Error.message."
+      text: "The tests assert the API's error message text exactly. The source is the contract's 409 description and the case's 'then'. The Architecture's message-resource rule (ARCH-001 §3.1) covers only auth messages, so this reading is consistent. TASK-31 must return exactly this text in Error.message."
       suggestion: "None."
     - id: F-3
       severity: minor

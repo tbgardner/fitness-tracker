@@ -22,12 +22,12 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria:
-    - { id: SPEC-001/US-1.AC-6, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/VerifyYourEmailScreen.kt:64-65 (confirmSignUp only; Success -> onVerified)", "auth/AuthFlow.kt:57 (onVerified -> Login(auth_info_verified_log_in))", "VerifyYourEmailFlowTest.aVerifiedEmailLeadsToTheLoginScreenWithoutASignIn (only confirmSignUp called)", "browser VerifyYourEmailE2eTest.tc_1_6_2_verifyYourEmailAfterAnAppRestartVerifiesAndTheUserLogsIn: passes on the author's stand-in; dev run after deployment"] }
-    - { id: SPEC-001/US-1.AC-7, verdict: met, evidence: ["auth/LoginScreen.kt:62 (\"Verify your email\" on the login screen)", "VerifyYourEmailScreen.kt:78-82 (Email, Code, send-new-code offer)", "VerifyYourEmailFormTest.tc_1_7_1_verifyYourEmailAsksForEmailAndCodeAndOffersANewCode"] }
-    - { id: SPEC-001/US-1.AC-8, verdict: met, evidence: ["VerifyYourEmailScreen.kt:71-72 (resendCode Success -> auth_info_code_sent, whatever the email)", "VerifyYourEmailFormTest.tc_1_8_4_everyNewCodeRequestShowsTheSameConfirmation", "the 'emailed only to a pending account' part is COMP-1/COMP-4 behaviour (DES-001 §3.1 resendCode), not this screen's"] }
-    - { id: SPEC-001/US-1.AC-9, verdict: met, evidence: ["VerifyYourEmailScreen.kt:66 with auth/AuthMessages.kt:22 (InvalidCode -> auth_error_invalid_code); the screen shows only the client's result, so the error is the same for every email", "VerifyYourEmailFormTest.tc_1_9_2_wrongCodeShowsTheWrongCodeErrorAndKeepsTheFormOpen"] }
-    - { id: SPEC-001/US-1.AC-10, verdict: met, evidence: ["VerifyYourEmailScreen.kt:66 with AuthMessages.kt:23 (ExpiredCode -> auth_error_expired_code); offer always present at :82", "VerifyYourEmailFormTest.tc_1_10_2_expiredCodeShowsTheExpiredErrorWithTheOfferAndANewCodeIsConfirmed"] }
-    - { id: SPEC-001/US-1.AC-11, verdict: met, evidence: ["VerifyYourEmailScreen.kt:66,73 with AuthMessages.kt:24 (TooManyAttempts -> auth_error_too_many_attempts)", "TooManyAttemptsUiTest.tc_1_11_4_tooManyAttemptsShowsTheTooManyAttemptsError (all four rows)"] }
+    - { id: CP-001/US-1.AC-6, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/VerifyYourEmailScreen.kt:64-65 (confirmSignUp only; Success -> onVerified)", "auth/AuthFlow.kt:57 (onVerified -> Login(auth_info_verified_log_in))", "VerifyYourEmailFlowTest.aVerifiedEmailLeadsToTheLoginScreenWithoutASignIn (only confirmSignUp called)", "browser VerifyYourEmailE2eTest.tc_1_6_2_verifyYourEmailAfterAnAppRestartVerifiesAndTheUserLogsIn: passes on the author's stand-in; dev run after deployment"] }
+    - { id: CP-001/US-1.AC-7, verdict: met, evidence: ["auth/LoginScreen.kt:62 (\"Verify your email\" on the login screen)", "VerifyYourEmailScreen.kt:78-82 (Email, Code, send-new-code offer)", "VerifyYourEmailFormTest.tc_1_7_1_verifyYourEmailAsksForEmailAndCodeAndOffersANewCode"] }
+    - { id: CP-001/US-1.AC-8, verdict: met, evidence: ["VerifyYourEmailScreen.kt:71-72 (resendCode Success -> auth_info_code_sent, whatever the email)", "VerifyYourEmailFormTest.tc_1_8_4_everyNewCodeRequestShowsTheSameConfirmation", "the 'emailed only to a pending account' part is COMP-1/COMP-4 behaviour (ARCH-001 §3.1 resendCode), not this screen's"] }
+    - { id: CP-001/US-1.AC-9, verdict: met, evidence: ["VerifyYourEmailScreen.kt:66 with auth/AuthMessages.kt:22 (InvalidCode -> auth_error_invalid_code); the screen shows only the client's result, so the error is the same for every email", "VerifyYourEmailFormTest.tc_1_9_2_wrongCodeShowsTheWrongCodeErrorAndKeepsTheFormOpen"] }
+    - { id: CP-001/US-1.AC-10, verdict: met, evidence: ["VerifyYourEmailScreen.kt:66 with AuthMessages.kt:23 (ExpiredCode -> auth_error_expired_code); offer always present at :82", "VerifyYourEmailFormTest.tc_1_10_2_expiredCodeShowsTheExpiredErrorWithTheOfferAndANewCodeIsConfirmed"] }
+    - { id: CP-001/US-1.AC-11, verdict: met, evidence: ["VerifyYourEmailScreen.kt:66,73 with AuthMessages.kt:24 (TooManyAttempts -> auth_error_too_many_attempts)", "TooManyAttemptsUiTest.tc_1_11_4_tooManyAttemptsShowsTheTooManyAttemptsError (all four rows)"] }
   test_cases:
     - { id: TC-1.6.2, verdict: proven, evidence: ["e2eBrowser VerifyYourEmailE2eTest.tc_1_6_2_verifyYourEmailAfterAnAppRestartVerifiesAndTheUserLogsIn: e2e level, restart.user@example.com / Lift2026, both web rows (reload, new tab); asserts auth_info_verified_log_in text and label, login screen, not logged in, VERIFIED, then logIn works", "passes on the author's temporary stand-in, as for TC-1.13.2 in REV-TASK-29-r2; Android, iOS and the dev run happen after deployment (e2eAndroid, e2e/ios, e2eAndroidBlackbox VerifyYourEmail*E2eTest exist, written by the test task)"] }
     - { id: TC-1.7.1, verdict: proven, evidence: ["VerifyYourEmailFormTest.tc_1_7_1_verifyYourEmailAsksForEmailAndCodeAndOffersANewCode: ui level; Email and Code fields; waitForMessage(auth_action_send_new_code) checks text and contentDescription (ui/support/AppScreens.kt:118-121), met by Controls.kt:183"] }
@@ -35,9 +35,9 @@ ai_review:
     - { id: TC-1.9.2, verdict: proven, evidence: ["VerifyYourEmailFormTest.tc_1_9_2_wrongCodeShowsTheWrongCodeErrorAndKeepsTheFormOpen: pending.user@example.com / 000000; invalid-code text and label, form open, not logged in"] }
     - { id: TC-1.10.2, verdict: proven, evidence: ["VerifyYourEmailFormTest.tc_1_10_2_expiredCodeShowsTheExpiredErrorWithTheOfferAndANewCodeIsConfirmed: expired.user@example.com; expired error with the offer, not logged in, then auth_info_code_sent"] }
     - { id: TC-1.11.4, verdict: proven, evidence: ["TooManyAttemptsUiTest.tc_1_11_4_tooManyAttemptsShowsTheTooManyAttemptsError: busy.user@example.com, all four table rows; too-many-attempts text and label, not logged in"] }
-  design_conformance:
-    - { id: D-11, verdict: met, evidence: ["VerifyYourEmailScreen.kt:64,71: only CognitoClient.confirmSignUp and resendCode (COMP-1 public interface, DES-001 §3.1); no signIn anywhere in the screen", "VerifyYourEmailFlowTest.aVerifiedEmailLeadsToTheLoginScreenWithoutASignIn asserts the only call"] }
-    - { id: "DES-001 §3.1 Verify your email", verdict: met, evidence: ["format check before calling: VerifyYourEmailScreen.kt:50, EmailFormat.kt:3,10; VerifyYourEmailFlowTest.aMalformedEmailIsNeverSentToCognito", "messages from the shared resources with text and accessibility label: ui/Controls.kt:96-105, :183", "DES-001 §3.2 labels Email, Code, Verify, Verify your email: ui/ScreenLabels.kt"] }
+  architecture_conformance:
+    - { id: D-11, verdict: met, evidence: ["VerifyYourEmailScreen.kt:64,71: only CognitoClient.confirmSignUp and resendCode (COMP-1 public interface, ARCH-001 §3.1); no signIn anywhere in the screen", "VerifyYourEmailFlowTest.aVerifiedEmailLeadsToTheLoginScreenWithoutASignIn asserts the only call"] }
+    - { id: "ARCH-001 §3.1 Verify your email", verdict: met, evidence: ["format check before calling: VerifyYourEmailScreen.kt:50, EmailFormat.kt:3,10; VerifyYourEmailFlowTest.aMalformedEmailIsNeverSentToCognito", "messages from the shared resources with text and accessibility label: ui/Controls.kt:96-105, :183", "ARCH-001 §3.2 labels Email, Code, Verify, Verify your email: ui/ScreenLabels.kt"] }
   findings:
     - id: F-1
       severity: minor
@@ -48,8 +48,8 @@ ai_review:
     - id: F-2
       severity: note
       about: "Q-TASK-35-1, VerifyYourEmailScreen.kt:52"
-      text: "SA-2 is applied correctly: the Design asks for the format check and maps the case to no message, so the catch-all auth_error_unexpected applies. But 'Something went wrong. Please try again.' doesn't tell the user the email is mistyped. The author noted this."
-      suggestion: "In the next DES-001 version, consider a dedicated message key for a malformed email."
+      text: "SA-2 is applied correctly: the Architecture asks for the format check and maps the case to no message, so the catch-all auth_error_unexpected applies. But 'Something went wrong. Please try again.' doesn't tell the user the email is mistyped. The author noted this."
+      suggestion: "In the next ARCH-001 version, consider a dedicated message key for a malformed email."
       waits_on: null
     - id: F-3
       severity: note

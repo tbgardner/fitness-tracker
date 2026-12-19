@@ -54,13 +54,13 @@ task:
   components: [COMP-11]    # tests/acceptance-android-blackbox/build.gradle.kts (the test app's manifest); tests/acceptance/src has no component
   context:
     - "Deploy run 48967408523, artifact acceptance-dev-results (main checkout: .sdlc/tmp/acc-48967408523/): Android JUnit XML, last screens, the blackbox accessibility tree"
-    - DES-001 §3.2
+    - ARCH-001 §3.2
   change: >
     1. BlackboxApp.field(label): find the EditText that contains a node with the label as text (UiAutomator hasDescendant /
     hasChild), keeping the own-text and desc lookups as fallbacks. 2. The blackbox test app gets android.permission.INTERNET:
     a manifest under tests/acceptance/src/e2eAndroidBlackbox/ named in tests/acceptance-android-blackbox/build.gradle.kts
     (that module has no src folder of its own); confirm from its merged manifest. 3. TC-3.1.1 (Android and iOS, same steps):
-    after the refused login, wait for the login error message (the generic one, DES-001 §3.1) before pressing "Sign up".
+    after the refused login, wait for the login error message (the generic one, ARCH-001 §3.1) before pressing "Sign up".
     4. TC-10.2.1: find why the edit screen doesn't open, from the last screen and a screenshot after each tap (add them), and
     fix it in the test or its helpers (for instance a tap that lands before the day's workout list has loaded, or a second
     "Back Squat" node). If the cause is in the app (COMP-2), don't change it: raise an open question. The cases' data and

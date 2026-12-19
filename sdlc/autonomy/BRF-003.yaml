@@ -9,7 +9,7 @@ entries:
   at: '2026-12-15T12:49:32Z'
   kind: gate_approval
   subject: TST-002 v1 (cases)
-  text: 'approved by the AI gate in place of the tech_lead: Checked the 61 cases of TST-002 v1 again against SPEC-002 v1,
+  text: 'approved by the AI gate in place of the tech_lead: Checked the 61 cases of TST-002 v1 again against CP-002 v1,
     conventions Test design rules 2, 3 and 6 and the test-design card''s run 3a Musts. check_test.py --part cases: 61 cases,
     ACs covered 43/43, passed. Every AC has at least one case, IDs match their first `verifies` entry, data is concrete, `level`
     is empty, and there are no open questions. NFRs without a case (NFR-4) are for the strategy part''s `nfr_approach` (rule
@@ -21,10 +21,10 @@ entries:
   at: '2026-12-15T13:15:51Z'
   kind: gate_approval
   subject: TST-002 v2 (cases)
-  text: 'approved by the AI gate in place of the tech_lead: TST-002 v2 cases checked against SPEC-002 v2, the TST rules of
+  text: 'approved by the AI gate in place of the tech_lead: TST-002 v2 cases checked against CP-002 v2, the TST rules of
     the conventions and the test-design card (run 3a). The only change from the approved v1 is in TC-9.3.1–TC-9.3.3 and TC-9.5.1–TC-9.5.3.
     They now check the product name in the email subject only, and that the sender and the rest of the email are unchanged.
-    This matches SPEC-002 v2 US-9.AC-3 and US-9.AC-5 (DES-002/Q-1, option 1). Every other case is unchanged from v1, and each
+    This matches CP-002 v2 US-9.AC-3 and US-9.AC-5 (ARCH-002/Q-1, option 1). Every other case is unchanged from v1, and each
     still matches its AC. check_test.py reports all 43 ACs covered by 61 cases. Its only errors are the empty level and nfr_approach
     entries, which belong to the strategy part (run 3c). There are no open questions and no cost or risk items. No checklist
     items were given.'
@@ -35,7 +35,7 @@ entries:
   kind: gate_approval
   subject: PLAN-002 v1
   text: 'approved by the AI gate in place of the tech_lead: Checked the round-2 revision of PLAN-002 v1 (commit d9ce9a8) against
-    round 2''s findings, the Plan rules, the planning card, DES-002 v1 (D-5, D-6, §3.2), TST-002 v2, UXD-002 v1, the constitution
+    round 2''s findings, the Plan rules, the planning card, ARCH-002 v1 (D-5, D-6, §3.2), TST-002 v2, UXD-002 v1, the constitution
     and scope.yaml. I searched the acceptance tests again for "Log out", LOG_OUT, the day-cell label and the login heading.
     Every place that clicks or checks "Log out" is now in TASK-2''s or TASK-3''s file list, and the definitions of done use
     a search that doesn''t depend on that list. TASK-3 gives the Android and iOS e2e a prefix-matching day-cell locator and
@@ -137,7 +137,7 @@ entries:
     case needs allowWide, which TASK-19 adds to App (D-4). Checked against Plan rules 2a, 3, 7, 7a and 9 and the TC-1.2.1
     test file. TC-1.2.1 has exactly one implementing task (TASK-19) and one writing task (TASK-6). US-1.AC-2, which TASK-17
     covers, is proven by TASK-19, which depends on TASK-17. TASK-19 depends on TASK-6. Both definitions of done can be checked.
-    No scope, cost, account, secret, platform setting or human-review component changes, and no change to the Brief, Spec
+    No scope, cost, account, secret, platform setting or human-review component changes, and no change to the Brief, Change proposal
     or UX design. Approve.'
   link: sdlc/reviews/gates/PLAN-002-v2-r1.yaml
   status: to_confirm
@@ -225,7 +225,7 @@ entries:
   at: '2026-12-17T03:50:57Z'
   kind: decision
   subject: PLAN-002/TASK-20
-  text: '(standing answer) SA-1: column headings "Previous", "Reps", "kg" as DES-002 §3.2 gives them.'
+  text: '(standing answer) SA-1: column headings "Previous", "Reps", "kg" as ARCH-002 §3.2 gives them.'
   link: https://github.com/tbgardner/fitness-tracker/pull/449
   status: to_confirm
 - id: D-26
@@ -241,7 +241,7 @@ entries:
   kind: decision
   subject: PLAN-002/TASK-23
   text: '(standing answer) SA-1: texts "Empty month", "No workouts this month" and "Today" are `ScreenLabels` constants, using
-    the words of DES-002 §3.2.'
+    the words of ARCH-002 §3.2.'
   link: https://github.com/tbgardner/fitness-tracker/pull/450
   status: to_confirm
 - id: D-28
@@ -253,7 +253,7 @@ entries:
     TASK-32 definition of done, the v7 changelog entry and runbooks/TASK-28.md, TASK-31.md and TASK-32.md. Checked it against
     the Plan rules in the conventions, the planning card and the parents. All 10 runbook references now name tests/acceptance/src/manual/.
     The only place the old path still appears is the changelog, which describes the move. Scope, coverage, dependencies, numbering
-    and parents (DES-002 v3, TST-002 v3, UXD-002 v4) are unchanged, and every open question is answered. No cost, account,
+    and parents (ARCH-002 v3, TST-002 v3, UXD-002 v4) are unchanged, and every open question is answered. No cost, account,
     secret, platform setting or human-review component is touched. Both round-1 findings are resolved.'
   link: sdlc/reviews/gates/PLAN-002-v7-r2.yaml
   status: to_confirm

@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info:
+  title: Fitness tracker API
+  version: 2.2.1
+  description: |
+    ARCH-002 (parent CP-002 v1) changes no API operation, schema or response: the visual refresh is client-side only.
+    The contract of the product stays ARCH-001.openapi.yaml (version 2.2.1); this file exists so that ARCH-002 has the contract
+    file the Architecture template asks for, and it declares no path on purpose. Every acceptance criterion of CP-002 is covered
+    by the components in ARCH-002 section 12, none by an operation.
+  x-sdlc-artifact: ARCH-002
+paths: {}

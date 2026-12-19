@@ -23,7 +23,7 @@ ai_review:
   reviewer: "reviewer@3 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []  # covers: []
   test_cases: []           # tests: [], writes_tests: []
-  design_conformance:
+  architecture_conformance:
     - id: D-12
       verdict: met
       evidence:
@@ -32,14 +32,14 @@ ai_review:
         - "infra/test/test-role.test.ts — trust, permissions, 'has no other policy attached', 'prod stack › has no test role and no role the GitHub OIDC provider can assume'"
         - ".github/workflows/deploy.yml:149 (acceptance-dev, environment dev, main only), :183 (test role); .github/workflows/nightly-ios-e2e.yml:26,73"
         - "No pull_request_target; pr-pipeline runs only ui and infra acceptance levels, never tests against dev"
-    - id: "DES-001 §9 (test role; no codes, tokens or emails in CI logs)"
+    - id: "ARCH-001 §9 (test role; no codes, tokens or emails in CI logs)"
       verdict: met
       evidence:
         - "tests/acceptance/build.gradle.kts — ignoreFailures, FAILED event only, no streams/exceptions/causes/stack traces; Karma captureConsole=false"
         - ".github/scripts/run-android-e2e.sh:19 — Gradle output goes to build/e2e-android-gradle.log; the console prints only '<class> > <test>' of failed tests and totals"
         - "Reviewer check: run-android-e2e.sh with GRADLE set to a fake Gradle that printed 'user+run1@example.com code 123456' and wrote a failing JUnit XML holding both. Console output: 'FAILED e2e.Auth > TC_1_1_1 sign up' and '2 Android e2e tests, 1 failed ...'; no email or code; exit 0"
         - "Helper: Main.kt prints only the listen address and the exception class; test-role-arn.sh masks the account id"
-    - id: "DES-001 §10 (post-deployment job, nightly iOS run)"
+    - id: "ARCH-001 §10 (post-deployment job, nightly iOS run)"
       verdict: met
       evidence:
         - ".github/workflows/deploy.yml:143-238 — needs deploy-dev, environment dev, test role, helper, integration, browser e2e, Android emulator e2e (:207-213), gate --levels integration e2e (:238)"
@@ -48,7 +48,7 @@ ai_review:
       verdict: met
       evidence:
         - "tests/acceptance-android/build.gradle.kts — com.android.test, targetProjectPath ':app', sources at ../acceptance/src/e2eAndroid/kotlin"
-        - "tests/acceptance/build.gradle.kts — e2eBrowser compilation and e2eBrowserTest (Playwright, acceptance.webAppUrl); DES-001 §9 CORS unchanged"
+        - "tests/acceptance/build.gradle.kts — e2eBrowser compilation and e2eBrowserTest (Playwright, acceptance.webAppUrl); ARCH-001 §9 CORS unchanged"
         - "tests/acceptance-helper/server/.../Main.kt:39 loopbackServerSocket binds InetAddress.getLoopbackAddress(); HelperServiceTest.kt:78 theHelperListensOnTheLoopbackAddressOnly; DefaultHost.android.kt 10.0.2.2; HelperService accepts only @example.com"
   findings:
     - id: F-1

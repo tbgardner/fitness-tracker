@@ -35,17 +35,17 @@ summary:
     not_run: 0
   tasks_not_merged: []
   inferred_acs:
-  - SPEC-001/US-3.AC-2
-  - SPEC-001/US-3.AC-3
+  - CP-001/US-3.AC-2
+  - CP-001/US-3.AC-3
   automation: 100% of TST-001's 110 cases
   nfr_checks:
-  - id: SPEC-001/NFR-3
+  - id: CP-001/NFR-3
     task: TASK-33
     status: pass
     evidence:
     - PLAN-001/TASK-33/r1
     - PLAN-001/TASK-33/r2
-  - id: SPEC-001/NFR-8
+  - id: CP-001/NFR-8
     task: TASK-39
     status: pass
     evidence:
@@ -54,7 +54,7 @@ summary:
     - PLAN-001/TASK-39/r3
     - PLAN-001/TASK-39/r4
     - TC-3.3.1
-  - id: SPEC-001/NFR-3
+  - id: CP-001/NFR-3
     task: TASK-59
     status: pass
     evidence:
@@ -80,10 +80,10 @@ summary:
     - design
     - planning
 stories:
-- id: SPEC-001/US-3
+- id: CP-001/US-3
   status: accepted
   acceptance_criteria:
-  - id: SPEC-001/US-3.AC-1
+  - id: CP-001/US-3.AC-1
     source: brief
     tasks:
     - TASK-32
@@ -111,7 +111,7 @@ stories:
     - PLAN-001/TASK-38/r2
     - PLAN-001/TASK-48/r1
     - PLAN-001/TASK-48/r2
-  - id: SPEC-001/US-3.AC-2
+  - id: CP-001/US-3.AC-2
     source: inferred
     tasks:
     - TASK-32
@@ -134,7 +134,7 @@ stories:
     - PLAN-001/TASK-32/r2
     - PLAN-001/TASK-38/r1
     - PLAN-001/TASK-38/r2
-  - id: SPEC-001/US-3.AC-3
+  - id: CP-001/US-3.AC-3
     source: inferred
     tasks:
     - TASK-39

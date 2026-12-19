@@ -33,8 +33,8 @@ ai_review:
     - { id: TC-9.4.2, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:139 tc_9_4_2_deletingTheOnlyWorkoutOfAnExerciseUnlistsIt"] }
     - { id: TC-10.1.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:152 tc_10_1_1_editedWorkoutShowsExactlyTheChanges"] }
     - { id: TC-11.1.1, verdict: proven, evidence: ["HistoryAndPersonalRecordsTest.kt:172 tc_11_1_1_aDeletedWorkoutIsGoneEverywhere"] }
-  design_conformance:
-    - { id: DES-001.openapi.yaml, verdict: met, evidence: ["only contract operations through COMP-1 FitnessApiClient; 422/404 are contract statuses (unchanged since round 1)"] }
+  architecture_conformance:
+    - { id: ARCH-001.openapi.yaml, verdict: met, evidence: ["only contract operations through COMP-1 FitnessApiClient; 422/404 are contract statuses (unchanged since round 1)"] }
     - { id: TST-001 test_data, verdict: met, evidence: ["own verified user per test, removed through account deletion with admin-delete fallback; fixed past dates (March 2025); real clock for TC-4.9.3 (unchanged since round 1)"] }
   definition_of_done:
     - { item: "Executable tests for every case, named after case ID", verdict: met, evidence: ["10 tests tc_<case>_…; check_change.py pass"] }

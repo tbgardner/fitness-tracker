@@ -25,15 +25,16 @@ summary:
   tasks_not_merged: []     # tasks of this milestone not on the protected branch yet
   inferred_acs: []         # ACs with `source: inferred`: seen working for the first time in the demo
   automation: "<% automated, from the Test design>"
-  nfr_checks: []           # verifies_nfr tasks in this milestone: { id: SPEC-000/NFR-1, status: pass, evidence: "" }
+  nfr_checks: []           # verifies_nfr tasks in this milestone: { id: CP-000/NFR-1, status: pass, evidence: "" }
+  decisions_to_confirm: 0  # digest entries still to_confirm (autonomy below); sign-off as accepted waits for 0 (L-052)
   usage_to_date: {}        # usage_report.py <Brief> --format yaml, at generation time (AI usage per unit + human minutes)
 
 stories:
-  - id: SPEC-000/US-1
+  - id: CP-000/US-1
     status: accepted       # accepted | not_accepted
     acceptance_criteria:
-      - id: SPEC-000/US-1.AC-1
-        source: brief      # copied from the Spec; `inferred` ones are highlighted for the PM
+      - id: CP-000/US-1.AC-1
+        source: brief      # copied from the Change proposal; `inferred` ones are highlighted for the PM
         tasks: [TASK-0]    # the milestone's tasks that cover it
         cases:
           - { id: TC-1.1.1, level: e2e, result: pass, run: ["<pipeline run>"], evidence: ["<run id>:<path of a screenshot or recording>"] }
@@ -46,6 +47,9 @@ demo:                      # how a person tries the milestone by hand; the agent
   sections: []             # the runbook's parts for this milestone, e.g. ["Part A", "MS-1"]
   clients: []              # where the PM tried it, e.g. [web, android, ios]; filled in by the PM with pm_signoff
 
+autonomy: null            # { digest: sdlc/autonomy/BRF-000.yaml, to_confirm: [{ id: D-1, kind, subject, link }] }: what no human
+                          # decided yet (agent decisions, AI gate approvals, postponed questions), except a later milestone's tasks'
+
 ux_review: null            # with a UX design in the Plan: { ux_design, mockups, screens }; sign-off asks whether the screens match
 
 issues:                    # every failed case or PM objection
@@ -54,8 +58,8 @@ issues:                    # every failed case or PM objection
     text: ""
     source: generated      # proposed by the tool; leave out for an issue the PM writes
     proposed: bug          # the tool's proposal (failing case); the PM decides
-    classification: null   # bug (code doesn't match the AC → fast-lane fix) | spec_change (the AC was wrong → new Spec version) | new_brief (new work → candidate Brief)
-    follow_up: null        # change request, fast-lane item or new Spec version
+    classification: null   # bug (code doesn't match the AC → fast-lane fix) | proposal_change (the AC was wrong → new Change proposal version) | new_brief (new work → candidate Brief)
+    follow_up: null        # change request, fast-lane item or new Change proposal version
 
 rounds: []                # earlier rejected sign-offs: { round, decision: rejected, by, at, notes, runs, stories_accepted }
 round: 1                   # this round; only an accepted sign-off freezes the report

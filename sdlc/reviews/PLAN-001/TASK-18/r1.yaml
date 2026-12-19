@@ -25,18 +25,18 @@ ai_review:
   test_cases:              # TASK-18 tests: []; these are the cases in writes_tests, checked against TST-001
     - { id: TC-4.3.1, verdict: proven, evidence: ["LogWorkoutTest.tc_4_3_1_setsAreShownInTheOrderTheyWereEntered (LogWorkoutTest.kt:29-46): sets 100×5, 105×5, 110×3 created, then getWorkout; asserts the 3 sets in order (lines 41-45)"] }
     - { id: TC-4.4.3, verdict: proven, evidence: ["LogWorkoutTest.tc_4_4_3_aSetOf101RepsIsRejectedAndNotStored (LogWorkoutTest.kt:48-60): SetDto has no client-side checks (ApiModels.kt:59), so the request reaches the API; asserts 422 (the contract's ValidationError) and an empty listWorkouts for the day"] }
-    - { id: TC-4.6.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_6_2_aWorkoutListingTheSameExerciseTwiceIsRejectedAndNotStored (LogWorkoutTest.kt:62-80): barbell-bench-press twice (DES-001-catalogue.yaml:13); asserts 422 and nothing stored"] }
+    - { id: TC-4.6.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_6_2_aWorkoutListingTheSameExerciseTwiceIsRejectedAndNotStored (LogWorkoutTest.kt:62-80): barbell-bench-press twice (ARCH-001-catalogue.yaml:13); asserts 422 and nothing stored"] }
     - { id: TC-4.8.1, verdict: not_proven, evidence: ["LogWorkoutTest.tc_4_8_1_aWorkoutInThePastIsStoredAndOnTheCalendarOnThatDate (LogWorkoutTest.kt:82-93): the given 'current date 10 March 2027' is not set; see F-1"] }
-    - { id: TC-4.10.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_10_2_aWorkoutWithExactly40ExercisesIsStored (LogWorkoutTest.kt:95-109): 40 catalogue exercises (the catalogue has 59), one set each; asserts all 40 are stored, in order (DES-001 §5: exercises is ordered), one set each"] }
+    - { id: TC-4.10.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_10_2_aWorkoutWithExactly40ExercisesIsStored (LogWorkoutTest.kt:95-109): 40 catalogue exercises (the catalogue has 59), one set each; asserts all 40 are stored, in order (ARCH-001 §5: exercises is ordered), one set each"] }
     - { id: TC-4.11.2, verdict: proven, evidence: ["LogWorkoutTest.tc_4_11_2_anExerciseWithExactly50SetsIsStored (LogWorkoutTest.kt:111-122): one exercise with 50 sets; asserts all 50 are stored"] }
     - { id: TC-5.3.1, verdict: proven, evidence: ["LogWorkoutTest.tc_5_3_1_hipThrustNeverLoggedHasNoPreviousPerformance (LogWorkoutTest.kt:124-134): fresh user, getPreviousPerformance(hip-thrust); asserts previous == null (the contract's 'previous null if none (US-5.AC-3)'); the text is checked at ui level (TST-001 levels: ui)"] }
     - { id: TC-5.3.2, verdict: proven, evidence: ["LogWorkoutTest.tc_5_3_2_hipThrustLoggedOnlyLaterHasNoPreviousPerformance (LogWorkoutTest.kt:136-148): Hip Thrust logged on 1 March, workout on 1 February; getPreviousPerformance(before = 1 Feb performedAt, excludeWorkoutId = Feb workout); asserts previous == null"] }
-  design_conformance:      # implements: all empty (test task); checked against TST-001 test_data and the contract
+  architecture_conformance:      # implements: all empty (test task); checked against TST-001 test_data and the contract
     - { id: "TST-001 test_data: Users", verdict: met, evidence: ["ApiUser.kt:39 SignUpFixture.verifiedAccount(\"user@example.com\") → tagged example.com email, public signUp + confirmSignUp (SignUpFixture.kt)"] }
     - { id: "TST-001 test_data: Removal", verdict: met, evidence: ["ApiUser.kt:53-58 account deletion (AP-8) first; ApiUser.kt:38 SignUpFixture.close() does the admin delete as fallback, and UserNotFound is tolerated (DevPool.kt:55-60)"] }
     - { id: "TST-001 test_data: Other data (clock)", verdict: not_met, evidence: ["LogWorkoutTest.kt:84; see F-1"] }
-    - { id: "TST-001 test_data: catalogue from DES-001-catalogue.yaml", verdict: met, evidence: ["LogWorkoutTest.kt:16-18 back-squat, barbell-bench-press, hip-thrust exist at DES-001-catalogue.yaml:38,13,46"] }
-    - { id: "DES-001.openapi.yaml (createWorkout, getWorkout, listWorkouts, listExercises, getPreviousPerformance, requestAccountDeletion)", verdict: met, evidence: ["Calls go through the shared FitnessApiClient; the token comes from the Cognito client (ApiUser.kt:47-50); no error codes asserted beyond the contract's 422"] }
+    - { id: "TST-001 test_data: catalogue from ARCH-001-catalogue.yaml", verdict: met, evidence: ["LogWorkoutTest.kt:16-18 back-squat, barbell-bench-press, hip-thrust exist at ARCH-001-catalogue.yaml:38,13,46"] }
+    - { id: "ARCH-001.openapi.yaml (createWorkout, getWorkout, listWorkouts, listExercises, getPreviousPerformance, requestAccountDeletion)", verdict: met, evidence: ["Calls go through the shared FitnessApiClient; the token comes from the Cognito client (ApiUser.kt:47-50); no error codes asserted beyond the contract's 422"] }
   findings:
     - id: F-1
       severity: major
@@ -50,7 +50,7 @@ ai_review:
       suggestion: >-
         Raise an open question (affects TC-4.8.1, TST-001 test_data "Other data"). Possible answers: (a) at integration level
         the case runs on the dev stack's real clock, and its given becomes "a current date after 15 January 2025"; (b) the
-        API gets a test-only clock setting in dev (a Design change); (c) the given is proven at a lower level only. Keep or
+        API gets a test-only clock setting in dev (an Architecture change); (c) the given is proven at a lower level only. Keep or
         change the test according to the recorded answer.
     - id: F-2
       severity: major
@@ -70,7 +70,7 @@ ai_review:
       about: TC-4.3.1
       text: >-
         The case says "squat", but the catalogue has no plain "Squat". The test uses back-squat, the first squat entry
-        (DES-001-catalogue.yaml:38). Any squat satisfies the case, so this is acceptable. The test also checks the exercise
+        (ARCH-001-catalogue.yaml:38). Any squat satisfies the case, so this is acceptable. The test also checks the exercise
         id (LogWorkoutTest.kt:40), which follows from "the workout is reopened".
       suggestion: ""
     - id: F-4
@@ -78,7 +78,7 @@ ai_review:
       about: TC-4.10.2
       text: >-
         The test compares the stored exercise ids in order (LogWorkoutTest.kt:107). The case says only "it is stored", but
-        DES-001 §5 says `exercises` is ordered, so the stricter check follows the Design. Not a finding.
+        ARCH-001 §5 says `exercises` is ordered, so the stricter check follows the Architecture. Not a finding.
       suggestion: ""
   outcome: changes_requested
 

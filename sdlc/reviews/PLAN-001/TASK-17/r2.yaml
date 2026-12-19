@@ -33,11 +33,11 @@ ai_review:
         - "When: login screen, 'Verify your email', email and newest stored code (VerifyYourEmailBlackboxE2eTest.kt:30-32)."
         - "Then: text and accessibility label of auth_info_verified_log_in: BlackboxApp.kt:116-119 now waits for By.text(value) and By.desc(value), both exact matches with the value read from the installed APK, and fails on timeout. This matches TASK-16's AndroidApp.assertMessage (AndroidApp.kt:136-139: hasText + hasContentDescription)."
         - "Then: not logged in (Log in shown, Log out absent), account verified, log-in works and Log out is shown (VerifyYourEmailBlackboxE2eTest.kt:38-43). No expectation beyond the case."
-  design_conformance:
-    - id: DES-001 §3.2
+  architecture_conformance:
+    - id: ARCH-001 §3.2
       verdict: met
       evidence: ["BlackboxApp.kt:15-26 ScreenText uses the listed labels", "assertNotLoggedIn / assertLoginScreenShown follow the 'not logged in' row"]
-    - id: DES-001 §3.1 Message resources
+    - id: ARCH-001 §3.1 Message resources
       verdict: met
       evidence: ["BlackboxApp.kt:131-145 reads the value of auth_info_verified_log_in from the installed APK's cvr", "BlackboxApp.kt:116-119 checks that the shown text and the accessibility label each equal the value"]
     - id: TST-001 test_data

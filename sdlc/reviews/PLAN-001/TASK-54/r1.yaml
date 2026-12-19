@@ -21,18 +21,18 @@ checks:
 
 ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
-  acceptance_criteria: []  # the task's covers list is empty; it verifies SPEC-001/NFR-7 through its definition of done
+  acceptance_criteria: []  # the task's covers list is empty; it verifies CP-001/NFR-7 through its definition of done
   test_cases: []           # the task's tests and writes_tests lists are empty
-  design_conformance:
+  architecture_conformance:
     - id: D-2
       verdict: met
       evidence:
         - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/AccessibilityTest.kt:43-52: the web UI is canvas-rendered, so the scan reads the Compose semantics tree, which is what screen readers read"
         - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:70-71: the fix is in shared commonMain UI code, used by both COMP-2 and COMP-3"
-    - id: "DES-001 §3.2"
+    - id: "ARCH-001 §3.2"
       verdict: met
       evidence: ["no label changed in the diff; the test finds controls by §3.2 words ('Calendar day 2026-12-03', 'Legend', 'Chest dot', 'Log workout', 'Add exercise', 'Delete account')"]
-    - id: "DES-001 §8 (SPEC-001/NFR-7)"
+    - id: "ARCH-001 §8 (CP-001/NFR-7)"
       verdict: not_met
       evidence: ["no definition-of-done item has passing evidence: F-1 (scan fails), F-2 (pipeline never runs it), F-3 (screens not scanned)"]
   findings:
@@ -85,21 +85,21 @@ ai_review:
       waits_on: null
     - id: F-4
       severity: major
-      about: "DoD 'No WCAG 2.1 AA violations'; calendar dot colours (CalendarScreen.kt:57-64, DES-001 §7 / Q-12)"
+      about: "DoD 'No WCAG 2.1 AA violations'; calendar dot colours (CalendarScreen.kt:57-64, ARCH-001 §7 / Q-12)"
       text: >-
         The scan doesn't check contrast, and the handover leaves it to manual review. The reviewer computed the ratios against
         white. All text colours in Controls.kt pass 4.5:1 (#1C1B1F 17.1, #49454F 9.3, #1B5E9E 6.7, #B3261E 6.5; white on
         #1B5E9E 6.7). The arms dot #E69F00 is 2.25:1 on white, under the 3:1 non-text contrast of WCAG 2.1 SC 1.4.11 (AA).
         The 8 dp dot is the only visual sign that arms were trained that day. Shoulders #CC79A7 (3.06) and legs #009E73 (3.42)
-        barely pass. These colours are fixed by DES-001 §7 (Q-12), so changing them is a Design change.
+        barely pass. These colours are fixed by ARCH-001 §7 (Q-12), so changing them is an Architecture change.
       suggestion: >-
-        Raise a question with changes_artifact: [DES-001] with the options: (a) keep the colours, and the human accepts that
+        Raise a question with changes_artifact: [ARCH-001] with the options: (a) keep the colours, and the human accepts that
         1.4.11 is met by the dot's label and the legend text; (b) give each dot a dark outline (for example #1C1B1F, 1 dp), so
         the shape has ≥ 3:1 whatever the fill; (c) use a darker arms colour.
-      waits_on: DES-001
+      waits_on: ARCH-001
     - id: F-5
       severity: major
-      about: "SPEC-001/NFR-7 'mobile touch targets ≥ 48 dp'; AccessibilityTest.kt:46, 86"
+      about: "CP-001/NFR-7 'mobile touch targets ≥ 48 dp'; AccessibilityTest.kt:46, 86"
       text: >-
         The scan checks only a 360 dp wide screen and calls it "the narrowest common one". NFR-7 names no screen width.
         Android 8.0+ (NFR-6) runs on 320 dp phones. There, the coder's own note shows the calendar's day cells come out about
@@ -108,15 +108,15 @@ ai_review:
       suggestion: >-
         Raise Q-TASK-54-1, blocking: yes: "Which narrowest width must meet 48 dp touch targets: (a) 360 dp, and the scan
         documents it; (b) 320 dp, which needs a calendar layout change such as smaller side padding plus a horizontally
-        scrolling week, or a list view below a breakpoint (a Design/Spec change)?"
+        scrolling week, or a list view below a breakpoint (an Architecture/Change proposal change)?"
       waits_on: Q-TASK-54-1
     - id: F-6
       severity: minor
       about: "AccessibilityTest.kt:47"
       text: >-
         The KDoc cites WCAG 2.1 SC 2.5.5 as the source of the 48 dp rule. SC 2.5.5 (Target Size, 44 CSS px) is Level AAA, not
-        AA. The 48 dp rule comes from SPEC-001/NFR-7.
-      suggestion: "Cite SPEC-001/NFR-7 for 48 dp and drop 2.5.5, or say it is AAA."
+        AA. The 48 dp rule comes from CP-001/NFR-7.
+      suggestion: "Cite CP-001/NFR-7 for 48 dp and drop 2.5.5, or say it is AAA."
       waits_on: null
     - id: F-7
       severity: note

@@ -12,7 +12,7 @@ agents:
 
 checks:
   build: pass              # "Kotlin (JVM, Android, wasmJs) and lint": success; "Kotlin (iOS)": success; "CDK synth and diff": success
-  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success (integration runs only after the dev deployment, DES-001 §10)
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success (integration runs only after the dev deployment, ARCH-001 §10)
   cases: pass              # check_cases.py inside the acceptance gate; integration cases PENDING on TASK-26
   contract: pass           # in "Acceptance gate (unit, contract, ui, infra)"
   security_scan: pass      # no separate security-scan job is reported; "pr-pipeline": success is the overall result
@@ -82,13 +82,13 @@ ai_review:
         - "signup/CodeEntryAfterSignUpTest.kt:80 tc_1_13_1_newestCodeOnTheCodeEntryAfterSignUpVerifiesAndLogsIn"
         - "given: resendCode on the sign-up instance :85, newest code awaited :86"
         - "then: SignedIn :93, VERIFIED :94, tokens stored + session signed in as the account (SessionAssertions.kt:24-27) :95"
-  design_conformance:
-    - id: "DES-001 §3.1 (Construction, public interface)"
+  architecture_conformance:
+    - id: "ARCH-001 §3.1 (Construction, public interface)"
       verdict: met
       evidence:
         - "support/SignUpFixture.kt:36-43: CognitoClient(DevPool.cognitoConfig, InMemoryTokenStorage); only public operations and session are used"
         - "'Verify your email' tests use only resendCode/confirmSignUp (VerifyYourEmailTest.kt, WrongCodeSameErrorTest.kt, TooMany*Test.kt); code entry after sign-up uses confirmSignUpAndSignIn/resendCode on the sign-up instance"
-    - id: "DES-001 §10 (dev code catcher, test role)"
+    - id: "ARCH-001 §10 (dev code catcher, test role)"
       verdict: met
       evidence:
         - "support/DevPool.kt:80-97: one descending, consistent query on fitness-test-codes-dev, PK = lower-cased email, SK begins_with VERIFY#"
@@ -123,18 +123,18 @@ ai_review:
       severity: note
       about: "TC-1.11.2, TC-1.11.3 (verified and none rows)"
       text: >-
-        TooManyRequestsException maps to TooManyAttempts (DES-001 §3.1). Cognito throttling that is account-wide or API-wide
+        TooManyRequestsException maps to TooManyAttempts (ARCH-001 §3.1). Cognito throttling that is account-wide or API-wide
         could therefore make a verified or unknown row pass for a reason other than a per-email limit. Then the result would
-        not show the account-enumeration difference that DES-001 Q-9 is about. This comes from the Design and the Test design,
+        not show the account-enumeration difference that ARCH-001 Q-9 is about. This comes from the Architecture and the Test design,
         not from this test.
-      suggestion: "TASK-26's pinning tests (DES-001 §13) should record which Cognito exception each row got."
+      suggestion: "TASK-26's pinning tests (ARCH-001 §13) should record which Cognito exception each row got."
     - id: F-4
       severity: note
       about: "support/DevPool.kt:31-35; change request 'AWS calls during my local run'"
       text: >-
         The AWS clients use the default credentials chain. The only guard is a non-empty acceptance.userPoolId. During the
         author's local run, calls went to AWS with the developer's own credentials, against a pool that doesn't exist. This
-        matches DES-001 §9/§10, which say the job supplies the test role, so it is not a defect.
+        matches ARCH-001 §9/§10, which say the job supplies the test role, so it is not a defect.
       suggestion: "None for this task."
     - id: F-5
       severity: note

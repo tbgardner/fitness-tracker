@@ -1,8 +1,8 @@
-"""Validate a Design artifact set against its parent Spec.
-Usage: check_design.py <DES-NNN.md> <SPEC-NNN.md> <DES-NNN.openapi.yaml> [<catalogue.yaml>]
-Checks: OpenAPI validity; every Spec AC covered by an operation's x-sdlc-covers or the
-Design's 'covered outside the API' table; every BR and NFR addressed in the Design;
-every operationId listed in the Design; with `ui_components` in the front matter (Design rule 7a), each one a
+"""Validate an Architecture artifact set against its parent Change proposal.
+Usage: check_architecture.py <ARCH-NNN.md> <CP-NNN.md> <ARCH-NNN.openapi.yaml> [<catalogue.yaml>]
+Checks: OpenAPI validity; every Change proposal AC covered by an operation's x-sdlc-covers or the
+Architecture's 'covered outside the API' table; every BR and NFR addressed in the Architecture;
+every operationId listed in the Architecture; with `ui_components` in the front matter (Architecture rule 7a), each one a
 component and §3.2 Screen texts a table with at least one filled row per screen; catalogue ids unique, groups valid,
 secondary != main, names unique (case-insensitive), every muscle group present.
 Exit code 1 on any error."""
@@ -38,16 +38,16 @@ for ac in covered_api | covered_out:
         errors.append(f'Covers unknown AC: {ac}')
 for item in defined('BR') + defined('NFR'):
     if f'{spec_id}/{item}' not in des_plain:
-        errors.append(f'Not addressed in design: {item}')
+        errors.append(f'Not addressed in architecture: {item}')
 for p in api['paths'].values():
     for op in p.values():
         if isinstance(op, dict) and 'operationId' in op:
             if not op.get('x-sdlc-covers'):
                 errors.append(f"Operation without x-sdlc-covers: {op['operationId']}")
             if op['operationId'] not in des_plain:
-                errors.append(f"Operation missing from design §6: {op['operationId']}")
+                errors.append(f"Operation missing from architecture §6: {op['operationId']}")
 
-# Design rule 7a: screen texts for a product with a user interface
+# Architecture rule 7a: screen texts for a product with a user interface
 front = yaml.safe_load(re.match(r'---\n(.*?)\n---\n', des, re.S).group(1)) or {}
 ui = front.get('ui_components') or []
 if ui:
@@ -57,9 +57,9 @@ if ui:
     rows = [[c.strip() for c in l.strip().strip('|').split('|')] for l in (sec.group(1) if sec else '').splitlines()
             if l.strip().startswith('|') and not re.match(r'^\|[-\s|:]+\|$', l.strip())][1:]
     if not sec:
-        errors.append('ui_components is set but §3.2 Screen texts is missing (Design rule 7a)')
+        errors.append('ui_components is set but §3.2 Screen texts is missing (Architecture rule 7a)')
     elif not any(len(r) >= 3 and r[1] and r[2] for r in rows):
-        errors.append('§3.2 Screen texts has no filled row (Design rule 7a)')
+        errors.append('§3.2 Screen texts has no filled row (Architecture rule 7a)')
     else:
         errors += [f'§3.2 Screen texts: row {i} has an empty control or text: {" | ".join(r)}'
                    for i, r in enumerate(rows, 1) if len(r) < 3 or not r[2]]
@@ -81,5 +81,5 @@ if cat_p:
     print(f'catalogue: {len(ex)} exercises')
 
 print(f'{len(acs)} ACs, {len(covered_api & set(acs))} via API, {len(covered_out - covered_api)} outside API only')
-print('\n'.join(errors) if errors else 'design checks passed')
+print('\n'.join(errors) if errors else 'architecture checks passed')
 sys.exit(1 if errors else 0)

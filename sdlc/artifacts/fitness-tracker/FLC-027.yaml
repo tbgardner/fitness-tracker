@@ -50,11 +50,11 @@ task:
   context:
     - "nightly-ios-e2e run 49021677210, artifact acceptance-ios-results (main checkout: .sdlc/tmp/ios-49021677210/): failure.png and failure-semantics.txt per case"
     - "tests/acceptance/build.gradle.kts (how the iOS test task gets its properties; SIMCTL_CHILD_ at :355) and .github/workflows/nightly-ios-e2e.yml"
-    - DES-001 §9
+    - ARCH-001 §9
   change: >
     Diagnostics only; no fix yet unless one is certain and inside these paths. 1. Configuration: at the start of the iOS test
     run, write to the test output which configuration the app under test received (region, user pool id, app client id, API and
-    web URLs, each as "set" or "missing", and for URLs the host only; never codes, tokens or emails, DES-001 §9). 2. Network from
+    web URLs, each as "set" or "missing", and for URLs the host only; never codes, tokens or emails, ARCH-001 §9). 2. Network from
     the test binary: before the first case, make one plain HTTPS request with the same Ktor client engine the app uses on iOS
     (Darwin) to the Cognito endpoint of the region and one to the API URL, off and on the main thread, and record the outcome
     (status, or the exception's class, message and underlying NSError domain and code). 3. The app's own error: if the app's

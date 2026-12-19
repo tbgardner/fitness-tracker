@@ -24,16 +24,16 @@ ai_review:
   acceptance_criteria: []  # the task's covers is empty (test task)
   test_cases: []           # the task's tests is empty. Its writes_tests are judged as findings and DoD below:
                            #   TC-3.1.1: not proven (F-1); TC-3.2.1: not proven (F-2); TC-3.2.2: proven
-  design_conformance:
-    - id: DES-001 §3.2
+  architecture_conformance:
+    - id: ARCH-001 §3.2
       verdict: met
       evidence:
         - "Uses the listed labels \"Profile\", \"Log out\", \"Log in\", \"Log workout\", \"Add exercise\", \"Search exercises\", \"Save workout\", \"Calendar day <date>\", \"Chest dot\""
-        - "The new words \"Delete account\", \"Confirm your email\" and \"Confirm deletion\" are proposals under Q-TASK-25-1, which the human answered on 2026-12-06 ('keep your proposal. adjust DES-001'): ui/support/AccountScreens.kt:30-37, e2eBrowser/.../support/AccountJourney.kt:11-15, e2eAndroid/.../AccountE2eTest.kt:25-30, e2e/.../ios/AccountE2eTest.kt:28-33"
+        - "The new words \"Delete account\", \"Confirm your email\" and \"Confirm deletion\" are proposals under Q-TASK-25-1, which the human answered on 2026-12-06 ('keep your proposal. adjust ARCH-001'): ui/support/AccountScreens.kt:30-37, e2eBrowser/.../support/AccountJourney.kt:11-15, e2eAndroid/.../AccountE2eTest.kt:25-30, e2e/.../ios/AccountE2eTest.kt:28-33"
     - id: TST-001 strategy (ui level, API faked from the contract)
       verdict: not_met
       evidence:
-        - "ui/support/AccountScreens.kt:68-70 answers 202 to every POST /profile/deletion. Under DES-001 (line 294: 'the email in the request body must match the token's email') and the contract's 422 for that operation, a mismatched email gets 422. See F-2"
+        - "ui/support/AccountScreens.kt:68-70 answers 202 to every POST /profile/deletion. Under ARCH-001 (line 294: 'the email in the request body must match the token's email') and the contract's 422 for that operation, a mismatched email gets 422. See F-2"
     - id: TST-001 strategy (test data: example.com users tagged per run, removal)
       verdict: met
       evidence:
@@ -45,8 +45,8 @@ ai_review:
       about: "TC-3.1.1 — e2eBrowser/.../e2e/AccountE2eTest.kt:46-60, e2eAndroid/.../AccountE2eTest.kt:112-131, e2e/.../ios/AccountE2eTest.kt:112-131"
       text: >
         The third part of the case's then ("their workouts and custom exercise can't be retrieved") is not really proven.
-        The tests sign up again with the same email and check that the new account is empty. But DES-001 keys all data by
-        userId, which is the Cognito `sub` (DES-001 data model, PK `USER#<userId>`), and a new sign-up gets a new `sub`. So
+        The tests sign up again with the same email and check that the new account is empty. But ARCH-001 keys all data by
+        userId, which is the Cognito `sub` (ARCH-001 data model, PK `USER#<userId>`), and a new sign-up gets a new `sub`. So
         the new account would be empty even if AP-8 never deleted a single item. The check passes whatever the deletion does.
         US-3.AC-1 says the data is "no longer retrievable by anyone". The real risk is retrieval under the deleted user's own
         identity, for example with the access token issued before deletion while it is still within its lifetime. The tests
@@ -64,9 +64,9 @@ ai_review:
       about: "TC-3.2.1 — ui/account/AccountDeletionUiTest.kt:35-37; ui/support/AccountScreens.kt:68-70"
       text: >
         The case's then is "deletion does not proceed". The test asserts more than that: no request to POST /profile/deletion
-        was sent at all (lines 35-36), and the dialog is still open (line 37). DES-001 puts the email-match check on the server
+        was sent at all (lines 35-36), and the dialog is still open (line 37). ARCH-001 puts the email-match check on the server
         (line 294), and the contract answers 422 for this operation. An implementation that sends the typed email and handles
-        the server's 422 meets SPEC-001/US-3.AC-2 but fails this test. The fake API also isn't faked from the contract: it
+        the server's 422 meets CP-001/US-3.AC-2 but fails this test. The fake API also isn't faked from the contract: it
         answers 202 to a mismatched email, which the deployed API never does.
       suggestion: >
         Make FakeAccountApi answer 422 (ValidationError, per the contract) when confirmEmail differs from the account's email.
@@ -103,10 +103,10 @@ ai_review:
       severity: note
       about: "Q-TASK-25-1 follow-up"
       text: >
-        The human answered "adjust DES-001". The three words must reach DES-001 §3.2 through the design step before
+        The human answered "adjust ARCH-001". The three words must reach ARCH-001 §3.2 through the architecture step before
         TASK-38 is built, so that the screens and the tests agree. That is outside this task.
       suggestion: ""
-      waits_on: DES-001
+      waits_on: ARCH-001
     - id: F-7
       severity: note
       about: "ui/support/AccountScreens.kt:63"

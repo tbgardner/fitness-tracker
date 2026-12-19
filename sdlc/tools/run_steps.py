@@ -1,13 +1,14 @@
 """sdlc/run's task steps S1–S7 (sdlc/tools/run.py): status, start, implement, pr, adopt, review, fix, merge, records and
 rerun. `sdlc/run task` (run_task.py) runs them in order."""
 import datetime, glob, json, os, re, shlex, subprocess, sys, tempfile, time, yaml
-from sdlc_lib import load_scope, matches, task_from_title
+from sdlc_lib import brief_of, load_scope, matches, task_from_title
 from run_core import (AUTO, BASE, BRANCH_RULE, CFG, PLAN, PLAN_ID, PLAN_PATH, PLAN_REL, QID, REMOTE, ROOT, STATE_DIR,
     TASKS, _decided_items, _digest_add, _digest_count, _finish_bookkeeping, _local_check, _timing, _usage_entries,
     _wait_pipeline, autonomy_for, card_version, changed_paths, git_hint, load_state, merged_tasks, need_state,
     need_task, open_tasks, platform, report, role_for, run_agent, save_state, sh, stop_on_agent_error, write_tmp)
-from run_revise import _queue_revisions, _rev_label, _revise_targets, _revisions
-from run_questions import _artifact_versions, _waiting_report, stop_on_outside_blockers
+from run_revise import _artifact_questions, _queue_revisions, _rev_label, _revise_targets, _revisions, _task_reports
+from run_questions import (_artifact_versions, _open_question_ids, _outside_blockers, _question_text, _waiting_report,
+    stop_on_outside_blockers)
 from run_flc import _flc_status_on_disk, _flcs, _queue_flcs
 
 
@@ -562,6 +563,47 @@ def _post_answers(plat, cr, body):
     print(f"Recorded the answers on {cr['url']}", flush=True)
 
 
+def _defer(task, st, defers):
+    """--defer (L-052): postpone open questions with a provisional answer. "Q-…" takes the agent's recommended option,
+    "Q-…: <answer>" the human's. Refused for a question that changes an approved artifact (`changes_artifact`), needs
+    another component's change (`needs_change_in`) or isn't open: those can't be built on a guess. Records each one in
+    the state file (`deferred`), which `records` turns into digest entries, and returns the answers to send."""
+    if not defers:
+        return []
+    texts = [open(f, encoding='utf-8').read() for f in _task_reports(task)]
+    open_q = set().union(*[_open_question_ids(t) for t in texts[-1:]]) if texts else set()
+    arts, outside = _artifact_questions(task), {b[0]: b[1] for b in _outside_blockers(task)}
+    out, refused, rec = [], [], []
+    for x in defers:
+        m = re.match(r'\s*(' + QID + r')\s*(?::\s*(.*))?$', x, re.S)
+        if not m:
+            report(f'nothing: --defer "{x}" names no question (expected "Q-TASK-n-m" or "Q-TASK-n-m: <answer>").', ok=False)
+        qid, ans = m.group(1), (m.group(2) or '').strip()
+        if qid in arts:
+            refused.append(f"{qid} changes {', '.join(arts[qid][0])}: answer it (`--answer`), which drafts the new version")
+        elif qid in outside:
+            refused.append(f"{qid} needs a change in {', '.join(outside[qid])}: answer it (`--answer`), which drafts the "
+                           f"fast-lane change")
+        elif open_q and qid not in open_q:
+            refused.append(f"{qid} is not open in the agent's last report")
+        else:
+            pick = ans or "the option you recommended"
+            out.append(f"{qid}: postponed by the human. Go on with {pick}, as a provisional answer: record the question "
+                       f"with `status: answered`, `blocking: no` and `answer: \"deferred: {pick}\"`, and list it in the "
+                       f"change request under **Decided by the agent (to confirm)** with the option you took. The human "
+                       f"confirms or overturns it before the milestone is accepted.")
+            rec.append({'question': qid, 'answer': ans or 'the agent\'s recommended option',
+                        'text': _question_text(qid, list(reversed(texts))) or '',
+                        'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')})
+    if refused:
+        report(f'nothing: {task}: these questions can\'t be postponed.', found=refused,
+               nxt=f'`sdlc/run task {task} --answer "Q-…: …"` for them (and --defer for the others)', ok=False)
+    have = {d['question'] for d in st.setdefault('deferred', [])}
+    st['deferred'].extend(r for r in rec if r['question'] not in have)
+    save_state(task, st)
+    return out
+
+
 def cmd_fix(a):
     """S4: send the same coding agent what it has to fix, resuming its session.
 
@@ -586,6 +628,7 @@ def cmd_fix(a):
     rounds = st.get('rounds') or []
     plat = platform()
     answers = [x.strip() for x in getattr(a, 'answer', None) or [] if x.strip()]
+    answers += _defer(a.task, st, [x.strip() for x in getattr(a, 'defer', None) or [] if x.strip()])
     if not getattr(a, 'force', False):
         stop_on_outside_blockers(a.task, skip={m.group(1) for x in answers if (m := re.match(r'\s*(' + QID + r')', x))})
     review_wait = last == 'S5' and rounds and rounds[-1]['outcome'] in ('waiting', 'changes_requested')
@@ -619,7 +662,7 @@ def cmd_fix(a):
         queued = [] if getattr(a, 'no_revise', False) else _queue_revisions(st, a.task, answers, getattr(a, 'revise', False))
         if queued:
             save_state(a.task, st)
-            for r in queued:   # say which artifacts, and who drafts them (PLAN-001/TASK-54: a Design change was
+            for r in queued:   # say which artifacts, and who drafts them (PLAN-001/TASK-54: an Architecture change was
                 ours, other = _revise_targets(r['artifacts'])   # announced as a Plan revision, then refused)
                 print(f"The answer to {r['question']} needs new versions of {', '.join(ours + other)}: " +
                       (f"`sdlc/run revise {a.task}` has the owning agents draft {' → '.join(ours)} after this step."
@@ -834,7 +877,7 @@ def check_outcome(record_text, task):
             why.append(f'check {name} failed')
     for key, required, good in (('acceptance_criteria', task.get('covers') or [], ('met',)),
                                 ('test_cases', (task.get('tests') or []) + (task.get('writes_tests') or []), ('proven',)),
-                                ('design_conformance', [], ('met',))):
+                                ('architecture_conformance', [], ('met',))):
         verdicts = {}
         for v in ai.get(key) or []:
             if isinstance(v, dict) and v.get('id'):
@@ -916,14 +959,20 @@ def cmd_records(a):
     ufiles, moved = _usage_entries(wt)
     files += ufiles
     brief = autonomy_for(f'{PLAN_ID}/{a.task}')
-    if brief:   # the digest: what the human didn't decide in this task (orchestrator card: Autonomous mode)
-        url = st['change_request']['url']
-        ents = [{'kind': 'review_mode', 'subject': f'{PLAN_ID}/{a.task}', 'link': url,
-                 'text': f"AI review only: no human review for the {st['review_relaxed']} (autonomous mode)"}] \
-            if st.get('review_relaxed') else []
-        body = plat.get_change_request(st['change_request']['number']).get('body') or ''
-        ents += [{'kind': 'decision', 'subject': f'{PLAN_ID}/{a.task}', 'text': d, 'link': url} for d in _decided_items(body)]
-        dig = _digest_add(wt, brief, ents)
+    deferred = st.get('deferred') or []
+    if brief or deferred:   # the digest: what the human didn't decide in this task (orchestrator card: Autonomous mode),
+        url = st['change_request']['url']   # and the questions they postponed (--defer, any mode; L-052)
+        ents = [{'kind': 'deferred', 'subject': f'{PLAN_ID}/{a.task}', 'link': url,
+                 'text': f"{d['question']} postponed; provisional answer: {d['answer']}" +
+                         (f" — {d['text']}" if d.get('text') else '')} for d in deferred]
+        if brief:
+            ents += [{'kind': 'review_mode', 'subject': f'{PLAN_ID}/{a.task}', 'link': url,
+                      'text': f"AI review only: no human review for the {st['review_relaxed']} (autonomous mode)"}] \
+                if st.get('review_relaxed') else []
+            body = plat.get_change_request(st['change_request']['number']).get('body') or ''
+            ents += [{'kind': 'decision', 'subject': f'{PLAN_ID}/{a.task}', 'text': d, 'link': url}
+                     for d in _decided_items(body) if not any(q['question'] in d for q in deferred)]
+        dig = _digest_add(wt, brief or brief_of(ROOT, f'{PLAN_ID}/{a.task}'), ents)
         if dig:
             files.append(dig)
     if not files:

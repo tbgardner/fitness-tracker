@@ -31,7 +31,7 @@ ai_review:
         - "when/then: tabTitle() = page.title() (Journey.kt:249). assertEquals(\"Liftbook\", title) at TabTitleE2eTest.kt:20 uses the case's exact value and asserts nothing more"
         - "level e2e: it is in the e2eBrowser source set, runs through e2eTest() against dev (Journey.kt:288), and saves a screenshot to build/evidence/TC-9.2.1/ (Journey.kt:125) as the TST-002 strategy asks"
         - "fails now for the right reason: app/src/wasmJsMain/resources/index.html:6 still has <title>Fitness tracker</title>, and nothing in app/src/wasmJsMain sets document.title, so the assertion fails on dev until the title changes"
-  design_conformance: []   # the task implements no decision, rule, access pattern or operation
+  architecture_conformance: []   # the task implements no decision, rule, access pattern or operation
   findings:
     - id: F-1
       severity: note

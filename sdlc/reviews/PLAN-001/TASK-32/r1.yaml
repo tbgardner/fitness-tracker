@@ -22,7 +22,7 @@ checks:
 ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria:
-    - id: SPEC-001/US-3.AC-1
+    - id: CP-001/US-3.AC-1
       verdict: met
       evidence:
         - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/deletion/RequestAccountDeletion.kt:49-50 (disable, then start, before 202)"
@@ -31,21 +31,21 @@ ai_review:
         - "RequestAccountDeletionContractTest.afterTheDeletionStartedAStillValidTokenGets404AndStoresNothing (fakes; the proof against dev waits on F-1)"
         - "DeleteAccountTest.theProfileItemIsDeletedBeforeThePartitionIsQueriedAndTheAccountIsDeletedLast"
         - "Server side only. Logging out in the app and TC-3.1.1 belong to other tasks. Residual risks: F-2, F-3 (both waits_on)"
-    - id: SPEC-001/US-3.AC-2
+    - id: CP-001/US-3.AC-2
       verdict: met
       evidence:
         - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/deletion/RequestAccountDeletion.kt:47-48 (email read with AdminGetUser for the token's username, exact compare, 422 EMAIL_MISMATCH)"
         - "RequestAccountDeletionContractTest.anotherEmailIsEmailMismatchAndNothingHappens (nothing disabled or started)"
         - "Server-side check only; TC-3.2.1 and TC-3.2.2 are UI cases of another task. Case handling: see F-4"
   test_cases: []              # the task's tests and writes_tests are empty
-  design_conformance:
+  architecture_conformance:
     - id: requestAccountDeletion
       verdict: met
       evidence:
         - "infra/lib/service/api-routes.ts:16 (POST /profile/deletion, JWT route, infra/test/service/api-stack.test.ts)"
         - "RequestAccountDeletion.kt:43-57: 202 with an empty body, 422 EMAIL_MISMATCH or VALIDATION_ERROR only; both codes are in the contract's Error enum"
         - "Identity from the token only: Caller(userId, username) from the claims, ApiModel.kt:12; AccountDeletion.kt:10-12"
-        - "RequestAccountDeletionContractTest (statuses and the 422 schema checked against DES-001.openapi.yaml)"
+        - "RequestAccountDeletionContractTest (statuses and the 422 schema checked against ARCH-001.openapi.yaml)"
     - id: AP-8
       verdict: met
       evidence:
@@ -70,16 +70,16 @@ ai_review:
       waits_on: PLAN-001
     - id: F-2
       severity: major
-      about: "infra/lib/service/account-deletion-function.ts:31; SPEC-001/US-3.AC-1, US-3.AC-3"
-      text: "A deletion that fails is lost without anyone knowing. The function has no on-failure destination, no dead-letter queue and no alarm. After Lambda's two async retries (or the 6-hour maximum event age), the event is dropped. The account stays disabled, and the profile, workouts and custom exercises stay stored past 30 days. A failed start (LambdaDeletionStarter after the disable, RequestAccountDeletion.kt:49-50) gives the user a 500. The user can retry only while the token is still valid (up to 60 minutes), and after that nobody is told. DES-001 does not describe failure handling, so this needs the Design change the human chose in Q-TASK-32-4. That answer is also not among the recorded answers."
-      suggestion: "Human: confirm Q-TASK-32-4 on the change request. Design: keep failed events (ids only) and alarm on both a failed run and a failed start. The change should land before launch."
-      waits_on: DES-001
+      about: "infra/lib/service/account-deletion-function.ts:31; CP-001/US-3.AC-1, US-3.AC-3"
+      text: "A deletion that fails is lost without anyone knowing. The function has no on-failure destination, no dead-letter queue and no alarm. After Lambda's two async retries (or the 6-hour maximum event age), the event is dropped. The account stays disabled, and the profile, workouts and custom exercises stay stored past 30 days. A failed start (LambdaDeletionStarter after the disable, RequestAccountDeletion.kt:49-50) gives the user a 500. The user can retry only while the token is still valid (up to 60 minutes), and after that nobody is told. ARCH-001 does not describe failure handling, so this needs the Architecture change the human chose in Q-TASK-32-4. That answer is also not among the recorded answers."
+      suggestion: "Human: confirm Q-TASK-32-4 on the change request. Architecture: keep failed events (ids only) and alarm on both a failed run and a failed start. The change should land before launch."
+      waits_on: ARCH-001
     - id: F-3
       severity: major
-      about: "DES-001 §9 'Deleted accounts'; EnsureProfile with RequestAccountDeletion"
-      text: "Race (also listed by the coder under Noticed). A user has no profile item yet. A write's ensure-profile step reads the account with AdminGetUser as enabled just before AdminDisableUser. Its conditional put of the profile and its write then commit after the deletion function's sweep. The profile (with the email) and the item stay behind once the Cognito user is gone, and no later run removes them. The window is milliseconds and only the user's own concurrent requests can hit it. The code follows §9 as written, so the gap is in the Design's ordering."
-      suggestion: "Design: close it. For example, ensure-profile re-reads the account after its put and removes the profile if the account is disabled. Or the deletion function sweeps again after AdminDeleteUser, though that alone narrows the window without closing it."
-      waits_on: DES-001
+      about: "ARCH-001 §9 'Deleted accounts'; EnsureProfile with RequestAccountDeletion"
+      text: "Race (also listed by the coder under Noticed). A user has no profile item yet. A write's ensure-profile step reads the account with AdminGetUser as enabled just before AdminDisableUser. Its conditional put of the profile and its write then commit after the deletion function's sweep. The profile (with the email) and the item stay behind once the Cognito user is gone, and no later run removes them. The window is milliseconds and only the user's own concurrent requests can hit it. The code follows §9 as written, so the gap is in the Architecture's ordering."
+      suggestion: "Architecture: close it. For example, ensure-profile re-reads the account after its put and removes the profile if the account is disabled. Or the deletion function sweeps again after AdminDeleteUser, though that alone narrows the window without closing it."
+      waits_on: ARCH-001
     - id: F-4
       severity: minor
       about: "Q-TASK-32-2, Q-TASK-32-3 (listed as 'Decided by the agent')"
@@ -95,7 +95,7 @@ ai_review:
     - id: F-6
       severity: note
       about: "Q-TASK-32-5 (SA-2)"
-      text: "The standing answer matches. DES-001 maps no API error message, and 'Invalid input' is the existing catch-all already used by CreateExercise.kt:68."
+      text: "The standing answer matches. ARCH-001 maps no API error message, and 'Invalid input' is the existing catch-all already used by CreateExercise.kt:68."
       suggestion: ""
       waits_on: null
     - id: F-7

@@ -11,8 +11,8 @@ date: YYYY-MM-DD
 success_metrics:           # one entry per metric in the Brief (M-n)
   - { id: BRF-000/M-1, goal: G-1, target: "", measured: "", status: met, source: "<dashboard, analytics, test>" }   # met | not_met | unknown
 
-nfrs_in_production:        # one entry per Spec NFR that can be observed in production
-  - { id: SPEC-000/NFR-1, threshold: "", measured: "", status: met }
+nfrs_in_production:        # one entry per Change proposal NFR that can be observed in production
+  - { id: CP-000/NFR-1, threshold: "", measured: "", status: met }
 
 incidents: []              # { id: "", date: "", impact: "", cause: "", related: "<AC, NFR or decision>" }
 
@@ -25,8 +25,8 @@ findings:
     text: ""
     evidence: ""
     outcome: bug           # bug → fast-lane fix | new_brief → candidate Brief with related: [BRF-000] |
-                           # spec_change → new Spec version | process → change to the SDLC framework | none
-    follow_up: null        # id of the fix, Brief, Spec version or framework change
+                           # proposal_change → new Change proposal version | process → change to the SDLC framework | none
+    follow_up: null        # id of the fix, Brief, Change proposal version or framework change
 
 goals:                     # verdict per Brief goal, from the metrics above
   - { id: BRF-000/G-1, verdict: achieved }   # achieved | partly | not_achieved | too_early

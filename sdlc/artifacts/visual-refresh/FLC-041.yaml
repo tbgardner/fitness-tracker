@@ -4,7 +4,7 @@
 
 id: FLC-041
 version: 1
-type: bug                  # SPEC-002/US-2.AC-3: choosing "Log out" must end the session; it doesn't when the button moves under the click
+type: bug                  # CP-002/US-2.AC-3: choosing "Log out" must end the session; it doesn't when the button moves under the click
 title: "Keep Log out in place while the profile loads, and sign out in the browser tests only once it has loaded"
 status: done                     # draft | in_review | approved | done | rejected — done 2026-12-18: #492 merged (b592f55)
 origin: >
@@ -22,7 +22,7 @@ created: 2026-12-18
 drafted_by: "Claude (chat), for the tech lead"
 
 affects:
-  acceptance_criteria: [SPEC-002/US-2.AC-3]
+  acceptance_criteria: [CP-002/US-2.AC-3]
   rules: []
   nfrs: []
   test_cases:
@@ -49,7 +49,7 @@ task:
   executor: agent
   size: S
   review: human              # acceptance-test support code changes
-  covers: [SPEC-002/US-2.AC-3]
+  covers: [CP-002/US-2.AC-3]
   tests: [TC-4.1.1, TC-8.1.3, TC-10.2.1, TC-6.1.1]
   writes_tests: [TC-4.1.1, TC-8.1.3, TC-10.2.1, TC-6.1.1]   # harness and support code only (as FLC-040); no case changes
   components: [COMP-2, COMP-3]
@@ -59,7 +59,7 @@ task:
     - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/LoginAndProfileTest.kt: the unit tests of Profile"
     - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt signOut() and support/MouseClick.kt clickByMouse()"
     - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/browser/WebApp.kt signOut()"
-    - "SPEC-002/US-2.AC-3; UXD-002 §3 (Profile) and §5 (Loading: controls that need the data are not shown until it arrives)"
+    - "CP-002/US-2.AC-3; UXD-002 §3 (Profile) and §5 (Loading: controls that need the data are not shown until it arrives)"
     - "Local runs: ~/.gradle/gradle.properties points at PROD. Never run tests or the app against prod; pass the dev -P values explicitly for anything that talks to a backend"
   change: >
     1. App: in ProfileScreen, keep the place of the email line from the first frame (an empty line of the same height while
@@ -70,7 +70,7 @@ task:
     WebApp.kt waits, after "Profile" is chosen, until the profile has loaded ("Delete account" is shown, which needs the
     profile), and only then clicks "Log out". No fixed sleep and no second click on "Log out": a retry would hide a button that
     does not work. 4. Change no case's given/when/then, no assertion, no message text and nothing of the sign-out itself
-    (DES-001 §3.1). Not part of this change: an error card, which still moves "Log out" when getProfile fails, and an email that
+    (ARCH-001 §3.1). Not part of this change: an error card, which still moves "Log out" when getProfile fails, and an email that
     wraps to a second line. If the fix needs any other change of the app's behaviour or look, or the cause turns out to be
     something else, stop and ask.
   definition_of_done:

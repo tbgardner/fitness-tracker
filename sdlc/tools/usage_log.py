@@ -7,9 +7,9 @@ Agent run (normally called by an adapter, with the runtime's own figures):
       --cost 1.23 --unit usd_estimate [--duration-s 340] [--round 1] [--packet <hash>] [--outcome done] [--at <UTC>]
   usage_log.py agent --from-json run.json     # same fields as an entry, e.g. produced by an adapter
 Human time at a gate:
-  usage_log.py human --subject "DES-001 v6" --phase design --who "Tiberiu (tech lead)" --activity approval --minutes 10
+  usage_log.py human --subject "ARCH-001 v6" --phase architecture --who "Tiberiu (tech lead)" --activity approval --minutes 10
 Mark phases done before logging started (never estimate them):
-  usage_log.py not-measured --brief BRF-001 --phases intake spec test_design design planning
+  usage_log.py not-measured --brief BRF-001 --phases intake proposal test_design architecture planning
 Options: --root <repository root> (default: found from the current folder). Exit code 1 on invalid input.
 
 Agents can run in parallel (`sdlc/run wave`), so every read-append-write of a ledger holds an exclusive lock

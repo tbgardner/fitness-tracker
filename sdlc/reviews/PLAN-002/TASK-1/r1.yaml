@@ -23,8 +23,8 @@ ai_review:
   reviewer: "reviewer@6 (Claude Agent SDK / claude-opus-5-5)"
   acceptance_criteria: []  # the task covers no AC
   test_cases: []           # the task has no tests and no writes_tests
-  design_conformance:
-    - id: DES-002/D-10
+  architecture_conformance:
+    - id: ARCH-002/D-10
       verdict: met
       evidence:
         - ".github/scripts/check-visual-refresh.sh:14-29 (check_size: sum of file bytes under app/build/dist/wasmJs/productionExecutable, fails when above baseline*110/100)"
@@ -32,11 +32,11 @@ ai_review:
         - ".github/web-size-baseline.txt:1 (13922994); a local run of 'check-visual-refresh.sh size' on the unchanged distribution prints 'size: ok — 13922994 bytes, limit 15315293'"
         - ".github/store-ids.txt:1-2 match app/build.gradle.kts:144 and iosApp/iosApp.xcodeproj/project.pbxproj:177,205 (io.github.tbgardner.fitness)"
         - ".github/scripts/test-check-visual-refresh.sh:12-22 (fixtures at exactly 110%, just above, below, missing folder, bad baseline; run locally: 5 ok, exit 0; runs in the pipeline step 'Visual refresh size check (fixtures)', pr-pipeline.yml:267-268)"
-    - id: SPEC-002/NFR-4
+    - id: CP-002/NFR-4
       verdict: met
       evidence:
         - ".github/scripts/check-visual-refresh.sh:23-27 (limit = 110% of the baseline recorded from the unchanged app)"
-        - "TST-002 nfr_approach SPEC-002/NFR-4: the fixture just above and just below 110% is .github/scripts/test-check-visual-refresh.sh:14-19"
+        - "TST-002 nfr_approach CP-002/NFR-4: the fixture just above and just below 110% is .github/scripts/test-check-visual-refresh.sh:14-19"
   findings:
     - id: F-1
       severity: minor

@@ -23,40 +23,40 @@ ai_review:
   reviewer: "reviewer@6 (Claude Code / claude-opus-5-5)"
   acceptance_criteria: []  # task covers no AC
   test_cases: []           # task has no tests and no writes_tests
-  design_conformance:
-    - id: "DES-001 §8 SPEC-001/NFR-5 (5xx and latency alarms)"
+  architecture_conformance:
+    - id: "ARCH-001 §8 CP-001/NFR-5 (5xx and latency alarms)"
       verdict: met
       evidence:
         - "infra/lib/observability/fitness-observability.ts:69-83 (5xx rate > 0.5% over 5 min; p95 Latency > 500 ms for 3 x 5 min; both notify alertTopic)"
         - "fitness-observability.test.ts 'has two alarms, each notifying the alarm topic and quiet without traffic', 'alarms when more than 0.5% of the API requests answer 5xx (NFR-5)', 'alarms when the p95 latency stays above 500 ms for 15 minutes' (dev and prod)"
         - "limits are still the agent's proposal, Q-TASK-34-2 (F-5)"
-    - id: "DES-001 §8 SPEC-001/NFR-5 (CloudWatch availability metric)"
+    - id: "ARCH-001 §8 CP-001/NFR-5 (CloudWatch availability metric)"
       verdict: met
       evidence:
         - "infra/lib/observability/fitness-observability.ts:84-101 and :167-175 (dashboard fitness-<env>-availability, 30-day default, 100 - 100*FILL(errors,0)/requests)"
         - "fitness-observability.test.ts 'has the availability dashboard (NFR-5)'"
-    - id: "DES-001 §8 SPEC-001/NFR-8 (request id and user id, no headers/bodies, 14-day retention)"
+    - id: "ARCH-001 §8 CP-001/NFR-8 (request id and user id, no headers/bodies, 14-day retention)"
       verdict: met
       evidence:
         - "infra/lib/observability/fitness-observability.ts:35-40 ACCESS_LOG_FIELDS (requestId, sub, routeKey, status only)"
         - "infra/lib/observability/fitness-observability.ts:118-131 access log group with LOG_RETENTION; log-retention.ts:18-23 retention on every CfnLogGroup"
         - "fitness-observability.test.ts 'logs each API request with request id and user id, and no header, body or token (NFR-8)', 'keeps every log group 14 days'"
         - "function log line: RouterTest.anUnexpectedFailureAnswers500AndLogsItsTypeButNeverItsMessage (existing)"
-    - id: "DES-001 §8 Data retention (logs contain no email addresses)"
+    - id: "ARCH-001 §8 Data retention (logs contain no email addresses)"
       verdict: met
       evidence:
         - "f6fce88 removes the Cognito userNotification log delivery and its log group; the only new log holds request id, user id, route and status"
-        - "fitness-observability.test.ts 'asks Cognito for no log, which could hold email addresses (DES-001 §8, Q-TASK-34-5)'"
-    - id: "DES-001 §13 (CloudWatch alarm on Cognito email delivery errors)"
+        - "fitness-observability.test.ts 'asks Cognito for no log, which could hold email addresses (ARCH-001 §8, Q-TASK-34-5)'"
+    - id: "ARCH-001 §13 (CloudWatch alarm on Cognito email delivery errors)"
       verdict: not_met
       evidence:
         - "removed in f6fce88 after the human's answer to Q-TASK-34-5 ('remove it'); README.md:18-19 and fitness-observability.ts:50-52 say so"
-        - "F-8 (waits_on DES-001)"
-    - id: "DES-001 §9 / §8 NFR-4 (no email address in the repository)"
+        - "F-8 (waits_on ARCH-001)"
+    - id: "ARCH-001 §9 / §8 NFR-4 (no email address in the repository)"
       verdict: met
       evidence:
         - "infra/lib/observability/fitness-observability.ts:64 topic without subscription"
-        - "fitness-observability.test.ts 'puts no email subscription or address into the template (DES-001 §9)'"
+        - "fitness-observability.test.ts 'puts no email subscription or address into the template (ARCH-001 §9)'"
   findings:
     - id: F-1
       severity: major
@@ -74,7 +74,7 @@ ai_review:
         It must: name all four commits; drop "Not ready to merge"; list Q-TASK-34-1 under "Decided by standing answer
         (to confirm)" with SA-4 and needs_change_in [COMP-11]; record Q-TASK-34-5 as answered ("remove it") and say
         the email alarm and log were removed; raise Q-TASK-34-6 (access log set on COMP-5's stage, SA-4,
-        needs_change_in [COMP-5]); keep Q-TASK-34-2 to -4 open; and say that the DES-001 §13 mitigation is no longer
+        needs_change_in [COMP-5]); keep Q-TASK-34-2 to -4 open; and say that the ARCH-001 §13 mitigation is no longer
         delivered (F-8).
       waits_on: null
     - id: F-2
@@ -107,7 +107,7 @@ ai_review:
       severity: note
       about: "infra/lib/observability/log-retention.ts:9-20, fitness-observability.ts:134-146 (SA-4 hookup)"
       text: >-
-        The comment now names DES-001 §8 NFR-5, as SA-4 asks. The duck-typed check no longer needs 'identity'.
+        The comment now names ARCH-001 §8 NFR-5, as SA-4 asks. The duck-typed check no longer needs 'identity'.
         As in round 1, a rename of FitnessStack.httpApi or environmentName would silently drop the construct. The
         test 'has two alarms' on both stacks would catch that.
       suggestion: "Do the fast-lane change to lib/fitness-stack.ts (COMP-11) soon after merge."
@@ -122,18 +122,18 @@ ai_review:
       waits_on: null
     - id: F-8
       severity: major
-      about: "DES-001 §13 risk 'Cognito built-in email has a low daily sending limit'; TASK-34 description; README.md:18-19"
+      about: "ARCH-001 §13 risk 'Cognito built-in email has a low daily sending limit'; TASK-34 description; README.md:18-19"
       text: >-
         Following the human's answer to Q-TASK-34-5 ("remove it"), f6fce88 removes the email error log and the
         email delivery alarm as well. The removal follows the recorded answer and is applied consistently: code,
-        tests and README all changed. But approved DES-001 v13 §13 still names "CloudWatch alarm on email delivery
+        tests and README all changed. But approved ARCH-001 v13 §13 still names "CloudWatch alarm on email delivery
         errors" as the mitigation, and TASK-34's description still lists that alarm. Nothing now detects the §13
-        risk. This is a deviation from an approved artifact, so the Design (and the Plan task) need a new version
+        risk. This is a deviation from an approved artifact, so the Architecture (and the Plan task) need a new version
         that drops or replaces this mitigation. Nothing inside COMP-10 can fix that.
       suggestion: >-
-        The human confirms in review that the §13 mitigation is dropped. A new DES-001 version updates §13, for
+        The human confirms in review that the §13 mitigation is dropped. A new ARCH-001 version updates §13, for
         example "no alarm; check the Cognito console or move to SES", and the Plan updates TASK-34's description.
-      waits_on: DES-001
+      waits_on: ARCH-001
   outcome: changes_requested
 
 human:
@@ -143,4 +143,4 @@ human:
   findings: []
 
 resolves:
-  - F-3   # f6fce88 removes the Cognito email-error log, its data protection policy and the comment that claimed DES-001 §8 was met
+  - F-3   # f6fce88 removes the Cognito email-error log, its data protection policy and the comment that claimed ARCH-001 §8 was met

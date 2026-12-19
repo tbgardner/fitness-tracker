@@ -3,10 +3,10 @@
 How a person (the PM, the tech lead, a tester) tries the product on the three clients against the dev stack. This is the
 demo script of step 7 (acceptance, `sdlc/agents/acceptance.md`). Part A sets up once. Part B has one check-through per
 milestone; an acceptance report (`ACC-001-MS-n`) names its part in `demo.sections` and records what was tried in
-`pm_signoff.notes`. Each step names the acceptance criteria it shows (SPEC-001). The automated cases (TST-001) stay the
+`pm_signoff.notes`. Each step names the acceptance criteria it shows (CP-001). The automated cases (TST-001) stay the
 proof; this script is for seeing the product and judging what the cases can't, such as wording, layout and how it feels.
 
-Written 2026-12-10 for PLAN-001 v28, from SPEC-001, DES-001 §10 and the code on `main`.
+Written 2026-12-10 for PLAN-001 v28, from CP-001, ARCH-001 §10 and the code on `main`.
 
 ## Part A: set up
 
@@ -72,7 +72,7 @@ from the App Store, then `sudo xcode-select -s /Applications/Xcode.app/Contents/
 
 ### A5. Accounts and codes
 
-Dev sends **no email**. Its code catcher (DES-001 §10) stores the verification and password-reset codes of `@example.com`
+Dev sends **no email**. Its code catcher (ARCH-001 §10) stores the verification and password-reset codes of `@example.com`
 addresses in the DynamoDB table `fitness-test-codes-dev` for 24 hours, and drops every other address's code. So:
 
 - **Sign up only with `@example.com` addresses**, a new one for each run, for example `tibi+ms1-01@example.com`. A real
@@ -96,13 +96,13 @@ addresses in the DynamoDB table `fitness-test-codes-dev` for 24 hours, and drops
 ### A6. What to note
 
 For each step: the client, pass or not, and anything that surprised you. A step that doesn't match its acceptance
-criterion is an issue for the acceptance report (`issues`); the PM classifies it as `bug` or `spec_change`. Screenshots
+criterion is an issue for the acceptance report (`issues`); the PM classifies it as `bug` or `proposal_change`. Screenshots
 help: on Android and iOS the simulator's screenshot button, in the browser the OS screenshot.
 
 ## Part B: check-through per milestone
 
 Do each milestone on all three clients unless a step says otherwise. Steps marked *(inferred)* show acceptance criteria
-the Spec inferred rather than took from the Brief: the PM's reaction to them is the most useful note.
+the Change proposal inferred rather than took from the Brief: the PM's reaction to them is the most useful note.
 
 ### MS-1: Walking skeleton (sign up, log in, profile)
 
@@ -190,13 +190,13 @@ Part C below is the check the release record needs before the iOS build is promo
 
 ## Part C: iOS check of a TestFlight build
 
-For a store release made with the iOS end-to-end override (DES-001 D-10, FLC-037): the release workflow ran by hand with
+For a store release made with the iOS end-to-end override (ARCH-001 D-10, FLC-037): the release workflow ran by hand with
 `override_ios_e2e`, so no automated end-to-end run proved this iOS build. A person checks the **signed TestFlight build**
 on a real iPhone before it is promoted to the App Store, and the result goes into the release record (`REL-NNN`). Until
 this is recorded, the iOS build stays in TestFlight. Google Play's internal testing build is not part of this check.
 
 **This build talks to prod, not dev.** The release workflow builds the apps with the newest prod deployment's
-configuration (`release.yml`), and prod has no code catcher (DES-001 §9): Cognito emails real codes. So:
+configuration (`release.yml`), and prod has no code catcher (ARCH-001 §9): Cognito emails real codes. So:
 
 - Use a **real mailbox you can read**, not `@example.com` (A5 doesn't apply), and a new address or alias for each run,
   for example `tibi+rel-1.0.0@gmail.com`. Not the store reviewer's account.
@@ -222,7 +222,7 @@ each milestone.
 2. Sign up with your address, the password `Lift2026` and the privacy notice ticked; open "Read the notice" once: the
    published notice opens (US-1.AC-1, FLC-009). Enter the emailed code: you are logged in (US-1.AC-3).
 3. **Session after a restart (Keychain):** close the app from the app switcher and open it again: you are still logged in
-   (DES-001 D-11: the tokens are kept in the iOS Keychain). The iOS end-to-end runs failed around signing in and storing
+   (ARCH-001 D-11: the tokens are kept in the iOS Keychain). The iOS end-to-end runs failed around signing in and storing
    the session (FLC-030, FLC-033).
 4. Log out, then log in again: your (empty) calendar, PRs and profile are shown (US-2.AC-1).
 5. Log a workout today with Barbell Bench Press 60 kg × 8 and a custom exercise of your own; save (MS-2: US-4, US-6,

@@ -3,7 +3,7 @@
 
 id: FLC-022
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
-type: bug                  # the Android app crashes when the log-workout screen is torn down: SPEC-001/US-4.AC-1 fails
+type: bug                  # the Android app crashes when the log-workout screen is torn down: CP-001/US-4.AC-1 fails
 title: "Stop the Android app crashing when the log-workout screen is torn down"
 status: rejected              # 2026-12-12, before its task started: replaced by FLC-023 (the Android e2e tests compose off the main thread; not an app bug)
 origin: >
@@ -19,7 +19,7 @@ created: 2026-12-12
 drafted_by: "Claude (chat), for the tech lead"
 
 affects:
-  acceptance_criteria: [SPEC-001/US-4.AC-1]
+  acceptance_criteria: [CP-001/US-4.AC-1]
   rules: []
   nfrs: []
   test_cases: [TC-4.1.1]
@@ -42,13 +42,13 @@ task:
   executor: agent
   size: M
   review: human
-  covers: [SPEC-001/US-4.AC-1]
+  covers: [CP-001/US-4.AC-1]
   tests: [TC-4.1.1]
   writes_tests: []
   components: [COMP-2]
   context:
     - "Deploy run 48967408523, artifact acceptance-dev-results (main checkout: .sdlc/tmp/acc-48967408523/): TC-4.1.1's Android JUnit XML with the full stack trace, and its last screen"
-    - DES-001 §3.2
+    - ARCH-001 §3.2
     - "Commit dddba55 (PLAN-001/TASK-65): PreviousState.Loading -> Line(\"\")"
   change: >
     1. Reproduce first, in a test the pull-request pipeline runs (conventions: "proven in the pipeline"; this machine has no
