@@ -57,6 +57,7 @@ class LogWorkoutE2eTest {
             app.signOut()
             app.assertLoginScreenShown()
             app.logIn(account.email, account.password)
+            app.assertLoggedIn() // FLC-051: a log-in takes longer than the next step's 10 s wait
             // and today shows a chest dot on the calendar: inside today's day cell, today being the device's date
             val today = Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()
             app.seeInsideDay(today, WorkoutTexts.CHEST_DOT)

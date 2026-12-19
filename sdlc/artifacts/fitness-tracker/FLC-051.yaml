@@ -52,7 +52,9 @@ task:
   change: >
     IosApp.open(): on a case's first open, clear the stored tokens (SecureTokenStorage().clear()) before the app starts; a later
     open is a restart (TC-1.6.2) and keeps them. IosApp.assertLoggedIn waits up to 30 s instead of 10 s; FLC-030's late
-    log-in evidence (up to 70 s in all) stays. Every other wait keeps its 10 s.
+    log-in evidence (up to 70 s in all) stays. The second log-ins get the same time: TC-4.1.1 and TC-10.2.1 call assertLoggedIn
+    after logIn, and assertMessage (TC-3.1.1's refused log-in) waits up to 30 s. Measured: the SRP maths of one log-in takes 5 to 9 s
+    in a debug iOS simulator binary on a Mac mini, about 50 ms in a release one, so the apps' users don't wait. Every other wait keeps its 10 s.
   definition_of_done:
     - "The pull-request pipeline passes; ktlint passes"
     - "A nightly-ios-e2e run on main after merge: no case starts logged in, and TC-10.2.1's iOS store screenshots are made, or an open question with the evidence"

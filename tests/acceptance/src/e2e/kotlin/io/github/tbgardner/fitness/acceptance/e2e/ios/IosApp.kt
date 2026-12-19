@@ -183,9 +183,9 @@ class IosApp(private val test: ComposeUiTest) {
         press(ScreenText.LOG_IN)
     }
 
-    /** The text and the accessibility label of the message are shown. */
+    /** The text and the accessibility label of the message are shown. A log-in may have to answer first, so it gets that time (FLC-051). */
     fun assertMessage(value: String) {
-        waitFor(hasText(value))
+        waitFor(hasText(value), LOG_IN_LIMIT_MS)
         waitFor(hasContentDescription(value))
     }
 
