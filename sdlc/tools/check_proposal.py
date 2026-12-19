@@ -193,7 +193,7 @@ def main():
             if not m:
                 err.append(f'{sid}: feature {f!r} is not a name like logging or new:personal-records (rule 12)')
             elif not m.group(1) and m.group(2) not in known:
-                err.append(f'{sid}: feature {m.group(2)} has no Feature Spec (sdlc/features/{m.group(2)}.md); '
+                err.append(f'{sid}: feature {m.group(2)} has no feature folder (sdlc/features/{m.group(2)}/spec.md); '
                            f'write new:{m.group(2)} for a new feature (rule 12)')
 
     # 8. approval

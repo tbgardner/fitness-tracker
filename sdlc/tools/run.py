@@ -73,7 +73,7 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   counts as merged and the tasks that depend on it can start
   sdlc/run consolidate CP-nnn [--dry-run] | --approve [--as NAME] [--yes]
                                   step 7a, once every milestone of the Change proposal's Plan is accepted: the proposal
-                                  agent consolidates its items into the Feature Specs its `features` names; opens
+                                  agent consolidates its items into the feature folders its `features` names; opens
                                   "Consolidate CP-nnn into …" and waits for the PM; --approve merges it
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
   sdlc/run answer ARTIFACT-ID --answer "Q-1: …" [--answer …] | --accept-recommendations [--except Q-n,…] [--as NAME]
@@ -222,7 +222,7 @@ def main():
     p.add_argument('--minutes', type=int, help='with --signoff: minutes you spent (logged as human usage)')
     p.set_defaults(fn=cmd_accept)
     p = sub.add_parser('consolidate', help='step 7a: the proposal agent consolidates an accepted Change proposal into the '
-                                           'Feature Specs its `features` names; --approve: the PM approves and merges it')
+                                           'feature folders its `features` names; --approve: the PM approves and merges it')
     p.add_argument('proposal', help='CP-nnn, every milestone of its Plan accepted')
     p.add_argument('--approve', action='store_true', help='approve and merge the open consolidation change request')
     p.add_argument('--as', dest='as_', help='with --approve: your name and role; default: git user.name')

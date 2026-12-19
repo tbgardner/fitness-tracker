@@ -26,7 +26,7 @@ waiting. Then pick the row for what the human asked:
 | 5 Test task | implementation-test.md | tests in `acceptance_tests` | check_change | implementation | review step |
 | 5 Code task | coder.md | code in the task's components | check_change, check_cases, pipeline | implementation | review step |
 | 6 Review | reviewer.md | review record (`templates/review.yaml`) | the card's outcome rule | review | merge rules |
-| 7a Feature Spec (`sdlc/run consolidate`) | proposal.md (consolidation mode) | `sdlc/features/<feature>.md` | check_feature_spec | proposal | PM |
+| 7a Feature folder (`sdlc/run consolidate`) | proposal.md (consolidation mode) | `sdlc/features/<feature>/` | build_feature, check_feature | proposal | PM |
 | FLC | fastlane.md | `FLC-NNN.yaml` | — | fastlane | tech lead (+ PM) |
 
 Checkers are `python3 sdlc/tools/<name>.py`; run each with `-h` for its arguments, or copy the call from

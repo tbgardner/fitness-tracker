@@ -1,5 +1,5 @@
 """sdlc/run commands that finish work outside the task path (sdlc/tools/run.py): `ship` (a branch made by hand), `accept`
-(a milestone's acceptance report), `consolidate` (an accepted Change proposal into its Feature Specs), `close` (a task that needs no code change) and `confirm` (a human task)."""
+(a milestone's acceptance report), `consolidate` (an accepted Change proposal into its feature folders), `close` (a task that needs no code change) and `confirm` (a human task)."""
 import datetime, glob, hashlib, os, re, sys, tempfile, time, yaml
 from run_core import (BASE, CFG, PLAN, PLAN_ID, PLAN_PATH, REMOTE, ROOT, _await_head, _finish_bookkeeping, _timing,
     _reset_usage, _usage_entries, _wait_pipeline, card_version, changed_paths, git_hint, load_state, merged_tasks,
@@ -564,33 +564,40 @@ def _confirm_done(task, st, cr, sha, what):
     _records_done(task, st, cr, sha, what)
 
 
-# ---------------------------------------------------------------- consolidate (step 7a: Feature Specs; L-051)
+# ---------------------------------------------------------------- consolidate (step 7a: feature folders; L-051, L-054)
 def _consolidate_packet(cp, cmeta, crel, names, specs, plans):
     """The proposal agent's packet for consolidation mode: what to read and which files it may change."""
     folder = os.path.dirname(crel)
     related = sorted({os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, folder, '*'))
                       if re.match(r'(ARCH|TST|UXD)-\d+', os.path.basename(p)) and not p.endswith('.view.md')})
-    files = '\n'.join(f"- `sdlc/features/{n}.md`" + ('' if n in specs else ' (new: start from `sdlc/templates/feature-spec.md`)')
+    files = '\n'.join(f"- `sdlc/features/{n}/`" + ('' if n in specs else ' (new: start from `sdlc/templates/feature/`)')
                       for n in names)
-    return f"""# Consolidate {cp} into its Feature Specs
+    folders = ' '.join(f'sdlc/features/{n}' for n in names)
+    return f"""# Consolidate {cp} into its feature folders
 
 Read and follow, in order: `sdlc/agents/_shared.md`, `sdlc/agents/proposal.md` (section *Consolidation mode*), the
-Feature Spec rules in `sdlc/conventions.md` (Feature Spec; Change proposal rules 10 and 12).
+Feature rules in `sdlc/conventions.md` (Feature; Change proposal rules 10 and 12).
 
-Every milestone of {', '.join(plans)} is accepted, so {cp} v{cmeta.get('version')} (`{crel}`) is delivered. Fold its
-items into exactly these Feature Specs, the ones its `features` names, and change no other file:
+Every milestone of {', '.join(plans)} is accepted, so {cp} v{cmeta.get('version')} (`{crel}`) is delivered. Fold it
+into exactly these feature folders, the ones its `features` names, and change nothing outside them (the product
+files `sdlc/features/product/theme.yaml` and `openapi.yaml` are built, not written):
 
 {files}
 
-Sources: `{crel}`; for §6 Interfaces and §7 Tests also {', '.join(f'`{r}`' for r in related) or 'its folder'}. The
-Change proposals each Feature Spec already lists are context for what is there today.
+Sources: `{crel}`, and for ux.md and architecture.md also {', '.join(f'`{r}`' for r in related) or 'its folder'}.
+What each folder already holds is the feature today: change it only where {cp} changes it.
 
-- Add every AC, BR and NFR of {cp} that isn't superseded, with its full ID in bold (`**{cp}/US-1.AC-1**`); replace
-  every item it supersedes (its `supersedes:` tags) with the superseding one.
-- Put {cp} in each file's `change_proposals`, set `updated` to today, add a §8 Change log line.
-- Check each file: `python3 sdlc/tools/check_feature_spec.py sdlc/features/<name>.md`. Every item of {cp} must end
-  up in one of the files above.
-- An item that fits none of these features, or a contradiction with what a Feature Spec says: don't guess. Change
+- spec.md: add every AC, BR and NFR of {cp} that isn't superseded, with its full ID in bold (`**{cp}/US-1.AC-1**`);
+  replace every item it supersedes (its `supersedes:` tags) with the superseding one. Put {cp} in
+  `change_proposals`, set `updated` to today, add a Change log line.
+- ux.md and architecture.md: copy, under `from` markers, the screens, navigation, states, decisions and rules of
+  {cp}'s UX design and Architecture that apply to the feature, and replace the copies they change. Don't rewrite a
+  copied part: the check compares it with its source.
+- Then build and check: `python3 sdlc/tools/build_feature.py {folders} --product` (tests.yaml, the Operations
+  table of a new architecture.md, the required screens of a new ux.md, the product files) and
+  `python3 sdlc/tools/check_feature.py`. Every item of {cp} must end up in exactly one folder, every acceptance
+  criterion verified by a case or given a reason in `untested`.
+- An item that fits none of these features, or a contradiction with what a feature folder says: don't guess. Change
   nothing and hand over `blocked` with the question for the PM.
 
 Commit your changes in one commit titled "Consolidate {cp} into {', '.join(names)}". Don't push. End with:
@@ -604,13 +611,14 @@ hand_over:
 
 
 def cmd_consolidate(a):
-    """Step 7a (conventions: Feature Spec): consolidate an accepted Change proposal into the Feature Specs its
+    """Step 7a (conventions: Feature): consolidate an accepted Change proposal into the feature folders its
     `features` names, by the proposal agent; --approve: the PM approves and merges it.
 
     Before: the Change proposal is approved, names its features (rule 12), every milestone of its Plan(s) is accepted,
-    and not every named Feature Spec lists it yet.
-    Changes: on branch consolidate/<CP> (its own worktree), the agent writes sdlc/features/<name>.md for each named
-    feature; check_feature_spec.py runs on each, with one round for the agent to fix what it finds. Commits the usage
+    and not every named feature folder lists it yet.
+    Changes: on branch consolidate/<CP> (its own worktree), the agent writes the folder sdlc/features/<name>/ of each
+    named feature; build_feature.py builds its copied parts and the product files, then check_feature.py checks every
+    folder, with one round for the agent to fix what it finds. Commits the usage
     entries, pushes, opens "Consolidate <CP> into <features>" and waits for its pipeline.
     Stops: for the PM's review of the change request (then `--approve`), a blocked agent, failing checks, or a failed
     pipeline. --approve confirms, merges and pulls."""
@@ -627,17 +635,17 @@ def cmd_consolidate(a):
     if cr:
         if not a.approve:
             report(f"consolidate — {cp}: {cr['url']} is open for the PM's review.",
-                   nxt=f'read the Feature Spec diff; then `{rerun} --approve --as "Name (PM)"`, or comment and close it '
+                   nxt=f'read the diff of the feature folders; then `{rerun} --approve --as "Name (PM)"`, or comment and close it '
                        f'and run `{rerun}` again', waiting="the PM's approval", ok=False)
         who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
-        if not a.yes and input(f"Do the Feature Specs in {cr['url']} describe what {cp} delivered, and nothing more? "
+        if not a.yes and input(f"Do the feature folders in {cr['url']} describe what {cp} delivered, and nothing more? "
                                f"[y/N] ").strip().lower() not in ('y', 'yes'):
             report(f'consolidate — {cp}: not approved; {cr["url"]} stays open.', ok=False)
         title = f"{cr['title']} (#{cr['number']}), approved by {who}"
         sha = _finish_bookkeeping(plat, cr, title, None, f'consolidate — {cp}', f'{rerun} --approve')
         if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
             sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
-        report(f"consolidate — {cp} is in its Feature Specs, approved by {who} and merged to {BASE} ({sha[:7]}, "
+        report(f"consolidate — {cp} is in its feature folders, approved by {who} and merged to {BASE} ({sha[:7]}, "
                f"{cr['url']}).", nxt='run `git pull`; then `sdlc/run status`', waiting='your next command')
     if a.approve:
         report(f'nothing: no consolidation change request for {cp} is open.', nxt=f'`{rerun}` drafts one', ok=False)
@@ -646,15 +654,16 @@ def cmd_consolidate(a):
     c = consolidation(ROOT, cp, cmeta)
     if not c['features']:
         report(f'nothing: {cp} names no `features` (Change proposal rule 12), so where its items go is not decided.',
-               nxt=f'a new version of {cp} with `features`, approved by the PM; or write the Feature Specs by hand',
+               nxt=f'a new version of {cp} with `features`, approved by the PM; or, for a Change proposal approved before '
+                   f'rule 12, the PM adds `features` in place (Change proposal rule 12; L-053)',
                ok=False)
     if not c['plans']:
         report(f'nothing: {cp} has no Plan yet, so nothing of it is delivered.', ok=False)
     if c['not_accepted']:
-        report(f"nothing: {cp}'s work isn't accepted yet: the Feature Specs describe only what is delivered.",
+        report(f"nothing: {cp}'s work isn't accepted yet: the feature folders describe only what is delivered.",
                found=[f'not accepted: {m}' for m in c['not_accepted']], nxt='`sdlc/run accept MS-n` for each', ok=False)
     if not c['pending']:
-        report(f"nothing: {cp} is already in every Feature Spec it names ({', '.join(c['features'])}).", ok=True)
+        report(f"nothing: {cp} is already in every feature folder it names ({', '.join(c['features'])}).", ok=True)
     specs = feature_specs(ROOT)
     packet_text = _consolidate_packet(cp, cmeta, crel, c['features'], specs, c['plans'])
     packet = os.path.join(ROOT, '.sdlc', 'packets', f'{cp}-consolidate.md')
@@ -682,33 +691,38 @@ def cmd_consolidate(a):
     result = (s or {}).get('result') or ''
     if re.search(r'^\s*status:\s*blocked', result, re.M):
         drop('the proposal agent is blocked: a question for the PM.', found=[result.strip()[-1500:]],
-             nxt=f'answer it (a new version of {cp}, or its `features`, or a Feature Spec fixed by hand); then `{rerun}`')
-    allowed = {f'sdlc/features/{n}.md' for n in c['features']}
+             nxt=f'answer it (a new version of {cp}, or its `features`, or a feature folder fixed by hand); then `{rerun}`')
+    allowed_dirs = tuple(f'sdlc/features/{n}/' for n in c['features'])
+    product_files = {'sdlc/features/product/theme.yaml', 'sdlc/features/product/openapi.yaml'}
+    tools = os.path.join(wt, 'sdlc', 'tools')
     for attempt in (1, 2):
         sh(['git', 'add', '-A', 'sdlc/features'], cwd=wt)
         changed = set(sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}'], cwd=wt).stdout.split()) | \
             {l[3:] for l in sh(['git', 'status', '--porcelain'], cwd=wt).stdout.splitlines() if l.strip()}
-        outside = sorted(f for f in changed if f not in allowed)
+        outside = sorted(f for f in changed if not f.startswith(allowed_dirs) and f not in product_files)
         if outside:
-            drop('the agent changed files outside the Feature Specs its `features` names — not merged.', found=outside[:10])
+            drop('the agent changed files outside the feature folders its `features` names — not merged.',
+                 found=outside[:10])
         fails = []
-        for n in c['features']:
-            fp = os.path.join(wt, 'sdlc', 'features', f'{n}.md')
-            if not os.path.isfile(fp):
-                fails.append(f'sdlc/features/{n}.md is missing')
-                continue
-            p = sh([sys.executable, os.path.join(wt, 'sdlc', 'tools', 'check_feature_spec.py'), fp], cwd=wt, check=False)
+        present = [n for n in c['features'] if os.path.isfile(os.path.join(wt, 'sdlc', 'features', n, 'spec.md'))]
+        fails += [f'sdlc/features/{n}/spec.md is missing' for n in c['features'] if n not in present]
+        if present:   # the copied parts are built, not written (L-054)
+            sh([sys.executable, os.path.join(tools, 'build_feature.py'),
+                *[os.path.join(wt, 'sdlc', 'features', n) for n in present], '--product', '--root', wt], cwd=wt, check=False)
+            p = sh([sys.executable, os.path.join(tools, 'check_feature.py'), '--root', wt], cwd=wt, check=False)
             if p.returncode != 0:
-                fails += [f'{n}: {l}' for l in p.stdout.splitlines() if l.strip()][:8]
-            elif cp not in [str(x) for x in (front_matter(open(fp, encoding='utf-8').read()) or {})
-                            .get('change_proposals') or []]:
+                fails += [l for l in p.stdout.splitlines() if l.strip() and not l.startswith('warning')][:12]
+        for n in present:
+            fp = os.path.join(wt, 'sdlc', 'features', n, 'spec.md')
+            if cp not in [str(x) for x in (front_matter(open(fp, encoding='utf-8').read()) or {})
+                          .get('change_proposals') or []]:
                 fails.append(f'{n}: `change_proposals` does not list {cp}')
         if not fails:
             break
         if attempt == 2 or not (s or {}).get('session_id'):
             report(f'consolidate — {cp}: the checks still fail; the work is in {os.path.relpath(wt, ROOT)} (not merged).',
                    found=fails, nxt=f'fix it there and `sdlc/run ship --no-merge` it, or run `{rerun}` again', ok=False)
-        msg = write_tmp('The checks fail on your Feature Specs. Fix every failure below, run the checks again, commit, '
+        msg = write_tmp('The checks fail on your feature folders. Fix every failure below, run the checks again, commit, '
                         'and end with the hand-over block.\n\n' + '\n'.join(f'- {f}' for f in fails))
         s = run_agent(st, cp, 'proposal', role, 'consolidate-fix', resume=s['session_id'], message=msg, subject=cp,
                       step=f'consolidate — {cp} (checks)', rerun=rerun)
@@ -724,7 +738,7 @@ def cmd_consolidate(a):
         sh(['git', 'commit', '--quiet', '-m', f'{cp}: usage of the consolidation run'], cwd=wt)
     sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
     title = f"Consolidate {cp} into {', '.join(c['features'])}"
-    body = write_tmp(f"The proposal agent consolidated **{cp}** v{cmeta.get('version')} into the Feature Specs its "
+    body = write_tmp(f"The proposal agent consolidated **{cp}** v{cmeta.get('version')} into the feature folders its "
                      f"`features` names, now that every milestone of {', '.join(c['plans'])} is accepted "
                      f"(`sdlc/run consolidate`; packet hash {phash[:12]}…).\n\nThe PM reviews the diff and approves with "
                      f"`{rerun} --approve`.\n\nAgent's hand-over:\n\n```\n{result.strip()[-1500:]}\n```\n")

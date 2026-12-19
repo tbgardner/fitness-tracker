@@ -7,7 +7,7 @@ status: draft            # draft | in_review | approved | superseded
 parents:
   - id: BRF-000
     version: 1           # must be an approved version
-features: [<feature-name>]   # the Feature Specs (sdlc/features/) this changes; new:<name> for a feature that has none yet
+features: [<feature-name>]   # the feature folders (sdlc/features/<name>/) this changes; new:<name> for a feature without one
 owner: "<PM name>"       # human accountable for approval
 drafted_by: "<agent or person>"
 created: YYYY-MM-DD
@@ -21,8 +21,8 @@ approved_at: null
 <!--
 AGENT INSTRUCTIONS (delete when filled)
 - Input: the approved Brief referenced in `parents`. Nothing else is a source of requirements.
-- `features`: propose the features this changes, from the names in sdlc/features/ (new:<name> for a feature without a
-  Feature Spec yet). The PM confirms them at the gate; after acceptance its items go exactly there (rule 12).
+- `features`: propose the features this changes, from the folder names in sdlc/features/ (new:<name> for a feature
+  without a folder yet; product for what every feature shares). The PM confirms them at the gate; after acceptance its items go exactly there (rule 12).
 - Do not invent behaviour. If the Brief does not say it, either add an Open question
   or write the AC with `source: inferred` so the PM must accept it explicitly.
 - Every Brief CAP-n must appear in the Coverage table. Goals are covered transitively
@@ -102,7 +102,7 @@ AGENT INSTRUCTIONS (delete when filled)
 - [ ] All `source: inferred` ACs reviewed and accepted: <!-- list IDs -->
 - [ ] Every business rule is exercised by at least one acceptance criterion (a rule no criterion tests is never proven)
 - [ ] Out of scope agreed
-- [ ] `features` names the right features (the Feature Specs this changes once it is accepted)
+- [ ] `features` names the right features (the feature folders this changes once it is accepted)
 - [ ] No open questions remain
 
 ## Changelog

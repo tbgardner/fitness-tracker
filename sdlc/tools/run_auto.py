@@ -469,9 +469,9 @@ def _auto_tasks(brief, pid):
     if c and c['features'] and c['pending'] and not c['not_accepted']:   # step 7a before the Brief counts as delivered
         cr = platform().find_change_request(f'consolidate/{cp}')
         if cr:
-            return ('stop', f"{cp}: its Feature Spec consolidation waits for the PM's review.", [cr['url']],
+            return ('stop', f"{cp}: its feature folder consolidation waits for the PM's review.", [cr['url']],
                     f'`sdlc/run consolidate {cp} --approve --as "Name (PM)"`; then `sdlc/run auto {brief}`')
-        return ('run', f"{cp}: consolidate into the Feature Specs {', '.join(c['pending'])} (proposal agent)",
+        return ('run', f"{cp}: consolidate into the feature folders {', '.join(c['pending'])} (proposal agent)",
                 ['consolidate', cp], {})
     return ('stop', f'every milestone of {pid} is accepted: {brief} is delivered.',
             [f'digest: {_digest_count(brief)} entries to confirm (`sdlc/run digest {brief}`)'], None, True)
