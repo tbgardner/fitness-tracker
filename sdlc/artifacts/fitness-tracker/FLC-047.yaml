@@ -7,7 +7,7 @@ id: FLC-047
 version: 1
 type: small_change         # TST-001 and DES-001 gain the cap; the apps don't change
 title: "Stop creating new test users once the month's sign-ups in dev reach 9,000"
-status: approved           # approved 2026-12-18 by the tech lead and the PM in the project thread
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-19: #504 merged (2e7abbb); cap 0 skipped tc_1_3_2 on dev, default passed; run 50358003839 logged 78 -> 118
 origin: >
   See FLC-046. Even with fixed accounts, about 30 brand-new users per post-deployment run remain (the tests of a new sign-up,
   verification and lockouts), so a month of more than about 300 runs would pass Cognito's free 10,000 monthly active users again.
