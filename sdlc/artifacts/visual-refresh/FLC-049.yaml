@@ -6,7 +6,7 @@ id: FLC-049
 version: 1
 type: small_change         # a change of look only; UXD-002 says nothing on these alignments, so no artifact changes
 title: "Center the message under the buttons before login, the email on Profile, and the day number in its calendar cell"
-status: approved                       # draft | in_review | approved | done | rejected
+status: done                           # draft | in_review | approved | done | rejected — done 2026-12-19: #509 merged (d2cb253)
 origin: >
   Request by the tech lead, 2026-12-19, with screenshots of the web app at about 1430 px. (1) Login: after a wrong password,
   "The email or password is not correct." starts at the left edge of the column while the wordmark's column, the fields and the
