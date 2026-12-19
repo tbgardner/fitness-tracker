@@ -92,10 +92,7 @@ class IosApp(private val test: ComposeUiTest) {
         test.waitForIdle()
     }
 
-    private fun waitFor(
-        matcher: SemanticsMatcher,
-        timeoutMs: Long = 10_000,
-    ) {
+    private fun waitFor(matcher: SemanticsMatcher, timeoutMs: Long = 10_000) {
         test.waitUntil("a node matching $matcher is shown", timeoutMs) { test.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     }
 
