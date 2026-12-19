@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -23,6 +24,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
+import io.github.tbgardner.fitness.shared.auth.SessionState
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -31,11 +33,10 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
-import kotlinx.coroutines.flow.MutableStateFlow
-import io.github.tbgardner.fitness.shared.auth.SessionState
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -94,9 +95,11 @@ class CenteringTest {
 
         val withDots = onNode(hasText("9"), useUnmergedTree = true).getBoundsInRoot()
         val without = onNode(hasText("10"), useUnmergedTree = true).getBoundsInRoot()
-        val cell = onNode(hasClickAction() and androidx.compose.ui.test.hasContentDescription("Calendar day 2026-12-09")).getBoundsInRoot()
-        assertEquals(withDots.top - cell.top, without.top - onNode(hasClickAction() and androidx.compose.ui.test.hasContentDescription("Calendar day 2026-12-10")).getBoundsInRoot().top)
+        assertEquals(withDots.top - cellTop("2026-12-09"), without.top - cellTop("2026-12-10"))
     }
+
+    private fun ComposeUiTest.cellTop(isoDate: String) =
+        onNode(hasClickAction() and hasContentDescription("Calendar day $isoDate")).getBoundsInRoot().top
 
     private fun assertCentre(a: androidx.compose.ui.unit.DpRect, b: androidx.compose.ui.unit.DpRect) {
         val ca = (a.left + a.right).value / 2
@@ -124,9 +127,8 @@ class CenteringTest {
     )
 }
 
-private class SignInClient(
-    val state: MutableStateFlow<SessionState> = MutableStateFlow(SessionState.SignedOut),
-) : CognitoClient by FakeCognitoClient() {
+private class SignInClient(val state: MutableStateFlow<SessionState> = MutableStateFlow(SessionState.SignedOut)) :
+    CognitoClient by FakeCognitoClient() {
     override val session = state
 
     override suspend fun signIn(email: String, password: String): AuthResult.Success<AuthSuccess.SignedIn> {
