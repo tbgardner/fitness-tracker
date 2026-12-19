@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the app's theme from the approved theme file (DES-002 D-2, D-3).
 
-Reads sdlc/artifacts/visual-refresh/UXD-002-theme.yaml and writes
+Reads contracts/theme.yaml (the product's copy of the approved UXD-002-theme.yaml) and writes
   app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/theme/Theme.kt   (the object AppTheme, DES-002 3.1)
   app/src/androidMain/res/values/theme_colors.xml                              (the window background, DES-002 D-3)
 
@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parents[2]
-THEME_FILE = 'sdlc/artifacts/visual-refresh/UXD-002-theme.yaml'
+THEME_FILE = 'contracts/theme.yaml'
 KOTLIN_FILE = 'app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/theme/Theme.kt'
 ANDROID_FILE = 'app/src/androidMain/res/values/theme_colors.xml'
 

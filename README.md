@@ -1,7 +1,7 @@
 # fitness-tracker
 Fitness tracking app
 
-Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved artifacts: [`sdlc/artifacts/fitness-tracker/`](sdlc/artifacts/fitness-tracker/) (plan view: [PLAN-001](sdlc/artifacts/fitness-tracker/PLAN-001.view.md)). The framework itself comes from [tbgardner/sdlc-framework](https://github.com/tbgardner/sdlc-framework), pinned in [`sdlc/framework.lock.yaml`](sdlc/framework.lock.yaml): change it there and bring a release in with `sdlc/framework upgrade <tag>`. Features planned for later, in priority order: [`ROADMAP.md`](ROADMAP.md).
+Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved artifacts of the Briefs in progress: [`sdlc/artifacts/`](sdlc/artifacts/); a released Brief's artifacts move to `sdlc/archive/` (`sdlc/run archive`). The contract, catalogue and theme the code builds from: [`contracts/`](contracts/README.md). The framework itself comes from [tbgardner/sdlc-framework](https://github.com/tbgardner/sdlc-framework), pinned in [`sdlc/framework.lock.yaml`](sdlc/framework.lock.yaml): change it there and bring a release in with `sdlc/framework upgrade <tag>`. Features planned for later, in priority order: [`ROADMAP.md`](ROADMAP.md).
 
 ## Layout
 | Path | Component (DES-001 §3) | What |

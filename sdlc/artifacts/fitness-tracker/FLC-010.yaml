@@ -5,7 +5,7 @@ id: FLC-010
 version: 1                 # not in the template; `sdlc/run approve` names its branch after it
 type: maintenance          # test harness only: no product behaviour changes
 title: "Give each ui-level acceptance test 10 s instead of Mocha's 2 s default"
-status: approved           # draft | in_review | approved | done | rejected — approved 2026-12-09 by the tech lead (answer (a) to Q-TASK-41-4)
+status: done               # draft | in_review | approved | done | rejected — approved 2026-12-09 by the tech lead (answer (a) to Q-TASK-41-4); done 2026-12-17: the 10 s limit landed with PLAN-002/TASK-10, #462 merged (0620358)
 origin: >
   PLAN-001/TASK-41 open question Q-TASK-41-4 (raised by coder@4). Proposes option (a); the tech lead answered (a) on
   2026-12-09 with `sdlc/run task TASK-41 --answer "Q-TASK-41-4: a"`, and approving this record is that answer.

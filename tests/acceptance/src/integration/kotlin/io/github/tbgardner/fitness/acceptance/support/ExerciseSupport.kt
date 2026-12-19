@@ -19,13 +19,13 @@ const val DUPLICATE_NAME_MESSAGE = "An exercise with this name already exists"
 /** One catalogue exercise of DES-001-catalogue.yaml. */
 data class CatalogueExercise(val id: String, val name: String, val main: String)
 
-/** The approved catalogue, read from DES-001-catalogue.yaml (TST-001 test_data: "The catalogue comes from DES-001-catalogue.yaml"). */
+/** The approved catalogue, read from contracts/catalogue.yaml, the product's copy of ARCH-001-catalogue.yaml (TST-001 test_data: "The catalogue comes from DES-001-catalogue.yaml"). */
 object Catalogue {
     val exercises: List<CatalogueExercise> by lazy {
         val file =
             generateSequence(File("").absoluteFile) { it.parentFile }
-                .map { File(it, "sdlc/artifacts/fitness-tracker/ARCH-001-catalogue.yaml") }
-                .firstOrNull { it.isFile } ?: fail("ARCH-001-catalogue.yaml not found above ${File("").absoluteFile}")
+                .map { File(it, "contracts/catalogue.yaml") }
+                .firstOrNull { it.isFile } ?: fail("contracts/catalogue.yaml not found above ${File("").absoluteFile}")
         val line = Regex("""^\s*-\s*\{\s*id:\s*([^,]+?),\s*name:\s*([^,]+?),\s*main:\s*(\w+)""")
         file.readLines().mapNotNull { line.find(it) }.map {
             CatalogueExercise(it.groupValues[1], it.groupValues[2], it.groupValues[3])

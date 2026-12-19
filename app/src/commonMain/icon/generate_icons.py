@@ -6,14 +6,14 @@ The geometry below is the whole design: a dark barbell seen from the side on the
   - the Android adaptive icon (app/src/androidMain/res),
   - the iOS app-icon set (iosApp/iosApp/Assets.xcassets/AppIcon.appiconset),
   - the web favicon (app/src/wasmJsMain/resources/favicon.svg and favicon.png).
-Colours are read from the theme's `accent` and `on_accent` (UXD-002-theme.yaml). Standard library only.
+Colours are read from the theme's `accent` and `on_accent` (contracts/theme.yaml, the copy of UXD-002-theme.yaml). Standard library only.
 """
 import os
 import re
 import struct
 import zlib
 
-THEME = "sdlc/artifacts/visual-refresh/UXD-002-theme.yaml"
+THEME = "contracts/theme.yaml"
 
 
 def theme_colour(name):

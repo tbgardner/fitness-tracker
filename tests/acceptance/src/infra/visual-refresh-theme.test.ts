@@ -34,9 +34,9 @@ function contrastTable(): { status: number; output: string; pairs: Pair[] } {
   return { status: r.status ?? -1, output, pairs };
 }
 
-/** The colours of the dark theme in UXD-002-theme.yaml (`  key: "#RRGGBB"` lines before `typography:`). */
+/** The colours of the dark theme in contracts/theme.yaml, the copy of UXD-002-theme.yaml (`  key: "#RRGGBB"` lines before `typography:`). */
 function darkThemeColours(): Record<string, string> {
-  const text = readRepoFile('sdlc', 'artifacts', 'visual-refresh', 'UXD-002-theme.yaml');
+  const text = readRepoFile('contracts', 'theme.yaml');
   const block = text.split(/^typography:/m)[0];
   const colours: Record<string, string> = {};
   for (const m of block.matchAll(/^\s+(\w+):\s*"(#[0-9A-Fa-f]{6})"/gm)) colours[m[1]] = m[2];

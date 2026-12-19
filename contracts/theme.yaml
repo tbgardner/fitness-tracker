@@ -1,0 +1,50 @@
+# UXD-002-theme.yaml — the theme of UXD-002, direction A "Iron" (conventions: UX design). Approved by the PM with
+# UXD-002. Screens take every colour, type size, spacing and corner value from here (CP-002/BR-3, ARCH-002/D-2);
+# check_ux.py checks the contrast of the pairs below, and ARCH-002's generator writes the Kotlin theme from this file.
+id: UXD-002-theme
+type: theme
+version: 1
+status: approved
+approved_by: "Tiberiu (SEFU)"
+
+themes:                  # dark only (CP-002/BR-2)
+  dark:
+    background: "#0E1013"      # every screen
+    surface: "#181B20"         # cards, the month, the day panel, set rows; muscle-group dots sit on it (ARCH-002/D-7)
+    surface_raised: "#22262D"  # inputs, secondary buttons, a day cell that has workouts
+    bar: "#14171B"             # the navigation bar and the bottom action bar
+    border: "#2C313A"          # input and card outlines, dividers
+    text: "#F2F4F5"
+    text_muted: "#A3ABB6"      # secondary lines, labels, weekday headers
+    text_secondary: "#C9CED6"  # previous performance, legend names
+    accent: "#C8F03C"          # primary actions, the current navigation entry, the selected day (filled)
+    on_accent: "#0E1013"       # text and icons on the accent
+    error: "#FF8A80"
+    focus: "#C8F03C"           # the keyboard focus ring, and the today ring (a 2 dp outline, ARCH-002/D-6)
+    categories:                # muscle groups, in the order of CP-001/BR-5; each also named in the legend and labels
+      chest: "#E8552A"
+      back: "#3D8BFF"
+      legs: "#2ED47A"
+      shoulders: "#F08FE0"
+      arms: "#F7C948"
+      core: "#ECECEC"
+
+typography:
+  families: { display: "Barlow Condensed", body: "Inter" }   # both SIL Open Font License, bundled (ARCH-002/D-11)
+  scale:                 # name, size (sp/px), weight, line height; display styles are upper case
+    - { name: display, family: display, size: 40, weight: 700, line_height: 1.0, case: upper }        # screen titles
+    - { name: headline, family: display, size: 32, weight: 700, line_height: 1.0, case: upper }       # sub-screen titles
+    - { name: title, family: display, size: 22, weight: 600, line_height: 1.15, case: upper }         # month, exercise names
+    - { name: action, family: display, size: 20, weight: 700, line_height: 1.0, case: upper }         # primary buttons
+    - { name: body, family: body, size: 16, weight: 400, line_height: 1.4 }
+    - { name: body_strong, family: body, size: 16, weight: 600, line_height: 1.4 }                    # inputs, numbers
+    - { name: small, family: body, size: 14, weight: 400, line_height: 1.4 }
+    - { name: label, family: body, size: 12, weight: 600, line_height: 1.3, case: upper, tracking: 0.08 }
+    - { name: caption, family: body, size: 12, weight: 400, line_height: 1.3 }
+  numbers: tabular       # fixed-width figures for weights, reps, scores and dates
+
+spacing: [4, 8, 12, 16, 20, 24, 32]   # dp/px steps
+shapes: { small: 10, medium: 12, large: 20, pill: 28 }      # corner radii: inputs, buttons, cards, the start button
+touch_target_min: 48     # dp; CP-001/NFR-7, CP-002/NFR-2
+today_ring: 2            # dp, the outline of today's day cell in `focus` (ARCH-002/D-6)
+dot: 6                   # dp, a muscle-group dot in a day cell; 8 in the legend and lists

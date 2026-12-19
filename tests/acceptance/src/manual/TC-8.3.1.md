@@ -1,7 +1,7 @@
 # TST-002 TC-8.3.1 the PM signs off one logo
 
 Manual case (`manual_reason: human_judgement`). Verifies SPEC-002/US-8.AC-3. No executable test exists or is needed.
-Held by PLAN-002/TASK-28 (human task, runbook `sdlc/artifacts/visual-refresh/runbooks/TASK-28.md`).
+Held by PLAN-002/TASK-28 (human task, runbook: PLAN-002 TASK-28).
 
 ## Given
 Several logo options on the design canvas (board "Wordmark options" of UXD-002).
