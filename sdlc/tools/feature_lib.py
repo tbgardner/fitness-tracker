@@ -9,8 +9,8 @@ The folder `product/` is a feature folder too, for what every feature shares; it
 `openapi.yaml`, the current theme and API contract, built by build_feature.py."""
 import copy, glob, os, re
 import yaml
-from sdlc_lib import (all_cases, all_proposals, anchor, front_matter, md_item, md_section, proposal_items,
-                      supersessions, HEADING)
+from sdlc_lib import (all_cases, all_proposals, anchor, artifact_tops, front_matter, md_item, md_section,
+                      proposal_items, supersessions, HEADING)
 
 PRODUCT = 'product'
 FILES = ('spec.md', 'tests.yaml', 'ux.md', 'architecture.md')
@@ -32,6 +32,62 @@ def read(path):
     return open(path, encoding='utf-8').read() if os.path.isfile(path) else None
 
 
+def words(text):
+    """Text reduced for a wording comparison: no links, no `CP-NNN/` before an item reference (a copy qualifies the
+    Change proposal's own references), lower case, letters and digits only."""
+    text = re.sub(r'\bCP-\d+/', '', re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', text or ''))
+    return re.sub(r'[^0-9a-z]+', ' ', text.lower()).strip()
+
+
+def item_texts(cp_text):
+    """Item -> the parts of its wording in a Change proposal: an AC's Given, When and Then; a BR's rule; an NFR's
+    category, requirement, threshold and verification."""
+    out, lines = {}, (cp_text or '').split('\n')
+    for i, line in enumerate(lines):
+        m = re.search(r'<a id="[^"]+"></a>\**((?:US-\d+\.AC-\d+)|(?:BR-\d+)|(?:NFR-\d+))\b', line)
+        if not m:
+            continue
+        iid = m.group(1)
+        if iid.startswith('US-'):
+            parts = []
+            for nxt in lines[i + 1:]:
+                g = re.match(r'^\s+- \*\*(Given|When|Then)\*\*\s+(.*)$', nxt)
+                if not g:
+                    break
+                parts.append(g.group(2))
+            out[iid] = parts
+        elif line.lstrip().startswith('|'):
+            cells = [c.strip() for c in line.strip().strip('|').split('|')]
+            out[iid] = cells[1:2] if iid.startswith('BR-') else cells[1:]
+    return out
+
+
+def wording_differs(spec_line, parts, ordered=True):
+    """True when a spec.md line doesn't say each part of its Change proposal item (in order, when `ordered`: an AC's
+    Given, When, Then; an NFR's table cells may come in another order)."""
+    have, pos = words(spec_line), 0
+    for part in parts:
+        w = words(part)
+        if not w:
+            continue
+        at = have.find(w, pos if ordered else 0)
+        if at < 0:
+            return True
+        if ordered:
+            pos = at + len(w)
+    return False
+
+
+def spec_lines(text):
+    """Item -> its definition line in a spec.md (comments left out)."""
+    out = {}
+    for line in re.sub(r'<!--.*?-->', '', text or '', flags=re.S).split('\n'):
+        m = ITEM.search(line)
+        if m and m.group(1) not in out:
+            out[m.group(1)] = line[m.end():]
+    return out
+
+
 def spec_items(text):
     """Items defined in a spec.md, in order (duplicates kept), comments left out."""
     return ITEM.findall(re.sub(r'<!--.*?-->', '', text or '', flags=re.S))
@@ -40,7 +96,7 @@ def spec_items(text):
 def _artifacts(root, kind):
     """id -> (path, data) of every artifact of a kind (ARCH, TST, UXD) under sdlc/artifacts/."""
     out = {}
-    for d, _, files in os.walk(os.path.join(root, 'sdlc', 'artifacts')):
+    for d, _, files in (w for top in artifact_tops(root) for w in os.walk(top)):
         for f in sorted(files):
             m = re.fullmatch(rf'({kind}-\d+)\.(md|yaml)', f)
             if not m:

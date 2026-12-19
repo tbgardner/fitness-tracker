@@ -1,5 +1,5 @@
 """sdlc/run commands that finish work outside the task path (sdlc/tools/run.py): `ship` (a branch made by hand), `accept`
-(a milestone's acceptance report), `consolidate` (an accepted Change proposal into its feature folders), `close` (a task that needs no code change) and `confirm` (a human task)."""
+(a milestone's acceptance report), `consolidate` (an accepted Change proposal into its feature folders), `archive` (a released Brief's artifacts), `close` (a task that needs no code change) and `confirm` (a human task)."""
 import datetime, glob, hashlib, os, re, sys, tempfile, time, yaml
 from run_core import (BASE, CFG, PLAN, PLAN_ID, PLAN_PATH, REMOTE, ROOT, _await_head, _finish_bookkeeping, _timing,
     _reset_usage, _usage_entries, _wait_pipeline, card_version, changed_paths, git_hint, load_state, merged_tasks,
@@ -15,7 +15,8 @@ OWNED_BRANCHES = (('task/', 'sdlc/run task TASK-n'), ('flc/', 'sdlc/run flc FLC-
                   ('close/', 'sdlc/run close TASK-n'), ('approve/', 'sdlc/run approve ARTIFACT'),
                   ('done/', 'sdlc/run done FLC-nnn'), ('revise/', 'sdlc/run revise TASK-n'), ('accept/', 'sdlc/run accept MS-n'),
                   ('draft/', 'sdlc/run draft STEP BRF-nnn'), ('digest/', 'sdlc/run digest BRF-nnn'),
-                  ('answer/', 'sdlc/run answer ARTIFACT'), ('consolidate/', 'sdlc/run consolidate CP-nnn'))
+                  ('answer/', 'sdlc/run answer ARTIFACT'), ('consolidate/', 'sdlc/run consolidate CP-nnn'),
+                  ('archive/', 'sdlc/run archive BRF-nnn'))
 
 
 def cmd_ship(a):
@@ -752,3 +753,70 @@ def cmd_consolidate(a):
            nxt=(f'the PM reads the diff, then `{rerun} --approve --as "Name (PM)"`' if passed else
                 f"`sdlc/run rerun {cr['number']}` for a runner problem; a failing check: fix it on {branch}"),
            waiting="the PM's approval" if passed else 'your decision', ok=False)
+
+
+# ---------------------------------------------------------------- archive (a released Brief's artifacts; L-056)
+def cmd_archive(a):
+    """Move a released, consolidated Brief's artifacts to sdlc/archive/ (conventions: Archive).
+
+    Before: archive.py finds nothing that stops it (every Change proposal approved and consolidated, every milestone
+    accepted, the latest release record released, no open fast-lane record, no file outside sdlc/ reading the folder).
+    Changes: on branch archive/<BRF> (its own worktree), `git mv` sdlc/artifacts/<area>/ to sdlc/archive/<area>/ and
+    rewrites the Markdown links under sdlc/ that point into or out of it; check_feature.py and checklinks.py must pass.
+    Opens "Archive <BRF>" and waits for its pipeline. --approve merges it (the PM or tech lead)."""
+    import archive
+    brf = a.brief.upper()
+    branch, rerun = f'archive/{brf}', f'sdlc/run archive {brf}'
+    plat = platform()
+    cr = plat.find_change_request(branch)
+    if cr:
+        if not a.approve:
+            report(f"archive — {brf}: {cr['url']} is open for review.", nxt=f'read it; then `{rerun} --approve`',
+                   waiting='your approval', ok=False)
+        who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+        title = f"{cr['title']} (#{cr['number']}), approved by {who}"
+        sha = _finish_bookkeeping(plat, cr, title, None, f'archive — {brf}', f'{rerun} --approve')
+        report(f"archive — {brf} is in sdlc/archive/, merged to {BASE} ({sha[:7]}, {cr['url']}).", nxt='run `git pull`',
+               waiting='your next command')
+    if a.approve:
+        report(f'nothing: no archive change request for {brf} is open.', nxt=f'`{rerun}` opens one', ok=False)
+    folder, why = archive.problems(ROOT, brf)
+    if why:
+        report(f"nothing: {brf} can't be archived yet.", found=why, ok=False)
+    if a.dry_run:
+        report(f'dry run: would move {os.path.relpath(folder, ROOT)}/ to sdlc/archive/.', ok=True)
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    if os.path.isdir(wt):
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+    wfolder = os.path.join(wt, os.path.relpath(folder, ROOT))
+    changed = archive.apply(wt, brf, wfolder)
+    tools = os.path.join(wt, 'sdlc', 'tools')
+    fails = []
+    if glob.glob(os.path.join(wt, 'sdlc', 'features', '*', 'spec.md')):
+        p = sh([sys.executable, os.path.join(tools, 'check_feature.py'), '--root', wt], cwd=wt, check=False)
+        fails += [l for l in p.stdout.splitlines() if l.strip() and not l.startswith('warning')] if p.returncode else []
+    mds = [os.path.join(wt, f) for f in changed] + glob.glob(os.path.join(wt, 'sdlc', 'archive', '**', '*.md'), recursive=True)
+    if mds:
+        p = sh([sys.executable, os.path.join(tools, 'checklinks.py'), *mds], cwd=wt, check=False)
+        fails += p.stdout.splitlines()[-10:] if p.returncode else []
+    if fails:
+        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+        sh(['git', 'branch', '-D', branch], check=False)
+        report(f'archive — {brf}: the checks fail after the move — nothing changed.', found=fails[:12], ok=False)
+    sh(['git', 'add', '-A', 'sdlc'], cwd=wt)
+    sh(['git', 'commit', '--quiet', '-m', f'Archive {brf}: move its artifacts to sdlc/archive/'], cwd=wt)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    title = f'Archive {brf}'
+    body = write_tmp(f"**{brf}** is released and consolidated into its feature folders, so its artifacts move to "
+                     f"`sdlc/archive/` (`sdlc/run archive`). Links rewritten in {len(changed)} file(s). The tools still "
+                     f"read archived artifacts by ID.\n\nApprove with `{rerun} --approve`.\n")
+    cr = plat.open_change_request(branch, BASE, title, body)
+    os.unlink(body)
+    sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    passed, checks = _wait_pipeline(plat, cr['number'], f"{title} (#{cr['number']})")
+    report(f"archive — {brf}: {cr['url']} is open" + ('' if passed else ', but its pipeline failed') + '.',
+           found=[f'{r:8} {n}' for n, r, _ in checks] if not passed else None,
+           nxt=f'`{rerun} --approve --as "Name (role)"`' if passed else f"`sdlc/run rerun {cr['number']}`",
+           waiting='your approval', ok=False)

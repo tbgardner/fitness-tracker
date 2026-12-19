@@ -204,10 +204,18 @@ def case_ref_in_name(name):
     return (None, c) if c else None
 
 
+ARTIFACT_DIRS = ('artifacts', 'archive')   # sdlc/archive/: a released Brief's artifacts, moved by `sdlc/run archive` (L-056)
+
+
+def artifact_tops(root):
+    """The folders that hold artifacts: sdlc/artifacts/ and sdlc/archive/."""
+    return [os.path.join(root, 'sdlc', d) for d in ARTIFACT_DIRS]
+
+
 def test_design_cases(root):
-    """{TST id: set of case ids} of every Test design under sdlc/artifacts/."""
+    """{TST id: set of case ids} of every Test design under sdlc/artifacts/ and sdlc/archive/."""
     out = {}
-    for p in glob.glob(os.path.join(root, 'sdlc', 'artifacts', '*', 'TST-*.yaml')):
+    for p in [p for top in artifact_tops(root) for p in glob.glob(os.path.join(top, '*', 'TST-*.yaml'))]:
         d = yaml.safe_load(open(p, encoding='utf-8')) or {}
         out[str(d.get('id') or os.path.basename(p)[:-5])] = {c['id'] for c in d.get('test_cases') or []}
     return out
@@ -365,7 +373,7 @@ PHASES = ('intake', 'proposal', 'test_design', 'architecture', 'ux', 'planning',
 def find_artifact(root, art_id):
     """Path of an artifact by ID anywhere under sdlc/artifacts/ or sdlc/releases/ (<ID>.md or <ID>.yaml)."""
     hits = []
-    for base in ('artifacts', 'releases'):
+    for base in ('artifacts', 'archive', 'releases'):
         top = os.path.join(root, 'sdlc', base)
         for d, _, files in os.walk(top):
             for ext in ('.md', '.yaml'):
@@ -392,7 +400,7 @@ def _parent(data, prefix):
 
 def _case_verifies(root, case_id):
     """The first item a test case verifies (CP-NNN/US-n.AC-m), from the Test designs under sdlc/artifacts/, or None."""
-    for path in glob.glob(os.path.join(root, 'sdlc', 'artifacts', '**', 'TST-*.yaml'), recursive=True):
+    for path in [p for top in artifact_tops(root) for p in glob.glob(os.path.join(top, '**', 'TST-*.yaml'), recursive=True)]:
         d = yaml.safe_load(open(path, encoding='utf-8')) or {}
         for c in d.get('test_cases') or []:
             if c.get('id') == case_id and c.get('verifies'):
@@ -513,7 +521,7 @@ def story_caps(text):
 def all_proposals(root):
     """CP id -> (path, front matter, text) for every Change proposal under sdlc/artifacts/."""
     out = {}
-    for d, _, files in os.walk(os.path.join(root, 'sdlc', 'artifacts')):
+    for d, _, files in (w for top in artifact_tops(root) for w in os.walk(top)):
         for f in files:
             m = re.fullmatch(r'(CP-\d+)\.md', f)
             if m:
@@ -539,7 +547,7 @@ def supersessions(root, approved_only=True):
 def all_cases(root):
     """'TST-NNN/TC-x.y.z' -> case, for every Test design under sdlc/artifacts/ (case ids are unique per Test design only)."""
     out = {}
-    for d, _, files in os.walk(os.path.join(root, 'sdlc', 'artifacts')):
+    for d, _, files in (w for top in artifact_tops(root) for w in os.walk(top)):
         for f in files:
             m = re.fullmatch(r'(TST-\d+)\.yaml', f)
             if m:
@@ -582,7 +590,7 @@ def feature_specs(root):
 def proposal_plans(root, cp):
     """(plan id, plan) of every Plan whose Architecture's parent is Change proposal `cp`."""
     out = []
-    for d, _, files in os.walk(os.path.join(root, 'sdlc', 'artifacts')):
+    for d, _, files in (w for top in artifact_tops(root) for w in os.walk(top)):
         for f in sorted(files):
             if not re.fullmatch(r'PLAN-\d+\.yaml', f):
                 continue
