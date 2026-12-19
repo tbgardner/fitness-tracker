@@ -209,9 +209,11 @@ class IosApp(private val test: ComposeUiTest) {
     /** A text or an accessibility label, shown (waits for it). */
     fun see(text: String) = waitFor(hasText(text) or hasContentDescription(text))
 
-    /** Types into the field with this label (its text or its accessibility label). */
+    /** Types into the field with this label (its text or its accessibility label); waits for it first. */
     fun typeInto(label: String, value: String) {
-        val field = test.onNode(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))
+        val matcher = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
+        waitFor(matcher)
+        val field = test.onNode(matcher)
         field.performTextClearance()
         field.performTextInput(value)
     }
