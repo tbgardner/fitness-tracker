@@ -63,10 +63,10 @@ done
 for prop in "$root"/sdlc/artifacts/*/CP-*.md; do
   run "$(basename "$prop" .md) changes to earlier Change proposals" python3 "$tools/check_supersedes.py" "$prop"
 done
-# Feature Specs (conventions: Feature Spec): what each feature does today, consolidated from accepted Change proposals
-for fs in "$root"/sdlc/features/*.md; do
-  run "$(basename "$fs" .md) feature spec checks" python3 "$tools/check_feature_spec.py" "$fs"
-done
+# Feature folders (conventions: Feature): how each feature works today, consolidated from accepted Change proposals
+if compgen -G "$root/sdlc/features/*/spec.md" > /dev/null; then
+  run "feature folders" python3 "$tools/check_feature.py" --root "$root"
+fi
 # PI records (conventions: PI), only with cadence: pi
 for pi in "$root"/sdlc/pi/PI-*.yaml; do
   run "$(basename "$pi" .yaml) PI checks" python3 "$tools/check_pi.py" "$pi"

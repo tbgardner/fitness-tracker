@@ -81,7 +81,7 @@ Every other task is `ai`. `build_context.py` prints the effective mode in the pa
 - A task needs something that doesn't exist yet: an account, a secret, a cloud resource.
 - Anything would cost money, create an account or change platform settings.
 - The last task of a milestone is merged. The milestone's acceptance report comes next (step 7), and the PM signs off before tasks of the next milestone start, unless the human has said otherwise.
-- The last milestone of a Change proposal's Plan is accepted. Its consolidation into the Feature Specs comes next (step 7a, `sdlc/run consolidate CP-NNN`); the PM approves it. In Autonomous mode, `auto` runs it and stops for that approval before it calls the Brief delivered.
+- The last milestone of a Change proposal's Plan is accepted. Its consolidation into the feature folders comes next (step 7a, `sdlc/run consolidate CP-NNN`); the PM approves it. In Autonomous mode, `auto` runs it and stops for that approval before it calls the Brief delivered.
 
 ## Autonomous mode
 On for a task, an artifact or a fast-lane record when `autonomy.mode` is `autonomous` and the Brief it belongs to

@@ -572,10 +572,10 @@ def proposal_features(meta):
 
 
 def feature_specs(root):
-    """Feature name -> front matter of every Feature Spec under sdlc/features/."""
+    """Feature name -> front matter of the spec.md of every feature folder under sdlc/features/ (L-054)."""
     out = {}
-    for p in sorted(glob.glob(os.path.join(root, 'sdlc', 'features', '*.md'))):
-        out[os.path.basename(p)[:-3]] = front_matter(open(p, encoding='utf-8').read()) or {}
+    for p in sorted(glob.glob(os.path.join(root, 'sdlc', 'features', '*', 'spec.md'))):
+        out[os.path.basename(os.path.dirname(p))] = front_matter(open(p, encoding='utf-8').read()) or {}
     return out
 
 
