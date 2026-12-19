@@ -1,7 +1,7 @@
 # TST-002 TC-9.4.1 the app's name in both store listings is "Liftbook"
 
 Manual case (`manual_reason: physical_device_or_service`). Verifies SPEC-002/US-9.AC-4. No executable test exists or is
-needed. Held by PLAN-002/TASK-32 (human task, runbook `sdlc/artifacts/visual-refresh/runbooks/TASK-32.md`).
+needed. Held by PLAN-002/TASK-32 (human task, runbook: PLAN-002 TASK-32).
 
 ## Given
 The store listing texts of Google Play and the App Store (PLAN-001/TASK-57).

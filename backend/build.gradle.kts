@@ -35,14 +35,14 @@ dependencies {
     testImplementation(libs.json.schema.validator)
 }
 
-// PLAN-001/TASK-31: the approved exercise catalogue is bundled with the backend, copied from the artifacts folder so that there
-// is one copy of it in the repository.
+// PLAN-001/TASK-31: the approved exercise catalogue is bundled with the backend, copied from contracts/ (the product's copy of
+// ARCH-001-catalogue.yaml; .github/scripts/check-contracts.py keeps it equal to the approved file).
 tasks.processResources {
-    from(rootProject.layout.projectDirectory.file("sdlc/artifacts/fitness-tracker/ARCH-001-catalogue.yaml"))
+    from(rootProject.layout.projectDirectory.file("contracts/catalogue.yaml"))
 }
 
-// The contract tests read the approved OpenAPI document straight from the artifacts folder (read-only).
-val openApiDocument = rootProject.layout.projectDirectory.file("sdlc/artifacts/fitness-tracker/ARCH-001.openapi.yaml")
+// The contract tests read the OpenAPI document from contracts/ (the product's copy of the approved contract, read-only).
+val openApiDocument = rootProject.layout.projectDirectory.file("contracts/openapi.yaml")
 
 tasks.test {
     useJUnitPlatform()

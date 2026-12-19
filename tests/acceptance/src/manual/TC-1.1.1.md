@@ -1,7 +1,7 @@
 # TST-002 TC-1.1.1 every screen matches the approved direction-A mockups
 
 Manual case (`manual_reason: human_judgement`). Verifies SPEC-002/US-1.AC-1. No executable test exists or is needed.
-Held by PLAN-002/TASK-31 (human task, runbook `sdlc/artifacts/visual-refresh/runbooks/TASK-31.md`).
+Held by PLAN-002/TASK-31 (human task, runbook: PLAN-002 TASK-31).
 
 ## Given
 The app on Android, on iOS and on the web, signed in as a user with workouts.

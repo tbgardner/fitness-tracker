@@ -2,7 +2,7 @@
 Usage: scope-results.py <PLAN-NNN.yaml> <results folder> <output folder>
 check_cases.py reports a test named after a case that is not in the Plan's Test design. With two Plans sharing one results
 folder, the other Plan's tests would all be reported. A testcase is dropped here only when its case id is in another Test design
-of sdlc/artifacts/ and not in this Plan's; an id in no Test design is kept, so the gate still reports it."""
+of sdlc/artifacts/ or sdlc/archive/ and not in this Plan's; an id in no Test design is kept, so the gate still reports it."""
 import glob, os, shutil, sys, yaml
 import xml.etree.ElementTree as ET
 
