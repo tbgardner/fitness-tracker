@@ -112,12 +112,14 @@ tasks.named<Test>("jvmTest") {
 // PLAN-001/TASK-11: the validators (SPEC-001/BR-4, BR-6, BR-7, BR-8, BR-10, BR-11) and PLAN-001/TASK-8: the calculations
 // (SPEC-001/BR-1, BR-2, BR-3, BR-5) must keep 100% line and branch coverage (DES-001 §10). Measured on the JVM tests; the
 // pipeline runs :shared:jvmTest, which is followed by the check.
+// FLC-008 adds the password rule (CP-001/US-1.AC-4) to the validators.
 kover {
     reports {
         filters {
             includes {
                 classes(
                     "io.github.tbgardner.fitness.shared.validation.ValidatorsKt",
+                    "io.github.tbgardner.fitness.shared.validation.PasswordRuleKt",
                     "io.github.tbgardner.fitness.shared.calculation.CalculationsKt",
                     "io.github.tbgardner.fitness.shared.calculation.PersonalRecord",
                 )

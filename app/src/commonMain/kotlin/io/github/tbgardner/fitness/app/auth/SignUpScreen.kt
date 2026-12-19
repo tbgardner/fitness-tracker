@@ -25,6 +25,7 @@ import io.github.tbgardner.fitness.app.ui.Wordmark
 import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
+import io.github.tbgardner.fitness.shared.validation.isValidPassword
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -58,7 +59,7 @@ internal fun SignUpScreen(
 
     fun submit() {
         privacyMissing = !accepted
-        error = if (meetsPasswordRule(password)) null else AuthError.PasswordRule
+        error = if (isValidPassword(password)) null else AuthError.PasswordRule
         if (privacyMissing || error != null) return
         // A space that a keyboard's suggestion leaves around the address is not part of it.
         val address = email.trim()
