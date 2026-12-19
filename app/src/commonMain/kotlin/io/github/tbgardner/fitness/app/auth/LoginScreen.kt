@@ -62,5 +62,5 @@ internal fun LoginScreen(
     TextButton(ScreenLabels.SIGN_UP, enabled = !busy, onClick = onSignUp)
     // Below the fields and buttons: a message never moves a button, and its words ("email", "password") never come before
     // those of the fields.
-    message?.let { Message(it, messageIsError) }
+    message?.let { Message(it, messageIsError, centered = true) }
 }

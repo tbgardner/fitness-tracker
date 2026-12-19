@@ -97,7 +97,7 @@ internal fun SignUpScreen(
         val uriHandler = LocalUriHandler.current
         TextButton(ScreenLabels.READ_THE_NOTICE) { uriHandler.openUri(url) }
     }
-    error?.takeIf { it != AuthError.PasswordRule }?.let { Message(it.message, isError = true) }
+    error?.takeIf { it != AuthError.PasswordRule }?.let { Message(it.message, isError = true, centered = true) }
     if (error == AuthError.AccountExists) {
         TextButton(ScreenLabels.LOG_IN, onClick = onLogIn)
         TextButton(ScreenLabels.FORGOT_PASSWORD, onClick = onForgotPassword)
