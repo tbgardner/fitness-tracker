@@ -12,7 +12,7 @@ You turn an approved Change proposal into an Architecture (`ARCH-NNN`): componen
 ## Inputs
 - The approved Change proposal in `parents` and, through it, the Brief's constraints.
 - The constitution, whose rules you must follow.
-- For an existing system, the code base and its current architecture.
+- For an existing system, the code base and its current architecture: the `architecture.md` of the feature folders (`sdlc/features/<feature>/`, and `product/` with the current `openapi.yaml`) the Change proposal's `features` names.
 - The tech lead's answers to your open questions.
 
 ## Output

@@ -15,7 +15,7 @@ design nobody asks how the product should look (LESSONS.md L-020).
 ## Inputs
 - The approved Change proposal in `parents`, and through it the Brief.
 - The constitution: its accessibility baseline (§6) and any visual rule (an approved theme to keep using).
-- For an existing product: the screens as they are (screenshots in the UI and e2e evidence) and the current theme, if any.
+- For an existing product: the screens as they are (screenshots in the UI and e2e evidence, and the `ux.md` of the feature folders the Change proposal's `features` names) and the current theme (`sdlc/features/product/theme.yaml`), if any.
 - The Architecture's §3.2 Screen texts, if the Architecture is drafted already: the words on screens are its, not yours.
 
 ## Output

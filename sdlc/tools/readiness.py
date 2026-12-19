@@ -8,7 +8,7 @@ cadence: pi   — reads the PI record whose sprints cover the date (or the next 
                for the coming sprint, every scheduled milestone whose Plan isn't approved and every `briefs_ready`
                Brief that is due by the end of the current sprint, with the artifacts still missing or unapproved.
                Anything that should already be approved is listed as overdue.
-Both: lists every delivered Change proposal not yet consolidated into its Feature Specs (step 7a).
+Both: lists every delivered Change proposal not yet consolidated into its feature folders (step 7a).
 Both: a product with Briefs but no sdlc/constitution.md is a problem; a constitution not yet approved is listed first.
 Exit code 0 when nothing is overdue, over the limit or missing, 1 otherwise (so a pipeline or a script can use it)."""
 import argparse, datetime, glob, os, re, sys, yaml
@@ -175,8 +175,8 @@ def readiness(root, today=None, want_pi=None):
 
 
 def consolidation_lines(root, arts):
-    """Step 7a (conventions: Feature Spec): every approved Change proposal whose Plan's milestones are all accepted
-    and that isn't in every Feature Spec its `features` names yet. A to-do, not a problem."""
+    """Step 7a (conventions: Feature): every approved Change proposal whose Plan's milestones are all accepted
+    and that isn't in every feature folder its `features` names yet. A to-do, not a problem."""
     out = []
     for aid in sorted(a for a, m in arts.items() if a.startswith('CP-') and m.get('status') == 'approved'):
         c = consolidation(root, aid, arts[aid])
@@ -184,11 +184,11 @@ def consolidation_lines(root, arts):
             continue
         if not c['features']:
             out.append(f'{aid} is delivered and names no `features` (from before Change proposal rule 12): write its '
-                       f'items into the Feature Specs by hand.')
+                       f'items into the feature folders by hand.')
         elif c['pending']:
             out.append(f"{aid} is delivered: consolidate it into {', '.join(c['pending'])} "
                        f"(`sdlc/run consolidate {aid}`; the PM approves).")
-    return (['Feature Specs to update:'] + [f'  {l}' for l in out]) if out else []
+    return (['Feature folders to update:'] + [f'  {l}' for l in out]) if out else []
 
 
 def constitution_lines(exists, con, arts):
