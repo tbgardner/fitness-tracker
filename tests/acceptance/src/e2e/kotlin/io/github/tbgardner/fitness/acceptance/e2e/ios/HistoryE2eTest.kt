@@ -93,6 +93,7 @@ class HistoryE2eTest {
             app.signOut()
             app.assertLoginScreenShown()
             app.logIn(account.email, account.password)
+            app.assertLoggedIn() // FLC-051: a log-in takes longer than the next step's 10 s wait
             app.see(HistoryTexts.CALENDAR)
 
             // Then the calendar shows the edited data: no dot today, a legs dot on 5 March 2026
