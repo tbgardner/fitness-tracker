@@ -1,0 +1,68 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude, project thread) for the tech lead, from the
+# nightly-ios-e2e run 50515069237 (main at 22f0277, the first with FLC-050), artifact acceptance-ios-results.
+
+id: FLC-051
+version: 1
+type: bug                  # the iOS e2e cases fail on the harness, not on the app
+title: "Start each iOS e2e case logged out, and give its first log-in 30 s"
+status: in_review          # draft | in_review | approved | done | rejected
+origin: >
+  With FLC-050 the simulator starts the iOS test binary and the Keychain works (probe: add 0, read 0, delete 0), and all 7 iOS
+  cases ran for the first time since FLC-033. All 7 failed, on the harness: (1) TC-3.1.1 ran first; sign-up and the code step
+  worked and late-login.txt says "logged in after 10 s", just past IosApp.assertLoggedIn's 10 s limit (ComposeTimeoutException).
+  (2) Its tokens stayed in the Keychain, which now keeps them, so the app restored the session in every later case: TC-5.1.1,
+  7.1.1, 10.2.1, 4.1.1, 1.6.2 and 1.13.2 started on the Calendar, logged in, and failed within about 1.2 s on "no clickable
+  Sign up". Nothing in the iOS harness clears the stored tokens between cases. No "Cognito client: unexpected error" in the
+  artifact. TC-10.2.1 makes the iOS store screenshots, so PLAN-002/TASK-32 and MS-4 still wait.
+created: 2026-12-19
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true             # the 10 s was the harness's own wait (FLC-030), not an NFR
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one harness file
+
+artifact_changes: []
+
+task:
+  id: FLC-051/TASK-1
+  title: "Clear the stored tokens when an iOS case first opens the app, and wait up to 30 s for its log-in"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+  writes_tests: []                          # harness only; the cases' data and assertions don't change
+  components: [COMP-11]
+  context:
+    - "nightly-ios-e2e run 50515069237, artifact acceptance-ios-results: late-login.txt, the cases' semantics trees, the test results"
+    - "tests/acceptance/src/e2e/kotlin/…/e2e/ios/IosApp.kt (open, waitFor, assertLoggedIn, FLC-030's lateLoginEvidence)"
+    - "shared/src/iosMain/…/shared/auth/SecureTokenStorage.ios.kt (clear deletes the one Keychain item; not found is fine); read only"
+  change: >
+    IosApp.open(): on a case's first open, clear the stored tokens (SecureTokenStorage().clear()) before the app starts; a later
+    open is a restart (TC-1.6.2) and keeps them. IosApp.assertLoggedIn waits up to 30 s instead of 10 s; FLC-030's late
+    log-in evidence (up to 70 s in all) stays. Every other wait keeps its 10 s.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "A nightly-ios-e2e run on main after merge: no case starts logged in, and TC-10.2.1's iOS store screenshots are made, or an open question with the evidence"
+    - "No value of a token, code, password or email address in the run's log or artifact"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: null           # always
+  pm: null                  # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null
