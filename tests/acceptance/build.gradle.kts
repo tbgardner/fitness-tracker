@@ -244,7 +244,24 @@ kotlin {
     }
 
     // e2e: the full app against dev on the iOS simulator, nightly (DES-001 §10).
-    iosSimulatorArm64()
+    // FLC-050: the test binary's entitlements go in its __TEXT,__entitlements and __TEXT,__ents_der sections, as Xcode does for
+    // a simulator build, not in its signature (see signIosTestBinary).
+    iosSimulatorArm64 {
+        binaries.all {
+            if (this is org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable) {
+                linkerOpts(
+                    "-sectcreate",
+                    "__TEXT",
+                    "__entitlements",
+                    layout.projectDirectory.file("src/e2e/ios/TestBinary.entitlements").asFile.absolutePath,
+                    "-sectcreate",
+                    "__TEXT",
+                    "__ents_der",
+                    layout.buildDirectory.file("ios-entitlements/TestBinary.entitlements.der").get().asFile.absolutePath,
+                )
+            }
+        }
+    }
 
     // e2e in a browser: Playwright (JVM) drives the web app deployed to dev (Q-TASK-12-2). Its own JVM compilation, next to the
     // integration level's, so each level keeps its own sources and test task.
@@ -453,23 +470,38 @@ tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" }.configureEach { f
 tasks.matching { it.name == "iosSimulatorArm64Test" }.configureEach { dependsOn(copyAppComposeResourcesForIosTest) }
 copyAppComposeResourcesForIosTest.configure { mustRunAfter(tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" }) }
 // FLC-033: the iOS e2e cases run as a Kotlin/Native test binary, not as a signed app. It has no entitlements, so the iOS Keychain
-// refuses it (typically errSecMissingEntitlement, -34018) and sign-in cannot store its tokens (D-11). The linked binary is signed
-// ad hoc with an application identifier and a Keychain access group (test-only, src/e2e/ios/TestBinary.entitlements). The apps
-// keep the Keychain; only the test binary is signed. Signing runs after every link, so the workflow and :acceptance:e2eIosTest
-// get it the same way.
-val signIosTestBinary by tasks.registering {
-    description = "Signs the linked iOS e2e test binary ad hoc with a Keychain entitlement (FLC-033)."
+// refuses it (typically errSecMissingEntitlement, -34018) and sign-in cannot store its tokens (D-11). The binary gets an
+// application identifier and a Keychain access group (test-only, src/e2e/ios/TestBinary.entitlements). The apps keep the
+// Keychain; only the test binary is changed.
+// FLC-050: FLC-033 put the entitlements in an ad hoc signature (`codesign --entitlements`), and the simulator refused to start
+// the binary ("Process spawn via launchd failed … Codesigning issue", code 162): the host checks restricted entitlements in a
+// signature, and an ad hoc one can't carry them. A simulator build reads its entitlements from the binary's __TEXT,__entitlements
+// (XML) and __TEXT,__ents_der (DER) sections instead, linked in above, and is signed ad hoc without --entitlements, as Xcode does.
+val iosTestEntitlementsDer by tasks.registering {
+    description = "Converts the iOS e2e test binary's entitlements to DER for its __ents_der section (FLC-050)."
     val entitlements = layout.projectDirectory.file("src/e2e/ios/TestBinary.entitlements").asFile
-    val binaryDir = layout.buildDirectory.dir("bin/iosSimulatorArm64/debugTest").get().asFile
+    val der = layout.buildDirectory.file("ios-entitlements/TestBinary.entitlements.der").get().asFile
     inputs.file(entitlements)
+    outputs.file(der)
+    doLast {
+        der.parentFile.mkdirs()
+        val process =
+            ProcessBuilder(listOf("derq", "query", "-f", "xml", "-i", entitlements.absolutePath, "-o", der.absolutePath, "--raw"))
+                .redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().readText()
+        check(process.waitFor() == 0 && der.length() > 0) { "FLC-050: derq could not convert the entitlements: $output" }
+    }
+}
+tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" }.configureEach { dependsOn(iosTestEntitlementsDer) }
+val signIosTestBinary by tasks.registering {
+    description = "Signs the linked iOS e2e test binary ad hoc; its entitlements are in its sections (FLC-033, FLC-050)."
+    val binaryDir = layout.buildDirectory.dir("bin/iosSimulatorArm64/debugTest").get().asFile
     doLast {
         val binaries = binaryDir.listFiles { f -> f.isFile && f.extension == "kexe" }.orEmpty()
         check(binaries.isNotEmpty()) { "FLC-033: no iOS test binary (*.kexe) in $binaryDir to sign" }
         binaries.forEach { binary ->
             val process =
-                ProcessBuilder(
-                    listOf("codesign", "--force", "--sign", "-", "--entitlements", entitlements.absolutePath, binary.absolutePath),
-                ).redirectErrorStream(true).start()
+                ProcessBuilder(listOf("codesign", "--force", "--sign", "-", binary.absolutePath)).redirectErrorStream(true).start()
             val output = process.inputStream.bufferedReader().readText()
             check(process.waitFor() == 0) { "FLC-033: codesign of ${binary.name} failed: $output" }
         }
