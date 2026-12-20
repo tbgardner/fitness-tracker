@@ -5,7 +5,7 @@ id: FLC-053
 version: 1
 type: bug                  # the iOS e2e case fails on the harness, not on the app
 title: "TC-10.2.1 on iOS looks for the PR score as the app shows it"
-status: in_review          # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-20: #526 merged (a2c7d58); run 50588914608: all 7 iOS cases passed, the 3 store screenshots made
 origin: >
   With FLC-052 the edit form is filled and saved, the calendar shows the moved workout and its store screenshot is made. Then
   TC-10.2.1 times out at HistoryE2eTest.kt:110 on app.see("800"): the PRs tab is loaded and shows Back Squat, 8 x 100 kg,
@@ -55,7 +55,7 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: null           # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-20 }   # always
   pm: null                  # not needed: no new test case, no behaviour change
 
 links:

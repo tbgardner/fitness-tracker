@@ -5,7 +5,7 @@ id: FLC-055
 version: 1
 type: bug                  # the iOS run's gate checks cases that have no iOS test by design
 title: "The iOS e2e run gates the e2e-ios cases and the iOS tests that ran, not every e2e case"
-status: in_review          # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-20: #528 merged (5f19ee2); run 50593535785: the gate step passed
 origin: >
   In run 50588914608 all 7 iOS e2e tests and the store-screenshot cases (TC-10.1.1, TC-10.3.1, TC-10.3.2) passed, but
   check_cases.py (levels e2e e2e-ios) failed on 9 required e2e cases that have only browser or Android tests: PLAN-001
@@ -58,7 +58,7 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: null           # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-20 }   # always
   pm: null                  # not needed: no case or behaviour change
 
 links:
