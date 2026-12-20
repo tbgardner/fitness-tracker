@@ -1,0 +1,497 @@
+# Built by sdlc/tools/build_feature.py from the Test designs of CP-001: do not edit the cases.
+feature: accounts
+change_proposals:
+- CP-001
+cases:
+- id: TST-001/TC-1.1.1
+  verifies:
+  - CP-001/US-1.AC-1
+  kind: positive
+  level: e2e
+  given: no account exists for new.user@example.com
+  when: the visitor signs up with that email, password Lift2026 and the privacy notice accepted
+  then: the account exists in pending-verification state and a verification email is sent
+- id: TST-001/TC-1.2.1
+  verifies:
+  - CP-001/US-1.AC-2
+  kind: negative
+  level: ui
+  given: the sign-up form filled with a valid email and password
+  when: the visitor submits without ticking the privacy notice
+  then: sign-up is blocked, the checkbox is highlighted and no account is created
+- id: TST-001/TC-1.3.1
+  verifies:
+  - CP-001/US-1.AC-3
+  kind: positive
+  level: e2e
+  given: a visitor who has just signed up as new.user@example.com with password Lift2026, with no app restart since sign-up
+  when: they enter the 6-digit code sent to new.user@example.com on the code entry shown after sign-up
+  then: the account is verified and the user is logged in
+- id: TST-001/TC-1.3.2
+  verifies:
+  - CP-001/US-1.AC-3
+  kind: negative
+  level: integration
+  given: a pending account for wrong.code@example.com with password Lift2026, with no app restart since sign-up
+  when: the user enters a code that was not sent to it (000000) on the code entry shown after sign-up
+  then: the account stays unverified and the user is not logged in
+- id: TST-001/TC-1.4.1
+  verifies:
+  - CP-001/US-1.AC-4
+  kind: boundary
+  level: ui
+  given: the sign-up form
+  when: the visitor submits each password below
+  then: the outcome matches the table; when blocked, the text and accessibility label of auth_error_password_rule are shown
+  examples:
+  - password: Lift202
+    expected: blocked (7 characters)
+  - password: Lift2026
+    expected: accepted (8 characters
+    letter and digit): null
+  - password: liftingg
+    expected: blocked (no digit)
+  - password: '12345678'
+    expected: blocked (no letter)
+- id: TST-001/TC-1.5.1
+  verifies:
+  - CP-001/US-1.AC-5
+  kind: negative
+  level: e2e
+  given: an account already exists for taken@example.com
+  when: a visitor signs up with taken@example.com
+  then: no second account is created, and the text and accessibility label of auth_error_account_exists are shown with the
+    offers "Log in" and "Forgot password"
+- id: TST-001/TC-1.6.1
+  verifies:
+  - CP-001/US-1.AC-6
+  kind: positive
+  level: integration
+  given: a pending account for restart.user@example.com with password Lift2026, and an app restart after sign-up
+  when: the user enters restart.user@example.com and the 6-digit code sent to it in "Verify your email"
+  then: the account is verified and the user is not logged in
+- id: TST-001/TC-1.6.2
+  verifies:
+  - CP-001/US-1.AC-6
+  - CP-001/US-1.AC-7
+  kind: positive
+  level: e2e
+  given: a visitor who signed up in the app as restart.user@example.com with password Lift2026, followed by the app restart
+    in the table
+  when: on the login screen they choose "Verify your email" and enter restart.user@example.com and the 6-digit code sent to
+    it
+  then: the login screen is shown with the text and accessibility label of auth_info_verified_log_in, the user is not logged
+    in, and logging in with restart.user@example.com and Lift2026 then works
+  examples:
+  - client: Android
+    app_restart: the user closes the app and opens it again
+  - client: Android
+    app_restart: the OS ends the app in the background and the user opens it again
+  - client: iOS
+    app_restart: the user closes the app and opens it again
+  - client: web
+    app_restart: the page is reloaded
+  - client: web
+    app_restart: the tab is closed and the web app opened in a new tab
+- id: TST-001/TC-1.7.1
+  verifies:
+  - CP-001/US-1.AC-7
+  kind: positive
+  level: ui
+  given: the login screen
+  when: the user chooses "Verify your email"
+  then: a form asks for the email and the 6-digit code and offers to send a new code with the text and accessibility label
+    of auth_action_send_new_code
+- id: TST-001/TC-1.8.1
+  verifies:
+  - CP-001/US-1.AC-8
+  kind: positive
+  level: integration
+  given: the email in the table
+  when: the user enters it in "Verify your email" and asks for a new code
+  then: the request gives the same confirmation for every row
+  examples:
+  - email: pending.user@example.com
+    account: pending (signed up with Lift2026
+    never verified): null
+  - email: verified.user@example.com
+    account: verified
+  - email: nobody@example.com
+    account: none
+- id: TST-001/TC-1.8.2
+  verifies:
+  - CP-001/US-1.AC-8
+  kind: positive
+  level: integration
+  given: a pending account for pending.user@example.com whose sign-up code has been captured
+  when: the user asks for a new code for pending.user@example.com in "Verify your email"
+  then: a new 6-digit code is emailed to pending.user@example.com, and entering it in "Verify your email" verifies the account
+- id: TST-001/TC-1.8.3
+  verifies:
+  - CP-001/US-1.AC-8
+  kind: negative
+  level: integration
+  given: the email in the table
+  when: the user asks for a new code for it in "Verify your email"
+  then: 'the account is as before: a verified account stays verified (a code may be emailed to it, FLC-017), and no account
+    is created for an email without one, which gets no code'
+  examples:
+  - email: verified.user@example.com
+    account: verified
+  - email: nobody@example.com
+    account: none
+- id: TST-001/TC-1.8.4
+  verifies:
+  - CP-001/US-1.AC-8
+  kind: positive
+  level: ui
+  given: the "Verify your email" form
+  when: the user asks for a new code for pending.user@example.com, then for verified.user@example.com, then for nobody@example.com,
+    and each request is accepted
+  then: each time the confirmation shown has the text and accessibility label of auth_info_code_sent
+- id: TST-001/TC-1.9.1
+  verifies:
+  - CP-001/US-1.AC-9
+  kind: negative
+  level: integration
+  given: the account in the table
+  when: the user enters the email and code of the row in "Verify your email"
+  then: no account is verified, the user is not logged in, and every row gives the same wrong-code error
+  examples:
+  - email: pending.user@example.com
+    account: pending
+    code: 000000 (not sent to it)
+  - email: verified.user@example.com
+    account: verified
+    code: '000000'
+  - email: verified.user@example.com
+    account: verified
+    code: the code that verified it
+  - email: nobody@example.com
+    account: none
+    code: '000000'
+  - email: nobody@example.com
+    account: none
+    code: '123456'
+- id: TST-001/TC-1.9.2
+  verifies:
+  - CP-001/US-1.AC-9
+  kind: negative
+  level: ui
+  given: the "Verify your email" form with pending.user@example.com and code 000000 entered
+  when: the code is rejected as wrong
+  then: the text and accessibility label of auth_error_invalid_code are shown, the form stays open and the user is not logged
+    in
+- id: TST-001/TC-1.10.1
+  verifies:
+  - CP-001/US-1.AC-10
+  kind: negative
+  level: unit
+  given: a pending account for expired.user@example.com whose last code has expired, simulated by a faked Cognito answer ExpiredCodeException
+    to the confirm call (Q-3)
+  when: the user enters expired.user@example.com and that code in "Verify your email"
+  then: the result is the one wrong-or-expired error (InvalidCode), the same as for a wrong code, never ExpiredCode; nothing
+    is verified, no tokens are stored and the session stays signed out
+- id: TST-001/TC-1.10.2
+  verifies:
+  - CP-001/US-1.AC-10
+  - CP-001/US-1.AC-8
+  kind: negative
+  level: ui
+  given: the "Verify your email" form with expired.user@example.com and a code entered
+  when: the code is rejected as expired, and the user then takes the offer to send a new code
+  then: first the text and accessibility label of auth_error_invalid_code (the code is wrong or has expired) are shown with
+    the offer auth_action_send_new_code, and the user is not logged in; then the confirmation auth_info_code_sent of US-1.AC-8
+    is shown
+- id: TST-001/TC-1.11.1
+  verifies:
+  - CP-001/US-1.AC-11
+  kind: negative
+  level: integration
+  given: a pending account for busy.user@example.com with password Lift2026, no app restart since sign-up, and wrong codes
+    entered on the code entry shown after sign-up until too many attempts
+  when: the user enters the correct 6-digit code sent to busy.user@example.com on that code entry
+  then: the error is too many attempts, the account stays unverified and the user is not logged in
+- id: TST-001/TC-1.11.2
+  verifies:
+  - CP-001/US-1.AC-11
+  kind: negative
+  level: integration
+  given: the account in the table, and wrong codes entered for its email in "Verify your email" until too many attempts
+  when: the user enters the email and the code of the row
+  then: every row gives the same too-many-attempts error, no account is verified and the user is not logged in
+  examples:
+  - email: pending.user@example.com
+    account: pending
+    code: the correct code sent to it
+  - email: verified.user@example.com
+    account: verified
+    code: '000000'
+  - email: nobody@example.com
+    account: none
+    code: '000000'
+- id: TST-001/TC-1.11.3
+  verifies:
+  - CP-001/US-1.AC-11
+  kind: negative
+  level: integration
+  given: the account in the table, and new codes asked for its email in "Verify your email" until too many attempts
+  when: the user asks for a new code for the email again
+  then: every row gives the same too-many-attempts error, no account is verified and the user is not logged in
+  examples:
+  - email: pending.user@example.com
+    account: pending
+  - email: verified.user@example.com
+    account: verified
+  - email: nobody@example.com
+    account: none
+- id: TST-001/TC-1.11.4
+  verifies:
+  - CP-001/US-1.AC-11
+  kind: negative
+  level: ui
+  given: the screen in the table, with busy.user@example.com
+  when: the user does the action in the table and it is refused for too many attempts
+  then: the text and accessibility label of auth_error_too_many_attempts are shown, and the user is not logged in
+  examples:
+  - screen: code entry shown after sign-up
+    action: enters a code
+  - screen: code entry shown after sign-up
+    action: asks for a new code
+  - screen: '"Verify your email"'
+    action: enters the email and a code
+  - screen: '"Verify your email"'
+    action: asks for a new code
+- id: TST-001/TC-1.12.1
+  verifies:
+  - CP-001/US-1.AC-12
+  kind: positive
+  level: integration
+  given: a pending account for again.user@example.com with password Lift2026, on the code entry shown after sign-up (no app
+    restart)
+  when: the user asks for a new code
+  then: the request is accepted and a new 6-digit verification code is emailed to again.user@example.com
+- id: TST-001/TC-1.12.2
+  verifies:
+  - CP-001/US-1.AC-12
+  kind: positive
+  level: ui
+  given: the code entry shown after sign-up for again.user@example.com
+  when: the user chooses the offer auth_action_send_new_code and the request is accepted
+  then: the text and accessibility label of auth_info_code_sent are shown and the code entry stays open
+- id: TST-001/TC-1.13.1
+  verifies:
+  - CP-001/US-1.AC-13
+  kind: positive
+  level: integration
+  given: a pending account for again.user@example.com with password Lift2026, no app restart since sign-up, and a new code
+    asked for on the code entry shown after sign-up
+  when: the user enters the newest 6-digit code on that code entry
+  then: the account is verified and the user is logged in
+- id: TST-001/TC-1.13.2
+  verifies:
+  - CP-001/US-1.AC-13
+  kind: positive
+  level: e2e
+  given: a visitor who has just signed up in the app as again.user@example.com with password Lift2026, no app restart since
+    sign-up, and who chose auth_action_send_new_code on the code entry shown after sign-up
+  when: they enter the newest 6-digit code sent to again.user@example.com on that code entry
+  then: the account is verified and the user is logged in
+- id: TST-001/TC-2.1.1
+  verifies:
+  - CP-001/US-2.AC-1
+  kind: positive
+  level: e2e
+  given: a verified user with one logged workout
+  when: they log in with correct credentials
+  then: they see their own workout on the calendar, their PRs and their profile
+- id: TST-001/TC-2.2.1
+  verifies:
+  - CP-001/US-2.AC-2
+  kind: negative
+  level: integration
+  given: a verified user user@example.com
+  when: a login is attempted with (a) the right email and a wrong password, (b) an unknown email
+  then: both attempts fail with the same generic error and the user is not logged in
+- id: TST-001/TC-2.2.2
+  verifies:
+  - CP-001/US-2.AC-2
+  - CP-001/US-2.AC-6
+  kind: negative
+  level: ui
+  given: the login screen with user@example.com and a password entered
+  when: the login is refused with the generic login error
+  then: the text and accessibility label of auth_error_invalid_credentials are shown, the one generic error, and the user
+    is not logged in
+- id: TST-001/TC-2.3.1
+  verifies:
+  - CP-001/US-2.AC-3
+  kind: positive
+  level: e2e
+  given: a logged-in user on the calendar screen
+  when: they log out and then open the calendar again (including via back navigation)
+  then: the login screen is shown instead of user data
+- id: TST-001/TC-2.4.1
+  verifies:
+  - CP-001/US-2.AC-4
+  kind: negative
+  level: integration
+  given: user A is logged in; user B has workout W
+  when: A requests W
+  then: the response is not found and contains none of B's data
+- id: TST-001/TC-2.4.2
+  verifies:
+  - CP-001/US-2.AC-4
+  kind: negative
+  level: integration
+  given: user A is logged in; user B has workout W
+  when: A tries to change W and then to delete W
+  then: both requests return not found and W is unchanged for B
+- id: TST-001/TC-2.4.3
+  verifies:
+  - CP-001/US-2.AC-4
+  kind: negative
+  level: integration
+  given: user A is logged in; user B has logged workouts
+  when: A lists workouts, PRs and exercises
+  then: none of B's workouts, PRs or custom exercises appear
+- id: TST-001/TC-2.6.1
+  verifies:
+  - CP-001/US-2.AC-6
+  kind: negative
+  level: integration
+  given: unverified@example.com signed up with password Lift2026 but never entered the code
+  when: a login is attempted with unverified@example.com and Lift2026
+  then: login fails with the same generic error as TC-2.2.1, the user is not logged in and the account stays unverified
+- id: TST-001/TC-2.5.1
+  verifies:
+  - CP-001/US-2.AC-5
+  kind: positive
+  level: e2e
+  given: a verified user who forgot their password
+  when: they request a reset and enter the emailed code with the new password Squat2027
+  then: they can log in with Squat2027 and no longer with the old password
+- id: TST-001/TC-2.7.1
+  verifies:
+  - CP-001/US-2.AC-7
+  kind: negative
+  level: integration
+  given: the account in the table, and logins with its email and wrong passwords in a row until too many attempts
+  when: a login is attempted at once with the email and password of the row
+  then: every row gives the same too-many-attempts error, the visitor is not logged in and the account's status is unchanged
+  examples:
+  - email: verified.user@example.com
+    account: verified, password Lift2026
+    password: Lift2026
+  - email: pending.user@example.com
+    account: pending, password Lift2026
+    password: Lift2026
+  - email: nobody@example.com
+    account: none
+    password: Lift2026
+- id: TST-001/TC-2.7.2
+  verifies:
+  - CP-001/US-2.AC-7
+  - CP-001/US-2.AC-2
+  kind: boundary
+  level: integration
+  given: a verified user verified.user@example.com with password Lift2026 and no failed logins
+  when: logins with verified.user@example.com and the wrong passwords Wrong001 to Wrong005 are attempted in a row (5 attempts,
+    Cognito's documented lockout threshold, ARCH-001 §3.1)
+  then: each of the 5 attempts fails with the generic login error of TC-2.2.1, not the too-many-attempts error, and the user
+    is not logged in
+- id: TST-001/TC-2.7.3
+  verifies:
+  - CP-001/US-2.AC-7
+  kind: negative
+  level: ui
+  given: the login screen with verified.user@example.com and a password entered
+  when: the login is refused for too many attempts
+  then: the text and accessibility label of auth_error_too_many_attempts are shown (not auth_error_invalid_credentials), and
+    the visitor is not logged in
+- id: TST-001/TC-2.8.1
+  verifies:
+  - CP-001/US-2.AC-8
+  kind: negative
+  level: integration
+  given: the account in the table, and reset codes asked for its email until too many attempts
+  when: a reset code is asked for the email again
+  then: every row gives the same too-many-attempts error, no password is changed and the visitor is not logged in
+  examples:
+  - email: verified.user@example.com
+    account: verified, password Lift2026
+  - email: pending.user@example.com
+    account: pending, password Lift2026
+  - email: nobody@example.com
+    account: none
+- id: TST-001/TC-2.8.2
+  verifies:
+  - CP-001/US-2.AC-8
+  kind: negative
+  level: integration
+  given: the account in the table, a reset code asked for its email, and wrong reset codes entered with the new password Squat2027
+    until too many attempts
+  when: the reset code of the row is entered with the new password Squat2027
+  then: every row gives the same too-many-attempts error and the visitor is not logged in; for verified.user@example.com logging
+    in with Lift2026 still works and with Squat2027 doesn't
+  examples:
+  - email: verified.user@example.com
+    account: verified, password Lift2026
+    code: the correct reset code sent to it
+  - email: pending.user@example.com
+    account: pending, password Lift2026
+    code: '000000'
+  - email: nobody@example.com
+    account: none
+    code: '000000'
+- id: TST-001/TC-2.8.3
+  verifies:
+  - CP-001/US-2.AC-8
+  kind: negative
+  level: ui
+  given: the password-reset screens with verified.user@example.com
+  when: the user does the action in the table and it is refused for too many attempts
+  then: the text and accessibility label of auth_error_too_many_attempts are shown, and the visitor is not logged in
+  examples:
+  - action: asks for a reset code
+  - action: enters a reset code with the new password Squat2027
+- id: TST-001/TC-3.1.1
+  verifies:
+  - CP-001/US-3.AC-1
+  kind: positive
+  level: e2e
+  given: a logged-in user with workouts and one custom exercise
+  when: they confirm account deletion
+  then: they are logged out, can't log in again, and their workouts and custom exercise can't be retrieved
+- id: TST-001/TC-3.1.2
+  verifies:
+  - CP-001/US-3.AC-1
+  kind: negative
+  level: integration
+  given: a user who confirmed account deletion and still holds the access token they had before (valid for up to 60 minutes)
+  when: they request their profile and then create the custom exercise "Sled Push" (main muscle group Legs) with that token
+  then: both requests are refused as not found (404), and the exercise can't be retrieved afterwards
+- id: TST-001/TC-3.2.1
+  verifies:
+  - CP-001/US-3.AC-2
+  kind: negative
+  level: ui
+  given: the account-deletion confirmation for user@example.com
+  when: the user types other@example.com
+  then: deletion does not proceed
+- id: TST-001/TC-3.2.2
+  verifies:
+  - CP-001/US-3.AC-2
+  kind: positive
+  level: ui
+  given: the account-deletion confirmation for user@example.com
+  when: the user types user@example.com
+  then: deletion proceeds
+- id: TST-001/TC-3.3.1
+  verifies:
+  - CP-001/US-3.AC-3
+  kind: positive
+  level: infra
+  given: the deployed configuration
+  when: backup and log retention settings are inspected
+  then: no store keeps user data for more than 30 days after deletion

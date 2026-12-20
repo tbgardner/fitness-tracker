@@ -1,0 +1,335 @@
+# Built by sdlc/tools/build_feature.py from the Test designs of CP-002: do not edit the cases.
+feature: look-and-brand
+change_proposals:
+- CP-002
+cases:
+- id: TST-002/TC-1.1.1
+  verifies:
+  - CP-002/US-1.AC-1
+  kind: positive
+  level: manual
+  manual_reason: human_judgement
+  given: the app on Android, on iOS and on the web, signed in as a user with workouts
+  when: the PM opens sign-up, login, verify your email, password reset, Calendar, log workout, exercise picker, exercise details,
+    create exercise, PRs and Profile
+  then: each screen shows the theme's dark background, lime accent, condensed headings and fixed-width numbers, and the PM
+    signs off that each matches the approved direction-A mockups
+- id: TST-002/TC-1.2.1
+  verifies:
+  - CP-002/US-1.AC-2
+  kind: negative
+  level: ui
+  given: a browser set to a light appearance, and the same on a phone set to a light appearance
+  when: the user opens Login and, once logged in, Calendar
+  then: both screens are shown in the dark theme
+- id: TST-002/TC-1.3.1
+  verifies:
+  - CP-002/US-1.AC-3
+  - CP-002/NFR-1
+  kind: positive
+  level: ui
+  given: a day on which the user trained chest, back, legs, shoulders, arms and core
+  when: the Calendar shows that month
+  then: the day shows six dots in the order chest, back, legs, shoulders, arms, core; no two of the six colours are the same;
+    each dot's colour differs from the day cell's background by a contrast of at least 3:1
+- id: TST-002/TC-1.3.2
+  verifies:
+  - CP-002/US-1.AC-3
+  - CP-002/NFR-1
+  kind: boundary
+  level: infra
+  given: the theme file with the colours of the text, the controls, the focus mark and the six muscle-group dots
+  when: the contrast of each pair is computed against its background
+  then: every text colour is at least 4.5:1, and every control, focus mark and muscle-group dot colour is at least 3:1
+- id: TST-002/TC-1.4.1
+  verifies:
+  - CP-002/US-1.AC-4
+  - CP-002/NFR-3
+  kind: positive
+  level: infra
+  given: the source of the app's screens (app/src/commonMain), with colour values only in the theme
+  when: the pipeline check for colour values runs
+  then: it finds 0 colour values written in screen code outside the theme
+- id: TST-002/TC-1.4.2
+  verifies:
+  - CP-002/US-1.AC-4
+  - CP-002/NFR-3
+  kind: negative
+  level: infra
+  given: a screen source file that contains the line Color(0xFF123456)
+  when: the pipeline check for colour values runs
+  then: the check fails and finds 1 colour value written in screen code outside the theme
+- id: TST-002/TC-2.1.1
+  verifies:
+  - CP-002/US-2.AC-1
+  - CP-002/NFR-2
+  kind: positive
+  level: ui
+  given: a logged-in user on a phone (Android or iOS), on Calendar
+  when: the screen is shown
+  then: the navigation bar is at the bottom with the entries "Calendar", "PRs" and "Profile", "Calendar" is marked as the
+    current entry, and every entry is at least 48 dp
+- id: TST-002/TC-2.1.2
+  verifies:
+  - CP-002/US-2.AC-1
+  kind: positive
+  level: ui
+  given: a logged-in user on a phone, on PRs and then on Profile
+  when: each screen is shown
+  then: the navigation bar is at the bottom, and the marked entry is "PRs" on PRs and "Profile" on Profile
+- id: TST-002/TC-2.2.1
+  verifies:
+  - CP-002/US-2.AC-2
+  kind: positive
+  level: ui
+  given: a logged-in user on a phone, on Calendar
+  when: they choose "PRs" in the navigation bar
+  then: the PR dashboard is shown and "PRs" is the marked entry
+- id: TST-002/TC-2.3.1
+  verifies:
+  - CP-002/US-2.AC-3
+  kind: positive
+  level: ui
+  given: a logged-in user on Profile
+  when: they choose "Log out" and then try to open Calendar
+  then: the session has ended and the login screen is shown instead of Calendar
+- id: TST-002/TC-2.4.1
+  verifies:
+  - CP-002/US-2.AC-4
+  kind: negative
+  level: ui
+  given: a logged-in user
+  when: Calendar is shown, then PRs is shown
+  then: no "Log out" control is shown on either screen
+- id: TST-002/TC-2.5.1
+  verifies:
+  - CP-002/US-2.AC-5
+  kind: negative
+  level: ui
+  given: a visitor who is not logged in
+  when: sign-up, login, "Verify your email" and password reset are shown, one after the other
+  then: none of them shows the navigation bar
+- id: TST-002/TC-2.6.1
+  verifies:
+  - CP-002/US-2.AC-6
+  kind: positive
+  level: ui
+  given: a logged-in user in a browser window 1280 × 800 px, on Calendar
+  when: the screen is shown
+  then: a navigation bar with "Calendar", "PRs" and "Profile" is on the left side of the screen, not at the bottom, and "Calendar"
+    is marked
+- id: TST-002/TC-2.6.2
+  verifies:
+  - CP-002/US-2.AC-6
+  kind: boundary
+  level: ui
+  given: a logged-in user in a browser window exactly 1024 px wide, on PRs
+  when: the screen is shown
+  then: the navigation bar is on the left side, not at the bottom, and "PRs" is marked
+- id: TST-002/TC-2.6.3
+  verifies:
+  - CP-002/US-2.AC-6
+  kind: positive
+  level: ui
+  given: a logged-in user in a browser window 1280 × 800 px, on Profile
+  when: the screen is shown
+  then: the navigation bar is on the left side and "Profile" is marked
+- id: TST-002/TC-2.7.1
+  verifies:
+  - CP-002/US-2.AC-7
+  kind: boundary
+  level: ui
+  given: a logged-in user in a browser window 400 px wide, on Calendar
+  when: the screen is shown
+  then: the navigation bar is at the bottom of the screen, with "Calendar" marked
+- id: TST-002/TC-2.7.2
+  verifies:
+  - CP-002/US-2.AC-7
+  kind: boundary
+  level: ui
+  given: a logged-in user in a browser window 1023 px wide, on Calendar
+  when: the screen is shown
+  then: the navigation bar is at the bottom of the screen, not on the left
+- id: TST-002/TC-2.8.1
+  verifies:
+  - CP-002/US-2.AC-8
+  kind: positive
+  level: ui
+  given: a logged-in user in a window 400 px wide on Log workout
+  when: they choose "Add exercise", then "Cancel"
+  then: after "Add exercise" the exercise picker is shown with no navigation bar; after "Cancel" Log workout is shown with
+    the navigation bar at the bottom
+- id: TST-002/TC-2.8.2
+  verifies:
+  - CP-002/US-2.AC-8
+  kind: boundary
+  level: ui
+  given: a logged-in user in a browser window 1280 × 800 px (allowWide), on Log workout
+  when: they choose "Add exercise"
+  then: the exercise picker is shown and the navigation bar stays on the left side as a rail
+- id: TST-002/TC-7.1.1
+  verifies:
+  - CP-002/US-7.AC-1
+  kind: positive
+  level: infra
+  given: the app installed from an internal-testing build on an Android phone and on an iPhone
+  when: the user looks at the home screen
+  then: the app shows the approved app icon in direction A's look, not the framework's or the platform's default icon
+- id: TST-002/TC-7.2.1
+  verifies:
+  - CP-002/US-7.AC-2
+  kind: positive
+  level: manual
+  manual_reason: human_judgement
+  given: several icon options on the design canvas, drawn by agents, and the installed internal-testing builds
+  when: the PM reviews them
+  then: the PM signs off one icon on Android and on iOS
+- id: TST-002/TC-8.1.1
+  verifies:
+  - CP-002/US-8.AC-1
+  kind: positive
+  level: ui
+  given: the approved UX design, which names the screens where the logo appears
+  when: the user opens each screen the UX design names
+  then: the Liftbook wordmark is shown on each, in direction A's look
+- id: TST-002/TC-8.2.1
+  verifies:
+  - CP-002/US-8.AC-2
+  kind: positive
+  level: ui
+  given: a screen that shows the wordmark
+  when: a screen reader reads the screen
+  then: the wordmark has the text alternative "Liftbook"
+- id: TST-002/TC-8.3.1
+  verifies:
+  - CP-002/US-8.AC-3
+  kind: positive
+  level: manual
+  manual_reason: human_judgement
+  given: several logo options on the design canvas
+  when: the PM reviews them
+  then: the PM signs off one logo
+- id: TST-002/TC-9.1.1
+  verifies:
+  - CP-002/US-9.AC-1
+  kind: positive
+  level: infra
+  given: the app installed on an Android phone and on an iPhone
+  when: the user looks at the name under the app icon
+  then: it reads "Liftbook" on both
+- id: TST-002/TC-9.2.1
+  verifies:
+  - CP-002/US-9.AC-2
+  kind: positive
+  level: e2e
+  given: the web app open in a browser
+  when: the user looks at the browser tab
+  then: its title is "Liftbook"
+- id: TST-002/TC-9.3.1
+  verifies:
+  - CP-002/US-9.AC-3
+  kind: positive
+  level: infra
+  given: a user who signs up with sam@example.com
+  when: the verification email arrives
+  then: the product name in the subject is "Liftbook", and "Fitness tracker" does not appear in the subject
+- id: TST-002/TC-9.3.2
+  verifies:
+  - CP-002/US-9.AC-3
+  kind: positive
+  level: infra
+  given: a verified user with sam@example.com who asks for a password reset code
+  when: the email arrives
+  then: the product name in the subject is "Liftbook", and "Fitness tracker" does not appear in the subject
+- id: TST-002/TC-9.3.3
+  verifies:
+  - CP-002/US-9.AC-3
+  kind: positive
+  level: infra
+  given: an unverified user with sam@example.com who asks for a new verification code
+  when: the email arrives
+  then: the product name in the subject is "Liftbook", and "Fitness tracker" does not appear in the subject
+- id: TST-002/TC-9.4.1
+  verifies:
+  - CP-002/US-9.AC-4
+  kind: positive
+  level: manual
+  manual_reason: physical_device_or_service
+  given: the store listing texts of Google Play and the App Store
+  when: the PM reads the app's name in each
+  then: it is "Liftbook" in both
+- id: TST-002/TC-9.5.1
+  verifies:
+  - CP-002/US-9.AC-5
+  kind: negative
+  level: infra
+  given: the account email of a sign-up, with its text before this Brief
+  when: the email of a sign-up after this Brief is compared with it
+  then: the only difference is the product name in the subject; the sender and the rest of the email are the same as in CP-001
+- id: TST-002/TC-9.5.2
+  verifies:
+  - CP-002/US-9.AC-5
+  kind: negative
+  level: infra
+  given: the account email of a new verification code, with its text before this Brief
+  when: the email of a new verification code after this Brief is compared with it
+  then: the only difference is the product name in the subject; the sender and the rest of the email are the same as in CP-001
+- id: TST-002/TC-9.5.3
+  verifies:
+  - CP-002/US-9.AC-5
+  kind: negative
+  level: infra
+  given: the account email of a password reset code, with its text before this Brief
+  when: the email of a password reset code after this Brief is compared with it
+  then: the only difference is the product name in the subject; the sender and the rest of the email are the same as in CP-001
+- id: TST-002/TC-9.6.1
+  verifies:
+  - CP-002/US-9.AC-6
+  kind: positive
+  level: infra
+  given: the web app open in a browser
+  when: the user looks at the icon in the browser tab
+  then: it is the app icon of US-7
+- id: TST-002/TC-9.7.1
+  verifies:
+  - CP-002/US-9.AC-7
+  kind: negative
+  level: infra
+  given: the published Android app and iOS app, and the package name and bundle id they had before this Brief
+  when: the Android package name and the iOS bundle id are compared with those values
+  then: both are unchanged
+- id: TST-002/TC-10.1.1
+  verifies:
+  - CP-002/US-10.AC-1
+  kind: positive
+  level: e2e-ios
+  given: every screen is restyled
+  when: the screenshots are made
+  then: the PM has screenshots of restyled screens for the Google Play listing and for the App Store listing, taken from the
+    screenshot evidence of the end-to-end runs
+- id: TST-002/TC-10.2.1
+  verifies:
+  - CP-002/US-10.AC-2
+  kind: positive
+  level: manual
+  manual_reason: human_judgement
+  given: the screenshots for both stores
+  when: the PM reviews them
+  then: the PM signs off that they show the restyled screens and are good enough to publish
+- id: TST-002/TC-10.3.1
+  verifies:
+  - CP-002/US-10.AC-3
+  kind: positive
+  level: e2e-ios
+  given: the Android and iOS end-to-end runs
+  when: the screenshots are made
+  then: 'each store has exactly three screenshots: Calendar, log workout (with previous performance) and PRs, in the sizes
+    the store requires for one phone size'
+- id: TST-002/TC-10.3.2
+  verifies:
+  - CP-002/US-10.AC-3
+  kind: negative
+  level: e2e-ios
+  given: the screenshots made for the stores
+  when: the set is checked for the web app
+  then: there are no web screenshots

@@ -1,0 +1,69 @@
+# Built by sdlc/tools/build_feature.py from the Test designs of CP-001: do not edit the cases.
+feature: personal-records
+change_proposals:
+- CP-001
+cases:
+- id: TST-001/TC-9.1.1
+  verifies:
+  - CP-001/US-9.AC-1
+  kind: positive
+  level: integration
+  given: a user who logged Back Squat but never Deadlift
+  when: they open the PR dashboard
+  then: Back Squat is listed with weight, reps, set score and workout date of its PR; Deadlift is not listed
+- id: TST-001/TC-9.2.1
+  verifies:
+  - CP-001/US-9.AC-2
+  kind: positive
+  level: unit
+  given: the only squat sets are 100 kg × 5 (500) and 80 kg × 8 (640)
+  when: the PR is calculated
+  then: the PR is 80 kg × 8 (640)
+- id: TST-001/TC-9.2.2
+  verifies:
+  - CP-001/US-9.AC-2
+  kind: positive
+  level: integration
+  given: squat 120 kg × 5 (600) on 1 March and 110 kg × 5 (550) on 8 March
+  when: the PR dashboard is shown
+  then: the squat PR is the 1 March set, 120 kg × 5
+- id: TST-001/TC-9.3.1
+  verifies:
+  - CP-001/US-9.AC-3
+  kind: boundary
+  level: unit
+  given: squat 100 kg × 5 (500) on 1 March and 125 kg × 4 (500) on 3 March
+  when: the PR is calculated
+  then: the PR is the 1 March set
+- id: TST-001/TC-9.3.2
+  verifies:
+  - CP-001/US-9.AC-3
+  kind: boundary
+  level: unit
+  given: one workout with squat set 2 and set 3 both 100 kg × 5, the highest score
+  when: the PR is calculated
+  then: the PR is set 2
+- id: TST-001/TC-9.4.1
+  verifies:
+  - CP-001/US-9.AC-4
+  kind: positive
+  level: integration
+  given: squat PR 80 kg × 8 (640); another squat set 100 kg × 5 (500)
+  when: the PR set is edited to 80 kg × 6 (480)
+  then: the PR becomes 100 kg × 5 (500)
+- id: TST-001/TC-9.4.2
+  verifies:
+  - CP-001/US-9.AC-4
+  kind: positive
+  level: integration
+  given: Deadlift appears in only one workout
+  when: that workout is deleted
+  then: Deadlift is no longer listed on the PR dashboard
+- id: TST-001/TC-9.5.1
+  verifies:
+  - CP-001/US-9.AC-5
+  kind: positive
+  level: ui
+  given: PRs for Overhead Press, Back Squat and Leg Press
+  when: the dashboard opens, then the legs filter is selected
+  then: first Back Squat, Leg Press, Overhead Press in that order; then only Back Squat and Leg Press
