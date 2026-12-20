@@ -1,0 +1,22 @@
+# PLAN-002/TASK-32, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-32
+type: human_task_confirm
+task: PLAN-002/TASK-32
+date: '2026-12-20'
+plan_version: 11
+runbook: sdlc/artifacts/visual-refresh/runbooks/TASK-32.md
+definition_of_done:
+- item: 'Test cases pass: TC-9.4.1, TC-10.2.1'
+  confirmed: true
+- item: TC-9.4.1 and TC-10.2.1 confirmed with the evidence named in their checklists
+  confirmed: true
+- item: The name search result and the store size rules are recorded in the places
+    named in the Outputs of runbooks/TASK-32.md (tests/acceptance/src/manual checklists
+    and the human confirm record)
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-20T07:04:56Z'
