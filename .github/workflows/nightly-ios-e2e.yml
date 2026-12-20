@@ -2,7 +2,7 @@
 # (sdlc/run.yaml acceptance.workflows). Kept as it was so it can be run by hand and brought back.
 # iOS end-to-end run (DES-001 §10, TST-001 levels: e2e; PLAN-001/TASK-12): the e2e level of the acceptance tests on the
 # iOS simulator against dev, in the GitHub environment dev with the test role, like the post-deployment test job in deploy.yml.
-# Gated with check_cases.py. Uses the dev stack's configuration from the newest dev deployment (artifact dev-stack): the app under
+# Gated with check_cases.py on the e2e-ios level and ran-cases-pass.py on the iOS e2e tests that ran (FLC-055). Uses the dev stack's configuration from the newest dev deployment (artifact dev-stack): the app under
 # test is built with it and the mobile app client id (Q-TASK-6-1); codes and the admin calls come from the acceptance helper on
 # the runner's loopback address, which the simulator shares (Q-TASK-12-3).
 # Public repository (DES-001 D-12, §9): never use pull_request_target, never print codes, tokens or email addresses.
@@ -151,12 +151,27 @@ jobs:
         run: |
           # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
           ./gradlew :acceptance:storeScreenshotsTest $DEV_STACK_PROPERTIES
+      # FLC-056: acceptance-ios-results is uploaded before these cases run, so their results need their own artifact. Its name
+      # matches *results*, which `sdlc/run accept --evidence` downloads.
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: acceptance-ios-store-screenshots-results
+          path: tests/acceptance/build/test-results/storeScreenshotsTest/
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/setup-python@v6
         if: ${{ !cancelled() }}
         with:
           python-version: '3.12'
       - if: ${{ !cancelled() }}
         run: pip install pyyaml==6.0.3
-      - name: check_cases.py (e2e)
+      # FLC-055: the e2e level is shared with the browser and Android, whose cases deploy.yml requires; here every iOS test
+      # that ran must pass, and every e2e-ios case (iOS only) is required.
+      - name: check_cases.py (e2e-ios) and the iOS e2e tests that ran
         if: ${{ !cancelled() }}
-        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results e2e e2e-ios
+        run: |
+          status=0
+          .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results e2e-ios || status=1
+          python3 .github/scripts/ran-cases-pass.py tests/acceptance/build/test-results || status=1
+          exit $status

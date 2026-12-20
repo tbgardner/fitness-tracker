@@ -10,6 +10,9 @@ spec.md
   S3. Every item defined here (`**CP-NNN/US-n.AC-m**`, `**CP-NNN/BR-n**`, `**CP-NNN/NFR-n**`) belongs to a listed
       Change proposal, exists in it, is defined once and isn't superseded.
   S4. Every item of a listed Change proposal that isn't superseded is defined in exactly one feature folder.
+  S5. Every item reads as its Change proposal says it today: an AC says its Given, When and Then in order, a BR its
+      rule, an NFR its category, requirement, threshold and verification (links, case and punctuation aside), so a
+      later version of the Change proposal (a fast-lane change, an answer) can't leave a stale copy.
 tests.yaml
   T1. It is what build_feature.py builds: every current case (not retired) of the listed Change proposals' approved Test
       designs that verifies an item of spec.md, copied unchanged with its id as `TST-NNN/TC-…`, and nothing else.
@@ -73,6 +76,14 @@ def check_spec(root, name, text, props, sup, err, warn):
             err.append(f'{name}/spec.md: {ref} does not exist in {cp} (S3)')
         if ref in sup:
             err.append(f'{name}/spec.md: {ref} is superseded by {sup[ref]}: replace it with that item (S3)')
+    # S5: each item reads as its Change proposal says it today (a later version, e.g. from a fast-lane change, changes it)
+    texts = {cp: fl.item_texts(props[cp][2]) for cp in items_of}
+    for ref, line in fl.spec_lines(text).items():
+        cp, item = ref.split('/', 1)
+        parts = texts.get(cp, {}).get(item)
+        if parts and fl.wording_differs(line, parts, ordered='.AC-' in item):
+            err.append(f'{name}/spec.md: {ref} does not read as {cp} v{props[cp][1].get("version")} says it: copy its '
+                       f'wording (S5)')
     return cps, items_of
 
 

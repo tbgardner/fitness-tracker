@@ -1,0 +1,6 @@
+# The approved artifact file each file in contracts/ is a copy of. .github/scripts/check-contracts.py fails when a copy
+# differs from its source, found in sdlc/artifacts/<area>/ or, once its Brief is archived, sdlc/archive/<area>/.
+# A task that implements a new Architecture or UX design copies its file here and names it below in the same change.
+openapi.yaml: ARCH-001.openapi.yaml
+catalogue.yaml: ARCH-001-catalogue.yaml
+theme.yaml: UXD-002-theme.yaml

@@ -1,0 +1,66 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude, project thread) for the tech lead, after the
+# nightly-ios-e2e run 50588914608 (main at a2c7d58): all iOS tests passed, the case check still failed. Tibi asked for the fix 2026-12-20.
+
+id: FLC-055
+version: 1
+type: bug                  # the iOS run's gate checks cases that have no iOS test by design
+title: "The iOS e2e run gates the e2e-ios cases and the iOS tests that ran, not every e2e case"
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-20: #528 merged (5f19ee2); run 50593535785: the gate step passed
+origin: >
+  In run 50588914608 all 7 iOS e2e tests and the store-screenshot cases (TC-10.1.1, TC-10.3.1, TC-10.3.2) passed, but
+  check_cases.py (levels e2e e2e-ios) failed on 9 required e2e cases that have only browser or Android tests: PLAN-001
+  TC-1.1.1, 1.3.1, 1.5.1, 2.1.1, 2.3.1, 2.5.1, 8.1.3 and PLAN-002 TC-6.1.1, 9.2.1 ("no test is named after it"). The e2e level is
+  shared by the browser, Android and iOS, and no artifact records which client must cover which e2e case, so this per-client run
+  can never pass. deploy.yml's post-deployment gate already requires the e2e cases on the clients it runs.
+created: 2026-12-20
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []           # no case changes; only what this one on-demand run checks
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one workflow step and one small script
+
+artifact_changes: []
+
+task:
+  id: FLC-055/TASK-1
+  title: "Gate nightly-ios-e2e on the e2e-ios cases and on every iOS test that ran"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]      # .github/workflows/nightly-ios-e2e.yml, .github/scripts/ran-cases-pass.py
+  context:
+    - "nightly-ios-e2e run 50588914608: the check_cases.py (e2e) step's log"
+    - ".github/scripts/acceptance-gate.sh, sdlc/tools/check_cases.py (framework; read only)"
+  change: >
+    nightly-ios-e2e.yml's gate step runs acceptance-gate.sh on the e2e-ios level only (iOS-only cases stay required), and the new
+    .github/scripts/ran-cases-pass.py on the same results: every test named after a case that ran must pass (a skipped one does
+    not), and at least one must have run. It prints case ids and test names only. release-matrix.yml's per-client e2e jobs are
+    not changed here.
+  definition_of_done:
+    - "The pull-request pipeline passes; actionlint and shellcheck pass"
+    - "A nightly-ios-e2e run on main after merge: the gate step passes when every iOS test passes, or an open question with the evidence"
+    - "No value of a token, code, password or email address in the run's log"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-20 }   # always
+  pm: null                  # not needed: no case or behaviour change
+
+links:
+  reviews: []
+  release: null

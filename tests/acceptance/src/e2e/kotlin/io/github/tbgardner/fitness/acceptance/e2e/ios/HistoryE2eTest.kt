@@ -93,6 +93,7 @@ class HistoryE2eTest {
             app.signOut()
             app.assertLoginScreenShown()
             app.logIn(account.email, account.password)
+            app.assertLoggedIn() // FLC-051: a log-in takes longer than the next step's 10 s wait
             app.see(HistoryTexts.CALENDAR)
 
             // Then the calendar shows the edited data: no dot today, a legs dot on 5 March 2026
@@ -106,7 +107,7 @@ class HistoryE2eTest {
             tap(HistoryTexts.PRS)
             val pr = textMatching(HistoryTexts.setPattern(8, 100))
             waitUntil("the squat PR shows 8 × 100", 10_000) { onAllNodes(pr, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-            app.see("800")
+            app.see("Score: 800") // the PR card shows "Score: 800", as in the Android case
             app.screenshot("TC-10.2.1", "ios-pr-dashboard-with-edited-pr")
             // and previous performance shows the edited set
             tap(HistoryTexts.CALENDAR)

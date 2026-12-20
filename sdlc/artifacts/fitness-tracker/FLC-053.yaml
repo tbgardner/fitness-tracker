@@ -1,0 +1,63 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude, project thread) for the tech lead, from the
+# nightly-ios-e2e run 50530189535 (main at fa88311, the first with FLC-052), artifact acceptance-ios-results.
+
+id: FLC-053
+version: 1
+type: bug                  # the iOS e2e case fails on the harness, not on the app
+title: "TC-10.2.1 on iOS looks for the PR score as the app shows it"
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-20: #526 merged (a2c7d58); run 50588914608: all 7 iOS cases passed, the 3 store screenshots made
+origin: >
+  With FLC-052 the edit form is filled and saved, the calendar shows the moved workout and its store screenshot is made. Then
+  TC-10.2.1 times out at HistoryE2eTest.kt:110 on app.see("800"): the PRs tab is loaded and shows Back Squat, 8 x 100 kg,
+  "Score: 800", 5 March 2026, but see() needs the whole text. The Android case already looks for "Score: 800"; the iOS one kept the
+  old text. So the PR dashboard and previous-performance screenshots are not made, and PLAN-002/TASK-32 and MS-4 still wait.
+created: 2026-12-19
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one line of one test
+
+artifact_changes: []
+
+task:
+  id: FLC-053/TASK-1
+  title: "The iOS TC-10.2.1 looks for \"Score: 800\" on the PR dashboard"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-10.2.1]
+  writes_tests: []                          # corrects one expected text; the case and its data don't change
+  components: [COMP-11]
+  context:
+    - "nightly-ios-e2e run 50530189535, artifact acceptance-ios-results: TC-10.2.1's failure.png and failure-semantics.txt"
+    - "tests/acceptance/src/e2eAndroid/kotlin/…/e2e/android/HistoryE2eTest.kt (the Android TC-10.2.1, already corrected)"
+  change: >
+    tests/acceptance/src/e2e/kotlin/…/e2e/ios/HistoryE2eTest.kt line 110: app.see("Score: 800") instead of app.see("800"),
+    the same text the Android case looks for. The case's data and other assertions don't change.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "A nightly-ios-e2e run on main after merge: TC-10.2.1 passes and its iOS store screenshots are made, or an open question with the evidence"
+    - "No value of a token, code, password or email address in the run's log or artifact"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-20 }   # always
+  pm: null                  # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null

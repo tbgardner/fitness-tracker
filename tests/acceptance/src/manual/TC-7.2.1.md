@@ -1,7 +1,7 @@
 # TST-002 TC-7.2.1 the PM signs off one app icon
 
 Manual case (`manual_reason: human_judgement`). Verifies SPEC-002/US-7.AC-2. No executable test exists or is needed.
-Held by PLAN-002/TASK-28 (human task, runbook `sdlc/artifacts/visual-refresh/runbooks/TASK-28.md`).
+Held by PLAN-002/TASK-28 (human task, runbook: PLAN-002 TASK-28).
 
 ## Given
 Several icon options on the design canvas, drawn by agents (board "App icon options" of UXD-002), and the installed

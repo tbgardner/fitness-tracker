@@ -1,0 +1,63 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude, project thread) for the tech lead, from the
+# nightly-ios-e2e run 50518430124 (main at 03bfb39, the first with FLC-051), artifact acceptance-ios-results.
+
+id: FLC-052
+version: 1
+type: bug                  # the iOS e2e case fails on the harness, not on the app
+title: "Wait for a field before typing into it in the iOS e2e harness"
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-20: #525 merged (fa88311); run 50530189535 got past the edit form
+origin: >
+  With FLC-051, 6 of the 7 iOS cases pass. TC-10.2.1 fails at HistoryE2eTest.kt:89 in IosApp.typeInto ("Failed to perform text
+  input... could not find any node" for "Back Squat set 1 reps"): the edit form shows its fields only after the workout is
+  fetched from the API, and typeInto looks for the field once without waiting, unlike every other IosApp step. TC-10.2.1 makes
+  the iOS store screenshots, so PLAN-002/TASK-32 and MS-4 still wait.
+created: 2026-12-19
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one harness function
+
+artifact_changes: []
+
+task:
+  id: FLC-052/TASK-1
+  title: "IosApp.typeInto waits up to 10 s for its field, like the other steps"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-10.2.1]
+  writes_tests: []                          # harness only; the cases' data and assertions don't change
+  components: [COMP-11]
+  context:
+    - "nightly-ios-e2e run 50518430124, artifact acceptance-ios-results: TC-10.2.1's test result and semantics tree"
+    - "tests/acceptance/src/e2e/kotlin/…/e2e/ios/IosApp.kt (typeInto, waitFor)"
+  change: >
+    IosApp.typeInto calls waitFor on the field's matcher (default 10 s) before clearing and typing, so a field that appears
+    after a fetch is found. Every case that types gets the same wait; nothing else changes.
+  definition_of_done:
+    - "The pull-request pipeline passes; ktlint passes"
+    - "A nightly-ios-e2e run on main after merge: TC-10.2.1 passes and its iOS store screenshots are made, or an open question with the evidence"
+    - "No value of a token, code, password or email address in the run's log or artifact"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-20 }   # always
+  pm: null                  # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null

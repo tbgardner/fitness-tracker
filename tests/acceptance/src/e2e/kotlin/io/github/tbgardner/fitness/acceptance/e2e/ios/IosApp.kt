@@ -23,14 +23,19 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.app.App
+import io.github.tbgardner.fitness.shared.auth.SecureTokenStorage
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSDate
 import kotlin.test.assertTrue
 
 private const val LOG_OUT = "Log out"
 private const val PROFILE = "Profile"
 private const val NAVIGATION_BAR = "Navigation bar"
+
+/** FLC-051: how long the first log-in of a case may take. TC-3.1.1 logged in after 10 s on the CI simulator (run 50515069237). */
+private const val LOG_IN_LIMIT_MS = 30_000L
 
 /**
  * A matcher for the day cell of [isoDate] (DES-002 D-6): its label is "Calendar day <date>" followed by nothing or by a comma
@@ -65,7 +70,12 @@ class IosApp(private val test: ComposeUiTest) {
 
     /** Starts the app; a second call is "the user closes the app and opens it again": a new app, with its in-memory state lost. */
     fun open() {
-        if (generation < 0) test.setContent { key(generation) { App() } }
+        if (generation < 0) {
+            // FLC-051: each case starts logged out. Since FLC-050 the Keychain works, so the tokens a case stores outlive it and
+            // the next case's app restored them (run 50515069237). Only on the first open: a second one is a restart (TC-1.6.2).
+            runBlocking { SecureTokenStorage().clear() }
+            test.setContent { key(generation) { App() } }
+        }
         generation += 1
         test.waitForIdle()
     }
@@ -82,8 +92,8 @@ class IosApp(private val test: ComposeUiTest) {
         test.waitForIdle()
     }
 
-    private fun waitFor(matcher: SemanticsMatcher) {
-        test.waitUntil("a node matching $matcher is shown", 10_000) { test.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(matcher: SemanticsMatcher, timeoutMs: Long = 10_000) {
+        test.waitUntil("a node matching $matcher is shown", timeoutMs) { test.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /**
@@ -173,9 +183,9 @@ class IosApp(private val test: ComposeUiTest) {
         press(ScreenText.LOG_IN)
     }
 
-    /** The text and the accessibility label of the message are shown. */
+    /** The text and the accessibility label of the message are shown. A log-in may have to answer first, so it gets that time (FLC-051). */
     fun assertMessage(value: String) {
-        waitFor(hasText(value))
+        waitFor(hasText(value), LOG_IN_LIMIT_MS)
         waitFor(hasContentDescription(value))
     }
 
@@ -199,9 +209,11 @@ class IosApp(private val test: ComposeUiTest) {
     /** A text or an accessibility label, shown (waits for it). */
     fun see(text: String) = waitFor(hasText(text) or hasContentDescription(text))
 
-    /** Types into the field with this label (its text or its accessibility label). */
+    /** Types into the field with this label (its text or its accessibility label); waits for it first. */
     fun typeInto(label: String, value: String) {
-        val field = test.onNode(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))
+        val matcher = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
+        waitFor(matcher)
+        val field = test.onNode(matcher)
         field.performTextClearance()
         field.performTextInput(value)
     }
@@ -242,17 +254,17 @@ class IosApp(private val test: ComposeUiTest) {
     fun assertLoggedIn() {
         val start = NSDate().timeIntervalSinceReferenceDate
         try {
-            waitFor(signedInMatcher)
+            waitFor(signedInMatcher, LOG_IN_LIMIT_MS)
         } catch (e: Throwable) {
             lateLoginEvidence(start)
-            throw e // the 10 s limit stays the case's limit
+            throw e // the 30 s limit (FLC-051) stays the case's limit
         } finally {
             signUpEvidence("logged-in-check") // shows the screen when no sign of a signed-in user comes
         }
     }
 
     /**
-     * FLC-030: after the 10 s wait failed, keeps waiting up to 60 s more, saving the redacted semantics trees and a screenshot at
+     * FLC-030: after the log-in wait failed (30 s since FLC-051), keeps waiting up to 70 s in all, saving the redacted semantics trees and a screenshot at
      * +30 s and at the end, and records "logged in after N s" or "not logged in after 70 s" in the case's evidence folder.
      * Never the case's failure.
      */

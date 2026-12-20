@@ -1,0 +1,72 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude, project thread) for the tech lead, from the
+# nightly-ios-e2e runs 50501393372 and 50510760787 (main at 3a2b439 and eafaddf), whose iOS e2e step never started a case.
+
+id: FLC-050
+version: 1
+type: bug                  # the iOS e2e level hasn't run since FLC-033: the simulator refuses to start the test binary
+title: "Give the iOS e2e test binary its entitlements the way a simulator build does, so the simulator starts it"
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-19: #523 merged (22f0277)
+origin: >
+  Every nightly-ios-e2e run since FLC-033 merged (#339, 14 Dec 2026) stops before the first case: right after
+  :acceptance:signIosTestBinary, `simctl spawn` fails with "An error was encountered processing the command
+  (domain=com.apple.CoreSimulator.LaunchdSimError, code=162): Process spawn via launchd failed … Codesigning issue", and
+  :acceptance:iosSimulatorArm64Test exits 162. The store screenshot step then fails only because no screenshots were made, so
+  PLAN-002/TASK-32 and MS-4 wait on it. FLC-033 signs the linked test binary ad hoc with `codesign --entitlements` carrying
+  `application-identifier` and `keychain-access-groups`. Those are restricted entitlements: the host validates them in a code
+  signature, and an ad hoc signature can't carry them, so launchd refuses the process. Before FLC-033 the binary started (the
+  Keychain then refused it, -34018). Xcode builds for the simulator put the entitlements in the binary's __TEXT,__entitlements
+  (XML) and __TEXT,__ents_der (DER) sections, which the simulator reads, and sign ad hoc without them. PR 520 changed only the
+  app's Xcode project, not this binary.
+created: 2026-12-19
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # FLC-033's approach (an entitled test binary, the apps keep the Keychain) stays
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one build file
+
+artifact_changes: []
+
+task:
+  id: FLC-050/TASK-1
+  title: "Link the iOS e2e test binary's entitlements into its sections and sign it ad hoc without them"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TC-1.6.2, TC-1.13.2, TC-3.1.1, TC-4.1.1, TC-5.1.1, TC-7.1.1, TC-10.2.1]
+  writes_tests: []                          # build only; no case, data or assertion changes
+  components: [COMP-11]                     # tests/acceptance/build.gradle.kts
+  context:
+    - "nightly-ios-e2e runs 50501393372 and 50510760787: e2e level (iOS simulator) step, code 162 after signIosTestBinary"
+    - "FLC-033 (the entitlements file src/e2e/ios/TestBinary.entitlements and the Keychain probe in diagnostics.txt)"
+    - "D-12: CI logs are public; no step prints codes, tokens, passwords or email addresses"
+  change: >
+    In tests/acceptance/build.gradle.kts: the iosSimulatorArm64 test binary is linked with `-sectcreate __TEXT __entitlements
+    <TestBinary.entitlements>` and `-sectcreate __TEXT __ents_der <its DER form>`; a new task converts the entitlements to DER
+    with `derq` before the link; signIosTestBinary signs ad hoc without `--entitlements`. The entitlements file, the cases and the
+    workflow don't change. Prove it with nightly-ios-e2e dispatched on the branch before merge.
+  definition_of_done:
+    - "A nightly-ios-e2e run on the branch starts the iOS cases (no code 162), and diagnostics.txt shows the Keychain probe's statuses"
+    - "The pull-request pipeline passes; ktlint passes"
+    - "No value of a token, code, password or email address in the run's log or artifact"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-19 }   # always
+  pm: null                  # not needed: no new test case, no behaviour change
+
+links:
+  reviews: []
+  release: null

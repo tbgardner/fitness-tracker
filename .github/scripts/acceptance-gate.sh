@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gate on the test results per test case (PLAN-001/TASK-12; Test design rules 8, 9, 13): runs check_cases.py for every Plan in
-# sdlc/artifacts/ on the JUnit results in one folder. A case is required when its implementing task is merged (a title in the git
+# sdlc/artifacts/ and sdlc/archive/ (an archived Brief's cases stay required) on the JUnit results in one folder. A case is required when its implementing task is merged (a title in the git
 # history of LOG_REF) or is the current change request's task (TITLE); a failing test of any other case is PENDING, not an error.
 # check_cases.py prints case ids and test names only: no codes, tokens or email addresses.
 # Usage: acceptance-gate.sh <results folder> <level...>
@@ -25,7 +25,7 @@ echo "JUnit result files: $(find "$results" -name '*.xml' | wc -l | tr -d ' ')"
 
 status=0
 shopt -s nullglob
-for plan in "$root"/sdlc/artifacts/*/PLAN-*.yaml; do
+for plan in "$root"/sdlc/artifacts/*/PLAN-*.yaml "$root"/sdlc/archive/*/PLAN-*.yaml; do
   current=()
   if [ "$(basename "$plan" .yaml)" = "$current_plan" ]; then current=(--current "$current_task"); fi
   echo "::group::$(basename "$plan" .yaml): cases at levels $*"

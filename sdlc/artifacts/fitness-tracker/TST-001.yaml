@@ -9,11 +9,12 @@
 # v10: the iOS e2e run is on demand only, not part of milestone acceptance (FLC-034).
 # v12: tests that only need a logged-in user reuse a fixed account of their own (FLC-046).
 # v13: no new test users once the month's sign-ups in dev reach the cap (FLC-047).
+# v14: the tests against dev run when the deploy workflow is started by hand, not on every merge (FLC-054).
 
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 13
+version: 14
 status: approved
 parents:
   - id: CP-001
@@ -26,7 +27,7 @@ created: 2026-11-20
 updated: 2026-12-14
 approvals:
   cases: { by: "Tiberiu Gradinariu, through FLC-017", at: 2026-12-11 }
-  strategy: { by: "Tiberiu Gradinariu, through FLC-047", at: 2026-12-18 }
+  strategy: { by: "Tiberiu Gradinariu, through FLC-054", at: 2026-12-20 }
 
 strategy:
   levels:
@@ -46,13 +47,13 @@ strategy:
       checked by its string-resource key (ARCH-001 §3.1 "Message resources"): the shown text and accessibility label equal
       that resource's value, whatever its wording (Q-4). Texts the Change proposal gives ("Log in", "Forgot password", "Verify your
       email") are checked as written. The same applies at e2e level.
-    e2e: Full app against dev for the critical journeys — Android emulator and a browser on every merge. The iOS simulator run (nightly-ios-e2e) runs on demand only and is not part of milestone acceptance (FLC-034); iOS is covered by the PM's demo on iOS at sign-off and by pipeline runs started by hand (the shared unit tests on iOS, the iOS e2e run), not by the pull-request pipeline (FLC-035).
+    e2e: Full app against dev for the critical journeys — Android emulator and a browser in every post-deployment run, which the tech lead starts by hand from main (FLC-054), not on every merge. The iOS simulator run (nightly-ios-e2e) runs on demand only and is not part of milestone acceptance (FLC-034); iOS is covered by the PM's demo on iOS at sign-off and by pipeline runs started by hand (the shared unit tests on iOS, the iOS e2e run), not by the pull-request pipeline (FLC-035).
     infra: CDK assertion tests on the synthesised templates.
     manual: Human checks where automation can't prove the outcome.
   environments:
     - >-
-      dev — integration and e2e tests, run by the post-deployment test job in the GitHub environment `dev` after each dev
-      deployment from `main`, with the test role (ARCH-001 §9, §10, Q-10); an on-demand iOS e2e run uses the same environment
+      dev — integration and e2e tests, run by the post-deployment test job in the GitHub environment `dev` in a deploy run
+      started by hand from `main` (FLC-054; a merge only deploys to dev), with the test role (ARCH-001 §9, §10, Q-10); an on-demand iOS e2e run uses the same environment
       and role. Pull requests run only unit, contract, ui and infra tests, never tests against dev. Every test user is
       removed after its test
     - prod — smoke test after every deployment (log in with a dedicated test account, read profile)
@@ -946,3 +947,10 @@ changelog:
       FLC-047: test_data Monthly cap: a test that would sign up a brand-new user is skipped once the month's sign-ups in dev reach
       the cap (default 9000); the gate then fails and prod waits, unless the emergency override is used. Cases unchanged. v12 was
       approved on 2026-12-18 by Tiberiu Gradinariu, through FLC-046.
+  - version: 14
+    date: 2026-12-20
+    author: "Claude (project thread), for the tech lead"
+    change: >-
+      FLC-054: strategy.levels.e2e and environments (dev): the integration and e2e tests against dev run in a deploy run started
+      by hand from main, which also deploys to prod after they pass; a merge to main only deploys to dev. Cases unchanged. v13 was
+      approved on 2026-12-18 by Tiberiu Gradinariu, through FLC-047.

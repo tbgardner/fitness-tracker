@@ -75,6 +75,9 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   step 7a, once every milestone of the Change proposal's Plan is accepted: the proposal
                                   agent consolidates its items into the feature folders its `features` names; opens
                                   "Consolidate CP-nnn into …" and waits for the PM; --approve merges it
+  sdlc/run archive BRF-nnn [--dry-run] | --approve [--as NAME]
+                                  once a Brief is released and consolidated: moves its artifacts to sdlc/archive/,
+                                  rewrites the links to them, opens "Archive BRF-nnn"; --approve merges it
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
   sdlc/run answer ARTIFACT-ID --answer "Q-1: …" [--answer …] | --accept-recommendations [--except Q-n,…] [--as NAME]
                                   your answers to a draft artifact's open questions (Brief, Change proposal, Architecture, Test design,
@@ -125,7 +128,7 @@ from run_flc import cmd_done, cmd_flc
 from run_steps import (cmd_adopt, cmd_fix, cmd_implement, cmd_merge, cmd_pr, cmd_records, cmd_rerun, cmd_review,
                        cmd_start, cmd_status)
 from run_task import cmd_task
-from run_finish import cmd_accept, cmd_close, cmd_confirm, cmd_consolidate, cmd_ship
+from run_finish import cmd_accept, cmd_archive, cmd_close, cmd_confirm, cmd_consolidate, cmd_ship
 from run_auto import cmd_auto, cmd_digest, cmd_use, cmd_wave
 
 
@@ -229,6 +232,13 @@ def main():
     p.add_argument('--yes', action='store_true', help='with --approve: skip the confirmation question')
     p.add_argument('--dry-run', action='store_true', help='write the packet and stop')
     p.set_defaults(fn=cmd_consolidate)
+    p = sub.add_parser('archive', help="move a released, consolidated Brief's artifacts to sdlc/archive/; --approve "
+                                       'merges the change request')
+    p.add_argument('brief', help='BRF-nnn')
+    p.add_argument('--approve', action='store_true', help='approve and merge the open archive change request')
+    p.add_argument('--as', dest='as_', help='with --approve: your name and role; default: git user.name')
+    p.add_argument('--dry-run', action='store_true', help='check only')
+    p.set_defaults(fn=cmd_archive)
     p = sub.add_parser('ship', help='push this branch, open its change request, wait for the pipeline, merge, then pull '
                                     f'{BASE}: for changes made by hand')
     p.add_argument('--title', help="the change request's title (default: the commit's subject, or the branch name)")

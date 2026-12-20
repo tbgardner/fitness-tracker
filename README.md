@@ -1,7 +1,7 @@
 # fitness-tracker
 Fitness tracking app
 
-Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved artifacts: [`sdlc/artifacts/fitness-tracker/`](sdlc/artifacts/fitness-tracker/) (plan view: [PLAN-001](sdlc/artifacts/fitness-tracker/PLAN-001.view.md)). The framework itself comes from [tbgardner/sdlc-framework](https://github.com/tbgardner/sdlc-framework), pinned in [`sdlc/framework.lock.yaml`](sdlc/framework.lock.yaml): change it there and bring a release in with `sdlc/framework upgrade <tag>`. Features planned for later, in priority order: [`ROADMAP.md`](ROADMAP.md).
+Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved artifacts of the Briefs in progress: [`sdlc/artifacts/`](sdlc/artifacts/); a released Brief's artifacts move to `sdlc/archive/` (`sdlc/run archive`). The contract, catalogue and theme the code builds from: [`contracts/`](contracts/README.md). The framework itself comes from [tbgardner/sdlc-framework](https://github.com/tbgardner/sdlc-framework), pinned in [`sdlc/framework.lock.yaml`](sdlc/framework.lock.yaml): change it there and bring a release in with `sdlc/framework upgrade <tag>`. Features planned for later, in priority order: [`ROADMAP.md`](ROADMAP.md).
 
 ## Layout
 | Path | Component (DES-001 §3) | What |
@@ -39,7 +39,7 @@ cd infra && npm run test:acceptance           # infra level
 .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results ui infra   # the gate
 ```
 The integration and e2e levels run against dev only in CI, in the GitHub environment `dev` with the test role (DES-001 §9, §10):
-the post-deployment job in `deploy.yml` (integration; e2e with Playwright against the web app in dev and on the Android emulator)
+the post-deployment job in `deploy.yml`, which runs only when that workflow is started by hand from main (FLC-054) (integration; e2e with Playwright against the web app in dev and on the Android emulator)
 and `nightly-ios-e2e.yml` (e2e on the iOS simulator). e2e tests get codes and make the admin calls only through the acceptance
 helper (`AcceptanceHelper`), which these jobs start on the runner (`.github/scripts/start-acceptance-helper.sh`).
 

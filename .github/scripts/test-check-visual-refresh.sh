@@ -33,8 +33,8 @@ case "$(./check-visual-refresh.sh colours "$tmp/lit" 2>&1)" in *"1 colour values
 expect 0 "a source without literals finds 0" ./check-visual-refresh.sh colours "$tmp/clean"
 
 # theme: the committed files equal a fresh generation; a changed colour or a stale Theme.kt fails.
-t="$tmp/theme"; mkdir -p "$t/sdlc/artifacts/visual-refresh" "$t/app/src/wasmJsMain/resources"
-cp ../../sdlc/artifacts/visual-refresh/UXD-002-theme.yaml "$t/sdlc/artifacts/visual-refresh/"
+t="$tmp/theme"; mkdir -p "$t/contracts" "$t/app/src/wasmJsMain/resources"
+cp ../../contracts/theme.yaml "$t/contracts/"
 cp ../../app/src/wasmJsMain/resources/index.html "$t/app/src/wasmJsMain/resources/"
 python3 ./generate-theme.py --root "$t" > /dev/null
 expect 0 "fresh generation passes the theme check" ./check-visual-refresh.sh theme "$t"
@@ -43,10 +43,10 @@ expect 0 "generation is idempotent" ./check-visual-refresh.sh theme "$t"
 echo '// edit' >> "$t/app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/theme/Theme.kt"
 expect 1 "a hand-edited Theme.kt fails" ./check-visual-refresh.sh theme "$t"
 python3 ./generate-theme.py --root "$t" > /dev/null
-cp "$t/sdlc/artifacts/visual-refresh/UXD-002-theme.yaml" "$tmp/theme.orig"
-sed -i.bak 's/"#C8F03C"/"#C8F03D"/' "$t/sdlc/artifacts/visual-refresh/UXD-002-theme.yaml"
+cp "$t/contracts/theme.yaml" "$tmp/theme.orig"
+sed -i.bak 's/"#C8F03C"/"#C8F03D"/' "$t/contracts/theme.yaml"
 expect 1 "a changed colour in the theme file, not regenerated, fails" ./check-visual-refresh.sh theme "$t"
-cp "$tmp/theme.orig" "$t/sdlc/artifacts/visual-refresh/UXD-002-theme.yaml"
+cp "$tmp/theme.orig" "$t/contracts/theme.yaml"
 sed -i.bak 's/#0E1013; color-scheme/#FFFFFF; color-scheme/' "$t/app/src/wasmJsMain/resources/index.html"
 expect 1 "a web background that differs from the theme fails" ./check-visual-refresh.sh theme "$t"
 

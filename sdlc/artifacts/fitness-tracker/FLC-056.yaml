@@ -1,0 +1,63 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude, project thread) for the tech lead, after the
+# `sdlc/run accept MS-4 --evidence … 50588914608` (Tibi, 2026-12-20) found no result for TC-10.1.1, TC-10.3.1 and TC-10.3.2.
+
+id: FLC-056
+version: 1
+type: bug                  # passing results never reach the acceptance report
+title: "The iOS e2e run uploads the store screenshots cases' results"
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-20: #530 merged (730e940); run 50595468118 has acceptance-ios-store-screenshots-results
+origin: >
+  The store screenshots cases TC-10.1.1, TC-10.3.1 and TC-10.3.2 (PLAN-002/TASK-29) passed in nightly-ios-e2e run 50588914608,
+  but `sdlc/run accept MS-4` with that run as evidence reported "no test result in these runs" for all three. The run uploads
+  acceptance-ios-results right after the iOS e2e level, before the step "Store screenshots cases" runs storeScreenshotsTest, so
+  that task's JUnit results (build/test-results/storeScreenshotsTest/) are in no artifact. MS-4 can't be signed off without them.
+created: 2026-12-20
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []           # no case changes; only what the run uploads
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one workflow step
+
+artifact_changes: []
+
+task:
+  id: FLC-056/TASK-1
+  title: "Upload storeScreenshotsTest's results as acceptance-ios-store-screenshots-results"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]      # .github/workflows/nightly-ios-e2e.yml
+  context:
+    - "nightly-ios-e2e run 50588914608: its artifacts and step order"
+    - "adapters/github/platform.py download_test_results (framework; read only): downloads the artifacts matching *results*"
+  change: >
+    nightly-ios-e2e.yml: after "Store screenshots cases", an upload-artifact step (if not cancelled) uploads
+    tests/acceptance/build/test-results/storeScreenshotsTest/ as acceptance-ios-store-screenshots-results, kept 30 days.
+  definition_of_done:
+    - "The pull-request pipeline passes; actionlint and shellcheck pass"
+    - "A nightly-ios-e2e run on main after merge has the artifact, and `sdlc/run accept MS-4 --evidence` with it finds results for TC-10.1.1, TC-10.3.1 and TC-10.3.2"
+    - "No value of a token, code, password or email address in the run's log"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-20 }   # always
+  pm: null                  # not needed: no case or behaviour change
+
+links:
+  reviews: []
+  release: null

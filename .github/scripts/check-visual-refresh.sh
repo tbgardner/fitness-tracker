@@ -61,7 +61,7 @@ check_theme() { # DES-002 D-2, D-3: the generated files equal a fresh generation
   local base="${1:-$root}" status=0
   python3 "$here/generate-theme.py" --check --root "$base" || status=1
   local bg html="$base/app/src/wasmJsMain/resources/index.html"
-  bg="$(sed -n 's/^[[:space:]]*background:[[:space:]]*"\(#[0-9A-Fa-f]\{6\}\)".*/\1/p' "$base/sdlc/artifacts/visual-refresh/UXD-002-theme.yaml" | head -n 1)"
+  bg="$(sed -n 's/^[[:space:]]*background:[[:space:]]*"\(#[0-9A-Fa-f]\{6\}\)".*/\1/p' "$base/contracts/theme.yaml" | head -n 1)"
   [ -f "$html" ] || { echo "theme: no index.html at $html" >&2; return 1; }
   if ! grep -qiE "background(-color)?:[[:space:]]*${bg}[[:space:];}]" "$html"; then
     echo "theme: FAIL — index.html has no background equal to the theme's background $bg" >&2; status=1
