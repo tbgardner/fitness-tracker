@@ -1,0 +1,89 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude in a project thread, for the tech lead) after the
+# tech lead's decision of 2026-12-20: while the app is in development, merges must not wait for tests against dev, and tests must
+# not cost anything; the tests against dev run when the tech lead starts them, and prod deploys only after such a run.
+
+id: FLC-054
+version: 1
+type: small_change         # D-12's "every merge deploys to dev and on to prod" changes, with TST-001/TST-002 strategy; the apps don't change
+title: "Run the acceptance tests against dev and the prod deployment only when the deploy workflow is started by hand"
+status: approved           # draft | in_review | approved | done | rejected
+origin: >
+  Cost Explorer, Cognito, 2026-12-19: $1.66, after FLC-045, FLC-046 and FLC-047. December's free 10,000 monthly active users were
+  used up on 12-11, so every new dev user is billed at $0.0055 until 1 January. The dev sign-up counter went from 158 to 460 that
+  day (302 users x $0.0055 = $1.66): five post-deployment runs made about 217 (40 to 48 each, the tests that need a brand-new
+  user), about 85 came from runs outside GitHub Actions. Each post-deployment run also takes about 18 minutes after the dev
+  deployment. The tech lead chose (2026-12-20) to run these tests on demand and before prod, not on every merge.
+created: 2026-12-20
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: [CP-001/NFR-4]
+  test_cases: []           # every case keeps its steps and level; only when the post-deployment run happens changes
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # D-12 is refined, not replaced; the emergency override (FLC-020) stays
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: deploy.yml's triggers and job conditions
+
+artifact_changes:
+  - artifact: ARCH-001
+    from_version: 26
+    to_version: 27
+    change: >-
+      D-12 Decision and §10 (dev and prod rows, the post-deployment paragraph): a merge to main that changes code deploys to dev
+      only; records-only and test-only merges deploy nothing. The post-deployment tests and the prod deployment run only in a
+      deploy run started by hand from main, which builds, deploys to dev, runs the tests and goes on to prod when they pass and
+      its input deploy_prod is set (default). The emergency override with a written reason is unchanged.
+  - artifact: TST-001
+    from_version: 13
+    to_version: 14
+    change: >-
+      strategy.levels.e2e and environments (dev): the integration and e2e tests against dev run in a deploy run started by hand
+      from main, not after every merge. Cases unchanged; strategy re-approved by the tech lead through this record.
+  - artifact: TST-002
+    from_version: 5
+    to_version: 6
+    change: >-
+      strategy.levels.e2e: browser and Android e2e run in each post-deployment run (started by hand), not on every merge. Cases
+      unchanged.
+
+task:
+  id: FLC-054/TASK-1
+  title: "Deploy merges to dev only; run the acceptance tests and prod from a manual deploy run"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]      # .github/workflows/deploy.yml
+  context:
+    - ".github/workflows/deploy.yml: jobs changes, deploy-dev, acceptance-dev, deploy-prod; the workflow_dispatch input of FLC-020"
+    - ".github/scripts/release-gate.sh: finds deploy runs by commit, any event, and needs one whose Deploy to prod succeeded (unchanged)"
+    - "sdlc/tools/run_finish.py accept: the newest finished deploy.yml run on main with test results (push runs have none, and are skipped and named)"
+  change: >
+    1. deploy.yml, workflow_dispatch: new boolean input deploy_prod (default true); override_reason becomes optional (default
+    empty). 2. acceptance-dev runs only when github.event_name is workflow_dispatch (a manual run is always class code, so it
+    tests the dev deployment of the same run). 3. deploy-prod also needs workflow_dispatch and deploy_prod; with an override
+    reason it still runs after failed tests, as FLC-020 says. 4. The header comment and the `changes` summary say what a push and
+    a manual run do. 5. ARCH-001 v27, TST-001 v14 and TST-002 v6 as artifact_changes say.
+  definition_of_done:
+    - "actionlint passes on deploy.yml; sdlc validators pass"
+    - "The deploy run of this change's merge (a push) builds and deploys to dev, and skips acceptance-dev and deploy-prod"
+    - "A deploy run started by hand from main deploys to dev, runs acceptance-dev, and waits for the tech lead's approval of deploy-prod after it passed"
+    - "ARCH-001 v27, TST-001 v14 and TST-002 v6 are approved through this record"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-20 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-20 }          # small_change with artifact_changes
+
+links:
+  reviews: []
+  release: null

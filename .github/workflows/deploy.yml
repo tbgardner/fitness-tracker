@@ -1,6 +1,6 @@
 # Deployment workflow (PLAN-001/TASK-5, DES-001 D-9, D-12, §9, §10).
 # On every merge to main: build the backend and check the CDK app once, then deploy to dev (the dev stack and the
-# account-level budget stack), then to prod after the tech lead approves the run in the GitHub environment `prod`.
+# account-level budget stack). Prod only from a run started by hand, after the tech lead approves it in the environment `prod` (FLC-054).
 # Only jobs in the environments `dev` and `prod` can assume the deploy role; both environments accept main only.
 # TASK-11 adds the web app upload (COMP-8): each deploy job deploys its stack, builds the wasmJs app with that stack's outputs
 # (DES-001 §3.1 "Construction") and deploys the stack again with the build, which uploads it to the bucket. The upload exists
@@ -12,19 +12,30 @@
 # runs no other job. A push that changes only records and acceptance tests skips the build and both deployments, and runs the
 # post-deployment tests against the dev deployment already there. Anything else, and every manual run, is code and runs in full.
 # FLC-020 (D-12): deploy-prod needs acceptance-dev and runs only if it passed, or in a manual run from main with an override reason.
+# FLC-054 (D-12): a push to main builds and deploys to dev only. The acceptance tests against dev and the prod deployment run
+# only in a run started by hand from main ("Run workflow"), which builds, deploys to dev, runs the tests and, if they pass and
+# `deploy_prod` is ticked, goes on to prod after the tech lead's approval. Saves the wait and the Cognito users of a test run
+# on every merge while the app is in development.
 # Public repository (D-12, §9): never use pull_request_target, never print secrets, account ids or emails.
 name: deploy
 
 on:
   push:
     branches: [main]
-  # FLC-020: an emergency deployment despite failing acceptance tests. A manual run from main with a written reason; the prod
-  # job still waits for the tech lead's approval. Without a reason, a manual run behaves like a push.
+  # FLC-054: the only way to run the acceptance tests against dev and to deploy to prod: a manual run from main.
+  # FLC-020: an emergency deployment despite failing acceptance tests is a manual run with a written reason; the prod job still
+  # waits for the tech lead's approval. Without a reason, prod needs the tests of the same run to pass.
   workflow_dispatch:
     inputs:
+      deploy_prod:
+        description: 'After the acceptance tests pass, deploy to prod (waits for your approval)'
+        required: false
+        default: true
+        type: boolean
       override_reason:
-        description: 'Only for an emergency: deploy to prod although the acceptance tests failed. Why?'
-        required: true
+        description: 'Leave empty. Only for an emergency: deploy to prod although the acceptance tests failed. Why?'
+        required: false
+        default: ''
         type: string
 
 permissions:
@@ -68,8 +79,13 @@ jobs:
             echo "### Change class: \`$class\` ($reason)"
             case "$class" in
               records) echo "Only records changed: nothing is built or deployed." ;;
-              tests) echo "Only records and acceptance tests changed: nothing is built or deployed; the acceptance tests run against the dev deployment already there." ;;
-              *) echo "Code changed: build, deploy to dev, acceptance tests, deploy to prod." ;;
+              tests) echo "Only records and acceptance tests changed: nothing is built or deployed. Start this workflow by hand to run the acceptance tests (FLC-054)." ;;
+              *)
+                if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+                  echo "Manual run: build, deploy to dev, acceptance tests, then prod if they pass and deploy_prod is ticked."
+                else
+                  echo "Code changed: build and deploy to dev. The acceptance tests and prod run only when this workflow is started by hand (FLC-054)."
+                fi ;;
             esac
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -190,16 +206,16 @@ jobs:
           retention-days: 90
 
   # The post-deployment test job (DES-001 §10, Q-10; PLAN-001/TASK-12). Runs in the GitHub environment dev, the only one whose jobs
-  # may assume the test role (D-12, §9); the prod deployment waits for it (FLC-020). A failure of a required case here is a bug for the fast
+  # may assume the test role (D-12, §9); the prod deployment waits for it (FLC-020). Only in a run started by hand (FLC-054). A failure of a required case here is a bug for the fast
   # lane (DES-001 §13). CI logs are public: no step prints codes, tokens or email addresses (the test tasks print only failed test
   # names, check_cases.py only case ids and test names); the full results are uploaded as an artifact.
   acceptance-dev:
     name: Acceptance tests against dev (integration, e2e)
     needs: [changes, deploy-dev]
-    # FLC-032: after a dev deployment of this run (code), or alone against the dev deployment already there (only tests changed).
-    # A failed or cancelled dev deployment stops the tests, as before.
+    # FLC-054: only in a manual run, which is always `code`: after the dev deployment of this run. A failed or cancelled dev
+    # deployment stops the tests, as before. (The `tests` steps below, FLC-032, serve no push any more; kept for a later return.)
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main'
+      !cancelled() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
       && ((needs.changes.outputs.class == 'code' && needs.deploy-dev.result == 'success')
       || needs.changes.outputs.class == 'tests')
     runs-on: ubuntu-latest
@@ -384,8 +400,10 @@ jobs:
     needs: [changes, deploy-dev, acceptance-dev]
     # !cancelled() instead of success(), so the job still runs after a failed acceptance-dev in an override run. deploy-dev must
     # have succeeded in every case: a failed, cancelled or skipped dev deployment stops prod. Only code is deployed (FLC-032).
+    # FLC-054: only in a manual run with deploy_prod ticked.
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && needs.changes.outputs.class == 'code'
+      && github.event_name == 'workflow_dispatch' && inputs.deploy_prod
       && needs.deploy-dev.result == 'success'
       && (needs.acceptance-dev.result == 'success'
       || (github.event_name == 'workflow_dispatch' && inputs.override_reason != ''))

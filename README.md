@@ -39,7 +39,7 @@ cd infra && npm run test:acceptance           # infra level
 .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results ui infra   # the gate
 ```
 The integration and e2e levels run against dev only in CI, in the GitHub environment `dev` with the test role (DES-001 §9, §10):
-the post-deployment job in `deploy.yml` (integration; e2e with Playwright against the web app in dev and on the Android emulator)
+the post-deployment job in `deploy.yml`, which runs only when that workflow is started by hand from main (FLC-054) (integration; e2e with Playwright against the web app in dev and on the Android emulator)
 and `nightly-ios-e2e.yml` (e2e on the iOS simulator). e2e tests get codes and make the admin calls only through the acceptance
 helper (`AcceptanceHelper`), which these jobs start on the runner (`.github/scripts/start-acceptance-helper.sh`).
 
