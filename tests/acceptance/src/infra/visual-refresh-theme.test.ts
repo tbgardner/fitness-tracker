@@ -1,5 +1,5 @@
 import { spawnSync } from 'child_process';
-import { readRepoFile, repoPath } from './support/repo';
+import { artifactPath, readRepoFile, repoPath } from './support/repo';
 import { makeFixtureFolder, runCheck, writeColourLiteralSource, Fixtures } from './support/visual-refresh-script';
 
 // Infra level (TST-002 levels: infra): the contrast of the theme file (check_ux.py) and the colour check of
@@ -20,8 +20,8 @@ function contrastTable(): { status: number; output: string; pairs: Pair[] } {
     'python3',
     [
       repoPath('sdlc', 'tools', 'check_ux.py'),
-      repoPath('sdlc', 'artifacts', 'visual-refresh', 'UXD-002.md'),
-      repoPath('sdlc', 'artifacts', 'visual-refresh', 'CP-002.md'),
+      artifactPath('visual-refresh', 'UXD-002.md'),
+      artifactPath('visual-refresh', 'CP-002.md'),
     ],
     { encoding: 'utf8', cwd: repoPath('sdlc', 'tools') },
   );

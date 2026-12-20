@@ -27,3 +27,15 @@ export function filesUnder(folder: string, name: RegExp): string[] {
   walk(start);
   return found.sort();
 }
+
+/**
+ * The path of an sdlc artifact file of an area, in sdlc/artifacts/<area>/ or, once its Brief is archived
+ * (`sdlc/run archive`), in sdlc/archive/<area>/. Throws when it is in neither.
+ */
+export function artifactPath(area: string, file: string): string {
+  for (const top of ['artifacts', 'archive']) {
+    const p = repoPath('sdlc', top, area, file);
+    if (fs.existsSync(p)) return p;
+  }
+  throw new Error(`${file} is in neither sdlc/artifacts/${area}/ nor sdlc/archive/${area}/`);
+}
