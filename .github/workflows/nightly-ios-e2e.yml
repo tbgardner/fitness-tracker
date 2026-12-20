@@ -151,6 +151,15 @@ jobs:
         run: |
           # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
           ./gradlew :acceptance:storeScreenshotsTest $DEV_STACK_PROPERTIES
+      # FLC-056: acceptance-ios-results is uploaded before these cases run, so their results need their own artifact. Its name
+      # matches *results*, which `sdlc/run accept --evidence` downloads.
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: acceptance-ios-store-screenshots-results
+          path: tests/acceptance/build/test-results/storeScreenshotsTest/
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/setup-python@v6
         if: ${{ !cancelled() }}
         with:
