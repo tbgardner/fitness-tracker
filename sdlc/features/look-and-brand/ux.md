@@ -69,17 +69,17 @@
 <!-- from: UXD-002 §3 "App icon" -->
 | Screen | Stories | Layout | Mockup |
 |---|---|---|---|
-| App icon | US-7 | Option A, "Plate on lime" ([Q-1](../../artifacts/visual-refresh/UXD-002.md#q-1)): a dark barbell side on the accent, rounded square; the Android adaptive icon, the iOS icon set and the web favicon are drawn from it ([ARCH-002/D-11](../../artifacts/visual-refresh/ARCH-002.md#d-11)) | App icon options |
+| App icon | US-7 | Option A, "Plate on lime" ([Q-1](../../archive/visual-refresh/UXD-002.md#q-1)): a dark barbell side on the accent, rounded square; the Android adaptive icon, the iOS icon set and the web favicon are drawn from it ([ARCH-002/D-11](../../archive/visual-refresh/ARCH-002.md#d-11)) | App icon options |
 
 <!-- from: UXD-002 §3 "Wordmark" -->
 | Screen | Stories | Layout | Mockup |
 |---|---|---|---|
-| Wordmark | US-8, US-9 | Option 1, "Badge and name" ([Q-2](../../artifacts/visual-refresh/UXD-002.md#q-2)): icon A's badge, then "Lift" in `text` and "book" in `accent`, upper case in the display face | Wordmark options |
+| Wordmark | US-8, US-9 | Option 1, "Badge and name" ([Q-2](../../archive/visual-refresh/UXD-002.md#q-2)): icon A's badge, then "Lift" in `text` and "book" in `accent`, upper case in the display face | Wordmark options |
 
 ## Navigation
 
 <!-- from: UXD-002 §4 -->
-- **Phone, and the web below 1024 px:** the navigation bar at the bottom of Calendar, PRs and Profile: three entries of icon and name, each at least 48 dp tall; the current one in the accent colour on a pill and marked as current ([CP-002/US-2.AC-1](../../artifacts/visual-refresh/CP-002.md#us-2-ac-1)). Screens opened from these (Log workout, the exercise screens) cover the bar and return to where they were opened from. The exercise screens do so now ([CP-002/US-2.AC-8](../../artifacts/visual-refresh/CP-002.md#us-2-ac-8)); Log workout keeps the bar until it has a Back control.
-- **Web, 1024 px and wider:** the same three entries in a rail on the left, 240 px wide, with the wordmark on top; the current entry is filled with the accent ([CP-002/US-2.AC-6](../../artifacts/visual-refresh/CP-002.md#us-2-ac-6)). Narrower windows switch to the bottom bar ([CP-002/BR-4](../../artifacts/visual-refresh/CP-002.md#br-4), [ARCH-002/D-4](../../artifacts/visual-refresh/ARCH-002.md#d-4)).
-- **"Log out"** is only on Profile ([CP-002/US-2.AC-3](../../artifacts/visual-refresh/CP-002.md#us-2-ac-3), AC-4; [ARCH-002/D-5](../../artifacts/visual-refresh/ARCH-002.md#d-5)).
-- **Where the wordmark appears** ([CP-002/US-8.AC-1](../../artifacts/visual-refresh/CP-002.md#us-8-ac-1)): at the top of the four screens before login (Log in, Sign up, Verify your email, Password reset), replacing the "Fitness tracker" heading of the login screen, and at the top of the web rail. The signed-in phone screens show no logo: their title takes the space.
+- **Phone, and the web below 1024 px:** the navigation bar at the bottom of Calendar, PRs and Profile: three entries of icon and name, each at least 48 dp tall; the current one in the accent colour on a pill and marked as current ([CP-002/US-2.AC-1](../../archive/visual-refresh/CP-002.md#us-2-ac-1)). Screens opened from these (Log workout, the exercise screens) cover the bar and return to where they were opened from. The exercise screens do so now ([CP-002/US-2.AC-8](../../archive/visual-refresh/CP-002.md#us-2-ac-8)); Log workout keeps the bar until it has a Back control.
+- **Web, 1024 px and wider:** the same three entries in a rail on the left, 240 px wide, with the wordmark on top; the current entry is filled with the accent ([CP-002/US-2.AC-6](../../archive/visual-refresh/CP-002.md#us-2-ac-6)). Narrower windows switch to the bottom bar ([CP-002/BR-4](../../archive/visual-refresh/CP-002.md#br-4), [ARCH-002/D-4](../../archive/visual-refresh/ARCH-002.md#d-4)).
+- **"Log out"** is only on Profile ([CP-002/US-2.AC-3](../../archive/visual-refresh/CP-002.md#us-2-ac-3), AC-4; [ARCH-002/D-5](../../archive/visual-refresh/ARCH-002.md#d-5)).
+- **Where the wordmark appears** ([CP-002/US-8.AC-1](../../archive/visual-refresh/CP-002.md#us-8-ac-1)): at the top of the four screens before login (Log in, Sign up, Verify your email, Password reset), replacing the "Fitness tracker" heading of the login screen, and at the top of the web rail. The signed-in phone screens show no logo: their title takes the space.

@@ -28,6 +28,6 @@
 
 <!-- from: ARCH-002#d-8 -->
 ### <a id="d-8"></a>D-8: Previous performance in its own column, wrapping instead of clipping
-- **Decision:** A set row has three columns, previous performance, reps and weight, with column weights, and the numbers in the theme's fixed-width figures. A cell that does not fit its column wraps to a second line; it is never clipped, ellipsised or scrolled sideways ([CP-002/US-4.AC-4](../../artifacts/visual-refresh/CP-002.md#us-4-ac-4)), at 360 dp and at the longest value ("5 × 1000" or longer, with the unit). Column headings are visible text hidden from accessibility, so no test locator changes.
+- **Decision:** A set row has three columns, previous performance, reps and weight, with column weights, and the numbers in the theme's fixed-width figures. A cell that does not fit its column wraps to a second line; it is never clipped, ellipsised or scrolled sideways ([CP-002/US-4.AC-4](../../archive/visual-refresh/CP-002.md#us-4-ac-4)), at 360 dp and at the longest value ("5 × 1000" or longer, with the unit). Column headings are visible text hidden from accessibility, so no test locator changes.
 - **Alternatives:** A horizontally scrolling row (the Change proposal says no sideways scrolling); shrinking the text to fit (below the theme's body size, which the contrast and size rules of the theme assume).
 - **Consequences:** Rows can be two lines tall for a long value. The labels of ARCH-001 §3.2 for the three cells stay, so the existing log-workout tests keep finding their nodes.
