@@ -5,7 +5,7 @@ id: FLC-057
 version: 1
 type: bug                  # the iOS build can't reach TestFlight
 title: "The iOS app targets iPhone only"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved           # draft | in_review | approved | done | rejected
 origin: >
   release.yml run 50654184431 (v1.0.0), job TestFlight: the build was signed and uploaded, and App Store Connect refused it with
   ITMS-90474: the app targets iPhone and iPad (TARGETED_DEVICE_FAMILY "1,2"), and an iPad app that supports multitasking must
@@ -54,7 +54,7 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: null           # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-20 }   # always
   pm: null                  # not needed: no case or behaviour change on iPhone
 
 links:
