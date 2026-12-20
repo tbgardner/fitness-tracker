@@ -1,0 +1,62 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Written by hand (Claude, project thread) for the tech lead, after the
+# v1.0.0 release run 50654184431 (PLAN-001/MS-6): App Store Connect refused the iOS build.
+
+id: FLC-057
+version: 1
+type: bug                  # the iOS build can't reach TestFlight
+title: "The iOS app targets iPhone only"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  release.yml run 50654184431 (v1.0.0), job TestFlight: the build was signed and uploaded, and App Store Connect refused it with
+  ITMS-90474: the app targets iPhone and iPad (TARGETED_DEVICE_FAMILY "1,2"), and an iPad app that supports multitasking must
+  list all four orientations; Info.plist lists Portrait, LandscapeLeft and LandscapeRight. No artifact asks for iPad support,
+  and an iPad app would also need 13-inch iPad screenshots in the store listing (PLAN-001/TASK-63). Targeting iPhone only lets
+  the build through; iPads still run the app in iPhone compatibility mode.
+created: 2026-12-20
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []           # the iOS e2e and store screenshots cases run on an iPhone simulator
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one build setting
+
+artifact_changes: []
+
+task:
+  id: FLC-057/TASK-1
+  title: "Set TARGETED_DEVICE_FAMILY to iPhone (1) in both iosApp build configurations"
+  type: infra
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-2]       # iosApp/iosApp.xcodeproj
+  context:
+    - "release.yml run 50654184431, job TestFlight: the ITMS-90474 refusal"
+    - "iosApp/iosApp/Info.plist: UISupportedInterfaceOrientations (unchanged)"
+  change: >
+    iosApp/iosApp.xcodeproj/project.pbxproj: TARGETED_DEVICE_FAMILY "1,2" becomes 1 in the Debug and Release configurations.
+  definition_of_done:
+    - "The pull-request pipeline passes"
+    - "A manual deploy run and a nightly-ios-e2e run on the merge commit pass, and the release v1.0.1 uploads the iOS build to TestFlight"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: null           # always
+  pm: null                  # not needed: no case or behaviour change on iPhone
+
+links:
+  reviews: []
+  release: null
