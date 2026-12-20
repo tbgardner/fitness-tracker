@@ -5,7 +5,7 @@ id: FLC-052
 version: 1
 type: bug                  # the iOS e2e case fails on the harness, not on the app
 title: "Wait for a field before typing into it in the iOS e2e harness"
-status: in_review          # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-20: #525 merged (fa88311); run 50530189535 got past the edit form
 origin: >
   With FLC-051, 6 of the 7 iOS cases pass. TC-10.2.1 fails at HistoryE2eTest.kt:89 in IosApp.typeInto ("Failed to perform text
   input... could not find any node" for "Back Squat set 1 reps"): the edit form shows its fields only after the workout is
@@ -55,7 +55,7 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: null           # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-20 }   # always
   pm: null                  # not needed: no new test case, no behaviour change
 
 links:

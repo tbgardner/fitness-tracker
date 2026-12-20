@@ -5,7 +5,7 @@ id: FLC-056
 version: 1
 type: bug                  # passing results never reach the acceptance report
 title: "The iOS e2e run uploads the store screenshots cases' results"
-status: in_review          # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-20: #530 merged (730e940); run 50595468118 has acceptance-ios-store-screenshots-results
 origin: >
   The store screenshots cases TC-10.1.1, TC-10.3.1 and TC-10.3.2 (PLAN-002/TASK-29) passed in nightly-ios-e2e run 50588914608,
   but `sdlc/run accept MS-4` with that run as evidence reported "no test result in these runs" for all three. The run uploads
@@ -55,7 +55,7 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: null           # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-20 }   # always
   pm: null                  # not needed: no case or behaviour change
 
 links:
