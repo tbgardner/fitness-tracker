@@ -5,7 +5,7 @@ id: FLC-059
 version: 1
 type: small_change         # a milestone goal and one human task's definition of done; no behaviour changes
 title: "MS-6 ends with store-ready builds; publishing to the public stores is left to the tech lead"
-status: approved           # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-21: #539 merged; PLAN-001 v37 approved; ACC-001-MS-6 (#540) accepted against the v37 goal
 origin: >
   PLAN-001 v36: MS-6 "Store release" (goal: the apps are live on Google Play and the App Store) and TASK-63 (definition of
   done: apps approved and live in both stores). On 2026-12-21 v1.0.2 (Fiare, bbac331) passed the release gate and is in Play
