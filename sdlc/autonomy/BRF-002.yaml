@@ -1,0 +1,20 @@
+# Autonomous run digest (sdlc/design/autonomy.md; orchestrator card: Autonomous mode). Written by sdlc/run, one entry
+# per thing no human decided: an agent's decision on a question, an AI gate approval, a relaxed review mode, a fast-lane
+# record marked done. `sdlc/run digest <Brief>` lists the entries to confirm; --confirm / --overturn record your call.
+id: DIG-BRF-002
+type: autonomy_digest
+brief: BRF-002
+entries:
+- id: D-1
+  at: '2026-12-21T15:31:35Z'
+  kind: gate_approval
+  subject: TST-003 v1 (cases)
+  text: 'approved by the AI gate in place of the tech_lead: Checked the 36 cases of TST-003 v1 against CP-003 v1, the Test
+    design rules 2, 3, 4 (kind) and 6, and the Musts of run 3a. Every CP-003 AC (US-1.AC-1..5, US-2.AC-1..3, US-3.AC-1..5,
+    US-4.AC-1..2, US-5.AC-1..4, US-6.AC-1..3, US-7.AC-1..3) has at least one case. Every case ID matches its first `verifies`
+    entry, and every `level` is left empty. Each expected result traces to the AC, a CP-003 business rule or NFR, or the CP-001/CP-002
+    item the AC names (CP-001/US-1.AC-3, US-1.AC-12, US-2.AC-2, NFR-6; CP-002/US-9.AC-3). Q-1 was decided by the agent and
+    stays inside the parents, because CON/P-14 is unchanged. The cases add no cost, account, secret or permission change.
+    Approved.'
+  link: sdlc/reviews/gates/TST-003-v1-cases-r1.yaml
+  status: to_confirm
