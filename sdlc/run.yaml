@@ -18,7 +18,7 @@ settings:
 # and the hard stops stay with the humans. Every other Brief runs supervised.
 autonomy:
   mode: autonomous              # supervised | autonomous
-  briefs: [BRF-003]             # the Briefs whose work runs autonomously
+  briefs: [BRF-002]             # the Briefs whose work runs autonomously (BRF-003 archived; BRF-002 Q-8)
   human_gates: []               # extra artifact types kept for a human (ARCH, TST, PLAN, FLC); BRF, CP, UXD always are
   max_gate_rounds: 2            # gate rounds of a draft before the human decides
   ux_design: true               # the Plan waits for an approved UX design (products with screens; L-029)
