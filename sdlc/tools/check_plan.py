@@ -103,6 +103,17 @@ runbooks = os.path.join(os.path.dirname(os.path.abspath(plan_p)), 'runbooks')
 warn += [f"{t['id']}: human task with no runbook runbooks/{t['id']}.md (Plan rule 16): its steps and an Outputs table "
          f"with the exact names of what it produces" for t in plan['tasks']
          if t['executor'] == 'human' and not os.path.isfile(os.path.join(runbooks, f"{t['id']}.md"))]
+# Plan rule 18: no launch in a Plan; releasing is its own step (L-060). A warning: it reads words, and older Plans have them
+LAUNCH = re.compile(r'\b(submit\w*|launch\w*|go(es)? live|live (in|on) (the|both)|promot\w+ .*production|store listings?)\b', re.I)
+for m in plan.get('milestones') or []:
+    if LAUNCH.search(f"{m.get('name', '')} {m.get('goal', '')}") or re.search(r'\bstore (release|launch)', m.get('name', ''), re.I):
+        warn.append(f"{m['id']} ({m.get('name')}) looks like a store release or launch: a Plan ends at acceptance; "
+                    f"releasing is its own step, `sdlc/run release`, when the PM decides (Plan rule 18)")
+for t in plan['tasks']:
+    words = ' '.join([t.get('title') or ''] + [str(d) for d in t.get('definition_of_done') or []])
+    if t.get('type') == 'release' and LAUNCH.search(words):
+        warn.append(f"{t['id']} ({t.get('title')}) looks like a launch: submitting to the stores, store listings and "
+                    f"production rollout are the release step's (`sdlc/run release`), not a Plan task (Plan rule 18)")
 # Plan rule 14: harness first
 levels = set((tst.get('strategy') or {}).get('levels') or {})
 harness = {t['id']: set(t.get('harness_for') or []) for t in plan['tasks'] if t.get('harness_for')}

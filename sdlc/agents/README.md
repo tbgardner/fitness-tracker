@@ -28,7 +28,7 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 | 5 | [coder](coder.md) | **ready v7** | pipeline, check_change, check_cases |
 | 6 | [reviewer](reviewer.md) | **ready v7** | review.yaml fields, merge rules |
 | 7 | [acceptance](acceptance.md) | stub | — |
-| 8 | [release](release.md) | stub | — |
+| 8 | [release](release.md) | ready v1 | `build_release.py --check`; `sdlc/run release` refuses a change outside the record |
 | 9 | [feedback](feedback.md) | stub | — |
 | — | [fastlane](fastlane.md) | extracted v1 | `sdlc/run flc` checks (record fields, eligibility, paths, validators, local checks) |
 

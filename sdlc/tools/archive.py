@@ -1,7 +1,8 @@
-"""Archive a released Brief's artifacts (conventions: Archive; L-056).
+"""Archive an accepted, consolidated Brief's artifacts (conventions: Archive; L-056, L-060).
 Usage: archive.py BRF-NNN [--apply] [--root <repository root>]
 
-Once a Brief is released and consolidated into its feature folders, its artifacts (Brief, Change proposals,
+Once a Brief's milestones are accepted and it is consolidated into its feature folders, released or not (a release
+is its own step, L-060), its artifacts (Brief, Change proposals,
 Architectures, UX designs, Test designs, Plans, fast-lane records, runbooks) are history: `git mv` moves its folder
 sdlc/artifacts/<area>/ to sdlc/archive/<area>/, and every relative Markdown link under sdlc/ that pointed into or out of
 it is rewritten. The tools read sdlc/archive/ like sdlc/artifacts/ (IDs, cases, `from` blocks, supersedes), so nothing
@@ -9,7 +10,7 @@ that names an archived ID breaks; only paths change. Without --apply, prints wha
 `sdlc/run archive BRF-NNN` runs it on its own branch and opens the change request."""
 import argparse, glob, os, re, subprocess, sys
 import yaml
-from sdlc_lib import find_root, front_matter, consolidation, proposal_plans
+from sdlc_lib import find_root, front_matter, consolidation
 
 LINK = re.compile(r'(\]\()([^)\s#]+)(#[^)\s]*)?(\))')
 PART = re.compile(r'''(?<![\w-])artifacts['"]''')   # the artifacts folder as a quoted part of a path (L-057)
@@ -37,10 +38,8 @@ def problems(root, brf):
             cps.append((os.path.basename(p)[:-3], meta))
     if not cps:
         out.append(f'{brf} has no Change proposal: nothing was delivered')
-    plans = []
     for cp, meta in cps:
         c = consolidation(root, cp, meta)
-        plans += c['plans']
         if meta.get('status') != 'approved':
             out.append(f'{cp} is {meta.get("status")}')
         if not c['plans']:
@@ -51,13 +50,7 @@ def problems(root, brf):
             out.append(f'{cp} names no `features`, so it is in no feature folder')
         elif c['pending']:
             out.append(f'{cp} is not consolidated into {", ".join(c["pending"])} (`sdlc/run consolidate {cp}`)')
-    rels = []
-    for p in sorted(glob.glob(os.path.join(root, 'sdlc', 'releases', 'REL-*.yaml'))):
-        d = yaml.safe_load(open(p, encoding='utf-8')) or {}
-        if d.get('plan') in plans:
-            rels.append((os.path.basename(p)[:-5], d.get('status')))
-    if rels and rels[-1][1] != 'released':
-        out.append(f'its latest release record {rels[-1][0]} is {rels[-1][1]}, not released')
+    # A release is its own step (L-060): an accepted, consolidated Brief is archived whether it was released or not.
     for p in sorted(glob.glob(os.path.join(folder, 'FLC-*.yaml'))):
         st = (yaml.safe_load(open(p, encoding='utf-8')) or {}).get('status')
         if st not in ('done', 'rejected'):
