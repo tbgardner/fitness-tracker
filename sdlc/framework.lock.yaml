@@ -1,7 +1,7 @@
 # Written by sdlc/framework (sdlc/tools/framework.py). Do not edit: run `sdlc/framework upgrade <tag>`.
 source: https://github.com/tbgardner/sdlc-framework
-version: 0.6.0
-commit: f1af8ba9ddee4bce1c1534af67f98ed2de9c6df0
+version: 0.6.1
+commit: e1a3c84262ee48ec586f202ab5b0985ad6c2c0ee
 installed: '2026-12-21'
 owned:
 - sdlc/README.md
@@ -29,7 +29,7 @@ files:
   adapters/claude-code/settings.example.json: 37d323a25d2823e32272186ad6992ac4c0e89f20aa33b870f8152eda1e4eb389
   adapters/github/platform.py: 7bf57925d6360665194eb42b1d58bc94d4eea6e1a9334efe2de7a03fc6531b5e
   adapters/gitlab/platform.py: 200dfcc7800f2871db6b192a88a257177e29391091cf52a472bfc4c2fa3bdadd
-  sdlc/LESSONS.md: 07a19ffa3ceab6df40bbb54ff9b91a1b3502c5e57f9526bb31c1317c761c4cf4
+  sdlc/LESSONS.md: 755134c6ec94a4c3f25c4c135ce2e07686be0123549569edb36f93ab41f3dee4
   sdlc/README.md: 7d56edf2089d980058859c3b5b151f53abe649a63c8512eacd99ad902a328513
   sdlc/agents/README.md: 2663794364b84022292d7050656976c2d1ffce463d72f0bdf701281e5ba4fae5
   sdlc/agents/_shared.md: 9d0c061621b50adbfb9e303895d5293f7d45744bf3cf25cf768b7dfb64e19250

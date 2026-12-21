@@ -20,11 +20,18 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
 2. **Build the test harness before the tests.** 7 of the first 8 fast-lane changes fixed test harness or
    tooling, not product code.
 3. **Review loops only converge with rules.** At first, 6 of 12 reviewed tasks escalated after 3 rounds.
-4. **Check agent output with code.** That includes the review outcome, open questions and context entries.
-   Each time we relied on prose or on a self-reported status, it broke.
+4. **Check agent output with code.** That includes the review outcome, open questions, context entries and
+   every copy of an artifact. Each time we relied on prose, a self-reported status or a copy nobody compared,
+   it broke.
 5. **Start with tight control, then loosen it.** Stopping after every step showed us where things go wrong.
-   After that we moved to one command per task, then one per wave.
-6. **Record lessons as they happen, and log usage from day one.** Steps 1–4 (intake to planning) were never
+   After that we moved to one command per task, then one per wave, then an autonomous mode per Brief where an
+   AI gate stands in for the rubber-stamp stops and a human confirms its calls before acceptance.
+6. **Every stop needs the command that answers it, and every command its bookkeeping.** A decision, a human
+   task, a fast-lane record or a milestone with no command was done by hand, unchecked and unmeasured, and a
+   new command that skipped the usage or the `git pull` tidy-up of its siblings broke the next step.
+7. **Keep "done", "accepted" and "released" apart.** Each is a different decision made at a different time:
+   folding one into another forces someone to fake it to close the other.
+8. **Record lessons as they happen, and log usage from day one.** Steps 1–4 (intake to planning) were never
    measured, and the first lessons list had to be rebuilt from 220 commits (L-001).
 
 ---
@@ -37,20 +44,34 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
 - **Read agent reports from structured fields, not prose.** Detecting open questions broke three times:
   `status: open` written another way (#95), "waiting to be resolved" read as open (#147), and a suggested
   `--answer` command read as the question (#196). The fix: the entry's own `status` decides. Before shipping a
-  parser change, replay it on every report on hand.
+  parser change, replay it on every report on hand. (L-005)
 - **Don't merge on the reviewer's own verdict.** `sdlc/run review` now checks the review record against the
   reviewer card's rules and keeps the stricter outcome. Across the 35 records at the time, 5 had YAML that
   didn't parse and 1 gave verdicts only in comments. (#155)
 - **A check that ran zero tests has failed.** The dev-pool-pins job passed with "0 tests": Gradle reported
-  NO-SOURCE and exited 0. (#125)
+  NO-SOURCE and exited 0. (#125) Likewise, "the newest run" means the newest run that did the work: once a
+  pipeline can skip work, every tool that reads runs checks what a run did. (L-024)
 - **Conventions have to fit the language.** Kotlin method names can't contain dots, so `tc_4_4_1` now counts
   as `TC-4.4.1`. (#10)
+- **The first link of a traceability chain needs a script too.** Every later check inherits what the Brief and
+  Change proposal left out; a checklist tick is not a check. (L-025) A checker for a two-part artifact must know
+  which part it is checking. (L-034)
+- **An ID unique only inside one artifact needs that artifact wherever it travels alone.** A second Test design
+  reused 43 case IDs; test names now carry the Test design when an earlier one has the same ID. (L-041)
+- **A copy is only trusted if it is built from its source or compared with it.** Feature folders copy parts
+  under `<!-- from: REF -->` markers and build what needs no judgement (L-054), and the check compares the
+  wording, not only that the item exists (L-055).
+- **Find paths however they're written, and resolve stored paths by ID.** The archive check missed a path
+  built from parts, and a moved Plan broke `sdlc/run` until it looked Plans up by ID. (L-058)
+- **Name artifacts for someone who hasn't read the conventions, one meaning per name.** "Design" read as UX
+  design and "Spec" meant two things: they became Architecture and Change proposal. (L-050)
 
 ## 2. Control vs. throughput: find the right size of step
 
 - **What we tried, in order:** orchestrator v3 (start on your signal, one task at a time, stop after every
   step) (#11) → `sdlc/run task`, one command per task, where the agent decides its own open questions for one
-  round (#25) → `sdlc/run wave`, one signal per Plan wave, with only test-writing agents in parallel (#56).
+  round (#25) → `sdlc/run wave`, one signal per Plan wave, with only test-writing agents in parallel (#56) →
+  `sdlc/run auto BRF-NNN`, the autonomous mode (L-032).
 - **Run in parallel only what can't collide.** Test agents each work in their own worktree. Change requests,
   pipelines, reviews and merges stay serial, so the human can follow what's happening. Parallel agent runs
   need a locked usage ledger. (#56)
@@ -58,13 +79,27 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
   Plan revision is skipped, and the wave goes on. (#57, #204)
 - **Approve per milestone, not per change.** Per-change approvals took too much human time for what they
   caught.
-- **Say when a stop will repeat.** TASK-20 stopped 7 times on the same report. The command now says that
-  running it again won't change anything, and what to do instead. (#152)
+- **Separate judgement stops from rubber stamps.** What to build, how it looks, whether a milestone is good
+  enough, and anything risky (money, accounts, identity, repeated failure) stay with a human; an independent
+  agent on a different model stands in for the rest, and every call it makes is logged and reversible (L-032).
+  A log of calls to confirm needs a gate that reads it: acceptance refuses `accepted` until each is confirmed
+  or overturned (L-052). On BRF-003, all 36 such decisions were confirmed.
+- **In a driver, a step's exit code says whether the step ran, not whether to stop.** Read the outcome the step
+  recorded (L-035), and treat a round limit as a point to ask the human, offering one more round (L-039).
+- **A stop must state the decision and the command that answers it,** not point at scrollback or another
+  file. (L-034, L-036, L-037) It should also say when running it again won't change anything: TASK-20 stopped
+  7 times on the same report. (#152)
 - **Make the human's reply a single command.** `sdlc/run task TASK-n --answer "Q-…: …"` answers and
-  continues. (#74, #176)
+  continues. (#74, #176) When the human repeats the same tail of commands around the tool, the tool should own
+  the tail (`sdlc/run ship`). (L-031)
+- **The Plan is part of what the person is doing, not of the repository's settings.** With a second Plan,
+  every suggested command ran for the wrong one; `sdlc/run use PLAN-nnn` keeps it per checkout. (L-042)
 - **`partial` with no question shouldn't stop the task.** A check the agent can't run locally (no Android
   SDK, for example) cost a wasted picks round, about $1 each time. The pipeline and the review judge what's
   missing. (#83)
+- **The artifacts and checks make it reliable, not the driver.** A lighter driver (the Claude Code skill) is
+  fine while the checks stay in the pipeline (L-046). In three A/B runs on PLAN-002 tasks, though, the
+  terminal `sdlc/run` was cheaper and its reviewer stricter.
 
 ## 3. Questions: ask early, answer once, send the answer everywhere it's needed
 
@@ -81,8 +116,14 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
   rounds on findings nobody could fix. Now answers are posted on the change request, and answers given before
   it exists are kept and posted later. (#63, #196)
 - **Automate answers that change an upstream artifact.** PLAN-001 v5 to v25 were mostly revised by hand.
-  Agents now mark such questions (`changes_artifact`, `needs_change_in`). `sdlc/run revise` and
-  `sdlc/run flc` draft the new version, and approval stays with the human. (#54, #204)
+  Agents now mark such questions (`changes_artifact`, `needs_change_in`). `sdlc/run revise` drafts the new
+  Architecture, Test design and Plan versions, each by its owning agent (L-003), and `sdlc/run flc` the
+  fast-lane record. Approval stays with the human. (#54, #204)
+- **Every human decision needs a command that delivers it.** The fast-lane agent's own questions (L-006), a
+  draft artifact's questions (`sdlc/run answer`, L-033), a human task's "done" (`sdlc/run confirm`, L-010)
+  and a postponed question (`--defer`, L-052) each got one after work stalled without it.
+- **A human task names its outputs exactly before it starts,** in a runbook the tasks that use them read;
+  "create the secrets" is not a definition of done. (L-011)
 - **Let the human's diagnosis reach the agent.** After the automatic fixes failed, nothing could reach the
   agent with a diagnosis; `fix --message` now can. Also send the agent the failing test's message and stack
   trace, not just the last lines of the log. TASK-46 guessed twice without them. (#214, #215)
@@ -94,6 +135,11 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
   changed since the previous round. (#88)
 - **Re-review on its own** once an artifact a review waits on gets a newer approved version, whether Plan or
   Architecture. (#184, #216)
+- **Escalation hands the decision to the human, and must offer every choice,** including one more round that
+  carries the human's diagnosis; otherwise the only way on is to merge. (L-012)
+- **Prove pipeline and release changes with a run, not by reasoning.** A change to how the product is built or
+  released adds the pull-request check that runs it on the real runners, versions pinned; the review judges
+  that run. (L-013)
 - **Use a different model to review than to write.** Pin full model IDs so a new release doesn't silently
   change what runs. (#51)
 - **Results to 9 Dec 2026:** of 39 reviewed tasks, 13 merged after 1 round, 14 after 2, 8 after 3 and 4
@@ -105,9 +151,16 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
   harness with a smoke test. Levels that only run against a deployed environment get a local stand-in. (#149)
 - **Allow harness fixes, within limits.** A coding agent may fix support code under `acceptance_support`, but
   never a test, its data or its assertions. The merge needs the human's approval. (#149)
+- **Who may change tests follows from the task's purpose,** and no agent may "decide" its way past a check by
+  changing what the check protects: a harness task once reclassified acceptance tests as support code to pass.
+  (L-040)
 - **Plan testability hooks in the Architecture:** an injectable clock and time zone (FLC-003), real clocks for
   integration and e2e tests (TST-001 v5), and an Android module that can end the app's process from outside it
   (FLC-002).
+- **Give people a way to try the product as soon as the walking skeleton runs.** Test-only environment details
+  (no email, a code catcher) are exactly what a person doesn't know. (L-007)
+- **Run the proof where the milestone is judged,** and remember that splitting a job changes what a cache holds
+  and how many downloads leave at once. (L-047)
 
 ## 6. Git and platform mechanics
 
@@ -118,38 +171,77 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
 - **Compare a change request against the merge commit's base,** not the base SHA recorded when it opened, or
   commits merged later count as its own changes. (#78)
 - **Judge the pipeline by the newest run of each check.** Older failed runs on the same commit gave false
-  failures. (#79)
-- **Don't send a fix when the current commit has nothing failed.** The agent only had an empty log. (#85)
+  failures. (#79) After a push, wait until the platform reports the pushed commit as the head before reading
+  checks or merging. (L-004)
+- **Don't send a fix when the current commit has nothing failed.** The agent only had an empty log. (#85) A
+  rule that decides what a failure is (runner problem or real) belongs in one helper every path uses. (L-019)
+- **A command that merges for the human leaves the checkout so `git pull` just works,** and does the same
+  bookkeeping as its siblings, and checks that a run can be logged before the agent starts, not after. (L-016,
+  L-017, L-028)
+- **Bookkeeping goes in a change request whose pipeline is cheap.** Adding usage entries to a code change
+  request ran the whole pipeline twice. (L-018)
 - **Rough edges:** the platform CLI won't print logs with escape codes unless a flag allows it (#78). A locked
   keychain looks like a failure but isn't one (#152). An agent run that ends in an error must not be recorded
   as done (#48).
 - **Skip the build jobs** for change requests that only touch sdlc files or Markdown. (#19)
+- **A framework used by more than one product needs its own home.** It now lives in its own repository with
+  tagged releases, copied into each product as a pinned copy with a lock file, not a submodule (L-044). A
+  second platform is what proves platform independence: the CI scripts run from variables every CI has, and
+  there is a GitLab adapter (L-045).
 
 ## 7. Change over time
 
-- **Expect many versions.** PLAN-001 reached v26 and DES-001 v15. Immutability, plus refusing to build
+- **Expect many versions.** PLAN-001 reached v37 and DES-001 v15. Immutability, plus refusing to build
   packets against mismatched parent versions, keeps things consistent. The cost is that every upstream version
-  forces a follow-up Plan version (#75, #89). That is worth automating next.
+  forces a follow-up Plan version (#75, #89); `sdlc/run revise` now drafts the chain (L-003).
 - **Changes to earlier Briefs need explicit links:** Brief `changes`, Change proposal `supersedes`, and retired test
   cases removed by a test task (`retires_tests`). Otherwise the conflict only shows up as failing tests after
   merge. (#161)
+- **A new header rule must say how artifacts approved before it get the field.** Metadata that only routes
+  items later isn't a reason to re-version everything below. (L-053) Decide such mappings once, early, by a
+  human, and give the later step a command and a place in `status` (L-051).
+- **Every artifact that defines work needs a command that runs it,** through the same steps as the rest: a
+  task with nothing to change (L-002), a hand-written fast-lane record (L-014, L-015), any artifact the gate
+  must approve (L-022). The fast-lane approval is the first commit of its own change request, not a separate
+  merge (L-026).
+- **A step that happens once per product is the easiest to skip.** The status check now says what is missing,
+  such as a constitution (L-021). How a product looks got its own step, owner, artifact and checker (UX
+  design, L-020, L-029), and a multi-file artifact is approved in one change (L-038).
+- **Retire history by moving it, not deleting it.** A Brief's artifacts move to `sdlc/archive/` once its
+  feature folders say how the product works today (L-056), and they stay changeable by the fast lane, so a
+  product rename is still a small change (L-059).
+- **Keep "done", "accepted" and "released" apart.** Milestones are accepted with a generated report that says
+  "not run" for anything without a result (L-023); a rejected milestone leads back to the gate (L-027); a case
+  counts in the milestone of the task that implements it (L-048). Release is its own step and record, so a
+  Brief can close without a store launch (L-060), and the feedback due after a release shows in `status`
+  (L-061).
 - **Number tasks in execution order.** Renumbering has a cost: keep a `renumbered` map, and warn only about
   unfinished tasks that moved. (#41, #159)
 - **Schedule human-only tasks late** (store accounts, signing) so they don't block agent work. (#41)
+- **Keep the core cadence-free and put the schedule in its own artifact.** PI planning lives in its own file,
+  sized by the humans' gate hours, with a check that says what is due next. (L-008, L-009)
 - **Record lessons when the change is made.** Lessons scattered across commit messages had to be rebuilt in
   one pass. Every framework change now adds a Log entry. (L-001)
 
 ## 8. Cost and measurement
 
-- **BRF-001 to 9 Dec 2026:** 265 agent runs, about **$419 at API prices**. That is 84% implementation and
-  16% review, and 460 agent-minutes against about 5 human-minutes logged.
-- **The early milestones cost most.** MS-1 cost $233: infrastructure, harness and the framework's teething
-  problems. TASK-12 ($51) and TASK-9 ($44) were the most expensive tasks. Questions still drive cost late on:
-  TASK-40, 42, 43 and 44 cost $1.40–2.70 each, while TASK-41, a screen with questions, cost $15.
-- **Cache reads dominate the tokens:** 754M cache-read tokens against 9M output tokens. The size of the
-  context packet and the length of sessions are the levers.
-- **Log from day one.** Steps 1–4 have no figures, so per-Brief cost is incomplete. Human minutes are
-  under-logged too.
+- **BRF-001, final (21 Dec 2026):** 382 agent runs, about **$422 at API prices**: 77% implementation, 19%
+  review, 3% fast lane, about 616 agent-minutes against 30 human-minutes logged. BRF-003 (visual refresh, the
+  first Brief run autonomously and measured from the Change proposal on): 192 runs, about **$110**, of which
+  $25 went to the steps before implementation.
+- **The early milestones cost most.** MS-1 cost $233 at 9 Dec (before the double-count fix below):
+  infrastructure, harness and the framework's teething problems. TASK-12 ($51) and TASK-9 ($44) were the most
+  expensive tasks. Questions still drive cost late on: TASK-40, 42, 43 and 44 cost $1.40–2.70 each, while
+  TASK-41, a screen with questions, cost $15.
+- **Cache reads dominate the tokens:** 785M cache-read tokens against 9M output tokens on BRF-001. The size of
+  the context packet and the length of sessions are the levers.
+- **Know a runtime's usage scope before logging it.** Resumed fix sessions were logged with the whole
+  session's cost, over-counting about $107; test the logger against a resumed run. (L-049)
+- **Measure inside a slow step, then cut the critical path first.** The change-request step only became
+  explainable once every check, push and pipeline wait was timed (L-030); the slowest job then got split
+  (L-043).
+- **Log from day one.** Steps 1–4 have no figures for BRF-001, so its per-Brief cost is incomplete. Human
+  minutes are under-logged too.
 - **Tests can spend money too.** Tests against a service billed per active user ran on every merge and in
   agents' local runs, unseen, until the bill showed it. A paid service used by tests is now listed with its
   estimate and guard, and approved, before anything runs against it. (L-057)
@@ -158,14 +250,15 @@ PLAN-001 on the fitness tracker. Numbers in brackets are the change requests whe
 
 ## Still open / not yet proven
 
-- Portability: there is no second adapter set yet (GitLab + Copilot), so "platform-agnostic" is a design goal,
-  not a tested fact.
-- Steps 8–9 (release, feedback) have templates but haven't run yet; step 7 has a command (L-023) but no milestone signed off with it yet.
+- Portability: the GitLab adapter (L-045) has only offline tests; no product runs on GitLab + Copilot yet, so
+  "platform-agnostic" is still a design goal, not a tested fact.
+- Steps 8–9: `sdlc/run release` (L-060) and the feedback reminders (L-061) haven't run on a real release yet;
+  fitness-tracker's first store launch will be REL-001.
 - Human time isn't logged consistently, so the human vs. agent effort split is unreliable.
-- Architecture revisions drafted by `sdlc/run revise` (L-003) haven't run on a real answer yet.
 - PI mode (`cadence: pi`) hasn't run on a real PI yet; the capacity figures it needs depend on human minutes being
   logged (L-008).
-- The UX design step (L-029) hasn't run on a feature yet; BRF-003 is the first.
+- The autonomous mode has run one Brief (BRF-003); whether its AI gate holds up on a Brief with real
+  architecture decisions is not yet known.
 
 ## Log
 
