@@ -5,7 +5,7 @@ id: FLC-059
 version: 1
 type: small_change         # a milestone goal and one human task's definition of done; no behaviour changes
 title: "MS-6 ends with store-ready builds; publishing to the public stores is left to the tech lead"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved           # draft | in_review | approved | done | rejected
 origin: >
   PLAN-001 v36: MS-6 "Store release" (goal: the apps are live on Google Play and the App Store) and TASK-63 (definition of
   done: apps approved and live in both stores). On 2026-12-21 v1.0.2 (Fiare, bbac331) passed the release gate and is in Play
@@ -66,8 +66,8 @@ task:
     - "`sdlc/run accept MS-6` reads the v37 milestone goal"
 
 approvals:
-  tech_lead: null           # always
-  pm: null                  # small_change with artifact_changes: the PM approves too
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-21 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-21 }          # small_change with artifact_changes
 
 links:
   reviews: []
