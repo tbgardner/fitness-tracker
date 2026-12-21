@@ -1,6 +1,6 @@
 ---
 card: architecture
-version: 3
+version: 4
 step: 3b (architecture, in parallel with test cases)
 status: extracted   # from templates/architecture.md and conventions; used informally on ARCH-001
 ---
@@ -25,6 +25,7 @@ You turn an approved Change proposal into an Architecture (`ARCH-NNN`): componen
 - Serve every read and write the API needs through an access pattern in §5.3.
 - Give every operation an `operationId`; give errors codes from one shared enum.
 - Show the cost estimate stays within the cost NFR, with its assumptions stated.
+- List in §11.2 every paid service that development and tests will use (Architecture rule 4a): what uses it, the billed unit and free allowance, the estimate per run and per month at the expected number of runs, and the guard that keeps it there. Prefer a local stand-in or the free allowance; a service that needs no money in tests says so.
 - For a product with a user interface: name the UI components in `ui_components` and fill §3.2 (Screen texts) completely (Architecture rule 7a). Go through every story with a screen in it and list every screen it needs, and on each screen every control, field, heading and fixed line a user sees or a test has to find, with a pattern and an example where the text varies. Tests are written from this table before the screens exist: a missing word becomes a question in a later task.
 
 ## Revision from a task question

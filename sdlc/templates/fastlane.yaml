@@ -15,6 +15,8 @@
 #   exists, that is a test gap: add a case in `artifact_changes` (Test design edit) — it must fail before the fix.
 # - small_change: list every artifact edit (Change proposal, Test design, Architecture, Plan) with the exact change; the resulting
 #   versions are produced together and approved together through this record.
+# - An item of an archived Brief (sdlc/archive/<area>/) is changed the same way: list the archived artifacts here; their new
+#   versions are written in place there, this record stays in sdlc/artifacts/, and the feature folders follow (Fast lane rule 7).
 
 id: FLC-000
 type: bug                  # bug | small_change | maintenance

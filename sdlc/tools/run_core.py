@@ -14,14 +14,20 @@ USE_FILE = os.path.join(ROOT, '.sdlc', 'plan')   # `sdlc/run use PLAN-nnn`: this
 
 
 def resolve_plan(ref):
-    """A Plan given by id (PLAN-002, found as sdlc/artifacts/*/PLAN-002.yaml) or by its path; returns the path from ROOT."""
+    """A Plan given by id (PLAN-002, found as sdlc/artifacts/*/PLAN-002.yaml or sdlc/archive/*/PLAN-002.yaml) or by its
+    path; returns the path from ROOT. A path that no longer exists because `sdlc/run archive` moved the Plan (run.yaml's
+    plan, .sdlc/plan) is found again by its id (L-057)."""
     ref = (ref or '').strip()
     if re.fullmatch(r'PLAN-\d{3}', ref):
-        hits = sorted(glob.glob(os.path.join(ROOT, 'sdlc', 'artifacts', '*', f'{ref}.yaml')))
+        hits = sorted(p for d in ('artifacts', 'archive') for p in glob.glob(os.path.join(ROOT, 'sdlc', d, '*', f'{ref}.yaml')))
         if len(hits) != 1:
-            raise SystemExit(f"error: {ref}: {'no' if not hits else 'more than one'} Plan file sdlc/artifacts/*/{ref}.yaml")
+            raise SystemExit(f"error: {ref}: {'no' if not hits else 'more than one'} Plan file "
+                             f"sdlc/artifacts/*/{ref}.yaml or sdlc/archive/*/{ref}.yaml")
         return os.path.relpath(hits[0], ROOT)
     if not os.path.isfile(os.path.join(ROOT, ref)):
+        moved = re.fullmatch(r'(PLAN-\d{3})\.yaml', os.path.basename(ref))
+        if moved:
+            return resolve_plan(moved.group(1))
         raise SystemExit(f'error: {ref}: no such Plan file (give PLAN-nnn or a path from the repository root)')
     return os.path.relpath(os.path.join(ROOT, ref), ROOT)
 
@@ -50,7 +56,7 @@ def _active_plan():
         used = open(USE_FILE, encoding='utf-8').read().strip()
         if used:
             return resolve_plan(used), '`sdlc/run use`'
-    return CFG['plan'], 'run.yaml'
+    return resolve_plan(CFG['plan']), 'run.yaml'
 
 
 PLAN_REL, PLAN_SOURCE = _active_plan()

@@ -398,6 +398,30 @@ def _flc_artifact_steps(fid, meta):
             f"`python3 sdlc/tools/render_plan.py <plan>`, never edited. Commit them before the code.\n\n")
 
 
+def _archived_checks(wt, arel):
+    """Archive rule 3 (L-059): sdlc-validate.sh checks only sdlc/artifacts/, so an archived artifact a fast-lane record
+    changes gets its own checks here, against the Change proposal in its folder. Returns problems."""
+    d, name = os.path.split(os.path.join(wt, arel))
+    tools = os.path.dirname(os.path.abspath(__file__))
+    aid, ext = os.path.splitext(name)
+    props = sorted(glob.glob(os.path.join(d, 'CP-*.md')))
+    prop = os.path.basename(props[0]) if len(props) == 1 else None
+    if aid.startswith('CP-'):
+        cmds = [['check_proposal.py', name], ['check_supersedes.py', name]]
+    elif aid.startswith('TST-') and ext == '.yaml' and prop:
+        cmds = [['check_test.py', name, prop]]
+    elif aid.startswith('UXD-') and ext == '.md' and prop:
+        cmds = [['check_ux.py', name, prop]]
+    else:
+        return []   # an Architecture or Plan: its checks need the whole chain; the review reads it
+    problems = []
+    for c in cmds:
+        p = subprocess.run(['python3', os.path.join(tools, c[0])] + c[1:], cwd=d, capture_output=True, text=True)
+        if p.returncode != 0:
+            problems.append(f"{arel}: {c[0]} fails\n    " + '\n    '.join((p.stdout + p.stderr).strip().splitlines()[-8:]))
+    return problems
+
+
 def _flc_record_checks(wt, rel, t, meta=None):
     """Deterministic checks of an agent's change for a hand-written fast-lane record. Returns problems."""
     problems = []
@@ -408,6 +432,8 @@ def _flc_record_checks(wt, rel, t, meta=None):
         problems.append('uncommitted changes left in the worktree')
     if rel in files and _read(os.path.join(wt, rel)) != _read(os.path.join(ROOT, rel)):
         problems.append(f'{rel} changed: the approved record is not the agent\'s to edit')
+    if rel.startswith('sdlc/archive/'):
+        problems.append(f'{rel}: a fast-lane record lives in sdlc/artifacts/, also when it changes an archived artifact (L-059)')
     scope = load_scope(ROOT) or {}
     allowed = [p for c in t.get('components') or [] for p in ((scope.get('components') or {}).get(c) or {}).get('paths') or []]
     if t.get('writes_tests'):
@@ -427,6 +453,8 @@ def _flc_record_checks(wt, rel, t, meta=None):
         if am.get('version') != x.get('to_version') or am.get('status') != 'approved':
             problems.append(f"{arel}: expected version {x.get('to_version')}, status approved (through {(meta or {}).get('id')}); "
                             f"found version {am.get('version')}, status {am.get('status')}")
+        if arel.startswith('sdlc/archive/'):
+            problems += _archived_checks(wt, arel)
     outside = sorted(f for f in files - {rel} - arts if not matches(f, allowed))
     if outside:
         problems.append(f"changes outside the record's paths: {', '.join(outside)}")

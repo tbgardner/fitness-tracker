@@ -58,7 +58,7 @@ or Architecture. One constitution per product (repository). Each rule has an ID 
 - **P-7 Security:** <e.g. data isolation per user, no secrets in code, dependency scanning>
 - **P-8 Privacy:** <e.g. GDPR, data region, retention limits>
 - **P-9 Accessibility:** <e.g. WCAG 2.1 AA>
-- **P-10 Performance and cost:** <e.g. p95 limits, monthly budget>
+- **P-10 Performance and cost:** <e.g. p95 limits, monthly budget, and the monthly budget for paid services in development and tests>
 - **P-11 Supported platforms:** <OS and browser versions>
 
 ## 7. Quality and delivery

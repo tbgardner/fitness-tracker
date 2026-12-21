@@ -1,6 +1,6 @@
 ---
 card: test-design
-version: 3
+version: 4
 step: 3a (test cases) and 3c (test strategy)
 status: extracted   # from templates/test.yaml and conventions; used informally on TST-001
 ---
@@ -29,6 +29,7 @@ You write the Test design (`TST-NNN`) in two separate runs with different inputs
 
 **Must:**
 - Fill `strategy`: levels, environments, test data, ownership, exit criteria.
+- Fill `strategy.paid_services`: each level that runs against a paid service names it, as the Architecture's §11.2 lists it, with the units one run uses. A level against a service §11.2 doesn't list is an open question for the tech lead, not a level. Prefer the level and test data that cost nothing (Test design rule 14).
 - Give an `nfr_approach` entry for every Change proposal NFR.
 - Give every case a `level`, the lowest one that proves the AC.
 - `manual` only with a `manual_reason` from the conventions list. Meet the automation target (95% by default) or record the tech lead's written exception.
