@@ -1,0 +1,24 @@
+# Usage ledger — generated and appended by sdlc/tools/usage_log.py; do not edit by hand.
+# Format: sdlc/templates/usage.yaml. Report: sdlc/tools/usage_report.py BRF-002
+brief: BRF-002
+title: Fiare — custom domain for the web app and account emails
+not_measured: []
+entries:
+- kind: agent
+  at: '2026-12-21T13:58:01Z'
+  phase: proposal
+  subject: BRF-002
+  round: null
+  role: proposal@5
+  runtime: Claude Code 2.1.353
+  packet: 99f78dc59f42dd6045fb2db2be98e9e3616acd55726dcf74abf9f398c20175ae
+  duration_s: 94
+  models:
+    claude-sonnet-5-5:
+      input: 14
+      output: 15529
+      cache_read: 583091
+      cache_write: 113059
+  cost: 0.6658630999999999
+  unit: usd_estimate
+  outcome: done
