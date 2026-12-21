@@ -7,7 +7,7 @@ id: FLC-058
 version: 1
 type: small_change         # CP-002/BR-5's name and the criteria that quote it; no behaviour changes
 title: "Name the product Fiare instead of Liftbook"
-status: approved           # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-21: #537 merged (bbac331); deploy run 50732085223 passed acceptance-dev and deployed prod; release run 50739827177 (v1.0.2) uploaded to Play internal testing and TestFlight; the PM checked the Fiare name in both store listings and on the phone (2026-12-21)
 origin: >
   Request by the PM (project thread, 2026-12-21): "Liftbook" is already taken in the iOS App Store, so the app can't be listed
   under it. The PM chose "Fiare" (Romanian for "irons") for all three apps: web, Android and iOS.
@@ -94,4 +94,4 @@ approvals:
 
 links:
   reviews: []
-  release: null
+  release: v1.0.2
