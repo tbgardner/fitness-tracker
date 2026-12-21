@@ -178,10 +178,10 @@ private fun UpperCaseText(text: String, style: TextStyle, isHeading: Boolean = f
 }
 
 /** The accessibility label of the wordmark (SPEC-002/US-8.AC-2, DES-002 §3.2). */
-const val WORDMARK_LABEL = "Liftbook"
+const val WORDMARK_LABEL = "Fiare"
 
 /**
- * The Liftbook wordmark (UXD-002 §3, wordmark 1): one vector drawable of the resources (DES-002 D-11), an image whose text
+ * The Fiare wordmark (UXD-002 §3, wordmark 1): one vector drawable of the resources (DES-002 D-11), an image whose text
  * alternative is [WORDMARK_LABEL].
  */
 @Composable
@@ -195,7 +195,7 @@ fun Wordmark(modifier: Modifier = Modifier) {
 }
 
 /** The size of composeResources/drawable/wordmark.xml. */
-private val WORDMARK_WIDTH = 145.63.dp
+private val WORDMARK_WIDTH = 102.34.dp
 private val WORDMARK_HEIGHT = 32.dp
 
 @Composable

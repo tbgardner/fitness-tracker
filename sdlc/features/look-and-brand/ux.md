@@ -74,7 +74,7 @@
 <!-- from: UXD-002 §3 "Wordmark" -->
 | Screen | Stories | Layout | Mockup |
 |---|---|---|---|
-| Wordmark | US-8, US-9 | Option 1, "Badge and name" ([Q-2](../../archive/visual-refresh/UXD-002.md#q-2)): icon A's badge, then "Lift" in `text` and "book" in `accent`, upper case in the display face | Wordmark options |
+| Wordmark | US-8, US-9 | Option 1, "Badge and name" ([Q-2](../../archive/visual-refresh/UXD-002.md#q-2)): icon A's badge, then "Fi" in `text` and "are" in `accent`, upper case in the display face | Wordmark options |
 
 ## Navigation
 

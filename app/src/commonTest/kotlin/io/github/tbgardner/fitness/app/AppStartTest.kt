@@ -46,7 +46,7 @@ class AppStartTest {
         setContent { App(cognitoClient = FakeCognitoClient(), apiClient = apiClient) }
 
         // The first screen of App() is shown: the wordmark replaces the heading "Fitness tracker" (TC-8.2.1).
-        onNodeWithContentDescription("Liftbook").assertExists()
+        onNodeWithContentDescription("Fiare").assertExists()
         apiClient.close()
     }
 
@@ -55,7 +55,7 @@ class AppStartTest {
         setContent { App() }
 
         // The first screen of App() is shown: the wordmark replaces the heading "Fitness tracker" (TC-8.2.1).
-        onNodeWithContentDescription("Liftbook").assertExists()
+        onNodeWithContentDescription("Fiare").assertExists()
     }
 
     /** FLC-003: App takes a clock and a time zone, for ui tests that fix the current time (TC-4.2.1). */
@@ -63,7 +63,7 @@ class AppStartTest {
     fun appStartsWithAFixedClockAndTimeZone() = runComposeUiTest {
         setContent { App(clock = fixedClock, timeZone = utcPlus2) }
 
-        onNodeWithContentDescription("Liftbook").assertExists()
+        onNodeWithContentDescription("Fiare").assertExists()
     }
 
     /** FLC-003: the clock and time zone given to App reach the screens as LocalClock and LocalTimeZone. */

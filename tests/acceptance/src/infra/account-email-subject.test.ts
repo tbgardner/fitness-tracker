@@ -15,7 +15,7 @@ import { runCheck } from './support/visual-refresh-script';
 /** The mode of check-visual-refresh.sh that checks the store ids (DES-002 D-10 check 4); the name is Q-TASK-13-1. */
 const STORE_IDS_MODE = 'ids';
 
-const NEW_SUBJECT = 'Verify your new Liftbook account';
+const NEW_SUBJECT = 'Verify your new Fiare account';
 
 /** The subject of every stack's one message template. */
 function subjects(): Array<[string, VerificationTemplateFields]> {
@@ -24,12 +24,12 @@ function subjects(): Array<[string, VerificationTemplateFields]> {
   return all;
 }
 
-/** The one assertion on the single message template: the subject names Liftbook and not "Fitness tracker". */
-function expectLiftbookSubject() {
+/** The one assertion on the single message template: the subject names Fiare and not "Fitness tracker". */
+function expectFiareSubject() {
   for (const [stack, fields] of subjects()) {
     for (const subject of [fields.emailSubject, fields.emailVerificationSubject]) {
       expect([stack, subject]).toEqual([stack, NEW_SUBJECT]);
-      expect([stack, subject?.includes('Liftbook')]).toEqual([stack, true]);
+      expect([stack, subject?.includes('Fiare')]).toEqual([stack, true]);
       expect([stack, subject?.includes('Fitness tracker')]).toEqual([stack, false]);
     }
   }
@@ -42,9 +42,9 @@ function expectOnlySubjectChanged() {
 }
 
 describe('Account emails: infra', () => {
-  test('TST-002 TC-9.3.1 the sign-up email names Liftbook in the subject and not "Fitness tracker"', expectLiftbookSubject);
-  test('TST-002 TC-9.3.2 the password reset email names Liftbook in the subject and not "Fitness tracker"', expectLiftbookSubject);
-  test('TST-002 TC-9.3.3 the new verification code email names Liftbook in the subject and not "Fitness tracker"', expectLiftbookSubject);
+  test('TST-002 TC-9.3.1 the sign-up email names Fiare in the subject and not "Fitness tracker"', expectFiareSubject);
+  test('TST-002 TC-9.3.2 the password reset email names Fiare in the subject and not "Fitness tracker"', expectFiareSubject);
+  test('TST-002 TC-9.3.3 the new verification code email names Fiare in the subject and not "Fitness tracker"', expectFiareSubject);
 
   test('TST-002 TC-9.5.1 the sign-up email differs from the recorded one only in the subject', expectOnlySubjectChanged);
   test('TST-002 TC-9.5.2 the new verification code email differs from the recorded one only in the subject', expectOnlySubjectChanged);

@@ -5,19 +5,19 @@
 id: TST-002
 type: test
 title: "Fitness tracker — visual refresh"
-version: 6
-status: approved
+version: 7
+status: in_review   # approved through FLC-058 once its approvals are in
 parents:
   - id: CP-002
-    version: 3   # cases are written from this
+    version: 4   # cases are written from this
   - id: ARCH-002
     version: 5   # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test-design agent)"
 created: 2026-12-15
-updated: '2026-12-20'
+updated: '2026-12-21'
 approvals:
-  cases: { by: "Tiberiu Gradinariu, through FLC-038", at: 2026-12-16 }
+  cases: { by: null, at: null }
   strategy: { by: "Tiberiu Gradinariu, through FLC-054", at: 2026-12-20 }
 
 strategy:
@@ -35,7 +35,7 @@ strategy:
       Compose UI tests on the shared screens (COMP-2/COMP-3, app/src/commonTest), with the API and the COMP-1 Cognito
       client faked as in TST-001, run on every pull request. They find elements by the words and accessibility labels of
       ARCH-002 §3.2 ("Navigation bar", "Calendar", "PRs", "Profile", "Log workout", "Empty month", "Day panel",
-      "Calendar day <yyyy-MM-dd>, … , Today", "Previous performance set <n>", "Liftbook"), so they can be written before the
+      "Calendar day <yyyy-MM-dd>, … , Today", "Previous performance set <n>", "Fiare"), so they can be written before the
       screens exist. The window width is set in the test (400, 1023, 1024, 1280 dp; the web entry point's allowWide flag
       is set for the wide cases, D-4), the time and time zone come from LocalClock and LocalTimeZone (D-6), and the
       device's light setting is set in the test for TC-1.2.1 (D-3). The test window is 360 dp wide for TC-4.4.1 and TC-4.4.2.
@@ -59,7 +59,7 @@ strategy:
       Checks that need no running app, run on every pull request: the pipeline checks of
       `.github/scripts/check-visual-refresh.sh` (D-10: colours, theme, web size, store ids) with a fixture that holds a
       colour literal for TC-1.4.2; `check_ux.py` on UXD-002-theme.yaml for TC-1.3.2; CDK assertion tests on the synthesised
-      user pool for the email subject (D-9: "Verify your new Liftbook account", with the other template fields equal to
+      user pool for the email subject (D-9: "Verify your new Fiare account", with the other template fields equal to
       the values before this Brief); and resource assertions that read the Android manifest label, the iOS
       CFBundleDisplayName, the launcher and favicon files and `index.html` (D-9, D-11).
     manual: >
@@ -326,43 +326,43 @@ test_cases:
   - { id: TC-8.1.1, verifies: [CP-002/US-8.AC-1], kind: positive, level: ui,
       given: "the approved UX design, which names the screens where the logo appears",
       when: "the user opens each screen the UX design names",
-      then: "the Liftbook wordmark is shown on each, in direction A's look" }
+      then: "the Fiare wordmark is shown on each, in direction A's look" }
   - { id: TC-8.2.1, verifies: [CP-002/US-8.AC-2], kind: positive, level: ui,
       given: "a screen that shows the wordmark",
       when: "a screen reader reads the screen",
-      then: "the wordmark has the text alternative \"Liftbook\"" }
+      then: "the wordmark has the text alternative \"Fiare\"" }
   - { id: TC-8.3.1, verifies: [CP-002/US-8.AC-3], kind: positive, level: manual,
       manual_reason: human_judgement,
       given: "several logo options on the design canvas",
       when: "the PM reviews them",
       then: "the PM signs off one logo" }
 
-  # ── US-9 The name Liftbook ──
+  # ── US-9 The name Fiare ──
   - { id: TC-9.1.1, verifies: [CP-002/US-9.AC-1], kind: positive, level: infra,
       given: "the app installed on an Android phone and on an iPhone",
       when: "the user looks at the name under the app icon",
-      then: "it reads \"Liftbook\" on both" }
+      then: "it reads \"Fiare\" on both" }
   - { id: TC-9.2.1, verifies: [CP-002/US-9.AC-2], kind: positive, level: e2e,
       given: "the web app open in a browser",
       when: "the user looks at the browser tab",
-      then: "its title is \"Liftbook\"" }
+      then: "its title is \"Fiare\"" }
   - { id: TC-9.3.1, verifies: [CP-002/US-9.AC-3], kind: positive, level: infra,
       given: "a user who signs up with sam@example.com",
       when: "the verification email arrives",
-      then: "the product name in the subject is \"Liftbook\", and \"Fitness tracker\" does not appear in the subject" }
+      then: "the product name in the subject is \"Fiare\", and \"Fitness tracker\" does not appear in the subject" }
   - { id: TC-9.3.2, verifies: [CP-002/US-9.AC-3], kind: positive, level: infra,
       given: "a verified user with sam@example.com who asks for a password reset code",
       when: "the email arrives",
-      then: "the product name in the subject is \"Liftbook\", and \"Fitness tracker\" does not appear in the subject" }
+      then: "the product name in the subject is \"Fiare\", and \"Fitness tracker\" does not appear in the subject" }
   - { id: TC-9.3.3, verifies: [CP-002/US-9.AC-3], kind: positive, level: infra,
       given: "an unverified user with sam@example.com who asks for a new verification code",
       when: "the email arrives",
-      then: "the product name in the subject is \"Liftbook\", and \"Fitness tracker\" does not appear in the subject" }
+      then: "the product name in the subject is \"Fiare\", and \"Fitness tracker\" does not appear in the subject" }
   - { id: TC-9.4.1, verifies: [CP-002/US-9.AC-4], kind: positive, level: manual,
       manual_reason: physical_device_or_service,
       given: "the store listing texts of Google Play and the App Store",
       when: "the PM reads the app's name in each",
-      then: "it is \"Liftbook\" in both" }
+      then: "it is \"Fiare\" in both" }
   - { id: TC-9.5.1, verifies: [CP-002/US-9.AC-5], kind: negative, level: infra,
       given: "the account email of a sign-up, with its text before this Brief",
       when: "the email of a sign-up after this Brief is compared with it",
@@ -434,3 +434,7 @@ changelog:
     date: '2026-12-20'
     author: "Claude (project thread), for the tech lead"
     change: "FLC-054: strategy.levels.e2e: the browser and Android e2e cases run in each post-deployment run, which is started by hand from main, not on every merge. Cases unchanged. v5 was approved on strategy: 2026-12-18 by Tiberiu Gradinariu, through FLC-046"
+  - version: 7
+    date: '2026-12-21'
+    author: "Claude (project thread), for the PM and the tech lead"
+    change: "FLC-058: parent CP-002 v4, the product is named Fiare: TC-8.1.1, TC-8.2.1, TC-9.1.1, TC-9.2.1, TC-9.3.1–TC-9.3.3 and TC-9.4.1 expect Fiare where they expected Liftbook; strategy's notes on the label and the subject too. Steps and levels unchanged. v6 was approved on cases: 2026-12-16 by Tiberiu Gradinariu, through FLC-038"

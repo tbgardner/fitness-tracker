@@ -25,7 +25,7 @@ export const PASSWORD_MIN_LENGTH = 8;
  * DES-002 D-9: Cognito's subject "Verify your new account" with only the product name added. Cognito has one message
  * template for sign-up, new-code and reset codes, so this one subject covers the three.
  */
-export const VERIFICATION_EMAIL_SUBJECT = 'Verify your new Liftbook account';
+export const VERIFICATION_EMAIL_SUBJECT = 'Verify your new Fiare account';
 
 export interface CustomEmailSender {
   /** The custom email-sender trigger (the dev code catcher, DES-001 §10). */

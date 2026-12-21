@@ -191,7 +191,7 @@ cases:
   level: ui
   given: the approved UX design, which names the screens where the logo appears
   when: the user opens each screen the UX design names
-  then: the Liftbook wordmark is shown on each, in direction A's look
+  then: the Fiare wordmark is shown on each, in direction A's look
 - id: TST-002/TC-8.2.1
   verifies:
   - CP-002/US-8.AC-2
@@ -199,7 +199,7 @@ cases:
   level: ui
   given: a screen that shows the wordmark
   when: a screen reader reads the screen
-  then: the wordmark has the text alternative "Liftbook"
+  then: the wordmark has the text alternative "Fiare"
 - id: TST-002/TC-8.3.1
   verifies:
   - CP-002/US-8.AC-3
@@ -216,7 +216,7 @@ cases:
   level: infra
   given: the app installed on an Android phone and on an iPhone
   when: the user looks at the name under the app icon
-  then: it reads "Liftbook" on both
+  then: it reads "Fiare" on both
 - id: TST-002/TC-9.2.1
   verifies:
   - CP-002/US-9.AC-2
@@ -224,7 +224,7 @@ cases:
   level: e2e
   given: the web app open in a browser
   when: the user looks at the browser tab
-  then: its title is "Liftbook"
+  then: its title is "Fiare"
 - id: TST-002/TC-9.3.1
   verifies:
   - CP-002/US-9.AC-3
@@ -232,7 +232,7 @@ cases:
   level: infra
   given: a user who signs up with sam@example.com
   when: the verification email arrives
-  then: the product name in the subject is "Liftbook", and "Fitness tracker" does not appear in the subject
+  then: the product name in the subject is "Fiare", and "Fitness tracker" does not appear in the subject
 - id: TST-002/TC-9.3.2
   verifies:
   - CP-002/US-9.AC-3
@@ -240,7 +240,7 @@ cases:
   level: infra
   given: a verified user with sam@example.com who asks for a password reset code
   when: the email arrives
-  then: the product name in the subject is "Liftbook", and "Fitness tracker" does not appear in the subject
+  then: the product name in the subject is "Fiare", and "Fitness tracker" does not appear in the subject
 - id: TST-002/TC-9.3.3
   verifies:
   - CP-002/US-9.AC-3
@@ -248,7 +248,7 @@ cases:
   level: infra
   given: an unverified user with sam@example.com who asks for a new verification code
   when: the email arrives
-  then: the product name in the subject is "Liftbook", and "Fitness tracker" does not appear in the subject
+  then: the product name in the subject is "Fiare", and "Fitness tracker" does not appear in the subject
 - id: TST-002/TC-9.4.1
   verifies:
   - CP-002/US-9.AC-4
@@ -257,7 +257,7 @@ cases:
   manual_reason: physical_device_or_service
   given: the store listing texts of Google Play and the App Store
   when: the PM reads the app's name in each
-  then: it is "Liftbook" in both
+  then: it is "Fiare" in both
 - id: TST-002/TC-9.5.1
   verifies:
   - CP-002/US-9.AC-5

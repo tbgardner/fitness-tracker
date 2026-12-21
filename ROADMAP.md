@@ -16,7 +16,7 @@ Serve the web app at the product's own domain instead of its CloudFront address 
 address worth sharing and bookmarking.
 
 - Already planned as BRF-002, the "own domain" Brief ([constitution Q-1](sdlc/constitution.md#q-1)).
-- A domain also unlocks a named sender ("Liftbook") for the account emails through Amazon SES, which was deferred to
+- A domain also unlocks a named sender ("Fiare") for the account emails through Amazon SES, which was deferred to
   BRF-002 (ARCH-002 Q-1).
 - Involves: buying or choosing the domain, a certificate and DNS for CloudFront, the Cognito and API settings that name
   the web app's address, and the privacy notice at `/privacy`.

@@ -2,11 +2,11 @@
 id: ARCH-002
 type: architecture
 title: "Fitness tracker — visual refresh"
-version: 5
-status: approved
+version: 6
+status: in_review   # approved through FLC-058 once its approvals are in
 parents:
   - id: CP-002
-    version: 3
+    version: 4
 contracts:
   - ARCH-002.openapi.yaml
 data_files: []
@@ -14,15 +14,15 @@ ui_components: [COMP-2, COMP-3]
 owner: "Tiberiu (tech lead)"
 drafted_by: "AI (architecture agent)"
 created: 2026-12-15
-updated: 2026-12-17
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-17
+updated: 2026-12-21
+approved_by: null
+approved_at: null
 ---
 
 # Fitness tracker — visual refresh — Architecture
 
 ## 1. Summary
-A client-side change on top of ARCH-001 v23: no API operation, data item, business rule or AWS service changes. One theme, generated from the PM-approved theme file of the UX design, gives every screen of [COMP-2](../../artifacts/fitness-tracker/ARCH-001.md#comp-2) and [COMP-3](../../artifacts/fitness-tracker/ARCH-001.md#comp-3) its colours, type, spacing and corners, and a pipeline check keeps colour values out of screen code. A navigation bar (bottom bar on phones, left rail in a web window of 1024 px or more) replaces the three buttons at the top, and "Log out" moves to Profile. The calendar gets a "Log workout" button outside its scrolling area, a today mark, an empty-month message and, in the wide web layout, a day panel next to the month. Previous performance gets its own column. The product is renamed Liftbook in the places [CP-002/US-9](CP-002.md#us-9) lists, with an app icon, a wordmark and store screenshots taken from the end-to-end runs. Running cost does not change (about $3–4 per month, ARCH-001 §11).
+A client-side change on top of ARCH-001 v23: no API operation, data item, business rule or AWS service changes. One theme, generated from the PM-approved theme file of the UX design, gives every screen of [COMP-2](../../artifacts/fitness-tracker/ARCH-001.md#comp-2) and [COMP-3](../../artifacts/fitness-tracker/ARCH-001.md#comp-3) its colours, type, spacing and corners, and a pipeline check keeps colour values out of screen code. A navigation bar (bottom bar on phones, left rail in a web window of 1024 px or more) replaces the three buttons at the top, and "Log out" moves to Profile. The calendar gets a "Log workout" button outside its scrolling area, a today mark, an empty-month message and, in the wide web layout, a day panel next to the month. Previous performance gets its own column. The product is renamed Fiare in the places [CP-002/US-9](CP-002.md#us-9) lists, with an app icon, a wordmark and store screenshots taken from the end-to-end runs. Running cost does not change (about $3–4 per month, ARCH-001 §11).
 
 ## 2. Inputs and constraints
 - Change proposal: CP-002 v2 (parent Brief BRF-003 v1). Brief constraints carried forward: Kotlin Multiplatform and Compose Multiplatform, WCAG 2.1 AA, touch targets ≥ 48 dp, AWS cost ≤ $10 / month, behaviour unchanged (`changes: []`).
@@ -36,7 +36,7 @@ The components keep the IDs and the paths of ARCH-001 §3 and `sdlc/scope.yaml`.
 | ID | Component | Responsibility | Technology |
 |---|---|---|---|
 | <a id="comp-1"></a>COMP-1 | Shared module | Unchanged: no business rule, model or API client changes | — |
-| <a id="comp-2"></a>COMP-2 | Mobile app | The restyled screens on Android and iOS: theme, navigation bar at the bottom, calendar and log-workout changes, Liftbook name, icon and wordmark | Compose Multiplatform, foundation components only (no new UI library, [D-2](#d-2)) |
+| <a id="comp-2"></a>COMP-2 | Mobile app | The restyled screens on Android and iOS: theme, navigation bar at the bottom, calendar and log-workout changes, Fiare name, icon and wordmark | Compose Multiplatform, foundation components only (no new UI library, [D-2](#d-2)) |
 | <a id="comp-3"></a>COMP-3 | Web app | The same screens on the web, plus the wide layout (left rail, day panel next to the month), the tab title and icon | Compose Multiplatform for Web (Wasm) |
 | <a id="comp-4"></a>COMP-4 | Identity | The subject of the verification and reset emails ([D-9](#d-9)); nothing else | Cognito user pool (CDK) |
 | <a id="comp-9"></a>COMP-9 | Email | Unchanged ([Q-1](#q-1): the sender name comes with BRF-002) | Cognito built-in email |
@@ -59,7 +59,7 @@ UI and end-to-end tests are written from this table before the screens exist. It
 | Sign-up | Fields, privacy-notice checkbox and buttons | Unchanged |
 | Code entry (shown after sign-up) | Field and buttons | Unchanged |
 | Login | Fields and buttons | Unchanged, except that "Log out" is no longer a control of the screens that follow the login |
-| | Logo | the wordmark, with the accessibility label "Liftbook" (Change proposal); it replaces the heading text "Fitness tracker" of today's login screen |
+| | Logo | the wordmark, with the accessibility label "Fiare" (Change proposal); it replaces the heading text "Fitness tracker" of today's login screen |
 | Verify your email | Field and buttons | Unchanged |
 | Password reset | Fields and buttons | Unchanged |
 | Calendar | Navigation, month header, weekday headers, legend | Unchanged ("Previous month", "Next month", "<Month> <yyyy>", "Mon" to "Sun", "Legend") |
@@ -78,11 +78,11 @@ UI and end-to-end tests are written from this table before the screens exist. It
 | Profile | Log out | the button "Log out" (Change proposal), moved here from the top of every signed-in screen |
 | | Delete account | Unchanged ("Delete account", "Confirm your email", "Confirm deletion") |
 | Any signed-in screen | Logged in | replaces ARCH-001 §3.2's "Logged in" row: "logged in" is the navigation bar's three entries shown ("Profile" is enough for a test), and "not logged in" is "Log in" shown with no entry of the navigation bar ([D-5](#d-5)) |
-| Any screen that shows the wordmark | Wordmark | the accessibility label "Liftbook" (Change proposal); the screens are those UXD-002 §4 names, so this Architecture lists the label, not the places |
+| Any screen that shows the wordmark | Wordmark | the accessibility label "Fiare" (Change proposal); the screens are those UXD-002 §4 names, so this Architecture lists the label, not the places |
 
 Upper-case display text: where the theme draws a text in upper case (UXD-002), the text is drawn upper case and the accessibility tree keeps the words as this table gives them (for example "Log workout", not "LOG WORKOUT"). Tests find controls by those words (Q-7). Exception: exercise names in the day panel stay in mixed case, as ARCH-001 §3.2 gives them; the theme does not draw them in upper case (Q-8).
 
-Words outside the screens: the app's name under the icon, the browser tab title and the store listing name are "Liftbook" (Change proposal). The subject of the sign-up, new-code and reset emails is "Verify your new Liftbook account" ([D-9](#d-9)).
+Words outside the screens: the app's name under the icon, the browser tab title and the store listing name are "Fiare" (Change proposal). The subject of the sign-up, new-code and reset emails is "Verify your new Fiare account" ([D-9](#d-9)).
 
 ## 4. Decisions
 
@@ -126,8 +126,8 @@ Words outside the screens: the app's name under the icon, the browser tab title 
 - **Alternatives:** A horizontally scrolling row (the Change proposal says no sideways scrolling); shrinking the text to fit (below the theme's body size, which the contrast and size rules of the theme assume).
 - **Consequences:** Rows can be two lines tall for a long value. The labels of ARCH-001 §3.2 for the three cells stay, so the existing log-workout tests keep finding their nodes.
 
-### <a id="d-9"></a>D-9: The product name Liftbook, and the subject of the account emails
-- **Decision:** "Liftbook" replaces "Fitness tracker" in: the Android launcher label (`android:label` in `AndroidManifest.xml`), the iOS display name (`CFBundleDisplayName` in `Info.plist`), the web tab title (`index.html`), the wordmark on the login screen, and the subject of the Cognito emails, set in the user pool in CDK (`userVerification.emailSubject`, [COMP-4](#comp-4)). The subject is "Verify your new Liftbook account": Cognito's current subject, "Verify your new account", with only the name added, so nothing else about the email changes ([CP-002/US-9.AC-5](CP-002.md#us-9-ac-5)). Cognito uses one message template for sign-up, new-code and reset codes, so one subject covers the three. The Android package name and the iOS bundle id stay `io.github.tbgardner.fitness` ([CP-002/US-9.AC-7](CP-002.md#us-9-ac-7)); a check compares them with the recorded values ([D-10](#d-10)). The web tab icon is the app icon ([CP-002/US-9.AC-6](CP-002.md#us-9-ac-6)). Not changed: the privacy notice's text and page title (CP-002 section 7), and the names of the operators' alarm topics ("Fitness tracker `<env>` alarms" in `infra/lib/observability/`), which only the tech lead sees.
+### <a id="d-9"></a>D-9: The product name Fiare, and the subject of the account emails
+- **Decision:** "Fiare" replaces "Fitness tracker" in: the Android launcher label (`android:label` in `AndroidManifest.xml`), the iOS display name (`CFBundleDisplayName` in `Info.plist`), the web tab title (`index.html`), the wordmark on the login screen, and the subject of the Cognito emails, set in the user pool in CDK (`userVerification.emailSubject`, [COMP-4](#comp-4)). The subject is "Verify your new Fiare account": Cognito's current subject, "Verify your new account", with only the name added, so nothing else about the email changes ([CP-002/US-9.AC-5](CP-002.md#us-9-ac-5)). Cognito uses one message template for sign-up, new-code and reset codes, so one subject covers the three. The Android package name and the iOS bundle id stay `io.github.tbgardner.fitness` ([CP-002/US-9.AC-7](CP-002.md#us-9-ac-7)); a check compares them with the recorded values ([D-10](#d-10)). The web tab icon is the app icon ([CP-002/US-9.AC-6](CP-002.md#us-9-ac-6)). Not changed: the privacy notice's text and page title (CP-002 section 7), and the names of the operators' alarm topics ("Fitness tracker `<env>` alarms" in `infra/lib/observability/`), which only the tech lead sees.
 - **Alternatives:** A new subject wording (a message change the Change proposal does not ask for); renaming the package or bundle id (impossible once published); changing the email body (the Change proposal says the rest of the email stays).
 - **Consequences:** The email subject is checked by a CDK assertion test on the user pool, because the dev stack sends no email (ARCH-001 §10). The sender stays Cognito's built-in one, with no name: [CP-002/US-9.AC-3](CP-002.md#us-9-ac-3) and [CP-002/US-9.AC-5](CP-002.md#us-9-ac-5) ask for the subject only, and the sender name comes with BRF-002 ([Q-1](#q-1)).
 
@@ -235,10 +235,10 @@ Every acceptance criterion of CP-002 is covered by a component below; none by an
 | [CP-002/US-5.AC-3](CP-002.md#us-5-ac-3), [CP-002/US-5.AC-4](CP-002.md#us-5-ac-4), [CP-002/US-5.AC-5](CP-002.md#us-5-ac-5) | [COMP-2](#comp-2)/[COMP-3](#comp-3): the empty-month group when the month's loaded list is empty ([AP-1](#ap-1)); the rest of the screen stays |
 | [CP-002/US-6.AC-1](CP-002.md#us-6-ac-1), [CP-002/US-6.AC-2](CP-002.md#us-6-ac-2), [CP-002/US-6.AC-3](CP-002.md#us-6-ac-3), [CP-002/US-6.AC-4](CP-002.md#us-6-ac-4), [CP-002/US-6.AC-5](CP-002.md#us-6-ac-5), [CP-002/US-6.AC-6](CP-002.md#us-6-ac-6) | [COMP-3](#comp-3): the `Wide` layout and the day panel ([D-4](#d-4), [AP-1](#ap-1)) |
 | [CP-002/US-7.AC-1](CP-002.md#us-7-ac-1), [CP-002/US-7.AC-2](CP-002.md#us-7-ac-2) | [COMP-2](#comp-2): the Android adaptive icon and the iOS icon set ([D-11](#d-11)); the PM's sign-off on the design canvas and on internal-testing builds |
-| [CP-002/US-8.AC-1](CP-002.md#us-8-ac-1), [CP-002/US-8.AC-2](CP-002.md#us-8-ac-2), [CP-002/US-8.AC-3](CP-002.md#us-8-ac-3) | [COMP-2](#comp-2)/[COMP-3](#comp-3): the wordmark drawable with the label "Liftbook" ([D-11](#d-11)); the places are UXD-002's; the PM's sign-off |
+| [CP-002/US-8.AC-1](CP-002.md#us-8-ac-1), [CP-002/US-8.AC-2](CP-002.md#us-8-ac-2), [CP-002/US-8.AC-3](CP-002.md#us-8-ac-3) | [COMP-2](#comp-2)/[COMP-3](#comp-3): the wordmark drawable with the label "Fiare" ([D-11](#d-11)); the places are UXD-002's; the PM's sign-off |
 | [CP-002/US-9.AC-1](CP-002.md#us-9-ac-1), [CP-002/US-9.AC-2](CP-002.md#us-9-ac-2), [CP-002/US-9.AC-6](CP-002.md#us-9-ac-6) | [COMP-2](#comp-2)/[COMP-3](#comp-3): manifest label, tab title and favicon ([D-9](#d-9)) |
 | [CP-002/US-9.AC-3](CP-002.md#us-9-ac-3), [CP-002/US-9.AC-5](CP-002.md#us-9-ac-5) | [COMP-4](#comp-4): the email subject ([D-9](#d-9)); no sender name ([Q-1](#q-1)) |
-| [CP-002/US-9.AC-4](CP-002.md#us-9-ac-4) | The PM, with the store listings (PLAN-001/TASK-57): the listing name is "Liftbook" |
+| [CP-002/US-9.AC-4](CP-002.md#us-9-ac-4) | The PM, with the store listings (PLAN-001/TASK-57): the listing name is "Fiare" |
 | [CP-002/US-9.AC-7](CP-002.md#us-9-ac-7) | [COMP-11](#comp-11): [D-10](#d-10) check 4 |
 | [CP-002/US-10.AC-1](CP-002.md#us-10-ac-1), [CP-002/US-10.AC-2](CP-002.md#us-10-ac-2), [CP-002/US-10.AC-3](CP-002.md#us-10-ac-3) | [COMP-11](#comp-11): the screenshot collection and size check ([D-11](#d-11)); the PM's sign-off |
 | [CP-001/US-8.AC-4](../../artifacts/fitness-tracker/CP-001.md#us-8-ac-4) (`check_architecture.py` reads it as `CP-002/US-8.AC-4`: [CP-002/US-6.AC-2](CP-002.md#us-6-ac-2) cites it; CP-002's US-8 has only three criteria) | ARCH-001 §12, unchanged; the day panel's rows open a workout to view or edit ([D-4](#d-4)) |
@@ -253,7 +253,7 @@ Every acceptance criterion of CP-002 is covered by a component below; none by an
 | A single Cognito message template for sign-up, new-code and reset emails is assumed, from Cognito's documentation (not verified against the dev pool, which sends no email) | The reset email keeps the old subject | The CDK assertion test checks the template; if a second template exists, the task raises an open question |
 | The e2e screenshots on the available simulator and emulator may not have a size the stores accept | The store listings can't use them | The size check of [D-11](#d-11) runs on every e2e run; the Plan's screenshot task may change the device profile |
 | Existing UI and e2e tests rely on "Log out" on every signed-in screen, on today's login heading text "Fitness tracker" (`AppStartTest`) and on exact day-cell labels | They fail for a reason unrelated to the look | The Test design's tasks update the cases before the screens change; the day cell's ", Today" suffix is last, so prefix matches survive (§3.2) |
-| The name "Liftbook" may clash with an app or trademark | The store rejects the listing | A PM check before the listings (CP-002 section 7) |
+| The name "Fiare" may clash with an app or trademark | The store rejects the listing | A PM check before the listings (CP-002 section 7) |
 
 ## 14. Open questions
 | ID | Question | Raised by | Affects | Status | Answer |
@@ -285,3 +285,4 @@ Every acceptance criterion of CP-002 is covered by a component below; none by an
 | 3 | 2026-12-16 | Claude (architecture agent, sdlc/run revise), for the tech lead | TASK-21's Q-TASK-21-2, answer option (a): §3.2 gains the rule that upper-case display text keeps the original words in the accessibility tree; §14 gains Q-7. Components, decisions, API and data did not change. v2 was approved on 2026-12-16 by Tiberiu Gradinariu, through FLC-038 |
 | 4 | 2026-12-17 | Claude (architecture agent, sdlc/run revise), for the tech lead | TASK-25's Q-TASK-25-2, answer option (a): §3.2 notes that exercise names in the day panel stay in mixed case; §14 gains Q-8. Components, decisions, API and data did not change. v3 was approved on 2026-12-16 by Tiberiu Gradinariu (tech lead) |
 | 5 | 2026-12-17 | Claude (architecture agent, sdlc/run revise), for the tech lead | TASK-25's Q-TASK-25-1, answer option (a): §3.2's Day panel row says the calendar's own "Log workout" stays on a day with no workout; §14 gains Q-9. Components, decisions, API and data did not change. v4 was approved on 2026-12-17 by Tiberiu Gradinariu |
+| 6 | 2026-12-21 | Claude (project thread), for the tech lead | FLC-058: parent CP-002 v4; the product name is Fiare in §1, COMP-2, §3.2, [D-9](#d-9) (the email subject is "Verify your new Fiare account") and §14; the wordmark drawable is regenerated with "Fi" and "are" ([D-11](#d-11)). Package name and bundle id unchanged. v5 was approved on 2026-12-17 by Tiberiu Gradinariu |

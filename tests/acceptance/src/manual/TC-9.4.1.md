@@ -1,4 +1,4 @@
-# TST-002 TC-9.4.1 the app's name in both store listings is "Liftbook"
+# TST-002 TC-9.4.1 the app's name in both store listings is "Fiare"
 
 Manual case (`manual_reason: physical_device_or_service`). Verifies SPEC-002/US-9.AC-4. No executable test exists or is
 needed. Held by PLAN-002/TASK-32 (human task, runbook: PLAN-002 TASK-32).
@@ -10,7 +10,7 @@ The store listing texts of Google Play and the App Store (PLAN-001/TASK-57).
 The PM reads the app's name in each.
 
 ## Then
-It is "Liftbook" in both.
+It is "Fiare" in both.
 
 ## Evidence to attach
 - A screenshot or copy of the listing text of Google Play showing the app's name.
@@ -22,7 +22,7 @@ It is "Liftbook" in both.
 3. Write the name exactly as it reads in each.
 
 ## Record
-| Store | Name as read | Is "Liftbook" |
+| Store | Name as read | Is "Fiare" |
 |---|---|---|
 | Google Play | | |
 | App Store | | |

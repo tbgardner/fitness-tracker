@@ -56,8 +56,8 @@ describe('Infra harness: check-visual-refresh.sh fixtures', () => {
 });
 
 describe('Infra harness: user pool assertion', () => {
-  test('harness: the verification message template fields are the recorded fields with the Liftbook subject', () => {
-    const subject = 'Verify your new Liftbook account';
+  test('harness: the verification message template fields are the recorded fields with the Fiare subject', () => {
+    const subject = 'Verify your new Fiare account';
     const expected = { ...BEFORE_BRIEF_VERIFICATION_FIELDS, emailSubject: subject, emailVerificationSubject: subject };
     const all = synthesisedTemplates();
     expect(Object.keys(all).sort()).toEqual(['fitness-dev', 'fitness-prod']);
@@ -68,10 +68,10 @@ describe('Infra harness: user pool assertion', () => {
 });
 
 describe('Infra harness: resource readers', () => {
-  test('harness: the readers return the Liftbook name and the app icon files', () => {
-    expect(androidManifestLabel()).toBe('Liftbook');
-    expect(iosDisplayName()).toBe('Liftbook');
-    expect(indexHtml()).toEqual({ title: 'Liftbook', iconLinks: ['favicon.svg', 'favicon.png'] });
+  test('harness: the readers return the Fiare name and the app icon files', () => {
+    expect(androidManifestLabel()).toBe('Fiare');
+    expect(iosDisplayName()).toBe('Fiare');
+    expect(indexHtml()).toEqual({ title: 'Fiare', iconLinks: ['favicon.svg', 'favicon.png'] });
     expect(androidLauncherFiles()).toEqual([
       'app/src/androidMain/res/drawable/ic_launcher_foreground.xml',
       'app/src/androidMain/res/drawable/ic_launcher_monochrome.xml',
