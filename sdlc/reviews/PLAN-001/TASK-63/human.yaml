@@ -1,0 +1,18 @@
+# PLAN-001/TASK-63, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-63
+type: human_task_confirm
+task: PLAN-001/TASK-63
+date: '2026-12-21'
+plan_version: 36
+runbook: null
+definition_of_done:
+- item: Apps approved and live in both stores
+  confirmed: true
+- item: Prod deployment approved and live
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-21T06:19:46Z'
