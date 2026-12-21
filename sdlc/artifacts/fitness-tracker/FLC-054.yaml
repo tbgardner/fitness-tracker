@@ -6,7 +6,7 @@ id: FLC-054
 version: 1
 type: small_change         # D-12's "every merge deploys to dev and on to prod" changes, with TST-001/TST-002 strategy; the apps don't change
 title: "Run the acceptance tests against dev and the prod deployment only when the deploy workflow is started by hand"
-status: approved           # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-21: #527 merged; push run 50663510702 deployed dev only and skipped acceptance-dev and deploy-prod; manual runs 50633162452 and 50663528105 ran acceptance-dev and waited for the tech lead's prod approval
 origin: >
   Cost Explorer, Cognito, 2026-12-19: $1.66, after FLC-045, FLC-046 and FLC-047. December's free 10,000 monthly active users were
   used up on 12-11, so every new dev user is billed at $0.0055 until 1 January. The dev sign-up counter went from 158 to 460 that

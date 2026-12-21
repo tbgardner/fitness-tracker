@@ -5,7 +5,7 @@ id: FLC-057
 version: 1
 type: bug                  # the iOS build can't reach TestFlight
 title: "The iOS app targets iPhone only"
-status: approved           # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-21: #535 merged (66e70c2); deploy run 50663528105 and iOS run 50663530232 passed; release run 50701155439 (v1.0.1) uploaded to TestFlight
 origin: >
   release.yml run 50654184431 (v1.0.0), job TestFlight: the build was signed and uploaded, and App Store Connect refused it with
   ITMS-90474: the app targets iPhone and iPad (TARGETED_DEVICE_FAMILY "1,2"), and an iPad app that supports multitasking must
@@ -59,4 +59,4 @@ approvals:
 
 links:
   reviews: []
-  release: null
+  release: v1.0.1
