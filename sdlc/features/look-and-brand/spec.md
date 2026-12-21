@@ -4,14 +4,14 @@ feature: look-and-brand
 title: "Look, navigation and brand"
 status: live
 owner: "Tiberiu (PM)"
-updated: 2026-12-19
+updated: 2026-12-21
 change_proposals: [CP-002]
 ---
 
 # Look, navigation and brand — Feature Spec
 
 ## 1. Purpose
-Every screen takes the product's dark theme (direction A, "Iron"), the signed-in screens share a navigation bar with Log out on Profile, and the product is named Liftbook, with its app icon, wordmark and store screenshots.
+Every screen takes the product's dark theme (direction A, "Iron"), the signed-in screens share a navigation bar with Log out on Profile, and the product is named Fiare, with its app icon, wordmark and store screenshots.
 
 ## 2. Stories and acceptance criteria
 
@@ -41,23 +41,23 @@ As a lifter, I want the app to have its own icon in direction A's look, so that 
 - **CP-002/US-7.AC-1**: Given the app installed from an internal-testing build on an Android phone and on an iPhone, when the user looks at the home screen, then the app shows the app icon the PM approved, in direction A's look, and not the icon of the framework or the platform.
 - **CP-002/US-7.AC-2**: Given several icon options on the design canvas, drawn by agents, when the PM reviews them and the installed internal-testing builds, then the PM signs off one icon on Android and on iOS ([BRF-003/M-5](../../archive/visual-refresh/BRF-003.md#m-5)).
 
-### The Liftbook logo in the app (CP-002/US-8)
+### The Fiare logo in the app (CP-002/US-8)
 As a lifter, I want to see the product's logo in the app, so that it has an identity.
 
-- **CP-002/US-8.AC-1**: Given the approved UX design, which names the places where the logo appears, when the user opens a screen the UX design names, then the Liftbook wordmark is shown there, in direction A's look.
-- **CP-002/US-8.AC-2**: Given a screen that shows the wordmark, when a screen reader reads the screen, then the wordmark has the text alternative "Liftbook".
+- **CP-002/US-8.AC-1**: Given the approved UX design, which names the places where the logo appears, when the user opens a screen the UX design names, then the Fiare wordmark is shown there, in direction A's look.
+- **CP-002/US-8.AC-2**: Given a screen that shows the wordmark, when a screen reader reads the screen, then the wordmark has the text alternative "Fiare".
 - **CP-002/US-8.AC-3**: Given several logo options on the design canvas, when the PM reviews them, then the PM signs off one logo ([BRF-003/M-5](../../archive/visual-refresh/BRF-003.md#m-5)).
 
-### The product is called Liftbook (CP-002/US-9)
-As a lifter, I want to see the name Liftbook wherever the product's name shows, so that I recognise it.
+### The product is called Fiare (CP-002/US-9)
+As a lifter, I want to see the name Fiare wherever the product's name shows, so that I recognise it.
 
-- **CP-002/US-9.AC-1**: Given the app installed on an Android phone and on an iPhone, when the user looks at the name under the app icon, then it reads "Liftbook" ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
-- **CP-002/US-9.AC-2**: Given the web app open in a browser, when the user looks at the browser tab, then its title is "Liftbook" ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
-- **CP-002/US-9.AC-3**: Given a user who signs up, or asks for a new code or a password reset code, when the account email arrives, then the product's name in the email's subject is "Liftbook", and the text "Fitness tracker" does not appear in the subject ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
+- **CP-002/US-9.AC-1**: Given the app installed on an Android phone and on an iPhone, when the user looks at the name under the app icon, then it reads "Fiare" ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
+- **CP-002/US-9.AC-2**: Given the web app open in a browser, when the user looks at the browser tab, then its title is "Fiare" ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
+- **CP-002/US-9.AC-3**: Given a user who signs up, or asks for a new code or a password reset code, when the account email arrives, then the product's name in the email's subject is "Fiare", and the text "Fitness tracker" does not appear in the subject ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
 - **CP-002/US-9.AC-5**: Given a user who signs up, or asks for a new code or a password reset code, when the account email arrives, then only the product name in the subject has changed; the sender and the rest of the email are as in CP-001.
 - **CP-002/US-9.AC-6**: Given the web app open in a browser, when the user looks at the icon in the browser tab, then it is the app icon of [CP-002/US-7](../../archive/visual-refresh/CP-002.md#us-7).
 - **CP-002/US-9.AC-7**: Given the published Android app and iOS app, when the Android package name and the iOS bundle id are compared with their values before this Brief, then they are unchanged.
-- **CP-002/US-9.AC-4**: Given the store listing texts of Google Play and the App Store (PLAN-001/TASK-57), when the PM reads the app's name in each, then it is "Liftbook" ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
+- **CP-002/US-9.AC-4**: Given the store listing texts of Google Play and the App Store (PLAN-001/TASK-57), when the PM reads the app's name in each, then it is "Fiare" ([CP-002/BR-5](../../archive/visual-refresh/CP-002.md#br-5)).
 
 ### Store screenshots of the restyled screens (CP-002/US-10)
 As the PM, I want store screenshots of the restyled screens, so that I can create the Google Play and App Store listings.
@@ -70,7 +70,7 @@ As the PM, I want store screenshots of the restyled screens, so that I can creat
 | Rule | Statement | Applies to |
 |---|---|---|
 | **CP-002/BR-4** | The wide layout is used in the web app when the window is at least 1024 px wide; narrower windows use the phone layout. | CP-002/US-2, CP-002/US-6 |
-| **CP-002/BR-5** | The product's name is "Liftbook", written like that everywhere the name shows. | CP-002/US-9 |
+| **CP-002/BR-5** | The product's name is "Fiare", written like that everywhere the name shows. | CP-002/US-9 |
 
 ## 4. Non-functional requirements
 | NFR | Requirement | Threshold | Verified by |
@@ -84,3 +84,4 @@ As the PM, I want store screenshots of the restyled screens, so that I can creat
 
 ## 6. Change log
 - 2026-12-19 CP-002 (BRF-003): dark theme, navigation bar, Liftbook name, app icon, wordmark, store screenshots.
+- 2026-12-21 FLC-058 (CP-002 v4): the product is named Fiare, not Liftbook.

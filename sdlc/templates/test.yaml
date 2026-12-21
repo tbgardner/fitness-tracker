@@ -47,6 +47,7 @@ strategy:
     infra: ""
     manual: ""
   environments: []
+  paid_services: []     # levels that use a paid service (ARCH §11.2): { service, levels: [e2e], per_run: "<units>" }
   test_data: ""
   ownership: ""
   nfr_approach: {}       # CP-000/NFR-n: how it is tested

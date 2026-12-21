@@ -197,7 +197,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         waitForScreen(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true), "sign-up")
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
-        // The keyboard covers the form's lower part since the Liftbook wordmark moved it down (FLC-040): close it first.
+        // The keyboard covers the form's lower part since the wordmark moved it down (FLC-040): close it first.
         closeKeyboard()
         find(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true)).click()
         press(ScreenText.SIGN_UP_BUTTON)

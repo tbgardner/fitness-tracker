@@ -66,7 +66,7 @@ As a lifter, I want to delete my account, so that my personal data is removed (G
 - {'Social sign-in (Google, Apple)': 'email and password is the only sign-in method.'}
 - Changing the account email address.
 - Self-service data export; GDPR data-access requests are handled by email.
-- A "Liftbook" sender name on the account emails (their subject names Liftbook, see look-and-brand).
+- A "Fiare" sender name on the account emails (their subject names Fiare, see look-and-brand).
 
 ## 6. Change log
 - 2026-12-19 CP-001 (BRF-001): sign-up with email verification and "Verify your email", login and logout, data isolation, account deletion.

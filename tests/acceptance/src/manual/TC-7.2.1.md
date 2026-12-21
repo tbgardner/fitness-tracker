@@ -17,7 +17,7 @@ The PM signs off one icon on Android and on iOS.
 - The board "App icon options" on the canvas "Liftbook UX design (UXD-002)". UXD-002 Q-1 chose option A, "Plate on lime".
 - A photo or screenshot of the home screen of an Android phone with the installed internal-testing build.
 - A photo or screenshot of the home screen of an iPhone with the installed internal-testing build.
-- A screenshot of the browser tab with the favicon and the title "Liftbook" (SPEC-002/US-9.AC-6: the favicon is this icon).
+- A screenshot of the browser tab with the favicon and the title "Fiare" (SPEC-002/US-9.AC-6: the favicon is this icon).
 
 ## Steps
 1. Install the newest internal-testing build on an Android phone and an iPhone.

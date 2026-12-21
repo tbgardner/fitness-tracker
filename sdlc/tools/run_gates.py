@@ -14,8 +14,8 @@ ART_DIR = os.path.dirname(PLAN_PATH)
 
 def _artifact_file(aid, root=None):
     """The artifact's file in `root` (default: this checkout): the Plan's folder first, then any feature folder under
-    sdlc/artifacts/ (a Brief of another feature, e.g. sdlc/artifacts/visual-refresh/BRF-003.md); `CON` is the product
-    constitution, sdlc/constitution.md (L-022)."""
+    sdlc/artifacts/ (a Brief of another feature, e.g. sdlc/artifacts/visual-refresh/BRF-003.md), then sdlc/archive/ (L-059);
+    `CON` is the product constitution, sdlc/constitution.md (L-022)."""
     root = root or ROOT
     if aid == 'CON':
         p = os.path.join(root, 'sdlc', 'constitution.md')
@@ -24,9 +24,12 @@ def _artifact_file(aid, root=None):
         p = os.path.join(root, os.path.relpath(ART_DIR, ROOT), aid + ext)
         if os.path.isfile(p):
             return p
-    hits = sorted(p for ext in ('.md', '.yaml')
-                  for p in glob.glob(os.path.join(root, 'sdlc', 'artifacts', '**', aid + ext), recursive=True))
-    return hits[0] if len(hits) == 1 else None
+    for base in ('artifacts', 'archive'):   # an archived Brief's artifact, e.g. one a fast-lane record changes (L-059)
+        hits = sorted(p for ext in ('.md', '.yaml')
+                      for p in glob.glob(os.path.join(root, 'sdlc', base, '**', aid + ext), recursive=True))
+        if hits:
+            return hits[0] if len(hits) == 1 else None
+    return None
 
 
 def _artifact_meta(path):

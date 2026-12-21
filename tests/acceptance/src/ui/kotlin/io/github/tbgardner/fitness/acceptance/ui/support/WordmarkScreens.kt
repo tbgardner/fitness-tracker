@@ -13,19 +13,19 @@ import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 
 /*
- * How the ui tests of PLAN-002/TASK-9 (SPEC-002/US-8) find the wordmark: the node with the accessibility label "Liftbook"
+ * How the ui tests of PLAN-002/TASK-9 (SPEC-002/US-8) find the wordmark: the node with the accessibility label "Fiare"
  * (DES-002 §3.2, "Any screen that shows the wordmark"). The screens are those UXD-002 §4 names: Log in, Sign up, Verify your
  * email, Password reset, and the rail of the wide layout (the web, 1024 px or more).
  */
 
 object WordmarkTexts {
-    const val LABEL = "Liftbook"
+    const val LABEL = "Fiare"
 }
 
-/** The wordmark: the node whose accessibility label is "Liftbook". */
+/** The wordmark: the node whose accessibility label is "Fiare". */
 fun ComposeUiTest.wordmark(): SemanticsNodeInteraction = onNode(hasContentDescription(WordmarkTexts.LABEL), useUnmergedTree = true)
 
-/** The wordmark is shown once on the screen [screen], with the text alternative "Liftbook". */
+/** The wordmark is shown once on the screen [screen], with the text alternative "Fiare". */
 fun ComposeUiTest.assertWordmarkShown(screen: String) {
     onAllNodes(hasContentDescription(WordmarkTexts.LABEL), useUnmergedTree = true).assertCountEquals(1)
     wordmark().assertExists("the wordmark with the text alternative \"${WordmarkTexts.LABEL}\" is shown on $screen")

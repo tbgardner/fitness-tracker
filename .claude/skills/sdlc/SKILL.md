@@ -45,7 +45,10 @@ Checkers are `python3 sdlc/tools/<name>.py`; run each with `-h` for its argument
    it. The coding role never writes the acceptance tests that judge it, and never reviews its own work: a review is a
    **fresh** session (or subagent) that gets only the packet, the diff and the test results, never this conversation.
 6. Run every checker of the row, and `bash sdlc/ci/sdlc-validate.sh`. Hand over only when they pass, or say exactly
-   what fails. Never weaken a check.
+   what fails. Never weaken a check. Before you run tests, a pipeline job or a script that uses a **paid service**
+   (users billed per month, a hosted API or model, cloud resources), check it against the Architecture's §11.2
+   (`_shared.md` §9a). If it isn't listed there for that use, stop and tell the human the service, the billed unit,
+   the units the run would use and the estimated cost, and run it only once they approve.
 7. **End the usage record** (section 4); it writes the ledger entry into the working tree. Commit it with the step.
 8. Open the change request: title `<ID> v<version>: <title>` for an artifact, `<PLAN>/<TASK-n>: <task title>` for a
    task (the pipeline's scope check reads it). Body: what the step produced, the IDs it covers, the open questions,

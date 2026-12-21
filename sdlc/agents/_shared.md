@@ -1,6 +1,6 @@
 ---
 card: shared
-version: 10
+version: 11
 applies_to: every agent role in sdlc/agents/
 ---
 
@@ -71,6 +71,13 @@ Never a standing answer: behaviour, a limit or a message the Change proposal doe
 - No secrets, tokens, keys or passwords in files, logs, commits, change request text or test output. Use the platform's secret store; reference secrets by name.
 - No real personal data in tests or fixtures. Use `example.com` addresses and the data from the Test design.
 - Never create accounts, spend money, accept terms or change cloud or platform settings. Those are human tasks (`executor: human`).
+
+## 9a. Paid services
+Running something can spend money too: a test that signs up users in a service billed per active user, calls a hosted API or model billed per request, or starts cloud resources billed per hour. The human must see that cost before it happens, and approve it.
+- Use a paid service only as the approved Architecture's §11.2 (Paid services in development and tests) lists it: that service, from that test level, job or step, within its estimate and with its guard in place. A product without that table has approved none.
+- Anything else stops before it runs: a service §11.2 doesn't list, a test level or job it doesn't name, more runs or units than its estimate, a guard that is missing or turned off. Raise a `blocking: yes` open question that names the service, what it bills (unit and price), how many units your run would use, the estimated cost, and the free allowance left when you can find it, and offer a way that costs nothing (a local stand-in, fixed test accounts, a smaller run). Don't run it to find out.
+- Code you write follows the same rule: a test, fixture, pipeline job or script that uses a paid service on every run is a cost the human approves in §11.2 before it is merged. Reuse fixed test accounts and data instead of creating new ones per run.
+- In the hand-over, every `checks` entry that used a paid service says so: `paid: <service>, <units>, ~<cost>`. Say it under `noticed` when existing code or a pipeline job already spends money that §11.2 doesn't list.
 
 ## 10. Writing
 - Plain English, short sentences. Use the Change proposal's glossary words for domain terms.

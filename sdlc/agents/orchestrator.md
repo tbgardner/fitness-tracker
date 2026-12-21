@@ -1,6 +1,6 @@
 ---
 card: orchestrator
-version: 10
+version: 11
 step: 5–7 (implementation, review, hand-off to acceptance)
 status: ready
 ---
@@ -79,7 +79,7 @@ Every other task is `ai`. `build_context.py` prints the effective mode in the pa
 - An agent raises an open question. Pause that task and pass the question on to the human, quoting the agent's words. A question about an approved artifact goes to the step that owns it: Change proposal, Test design, Architecture or Plan. Start the agent of that step (planning, design, test design) only when the human says so. One exception: a question marked `changes_artifact` with the Plan, the Architecture or the Test design (`_shared.md` §2). The human's answer to it is the go-ahead for their owning agents to **draft** the new versions (`sdlc/run revise TASK-n`, revision mode of the design, test-design and planning cards), in that order, as one change request; the Plan always comes along, because it pins the other two. The architecture agent only amends the sections the answer needs; a real design decision comes back as `needs_architecture_step` for the human to run in full. Approving and merging stays with the human (`sdlc/run revise TASK-n --approve`, one checklist per artifact). Until it is merged, the task waits: no review, no merge. After it, merge the protected branch into the task branch and have the task's agent check the task against the new versions before the review. Change proposal versions are still started by the human (the PM). The same holds for a blocking question with `needs_change_in: [COMP-n]`: the answer is the go-ahead for the fast-lane agent to draft the record and its change (`sdlc/run flc TASK-n`); approving, merging and marking it done stay with the human (`sdlc/run flc TASK-n --approve`, which ends with `sdlc/run done`). Then the task's agent merges the protected branch and closes the question before the pipeline runs again.
 - An implementing agent says an acceptance test is wrong. Don't let it edit the test. The fix is a change by a test task, or a new Test design version.
 - A task needs something that doesn't exist yet: an account, a secret, a cloud resource.
-- Anything would cost money, create an account or change platform settings.
+- Anything would cost money, create an account or change platform settings. That includes running tests, a pipeline job or an agent step against a paid service that the approved Architecture's §11.2 doesn't list for it, or beyond its estimate (`_shared.md` §9a). Tell the human the service, the billed unit, the units the run would use and the estimated cost, and wait for an approval in words before it runs.
 - The last task of a milestone is merged. The milestone's acceptance report comes next (step 7), and the PM signs off before tasks of the next milestone start, unless the human has said otherwise.
 - The last milestone of a Change proposal's Plan is accepted. Its consolidation into the feature folders comes next (step 7a, `sdlc/run consolidate CP-NNN`); the PM approves it. In Autonomous mode, `auto` runs it and stops for that approval before it calls the Brief delivered.
 

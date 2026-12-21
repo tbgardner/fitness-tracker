@@ -31,8 +31,8 @@ describe('Name and icon: infra', () => {
     expect(readRepoFile('iosApp', 'iosApp.xcodeproj', 'project.pbxproj')).toMatch(/ASSETCATALOG_COMPILER_APPICON_NAME\s*=\s*"?AppIcon"?\s*;/);
   });
 
-  test('TST-002 TC-9.1.1 the name under the app icon reads "Liftbook" on Android and iOS', () => {
-    expect([androidManifestLabel(), iosDisplayName()]).toEqual(['Liftbook', 'Liftbook']);
+  test('TST-002 TC-9.1.1 the name under the app icon reads "Fiare" on Android and iOS', () => {
+    expect([androidManifestLabel(), iosDisplayName()]).toEqual(['Fiare', 'Fiare']);
   });
 
   test('TST-002 TC-9.6.1 the icon in the browser tab is the app icon', () => {

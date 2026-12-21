@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The one source of the Liftbook wordmark: option 1, "Badge and name" (UXD-002 §3, DES-002 D-11).
+"""The one source of the Fiare wordmark: option 1, "Badge and name" (UXD-002 §3, DES-002 D-11).
 
-Icon A's badge (generate_icons.py's shapes on the accent), then "LIFT" in `text` and "BOOK" in `accent`, in the bundled
+Icon A's badge (generate_icons.py's shapes on the accent), then "FI" in `text` and "ARE" in `accent` (FLC-058: the product is named Fiare), in the bundled
 display face (Barlow Condensed Bold, drawn as outlines so a missing font can't change the logo). Run
 `python3 app/src/commonMain/icon/generate_wordmark.py` from the repository root; it writes
 app/src/commonMain/composeResources/drawable/wordmark.xml. Needs fontTools (`pip install fonttools`); the output is committed.
@@ -39,7 +39,7 @@ def main():
     baseline = (HEIGHT + CAP) / 2
     x = HEIGHT + GAP
     parts = []
-    for word, colour in (("LIFT", text), ("BOOK", icons.ACCENT)):
+    for word, colour in (("FI", text), ("ARE", icons.ACCENT)):
         pen = SVGPathPen(glyphs, ntos=num)
         for ch in word:
             name = cmap[ord(ch)]

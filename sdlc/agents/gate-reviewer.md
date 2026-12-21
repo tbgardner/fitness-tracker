@@ -1,6 +1,6 @@
 ---
 card: gate-reviewer
-version: 1
+version: 2
 step: 2–4 gates and their revisions, fast-lane records (autonomous run mode only)
 status: ready
 ---
@@ -37,7 +37,8 @@ change no file in the repository.
 3. **Questions:** every open question has an answer. An answer marked "Decided by the agent (to confirm)" is fine if
    it stays inside the parents; one that changes or adds to an approved Brief, Change proposal or UX design is not: `needs_human`.
 4. **The checklist:** a verdict for every item, in order, each with its reason. `true` only when you checked it.
-5. **Cost and risk:** anything the constitution doesn't already allow that adds running cost, creates an account,
+5. **Cost and risk:** anything the constitution doesn't already allow that adds running cost or a paid service used by
+   development or tests (a new or changed row in the Architecture's §11.2, a test level or task that uses one), creates an account,
    needs a secret or changes platform settings; any change to how identity, account deletion or permissions work
    (components with `review: human` in `sdlc/scope.yaml`); deleting or migrating user data; an `inferred` item the PM
    hasn't accepted. Each one is `needs_human`, however good the artifact is otherwise.

@@ -109,9 +109,17 @@ AGENT INSTRUCTIONS (delete when filled)
 | | | |
 
 ## 11. Cost estimate
+### 11.1 Running cost
 | Service | Assumption | Estimate / month |
 |---|---|---|
 | | | |
+
+### 11.2 Paid services in development and tests
+<!-- Every paid service that tests, pipeline jobs, agent steps or scripts use before release (Architecture rule 4a).
+Agents use only what is listed here, within its estimate (`agents/_shared.md` §9a). Write "None" if nothing is paid. -->
+| Service | Used by | Billed unit, free allowance | Estimate per run / month | Guard |
+|---|---|---|---|---|
+| | <e.g. e2e tests in the deploy job> | <e.g. per monthly active user, 10,000 free> | | <e.g. fixed test accounts, monthly cap> |
 
 ## 12. Acceptance criteria covered outside the API
 <!-- ACs handled by client-only logic, a managed service, or configuration. -->
@@ -135,6 +143,7 @@ AGENT INSTRUCTIONS (delete when filled)
 - [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
 - [ ] Every business rule and NFR has an implementation and verification (§7, §8)
 - [ ] Cost estimate within the Change proposal's cost NFR
+- [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
 - [ ] Data files approved by their owner (e.g. PM for product content)
 - [ ] No open questions remain
 

@@ -1,0 +1,97 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the PM and the tech
+# lead) after the PM's request of 2026-12-21: the name "Liftbook" is taken in the App Store, so the product is named "Fiare"
+# on the web, Android and iOS. CP-002 and the rest of BRF-003 are archived; Fast lane rule 7 (framework L-059) lets this
+# record change them, with the new versions written in place in sdlc/archive/visual-refresh/.
+
+id: FLC-058
+version: 1
+type: small_change         # CP-002/BR-5's name and the criteria that quote it; no behaviour changes
+title: "Name the product Fiare instead of Liftbook"
+status: approved           # draft | in_review | approved | done | rejected
+origin: >
+  Request by the PM (project thread, 2026-12-21): "Liftbook" is already taken in the iOS App Store, so the app can't be listed
+  under it. The PM chose "Fiare" (Romanian for "irons") for all three apps: web, Android and iOS.
+created: 2026-12-21
+drafted_by: "Claude (project thread), for the PM and the tech lead"
+
+affects:
+  acceptance_criteria: [CP-002/US-8.AC-1, CP-002/US-8.AC-2, CP-002/US-9.AC-1, CP-002/US-9.AC-2, CP-002/US-9.AC-3,
+                        CP-002/US-9.AC-4]
+  rules: [CP-002/BR-5]
+  nfrs: []
+  test_cases: [TST-002/TC-8.1.1, TST-002/TC-8.2.1, TST-002/TC-9.1.1, TST-002/TC-9.2.1, TST-002/TC-9.3.1, TST-002/TC-9.3.2,
+               TST-002/TC-9.3.3, TST-002/TC-9.4.1]
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # D-9 and D-11 keep their decisions with the new name
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one word in each place D-9 lists, the wordmark drawable, the tests
+
+artifact_changes:
+  - artifact: CP-002
+    from_version: 3
+    to_version: 4
+    change: >-
+      "Liftbook" becomes "Fiare" in the Summary, the Glossary's Wordmark, US-8's title and US-8.AC-1, US-8.AC-2, US-9's title,
+      story and US-9.AC-1 to US-9.AC-4, BR-5 and section 7. Nothing else changes.
+  - artifact: TST-002
+    from_version: 6
+    to_version: 7
+    change: >-
+      Parent CP-002 v4. TC-8.1.1, TC-8.2.1, TC-9.1.1, TC-9.2.1, TC-9.3.1 to TC-9.3.3 and TC-9.4.1 expect "Fiare" (the subject
+      "Verify your new Fiare account"); strategy's notes on the label and the subject follow. Steps and levels unchanged.
+  - artifact: ARCH-002
+    from_version: 5
+    to_version: 6
+    change: >-
+      Parent CP-002 v4. The name is "Fiare" in §1, COMP-2, §3.2, D-9 (subject "Verify your new Fiare account") and §14; the
+      package name and bundle id stay io.github.tbgardner.fitness. Questions and changelog rows keep the old name as history.
+  - artifact: UXD-002
+    from_version: 4
+    to_version: 5
+    change: >-
+      Parent CP-002 v4. §1 and §6 name Fiare; §3 Wordmark: icon A's badge, then "Fi" in `text` and "are" in `accent`, upper
+      case in the display face (the same two-tone design, the name changed). The canvas boards keep the old name.
+
+task:
+  id: FLC-058/TASK-1
+  title: "Name the app Fiare on Android, iOS and the web, in the wordmark and in the account email subject"
+  type: frontend
+  executor: agent
+  size: S
+  review: human              # touches identity (COMP-4, Review rule 6)
+  covers: [CP-002/US-8.AC-1, CP-002/US-8.AC-2, CP-002/US-9.AC-1, CP-002/US-9.AC-2, CP-002/US-9.AC-3, CP-002/US-9.AC-4]
+  tests: [TST-002/TC-8.1.1, TST-002/TC-8.2.1, TST-002/TC-9.1.1, TST-002/TC-9.2.1, TST-002/TC-9.3.1, TST-002/TC-9.3.2,
+          TST-002/TC-9.3.3, TST-002/TC-9.4.1]
+  writes_tests: [TST-002/TC-8.2.1, TST-002/TC-9.1.1, TST-002/TC-9.2.1, TST-002/TC-9.3.1, TST-002/TC-9.3.2, TST-002/TC-9.3.3,
+                 TST-002/TC-9.4.1]
+  components: [COMP-2, COMP-3, COMP-4]
+  may_change: ['ROADMAP.md']   # the BRF-002 note on a named email sender
+  context:
+    - "ARCH-002 D-9: the places the name shows; D-11: the wordmark drawable"
+    - "app/src/commonMain/icon/generate_wordmark.py: the one source of the wordmark"
+  change: >
+    1. AndroidManifest.xml android:label, iosApp Info.plist CFBundleDisplayName and wasmJsMain index.html <title>: "Fiare".
+    2. generate_wordmark.py draws "FI" in `text` and "ARE" in the accent; wordmark.xml regenerated (102.34 x 32 dp);
+    Controls.kt: WORDMARK_LABEL "Fiare" and the new width; PlaceKeepingTest's expected width.
+    3. infra/lib/identity/fitness-user-pool.ts: VERIFICATION_EMAIL_SUBJECT "Verify your new Fiare account", and its CDK test.
+    4. The acceptance tests of the cases above and their support code expect "Fiare"; manual cases TC-7.2.1 and TC-9.4.1 too.
+    5. The feature folders look-and-brand, accounts and product follow CP-002 v4, TST-002 v7, ARCH-002 v6 and UXD-002 v5.
+    The Android package name, the iOS bundle id and the app icon don't change.
+  definition_of_done:
+    - "The pull-request pipeline passes (app, infra and acceptance ui tests); sdlc validators pass"
+    - "After merge: a deploy run started by hand passes TC-9.2.1 (tab title) and deploys the new email subject to prod"
+    - "After merge: the next release shows Fiare under the icon on Android and iOS (TC-9.1.1)"
+    - "PM (by hand, outside the repository): the app's name is Fiare in the App Store Connect and Play Console listings (TC-9.4.1)"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-21 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-21 }          # small_change, rewords approved criteria and cases
+
+links:
+  reviews: []
+  release: null

@@ -12,6 +12,7 @@ import yaml
 from sdlc_lib import find_root, front_matter, consolidation, proposal_plans
 
 LINK = re.compile(r'(\]\()([^)\s#]+)(#[^)\s]*)?(\))')
+PART = re.compile(r'''(?<![\w-])artifacts['"]''')   # the artifacts folder as a quoted part of a path (L-057)
 
 
 def brief_folder(root, brf):
@@ -65,6 +66,17 @@ def problems(root, brf):
     r = subprocess.run(['git', 'grep', '-l', '-F', prefix, '--', '.', ':(exclude)sdlc/**'], cwd=root,
                        capture_output=True, text=True)
     users = [l for l in r.stdout.splitlines() if l.strip()]
+    # A path built from parts (path.join('sdlc', 'artifacts', 'visual-refresh', …)) has no prefix to find: a file that
+    # names the area and the artifacts folder as a separate part reads it too (L-057).
+    r = subprocess.run(['git', 'grep', '-l', '-F', area, '--', '.', ':(exclude)sdlc/**'], cwd=root,
+                       capture_output=True, text=True)
+    for f in r.stdout.splitlines():
+        try:
+            text = open(os.path.join(root, f), encoding='utf-8', errors='replace').read()
+        except OSError:
+            continue
+        if f not in users and PART.search(text) and re.search(r'[\'"/]' + re.escape(area) + r'[\'"/]', text):
+            users.append(f)
     if users:
         out.append(f'files outside sdlc/ read {prefix} (point them at sdlc/features/product/ or a file of their own): '
                    + ', '.join(users[:10]))

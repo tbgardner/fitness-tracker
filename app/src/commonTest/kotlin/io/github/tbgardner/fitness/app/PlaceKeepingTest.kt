@@ -61,9 +61,9 @@ class PlaceKeepingTest {
     fun theWordmarkHasItsFullSizeInTheFirstFrame() = runComposeUiTest {
         setContent { Wordmark() }
 
-        val first = onNodeWithContentDescription("Liftbook").getBoundsInRoot()
+        val first = onNodeWithContentDescription("Fiare").getBoundsInRoot()
         // The bounds are rounded to whole pixels.
-        assertTrue(abs(first.width.value - 145.63f) < 1f, "width ${first.width}")
+        assertTrue(abs(first.width.value - 102.34f) < 1f, "width ${first.width}")
         assertTrue(abs(first.height.value - 32f) < 1f, "height ${first.height}")
     }
 

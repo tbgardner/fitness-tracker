@@ -18,7 +18,7 @@ import kotlin.test.Test
 import kotlin.time.ExperimentalTime
 
 /**
- * The Liftbook wordmark (SPEC-002/US-8) on the screens UXD-002 §4 names, on the shared screens with the clients faked (TST-002 ui).
+ * The Fiare wordmark (SPEC-002/US-8) on the screens UXD-002 §4 names, on the shared screens with the clients faked (TST-002 ui).
  * One test per screen, each named after its case. "In direction A's look" of TC-8.1.1 is the PM's manual sign-off (TC-1.1.1);
  * the test asserts the wordmark is shown on each screen the UX design names.
  */
@@ -68,17 +68,17 @@ class WordmarkUiTest {
         scanAccessibility()
     }
 
-    // ---- TC-8.2.1: the wordmark has the text alternative "Liftbook" (found by that label on each screen that shows it) ----
+    // ---- TC-8.2.1: the wordmark has the text alternative "Fiare" (found by that label on each screen that shows it) ----
 
     @Test
-    fun `tst_002_tc_8_2_1 the wordmark on Log in has the text alternative Liftbook`() = runComposeUiTest {
+    fun `tst_002_tc_8_2_1 the wordmark on Log in has the text alternative Fiare`() = runComposeUiTest {
         val api = startApp(FakeCognitoClient())
         assertWordmarkShown("Log in")
         api.close()
     }
 
     @Test
-    fun `tst_002_tc_8_2_1 the wordmark on Sign up has the text alternative Liftbook`() = runComposeUiTest {
+    fun `tst_002_tc_8_2_1 the wordmark on Sign up has the text alternative Fiare`() = runComposeUiTest {
         val api = startApp(FakeCognitoClient())
         click(AuthTexts.SIGN_UP)
         assertWordmarkShown("Sign up")
@@ -86,7 +86,7 @@ class WordmarkUiTest {
     }
 
     @Test
-    fun `tst_002_tc_8_2_1 the wordmark on Verify your email has the text alternative Liftbook`() = runComposeUiTest {
+    fun `tst_002_tc_8_2_1 the wordmark on Verify your email has the text alternative Fiare`() = runComposeUiTest {
         val api = startApp(FakeCognitoClient())
         chooseVerifyYourEmail()
         assertWordmarkShown("Verify your email")
@@ -94,7 +94,7 @@ class WordmarkUiTest {
     }
 
     @Test
-    fun `tst_002_tc_8_2_1 the wordmark on Password reset has the text alternative Liftbook`() = runComposeUiTest {
+    fun `tst_002_tc_8_2_1 the wordmark on Password reset has the text alternative Fiare`() = runComposeUiTest {
         val api = startApp(FakeCognitoClient())
         click(AuthTexts.FORGOT_PASSWORD)
         assertWordmarkShown("Password reset")
@@ -102,7 +102,7 @@ class WordmarkUiTest {
     }
 
     @Test
-    fun `tst_002_tc_8_2_1 the wordmark on the rail has the text alternative Liftbook`() = runComposeUiTest {
+    fun `tst_002_tc_8_2_1 the wordmark on the rail has the text alternative Fiare`() = runComposeUiTest {
         startSignedIn(WindowWidth.WIDE, allowWide = true)
         assertWordmarkShown("the rail")
     }

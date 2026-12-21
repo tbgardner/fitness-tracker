@@ -54,7 +54,7 @@ export function verificationTemplateFields(template: Template): VerificationTemp
 
 /**
  * The template fields as they are before PLAN-002 (recorded from the unchanged app, DES-002 D-9 and TST-002 test_data).
- * A later task that sets the subject to "Verify your new Liftbook account" changes `emailSubject` and
+ * A later task that sets the subject to "Verify your new Fiare account" changes `emailSubject` and
  * `emailVerificationSubject` only: every other field stays as it is here.
  */
 export const BEFORE_BRIEF_VERIFICATION_FIELDS: VerificationTemplateFields = {
