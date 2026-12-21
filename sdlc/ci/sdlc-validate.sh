@@ -67,6 +67,10 @@ done
 if compgen -G "$root/sdlc/features/*/spec.md" > /dev/null; then
   run "feature folders" python3 "$tools/check_feature.py" --root "$root"
 fi
+# Release records (conventions: Release; L-060): their form; approval is checked by `sdlc/run release --approve`
+if compgen -G "$root/sdlc/releases/REL-*.yaml" > /dev/null; then
+  run "release records" python3 "$tools/build_release.py" --check-all --root "$root"
+fi
 # PI records (conventions: PI), only with cadence: pi
 for pi in "$root"/sdlc/pi/PI-*.yaml; do
   run "$(basename "$pi" .yaml) PI checks" python3 "$tools/check_pi.py" "$pi"

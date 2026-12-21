@@ -418,13 +418,15 @@ def brief_of(root, subject, _seen=None):
     seen.add(s)
     if s in ('CON', 'framework', 'product') or s.startswith('CON/'):
         return None
+    if re.fullmatch(r'REL-\d+(?:/.*)?', s):   # a release is its own step, shipping any Briefs' milestones (L-060)
+        return None
     m = re.fullmatch(r'(PLAN-\d+)/TASK-\d+', s)
     if m:
         return brief_of(root, m.group(1), seen)
     m = re.fullmatch(r'ACC-(\d+)-MS-\d+', s)
     if m:
         return brief_of(root, f'PLAN-{m.group(1)}', seen)
-    m = re.fullmatch(r'(CP|UXD|ARCH|TST|PLAN|BRF|REL|FBK|FLC)-\d+(?:/.*)?', s)
+    m = re.fullmatch(r'(CP|UXD|ARCH|TST|PLAN|BRF|FBK|FLC)-\d+(?:/.*)?', s)
     if not m:
         raise LookupError(f'unrecognised subject: {subject!r}')
     art = s.split('/')[0]
@@ -439,8 +441,6 @@ def brief_of(root, subject, _seen=None):
         nxt = _parent(d, 'CP-')
     elif kind == 'PLAN':
         nxt = _parent(d, 'ARCH-')
-    elif kind == 'REL':
-        nxt = d.get('plan')
     elif kind == 'FBK':
         nxt = d.get('brief')
     else:  # FLC

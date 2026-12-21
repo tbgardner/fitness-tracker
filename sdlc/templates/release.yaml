@@ -1,42 +1,50 @@
-# REL — release record (template). One per release to production. Mostly generated; frozen once
-# the release is complete or rolled back.
+# REL — release record (template). One per release to production: the PM decides when to release, and one release
+# ships the accepted milestones of any number of Plans and Briefs (L-060). A Brief is finished at acceptance, not at
+# release. `sdlc/run release --version X.Y.Z` builds the generated parts (build_release.py), the release agent writes
+# rollout, rollback and release notes, the PM and tech lead approve it, and the person releasing marks how it ended.
+# Frozen once released or rolled back.
 
 id: REL-000
 type: release
 version: "<semantic version, e.g. 1.0.0>"
-plan: PLAN-000
-milestones: [MS-1]
+targets: [android, ios]    # what this release ships: web | backend | android | ios. A product whose web and backend
+                           # reach production on every merge (a deploy pipeline with its own approval) lists only the stores
+milestones: [PLAN-000/MS-1]  # generated: accepted milestones not in an earlier release (rolled-back ones count as not released)
+briefs: [BRF-000]          # generated from the milestones
 date: YYYY-MM-DD
 status: planned            # planned | approved | in_progress | released | rolled_back
 
-contents:
-  change_requests: []      # merged change requests included
-  tasks: []                # PLAN-000/TASK-n
-  commit: "<commit deployed>"
+contents:                  # generated
+  tasks: []                # PLAN-000/TASK-n of the milestones
+  commit: "<commit released>"
   contract_version: "<API contract version, e.g. 2.0.0>"
   data_changes: []         # migrations or data backfills, each with how it is undone
 
-evidence:                  # all must be present before approval
+evidence:                  # generated from the acceptance reports; all must hold before approval
   acceptance: [ACC-000-MS-1]   # signed acceptance reports
-  nfr_checks: []               # { id: CP-000/NFR-1, status: pass, evidence: "" }
-  open_issues: []              # known issues shipped on purpose, each with the PM's acceptance
-  quarantined_tests: []        # must be empty, or each listed with a written exception
+  nfr_checks: []               # { id: CP-000/NFR-1, status: pass, evidence: ACC-000-MS-1 }
+  open_issues: []              # known issues shipped on purpose: { id, text, accepted_by: <the PM> }
+  quarantined_tests: []        # must be empty, or each with a written `exception`
 
-rollout:
-  backend: "<how it is deployed, e.g. pipeline to prod after approval>"
-  web: ""
+rollout:                   # written by the release agent
+  steps: []                # the runbook the person releasing follows, in order: store listings, privacy forms,
+                           # reviewer account, submission, staged rollout, production deploys, smoke test
+  backend: "<how it is deployed, e.g. pipeline to prod after approval>"   # only with target backend
+  web: ""                  # only with target web
   mobile:                  # store releases can't be pulled back: use staged rollout
-    - { store: "<e.g. Google Play>", track: "<e.g. production>", rollout: "<e.g. 20% then 100%>", status: not_submitted }
+    - { store: "<e.g. Google Play>", target: android, track: "<e.g. production>", rollout: "<e.g. 20% then 100%>", status: not_submitted }
   smoke_test: { status: null, run: null }   # after deployment, in production
 
-rollback:
+rollback:                  # written by the release agent
   trigger: "<what makes us roll back, e.g. smoke test fails or error rate above alarm>"
   steps: []                # e.g. redeploy previous version; halt staged store rollout
   data: ""                 # how data changes are reversed, or why none are needed
 
-release_notes:             # generated from the stories delivered, in user language
+release_notes:             # written by the release agent from the stories delivered, in user language
   users: ""
-  store_listing: ""
+  store_listing: ""        # with a mobile target
 
 approvals:
-  release: { by: null, at: null }   # human gate before production
+  release: { by: null, at: null }   # human gate before production (`sdlc/run release REL-000 --approve`)
+
+history: []                # status changes after approval: { status, by, at, notes } (`sdlc/run release REL-000 --mark …`)

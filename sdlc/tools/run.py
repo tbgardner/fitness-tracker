@@ -76,8 +76,18 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   agent consolidates its items into the feature folders its `features` names; opens
                                   "Consolidate CP-nnn into …" and waits for the PM; --approve merges it
   sdlc/run archive BRF-nnn [--dry-run] | --approve [--as NAME]
-                                  once a Brief is released and consolidated: moves its artifacts to sdlc/archive/,
-                                  rewrites the links to them, opens "Archive BRF-nnn"; --approve merges it
+                                  once a Brief's milestones are accepted and it is consolidated (released or not):
+                                  moves its artifacts to sdlc/archive/, rewrites the links to them, opens
+                                  "Archive BRF-nnn"; --approve merges it
+  sdlc/run release                step 8, its own step (L-060): accepted milestones not released yet, the open release
+  sdlc/run release --version X.Y.Z [--targets android,ios] [--milestones PLAN-nnn/MS-n,…] [--dry-run]
+                                  when you decide to ship: a release record REL-nnn for every accepted milestone not
+                                  released yet (of any Plans and Briefs); the release agent writes rollout, rollback
+                                  and release notes; opens "Release REL-nnn (X.Y.Z)". Deploys and submits nothing
+  sdlc/run release REL-nnn --approve [--accept-issues] [--as NAME] [--yes]
+                                  the PM and tech lead approve it (Release rule 1 checked) and merge it
+  sdlc/run release REL-nnn --mark in_progress|released|rolled_back [--smoke RUN] [--notes TEXT] [--as NAME]
+                                  after you did its rollout.steps: records how it went
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
   sdlc/run answer ARTIFACT-ID --answer "Q-1: …" [--answer …] | --accept-recommendations [--except Q-n,…] [--as NAME]
                                   your answers to a draft artifact's open questions (Brief, Change proposal, Architecture, Test design,
@@ -118,7 +128,7 @@ Exit code 1 when the step failed or isn't allowed now."""
 #   run_flc        flc and done (fast-lane changes)
 #   run_steps      status and the task steps S1–S7: start, implement, pr, adopt, review, fix, merge, records; rerun
 #   run_task       task (the steps in order)
-#   run_finish     ship, accept, consolidate, close and confirm
+#   run_finish     ship, accept, consolidate, archive, release, close and confirm
 #   run_auto       use, wave, auto and digest
 import argparse
 from run_core import BASE
@@ -128,7 +138,7 @@ from run_flc import cmd_done, cmd_flc
 from run_steps import (cmd_adopt, cmd_fix, cmd_implement, cmd_merge, cmd_pr, cmd_records, cmd_rerun, cmd_review,
                        cmd_start, cmd_status)
 from run_task import cmd_task
-from run_finish import cmd_accept, cmd_archive, cmd_close, cmd_confirm, cmd_consolidate, cmd_ship
+from run_finish import cmd_accept, cmd_archive, cmd_close, cmd_confirm, cmd_consolidate, cmd_release, cmd_ship
 from run_auto import cmd_auto, cmd_digest, cmd_use, cmd_wave
 
 
@@ -232,13 +242,29 @@ def main():
     p.add_argument('--yes', action='store_true', help='with --approve: skip the confirmation question')
     p.add_argument('--dry-run', action='store_true', help='write the packet and stop')
     p.set_defaults(fn=cmd_consolidate)
-    p = sub.add_parser('archive', help="move a released, consolidated Brief's artifacts to sdlc/archive/; --approve "
+    p = sub.add_parser('archive', help="move an accepted, consolidated Brief's artifacts to sdlc/archive/; --approve "
                                        'merges the change request')
     p.add_argument('brief', help='BRF-nnn')
     p.add_argument('--approve', action='store_true', help='approve and merge the open archive change request')
     p.add_argument('--as', dest='as_', help='with --approve: your name and role; default: git user.name')
     p.add_argument('--dry-run', action='store_true', help='check only')
     p.set_defaults(fn=cmd_archive)
+    p = sub.add_parser('release', help='step 8, when you decide to ship: what waits for a release; --version drafts a '
+                                       'release record; REL-nnn --approve or --mark records the gate and the outcome')
+    p.add_argument('release', nargs='?', help='REL-nnn, with --approve or --mark')
+    p.add_argument('--version', help='draft a release with this version, e.g. 1.0.0')
+    p.add_argument('--targets', help='with --version: what it ships, of web,backend,android,ios (default: android,ios)')
+    p.add_argument('--milestones', help='with --version: only these accepted milestones, e.g. PLAN-001/MS-1,PLAN-002/MS-1 '
+                                        '(default: every accepted milestone not released yet)')
+    p.add_argument('--approve', action='store_true', help='approve the open release change request and merge it')
+    p.add_argument('--accept-issues', action='store_true', help='with --approve: you accept shipping its open issues')
+    p.add_argument('--mark', choices=['in_progress', 'released', 'rolled_back'], help='record how the rollout went')
+    p.add_argument('--smoke', metavar='RUN', help='with --mark: the production smoke-test run that passed')
+    p.add_argument('--notes', help='with --mark: what happened')
+    p.add_argument('--as', dest='as_', help='your name and role; default: git user.name')
+    p.add_argument('--yes', action='store_true', help='with --approve: skip the confirmation question')
+    p.add_argument('--dry-run', action='store_true', help='with --version: say what it would ship; change nothing')
+    p.set_defaults(fn=cmd_release)
     p = sub.add_parser('ship', help='push this branch, open its change request, wait for the pipeline, merge, then pull '
                                     f'{BASE}: for changes made by hand')
     p.add_argument('--title', help="the change request's title (default: the commit's subject, or the branch name)")

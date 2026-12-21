@@ -6,7 +6,8 @@
 #   least one task. A task that covers nothing upstream is not allowed (scope creep).
 # - One task = one change request (pull/merge request), reviewable in under an hour: size S or M. Split anything bigger.
 # - Order: walking skeleton first (one thin end-to-end path deployed), then features, then
-#   hardening (NFR verification), then release.
+#   hardening (NFR verification). No launch in a Plan (Plan rule 18): no store-release milestone, no task that submits
+#   to a store or launches; releasing is its own step (`sdlc/run release`), when the PM decides.
 # - Prefer tasks that can run in parallel: minimise depends_on, never create cycles.
 # - Number tasks in run order: TASK-1 first, no task depends on a higher number; parallel tasks get consecutive
 #   numbers (by wave, then milestone). Renumbering a plan with merged work: a new version with a `renumbered` entry.
@@ -15,7 +16,7 @@
 # - Harness first (Plan rule 14): one task per test level above unit with `harness_for: [<level>]`, proving the level's
 #   harness with a smoke test (and committing a local stand-in for levels that run against a deployed environment).
 #   Every test task writing cases at that level depends on it.
-# - Tasks needing a human (accounts, payments, store submissions, approvals) use executor: human.
+# - Tasks needing a human (accounts, payments, approvals) use executor: human.
 # - This file is approved as a whole and then never edited. Task progress (todo / in progress /
 #   done, change-request links) lives in the tracker, not here. Scope changes = new plan version.
 

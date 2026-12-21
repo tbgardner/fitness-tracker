@@ -8,7 +8,9 @@ cadence: pi   — reads the PI record whose sprints cover the date (or the next 
                for the coming sprint, every scheduled milestone whose Plan isn't approved and every `briefs_ready`
                Brief that is due by the end of the current sprint, with the artifacts still missing or unapproved.
                Anything that should already be approved is listed as overdue.
-Both: lists every delivered Change proposal not yet consolidated into its feature folders (step 7a).
+Both: lists every delivered Change proposal not yet consolidated into its feature folders (step 7a), and the accepted
+      milestones not released yet with the open release (step 8, its own step: a to-do, never a problem; L-060), and the
+      feedback reports due 2 and 6 weeks after each release, per Brief it shipped (step 9; L-061).
 Both: a product with Briefs but no sdlc/constitution.md is a problem; a constitution not yet approved is listed first.
 Exit code 0 when nothing is overdue, over the limit or missing, 1 otherwise (so a pipeline or a script can use it)."""
 import argparse, datetime, glob, os, re, sys, yaml
@@ -171,7 +173,14 @@ def readiness(root, today=None, want_pi=None):
     else:
         lines, problem = flow_lines(arts, int(con.get('planning_wip', 2)))
     c_lines, c_problem = constitution_lines(os.path.isfile(cp), con, arts)
-    return c_lines + lines + consolidation_lines(root, arts), problem or c_problem
+    return c_lines + lines + consolidation_lines(root, arts) + release_lines(root), problem or c_problem
+
+
+def release_lines(root):
+    """Step 8 (conventions: Release; L-060): what is accepted and waits for a release the PM decides on; step 9
+    (conventions: Feedback; L-061): the feedback reports due after a release."""
+    from build_release import feedback_lines, status_lines
+    return status_lines(root) + feedback_lines(root)
 
 
 def consolidation_lines(root, arts):
