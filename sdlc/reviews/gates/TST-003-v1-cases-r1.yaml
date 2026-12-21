@@ -1,0 +1,39 @@
+id: GATE-TST-003-v1-cases-r1
+type: gate
+artifact: TST-003
+version: 1
+part: cases
+round: 1
+date: 2026-12-21
+stands_in_for: pm
+agent: gate-reviewer@2 (Claude Code / claude-opus-5-5)
+author: test-design@4
+outcome: approve
+summary: Checked the 36 cases of TST-003 v1 against CP-003 v1, the Test design rules 2, 3, 4 (kind) and 6, and the Musts of
+  run 3a. Every CP-003 AC (US-1.AC-1..5, US-2.AC-1..3, US-3.AC-1..5, US-4.AC-1..2, US-5.AC-1..4, US-6.AC-1..3, US-7.AC-1..3)
+  has at least one case. Every case ID matches its first `verifies` entry, and every `level` is left empty. Each expected
+  result traces to the AC, a CP-003 business rule or NFR, or the CP-001/CP-002 item the AC names (CP-001/US-1.AC-3, US-1.AC-12,
+  US-2.AC-2, NFR-6; CP-002/US-9.AC-3). Q-1 was decided by the agent and stays inside the parents, because CON/P-14 is unchanged.
+  The cases add no cost, account, secret or permission change. Approved.
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: TC-1.1.1
+  text: The `then` adds "the address stays on fiare.app", which US-1.AC-1 doesn't state word for word. It follows from US-1
+    (the web app is opened at fiare.app) and from BR-1, so it doesn't add behaviour.
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: TC-6.2.2, TC-2.1.2, TC-6.1.2, TC-7.1.2, TC-7.2.2
+  text: 'These negative cases go beyond the wording of their ACs. Each one rests on a parent item: BR-2 (each environment
+    serves only its own accounts) with CP-001/US-2.AC-2, and NFR-1 (0 successful requests over plain HTTP).'
+  fix: None needed.
+- id: G-3
+  severity: note
+  where: TC-4.1.1, TC-4.1.2, TC-4.2.1, TC-3.4.1
+  text: These cases sign up and send real account emails on prod. The strategy part (run 3c) has to keep them within CP-003/NFR-6
+    ($0 added test cost) and Test design rule 14. This is not a cases issue.
+  fix: 'For run 3c: choose the levels and test data with NFR-6 in mind.'
+earlier_findings: []
+needs_human: null
