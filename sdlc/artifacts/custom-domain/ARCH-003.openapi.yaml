@@ -1,0 +1,14 @@
+# ARCH-003 adds, changes and removes no API operation. ARCH-001.openapi.yaml (2.2.1) stays the contract of the product.
+# This file records the addresses that contract is served at once ARCH-003 is built (D-4).
+openapi: 3.1.0
+info:
+  title: Fitness tracker API (custom domain)
+  version: 1.0.0
+  description: No operation of its own (ARCH-003 D-4, §6).
+  x-sdlc-artifact: ARCH-003
+servers:
+  - url: https://api.fiare.app
+    description: prod
+  - url: https://api.dev.fiare.app
+    description: dev
+paths: {}
