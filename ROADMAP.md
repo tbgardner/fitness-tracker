@@ -8,7 +8,7 @@ to change the priorities; remove an item once its Brief is approved.
 |---|---|---|
 | 1 | [Custom domain for the web app](#1-custom-domain-for-the-web-app) | Planned as BRF-002, not written yet |
 | 2 | [Import workouts from a handwritten notebook with the camera](#2-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
-| 3 | [Redesign the calendar and add-workout screens on web](#3-redesign-the-calendar-and-add-workout-screens-on-web) | Idea |
+| 3 | [Improve workout logging and the calendar](#3-improve-workout-logging-and-the-calendar) | Idea |
 
 ## 1. Custom domain for the web app
 
@@ -30,9 +30,34 @@ the app without typing it in.
   text recognition or a cloud service, and what that costs), how the user checks and corrects what was read before it is
   saved, and how exercises written in the notebook are matched to the app's exercises.
 
-## 3. Redesign the calendar and add-workout screens on web
+## 3. Improve workout logging and the calendar
 
-Redesign the calendar and the screen for adding a workout in the web app, so they make use of a desktop-sized window
-rather than the phone layout.
+Make logging a workout quicker and clearer, and redesign the calendar and the add-workout screens, on every platform
+(the screens are shared Compose UI, so most changes land on Android, iOS and web together). Collected from Tibi's own
+use of the app (2026-12-21) and bundled with the earlier web redesign idea, since they change the same screens.
 
-- Builds on the current calendar and workout logging, and on the visual refresh (BRF-003).
+Exercises:
+
+- Add regular (bodyweight) pull-ups to the exercise list. Question for the Brief: the catalogue holds only exercises
+  with external weight because a set needs weight > 0 (CP-001/BR-4, BRF-001 Q-9), so this means deciding how a
+  bodyweight set is logged (no weight, body weight, or added weight that may be 0) and whether other bodyweight
+  exercises (chin-ups, dips, push-ups) come with it.
+- Redesign the exercise list as cards, each showing the movement or the muscles it works, instead of the current plain
+  list. Question for the Brief: an illustration of the movement, a muscle map, or both, and where the images come from.
+
+Logging sets:
+
+- Add the next set automatically once the previous set's data is filled in, instead of tapping "Add set" each time.
+- Give buttons icons so they read as buttons, starting with a plus icon on "Add set" and "Add exercise".
+- Show progress while a workout is saved: go back to the calendar straight away and show a spinner on the workout's day
+  until the save finishes. Question for the Brief: what the user sees and can do if the save then fails.
+
+Calendar:
+
+- Show the month and year (for example "December 2026") between the month arrows, instead of "Previous month" and
+  "Next month" labels.
+- Move the "Log workout" button from the top of the calendar to the bottom, and stop showing two "Log workout" buttons
+  once a date is selected.
+- On web, use a desktop-sized window for the calendar and the add-workout screen rather than the phone layout.
+
+Builds on the current calendar and workout logging, and on the visual refresh (BRF-003, archived).
