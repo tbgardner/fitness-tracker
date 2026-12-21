@@ -6,7 +6,7 @@ to change the priorities; remove an item once its Brief is approved.
 
 | # | Feature | Status |
 |---|---|---|
-| 1 | [Custom domain for the web app](#1-custom-domain-for-the-web-app) | Planned as BRF-002, not written yet |
+| 1 | [Custom domain for the web app](#1-custom-domain-for-the-web-app) | Brief [BRF-002](sdlc/artifacts/custom-domain/BRF-002.md) in draft |
 | 2 | [Import workouts from a handwritten notebook with the camera](#2-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
 | 3 | [Improve workout logging and the calendar](#3-improve-workout-logging-and-the-calendar) | Idea |
 
