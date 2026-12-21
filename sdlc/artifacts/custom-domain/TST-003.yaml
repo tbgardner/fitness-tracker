@@ -1,0 +1,360 @@
+# TST-003 — acceptance test design for the custom domain
+# Cases part (run 3a), written from CP-003 v1 only (black-box). The strategy part and each case's `level` are added by
+# run 3c, after the Architecture is approved.
+
+id: TST-003
+type: test
+title: "Fiare — custom domain for the web app and account emails"
+version: 1
+status: draft
+parents:
+  - id: CP-003
+    version: 1   # cases are written from this
+owner: "Tiberiu (PM for cases, tech lead for strategy)"
+drafted_by: "AI (test-design agent)"
+created: 2026-12-21
+updated: 2026-12-21
+approvals:
+  cases: { by: null, at: null }       # PM
+  strategy: { by: null, at: null }    # tech lead
+
+strategy:
+  levels: {}            # run 3c
+  environments: []
+  paid_services: []
+  test_data: ""
+  ownership: ""
+  nfr_approach: {}
+  automation_target: 95
+  automation_exception: null
+  exit_criteria: []
+
+test_cases:
+  # ── US-1 Open the web app at fiare.app ──
+  - id: TC-1.1.1
+    verifies: [CP-003/US-1.AC-1, CP-003/NFR-1]
+    kind: positive
+    level: null
+    given: "the prod deployment, and a visitor who is not logged in, using a supported browser (the examples)"
+    when: "they open https://fiare.app"
+    then: "the web app's login screen is shown, the address stays on fiare.app and the browser reports a valid certificate for fiare.app, with no certificate error"
+    examples:
+      - { browser: "Chrome" }
+      - { browser: "Safari" }
+      - { browser: "Firefox" }
+      - { browser: "Edge" }
+  - id: TC-1.2.1
+    verifies: [CP-003/US-1.AC-2, CP-003/NFR-1]
+    kind: negative
+    level: null
+    given: "the prod deployment"
+    when: "a visitor opens http://fiare.app"
+    then: "the browser is redirected to https://fiare.app, and no page or file of the web app is served in an HTTP response"
+  - id: TC-1.3.1
+    verifies: [CP-003/US-1.AC-3]
+    kind: positive
+    level: null
+    given: "a verified user with a workout on 2026-03-08 with Barbell Bench Press 5 × 100 kg, on the web app at https://fiare.app"
+    when: "they log in and show March 2026 in the Calendar"
+    then: "the Calendar shows the workout on 2026-03-08"
+  - id: TC-1.4.1
+    verifies: [CP-003/US-1.AC-4, CP-003/NFR-1]
+    kind: positive
+    level: null
+    given: "the prod deployment"
+    when: "a visitor opens the address of the examples"
+    then: "the browser is redirected to https://fiare.app, with no certificate error, and nothing of the web app is served at the www address"
+    examples:
+      - { address: "https://www.fiare.app" }
+      - { address: "http://www.fiare.app" }
+  - id: TC-1.5.1
+    verifies: [CP-003/US-1.AC-5]
+    kind: positive
+    level: null
+    given: "the prod deployment"
+    when: "a visitor opens the address of the examples"
+    then: "the browser is redirected to the expected address, with the same path and query, with no certificate error"
+    examples:
+      - { address: "https://www.fiare.app/privacy?from=link", expected: "https://fiare.app/privacy?from=link" }
+      - { address: "http://www.fiare.app/privacy?from=link", expected: "https://fiare.app/privacy?from=link" }
+  - id: TC-1.5.2
+    verifies: [CP-003/US-1.AC-5]
+    kind: boundary
+    level: null
+    given: "the prod deployment"
+    when: "a visitor opens an address with only a path, only a query, or a query with two parameters and an encoded space (the examples)"
+    then: "the browser is redirected to the expected address, with the path and query unchanged, with no certificate error"
+    examples:
+      - { address: "https://www.fiare.app/privacy", expected: "https://fiare.app/privacy" }
+      - { address: "https://www.fiare.app/?from=link", expected: "https://fiare.app/?from=link" }
+      - { address: "https://www.fiare.app/privacy?from=a%20link&n=2", expected: "https://fiare.app/privacy?from=a%20link&n=2" }
+
+  # ── US-2 The privacy notice is at fiare.app/privacy ──
+  - id: TC-2.1.1
+    verifies: [CP-003/US-2.AC-1, CP-003/NFR-1]
+    kind: positive
+    level: null
+    given: "the prod deployment, and a visitor who is not logged in"
+    when: "they open https://fiare.app/privacy"
+    then: "the privacy notice is shown over HTTPS, and the browser reports a valid certificate, with no certificate error"
+  - id: TC-2.1.2
+    verifies: [CP-003/US-2.AC-1, CP-003/NFR-1]
+    kind: negative
+    level: null
+    given: "the prod deployment"
+    when: "a visitor opens http://fiare.app/privacy"
+    then: "the text of the privacy notice is not served in an HTTP response"
+  - id: TC-2.2.1
+    verifies: [CP-003/US-2.AC-2]
+    kind: positive
+    level: null
+    given: "a prod build of the app (the examples), on the sign-up screen"
+    when: "the user opens the privacy-notice link"
+    then: "the browser opens https://fiare.app/privacy"
+    examples:
+      - { app: "Android" }
+      - { app: "iOS" }
+      - { app: "web" }
+  - id: TC-2.3.1
+    verifies: [CP-003/US-2.AC-3]
+    kind: positive
+    level: null
+    given: "the app's records in the Google Play Console and in App Store Connect, after the PM set the privacy-policy URL as a human task of this Brief and saved it without submitting anything"
+    when: "the PM reads the privacy-policy URL of each"
+    then: "it is https://fiare.app/privacy in both"
+
+  # ── US-3 Write to a Fiare contact address ──
+  - id: TC-3.1.1
+    verifies: [CP-003/US-3.AC-1]
+    kind: positive
+    level: null
+    given: "the contact address, and a mailbox outside fiare.app that is not the PM's"
+    when: "that mailbox sends an email to the contact address with the subject \"Contact test 2026-12-21\""
+    then: "the email arrives in the PM's mailbox with that subject"
+  - id: TC-3.1.2
+    verifies: [CP-003/US-3.AC-1, CP-003/NFR-5]
+    kind: positive
+    level: null
+    given: "the resources that receive and forward mail sent to the contact address"
+    when: "they are reviewed"
+    then: "each is in AWS eu-central-1, and the only mail-handling step outside it is the PM's mailbox"
+  - id: TC-3.2.1
+    verifies: [CP-003/US-3.AC-2]
+    kind: positive
+    level: null
+    given: "the prod privacy notice"
+    when: "a visitor reads it"
+    then: "the contact for data questions and requests is the contact address, shown as text and as a mail link to the same address, and the personal email address used before appears nowhere on the page, neither as text nor as a link"
+  - id: TC-3.3.1
+    verifies: [CP-003/US-3.AC-3]
+    kind: positive
+    level: null
+    given: "the app's records in the Google Play Console and in App Store Connect, after the PM set the contact email fields as a human task of this Brief and saved them without submitting anything"
+    when: "the PM reads each contact email field that users can see"
+    then: "each is the contact address"
+  - id: TC-3.4.1
+    verifies: [CP-003/US-3.AC-4]
+    kind: positive
+    level: null
+    given: "the prod privacy notice with the contact address, and the version date the notice had before the contact change"
+    when: "a visitor opens the privacy notice from the sign-up screen of the app (the examples), accepts it and signs up with a new account"
+    then: "the privacy-notice page shows a version date later than the one before the contact change, and the new account stores that same date"
+    examples:
+      - { app: "Android" }
+      - { app: "iOS" }
+      - { app: "web" }
+  - id: TC-3.5.1
+    verifies: [CP-003/US-3.AC-5]
+    kind: negative
+    level: null
+    given: "a verified account that accepted the privacy notice before the contact change"
+    when: "its user logs in after the change"
+    then: "the Calendar is shown without any request to accept the privacy notice, and the account keeps the version date it accepted"
+
+  # ── US-4 Account emails come from Fiare ──
+  - id: TC-4.1.1
+    verifies: [CP-003/US-4.AC-1]
+    kind: positive
+    level: null
+    given: "a user on prod"
+    when: "they take the action of the examples and the account email arrives"
+    then: "its sender is the name \"Fiare\" with the address no-reply@fiare.app, its subject names \"Fiare\" and does not contain \"Fitness tracker\", it carries a 6-digit code, and the rest of the email is as in CP-001"
+    examples:
+      - { action: "sign up" }
+      - { action: "ask for a new code on the code entry shown after sign-up" }
+      - { action: "ask for a new code in \"Verify your email\" for a pending account" }
+      - { action: "ask for a password reset code" }
+  - id: TC-4.1.2
+    verifies: [CP-003/US-4.AC-1, CP-003/NFR-4]
+    kind: positive
+    level: null
+    given: "a sign-up on prod with a new mailbox the tester controls"
+    when: "the account email arrives and its message headers are read"
+    then: "SPF, DKIM and DMARC all show \"pass\""
+  - id: TC-4.2.1
+    verifies: [CP-003/US-4.AC-2]
+    kind: positive
+    level: null
+    given: "a visitor on prod with a mailbox the tester controls whose address was never verified with the email service, and no account"
+    when: "they sign up and, with no app restart, enter the 6-digit code from the account email"
+    then: "the email arrives, the account is verified and the user is logged in"
+  - id: TC-4.2.2
+    verifies: [CP-003/US-4.AC-2, CP-003/NFR-2]
+    kind: boundary
+    level: null
+    given: "the email service that sends prod account emails"
+    when: "its daily sending quota is read in the AWS console"
+    then: "the quota is at least 1,000 emails per day"
+
+  # ── US-5 The domain stays ours and within budget ──
+  - id: TC-5.1.1
+    verifies: [CP-003/US-5.AC-1]
+    kind: positive
+    level: null
+    given: "fiare.app registered"
+    when: "the PM looks at its registration in the product's AWS account"
+    then: "the account holds the registration of fiare.app and its DNS in Route 53, and auto-renew is on"
+  - id: TC-5.2.1
+    verifies: [CP-003/US-5.AC-2]
+    kind: positive
+    level: null
+    given: "the certificate of the address of the examples"
+    when: "the PM looks at it in the AWS account"
+    then: "it is issued for that address and is eligible for automatic renewal"
+    examples:
+      - { address: "fiare.app" }
+      - { address: "www.fiare.app" }
+      - { address: "dev.fiare.app" }
+      - { address: "the prod API address" }
+      - { address: "the dev API address" }
+  - id: TC-5.3.1
+    verifies: [CP-003/US-5.AC-3]
+    kind: positive
+    level: null
+    given: "the existing cost alert of CP-001/NFR-4"
+    when: "what the alert's amount counts is checked against AWS charges for the domain's registration and renewal, its DNS and email"
+    then: "each of these charges counts towards the alert's amount; none is filtered out"
+  - id: TC-5.4.1
+    verifies: [CP-003/US-5.AC-4]
+    kind: positive
+    level: null
+    given: "fiare.app registered"
+    when: "the PM reads the runbook"
+    then: "it states the domain's renewal date and its yearly fee, and that the cost alert is expected to fire in the month the fee is billed"
+
+  # ── US-6 Dev has its own address ──
+  - id: TC-6.1.1
+    verifies: [CP-003/US-6.AC-1, CP-003/NFR-1]
+    kind: positive
+    level: null
+    given: "the dev deployment, and a dev account with a workout on 2026-03-08 that does not exist in prod"
+    when: "its user opens https://dev.fiare.app, logs in and shows March 2026 in the Calendar"
+    then: "the dev web app is shown with a valid certificate, and the Calendar shows the dev account's workout on 2026-03-08"
+  - id: TC-6.1.2
+    verifies: [CP-003/US-6.AC-1, CP-003/NFR-1]
+    kind: negative
+    level: null
+    given: "the dev deployment"
+    when: "someone opens http://dev.fiare.app"
+    then: "no page or file of the web app is served in an HTTP response"
+  - id: TC-6.2.1
+    verifies: [CP-003/US-6.AC-2]
+    kind: negative
+    level: null
+    given: "a prod account that does not exist in dev"
+    when: "someone logs in with its correct email and password at https://dev.fiare.app"
+    then: "the login fails with the generic error of CP-001/US-2.AC-2"
+  - id: TC-6.2.2
+    verifies: [CP-003/US-6.AC-2]
+    kind: negative
+    level: null
+    given: "a dev account that does not exist in prod"
+    when: "someone logs in with its correct email and password at https://fiare.app"
+    then: "the login fails with the generic error of CP-001/US-2.AC-2"
+  - id: TC-6.3.1
+    verifies: [CP-003/US-6.AC-3]
+    kind: positive
+    level: null
+    given: "a change to the domain's addresses or records that dev also has, deployed to dev"
+    when: "the dev end-to-end tests run at https://dev.fiare.app and pass"
+    then: "the change can then be deployed to prod, and the passing run was against the dev address with that change"
+  - id: TC-6.3.2
+    verifies: [CP-003/US-6.AC-3]
+    kind: negative
+    level: null
+    given: "a change to the domain's addresses or records that dev also has, deployed to dev, on the pipeline's normal run (no emergency run, Q-1)"
+    when: "a dev end-to-end test fails at the dev address, or the tests have not run with that change"
+    then: "the change is not deployed to prod"
+
+  # ── US-7 The apps use addresses on the domain ──
+  - id: TC-7.1.1
+    verifies: [CP-003/US-7.AC-1]
+    kind: positive
+    level: null
+    given: "a prod build of the app (the examples), and a verified user"
+    when: "the user logs in, saves a workout dated today with Back Squat 5 × 100 kg and opens the Calendar"
+    then: "every API request goes to the prod API address, on the domain, over HTTPS, none goes to an execute-api address, and the workout is shown in the Calendar"
+    examples:
+      - { app: "Android" }
+      - { app: "iOS" }
+      - { app: "web" }
+  - id: TC-7.1.2
+    verifies: [CP-003/US-7.AC-1, CP-003/NFR-1]
+    kind: negative
+    level: null
+    given: "the prod API address"
+    when: "a request is sent to it over plain HTTP"
+    then: "the request is not served: no successful response is returned"
+  - id: TC-7.2.1
+    verifies: [CP-003/US-7.AC-2]
+    kind: positive
+    level: null
+    given: "a dev build of the app (the examples), and a verified dev user"
+    when: "the user logs in, saves a workout dated today with Back Squat 5 × 100 kg and opens the Calendar"
+    then: "every API request goes to the dev API address, on the domain and different from the prod API address, over HTTPS, and the workout is shown in the Calendar"
+    examples:
+      - { app: "Android" }
+      - { app: "iOS" }
+      - { app: "web" }
+  - id: TC-7.2.2
+    verifies: [CP-003/US-7.AC-2, CP-003/NFR-1]
+    kind: negative
+    level: null
+    given: "the dev API address"
+    when: "a request is sent to it over plain HTTP"
+    then: "the request is not served: no successful response is returned"
+  - id: TC-7.3.1
+    verifies: [CP-003/US-7.AC-3]
+    kind: positive
+    level: null
+    given: "the repository's files that configure, build, publish or document the product, tests and sdlc/ records not counted"
+    when: "they are searched at acceptance for an address the apps or users are given, including \"cloudfront.net\" and \"execute-api\""
+    then: "0 generated addresses are found, and the README names https://fiare.app"
+  - id: TC-7.3.2
+    verifies: [CP-003/US-7.AC-3]
+    kind: positive
+    level: null
+    given: "the app's records in the Google Play Console and in App Store Connect"
+    when: "the addresses given to users in them are read at acceptance"
+    then: "0 of them are generated addresses (\"cloudfront.net\" or \"execute-api\")"
+
+open_questions:
+  - id: Q-1
+    question: >-
+      CP-003/US-6.AC-3 and BR-3 say a domain change reaches prod only after it passed on dev. The product's constitution
+      (CON/P-14) lets the tech lead make an emergency run to prod despite failing tests, with a written reason. Does the
+      negative case cover that run too? Options: (a) the case covers the pipeline's normal run; the emergency run stays as
+      CON/P-14 has it; (b) a domain change can't reach prod even by an emergency run.
+    raised_by: test-design
+    affects: [TC-6.3.2]
+    status: answered
+    answer: >-
+      Decided by the agent (to confirm): (a). Options: (a) the case covers the normal run only, (b) no emergency run for a
+      domain change. Why: CON/P-14 is an existing rule that the Change proposal does not change, and (b) would add a new
+      behaviour to the pipeline.
+
+changelog:
+  - version: 1
+    date: 2026-12-21
+    author: "AI (test-design agent)"
+    change: Initial test cases from CP-003 v1 (cases part; strategy and levels follow in run 3c)
