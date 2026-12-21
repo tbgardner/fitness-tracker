@@ -7,7 +7,7 @@ id: FLC-058
 version: 1
 type: small_change         # CP-002/BR-5's name and the criteria that quote it; no behaviour changes
 title: "Name the product Fiare instead of Liftbook"
-status: in_review          # draft | in_review | approved | done | rejected
+status: approved           # draft | in_review | approved | done | rejected
 origin: >
   Request by the PM (project thread, 2026-12-21): "Liftbook" is already taken in the iOS App Store, so the app can't be listed
   under it. The PM chose "Fiare" (Romanian for "irons") for all three apps: web, Android and iOS.
@@ -89,8 +89,8 @@ task:
     - "PM (by hand, outside the repository): the app's name is Fiare in the App Store Connect and Play Console listings (TC-9.4.1)"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # small_change, rewords approved criteria and cases
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-21 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-21 }          # small_change, rewords approved criteria and cases
 
 links:
   reviews: []

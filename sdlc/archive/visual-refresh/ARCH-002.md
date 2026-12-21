@@ -3,7 +3,7 @@ id: ARCH-002
 type: architecture
 title: "Fitness tracker — visual refresh"
 version: 6
-status: in_review   # approved through FLC-058 once its approvals are in
+status: approved
 parents:
   - id: CP-002
     version: 4
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (architecture agent)"
 created: 2026-12-15
 updated: 2026-12-21
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu, through FLC-058"
+approved_at: 2026-12-21
 ---
 
 # Fitness tracker — visual refresh — Architecture

@@ -6,7 +6,7 @@ id: TST-002
 type: test
 title: "Fitness tracker — visual refresh"
 version: 7
-status: in_review   # approved through FLC-058 once its approvals are in
+status: approved
 parents:
   - id: CP-002
     version: 4   # cases are written from this
@@ -17,7 +17,7 @@ drafted_by: "AI (test-design agent)"
 created: 2026-12-15
 updated: '2026-12-21'
 approvals:
-  cases: { by: null, at: null }
+  cases: { by: "Tiberiu Gradinariu, through FLC-058", at: 2026-12-21 }
   strategy: { by: "Tiberiu Gradinariu, through FLC-054", at: 2026-12-20 }
 
 strategy:
