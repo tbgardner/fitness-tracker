@@ -1,7 +1,7 @@
 # Written by sdlc/framework (sdlc/tools/framework.py). Do not edit: run `sdlc/framework upgrade <tag>`.
 source: https://github.com/tbgardner/sdlc-framework
-version: 0.6.1
-commit: e1a3c84262ee48ec586f202ab5b0985ad6c2c0ee
+version: 0.6.2
+commit: f782e18591440d87911830c510905edcfa694f1d
 installed: '2026-12-21'
 owned:
 - sdlc/README.md
@@ -29,7 +29,7 @@ files:
   adapters/claude-code/settings.example.json: 37d323a25d2823e32272186ad6992ac4c0e89f20aa33b870f8152eda1e4eb389
   adapters/github/platform.py: 7bf57925d6360665194eb42b1d58bc94d4eea6e1a9334efe2de7a03fc6531b5e
   adapters/gitlab/platform.py: 200dfcc7800f2871db6b192a88a257177e29391091cf52a472bfc4c2fa3bdadd
-  sdlc/LESSONS.md: 755134c6ec94a4c3f25c4c135ce2e07686be0123549569edb36f93ab41f3dee4
+  sdlc/LESSONS.md: 54e469689fcebd3f07ce330b2232cda8e58de8531f30cc671da2f9242dc5b79d
   sdlc/README.md: 7d56edf2089d980058859c3b5b151f53abe649a63c8512eacd99ad902a328513
   sdlc/agents/README.md: 2663794364b84022292d7050656976c2d1ffce463d72f0bdf701281e5ba4fae5
   sdlc/agents/_shared.md: 9d0c061621b50adbfb9e303895d5293f7d45744bf3cf25cf768b7dfb64e19250
@@ -90,7 +90,7 @@ files:
   sdlc/tools/check_brief.py: b20ef9ffdbe061ebad99b112f1f67278dc6a8101fce5470cd0ad2ef5d8fd1ace
   sdlc/tools/check_cases.py: 2a6ff30ddbec088dbb51945bb35c790449d7554e4ff541fc431df950fee996c6
   sdlc/tools/check_change.py: bfcd528fbb70a5a0a8d1e88a141b9a4a27ad31d12ff87731960426fd88745807
-  sdlc/tools/check_feature.py: 91d0857d4f2fa3bccbb30c47ee93f3578d3391c768269ce4eb0521b8cb74005e
+  sdlc/tools/check_feature.py: 314f2330b836fa4854f37f95d8b094ddf3d722489a70baf34ba8f48e2e995c4d
   sdlc/tools/check_lessons.py: 57230ee2cd75b50df9a6357d28b0470f373d3cc3be0bbeaa5174861326d75369
   sdlc/tools/check_pi.py: 598b1ee7b8461277fd2001cdde0772fb3b786df9dcaf3eb625bec7bf7236cd89
   sdlc/tools/check_plan.py: 3287e22381d40be137ccec2109e4bc5c7e56d829d4ad10a62df44319c635f584
@@ -99,7 +99,7 @@ files:
   sdlc/tools/check_test.py: a382c99ede73cba1f8a12da7e872682147dcfa615ab88910eebf9d264f58fabc
   sdlc/tools/check_ux.py: 07afe035b6751adbfed54bd2fcad41a6785685c545ef5f45e11fc6a3e45bf049
   sdlc/tools/checklinks.py: 213fd1b40203abe33418a67f12c1070530ecde111c1fe1ff2dc7d0e66cd3b2a9
-  sdlc/tools/feature_lib.py: 79a4c1449fd35dcdcb3fed3553be722bbe4b36f7e250924ec0700fd5962a5ccf
+  sdlc/tools/feature_lib.py: 6086a66b877d5a4a011234d10f3b269de6de2dd7baa32347287555089c05fcec
   sdlc/tools/framework.py: 27772341be1bfef49cda2d3c6ceacd018880e5e438567cd38af18c405155a430
   sdlc/tools/linkify.py: 17912f2d24a33d233dade17f3d29312ec0d7a9996f3daff100a36952a5fce05c
   sdlc/tools/md_rules.py: 7cf9aaa0c7e0290b3b9dc57afd1c66ef0cb5b229be1e4d3e16bc229cf4388167

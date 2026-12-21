@@ -147,10 +147,18 @@ def operations(root, cps):
     return {o['id']: o for o in by_route.values()}
 
 
+def consolidated_supersessions(root):
+    """Earlier item -> superseding item, for the supersessions a feature folder already shows: only those whose
+    superseding Change proposal is consolidated (listed by a feature folder). An approved Change proposal changes the
+    feature folders at `sdlc/run consolidate`, after its milestones are accepted, not at its approval (L-062)."""
+    cps = set(consolidated_cps(root))
+    return {old: new for old, new in supersessions(root).items() if new.split('/', 1)[0] in cps}
+
+
 def current_cases(root, cps):
     """'TST-NNN/TC-…' -> case of the approved Test designs of `cps`, without the retired ones (every item it verifies is
-    superseded)."""
-    sup = supersessions(root)
+    superseded by a consolidated Change proposal)."""
+    sup = consolidated_supersessions(root)
     out = {}
     for tid, p, data in sources(root, cps)['TST']:
         for c in data.get('test_cases') or []:
