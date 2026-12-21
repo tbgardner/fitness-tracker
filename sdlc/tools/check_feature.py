@@ -8,7 +8,8 @@ spec.md
   S2. Every Change proposal listed exists, is approved and names this feature in `features` (Change proposal rule 12;
       a warning for one from before that rule, which has no `features`).
   S3. Every item defined here (`**CP-NNN/US-n.AC-m**`, `**CP-NNN/BR-n**`, `**CP-NNN/NFR-n**`) belongs to a listed
-      Change proposal, exists in it, is defined once and isn't superseded.
+      Change proposal, exists in it, is defined once and isn't superseded by a consolidated Change proposal (an
+      approved one changes the folders only at `sdlc/run consolidate`, L-062).
   S4. Every item of a listed Change proposal that isn't superseded is defined in exactly one feature folder.
   S5. Every item reads as its Change proposal says it today: an AC says its Given, When and Then in order, a BR its
       rule, an NFR its category, requirement, threshold and verification (links, case and punctuation aside), so a
@@ -32,7 +33,7 @@ product (with no folder given)
 Exit code 1 on any error."""
 import argparse, os, re, sys
 import yaml
-from sdlc_lib import find_root, front_matter, proposal_items, all_proposals, supersessions, proposal_features
+from sdlc_lib import find_root, front_matter, proposal_items, all_proposals, proposal_features
 import feature_lib as fl
 
 
@@ -211,7 +212,7 @@ def main():
     a = ap.parse_args()
     root = os.path.abspath(a.root) if a.root else find_root(os.path.abspath(a.folders[0]) if a.folders else os.getcwd())
     names = [os.path.basename(os.path.normpath(f)) for f in a.folders] or fl.feature_names(root)
-    props, sup = all_proposals(root), supersessions(root)
+    props, sup = all_proposals(root), fl.consolidated_supersessions(root)   # L-062: not before consolidation
     err, warn, everywhere = [], [], {}
     for n in fl.feature_names(root):
         for i in fl.spec_items(fl.read(os.path.join(fl.features_dir(root), n, 'spec.md'))):
