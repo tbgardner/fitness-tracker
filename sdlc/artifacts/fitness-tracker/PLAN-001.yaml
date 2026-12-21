@@ -5,7 +5,7 @@
 id: PLAN-001
 type: plan
 title: Fitness tracker — workout logging, history, calendar and PRs
-version: 36
+version: 37
 status: approved
 parents:
 - {id: ARCH-001, version: 23}
@@ -13,9 +13,9 @@ parents:
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: 2026-11-20
-updated: '2026-12-10'
-approved_by: "Tiberiu Gradinariu, through FLC-037"
-approved_at: 2026-12-15
+updated: '2026-12-21'
+approved_by: "Tiberiu Gradinariu, through FLC-059"
+approved_at: 2026-12-21
 milestones:
 - {id: MS-1, name: Walking skeleton, goal: 'A user can sign up, log in and see their profile on Android, iOS and web, against the dev
     backend, deployed by CI.'}
@@ -24,7 +24,8 @@ milestones:
 - {id: MS-3, name: History and PRs, goal: 'Calendar, PR dashboard, editing and deleting workouts.'}
 - {id: MS-4, name: Account and privacy, goal: 'Account deletion, privacy notice and data retention complete (GDPR).'}
 - {id: MS-5, name: Hardening, goal: Every NFR measured and met.}
-- {id: MS-6, name: Store release, goal: The apps are live on Google Play and the App Store; the web app is live.}
+- {id: MS-6, name: Store-ready release, goal: 'Tested, signed builds of the apps are in Google Play internal testing and TestFlight with
+    the store listings ready; the web app is live. Publishing to the public stores is a later step, when the tech lead chooses.'}
 tasks:
 - id: TASK-1
   title: Create the GitHub repository and AWS account access
@@ -1694,13 +1695,15 @@ tasks:
       alarms triggered once in dev (a forced failed run, a forced failed start); the manual rerun from the README deletes the test
       user''s data']
 - id: TASK-63
-  title: Submit the apps to the stores and launch
+  title: Prepare the store listings and keep the apps ready to launch
   milestone: MS-6
   type: release
   executor: human
   size: S
   description: 'Fill in store listings, Google''s data-safety form and Apple''s privacy details with the `/privacy` URL; provide a reviewer
-    test account; promote tested builds to production; deploy web and backend to prod.
+    test account; check that the tested release build is in Play internal testing and TestFlight; deploy web and backend to prod.
+    Promoting the builds to production and submitting them for store review is not part of this Plan (FLC-059): the tech lead
+    publishes when they choose.
 
     '
   covers: []
@@ -1715,7 +1718,8 @@ tasks:
   writes_tests: []
   depends_on: [TASK-58, TASK-33, TASK-34, TASK-48, TASK-51, TASK-52, TASK-55, TASK-56, TASK-59, TASK-62]
   context: [ARCH-001 §4 D-10, ARCH-001 §13]
-  definition_of_done: [Apps approved and live in both stores, Prod deployment approved and live]
+  definition_of_done: ['Store listings, data-safety form and App Privacy details filled in; reviewer test account ready', 'The tested
+      release build is in Play internal testing and TestFlight', Prod deployment approved and live]
 - id: TASK-64
   title: Make TC-4.1.1's browser test use the shared calendar dot helper
   milestone: MS-3
@@ -2305,3 +2309,4 @@ changelog:
 - {version: 34, date: 2026-12-14, author: 'Claude (chat), for the tech lead', change: 'FLC-034: parent TST-001 v9 → v10 (the iOS e2e run is on demand only, not part of milestone acceptance). No task changes: the change is FLC-034/TASK-1. v33 was approved on 2026-12-13 by Tiberiu Gradinariu, through FLC-032'}
 - {version: 35, date: 2026-12-14, author: 'Claude (chat), for the tech lead', change: 'FLC-035: parents ARCH-001 v21 → v22 (the iOS jobs run only when the pipeline is started by hand), TST-001 v10 → v11. No task changes: the change is FLC-035/TASK-1. v34 was approved on 2026-12-14 by Tiberiu Gradinariu, through FLC-034'}
 - {version: 36, date: 2026-12-15, author: 'Claude (chat), for the tech lead', change: 'FLC-037: parent ARCH-001 v22 → v23 (the release gate has a recorded iOS end-to-end override and a manual TestFlight check). No task changes: the change is FLC-037/TASK-1. TASK-63''s check that the release record is complete includes the manual TestFlight check when the override was used. v35 was approved on 2026-12-14 by Tiberiu Gradinariu, through FLC-035'}
+- {version: 37, date: 2026-12-21, author: 'Claude (project thread), for the tech lead', change: 'FLC-059: MS-6 becomes "Store-ready release" (builds in Play internal testing and TestFlight, listings ready, web live); TASK-63 prepares the listings and no longer promotes or submits the apps; publishing to the public stores is left to the tech lead. v36 was approved on 2026-12-15 by Tiberiu Gradinariu, through FLC-037'}
