@@ -1,4 +1,4 @@
-# PLAN-001 v36 — Fitness tracker — workout logging, history, calendar and PRs
+# PLAN-001 v37 — Fitness tracker — workout logging, history, calendar and PRs
 
 > Generated from `PLAN-001.yaml` — do not edit. Status: **approved**. Parent: ARCH-001 v23, TST-001 v11.
 
@@ -101,12 +101,12 @@ Every NFR measured and met.
 | TASK-56 | Review the apps with screen readers | human | S | none | 17 | TASK-54 | 0 |
 | TASK-62 | Close the deletion race and alarm on failed account deletions | agent | M | human | 12 | TASK-32, TASK-34, TASK-60 | 1 |
 
-## MS-6: Store release
+## MS-6: Store-ready release
 
-The apps are live on Google Play and the App Store; the web app is live.
+Tested, signed builds of the apps are in Google Play internal testing and TestFlight with the store listings ready; the web app is live. Publishing to the public stores is a later step, when the tech lead chooses.
 
 | Task | Title | Who | Size | Review | Wave | Depends on | ACs |
 |---|---|---|---|---|---|---|---|
 | TASK-57 | Create the store accounts and signing credentials | human | S | none | 18 | TASK-34, TASK-51, TASK-52, TASK-55, TASK-56 | 0 |
 | TASK-58 | Automate store releases with fastlane | agent | M | human | 19 | TASK-57 | 0 |
-| TASK-63 | Submit the apps to the stores and launch | human | S | none | 20 | TASK-58, TASK-33, TASK-34, TASK-48, TASK-51, TASK-52, TASK-55, TASK-56, TASK-59, TASK-62 | 0 |
+| TASK-63 | Prepare the store listings and keep the apps ready to launch | human | S | none | 20 | TASK-58, TASK-33, TASK-34, TASK-48, TASK-51, TASK-52, TASK-55, TASK-56, TASK-59, TASK-62 | 0 |
