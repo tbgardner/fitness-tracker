@@ -55,8 +55,8 @@ class UserIdentity(visitor: Visitor) {
     init {
         visitor.page.onRequest { request ->
             val token = request.headers()["authorization"]
-            // The dev API (execute-api) or the local stand-in, which serves the API from the web app's address (FLC-015)
-            if (token != null && (request.url().contains("execute-api") || request.url().startsWith(DevStack.WEB_APP_URL))) {
+            // The API address of the dev stack outputs (DevStack.API_URL; on the local stand-in the web app's address, FLC-015)
+            if (token != null && DevStack.API_URL.isNotEmpty() && request.url().startsWith(DevStack.API_URL.trimEnd('/') + "/")) {
                 val uri = URI(request.url())
                 captured.set("${uri.scheme}://${uri.authority}" to token)
             }
