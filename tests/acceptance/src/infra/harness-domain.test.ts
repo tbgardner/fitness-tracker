@@ -1,3 +1,4 @@
+import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -44,6 +45,8 @@ describe('Infra harness: repository search', () => {
     expect(isTestOrRecord('tests/acceptance/src/a.kt')).toBe(true);
     expect(isTestOrRecord('infra/test/app.test.ts')).toBe(true);
     expect(isTestOrRecord('infra/lib/config.ts')).toBe(false);
+    expect(isTestOrRecord('app/src/wasmJsTest/kotlin/Fake.kt')).toBe(true);
+    expect(isTestOrRecord('shared/src/androidUnitTest/kotlin/Fake.kt')).toBe(true);
 
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'search-'));
     try {
@@ -60,6 +63,27 @@ describe('Infra harness: repository search', () => {
       expect(searchRepository(/execute-api/, { root })).toEqual([
         { file: 'app/Config.kt', line: 2, text: 'val url = "https://x.execute-api.example"' },
       ]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('harness: in a git work tree the search reads tracked files only', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'search-git-'));
+    try {
+      const write = (rel: string, text: string) => {
+        fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+        fs.writeFileSync(path.join(root, rel), text);
+      };
+      const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+      git('init', '-q');
+      write('.gitignore', '.sdlc/\nbuild/\n');
+      write('app/Config.kt', 'execute-api\n');
+      write('.sdlc/packet.md', 'execute-api');
+      write('build/out.txt', 'execute-api');
+      write('notes.txt', 'execute-api'); // untracked, not ignored
+      git('add', '.gitignore', 'app/Config.kt');
+      expect(searchRepository(/execute-api/, { root }).map((h) => h.file)).toEqual(['app/Config.kt']);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
