@@ -1,0 +1,88 @@
+id: REV-TASK-5-r1
+type: review
+task: PLAN-003/TASK-5
+change_request: "pull request #573"
+commit: "806cf8cfd11a110b8f72ec8cc3a020dfea37ca7b"
+round: 1
+date: 2026-12-22
+packet: "613beba6c7c9f342666e6866eefec348be970b8b40a2749e2498ff5d5c51d0ca"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Android and web builds; CDK synth and diff
+  tests: pass              # Acceptance tests (compile all levels, helper, ui), which now includes the e2e-prod smoke step
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success; the task has no cases
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: "not reported (no separate security scan job in the pipeline results for this head)"
+  scope: pass              # every path is COMP-11 or tests/acceptance/src/** (a test task); see the scope note below
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: CP-003/NFR-6
+      verdict: met
+      evidence:
+        - "tests/acceptance/build.gradle.kts e2eProd compilation: depends only on kotlin-test, kotlin-test-junit and playwright; no helper client, no dev stack, no credential property passed to e2eProdTest"
+        - "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/support/ProdDriver.kt: only GET and HEAD, with no body, cookie or Authorization header"
+        - "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/support/ProdBrowser.kt: ProdPage only navigates, waits for a role and takes screenshots; it never types or clicks"
+        - "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/support/ProdTarget.kt StandInTarget.socketAddress: require(host in standIn.hosts), loopback 127.0.0.1 only"
+    - id: "ARCH-003 §11.2 (HTTPS and HTTP requests to prod)"
+      verdict: met
+      evidence:
+        - "ProdTarget.kt ProdTarget.current: the default is standin; live only when -Pacceptance.prodTarget=live is set, and no workflow sets it in this diff"
+        - ".github/workflows/pr-pipeline.yml step 'Acceptance tests (run e2e-prod smoke against the stand-in)': no prodTarget property, so standin; no network to prod, no paid service"
+    - id: "ARCH-003 §3.1 (addresses)"
+      verdict: met
+      evidence:
+        - "ProdTarget.kt ProdAddresses: fiare.app, www.fiare.app, api.fiare.app, matching §3.1 and TST-003 test_data"
+  findings:
+    - id: F-1
+      severity: note
+      about: "DoD 1 (smoke test)"
+      text: "Met. ProdSmokeE2eProdTest.kt:19 `smoke the harness follows an http redirect, opens the login screen and privacy and checks the certificate`. It calls ProdDriver.follow(http://fiare.app), reads the first hop (redirect, no body, https Location, final 200), runs ProdDriver.certificate(fiare.app).covers(...) after an HTTPS handshake with endpoint identification, and opens the Location and /privacy?from=link in headless Chromium, with a screenshot of each. The name carries no case id, as the DoD says."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DoD 3 (pipeline runs the smoke test and is green)"
+      text: "Met. The step is in job kotlin-acceptance ('Acceptance tests (compile all levels, helper, ui)'), which succeeded on 806cf8c. tasks.withType<AbstractTestTask> sets ignoreFailures = true (build.gradle.kts:443-444), so a passing Gradle task alone would prove nothing. require-passing.sh fails the step when there is no result file, zero tests, or any failure or error, so a green step means the smoke test ran and passed. The step runs as one shell script that stops at the first failing command."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/support/ProdTarget.kt StandInTarget.chromiumArgs"
+      text: "--host-resolver-rules maps fiare.app and www.fiare.app to the stand-in's HTTPS port for every scheme. Against the stand-in, a browser navigation to an http:// prod address would send plain HTTP to the TLS listener and fail. The smoke test avoids this: it uses the driver for HTTP and gives the browser only the https Location. A later case that opens an http:// address in the browser would need a scheme-aware mapping (or the driver)."
+      suggestion: "When a case needs it, give the browser the HTTP port for http:// (for example through a small proxy, or by opening the redirect's target as the smoke test does)."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ProdSmokeE2eProdTest.kt assertEquals(\"\", redirect.body)"
+      text: "The smoke test asserts an empty body on the HTTP redirect. The stand-in sends none (ProdStandIn.redirect, sendResponseHeaders(status, -1)). A CloudFront redirect-to-https answer may carry a short HTML body, so this smoke test could fail if it is ever run with -Pacceptance.prodTarget=live. Today nothing runs it against live: the pipeline comment says only the cases run in the prod job. How 'no body is served over HTTP' is read on prod belongs to the cases' task, not this harness."
+      suggestion: "Keep the smoke test on the stand-in only. Leave the HTTP-body reading to the test task that writes TC-1.x/TC-2.x, which can raise an open question if needed."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "scope"
+      text: "Changed paths: .github/scripts/require-passing.sh and .github/workflows/pr-pipeline.yml (COMP-11 '.github/**'), tests/acceptance/build.gradle.kts and tests/acceptance-helper/README.md (COMP-11), and tests/acceptance/src/e2eProd/** (acceptance tests and support, allowed for a test task). No implementation code and no existing acceptance test changed. The task lists no standing-answer questions."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: ".github/scripts/require-passing.sh"
+      text: "If a <testsuite> header lacks one of the tests, failures or errors attributes, sed returns the whole line and the arithmetic fails, so the step fails rather than passing. That is the safe direction. Skipped tests count as passing, which is fine with the --tests filter used here."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
