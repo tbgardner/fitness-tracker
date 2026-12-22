@@ -41,21 +41,21 @@ export interface FitnessWebHostingProps {
   /**
    * The web address (ARCH-003 D-3, §3.1): the host becomes the distribution's alternate domain name, with the edge certificate
    * (us-east-1, D-2) and A and AAAA alias records in the domain's hosted zone. Without it, the distribution keeps its
-   * `*.cloudfront.net` address.
+   * generated distribution address.
    */
   readonly domain?: { readonly webHost: string; readonly certificate: ICertificate };
 }
 
 /**
  * COMP-8: the web app's static files in a private S3 bucket, served only through a CloudFront distribution at its default
- * `*.cloudfront.net` address (DES-001 §3, Q-1). CloudFront reads the bucket with origin access control; viewers get HTTPS only
+ * generated distribution address (DES-001 §3, Q-1). CloudFront reads the bucket with origin access control; viewers get HTTPS only
  * (DES-001 §9). CloudFront serves only static files (DES-001 §8, SPEC-001/NFR-3). The privacy notice is at `/privacy`, the
  * privacy-policy URL the app stores require (DES-001 §3, D-10).
  */
 export class FitnessWebHosting extends Construct {
   readonly bucket: Bucket;
   readonly distribution: Distribution;
-  /** The web app's origin, `https://<id>.cloudfront.net`: the only origin the HTTP API's CORS configuration allows (DES-001 §9). */
+  /** The web app's origin, the web host, or the distribution's generated address: the only origin the HTTP API's CORS configuration allows (DES-001 §9). */
   readonly origin: string;
   /** Only when the stack was built with a web app folder. */
   readonly deployment?: BucketDeployment;
