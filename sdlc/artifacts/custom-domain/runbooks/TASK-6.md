@@ -11,11 +11,11 @@ Definition of done (PLAN-003): TC-5.1.1 confirmed with its evidence; every Outpu
 5. Fill in the checklist `tests/acceptance/src/manual/TC-5.1.1.md`, then `sdlc/run confirm TASK-6`.
 
 ## Outputs
-Values read from the AWS account on 2026-12-22, read-only. The confirm record is `sdlc/reviews/PLAN-003/TASK-6/human.yaml`.
+Values read from the AWS account on 2026-12-22. The confirm record is `sdlc/reviews/PLAN-003/TASK-6/human.yaml`.
 
 | What | Name | Where | Value |
 |---|---|---|---|
-| Domain registration | `fiare.app`, auto-renew on | Route 53, product AWS account | registered 2026-12-21, active; auto-renew on, privacy protection on. Transfer lock was off when read; step 3 asks for it on |
+| Domain registration | `fiare.app`, auto-renew on | Route 53, product AWS account | registered 2026-12-21, active; auto-renew on, privacy protection on, transfer lock on (turned on 2026-12-22) |
 | Hosted zone id | `HOSTED_ZONE_ID` (not a secret) | `infra/lib/config.ts`, written by TASK-12 from this record | `Z0201235390AF9R4VVTL5` (public zone `fiare.app`; its name servers are the domain's) |
 | Renewal date and yearly fee | date, amount | this table; TASK-28 writes them into `infra/README.md` | 2027-12-21, $20 / year (Route 53 price for `.app`, without VAT) |
 | us-east-1 bootstrap | done, date | this table | done 2026-10-31: stack `CDKToolkit`, bootstrap version 32 |
