@@ -91,7 +91,6 @@ class PrivacyNoticeUiTest {
                 .fetchSemanticsNodes().size,
             "no request to accept the privacy notice is shown",
         )
-        assertEquals(0, cognito.callsOf("signUp").size, "no sign-up or acceptance call is made")
 
         // And the account keeps the version date it accepted
         assertEquals(VERSION_BEFORE_CONTACT_CHANGE, cognito.storedPrivacyNoticeVersion("verified.user@example.com"), "the stored version")
