@@ -5,7 +5,7 @@ id: FLC-060
 version: 1
 type: maintenance          # no behaviour change: only the build file of the Android e2e tests
 title: "Give the Android e2e run the dev API address"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-22: #579 merged (364b1f3)
 resolves_questions: [PLAN-003/Q-TASK-8-2]
 origin: >
   PLAN-003/TASK-8's Q-TASK-8-2 (2026-12-22, needs_change_in COMP-11): the Android example of TST-003 TC-7.2.1 reads the
