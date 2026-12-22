@@ -1,0 +1,100 @@
+id: REV-TASK-10-r1
+type: review
+task: PLAN-003/TASK-10
+change_request: "pull request #585"
+commit: "7be83031be6ed0bbcd22c96fbf9646b9a733e424"
+round: 1
+date: 2026-12-22
+packet: "b95ca42f6b1841061a9220bd7f65530e21743c9fe780583afb0cc3b473f52627"
+agents:
+  author: "implementation-test@7 (runtime and model not given)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Acceptance tests (compile all levels, helper, ui): success
+  tests: pass              # Kotlin unit tests; Acceptance gate (unit, contract, ui, infra): success
+  cases: pass              # Acceptance gate: success
+  contract: pass           # Acceptance gate (contract): success; no contract change
+  security_scan: pass      # no separate security job is listed; pr-pipeline: success
+  scope: pass              # diff adds one file under tests/acceptance/src/ui (test task, COMP-11); check_change.py passed per hand-over
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeUiTest.kt:33 `tst_003_tc_2_2_1 the privacy-notice link of a prod build opens the prod notice address`: TST-003 prefix is correct (TST-002 also has TC-2.2.1, conventions L-041)"
+        - "Opens sign-up, presses 'Read the notice' (ProdBuildScreens.kt:78 readNoticeLinkTarget), asserts the target is exactly https://fiare.app/privacy (PrivacyNoticeUiTest.kt:43-44)"
+        - "Prod configuration: pr-pipeline.yml:217 runs `./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app`; ui level, one run covers the three examples (TST-003 ui)"
+    - id: TC-3.4.1
+      verdict: not_proven
+      evidence:
+        - "PrivacyNoticeUiTest.kt:49 `tst_003_tc_3_4_1 …`: asserts only that the sent date is later than 2026-12-07 (line 63-66) and that the store equals the sent value (line 67). See F-1"
+        - "No assertion about the page's version date, or that the sent date equals it, as the case's then and TST-003 ui require"
+    - id: TC-3.5.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeUiTest.kt:72 `tst_003_tc_3_5_1 login with an older stored version shows the Calendar and no request to accept the notice`"
+        - "Given: stored version 2026-12-07 (line 75); then: assertSignedIn and Calendar selected (lines 82-83), no node with 'privacy notice' text or description (lines 84-92), stored version unchanged (line 96)"
+  architecture_conformance:
+    - id: ARCH-003 §3.2
+      verdict: met
+      evidence:
+        - "Elements found by the §3.2 words: 'Read the notice' (ProdBuildScreens.kt:33), 'privacy notice' (AuthScreens.kt:49); link target <web address>/privacy = https://fiare.app/privacy (ProdBuildScreens.kt:27-28)"
+    - id: D-8
+      verdict: met
+      evidence:
+        - "TC-3.5.1 expects no version comparison at login and the account keeps its version (PrivacyNoticeUiTest.kt:82-96), as D-8 says ('no code compares versions')"
+        - "The constant before the change, 2026-12-07 (PrivacyNoticeUiTest.kt:102), matches web/privacy/privacy.html:12,24 and SignUpScreen.kt:36 today (TST-003 test_data)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-3.4.1 — PrivacyNoticeUiTest.kt:60-67"
+      text: >-
+        The case's then is 'the privacy-notice page shows a version date later than the one before the contact change, and
+        the new account stores that same date'. TST-003 ui adds: 'TC-3.4.1 asserts that sign-up sends PRIVACY_NOTICE_VERSION
+        and that it equals the page's version (the same check also runs as the infra test)'. 'Also' means the infra test
+        adds to this check; it doesn't replace it. The test never reads the page's date. It only checks that the sent date is
+        later than 2026-12-07, so a sign-up that sends any later date (for example 2099-01-01) passes even when the page shows
+        another date. The infra test (infra/test/web-hosting/fitness-web-hosting.test.ts:144-155) compares the page with the
+        source constant, not with what the app sends. So 'the page shows it and the account stores that same date' is not
+        proven at any level. The hand-over says the ui level can't read the page. But tests/acceptance/build.gradle.kts belongs
+        to COMP-11, this task's component, and it already generates Kotlin sources for the tests
+        (build.gradle.kts:82 generated/devStack, :124). So reading the page was within the task's paths.
+      suggestion: >-
+        Give the ui source set the page's version as a value read from web/privacy/privacy.html at build time. Either generate
+        a constant from the `privacy-notice-version` meta tag, as DevStack.kt is generated, or serve the file to the Karma
+        run. Then assert in TC-3.4.1 that this page date is later than VERSION_BEFORE_CONTACT_CHANGE and that the sent and
+        stored dates equal it. If the author still judges this out of reach, raise a blocking open question with
+        changes_artifact [TST-003] instead of narrowing the case without asking.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-3.5.1 — PrivacyNoticeUiTest.kt:93"
+      text: >-
+        `assertEquals(0, cognito.callsOf("signUp").size, ...)` asserts something the case doesn't state ('no sign-up or
+        acceptance call'). It is harmless as a stand-in for 'no request to accept', but the reviewer card asks for no
+        expectation beyond the case's then.
+      suggestion: "Drop it, or say in a comment which part of the then it stands for."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-3.5.1 — PrivacyNoticeUiTest.kt:96"
+      text: >-
+        'The account keeps the version date it accepted' is read from the fake, which changes a stored version only on
+        signUp (FakeCognitoClient.kt:59). With faked clients this is the most the ui level can show. Together with the
+        'no signUp call' check it is enough; for information only.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
