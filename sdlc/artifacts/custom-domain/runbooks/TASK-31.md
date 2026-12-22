@@ -1,0 +1,19 @@
+# PLAN-003/TASK-31 — runbook: account emails on prod, and the bill
+
+Executor: human (Tiberiu, PM). Depends on TASK-1 (checklists), TASK-26 (sender), TASK-27 and TASK-29, all deployed to prod.
+Definition of done (PLAN-003): TC-4.1.1, TC-4.1.2 and TC-4.2.1 confirmed; NFR-3 read from the bill. By hand only, never from a test or a pipeline job (ARCH-003 §11.2): about 20 emails.
+
+## Steps
+1. With a new mailbox you control, sign up on `https://fiare.app`; check the sender "Fiare" `no-reply@fiare.app`, the subject, and the 6-digit code. Repeat for a new code (after sign-up and in "Verify your email") and for a password reset (TC-4.1.1).
+2. Read the headers of one email: SPF, DKIM and DMARC are "pass" (TC-4.1.2).
+3. With a mailbox never verified with SES, sign up and enter the code with no app restart (TC-4.2.1).
+4. In the month after registration read the AWS bill: the domain, DNS and email add at most $3 a month with the fee spread over 12 months (CP-003/NFR-3).
+5. Fill in the checklists in `tests/acceptance/src/manual/`, then `sdlc/run confirm TASK-31`.
+
+## Outputs
+| What | Name | Where |
+|---|---|---|
+| Sender, subject and code | result, screenshots | `tests/acceptance/src/manual/TC-4.1.1.md` |
+| SPF, DKIM, DMARC | result, headers | `tests/acceptance/src/manual/TC-4.1.2.md` |
+| Unverified address works | result | `tests/acceptance/src/manual/TC-4.2.1.md` |
+| Bill review (NFR-3) | amount per month | the confirm record |

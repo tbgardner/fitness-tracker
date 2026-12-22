@@ -1,0 +1,1226 @@
+id: PLAN-003
+type: plan
+title: Fiare — custom domain for the web app and account emails
+version: 1
+status: draft
+parents:
+- id: ARCH-003
+  version: 1
+- id: TST-003
+  version: 1
+owner: Tiberiu (tech lead)
+drafted_by: AI (planning agent)
+created: '2026-12-22'
+updated: '2026-12-22'
+approved_by: null
+approved_at: null
+milestones:
+- id: MS-1
+  name: Dev on the domain
+  goal: The domain is registered, the harnesses for the new levels are proven, and dev is served at dev.fiare.app with its API at api.dev.fiare.app,
+    with the deploy gate to prod proven.
+- id: MS-2
+  name: Prod web and API on the domain
+  goal: The prod web app answers at https://fiare.app, www redirects to it, and the prod API answers at api.fiare.app, checked after each prod
+    deployment.
+- id: MS-3
+  name: Contact address and sender
+  goal: Mail to contact@fiare.app reaches the PM, prod account emails come from Fiare through SES, and the privacy notice names the new contact
+    with a new version date.
+- id: MS-4
+  name: Clean-up and sign-off
+  goal: No generated address is left in the repository or the app records in the stores, and the PM has checked the account emails and the bill.
+tasks:
+- id: TASK-1
+  title: Write the checklists of the manual cases
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: S
+  description: 'Write one checklist per manual case in tests/acceptance/src/manual/ (TC-n.n.n.md): the case text, the steps, the evidence to attach
+    (a screenshot, message headers, a console value) and a result and date line, as the checklists of PLAN-002 do. The human tasks that hold these
+    cases fill them in.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-2.3.1
+  - TC-3.1.1
+  - TC-3.3.1
+  - TC-4.1.1
+  - TC-4.1.2
+  - TC-4.2.1
+  - TC-4.2.2
+  - TC-5.1.1
+  - TC-7.3.2
+  depends_on: []
+  context:
+  - TST-003 strategy
+  - ARCH-003 §11.2
+  definition_of_done:
+  - 'One checklist exists for each of: TC-2.3.1, TC-3.1.1, TC-3.3.1, TC-4.1.1, TC-4.1.2, TC-4.2.1, TC-4.2.2, TC-5.1.1, TC-7.3.2'
+  - Each checklist names its evidence and has a result and date line, and uses no real address or personal data
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-2
+  title: 'Extend the infra harness: synthesised-stack, page, README and workflow helpers'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  description: 'Extend the infra-level support code (tests/acceptance/src/infra/support, infra/test) with what TST-003 needs: synthesising the
+    CDK app with the edge stacks and reading resources and regions per stack, reading web/privacy/privacy.html and infra/README.md, a repository
+    search helper that skips tests and sdlc/ records, and a reader of .github/workflows/deploy.yml (job order, needs, conditions) with fixtures.
+    Prove it with one smoke test against the current stacks and files.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - infra
+  depends_on: []
+  context:
+  - TST-003 strategy
+  - ARCH-003 §2
+  - ARCH-003 §10
+  definition_of_done:
+  - One smoke test (a harness smoke test, no case id) synthesises the app, reads a stack resource, the privacy page, the README and the deploy
+    workflow, the way the infra cases will run
+  - Every existing infra acceptance test still passes
+  - The pull-request pipeline runs the infra level and is green
+  - sdlc validators pass
+- id: TASK-3
+  title: 'Extend the ui harness: prod build configuration and notice version'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: S
+  description: 'Extend the ui-level support code (tests/acceptance/src/ui) with what TST-003 needs: starting the shared screens with a prod build
+    configuration (web address https://fiare.app), reading the link target of the privacy-notice link, reading the version a sign-up sends and
+    setting a stored account version. Prove it with one smoke test on the sign-up screen with the faked services.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - ui
+  depends_on: []
+  context:
+  - TST-003 strategy
+  - ARCH-003 §3.2
+  definition_of_done:
+  - One smoke test (no case id) opens the sign-up screen with a prod configuration and reads the link target and the version sent, the way the
+    ui cases will run
+  - Every existing ui test still passes
+  - The pull-request pipeline runs the ui level and is green
+  - sdlc validators pass
+- id: TASK-4
+  title: 'Extend the e2e harness for the custom domain: addresses, request log, no execute-api filter'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  description: 'Update the browser, Android and iOS e2e support code (tests/acceptance/src/e2e*/**, DevStack) before the addresses change on dev
+    (ARCH-003 D-4, §13): the journey request filter in e2eBrowser support/AccountJourney.kt no longer looks for execute-api but for the API address
+    from the dev stack outputs, add helpers that read the page address, the browser network log and plain-HTTP requests, and let Android and iOS
+    builds take the API address from the stack outputs. This is a harness fix of support paths; no case, data or assertion changes. Prove it with
+    one smoke test against the local stand-in and the first screen.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - e2e
+  depends_on: []
+  context:
+  - TST-003 strategy
+  - ARCH-003 §3.1
+  - ARCH-003 §13
+  definition_of_done:
+  - One smoke test (no case id) opens the first screen, reads the page address and lists the requests of a log-in against the local stand-in,
+    the way the e2e cases will run
+  - No e2e support code looks for execute-api or a cloudfront.net address
+  - Every existing e2e test still passes against the local stand-in and the unchanged dev stack
+  - The pull-request pipeline is green
+  - sdlc validators pass
+- id: TASK-5
+  title: Build the e2e-prod harness and its local stand-in
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  description: 'Add the e2e-prod level (TST-003 strategy): a driver for HTTP and HTTPS requests that records status and Location without following
+    redirects, a certificate check, and a headless browser that opens the login screen and /privacy, with no account and no sign-in. Commit a
+    local stand-in that fakes the redirects of the prod addresses (HTTP to HTTPS, www to the bare address) with a test certificate, so cases can
+    run before review. The level never signs up or logs in (ARCH-003 §11.2).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr:
+  - CP-003/NFR-6
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - e2e-prod
+  depends_on: []
+  context:
+  - TST-003 strategy
+  - ARCH-003 §11.2
+  - ARCH-003 §3.1
+  definition_of_done:
+  - One smoke test (no case id) requests an HTTP address, follows its redirect, opens the login screen in a headless browser and checks the certificate,
+    against the stand-in, the way the e2e-prod cases will run
+  - 'The level uses no account, no secret and no paid service: no sign-in or API call with data (CP-003/NFR-6)'
+  - The pull-request pipeline runs the smoke test and is green
+  - sdlc validators pass
+- id: TASK-6
+  title: Register fiare.app and prepare the AWS account
+  milestone: MS-1
+  type: setup
+  executor: human
+  size: S
+  review: human
+  description: 'Human task: register fiare.app in Route 53 in the product account with auto-renew, transfer lock and privacy protection; run cdk
+    bootstrap for us-east-1; in the SES console in Frankfurt, check that email receiving is offered and no rule set is active, and check the prices
+    of ARCH-003 §11.1 (ARCH-003/Q-8). Record the hosted zone id.'
+  covers:
+  - CP-003/US-5.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-1
+    - D-2
+    - D-9
+  verifies_nfr: []
+  components:
+  - COMP-12
+  tests:
+  - TC-5.1.1
+  writes_tests: []
+  depends_on:
+  - TASK-1
+  context:
+  - runbooks/TASK-6.md
+  - ARCH-003 §4 D-9
+  - ARCH-003 §14 Q-8
+  definition_of_done:
+  - Test case confirmed (TC-5.1.1), with its checklist filled in
+  - Every item of the Outputs table in runbooks/TASK-6.md is filled in
+  - SES receiving in eu-central-1 and the prices are confirmed, or a blocking question is raised
+- id: TASK-7
+  title: Write the infra cases for the addresses, the budget and the repository search
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  description: 'Turn the infra cases of the addresses into executable tests in tests/acceptance/src/infra (and infra/test where the case says):
+    certificates and renewal, budgets without cost filter, separate user pools, the prod build reading the prod API address, and the search for
+    generated addresses.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-5.2.1
+  - TC-5.3.1
+  - TC-6.2.2
+  - TC-7.1.1
+  - TC-7.3.1
+  depends_on:
+  - TASK-2
+  context:
+  - TST-003 strategy
+  - TST-003 cases in writes_tests
+  - ARCH-003 §3.1
+  - ARCH-003 §8
+  definition_of_done:
+  - Every case in writes_tests has an executable test named after it and fails for the right reason before the implementation
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-8
+  title: Write the e2e cases for the dev and prod web app and the API addresses
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  description: 'Turn the e2e cases into executable tests in tests/acceptance/src/e2e*: calendar at the web address, the dev web app and its plain-HTTP
+    refusal, the prod account failing on dev, the apps calling the dev API address and the plain-HTTP API refusal. Each saves a screenshot.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.3.1
+  - TC-6.1.1
+  - TC-6.1.2
+  - TC-6.2.1
+  - TC-7.2.1
+  - TC-7.2.2
+  depends_on:
+  - TASK-4
+  context:
+  - TST-003 strategy
+  - TST-003 cases in writes_tests
+  - ARCH-003 §3.1
+  definition_of_done:
+  - Every case in writes_tests has an executable test named after it, with a screenshot, and fails for the right reason before the implementation
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-9
+  title: Write the infra cases of the pipeline gate, mail, privacy page and runbook, and retire the old sender tests
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  description: 'Write the infra tests for the deploy gate (job order, conditions), the mail resources and regions, the privacy page and the README
+    Domain section. Remove or rewrite the tests of the old sender: TST-002 TC-9.5.1, TC-9.5.2 and TC-9.5.3 (account-email-subject.test.ts) are
+    retired by CP-003/US-4.AC-1 (Plan rule 15).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-6.3.1
+  - TC-6.3.2
+  - TC-3.1.2
+  - TC-3.2.1
+  - TC-5.4.1
+  retires_tests:
+  - TST-002/TC-9.5.1
+  - TST-002/TC-9.5.2
+  - TST-002/TC-9.5.3
+  depends_on:
+  - TASK-2
+  context:
+  - TST-003 strategy
+  - TST-003 cases in writes_tests
+  - ARCH-003 §4 D-6
+  - CP-003/US-4.AC-1
+  definition_of_done:
+  - Every case in writes_tests has an executable test named after it
+  - The three tests of the retired cases are removed, or rewritten under TST-003 cases
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-10
+  title: Write the ui cases of the privacy link and the notice version
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: S
+  description: 'Turn the ui cases into executable tests in tests/acceptance/src/ui: the link target on the sign-up screen with the prod configuration,
+    the version a sign-up stores against the page, and a log-in with an older stored version.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-2.2.1
+  - TC-3.4.1
+  - TC-3.5.1
+  depends_on:
+  - TASK-3
+  context:
+  - TST-003 strategy
+  - TST-003 cases in writes_tests
+  - ARCH-003 §3.2
+  - ARCH-003 §4 D-8
+  definition_of_done:
+  - Every case in writes_tests has an executable test named after it and fails for the right reason before the implementation
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-11
+  title: Write the e2e-prod cases of the prod addresses
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  description: 'Turn the e2e-prod cases into executable tests: HTTPS and HTTP at the bare address, www redirects with path and query, /privacy,
+    and the plain-HTTP API refusal. Four browsers for TC-1.1.1 through the release matrix; the post-deployment run uses Chromium.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.1.1
+  - TC-1.2.1
+  - TC-1.4.1
+  - TC-1.5.1
+  - TC-2.1.1
+  - TC-2.1.2
+  - TC-7.1.2
+  depends_on:
+  - TASK-5
+  context:
+  - TST-003 strategy
+  - TST-003 cases in writes_tests
+  - ARCH-003 §3.1
+  definition_of_done:
+  - Every case in writes_tests has an executable test named after it and passes against the stand-in for the redirect cases, as far as the stand-in
+    can fake it
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-12
+  title: Add the domain, the hosted zone reference, the edge stacks and the address settings
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: M
+  review: human
+  description: In infra/lib/config.ts add the address settings and the hosted zone id (ARCH-003 §3.1). Add infra/lib/domain/** (COMP-12) with
+    the zone reference and the CloudFront certificate, the stacks fitness-dev-edge and fitness-prod-edge in us-east-1 with cross-region references
+    (D-2), and add infra/lib/domain/** and infra/test/domain/** to sdlc/scope.yaml. Update infra/test/app.test.ts for four stacks, only the edge
+    stacks outside eu-central-1.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-003/BR-1
+    decisions:
+    - D-1
+    - D-2
+  verifies_nfr: []
+  components:
+  - COMP-11
+  - COMP-12
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-6
+  context:
+  - ARCH-003 §3
+  - ARCH-003 §3.1
+  - ARCH-003 §4 D-1
+  - ARCH-003 §4 D-2
+  - runbooks/TASK-6.md
+  - TST-003 strategy
+  definition_of_done:
+  - 'CDK assertion tests: certificates DNS-validated in us-east-1, records only in their own stack, edge stacks hold no data store'
+  - The only resources outside eu-central-1 are the edge stacks (app test)
+  - sdlc/scope.yaml lists the COMP-12 paths
+  - cdk synth and diff in the pull-request pipeline pass; the edge stacks are included
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-13
+  title: Serve the dev web app at dev.fiare.app
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: M
+  description: Give the dev distribution dev.fiare.app as alternate domain name with the edge certificate and A and AAAA alias records, and make
+    the WebAppUrl output and the CORS origin of dev that address (ARCH-003 D-3, §3.1). Keep the viewer-request /privacy rewrite as it is.
+  covers:
+  - CP-003/US-6.AC-1
+  - CP-003/US-6.AC-2
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-003/BR-2
+    decisions:
+    - D-3
+  verifies_nfr:
+  - CP-003/NFR-1
+  components:
+  - COMP-8
+  - COMP-11
+  tests:
+  - TC-6.1.1
+  - TC-6.1.2
+  - TC-6.2.1
+  writes_tests: []
+  depends_on:
+  - TASK-12
+  - TASK-8
+  context:
+  - ARCH-003 §4 D-3
+  - ARCH-003 §3.1
+  - ARCH-003 §12
+  - CP-003/US-6
+  - CP-003/BR-2
+  - TST-003 strategy
+  definition_of_done:
+  - 'Test cases pass: TC-6.1.1, TC-6.1.2, TC-6.2.1'
+  - 'CDK assertion test: dev distribution has the alias, the certificate and the redirect to HTTPS'
+  - 'After merge: the dev deploy and the post-deployment e2e run pass at https://dev.fiare.app'
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-14
+  title: Serve the dev API at api.dev.fiare.app and switch the execute-api endpoint off
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: M
+  description: Add an HTTP API custom domain name with a regional certificate (eu-central-1), an API mapping of the $default stage and alias records,
+    set disableExecuteApiEndpoint, allow only the same environment's web address in CORS, and make ApiUrl the new address (ARCH-003 D-4). Dev
+    first; prod follows in a later task.
+  covers:
+  - CP-003/US-7.AC-2
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-003/BR-2
+    decisions:
+    - D-4
+  verifies_nfr: []
+  components:
+  - COMP-5
+  tests:
+  - TC-7.2.1
+  - TC-7.2.2
+  writes_tests: []
+  depends_on:
+  - TASK-13
+  - TASK-8
+  context:
+  - ARCH-003 §4 D-4
+  - ARCH-003 §3.1
+  - ARCH-003 §12
+  - CP-003/US-7
+  - TST-003 strategy
+  definition_of_done:
+  - 'Test cases pass: TC-7.2.1, TC-7.2.2'
+  - 'CDK assertion tests: custom domain, certificate, mapping, execute-api endpoint disabled, one CORS origin'
+  - 'After merge: the dev e2e run passes with Android, iOS and web'
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-15
+  title: Prove the deploy pipeline gates prod on the dev acceptance run
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: S
+  description: 'Check, and where needed change, .github/workflows/deploy.yml so that the prod job needs the dev acceptance job and its success,
+    with the override only through the documented manual input (ARCH-003 §7 BR-3, CON/P-14). Add a pull-request check: actionlint and a script
+    test with fixtures.'
+  covers:
+  - CP-003/US-6.AC-3
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-003/BR-3
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests:
+  - TC-6.3.1
+  - TC-6.3.2
+  writes_tests: []
+  depends_on:
+  - TASK-9
+  - TASK-14
+  context:
+  - ARCH-003 §7
+  - CP-003/US-6.AC-3
+  - CP-003/BR-3
+  - TST-003 strategy
+  definition_of_done:
+  - 'Test cases pass: TC-6.3.1, TC-6.3.2'
+  - The pull-request pipeline runs actionlint on the workflows and the script test, and is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-16
+  title: Serve the prod web app at fiare.app and redirect www
+  milestone: MS-2
+  type: infra
+  executor: agent
+  size: M
+  description: 'Give the prod distribution fiare.app and www.fiare.app with the prod edge certificate and alias records, extend the viewer-request
+    function: www answers 301 to https://fiare.app with the same path and query, otherwise the /privacy rewrite as today (ARCH-003 D-3), and make
+    WebAppUrl and the CORS origin of prod https://fiare.app. Unit-test the function for the path and query forms of TC-1.5.2.'
+  covers:
+  - CP-003/US-1.AC-1
+  - CP-003/US-1.AC-2
+  - CP-003/US-1.AC-3
+  - CP-003/US-1.AC-4
+  - CP-003/US-1.AC-5
+  - CP-003/US-2.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-003/BR-1
+    decisions:
+    - D-3
+  verifies_nfr:
+  - CP-003/NFR-1
+  components:
+  - COMP-8
+  - COMP-11
+  tests:
+  - TC-1.5.2
+  - TC-1.3.1
+  - TC-6.2.2
+  writes_tests: []
+  depends_on:
+  - TASK-13
+  - TASK-7
+  - TASK-8
+  context:
+  - ARCH-003 §4 D-3
+  - ARCH-003 §3.1
+  - ARCH-003 §12
+  - CP-003/US-1
+  - CP-003/US-2
+  - CP-003/BR-1
+  - TST-003 strategy
+  definition_of_done:
+  - 'Test cases pass: TC-1.5.2, TC-1.3.1, TC-6.2.2'
+  - 'CDK assertion tests: alternate names, certificate, alias A and AAAA, redirect to HTTPS'
+  - The e2e-prod cases of these ACs pass in TASK-18 after the prod deployment
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-17
+  title: Serve the prod API at api.fiare.app
+  milestone: MS-2
+  type: infra
+  executor: agent
+  size: S
+  description: 'Switch on the API custom domain for prod with the same construct as dev: api.fiare.app, regional certificate, mapping, execute-api
+    endpoint disabled, one CORS origin, and ApiUrl of prod (ARCH-003 D-4).'
+  covers:
+  - CP-003/US-5.AC-2
+  - CP-003/US-7.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-003/BR-1
+    decisions:
+    - D-4
+  verifies_nfr: []
+  components:
+  - COMP-5
+  tests:
+  - TC-5.2.1
+  - TC-7.1.1
+  writes_tests: []
+  depends_on:
+  - TASK-14
+  - TASK-16
+  - TASK-7
+  context:
+  - ARCH-003 §4 D-4
+  - ARCH-003 §3.1
+  - CP-003/US-5.AC-2
+  - CP-003/US-7.AC-1
+  - TST-003 strategy
+  definition_of_done:
+  - 'Test cases pass: TC-5.2.1, TC-7.1.1'
+  - CDK assertion tests for the prod API domain and its certificate
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-18
+  title: Run the e2e-prod checks after each prod deployment and in the release matrix
+  milestone: MS-2
+  type: infra
+  executor: agent
+  size: M
+  description: Add a job step to the prod job of .github/workflows/deploy.yml that runs the e2e-prod level with Chromium after the prod deployment,
+    and run the four browsers of TC-1.1.1 in release-matrix.yml against the prod address without logging in (ARCH-003 §11.2). No account, no secret,
+    no sign-in.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr:
+  - CP-003/NFR-1
+  components:
+  - COMP-11
+  tests:
+  - TC-1.1.1
+  - TC-1.2.1
+  - TC-1.4.1
+  - TC-1.5.1
+  - TC-2.1.1
+  - TC-2.1.2
+  - TC-7.1.2
+  writes_tests: []
+  depends_on:
+  - TASK-11
+  - TASK-5
+  - TASK-16
+  - TASK-17
+  context:
+  - ARCH-003 §11.2
+  - ARCH-003 §10
+  - TST-003 strategy
+  - CP-003/NFR-1
+  definition_of_done:
+  - 'Test cases pass: TC-1.1.1, TC-1.2.1, TC-1.4.1, TC-1.5.1, TC-2.1.1, TC-2.1.2, TC-7.1.2'
+  - The pull-request pipeline runs actionlint on the changed workflows and is green; the new step uses no secret and no paid service
+  - 'After merge: the prod job runs the level and passes'
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-19
+  title: Write the prod forwarding address parameter
+  milestone: MS-3
+  type: setup
+  executor: human
+  size: S
+  review: human
+  description: 'Human task: write the PM''s mailbox address into the SSM parameter /fiare/prod/contact-forward-to in eu-central-1, by hand, before
+    the prod deploy that creates the forwarder (ARCH-003 §3.1). It is never put in the repository, a template or a log.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-6
+    - D-9
+  verifies_nfr: []
+  components:
+  - COMP-9
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-6
+  context:
+  - runbooks/TASK-19.md
+  - ARCH-003 §3.1
+  - ARCH-003 §4 D-6
+  definition_of_done:
+  - Every item of the Outputs table in runbooks/TASK-19.md is filled in
+- id: TASK-20
+  title: Add the SES identity and the sender authentication records to the prod stack
+  milestone: MS-3
+  type: infra
+  executor: agent
+  size: M
+  review: human
+  description: In infra/lib/identity/email add the SES domain identity for fiare.app with Easy DKIM (2048-bit) and its CNAME records, custom MAIL
+    FROM mail.fiare.app with the SES MX and SPF, v=spf1 -all on the bare domain and the DMARC record p=quarantine (ARCH-003 D-7). Prod stack only.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-7
+  verifies_nfr:
+  - CP-003/NFR-4
+  components:
+  - COMP-9
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-6
+  - TASK-16
+  context:
+  - ARCH-003 §4 D-7
+  - ARCH-003 §3.1
+  - ARCH-003 §8
+  definition_of_done:
+  - 'CDK assertion tests: identity, three DKIM records, MAIL FROM records, SPF, DMARC, no mail resource in the dev stack'
+  - The Cognito sender is not changed in this task
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-21
+  title: Write the mail forwarder function
+  milestone: MS-3
+  type: backend
+  executor: agent
+  size: M
+  review: human
+  description: 'Write the Kotlin Lambda function in package mailforwarder (ARCH-003 D-6): read the stored message by key (AP-1), read the PM''s
+    address from the SSM parameter (AP-2), send it through SES with From "<original sender> via Fiare" <contact@fiare.app> and Reply-To the original
+    sender, drop only virus-failed messages, delete the object after sending, log only the message id and the outcome. Header values are encoded
+    and stripped of line breaks.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns:
+    - AP-1
+    - AP-2
+    rules: []
+    decisions:
+    - D-6
+  verifies_nfr: []
+  components:
+  - COMP-6
+  - COMP-9
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - ARCH-003 §4 D-6
+  - ARCH-003 §5.3
+  - ARCH-003 §9
+  - ARCH-003 §3.1
+  definition_of_done:
+  - 'Unit tests: header encoding without line breaks, Reply-To rules, virus verdict drop, delete after a successful send, no address, subject
+    or content in the log'
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-22
+  title: Deploy the receipt rule, bucket and forwarder in the prod stack
+  milestone: MS-3
+  type: infra
+  executor: agent
+  size: M
+  review: human
+  description: In infra/lib/identity/email add the MX record to SES inbound, the private encrypted bucket with 14-day expiry, the receipt rule
+    for contact@fiare.app only (spam and virus scanning on, TLS not required), the forwarder function with its narrow role and the custom resource
+    that makes the rule set active (ARCH-003 D-6, §5.2, §9).
+  covers:
+  - CP-003/US-3.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-6
+  verifies_nfr:
+  - CP-003/NFR-5
+  components:
+  - COMP-9
+  tests:
+  - TC-3.1.2
+  writes_tests: []
+  depends_on:
+  - TASK-19
+  - TASK-20
+  - TASK-21
+  - TASK-9
+  context:
+  - ARCH-003 §4 D-6
+  - ARCH-003 §5.2
+  - ARCH-003 §9
+  - ARCH-003 §3.1
+  - CP-003/US-3.AC-1
+  definition_of_done:
+  - 'Test cases pass: TC-3.1.2'
+  - 'CDK assertion tests: MX, rule recipient, bucket settings, role limited to inbound/*, the one parameter and the identity, all in eu-central-1'
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-23
+  title: Alarm on forwarder errors and check the budgets count the domain charges
+  milestone: MS-3
+  type: infra
+  executor: agent
+  size: S
+  description: Add one CloudWatch alarm on the forwarder's errors (ARCH-003 D-6, COMP-10) and make no change to the account budgets, which have
+    no cost filter, so registrar, Route 53 and SES charges count (ARCH-003 §12).
+  covers:
+  - CP-003/US-5.AC-3
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-6
+  verifies_nfr: []
+  components:
+  - COMP-10
+  tests:
+  - TC-5.3.1
+  writes_tests: []
+  depends_on:
+  - TASK-22
+  - TASK-7
+  context:
+  - ARCH-003 §12
+  - ARCH-003 §4 D-6
+  - CP-003/US-5.AC-3
+  definition_of_done:
+  - 'Test cases pass: TC-5.3.1'
+  - 'CDK assertion test: the alarm exists on the forwarder''s errors'
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-24
+  title: Request SES production access and read the sending quota
+  milestone: MS-3
+  type: setup
+  executor: human
+  size: S
+  review: human
+  description: 'Human task: with the domain identity verified, request SES production access in eu-central-1 and, once granted, read the daily
+    sending quota in the console (ARCH-003 D-9 step 4, NFR-2).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-9
+  verifies_nfr:
+  - CP-003/NFR-2
+  components:
+  - COMP-9
+  tests:
+  - TC-4.2.2
+  writes_tests: []
+  depends_on:
+  - TASK-1
+  - TASK-20
+  - TASK-22
+  context:
+  - runbooks/TASK-24.md
+  - ARCH-003 §4 D-9
+  - ARCH-003 §8
+  definition_of_done:
+  - Test case confirmed (TC-4.2.2), with its checklist filled in
+  - Every item of the Outputs table in runbooks/TASK-24.md is filled in
+- id: TASK-25
+  title: Send a test message to the contact address
+  milestone: MS-3
+  type: setup
+  executor: human
+  size: S
+  review: human
+  description: 'Human task: from a mailbox outside fiare.app that is not the PM''s, send the message of TC-3.1.1 to contact@fiare.app and check
+    that it arrives in the PM''s mailbox (ARCH-003 D-9 step 6).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-6
+    - D-9
+  verifies_nfr: []
+  components:
+  - COMP-9
+  tests:
+  - TC-3.1.1
+  writes_tests: []
+  depends_on:
+  - TASK-1
+  - TASK-22
+  - TASK-24
+  context:
+  - runbooks/TASK-25.md
+  - ARCH-003 §4 D-9
+  definition_of_done:
+  - Test case confirmed (TC-3.1.1), with its checklist filled in
+  - Every item of the Outputs table in runbooks/TASK-25.md is filled in
+- id: TASK-26
+  title: Send prod account emails through SES as Fiare
+  milestone: MS-3
+  type: infra
+  executor: agent
+  size: S
+  review: human
+  description: 'Set the prod user pool to UserPoolEmail.withSES: fromEmail no-reply@fiare.app, fromName "Fiare", region eu-central-1, verified
+    domain fiare.app. Subject, body and triggers do not change; dev keeps its custom sender (ARCH-003 D-5). Starts only after SES production access
+    is granted.'
+  covers:
+  - CP-003/US-4.AC-1
+  - CP-003/US-4.AC-2
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-5
+  verifies_nfr: []
+  components:
+  - COMP-4
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-24
+  - TASK-20
+  context:
+  - ARCH-003 §4 D-5
+  - CP-003/US-4
+  - ARCH-003 §12
+  definition_of_done:
+  - 'CDK assertion test: the prod EmailConfiguration has the SES sender, name and region; dev has none of it'
+  - The cases TC-4.1.1, TC-4.1.2 and TC-4.2.1 are confirmed by TASK-31 after the deploy
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-27
+  title: Change the privacy notice contact and version
+  milestone: MS-3
+  type: web
+  executor: agent
+  size: S
+  description: In web/privacy/privacy.html make both mentions of the contact (text and mail link) contact@fiare.app and set the version date in
+    the meta tag, the "Version" line and PRIVACY_NOTICE_VERSION to the day of the change (ARCH-003 D-8). Nothing else in the notice changes. Update
+    PrivacyNoticeLinkTest and the infra test that keeps page and app equal.
+  covers:
+  - CP-003/US-3.AC-2
+  - CP-003/US-3.AC-4
+  - CP-003/US-3.AC-5
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-8
+  verifies_nfr: []
+  components:
+  - COMP-8
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-3.2.1
+  - TC-3.4.1
+  - TC-3.5.1
+  writes_tests: []
+  depends_on:
+  - TASK-25
+  - TASK-9
+  - TASK-10
+  - TASK-16
+  context:
+  - ARCH-003 §4 D-8
+  - ARCH-003 §3.2
+  - CP-003/US-3
+  - TST-003 strategy
+  definition_of_done:
+  - 'Test cases pass: TC-3.2.1, TC-3.4.1, TC-3.5.1'
+  - The page and PRIVACY_NOTICE_VERSION carry the same date
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-28
+  title: Write the Domain section of infra/README.md
+  milestone: MS-3
+  type: docs
+  executor: agent
+  size: S
+  description: 'Add a "Domain" section to infra/README.md: the renewal date and yearly fee from the registration (runbooks/TASK-6.md Outputs),
+    that the monthly, daily and anomaly cost alerts are expected to fire in the month the fee is billed, the forwarding parameter, and how to
+    run a failed forward again (ARCH-003 §10).'
+  covers:
+  - CP-003/US-5.AC-4
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests:
+  - TC-5.4.1
+  writes_tests: []
+  depends_on:
+  - TASK-6
+  - TASK-9
+  - TASK-22
+  context:
+  - runbooks/TASK-6.md
+  - ARCH-003 §10
+  - CP-003/US-5.AC-4
+  definition_of_done:
+  - 'Test cases pass: TC-5.4.1'
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-29
+  title: Remove generated addresses from the repository and name fiare.app in the README
+  milestone: MS-4
+  type: docs
+  executor: agent
+  size: M
+  description: Replace generated addresses with domain addresses in the comments of app/build.gradle.kts, infra/lib/web-hosting, FitnessApiClient.kt
+    and the cloudfront.net values in app tests, and make the README name https://fiare.app (ARCH-003 §12 US-7.AC-3). Make the prod build configuration
+    use WebAppUrl for the privacy link. contracts/openapi.yaml and ROADMAP.md change in the fast-lane change of ARCH-003/Q-4, not here.
+  covers:
+  - CP-003/US-2.AC-2
+  - CP-003/US-7.AC-3
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-003/BR-1
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  - COMP-5
+  - COMP-8
+  - COMP-11
+  may_change:
+  - shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/api/FitnessApiClient.kt
+  tests:
+  - TC-2.2.1
+  - TC-7.3.1
+  writes_tests: []
+  depends_on:
+  - TASK-7
+  - TASK-10
+  - TASK-16
+  - TASK-17
+  context:
+  - ARCH-003 §12
+  - ARCH-003 §14 Q-4
+  - CP-003/US-7.AC-3
+  - CP-003/BR-1
+  - TST-003 strategy
+  definition_of_done:
+  - 'Test cases pass: TC-2.2.1, TC-7.3.1'
+  - 'TC-7.3.1 needs the fast-lane change of ARCH-003/Q-4 merged: if contracts/openapi.yaml or ROADMAP.md still name a generated address, stop
+    with a blocking question'
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-30
+  title: Set the store listing fields
+  milestone: MS-4
+  type: setup
+  executor: human
+  size: S
+  review: human
+  description: 'Human task: in the Google Play Console and App Store Connect set the privacy-policy URL to https://fiare.app/privacy and the contact
+    email fields to contact@fiare.app, saved and not submitted; read the other addresses given to users for generated ones (CP-003/US-2.AC-3,
+    US-3.AC-3, ARCH-003 D-9 step 7).'
+  covers:
+  - CP-003/US-2.AC-3
+  - CP-003/US-3.AC-3
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-9
+  verifies_nfr: []
+  components:
+  - COMP-12
+  tests:
+  - TC-2.3.1
+  - TC-3.3.1
+  - TC-7.3.2
+  writes_tests: []
+  depends_on:
+  - TASK-1
+  - TASK-16
+  - TASK-27
+  - TASK-29
+  context:
+  - runbooks/TASK-30.md
+  - CP-003/US-2.AC-3
+  - CP-003/US-3.AC-3
+  definition_of_done:
+  - Test cases confirmed (TC-2.3.1, TC-3.3.1, TC-7.3.2), with their checklists filled in
+  - Nothing submitted or published
+  - Every item of the Outputs table in runbooks/TASK-30.md is filled in
+- id: TASK-31
+  title: Accept the account emails on prod and review the bill
+  milestone: MS-4
+  type: setup
+  executor: human
+  size: S
+  review: human
+  description: 'Human task: with a real sign-up on prod, check the sender, subject and code of the sign-up, new-code and reset emails, the SPF,
+    DKIM and DMARC headers, and an address never verified with SES; then read the AWS bill for the domain in the following month (about 20 emails,
+    by hand, ARCH-003 §11.2).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-5
+  verifies_nfr:
+  - CP-003/NFR-3
+  - CP-003/NFR-4
+  components:
+  - COMP-4
+  tests:
+  - TC-4.1.1
+  - TC-4.1.2
+  - TC-4.2.1
+  writes_tests: []
+  depends_on:
+  - TASK-1
+  - TASK-26
+  - TASK-27
+  - TASK-29
+  context:
+  - runbooks/TASK-31.md
+  - CP-003/US-4
+  - ARCH-003 §11.2
+  definition_of_done:
+  - Test cases confirmed (TC-4.1.1, TC-4.1.2, TC-4.2.1), with their checklists filled in
+  - No automated test or pipeline job used prod SES or Cognito
+  - Every item of the Outputs table in runbooks/TASK-31.md is filled in
+renumbered: []
+open_questions:
+- id: Q-1
+  question: 'TC-7.3.1 searches the repository for generated addresses, but contracts/openapi.yaml and ROADMAP.md are outside every component of
+    sdlc/scope.yaml and the contract copy follows an approved file, so no Plan task may change them (ARCH-003/Q-4). Options: (a) the fast-lane
+    change of ARCH-003/Q-4 merges before TASK-29 starts; (b) a task changes them (not allowed: protected or unowned paths).'
+  raised_by: planning
+  affects:
+  - TASK-29
+  status: answered
+  answer: 'Decided by the agent (to confirm): (a). Options: (a) fast-lane change first, (b) a Plan task. Why: ARCH-003/Q-4 already decides a fast-lane
+    change before acceptance; TASK-29 stops with a blocking question if the files still name a generated address.'
+changelog:
+- version: 1
+  date: '2026-12-22'
+  author: AI (planning agent)
+  change: Initial plan from ARCH-003 v1 and TST-003 v1
