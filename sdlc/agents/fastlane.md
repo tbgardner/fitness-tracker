@@ -32,6 +32,9 @@ human answered: the fix lies in paths another component owns (a harness or build
 - `definition_of_done`: what proves the change here (a check that passes, a generated file that holds the setting),
   what proves it on the waiting task (its rerun passes the case, or fails for another reason), and closing the
   question on the waiting task's change request, citing the record.
+- The change merges to the protected branch before the waiting task: it must pass there without the task's work, and
+  still pass with it. If the answer describes only the state after the task (a list with the items the task adds), accept
+  both states and say so in `origin`; the task's own tests require the new one.
 - `bug`: name the AC, rule or NFR it breaks and the case that fails before the fix; a missing case is an
   `artifact_changes` entry (Test design) and needs the PM's approval. `small_change`: every artifact edit in
   `artifact_changes`; it needs the PM's approval. `maintenance`: no artifact changes, keep `pm` commented out.

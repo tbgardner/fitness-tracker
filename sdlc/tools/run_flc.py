@@ -255,7 +255,8 @@ and make its change, in this worktree.
    a `definition_of_done` that includes closing the question(s) on {task}'s change request. `approvals.tech_lead` stays
    `{{ by: null, at: null }}`; keep `pm` only when the type needs it (small_change, or a new test case).
 3. Make the change the record describes, inside the component paths above (and nowhere else), and run the checks your
-   card names. Commit the record first, then the change, each with a message in the style of `git log`. Don't push.
+   card names. This change merges before {task}'s: it must pass here, without {task}'s work, and again with it. Commit
+   the record first, then the change, each with a message in the style of `git log`. Don't push.
 
 If the answer can't be done within those paths, or any eligibility check fails, write nothing and hand over
 `status: not_eligible` with the reason (the full path applies). If you need a decision first, hand over
