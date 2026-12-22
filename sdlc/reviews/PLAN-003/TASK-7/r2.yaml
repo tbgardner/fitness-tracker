@@ -1,0 +1,75 @@
+id: REV-TASK-7-r2
+type: review
+task: PLAN-003/TASK-7
+change_request: "pull request #575"
+commit: "27a553f72095ba9ff2328715c28f0bdf956e46c0"
+round: 2
+date: 2026-12-22
+packet: "103ddf4b6e869400e819ecebfbff80ac54e12777fa9d0f12d95ccf2d2c1aa109"
+agents:
+  author: "implementation-test@7 (Claude Code / Claude Opus 5.5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; CDK synth and diff; Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # Kotlin unit tests; Kotlin lint; Workflows and release scripts; Release lanes
+  cases: pass              # Acceptance gate (unit, contract, ui, infra)
+  contract: pass           # part of the Acceptance gate
+  security_scan: "not reported"   # no separate security scan job in the results for this head
+  scope: pass              # Which parts changed: success; the diff touches only tests/acceptance/src/infra (2 files), type test
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:37 'TST-003 TC-5.2.1 the certificate of %s is issued for it and is eligible for automatic renewal', 5 examples; unchanged since round 1"
+        - "local run at 27a553f: 5 fail with issuedCertificates false, the expected reason before the implementation"
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:67 'TST-003 TC-5.3.1 no budget or anomaly monitor of the account filters out ...'; asserts no CostFilters or FilterExpression, no excluded cost type, BudgetType COST, and an anomaly monitor over every service"
+        - ":86-88 the exact budget-names assertion became arrayContaining (F-4 resolved); passes in the local run"
+    - id: TC-6.2.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:101 'TST-003 TC-6.2.2 prod logs in and checks tokens against its own user pool, and the web address fiare.app is prod only'"
+        - ":109-114 asserts PreventUserExistenceErrors 'ENABLED' on every UserPoolClient of fitness-dev and fitness-prod. An unknown account then gets the same answer as a wrong password, which is the generic error of CP-001/US-2.AC-2 (backed by infra/lib/identity/fitness-user-pool.ts:103)"
+        - "local run: the pool, client, authorizer and PreventUserExistenceErrors assertions pass; it fails at :124 (prod WebAppUrl is 'https://{GetAtt:WebHostingDistribution….DomainName}', not https://fiare.app), the expected reason"
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:154 'TST-003 TC-7.1.1 the prod build of the %s app reads the prod API address, on the domain, over HTTPS' (Android, iOS, web)"
+        - ":13-24 storeBuildsReadProdStack reads only the step 'Prod stack configuration for the store builds' (.github/workflows/deploy.yml:495-498). It asserts '\"fitness-prod\"', 'apiUrl: .ApiUrl' and 'prod-stack.json', and that 'fitness-dev' is absent. It also checks that release.yml passes prod-stack.json to gradle-properties exactly twice (.github/workflows/release.yml:87, :147). Web, :145-151: the 'Build the web app for prod' step contains '\"fitness-prod\"' and not 'fitness-dev'"
+        - ":167-180 asserts an ApiMapping whose DomainName refers to the api.fiare.app DomainName and whose ApiId refers to the prod HTTP API. It also asserts an A record for api.fiare.app aliased to that domain name's RegionalDomainName. With these, a request to the address reaches the prod API, which is what the Calendar part of the case needs"
+        - "local run: the workflow checks pass; the three examples fail at :157 (ApiUrl is '{GetAtt:ApiHttpApi….ApiEndpoint}'), the expected reason"
+    - id: TC-7.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:184, unchanged since round 1; fails with the hits from generated addresses, the expected reason"
+  architecture_conformance: []   # the task implements no operation, access pattern, rule or decision
+  findings:
+    - id: F-7
+      severity: note
+      about: "TC-7.1.1, tests/acceptance/src/infra/domain-addresses.test.ts:175-177"
+      text: "The alias check looks only in fitness-prod for the api.fiare.app record. That fits ARCH-003 D-2, where the API's domain lives in the regional prod stack. If the implementation puts the record in another stack, the test fails with no 'A' found, and the reason is easy to see."
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "TC-7.3.1"
+      text: "Round 1's F-5 still applies. The search reads the case literally, so the implementing task must reword the comments and ROADMAP.md, and decide about the server URL in contracts/openapi.yaml:11."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]
