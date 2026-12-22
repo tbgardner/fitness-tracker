@@ -1,7 +1,7 @@
 id: PLAN-003
 type: plan
 title: Fiare — custom domain for the web app and account emails
-version: 1
+version: 2
 status: approved
 parents:
 - id: ARCH-003
@@ -361,7 +361,9 @@ tasks:
   executor: agent
   size: S
   description: 'Turn the ui cases into executable tests in tests/acceptance/src/ui: the link target on the sign-up screen with the prod configuration,
-    the version a sign-up stores against the page, and a log-in with an older stored version.'
+    the version a sign-up stores (checked against the PRIVACY_NOTICE_VERSION constant of the app, not against the page: the ui test does not read
+    web/privacy/privacy.html), and a log-in with an older stored version. That the page carries the same date as the constant is proven once, by
+    the infra test that keeps page and app equal (ARCH-003 D-8; TASK-27 updates it).'
   covers: []
   implements:
     operations: []
@@ -385,6 +387,7 @@ tasks:
   - ARCH-003 §4 D-8
   definition_of_done:
   - Every case in writes_tests has an executable test named after it and fails for the right reason before the implementation
+  - TC-3.4.1 is written without reading the page (no change to tests/acceptance/build.gradle.kts); the page date is proven by the infra test
   - Lint, type checks and existing tests pass
   - sdlc validators pass
 - id: TASK-11
@@ -1231,3 +1234,10 @@ changelog:
   date: '2026-12-22'
   author: AI (planning agent)
   change: Initial plan from ARCH-003 v1 and TST-003 v1
+- version: 2
+  date: '2026-12-22'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: 'Answer to TASK-10''s Q-TASK-10-1 (option c): the ui test can''t read web/privacy/privacy.html, because that needs a change to tests/acceptance/build.gradle.kts,
+    outside TASK-10''s paths. The narrower TC-3.4.1 stays, and the infra test proves the page''s date (ARCH-003 D-8). TASK-10''s description and definition_of_done
+    now say the ui test checks the stored version against the app constant, not the page. No case moves, no task is added, renumbered or re-ordered, and
+    scope is unchanged. Review finding F-1 stays a known gap. v1 was approved on 2026-12-22 by AI gate (gate-reviewer@2, claude-opus-5-5).'

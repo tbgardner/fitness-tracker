@@ -1,0 +1,133 @@
+id: REV-TASK-9-r1
+type: review
+task: PLAN-003/TASK-9
+change_request: "pull request #583"
+commit: "82871a4ad5eee9e8f4fbb65d6971598b340d91af"
+round: 1
+date: 2026-12-22
+packet: "e999c82005a606d4923d55002d32f306cf5576be47fd8813e2bd5d81aff9fe57"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "Kotlin unit tests", "CDK synth and diff": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)", "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # Acceptance gate: success (check_cases.py)
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: "not reported"   # no security scan job in the pipeline results given for this head
+  scope: pass              # "Which parts changed": success; the diff touches only tests/acceptance/src/infra/** (test task)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases:
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-gate-mail.test.ts:73 'TST-003 TC-6.3.1 prod waits for the dev acceptance job of the same run and runs when it passed': gateProblems (:35) requires deploy-prod needs [acceptance-dev, deploy-dev], requires acceptance-dev to need deploy-dev, environment dev, runs e2eBrowserTest and 'acceptance-gate.sh acceptance-results integration e2e'; jobRuns(manualRun()) is true against .github/workflows/deploy.yml:400-409"
+        - "domain-gate-mail.test.ts:89 checks that the gate check tells the 'gated' fixture from the 'ungated' one (support/deploy-workflow.ts FIXTURES), so the pass is not vacuous"
+        - "Reviewer ran it locally: passes. Infra level, as TST-003 strategy (infra: deploy.yml job order and conditions for TC-6.3.x)"
+    - id: TC-6.3.2
+      verdict: proven
+      evidence:
+        - "domain-gate-mail.test.ts:93-151: on a normal run (override_reason ''), prod is not deployed when acceptance-dev failed, was cancelled or was skipped, when deploy-dev failed, when the run was cancelled, or on a push. The override works only with a non-empty override_reason on workflow_dispatch, and its default is '' (deploy.yml:35-39). acceptance-dev has no continue-on-error"
+        - "support/workflow-condition.ts:101-109 jobRuns models GitHub's implicit success() and the !cancelled() status function. Checked by hand against deploy.yml:404-409: it gives the same results as GitHub would"
+        - "Reviewer ran it locally: 10 tests pass"
+    - id: TC-3.1.2
+      verdict: not_proven
+      evidence:
+        - "domain-gate-mail.test.ts:167 and :219 check D-6 as stated: the receipt rule for contact@fiare.app in fitness-prod/eu-central-1 with only S3 and Lambda actions, its bucket and mailforwarder function in the same stack, the MX record pointing at inbound-smtp.eu-central-1.amazonaws.com, and /fiare/prod/contact-forward-to in its policies"
+        - "Not proven because of F-1: domain-gate-mail.test.ts:207-209 fails any stack outside eu-central-1 that holds a Route53 RecordSet or any S3/SNS/SQS/DynamoDB resource. The case doesn't say that, and ARCH-003 D-1 allows the edge stacks to write records"
+        - "Fails today for the expected reason (no receipt rule, no forwarder): reviewer's local run"
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "domain-gate-mail.test.ts:240 'TST-003 TC-3.2.1 the contact is contact@fiare.app as text and as a mail link, and it is the only email address on the page': asserts the address in the page text, every mailto target and label equal to contact@fiare.app, and that it is the only address in the file, encoded forms included. It does not copy the personal address, as TST-003 test_data asks"
+        - "Fails today for the expected reason (the page still names the old address, web/privacy/privacy.html:31)"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "domain-gate-mail.test.ts:267: needs a 'Domain' section in infra/README.md (task description: 'the README Domain section'; ARCH-003 COMP-11) with a sentence that has a renewal date, one that has a yearly fee in money, and one about the alert that is expected to fire, in the bill/billing context"
+        - "Fails today for the expected reason (no Domain section)"
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "domain-gate-mail.test.ts:167-233 reads D-6's resources: the receipt rule for contact@fiare.app with S3 and Lambda actions, a forwarder whose handler contains 'mailforwarder', the parameter /fiare/prod/contact-forward-to and MX inbound-smtp.eu-central-1"
+    - id: CP-003/US-4.AC-1
+      verdict: met
+      evidence:
+        - "account-email-subject.test.ts: TST-002 TC-9.5.1, TC-9.5.2 and TC-9.5.3 and expectOnlySubjectChanged are removed (Plan rule 15, retires_tests). TC-9.3.x and the store-ids tests are unchanged. No acceptance test is named after TC-9.5.x any more (grep of tests/acceptance/src)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-3.1.2, tests/acceptance/src/infra/domain-gate-mail.test.ts:207-209"
+      text: >-
+        'no mail resource is in a stack outside eu-central-1' counts as a mail resource every AWS::Route53::RecordSet and every
+        SES, SNS, SQS, S3 and DynamoDB resource in any stack outside eu-central-1. The case asks only that the resources that
+        receive and forward mail are in eu-central-1. ARCH-003 D-1 says the edge stacks write records ('fitness-dev and its edge
+        stack write only the records under dev.fiare.app ...; fitness-prod and its edge stack write the records of fiare.app ...').
+        A Route 53 record is a global DNS entry that handles no mail. So an edge stack built as D-1/D-2 allow, with a record in
+        it, would fail TC-3.1.2 although no mail is handled outside eu-central-1. The edge stacks don't exist yet (infra/bin/fitness.ts),
+        so this loop has never run against a real edge stack.
+      suggestion: >-
+        Limit the check to what handles mail: SES resources (receipt rule, rule set, identity), the bucket that the rule's
+        S3Action names, and the forwarder function. Leave Route 53 records out of the region check. The MX target assertion
+        (:195-198) already ties receiving to eu-central-1. If you want to keep a 'no user data outside eu-central-1' check, it
+        belongs to NFR-5's edge-stack wording and D-2. Name its source, and leave RecordSet out of it.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-3.1.2, domain-gate-mail.test.ts:222-226"
+      text: >-
+        'the forwarder reaches no region but eu-central-1' reads every AWS::IAM::Policy in the forwarder's stack (fitness-prod),
+        not only the policies attached to the forwarder's role. A policy of another fitness-prod resource that names another
+        region (for example something tied to the us-east-1 edge certificate) would fail this case for a resource that has
+        nothing to do with mail.
+      suggestion: "Keep only policies whose Roles include the Ref of the forwarder's Role (Properties.Role Fn::GetAtt[0])."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "hand-over 'noticed', tests/acceptance/src/infra/support/user-pool.ts:60"
+      text: "BEFORE_BRIEF_VERIFICATION_FIELDS is not unused. tests/acceptance/src/infra/harness.test.ts:2 and :61 still import it. Leaving it was right. Only the hand-over note is inaccurate."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "infra/test/identity/identity.test.ts:64-78"
+      text: >-
+        The implementing task's own CDK test is still named 'TC-9.5.1, TC-9.5.2, TC-9.5.3: ... same built-in sender' and
+        asserts EmailSendingAccount COGNITO_DEFAULT with no From. It is outside this task's paths (infra/test/identity is not
+        in COMP-11's infra/test/*), and it is not the executable acceptance test that the task names. The task that switches
+        the prod sender (ARCH-003 D-5, CP-003/US-4.AC-1) will have to change it. Listed for the orchestrator.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-3.2.1, domain-gate-mail.test.ts:251-262"
+      text: >-
+        The test is a little stricter than the case's wording. Every mailto label must be exactly the address, and the address
+        check covers the whole file, comments included. This matches TST-003 test_data ('the only email address on the page is
+        contact@fiare.app') and the page's current form, so this is not a finding. It just tells the implementer what to expect.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "TC-6.3.1"
+      text: >-
+        'the passing run was against the dev address with that change' is proven by the workflow's structure: acceptance-dev
+        runs in the dev environment after this run's deploy-dev. The test doesn't read the address itself. That fits the TST-003
+        infra strategy for TC-6.3.x, and the e2e harness takes the address from the dev stack outputs.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

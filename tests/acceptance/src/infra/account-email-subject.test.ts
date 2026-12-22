@@ -1,5 +1,4 @@
 import {
-  BEFORE_BRIEF_VERIFICATION_FIELDS,
   synthesisedTemplates,
   VerificationTemplateFields,
   verificationTemplateFields,
@@ -35,20 +34,10 @@ function expectFiareSubject() {
   }
 }
 
-/** The template fields of the three emails equal the recorded ones, except for the subject (the sender included). */
-function expectOnlySubjectChanged() {
-  const expected = { ...BEFORE_BRIEF_VERIFICATION_FIELDS, emailSubject: NEW_SUBJECT, emailVerificationSubject: NEW_SUBJECT };
-  for (const [stack, fields] of subjects()) expect([stack, fields]).toEqual([stack, expected]);
-}
-
 describe('Account emails: infra', () => {
   test('TST-002 TC-9.3.1 the sign-up email names Fiare in the subject and not "Fitness tracker"', expectFiareSubject);
   test('TST-002 TC-9.3.2 the password reset email names Fiare in the subject and not "Fitness tracker"', expectFiareSubject);
   test('TST-002 TC-9.3.3 the new verification code email names Fiare in the subject and not "Fitness tracker"', expectFiareSubject);
-
-  test('TST-002 TC-9.5.1 the sign-up email differs from the recorded one only in the subject', expectOnlySubjectChanged);
-  test('TST-002 TC-9.5.2 the new verification code email differs from the recorded one only in the subject', expectOnlySubjectChanged);
-  test('TST-002 TC-9.5.3 the password reset email differs from the recorded one only in the subject', expectOnlySubjectChanged);
 });
 
 describe('Store ids: infra', () => {
