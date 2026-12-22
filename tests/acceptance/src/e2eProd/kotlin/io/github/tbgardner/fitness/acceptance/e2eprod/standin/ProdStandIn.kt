@@ -73,7 +73,22 @@ class ProdStandIn private constructor() : AutoCloseable {
         https.start()
     }
 
-    private fun redirectToHttps(exchange: HttpExchange) = redirect(exchange, 301, "https://fiare.app" + pathAndQuery(exchange))
+    /** Like CloudFront's redirect-to-HTTPS (ARCH-003 D-3): a 301 with a short generated HTML body, never the web app. */
+    private fun redirectToHttps(exchange: HttpExchange) {
+        val bytes =
+            (
+                "<html><head><title>301 Moved Permanently</title></head>" +
+                    "<body><h1>301 Moved Permanently</h1><hr>CloudFront</body></html>"
+                ).toByteArray()
+        exchange.responseHeaders.add("Location", "https://fiare.app" + pathAndQuery(exchange))
+        exchange.responseHeaders.add("Content-Type", "text/html")
+        if (exchange.requestMethod == "HEAD") {
+            exchange.sendResponseHeaders(301, -1)
+        } else {
+            exchange.sendResponseHeaders(301, bytes.size.toLong())
+            exchange.responseBody.write(bytes)
+        }
+    }
 
     private fun serveHttps(exchange: HttpExchange) {
         val host = exchange.requestHeaders.getFirst("Host").orEmpty().substringBefore(':')

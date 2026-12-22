@@ -53,9 +53,11 @@ object ProdDriver {
     /** A GET to [url] (http or https). A redirect is returned, not followed. */
     fun get(url: String, target: ProdTarget = ProdTarget.current): ProdResponse = request("GET", url, target)
 
-    /** A GET to [url], or null when the connection is refused or closed before an answer (nothing served). */
+    /** A GET to [url], or null when the connection is refused reset, timed out or closed before an answer (nothing served). An unknown host is thrown. */
     fun tryGet(url: String, target: ProdTarget = ProdTarget.current): ProdResponse? = try {
         get(url, target)
+    } catch (e: java.net.UnknownHostException) {
+        throw e // the host must resolve: an address without DNS proves nothing
     } catch (_: java.io.IOException) {
         null
     } catch (_: IllegalStateException) {
