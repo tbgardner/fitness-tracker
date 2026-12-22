@@ -4,6 +4,15 @@ import { buildApp } from '../../../../infra/bin/fitness';
 
 // Infra level (TST-001 levels: infra): CDK assertions on the synthesised dev and prod templates.
 const MAX_DAYS = 30;
+const EDGE_STACKS = ['fitness-dev-edge', 'fitness-prod-edge'];
+const DATA_STORES = [
+  'AWS::DynamoDB::GlobalTable',
+  'AWS::DynamoDB::Table',
+  'AWS::S3::Bucket',
+  'AWS::Cognito::UserPool',
+  'AWS::Logs::LogGroup',
+  'AWS::Backup::BackupPlan',
+];
 
 type Resource = { Type: string; Properties?: Record<string, any> };
 
@@ -24,9 +33,17 @@ describe('Account and privacy: infra', () => {
   const all = templates();
 
   test('TC-3.3.1 no store keeps user data for more than 30 days after deletion', () => {
-    expect(Object.keys(all).sort()).toEqual(['fitness-dev', 'fitness-prod']);
+    // ARCH-003 D-2: the edge stacks hold a certificate and no user data, so they have nothing to keep; any other stack is checked.
+    const isEdge = (name: string) => EDGE_STACKS.includes(name);
+    expect(Object.keys(all).filter((name) => !isEdge(name)).sort()).toEqual(['fitness-dev', 'fitness-prod']);
 
     for (const [stackName, template] of Object.entries(all)) {
+      if (isEdge(stackName)) {
+        const stores = DATA_STORES.flatMap((type) => resourcesOf(template, type).map(([id]) => id));
+        expect([stackName, stores]).toEqual([stackName, []]);
+        continue;
+      }
+
       // Backups: every DynamoDB table has point-in-time recovery on, with a window of at most 30 days.
       const tables = [
         ...resourcesOf(template, 'AWS::DynamoDB::GlobalTable'),
