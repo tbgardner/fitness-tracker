@@ -25,12 +25,14 @@ and headers (show only the domain), and never paste a password, code or token.
 4. Take the screenshots.
 
 ## Record
+Read from the AWS account by Claude Code on 2026-12-22 through the AWS API; the PM checks it in the console.
+
 | Check | Result |
 |---|---|
-| fiare.app is in this account's registered domains | |
-| DNS is the Route 53 hosted zone | |
-| Auto-renew is on | |
-| Expiry date | |
+| fiare.app is in this account's registered domains | yes, registered 2026-12-21, status active |
+| DNS is the Route 53 hosted zone | yes, the domain's four name servers are those of the zone `fiare.app` |
+| Auto-renew is on | yes |
+| Expiry date | 2027-12-21 |
 
 ## Result
 Where the PM records it: this file (Outputs table of the TASK-6 runbook: "Sign-off of TC-5.1.1").
