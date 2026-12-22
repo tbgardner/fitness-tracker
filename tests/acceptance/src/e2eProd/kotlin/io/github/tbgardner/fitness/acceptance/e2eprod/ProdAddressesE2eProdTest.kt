@@ -32,14 +32,13 @@ class ProdAddressesE2eProdTest {
     private fun hopsFrom(url: String): List<ProdResponse> = ProdDriver.follow(url)
 
     /** Opens [url] in the browser. The stand-in's browser can only reach its HTTPS port, so a plain-HTTP address enters by its redirect. */
-    private fun browserEntry(url: String): String =
-        if (target is StandInTarget && url.startsWith("http://")) {
-            val first = ProdDriver.get(url)
-            assertTrue(first.isRedirect, "the http address answers a redirect: $url")
-            URI(url).resolve(assertNotNull(first.location)).toString()
-        } else {
-            url
-        }
+    private fun browserEntry(url: String): String = if (target is StandInTarget && url.startsWith("http://")) {
+        val first = ProdDriver.get(url)
+        assertTrue(first.isRedirect, "the http address answers a redirect: $url")
+        URI(url).resolve(assertNotNull(first.location)).toString()
+    } else {
+        url
+    }
 
     private fun assertRedirectedTo(url: String, expected: String, caseId: String) {
         val hops = hopsFrom(url)
