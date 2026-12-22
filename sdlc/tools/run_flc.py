@@ -7,7 +7,7 @@ from run_core import (BASE, BRANCH_RULE, CFG, PLAN_ID, PLAN_REL, QID, REMOTE, RO
     autonomy_for, card_version, load_state, need_state, need_task, platform, progress, report, run_agent, runner_only,
     save_state, sh, write_tmp)
 from run_gates import ART_DIR, _approval_problems, _approved_text, _artifact_file, _artifact_meta, _gate_approve
-from run_revise import _question_entries, _task_reports
+from run_revise import _artifact_questions, _option_picked, _options_that_change, _question_entries, _task_reports
 from run_questions import _agent_status, _outside_blockers
 
 
@@ -154,12 +154,16 @@ def _queue_flcs(st, task, answers):
     that no fast-lane record resolves yet (_outside_blockers). Returns the new entries."""
     blockers = {q: (comps, fid) for q, comps, fid, _ in _outside_blockers(task)}
     flcs = st.setdefault('flcs', [])
+    marked = _artifact_questions(task)
     new = []
     for x in answers:
         m = re.match(r'\s*(' + QID + r')', x)
         qid = m.group(1) if m else None
         if qid not in blockers or blockers[qid][1] or re.search(r'\bresolved\b', x, re.I):
             continue   # not such a question, a record already resolves it, or the human is closing it
+        entry = (marked.get(qid) or ([], ''))[1]
+        if _option_picked(x, entry) in _options_that_change(entry):
+            continue   # the option picked is a new artifact version instead (_queue_revisions)
         if any(r['question'] == qid and r['status'] in ('pending', 'open', 'merged') for r in flcs + new):
             continue
         new.append({'question': qid, 'answer': x, 'components': blockers[qid][0], 'status': 'pending',
@@ -196,11 +200,21 @@ def _next_flc_id(plat):
     return f'FLC-{(max(nums) if nums else 0) + 1:03d}'
 
 
+def _paths_of(comp, scope):
+    """The paths of a component in sdlc/scope.yaml, or of `acceptance_tests` (its tests and their support code)."""
+    if comp == 'acceptance_tests':
+        return [scope.get('acceptance_tests', 'tests/acceptance/src/**')]
+    return ((scope.get('components') or {}).get(comp) or {}).get('paths') or []
+
+
 def _flc_packet(task, pending, fid, branch):
     scope = load_scope(ROOT) or {}
     comps = sorted({c for r in pending for c in r['components']})
-    paths = '\n'.join(f"- {c}: {', '.join(((scope.get('components') or {}).get(c) or {}).get('paths') or ['(not in scope.yaml)'])}"
-                      for c in comps)
+    paths = '\n'.join(f"- {c}: {', '.join(_paths_of(c, scope) or ['(not in scope.yaml)'])}" for c in comps)
+    if 'acceptance_tests' in comps:
+        paths += ('\n\nAn acceptance test may only be adapted to the approved artifacts: name them in `origin`. Its case (given, when, '
+                  'then) stays, and so does every check on what it covered before; if that is not possible, hand over '
+                  '`not_eligible`. The record\'s task has `type: test` and `components: [acceptance_tests]`. A human approves it.')
     rel = os.path.relpath(os.path.join(ART_DIR, f'{fid}.yaml'), ROOT)
     examples = sorted(glob.glob(os.path.join(ART_DIR, 'FLC-*.yaml')))
     example = next((os.path.relpath(p, ROOT) for p in reversed(examples)
@@ -316,7 +330,7 @@ def _flc_checks(wt, fid, pending, want_status='draft'):
         if not cond:
             problems.append(f'{rel}: {msg}')
     scope = load_scope(ROOT) or {}
-    allowed = [p for c in t.get('components') or [] for p in ((scope.get('components') or {}).get(c) or {}).get('paths') or []]
+    allowed = [p for c in t.get('components') or [] for p in _paths_of(c, scope)]
     allowed_comps = {c for r in pending for c in r['components']}
     if set(t.get('components') or []) - allowed_comps:
         problems.append(f"the task names components the question didn't: {', '.join(sorted(set(t['components']) - allowed_comps))}")
@@ -891,6 +905,10 @@ def _flc_approve(a, st):
                 if re.search(r'\b(BRF|CP|UXD)-\d+', ' '.join(str(x) for x in rec.get('artifact_changes') or [])):
                     report(f'nothing: {fid} changes an approved Brief, Change proposal or UX design: its gate is the human\'s.',
                            nxt=f'review {cr["url"]}, then `sdlc/run flc {a.task} --approve`', ok=False)
+                files = sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split()
+                if any(matches(f, _paths_of('acceptance_tests', load_scope(ROOT) or {})) for f in files):
+                    report(f'nothing: {fid} changes an acceptance test, which decides what counts as done: its gate is the '
+                           f'human\'s.', nxt=f'review {cr["url"]}, then `sdlc/run flc {a.task} --approve`', ok=False)
                 _, extra, who = _gate_approve(fid, rel, wt, rec, text, today, None, subject=f'{PLAN_ID}/{a.task}',
                                               write=False)
             else:

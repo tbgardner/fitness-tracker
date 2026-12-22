@@ -51,20 +51,77 @@ def _artifact_questions(task):
             if c and re.findall(ART_ID, c.group(1)):
                 out[qid] = (sorted(set(re.findall(ART_ID, c.group(1)))), body)
             elif qid in out:
-                out[qid] = (out[qid][0], body)   # a later entry without the field still has the newest wording
+                # a later entry without the field still has the newest wording, and the options the field was for
+                was = [l for l in out[qid][1].splitlines() if CHANGES_ART in l or '(recommended' in l]
+                out[qid] = (out[qid][0], '\n'.join([body] + was))
+    return out
+
+
+OPTION = r'\boption\s+([A-Za-z]|\d)\b'
+
+
+def _options_that_change(entry):
+    """The options of a question that need its `changes_artifact`, upper case: "`changes_artifact: [PLAN-001]` if the human
+    picks Option B" (PLAN-003/TASK-12's Q-TASK-12-2), or the field inside that option's own bullet. Empty: every option."""
+    out = set()
+    for line in entry.replace('`', '').splitlines():
+        c = re.search(CHANGES_ART + r':[ \t]*(?:\[[^\]]*\]|\S+)(.*)', line)
+        if not c:
+            continue
+        cond = re.match(r'[\s,(#]*(?:only\s+)?(?:if|for|with|when)\b([^.:]*)', c.group(1), re.I)
+        own = re.match(r'\s*[-*]\s*\**' + OPTION, line, re.I)
+        found = re.findall(OPTION, cond.group(1), re.I) if cond else [own.group(1)] if own else []
+        if cond and re.search(r'\boptions\b|\boption\s+\w\s*(?:,|/|and|or)\s*\w\b', cond.group(1), re.I):
+            return set()   # several options in one phrase: not read, so the answer queues the change as before
+        if not found:
+            return set()
+        out |= {x.upper() for x in found}
+    return out
+
+
+def _option_picked(answer, entry):
+    """The option an answer picks, upper case ("Q-…: a", "Q-…: option B, because …", "the recommended one"), or None."""
+    said = re.sub(r'^\s*' + QID + r'\s*:?', '', answer).strip()
+    m = re.match(r'(?:' + OPTION + r'|([A-Za-z]|\d)(?=\s*(?:$|[.,;:)(—-])))', said, re.I)
+    if m:
+        return (m.group(1) or m.group(2)).upper()
+    if re.match(r'(?:yes|ok|(?:take |use )?(?:the |your )?recommend\w*)\b', said, re.I):
+        r = re.search(OPTION + r'[^\n]{0,12}\(recommended', entry, re.I)
+        return r.group(1).upper() if r else None
+    return None
+
+
+def _changes_artifact(answer, entry):
+    """False when the answer picks an option that needs no new artifact version, or closes the question as resolved."""
+    if re.match(r'\s*' + QID + r'\s*:?\s*resolved\b', answer, re.I):
+        return False
+    only, pick = _options_that_change(entry), _option_picked(answer, entry)
+    return not (only and pick and pick not in only)
+
+
+def _cancel_revisions(st, answers):
+    """--no-revise: the pending (not drafted yet) revisions of the answered questions aren't needed. Returns them."""
+    qids = {m.group(1) for x in answers if (m := re.match(r'\s*(' + QID + r')', x))}
+    out = [r for r in _revisions(st, 'pending') if r['question'] in qids]
+    for r in out:
+        r['status'], r['reason'] = 'not_needed', 'answered with --no-revise'
     return out
 
 
 def _queue_revisions(st, task, answers, forced):
     """Record a pending revision for each answer to a question that changes an approved artifact (or every answer, when
-    the human said so with --revise). Returns the new entries."""
+    the human said so with --revise). An answer that picks an option without that change queues none. Returns the new
+    entries."""
     marked = _artifact_questions(task)
     revs = st.setdefault('revisions', [])
     new = []
     for x in answers:
         m = re.match(r'\s*(' + QID + r')', x)
         qid = m.group(1) if m else '?'
-        arts = (marked.get(qid) or ([], ''))[0] or ([PLAN_ID] if forced else [])
+        arts, entry = marked.get(qid) or ([], '')
+        if arts and not forced and not _changes_artifact(x, entry):
+            continue
+        arts = arts or ([PLAN_ID] if forced else [])
         if not arts or any(r['question'] == qid and r['status'] in ('pending', 'open') for r in revs + new):
             continue
         new.append({'question': qid, 'answer': x, 'artifacts': arts, 'status': 'pending',

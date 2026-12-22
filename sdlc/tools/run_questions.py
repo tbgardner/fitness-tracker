@@ -1,6 +1,7 @@
 """What a task waits on (sdlc/tools/run.py): the open questions in its agents' reports and review records, the artifact
 versions those wait for, and blocking questions that only another component's change can answer."""
 import glob, os, re, yaml
+from sdlc_lib import load_scope, matches
 from run_core import ART_ID, BASE, PLAN, PLAN_ID, PLAN_PATH, QID, ROOT, STATE_DIR, TASKS, report
 from run_gates import ART_DIR, _artifact_file, _artifact_meta
 from run_revise import _question_entries
@@ -280,6 +281,19 @@ def _agent_status(path):
             bool(re.search(r'blocking:\s*yes', text, re.I)))
 
 
+def _components_elsewhere(comps, own, entry, scope):
+    """The components a question needs changed that aren't the task's own. `acceptance_tests` stands for the acceptance tests,
+    which no component owns: an agent names the component next to them, often its own (PLAN-003/TASK-12's Q-TASK-12-2), so a
+    question whose components are all its own but that names such a test is about that test."""
+    out = [c for c in comps if c not in own]
+    tests = (scope or {}).get('acceptance_tests')
+    if comps and not out and tests and 'acceptance_tests' not in own:
+        support = (scope or {}).get('acceptance_support') or []
+        if any(matches(p, [tests]) and not matches(p, support) for p in re.findall(r'[\w./-]+\.\w+', entry)):
+            return ['acceptance_tests']
+    return out
+
+
 def _outside_blockers(task):
     """Open, blocking questions of a task whose only fix lies in another component's paths, and that no finished
     fast-lane change (FLC) resolves yet. Another agent round can't fix those: the task's agent may only touch its own
@@ -292,7 +306,8 @@ def _outside_blockers(task):
     # A task that writes or retires cases may change only the acceptance tests (check_change.py), not the paths of the
     # components it lists: for it, every component is another one (PLAN-003/TASK-8's Q-TASK-8-2).
     writes_cases = t.get('type') == 'test' and (t.get('writes_tests') or t.get('retires_tests'))
-    own = set() if writes_cases else set(t.get('components') or [])
+    own = {'acceptance_tests'} if writes_cases else set(t.get('components') or [])
+    scope = load_scope(ROOT)
     outs = sorted(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.agent-*.md')),
                   key=lambda f: int(re.search(r'\.agent-(\d+)\.md$', f).group(1)))
     latest = {}
@@ -309,7 +324,7 @@ def _outside_blockers(task):
                 if isinstance(q, dict) and re.match(r'Q-TASK-\d+-\d+$', str(q.get('id', ''))):
                     comps = q.get('needs_change_in') or ([m.group(1)] if m.group(1) else [])
                     latest[q['id']] = (str(q.get('status', '')).strip(), str(q.get('blocking', '')).strip().lower(),
-                                       [c for c in comps if c not in own])
+                                       _components_elsewhere(comps, own, str(q), scope))
         for qid, entry in _question_entries(text).items():   # "- **Q-…**" bullets (PLAN-001/TASK-41)
             entry = entry.replace('`', '')   # "(`status: open`, `blocking: yes`, …)" (PLAN-003/TASK-8, TASK-12)
             n = re.search(r'needs_change_in:[ \t]*\[([^\]]*)\]', entry)
@@ -319,7 +334,7 @@ def _outside_blockers(task):
             st_ = re.search(r'(?:^[ \t]*(?:-[ \t]*)?|[(,;][ \t]*)status:[ \t]*(\w+)', entry, re.M)
             bl_ = re.search(r'(?:^[ \t]*(?:-[ \t]*)?|[(,;][ \t]*)blocking:[ \t]*(\w+)', entry, re.M)
             latest[qid] = (st_.group(1) if st_ else '', bl_.group(1).lower() if bl_ else '',
-                           [c for c in re.findall(r'COMP-\d+', n.group(1)) if c not in own])
+                           _components_elsewhere(re.findall(r'COMP-\d+|acceptance_tests', n.group(1)), own, entry, scope))
     flcs = {}
     for f in sorted(glob.glob(os.path.join(ART_DIR, 'FLC-*.yaml'))):
         try:
