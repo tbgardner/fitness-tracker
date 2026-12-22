@@ -1,0 +1,86 @@
+id: REV-TASK-8-r2
+type: review
+task: PLAN-003/TASK-8
+change_request: "pull request #578"
+commit: "cee5a1711d2c1f8109d190fc1beb8948e35a0c5b"
+round: 2
+date: 2026-12-22
+packet: "0743a4e82727691fc389411882523f54eb0d40b29720da5195a91458d3fd8c06"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; CDK synth and diff; Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate (unit, contract, ui, infra)
+  cases: pass              # Acceptance gate; this task's e2e cases run only in the post-deployment job against dev
+  contract: pass           # Acceptance gate (contract)
+  security_scan: not_run   # no security-scan job is listed in the pipeline results for cee5a17
+  scope: pass              # diff touches only tests/acceptance/src/** (acceptance_tests, a test task)
+  sdlc_validators: pass    # sdlc validators
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # TASK-8 covers no AC (covers: [])
+  test_cases:
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "CustomDomainE2eTest.`tst_003_tc_1_3_1 the calendar at the web address shows the workout on 2026-03-08` (e2eBrowser/.../e2e/CustomDomainE2eTest.kt:37-55); unchanged since round 1"
+        - "Fixed verified account, 2026-03-08 Barbell Bench Press 5 x 100 kg (:160-164), March 2026, chest dot (:52-53), page at https://dev.fiare.app per the approved TST-003 Q-2 answer (a) (:54), screenshot (:55)"
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "CustomDomainE2eTest.`tst_003_tc_6_1_1 the dev web app at dev_fiare_app shows the dev account's workout on 2026-03-08` (:58-80); unchanged since round 1"
+        - "https scheme and host dev.fiare.app (assertAtDevWebAddress), certificate proven by the page loading with no ignoreHTTPSErrors (support/Journey.kt:389-392), chest dot on 2026-03-08 (:77-78), screenshot (:79)"
+    - id: TC-6.1.2
+      verdict: proven
+      evidence:
+        - "CustomDomainE2eTest.`tst_003_tc_6_1_2 plain HTTP to dev_fiare_app serves no page or file of the web app` (:83-95)"
+        - "The name must resolve first (assertResolves), then http://dev.fiare.app, / and /index.html get no 2xx, with redirects not followed (support/Addresses.kt:58). assertNotServed (:182-189) now counts only an IOException from HttpClient.send as 'no connection'; screenshot (:94)"
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "CustomDomainE2eTest.`tst_003_tc_6_2_1 a prod account's email and password fail to log in at dev_fiare_app with the generic error` (:98-115); unchanged since round 1"
+        - "prod.only.user@example.com / Prod-Only-2026 at https://dev.fiare.app, with no prod account or secret; seeMessage(\"auth_error_invalid_credentials\") (:113); screenshot (:114)"
+    - id: TC-7.2.1
+      verdict: not_proven
+      evidence:
+        - "web: CustomDomainE2eTest.`tst_003_tc_7_2_1 web ...` (:117-146). It now asserts that every logged request whose host is api.dev.fiare.app uses https (:139-140), plus no request to api.fiare.app or execute-api (:141-142), the legs dot today (:144) and a screenshot (:145)"
+        - "iOS: ios/CustomDomainE2eTest.tst_003_tc_7_2_1_iosTheDevAppSavesAWorkoutThroughTheDevApiAddress (e2e/.../ios/CustomDomainE2eTest.kt:22-52); unchanged, fine"
+        - "Android: e2eAndroid/.../CustomDomainE2eTest.kt:24 still gets no acceptance.apiUrl. The fast-lane change for Q-TASK-8-2 is not on origin/main (91a67d1): F-1, waits_on Q-TASK-8-2"
+    - id: TC-7.2.2
+      verdict: proven
+      evidence:
+        - "CustomDomainE2eTest.`tst_003_tc_7_2_2 plain HTTP to the dev API address is not served` (:149-159)"
+        - "Host must be api.dev.fiare.app and resolve; http://host and http://host/ get no 2xx or no connection (IOException only, :182-189); screenshot (:158)"
+  architecture_conformance:
+    - id: "ARCH-003 §3.1"
+      verdict: met
+      evidence:
+        - "Hosts dev.fiare.app, api.dev.fiare.app and prod API api.fiare.app match the table (e2eBrowser CustomDomainE2eTest.kt:31-33)"
+        - "The API address comes from the ApiUrl stack output (DevStack.API_URL, tests/acceptance/build.gradle.kts:50)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-7.2.1 (Android example); tests/acceptance-android/build.gradle.kts, .github/workflows/deploy.yml"
+      text: >-
+        Still open. The Android e2e run gets no instrumentation argument acceptance.apiUrl. On origin/main (91a67d1),
+        tests/acceptance-android/build.gradle.kts and deploy.yml still have no acceptance.apiUrl. So the test fails at
+        e2eAndroid/.../CustomDomainE2eTest.kt:24 whatever the deployment is. The human answered Q-TASK-8-2 (yes), but the
+        fast-lane change that applies the answer is not merged yet.
+      suggestion: >-
+        Merge the fast-lane change for Q-TASK-8-2: the build-file argument, plus -Pacceptance.apiUrl in the Android jobs of
+        deploy.yml and release-matrix.yml. Then run the next round.
+      waits_on: Q-TASK-8-2
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-2   # CustomDomainE2eTest.kt:139-140 filters all logged requests by host api.dev.fiare.app and requires https, so a plain-HTTP request to that host would now fail the test
+  - F-3   # CustomDomainE2eTest.kt:182-189 catches only java.io.IOException (HttpClient.send's connection, timeout and protocol errors); any other exception now fails the test. A connect timeout stays a possible harness fix and is not required
