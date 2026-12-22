@@ -20,7 +20,7 @@ class ProdSmokeE2eProdTest {
         val hops = ProdDriver.follow(ProdAddresses.WEB_HTTP)
         val redirect = hops.first()
         assertTrue(redirect.isRedirect, "the http address answers a redirect, not ${redirect.status}")
-        assertEquals("", redirect.body, "no body is served over http")
+        assertTrue("Log in" !in redirect.body && "<script" !in redirect.body, "no web app is served over http")
         val location = assertNotNull(redirect.location, "the redirect has a Location")
         assertTrue(location.startsWith("https://"), "the redirect leads to https: $location")
         assertEquals(200, hops.last().status, "the redirect's target is answered")

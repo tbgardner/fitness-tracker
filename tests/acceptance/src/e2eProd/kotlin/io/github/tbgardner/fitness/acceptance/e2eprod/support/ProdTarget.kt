@@ -71,7 +71,9 @@ class StandInTarget(private val standIn: ProdStandIn) : ProdTarget {
 
     override fun socketAddress(host: String, port: Int): InetSocketAddress {
         require(host in standIn.hosts) { "the stand-in fakes only ${standIn.hosts}, not $host: nothing is sent elsewhere" }
-        val target = if (port == 443) {
+        val target = if (host == ProdAddresses.API_HOST && port == 80) {
+            standIn.closedPort // the API has no plain-HTTP listener
+        } else if (port == 443) {
             standIn.httpsPort
         } else if (port == 80) {
             standIn.httpPort

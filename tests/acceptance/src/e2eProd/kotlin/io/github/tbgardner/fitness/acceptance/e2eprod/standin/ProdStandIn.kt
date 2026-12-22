@@ -29,7 +29,10 @@ import javax.net.ssl.TrustManagerFactory
  * not the proof: the post-deployment run against the real addresses is.
  */
 class ProdStandIn private constructor() : AutoCloseable {
-    val hosts: List<String> = listOf("fiare.app", "www.fiare.app")
+    val hosts: List<String> = listOf("fiare.app", "www.fiare.app", "api.fiare.app")
+
+    /** A loopback port nothing listens on: plain HTTP to the API host leads here, as the real API listens on 443 only (TC-7.1.2). */
+    val closedPort: Int = java.net.ServerSocket(0, 1, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))).use { it.localPort }
 
     private val workDir: File = Files.createTempDirectory("e2e-prod-standin").toFile()
     private val serverContext: SSLContext
@@ -70,7 +73,22 @@ class ProdStandIn private constructor() : AutoCloseable {
         https.start()
     }
 
-    private fun redirectToHttps(exchange: HttpExchange) = redirect(exchange, 301, "https://fiare.app" + pathAndQuery(exchange))
+    /** Like CloudFront's redirect-to-HTTPS (ARCH-003 D-3): a 301 with a short generated HTML body, never the web app. */
+    private fun redirectToHttps(exchange: HttpExchange) {
+        val bytes =
+            (
+                "<html><head><title>301 Moved Permanently</title></head>" +
+                    "<body><h1>301 Moved Permanently</h1><hr>CloudFront</body></html>"
+                ).toByteArray()
+        exchange.responseHeaders.add("Location", "https://fiare.app" + pathAndQuery(exchange))
+        exchange.responseHeaders.add("Content-Type", "text/html")
+        if (exchange.requestMethod == "HEAD") {
+            exchange.sendResponseHeaders(301, -1)
+        } else {
+            exchange.sendResponseHeaders(301, bytes.size.toLong())
+            exchange.responseBody.write(bytes)
+        }
+    }
 
     private fun serveHttps(exchange: HttpExchange) {
         val host = exchange.requestHeaders.getFirst("Host").orEmpty().substringBefore(':')
