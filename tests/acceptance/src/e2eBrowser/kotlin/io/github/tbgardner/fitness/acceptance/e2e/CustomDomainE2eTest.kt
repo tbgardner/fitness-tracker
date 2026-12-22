@@ -136,7 +136,8 @@ class CustomDomainE2eTest {
             val requests = visitor.requestLog()
             val apiRequests = requests.apiRequests()
             assertTrue(apiRequests.any { it.method != "OPTIONS" }, "the app made requests to ${DevStack.API_URL}")
-            assertTrue(apiRequests.all { it.url.startsWith("https://") }, "every API request is over HTTPS")
+            val toApiHost = requests.all().filter { it.host == DEV_API_HOST }
+            assertTrue(toApiHost.all { it.url.startsWith("https://") }, "every request to $DEV_API_HOST is over HTTPS")
             val stray = requests.all().filter { it.host == PROD_API_HOST || it.host.contains("execute-api") }
             assertTrue(stray.isEmpty(), "no request goes to the prod API address or an execute-api address: ${stray.map { it.host }}")
             // and the workout is shown in the Calendar
@@ -179,8 +180,11 @@ class CustomDomainE2eTest {
 
     /** A plain request that gets no successful response: an answer that is not 2xx, or no answer at all (the connection fails). */
     private fun assertNotServed(url: String) {
-        val answer = runCatching { plainRequest(url) }
-        val response = answer.getOrNull() ?: return
+        val response = try {
+            plainRequest(url)
+        } catch (e: java.io.IOException) {
+            return // no connection: nothing is served
+        }
         assertFalse(response.status in 200..299, "$url is served over plain HTTP (status ${response.status})")
     }
 
