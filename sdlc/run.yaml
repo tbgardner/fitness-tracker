@@ -21,7 +21,8 @@ autonomy:
   briefs: [BRF-002]             # the Briefs whose work runs autonomously (BRF-003 archived; BRF-002 Q-8)
   human_gates: []               # extra artifact types kept for a human (ARCH, TST, PLAN, FLC); BRF, CP, UXD always are
   max_gate_rounds: 2            # gate rounds of a draft before the human decides
-  ux_design: true               # the Plan waits for an approved UX design (products with screens; L-029)
+  ux_design: false              # true: the Plan waits for an approved UX design (L-029). Off for BRF-002, which adds no
+                                # screens; set it back to true for the next Brief that changes screens
   max_actions: 60               # actions per `sdlc/run auto` invocation (draft, gate, wave, accept)
   max_hours: 12                 # wall-clock limit per `sdlc/run auto` invocation
   wait_on_limit_hours: 6        # how long `auto` waits for an agent's usage limit to reset before it stops

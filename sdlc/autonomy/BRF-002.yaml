@@ -17,7 +17,9 @@ entries:
     stays inside the parents, because CON/P-14 is unchanged. The cases add no cost, account, secret or permission change.
     Approved.'
   link: sdlc/reviews/gates/TST-003-v1-cases-r1.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-22T06:29:15Z'
 - id: D-2
   at: '2026-12-22T06:24:26Z'
   kind: gate_approval
@@ -32,4 +34,6 @@ entries:
     or an AWS console read that §11.2 or ARCH-003 §9 keeps out of automation. Q-1 and Q-2 stay inside the parents. Approved,
     with minor findings for the Plan.'
   link: sdlc/reviews/gates/TST-003-v1-strategy-r1.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-22T06:29:15Z'
