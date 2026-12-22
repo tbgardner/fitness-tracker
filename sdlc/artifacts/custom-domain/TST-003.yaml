@@ -1,6 +1,6 @@
 # TST-003 — acceptance test design for the custom domain
 # Cases part (run 3a), written from CP-003 v1 only (black-box). The strategy part and each case's `level` are added by
-# run 3c, after the Architecture is approved.
+# run 3c, after the Architecture is approved (done, from ARCH-003 v1).
 
 id: TST-003
 type: test
@@ -10,31 +10,141 @@ status: draft
 parents:
   - id: CP-003
     version: 1   # cases are written from this
+  - id: ARCH-003
+    version: 1   # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test-design agent)"
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 approvals:
   cases: { by: "AI gate (gate-reviewer@2, claude-opus-5-5)", at: 2026-12-21 }       # PM
   strategy: { by: null, at: null }    # tech lead
 
 strategy:
-  levels: {}            # run 3c
-  environments: []
-  paid_services: []
-  test_data: ""
-  ownership: ""
-  nfr_approach: {}
+  levels:
+    unit: >
+      The viewer-request function of the web distribution (ARCH-003/D-3), run as code the way the `/privacy` rewrite tests
+      run it (`infra/test/web-hosting`), for the path and query forms of TC-1.5.2: path only, query only, two parameters
+      with an encoded space, a parameter without a value. Written by the implementing agent in the same task. The other
+      unit tests of the tasks (the mail forwarder's header encoding, D-6; `PRIVACY_NOTICE_VERSION`) carry no case ID. The
+      shared module is unchanged (ARCH-003 §7), so its 100% coverage rule (CON/P-12) is untouched.
+    contract: >
+      None: ARCH-003.openapi.yaml declares no operation (ARCH-003 §6); ARCH-001.openapi.yaml stays the contract and TST-001's
+      contract tests keep running unchanged.
+    integration: >
+      None: no API read or write is added or changed (ARCH-003 §5.3). The forwarder's own behaviour (AP-1, AP-2) is proven
+      end to end by the PM's manual case TC-3.1.1, because SES receiving exists in prod only (ARCH-003 §3, COMP-9).
+    ui: >
+      Compose UI tests on the shared screens (COMP-2, COMP-3) with the API and the COMP-1 Cognito client faked, run on every
+      pull request, as in TST-001. They find elements by the words of ARCH-003 §3.2 ("I accept the privacy notice", "Read
+      the notice") and ARCH-001 §3.2. TC-2.2.1 asserts the link's target is the build's web address plus `/privacy`, with
+      the prod build configuration (`https://fiare.app`); TC-3.4.1 asserts that sign-up sends `PRIVACY_NOTICE_VERSION`
+      and that it equals the page's version (the same check also runs as the infra test in `infra/test`, D-8); TC-3.5.1 logs
+      in with an account whose stored version is older and expects the Calendar and no request to accept. Android, iOS and
+      web share this code, so one run covers the three examples.
+    e2e: >
+      Full app against the dev deployment at its new addresses, a browser and the Android emulator in every post-deployment
+      run (started by hand from main, FLC-054), the iOS simulator on demand, as in TST-001. A browser case reads the
+      address from the page and the requests from the browser's network log; Android and iOS cases (TC-7.2.1) take the API
+      address from the dev stack outputs the build was made with, and because the `execute-api` endpoint is off (D-4) a
+      saved workout can only have reached the custom domain. Plain-request cases (TC-6.1.2, TC-7.2.2) need no browser.
+      Each run saves a screenshot per case. The acceptance support code that looks for `execute-api` or the CloudFront
+      address (ARCH-003 D-4, §13) is updated by a test task before the addresses change on dev.
+    e2e-prod: >
+      Read-only checks of the prod addresses after each prod deployment, in the deploy workflow's prod job: HTTP and HTTPS
+      requests and a headless browser that opens the login screen and `/privacy`, with no account, no sign-in and no
+      data (ARCH-003 §11.2 "HTTPS and HTTP requests to prod"). They check redirects (status and `Location`), that no body is
+      served over HTTP, the certificate and the login screen. The four browsers of TC-1.1.1 run in the release matrix
+      (`release-matrix.yml`) against the prod address without logging in; the post-deployment run uses Chromium. This
+      level never signs up or logs in on prod: Cognito on prod is by hand only (§11.2).
+    infra: >
+      Checks that need no running app, on every pull request: CDK assertion tests on the synthesised stacks (certificates
+      and their DNS validation, alias records, CORS origins, `disableExecuteApiEndpoint`, the SES identity, receipt rule,
+      bucket, function role and regions, user pool and budget filters; `infra/test/`, `infra/test/domain/`), a read of
+      `web/privacy/privacy.html` and `infra/README.md` for the page and runbook cases, a search script over the repository
+      for generated addresses (TC-7.3.1), and a test of `deploy.yml`'s job order and conditions for TC-6.3.x (the prod job
+      needs the dev acceptance job and its success, with the override only through the documented manual input). The
+      workflow part runs the workflow checker (`actionlint`) and a script test with fixtures.
+    manual: >
+      What only the PM or a real prod mailbox can do and no pipeline may do (ARCH-003 §11.2: prod SES and Cognito by hand,
+      never automated; the store consoles; the registrar and SES console): contact mail arrival, real account emails and
+      their headers, store-console fields, the SES quota, the domain registration. Each has a `manual_reason`, and is
+      confirmed with evidence (a screenshot, the message headers).
+  environments:
+    - >-
+      pull request — unit, ui and infra tests and the pipeline checks; never against dev or prod
+    - >-
+      dev (`dev.fiare.app`, `api.dev.fiare.app`) — e2e runs in the post-deployment job of a deploy run started by hand from
+      `main`, with the test role, as in TST-001; the same run is the gate for prod (TC-6.3.x)
+    - >-
+      prod (`fiare.app`, `www.fiare.app`, `api.fiare.app`) — e2e-prod requests after the prod deployment, and the PM's
+      manual acceptance with a real sign-up on prod (about 20 emails, ARCH-003 §11.2)
+    - >-
+      Google Play Console, App Store Connect, AWS console (registrar, SES) — the PM's manual cases
+  paid_services:
+    - { service: "SES (prod)", levels: [manual], per_run: "<= 20 emails per acceptance (sign-up, new-code, reset, one contact test), < $0.01; by hand, never from a test or pipeline job" }
+    - { service: "Cognito (prod)", levels: [manual], per_run: "<= 10 users, $0 (10,000 monthly users free); by hand, never automated" }
+    - { service: "Cognito (dev)", levels: [e2e], per_run: "fixed accounts (FLC-046) and the monthly sign-up cap (FLC-047), as TST-001; $0, no increase" }
+    - { service: "API Gateway, Lambda, DynamoDB, CloudFront, KMS (dev)", levels: [e2e], per_run: "the existing e2e runs at the new addresses; no increase over today" }
+    - { service: "CloudFront (prod requests)", levels: [e2e-prod], per_run: "a few requests, no account and no data; < $0.01" }
+  test_data: >
+    Accounts and codes follow TST-001's strategy: a fixed dev account per test or a brand-new tagged user on example.com
+    where the case needs one (FLC-046), the monthly sign-up cap (FLC-047), codes from the dev code catcher. Dates: TC-1.3.1
+    and TC-6.1.1 create the workout on 2026-03-08 with Barbell Bench Press 5 × 100 kg and select March 2026; TC-7.x
+    save Back Squat 5 × 100 kg dated today, on the real clock. Exercise names come from ARCH-001-catalogue.yaml. e2e-prod uses no
+    account: only addresses from the cases (`https://fiare.app`, `http://fiare.app`, `https://www.fiare.app`,
+    `http://www.fiare.app`, `/privacy?from=link`, the prod API address `api.fiare.app`). The version date "before the
+    contact change" of TC-3.4.1 is recorded in the test as a constant (the date the notice carries today); the new date is
+    `PRIVACY_NOTICE_VERSION` (D-8). The personal address that the notice names today (TC-3.2.1) is not copied into a
+    test: the test asserts that the only email address on the page is `contact@fiare.app`. Manual cases use the PM's
+    own mailboxes and a fresh mailbox the tester controls; no real personal data is written into any file.
+  ownership: >
+    Cases at ui, e2e, e2e-prod and infra level are turned into executable tests by a test agent in `tests/acceptance/`
+    (and the infra tests in `infra/test/`); implementing agents may not change them: a needed change becomes an open
+    question. Unit-level case TC-1.5.2 is written by the implementing agent. Manual cases are confirmed by the PM through the
+    human task that holds them (registration, SES access and quota, store fields, the acceptance sign-up). Every
+    executable test is named after its case, e.g. `TC-1.4.1 www redirects to the web address`. The acceptance support
+    code (`sdlc/scope.yaml` → acceptance_support) may be fixed by an implementing task as a harness fix.
+  nfr_approach:
+    CP-003/NFR-1: >-
+      Plain and TLS requests to every address: dev at e2e (TC-6.1.1, TC-6.1.2, TC-7.2.2), prod at e2e-prod (TC-1.1.1,
+      TC-1.2.1, TC-1.4.1, TC-2.1.1, TC-2.1.2, TC-7.1.2), plus CDK assertions that every distribution redirects to HTTPS and
+      every certificate is DNS-validated (TC-5.2.1).
+    CP-003/NFR-2: >-
+      The SES sending quota read in the AWS console by the PM after production access (TC-4.2.2, manual).
+    CP-003/NFR-3: >-
+      AWS bill review by the PM in the month after the registration, with the yearly fee spread over 12 months; the Architecture's §11.1
+      estimate (about $2.35) is the check at design time. No case verifies it, so it has no TC.
+    CP-003/NFR-4: >-
+      SPF, DKIM and DMARC read in the headers of a real prod sign-up email (TC-4.1.2, manual); the CDK assertions on the
+      DNS records (D-7) are the implementing task's own tests.
+    CP-003/NFR-5: >-
+      CDK assertions on the stack regions, the forwarding resources and that the only resources outside eu-central-1 are the
+      edge stacks without user data (TC-3.1.2).
+    CP-003/NFR-6: >-
+      Review of the Architecture's §11.2 at the strategy gate: no automated level uses prod SES or prod Cognito, and the
+      dev levels keep TST-001's guards. No case verifies it.
   automation_target: 95
-  automation_exception: null
-  exit_criteria: []
+  automation_exception: >-
+    Proposed by the test-design agent for the tech lead's approval of the strategy: 9 of 36 cases (25%) are manual, so
+    75% are automated, below the 95% target. Each needs a real prod mailbox, a store console or an AWS console, and
+    ARCH-003 §11.2 allows prod SES and prod Cognito by hand only: TC-2.3.1, TC-3.3.1 and TC-7.3.2 (store consoles),
+    TC-3.1.1 (mail arrives at the PM's mailbox from an outside mailbox), TC-4.1.1, TC-4.1.2 and TC-4.2.1 (real account emails
+    and headers), TC-4.2.2 (SES quota) and TC-5.1.1 (registration in Route 53), all `physical_device_or_service`.
+    Automating them would need prod accounts and prod sends on every run, or new permissions on the AWS accounts and
+    store consoles, which are cost and platform decisions.
+  exit_criteria:
+    - A story is accepted when all its cases pass: ui and infra cases on the pull request pipeline, e2e cases on dev, e2e-prod cases after the prod deployment.
+    - A milestone is accepted when all its stories are accepted, its NFR checks pass (NFR-2 and NFR-4 by the PM's reading) and the PM signs off.
+    - The manual cases (TC-2.3.1, TC-3.1.1, TC-3.3.1, TC-4.1.1, TC-4.1.2, TC-4.2.1, TC-4.2.2, TC-5.1.1, TC-7.3.2) are confirmed with their evidence by the PM; US-4 is accepted only once SES production access is granted (CP-003 US-4 edge cases).
+    - No case is quarantined.
 
 test_cases:
   # ── US-1 Open the web app at fiare.app ──
   - id: TC-1.1.1
     verifies: [CP-003/US-1.AC-1, CP-003/NFR-1]
     kind: positive
-    level: null
+    level: e2e-prod
     given: "the prod deployment, and a visitor who is not logged in, using a supported browser (the examples)"
     when: "they open https://fiare.app"
     then: "the web app's login screen is shown, the address stays on fiare.app and the browser reports a valid certificate for fiare.app, with no certificate error"
@@ -46,21 +156,21 @@ test_cases:
   - id: TC-1.2.1
     verifies: [CP-003/US-1.AC-2, CP-003/NFR-1]
     kind: negative
-    level: null
+    level: e2e-prod
     given: "the prod deployment"
     when: "a visitor opens http://fiare.app"
     then: "the browser is redirected to https://fiare.app, and no page or file of the web app is served in an HTTP response"
   - id: TC-1.3.1
     verifies: [CP-003/US-1.AC-3]
     kind: positive
-    level: null
+    level: e2e
     given: "a verified user with a workout on 2026-03-08 with Barbell Bench Press 5 × 100 kg, on the web app at https://fiare.app"
     when: "they log in and show March 2026 in the Calendar"
     then: "the Calendar shows the workout on 2026-03-08"
   - id: TC-1.4.1
     verifies: [CP-003/US-1.AC-4, CP-003/NFR-1]
     kind: positive
-    level: null
+    level: e2e-prod
     given: "the prod deployment"
     when: "a visitor opens the address of the examples"
     then: "the browser is redirected to https://fiare.app, with no certificate error, and nothing of the web app is served at the www address"
@@ -70,7 +180,7 @@ test_cases:
   - id: TC-1.5.1
     verifies: [CP-003/US-1.AC-5]
     kind: positive
-    level: null
+    level: e2e-prod
     given: "the prod deployment"
     when: "a visitor opens the address of the examples"
     then: "the browser is redirected to the expected address, with the same path and query, with no certificate error"
@@ -80,7 +190,7 @@ test_cases:
   - id: TC-1.5.2
     verifies: [CP-003/US-1.AC-5]
     kind: boundary
-    level: null
+    level: unit
     given: "the prod deployment"
     when: "a visitor opens an address with only a path, only a query, or a query with two parameters and an encoded space (the examples)"
     then: "the browser is redirected to the expected address, with the path and query unchanged, with no certificate error"
@@ -93,21 +203,21 @@ test_cases:
   - id: TC-2.1.1
     verifies: [CP-003/US-2.AC-1, CP-003/NFR-1]
     kind: positive
-    level: null
+    level: e2e-prod
     given: "the prod deployment, and a visitor who is not logged in"
     when: "they open https://fiare.app/privacy"
     then: "the privacy notice is shown over HTTPS, and the browser reports a valid certificate, with no certificate error"
   - id: TC-2.1.2
     verifies: [CP-003/US-2.AC-1, CP-003/NFR-1]
     kind: negative
-    level: null
+    level: e2e-prod
     given: "the prod deployment"
     when: "a visitor opens http://fiare.app/privacy"
     then: "the text of the privacy notice is not served in an HTTP response"
   - id: TC-2.2.1
     verifies: [CP-003/US-2.AC-2]
     kind: positive
-    level: null
+    level: ui
     given: "a prod build of the app (the examples), on the sign-up screen"
     when: "the user opens the privacy-notice link"
     then: "the browser opens https://fiare.app/privacy"
@@ -118,7 +228,8 @@ test_cases:
   - id: TC-2.3.1
     verifies: [CP-003/US-2.AC-3]
     kind: positive
-    level: null
+    level: manual
+    manual_reason: physical_device_or_service
     given: "the app's records in the Google Play Console and in App Store Connect, after the PM set the privacy-policy URL as a human task of this Brief and saved it without submitting anything"
     when: "the PM reads the privacy-policy URL of each"
     then: "it is https://fiare.app/privacy in both"
@@ -127,35 +238,37 @@ test_cases:
   - id: TC-3.1.1
     verifies: [CP-003/US-3.AC-1]
     kind: positive
-    level: null
+    level: manual
+    manual_reason: physical_device_or_service
     given: "the contact address, and a mailbox outside fiare.app that is not the PM's"
     when: "that mailbox sends an email to the contact address with the subject \"Contact test 2026-12-21\""
     then: "the email arrives in the PM's mailbox with that subject"
   - id: TC-3.1.2
     verifies: [CP-003/US-3.AC-1, CP-003/NFR-5]
     kind: positive
-    level: null
+    level: infra
     given: "the resources that receive and forward mail sent to the contact address"
     when: "they are reviewed"
     then: "each is in AWS eu-central-1, and the only mail-handling step outside it is the PM's mailbox"
   - id: TC-3.2.1
     verifies: [CP-003/US-3.AC-2]
     kind: positive
-    level: null
+    level: infra
     given: "the prod privacy notice"
     when: "a visitor reads it"
     then: "the contact for data questions and requests is the contact address, shown as text and as a mail link to the same address, and the personal email address used before appears nowhere on the page, neither as text nor as a link"
   - id: TC-3.3.1
     verifies: [CP-003/US-3.AC-3]
     kind: positive
-    level: null
+    level: manual
+    manual_reason: physical_device_or_service
     given: "the app's records in the Google Play Console and in App Store Connect, after the PM set the contact email fields as a human task of this Brief and saved them without submitting anything"
     when: "the PM reads each contact email field that users can see"
     then: "each is the contact address"
   - id: TC-3.4.1
     verifies: [CP-003/US-3.AC-4]
     kind: positive
-    level: null
+    level: ui
     given: "the prod privacy notice with the contact address, and the version date the notice had before the contact change"
     when: "a visitor opens the privacy notice from the sign-up screen of the app (the examples), accepts it and signs up with a new account"
     then: "the privacy-notice page shows a version date later than the one before the contact change, and the new account stores that same date"
@@ -166,7 +279,7 @@ test_cases:
   - id: TC-3.5.1
     verifies: [CP-003/US-3.AC-5]
     kind: negative
-    level: null
+    level: ui
     given: "a verified account that accepted the privacy notice before the contact change"
     when: "its user logs in after the change"
     then: "the Calendar is shown without any request to accept the privacy notice, and the account keeps the version date it accepted"
@@ -175,7 +288,8 @@ test_cases:
   - id: TC-4.1.1
     verifies: [CP-003/US-4.AC-1]
     kind: positive
-    level: null
+    level: manual
+    manual_reason: physical_device_or_service
     given: "a user on prod"
     when: "they take the action of the examples and the account email arrives"
     then: "its sender is the name \"Fiare\" with the address no-reply@fiare.app, its subject names \"Fiare\" and does not contain \"Fitness tracker\", it carries a 6-digit code, and the rest of the email is as in CP-001"
@@ -187,21 +301,24 @@ test_cases:
   - id: TC-4.1.2
     verifies: [CP-003/US-4.AC-1, CP-003/NFR-4]
     kind: positive
-    level: null
+    level: manual
+    manual_reason: physical_device_or_service
     given: "a sign-up on prod with a new mailbox the tester controls"
     when: "the account email arrives and its message headers are read"
     then: "SPF, DKIM and DMARC all show \"pass\""
   - id: TC-4.2.1
     verifies: [CP-003/US-4.AC-2]
     kind: positive
-    level: null
+    level: manual
+    manual_reason: physical_device_or_service
     given: "a visitor on prod with a mailbox the tester controls whose address was never verified with the email service, and no account"
     when: "they sign up and, with no app restart, enter the 6-digit code from the account email"
     then: "the email arrives, the account is verified and the user is logged in"
   - id: TC-4.2.2
     verifies: [CP-003/US-4.AC-2, CP-003/NFR-2]
     kind: boundary
-    level: null
+    level: manual
+    manual_reason: physical_device_or_service
     given: "the email service that sends prod account emails"
     when: "its daily sending quota is read in the AWS console"
     then: "the quota is at least 1,000 emails per day"
@@ -210,14 +327,15 @@ test_cases:
   - id: TC-5.1.1
     verifies: [CP-003/US-5.AC-1]
     kind: positive
-    level: null
+    level: manual
+    manual_reason: physical_device_or_service
     given: "fiare.app registered"
     when: "the PM looks at its registration in the product's AWS account"
     then: "the account holds the registration of fiare.app and its DNS in Route 53, and auto-renew is on"
   - id: TC-5.2.1
     verifies: [CP-003/US-5.AC-2]
     kind: positive
-    level: null
+    level: infra
     given: "the certificate of the address of the examples"
     when: "the PM looks at it in the AWS account"
     then: "it is issued for that address and is eligible for automatic renewal"
@@ -230,14 +348,14 @@ test_cases:
   - id: TC-5.3.1
     verifies: [CP-003/US-5.AC-3]
     kind: positive
-    level: null
+    level: infra
     given: "the existing cost alert of CP-001/NFR-4"
     when: "what the alert's amount counts is checked against AWS charges for the domain's registration and renewal, its DNS and email"
     then: "each of these charges counts towards the alert's amount; none is filtered out"
   - id: TC-5.4.1
     verifies: [CP-003/US-5.AC-4]
     kind: positive
-    level: null
+    level: infra
     given: "fiare.app registered"
     when: "the PM reads the runbook"
     then: "it states the domain's renewal date and its yearly fee, and that the cost alert is expected to fire in the month the fee is billed"
@@ -246,42 +364,42 @@ test_cases:
   - id: TC-6.1.1
     verifies: [CP-003/US-6.AC-1, CP-003/NFR-1]
     kind: positive
-    level: null
+    level: e2e
     given: "the dev deployment, and a dev account with a workout on 2026-03-08 that does not exist in prod"
     when: "its user opens https://dev.fiare.app, logs in and shows March 2026 in the Calendar"
     then: "the dev web app is shown with a valid certificate, and the Calendar shows the dev account's workout on 2026-03-08"
   - id: TC-6.1.2
     verifies: [CP-003/US-6.AC-1, CP-003/NFR-1]
     kind: negative
-    level: null
+    level: e2e
     given: "the dev deployment"
     when: "someone opens http://dev.fiare.app"
     then: "no page or file of the web app is served in an HTTP response"
   - id: TC-6.2.1
     verifies: [CP-003/US-6.AC-2]
     kind: negative
-    level: null
+    level: e2e
     given: "a prod account that does not exist in dev"
     when: "someone logs in with its correct email and password at https://dev.fiare.app"
     then: "the login fails with the generic error of CP-001/US-2.AC-2"
   - id: TC-6.2.2
     verifies: [CP-003/US-6.AC-2]
     kind: negative
-    level: null
+    level: infra
     given: "a dev account that does not exist in prod"
     when: "someone logs in with its correct email and password at https://fiare.app"
     then: "the login fails with the generic error of CP-001/US-2.AC-2"
   - id: TC-6.3.1
     verifies: [CP-003/US-6.AC-3]
     kind: positive
-    level: null
+    level: infra
     given: "a change to the domain's addresses or records that dev also has, deployed to dev"
     when: "the dev end-to-end tests run at https://dev.fiare.app and pass"
     then: "the change can then be deployed to prod, and the passing run was against the dev address with that change"
   - id: TC-6.3.2
     verifies: [CP-003/US-6.AC-3]
     kind: negative
-    level: null
+    level: infra
     given: "a change to the domain's addresses or records that dev also has, deployed to dev, on the pipeline's normal run (no emergency run, Q-1)"
     when: "a dev end-to-end test fails at the dev address, or the tests have not run with that change"
     then: "the change is not deployed to prod"
@@ -290,7 +408,7 @@ test_cases:
   - id: TC-7.1.1
     verifies: [CP-003/US-7.AC-1]
     kind: positive
-    level: null
+    level: infra
     given: "a prod build of the app (the examples), and a verified user"
     when: "the user logs in, saves a workout dated today with Back Squat 5 × 100 kg and opens the Calendar"
     then: "every API request goes to the prod API address, on the domain, over HTTPS, none goes to an execute-api address, and the workout is shown in the Calendar"
@@ -301,14 +419,14 @@ test_cases:
   - id: TC-7.1.2
     verifies: [CP-003/US-7.AC-1, CP-003/NFR-1]
     kind: negative
-    level: null
+    level: e2e-prod
     given: "the prod API address"
     when: "a request is sent to it over plain HTTP"
     then: "the request is not served: no successful response is returned"
   - id: TC-7.2.1
     verifies: [CP-003/US-7.AC-2]
     kind: positive
-    level: null
+    level: e2e
     given: "a dev build of the app (the examples), and a verified dev user"
     when: "the user logs in, saves a workout dated today with Back Squat 5 × 100 kg and opens the Calendar"
     then: "every API request goes to the dev API address, on the domain and different from the prod API address, over HTTPS, and the workout is shown in the Calendar"
@@ -319,21 +437,22 @@ test_cases:
   - id: TC-7.2.2
     verifies: [CP-003/US-7.AC-2, CP-003/NFR-1]
     kind: negative
-    level: null
+    level: e2e
     given: "the dev API address"
     when: "a request is sent to it over plain HTTP"
     then: "the request is not served: no successful response is returned"
   - id: TC-7.3.1
     verifies: [CP-003/US-7.AC-3]
     kind: positive
-    level: null
+    level: infra
     given: "the repository's files that configure, build, publish or document the product, tests and sdlc/ records not counted"
     when: "they are searched at acceptance for an address the apps or users are given, including \"cloudfront.net\" and \"execute-api\""
     then: "0 generated addresses are found, and the README names https://fiare.app"
   - id: TC-7.3.2
     verifies: [CP-003/US-7.AC-3]
     kind: positive
-    level: null
+    level: manual
+    manual_reason: physical_device_or_service
     given: "the app's records in the Google Play Console and in App Store Connect"
     when: "the addresses given to users in them are read at acceptance"
     then: "0 of them are generated addresses (\"cloudfront.net\" or \"execute-api\")"
@@ -353,8 +472,28 @@ open_questions:
       domain change. Why: CON/P-14 is an existing rule that the Change proposal does not change, and (b) would add a new
       behaviour to the pipeline.
 
+  - id: Q-2
+    question: >-
+      TC-1.3.1 and TC-7.1.1 are given on prod (a logged-in user on fiare.app; a prod build saving a workout). ARCH-003 §11.2
+      allows prod Cognito by hand only, never from an automated test. At which level do they run? Options: (a) TC-1.3.1 as
+      e2e on dev (same build, TC-6.1.1 shows the same flow at dev.fiare.app) and TC-7.1.1 as infra (the prod stack's
+      ApiUrl is https://api.fiare.app, the release builds read it, HTTP is not served), with the PM's try-out of the
+      prod web app and a prod build at acceptance; (b) both manual; (c) an automated prod test account, which needs a
+      new §11.2 row and the PM's approval of the spend.
+    raised_by: test-design
+    affects: [TC-1.3.1, TC-7.1.1]
+    status: answered
+    answer: >-
+      Decided by the agent (to confirm): (a). Options: (a), (b), (c). Why: it costs nothing, keeps the automation rate
+      higher, and the address is the only thing that differs between dev and prod builds; (c) is a spend decision for the
+      PM and would be a new Architecture version.
+
 changelog:
   - version: 1
     date: 2026-12-21
     author: "AI (test-design agent)"
     change: Initial test cases from CP-003 v1 (cases part; strategy and levels follow in run 3c)
+  - version: 1
+    date: 2026-12-22
+    author: "AI (test-design agent)"
+    change: Strategy part from ARCH-003 v1 (levels, environments, paid services, nfr_approach, case levels); the cases are unchanged
