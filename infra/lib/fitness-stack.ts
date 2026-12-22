@@ -1,7 +1,8 @@
 import { Aspects, CfnOutput, Stack, StackProps } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { FitnessHttpApi } from './api/fitness-http-api';
-import { EnvironmentName } from './config';
+import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
+import { ADDRESSES, EnvironmentName } from './config';
 import { FitnessTable } from './database/fitness-table';
 import { backendLambdaCode } from './identity/email/backend-code';
 import { CodeCatcher } from './identity/email/code-catcher';
@@ -16,6 +17,11 @@ import { TestRole } from './test-role';
 
 export interface FitnessStackProps extends StackProps {
   readonly environmentName: EnvironmentName;
+  /**
+   * The environment's CloudFront certificate from its edge stack (ARCH-003 D-2). When given, the web app is served at the
+   * environment's web host (D-3, §3.1); otherwise at the `*.cloudfront.net` address.
+   */
+  readonly webCertificate?: ICertificate;
 }
 
 /**
@@ -67,6 +73,10 @@ export class FitnessStack extends Stack {
     });
     this.webHosting = new FitnessWebHosting(this, 'WebHosting', {
       webAppDir: this.node.tryGetContext(webAppDirContextKey(props.environmentName)),
+      domain: props.webCertificate && {
+        webHost: ADDRESSES[props.environmentName].webHost,
+        certificate: props.webCertificate,
+      },
     });
     this.httpApi = new FitnessHttpApi(this, 'Api', {
       userPool: this.identity.userPool,

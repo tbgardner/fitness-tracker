@@ -12,11 +12,13 @@ export function buildApp(app: App = new App()): App {
   for (const environmentName of ENVIRONMENTS) {
     const account = process.env.CDK_DEFAULT_ACCOUNT;
     // The CloudFront certificate lives in us-east-1 (ARCH-003 D-2); the environment stack will use it by cross-region reference.
-    new EdgeStack(app, `fitness-${environmentName}-edge`, { environmentName, env: { account, region: EDGE_REGION } });
+    const edge = new EdgeStack(app, `fitness-${environmentName}-edge`, { environmentName, env: { account, region: EDGE_REGION } });
     new FitnessStack(app, `fitness-${environmentName}`, {
       environmentName,
       env: { account, region: REGION },
       crossRegionReferences: true,
+      // Dev is served at its own host (ARCH-003 D-3); prod keeps its CloudFront address until its own task.
+      webCertificate: environmentName === 'dev' ? edge.certificate : undefined,
     });
   }
   return app;

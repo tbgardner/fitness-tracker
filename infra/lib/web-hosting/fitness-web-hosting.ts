@@ -8,6 +8,10 @@ import {
   ViewerProtocolPolicy,
 } from 'aws-cdk-lib/aws-cloudfront';
 import { S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
+import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
+import { ARecord, AaaaRecord, RecordTarget } from 'aws-cdk-lib/aws-route53';
+import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
+import { domainHostedZone } from '../domain/hosted-zone';
 import { BlockPublicAccess, Bucket, BucketEncryption, ObjectOwnership } from 'aws-cdk-lib/aws-s3';
 import { BucketDeployment, CacheControl, Source } from 'aws-cdk-lib/aws-s3-deployment';
 import { Construct } from 'constructs';
@@ -34,6 +38,12 @@ export interface FitnessWebHostingProps {
    * in the bucket stay.
    */
   readonly webAppDir?: string;
+  /**
+   * The web address (ARCH-003 D-3, §3.1): the host becomes the distribution's alternate domain name, with the edge certificate
+   * (us-east-1, D-2) and A and AAAA alias records in the domain's hosted zone. Without it, the distribution keeps its
+   * `*.cloudfront.net` address.
+   */
+  readonly domain?: { readonly webHost: string; readonly certificate: ICertificate };
 }
 
 /**
@@ -73,8 +83,17 @@ export class FitnessWebHosting extends Construct {
         ],
       },
       defaultRootObject: 'index.html',
+      domainNames: props.domain && [props.domain.webHost],
+      certificate: props.domain?.certificate,
     });
-    this.origin = `https://${this.distribution.distributionDomainName}`;
+    this.origin = `https://${props.domain?.webHost ?? this.distribution.distributionDomainName}`;
+
+    if (props.domain) {
+      const zone = domainHostedZone(this);
+      const target = RecordTarget.fromAlias(new CloudFrontTarget(this.distribution));
+      new ARecord(this, 'AliasA', { zone, recordName: props.domain.webHost, target });
+      new AaaaRecord(this, 'AliasAaaa', { zone, recordName: props.domain.webHost, target });
+    }
 
     if (props.webAppDir !== undefined) {
       this.deployment = new BucketDeployment(this, 'WebApp', {
