@@ -5,7 +5,7 @@ id: FLC-062
 version: 1
 type: maintenance          # one test's expectation; no product or infrastructure change
 title: "Let the CDK stack test accept the edge stacks in us-east-1"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-22: #594 merged (e7d04d8)
 resolves_questions: [PLAN-003/Q-TASK-12-1]
 origin: >
   PLAN-003/TASK-12's Q-TASK-12-1 (2026-12-22, needs_change_in COMP-7): infra/test/database/fitness-table.test.ts expects exactly three
