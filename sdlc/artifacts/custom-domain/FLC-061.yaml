@@ -5,7 +5,7 @@ id: FLC-061
 version: 1
 type: maintenance          # test harness only: no product behaviour changes
 title: "Give each of the app's browser tests 10 s instead of Mocha's 2 s default"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-22: #589 merged (140fb70)
 origin: >
   Pipeline run 51057887192 of PLAN-003/TASK-11 (#588, d335a4c, 2026-12-22): of the 86 app tests in :app:wasmJsBrowserTest only
   DefaultTokenStorageTest.theTokensOfASignInThroughAppAreStoredInSecureTokenStorage failed, with a bare "Error". The change request
