@@ -1,0 +1,60 @@
+id: REV-TASK-2-r2
+type: review
+task: PLAN-003/TASK-2
+change_request: "pull request #567"
+commit: "d72b214a2ce4ebe7e890542d064dd4581c09ea17"
+round: 2
+date: 2026-12-22
+packet: "b30ea2b980c2dd71d332829c4dc79af7104e3ed69d3fa174b9aad67584e78395"
+agents:
+  author: "implementation-test@7 (runtime and model not given)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds, Kotlin unit tests, CDK synth and diff: success
+  tests: pass              # Acceptance gate (unit, contract, ui, infra): success; re-run here: infra npm run test:acceptance, 6 suites, 27 tests passed
+  cases: pass              # the task has no cases; the Acceptance gate passed
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: "not_run" # no security-scan job in this run's pipeline results
+  scope: pass              # sdlc validators (check_change.py): success; the diff touches only tests/acceptance/src/infra/** and infra/package*.json (COMP-11)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers no AC
+  test_cases: []           # task has no tests and no writes_tests
+  architecture_conformance: []  # task implements no decision, rule, access pattern or operation
+  findings:
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/infra/support/deploy-workflow.ts:127 (writeWorkflowFixture)"
+      text: >-
+        Carried over from round 1. writeWorkflowFixture is still not used, and no run has checked the fixtures with actionlint.
+        The test task for TC-6.3.x will run that check first.
+      suggestion: "Optional: run actionlint once on both fixtures when the TC-6.3.x test task uses them."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "tests/acceptance/src/infra/support/search.ts:38 (trackedFiles)"
+      text: >-
+        I checked the round-1 fix against the real checkouts. searchRepository(/execute-api|cloudfront\.net/) over the main
+        checkout (root /Users/tibi/Projects/fitness-tracker) returned 6 hits in 5 files: app/build.gradle.kts,
+        contracts/openapi.yaml, infra/lib/web-hosting/fitness-web-hosting.ts, ROADMAP.md and
+        shared/src/commonMain/.../FitnessApiClient.kt. The task worktree and the default root (REPO_ROOT) return the same
+        result. That is the same list `git ls-files | grep` gives once sdlc/, tests/ and the test folders are left out.
+        In a linked worktree, rev-parse --show-toplevel returns the worktree path, so the git branch is taken there too.
+        When the root is not the top of a git work tree, the search falls back to walking the file system. That fallback
+        skips .sdlc, and the test "in a git work tree the search reads tracked files only" covers the git branch.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - "REV-TASK-2-r1/F-1"   # search.ts:38-47 uses git ls-files at the top of a work tree; smoke test harness-domain.test.ts:71 proves gitignored (.sdlc/, build/) and untracked files are not reported; checked here against the main checkout
+  - "REV-TASK-2-r1/F-2"   # search.ts:20 now /^[a-z][A-Za-z]*Test$/; harness-domain.test.ts:48-49 assert wasmJsTest and androidUnitTest
