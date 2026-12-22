@@ -1,0 +1,88 @@
+id: REV-TASK-1-r1
+type: review
+task: PLAN-003/TASK-1
+change_request: "pull request #565"
+commit: "0b3e8b3e532cededdd0c8abc5c041602c71270e3"
+round: 1
+date: 2026-12-22
+packet: "3446c8748f6183bb4d76867da02098ef6ffa72f5d3ef1abba3f1e4df7c8a3d10"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; build jobs skipped by "Which parts changed" (Markdown only)
+  tests: pass              # test jobs skipped (no code changed); pr-pipeline success
+  cases: pass              # no executable case in this task; manual cases only
+  contract: pass           # skipped, no contract change
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # 9 new files, all under tests/acceptance/src/manual/ (COMP-11); type test; no code touched
+  sdlc_validators: pass    # job "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers no AC
+  test_cases:
+    - id: TC-2.3.1
+      verdict: proven
+      evidence: ["tests/acceptance/src/manual/TC-2.3.1.md:7-13 has the case's Given, When and Then word for word", "TC-2.3.1.md:16-17 asks for a screenshot from each store console", "TC-2.3.1.md:28-31 has a record row for each store", "TC-2.3.1.md:34-38 has the result, PM name and date lines", "held by PLAN-003/TASK-30 (PLAN-003.yaml:1159)"]
+    - id: TC-3.1.1
+      verdict: proven
+      evidence: ["tests/acceptance/src/manual/TC-3.1.1.md:7-13 has the case text, with the exact subject \"Contact test 2026-12-21\"", "TC-3.1.1.md:16-17 asks for a screenshot and the message headers", "TC-3.1.1.md:34-39 has the result and date lines", "held by PLAN-003/TASK-25 (PLAN-003.yaml:962)"]
+    - id: TC-3.3.1
+      verdict: proven
+      evidence: ["tests/acceptance/src/manual/TC-3.3.1.md:7-13 has the case text", "TC-3.3.1.md:16-17 asks for a screenshot of each field", "TC-3.3.1.md:26-30 has a record row for each store and field", "TC-3.3.1.md:32-37 has the result and date lines", "held by PLAN-003/TASK-30 (PLAN-003.yaml:1160)"]
+    - id: TC-4.1.1
+      verdict: proven
+      evidence: ["tests/acceptance/src/manual/TC-4.1.1.md:10 lists all four example actions", "TC-4.1.1.md:13 has the case's Then word for word", "TC-4.1.1.md:26-31 has one record row per example, with a column for each part of Then", "TC-4.1.1.md:34-39 has the result and date lines", "held by PLAN-003/TASK-31 (PLAN-003.yaml:1199)"]
+    - id: TC-4.1.2
+      verdict: proven
+      evidence: ["tests/acceptance/src/manual/TC-4.1.2.md:7-13 has the case text", "TC-4.1.2.md:16 asks for the Authentication-Results headers", "TC-4.1.2.md:27-31 has record rows for SPF, DKIM and DMARC", "TC-4.1.2.md:33-39 has the result and date lines", "held by PLAN-003/TASK-31 (PLAN-003.yaml:1200)"]
+    - id: TC-4.2.1
+      verdict: proven
+      evidence: ["tests/acceptance/src/manual/TC-4.2.1.md:7-13 has the case text", "TC-4.2.1.md:22 checks that the address was never an SES identity", "TC-4.2.1.md:24 requires no restart", "TC-4.2.1.md:27-31 has the record rows", "TC-4.2.1.md:33-39 has the result and date lines", "held by PLAN-003/TASK-31 (PLAN-003.yaml:1201)"]
+    - id: TC-4.2.2
+      verdict: proven
+      evidence: ["tests/acceptance/src/manual/TC-4.2.2.md:7-13 has the case text", "TC-4.2.2.md:16 asks for a screenshot of the SES quota", "TC-4.2.2.md:26-30 has a record row for the quota of at least 1,000", "TC-4.2.2.md:32-37 has the result and date lines", "held by PLAN-003/TASK-24 (PLAN-003.yaml:928)"]
+    - id: TC-5.1.1
+      verdict: proven
+      evidence: ["tests/acceptance/src/manual/TC-5.1.1.md:7-13 has the case text", "TC-5.1.1.md:16-17 asks for screenshots of the registered domain and the hosted zone", "TC-5.1.1.md:28-33 has record rows for registration, DNS and auto-renew", "TC-5.1.1.md:35-40 has the result and date lines", "held by PLAN-003/TASK-6 (PLAN-003.yaml:233)"]
+    - id: TC-7.3.2
+      verdict: proven
+      evidence: ["tests/acceptance/src/manual/TC-7.3.2.md:7-13 has the case text", "TC-7.3.2.md:21-23 checks for \"cloudfront.net\" and \"execute-api\" and counts them", "TC-7.3.2.md:31 has the line \"Total generated addresses (must be 0)\"", "TC-7.3.2.md:33-38 has the result and date lines", "held by PLAN-003/TASK-30 (PLAN-003.yaml:1161)"]
+  architecture_conformance:
+    - { id: "ARCH-003 §11.2", verdict: met, evidence: ["TC-4.1.1.md:22 keeps prod SES use by hand, about 20 emails, within the §11.2 estimate", "no checklist uses SES or Cognito from an automated test or job"] }
+  findings:
+    - id: F-1
+      severity: minor
+      about: tests/acceptance/src/manual/TC-3.3.1.md:22
+      text: "Step 1 gives \"the support and marketing fields\" as examples of contact email fields. In App Store Connect, support and marketing are URL fields, not email fields. A tester could fill in the record with URLs instead of the email fields that users can see."
+      suggestion: "Give only email fields as examples, for example the Google Play store listing contact email. Leave URL fields to TC-7.3.2."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: tests/acceptance/src/manual/TC-4.2.2.md:16,28
+      text: "The evidence and the record also ask for proof that production access was granted (out of the sandbox). The case's Then states only the quota. This matches TST-003's exit criterion for US-4 and the purpose of TASK-24, so it is not an extra pass condition. Still, the Result should be judged on the quota alone."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Result sections of all nine files"
+      text: "The Result sections point to rows of the Outputs table in runbooks/TASK-6, TASK-24, TASK-25, TASK-30 and TASK-31. Those runbooks don't exist in the repository yet. PLAN-003/TASK-25 has no Outputs DoD item, so its runbook may have no Outputs table. The author already listed this under noticed."
+      suggestion: "When the runbooks are written, align the row names with these checklists, or the checklists with the runbooks."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: tests/acceptance/src/manual/TC-4.1.1.md:17
+      text: "The evidence says \"hide the code if it is still valid\". The shared privacy line right below it says to never paste a code. The two don't conflict, but the stricter rule is the simpler one to follow."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
