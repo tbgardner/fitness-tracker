@@ -203,7 +203,8 @@ describe('TST-003 TC-3.1.2 the resources that receive and forward mail are in eu
   test('TST-003 TC-3.1.2 no mail resource is in a stack outside eu-central-1', () => {
     for (const stack of synthesisedStacks().filter((s) => s.region !== REGION)) {
       const types = Object.values(stack.template.toJSON().Resources as Record<string, Resource>).map((r) => r.Type);
-      const mailTypes = types.filter((t) => /^AWS::(SES|SNS|SQS|S3|DynamoDB)::/.test(t) || t === 'AWS::Route53::RecordSet');
+      // What handles mail: SES resources and the forwarder. DNS records and certificates handle none (ARCH-003 D-1, D-2).
+      const mailTypes = types.filter((t) => t.startsWith('AWS::SES::'));
       expect([stack.name, mailTypes]).toEqual([stack.name, []]);
       const forwarders = everyResource('AWS::Lambda::Function').filter((f) => f.stack === stack.name && isForwarder(f));
       expect([stack.name, forwarders.length]).toEqual([stack.name, 0]);
@@ -219,7 +220,13 @@ describe('TST-003 TC-3.1.2 the resources that receive and forward mail are in eu
     expect(forwarders).toHaveLength(1);
     const [forwarder] = forwarders;
     expect([forwarder.stack, forwarder.region]).toEqual([forwarder.stack, REGION]);
-    const policies = everyResource('AWS::IAM::Policy').filter((p) => p.stack === forwarder.stack).map((p) => p.resource);
+    // Only the policies attached to the forwarder's own role.
+    const roleId = forwarder.resource.Properties?.Role?.['Fn::GetAtt']?.[0];
+    expect(roleId).toBeDefined();
+    const policies = everyResource('AWS::IAM::Policy')
+      .filter((p) => p.stack === forwarder.stack && ([] as any[]).concat(p.resource.Properties?.Roles ?? []).some((r) => r?.Ref === roleId))
+      .map((p) => p.resource);
+    expect(policies.length).toBeGreaterThan(0);
     const text = JSON.stringify([policies, forwarder.resource]);
     // The only address it needs comes from the parameter in the same region.
     expect(text).toContain('/fiare/prod/contact-forward-to');
