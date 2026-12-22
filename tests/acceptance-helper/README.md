@@ -68,3 +68,22 @@ Playwright's headless Chromium through a wrapper that adds two flags, `--host-re
 `STANDIN_LOG_REQUESTS=1 tests/acceptance-helper/run-browser-e2e-local.sh ...` makes the stand-in print one line per Cognito action
 and API call (the action, or method and path, and the status or error name; never a body, an email, a code or a token). The script
 prints these lines, counted, after the run.
+
+## The e2e-prod level and its stand-in (PLAN-003/TASK-5)
+
+`./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest` runs the e2e-prod level (TST-003): read-only requests to the
+prod addresses and a headless browser that opens the login screen and `/privacy`. It uses no account, no secret and sends no data
+(ARCH-003 §11.2, CP-003/NFR-6). Sources: `tests/acceptance/src/e2eProd/`; results in `build/test-results/e2eProdTest/`, screenshots in
+`build/evidence/<case-id>/`.
+
+- **Driver** (`support/ProdDriver.kt`): `get`, `head` and `follow` over a socket. A redirect is not followed by `get`, so its status and
+  `Location` are read. `certificate(host)` returns the certificate the host presented after the trust and the host name accepted it.
+- **Browser** (`support/ProdBrowser.kt`): `prodBrowser(caseId) { page -> … }`; `acceptance.browser` picks the browser as for the browser e2e level.
+- **Where the addresses lead**, by `-Pacceptance.prodTarget`:
+  - `standin` (default): the tests start `standin/ProdStandIn.kt` in their own JVM. It listens on 127.0.0.1 only. It fakes `http://` and
+    `https://www.` redirecting to `https://fiare.app`, serves a "Log in" page at `/` and the repository's privacy page at `/privacy`, with a
+    certificate made at start-up that only the driver and the browser trust. Nothing leaves the machine. Chromium only (it gets the flags
+    that lead `fiare.app` and `www.fiare.app` to the stand-in).
+  - `live`: the real addresses. Only the deploy workflow's prod job sets it, after a prod deployment.
+- The stand-in is not the proof: it shows the harness reaches the app. Its redirect status (301) is a guess of what prod will answer.
+- The pull-request pipeline runs the smoke test (`ProdSmokeE2eProdTest`, no case id) against the stand-in.
