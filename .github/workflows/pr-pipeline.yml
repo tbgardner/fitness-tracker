@@ -215,6 +215,13 @@ jobs:
       # PLAN-003/TASK-3: the ui level is built with the prod configuration (TST-003 ui): the web address https://fiare.app.
       - name: Acceptance tests (run ui)
         run: ./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app
+      # PLAN-003/TASK-5: the e2e-prod harness's smoke test against its local stand-in (the prod host names lead to 127.0.0.1, a
+      # test certificate): HTTP redirect, login screen, /privacy and certificate. No network, no account (CP-003/NFR-6). Other
+      # e2e-prod tests are not run here: those of cases whose task is not merged are pending, and the prod job runs them against prod.
+      - name: Acceptance tests (run e2e-prod smoke against the stand-in)
+        run: |
+          ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest --tests '*ProdSmokeE2eProdTest*'
+          .github/scripts/require-passing.sh tests/acceptance/build/test-results/e2eProdTest ProdSmokeE2eProdTest
       - if: always()
         uses: actions/upload-artifact@v6
         with:

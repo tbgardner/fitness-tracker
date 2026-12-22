@@ -1,0 +1,69 @@
+package io.github.tbgardner.fitness.acceptance.e2eprod.support
+
+import com.microsoft.playwright.Browser
+import com.microsoft.playwright.BrowserContext
+import com.microsoft.playwright.BrowserType
+import com.microsoft.playwright.Page
+import com.microsoft.playwright.Playwright
+import com.microsoft.playwright.options.AriaRole
+import java.io.File
+import java.nio.file.Path
+
+/*
+ * The headless browser of the e2e-prod level (PLAN-003/TASK-5): it opens the login screen and /privacy and looks at what is shown.
+ * It never signs in, types nothing and sends no data. The browser is acceptance.browser (default chromium; the release matrix runs
+ * all four against the prod address, TC-1.1.1). Against the stand-in only Chromium is supported: it takes the flags that lead the
+ * prod host names to the stand-in.
+ */
+
+private val selectedBrowser: String = System.getProperty("acceptance.browser") ?: "chromium"
+
+private fun launch(playwright: Playwright, target: ProdTarget): Browser {
+    val chromium = BrowserType.LaunchOptions().setArgs(target.chromiumArgs())
+    check(target.chromiumArgs().isEmpty() || selectedBrowser in setOf("chromium", "msedge")) {
+        "against the stand-in only chromium (or msedge) runs; acceptance.browser is $selectedBrowser"
+    }
+    return when (selectedBrowser) {
+        "chromium" -> playwright.chromium().launch(chromium)
+        "msedge" -> playwright.chromium().launch(chromium.setChannel("msedge"))
+        "firefox" -> playwright.firefox().launch()
+        "webkit" -> playwright.webkit().launch()
+        else -> error("acceptance.browser must be chromium, firefox, webkit or msedge, not $selectedBrowser")
+    }
+}
+
+/** A page of the headless browser with screenshots saved per case in build/evidence/<case-id>/. */
+class ProdPage(private val caseId: String, private val page: Page) {
+    /** Opens [url] and waits for the page to load. Returns the status of the document request. */
+    fun open(url: String): Int = checkNotNull(page.navigate(url)) { "no document answer from $url" }.status()
+
+    /** The address the page shows now. */
+    fun address(): String = page.url()
+
+    /** True once the login screen's "Log in" button is shown. */
+    fun seesLoginScreen(): Boolean {
+        page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName("Log in")).first().waitFor()
+        return true
+    }
+
+    /** True once a heading with [text] is shown. */
+    fun seesHeading(text: String): Boolean {
+        page.getByRole(AriaRole.HEADING, Page.GetByRoleOptions().setName(text)).first().waitFor()
+        return true
+    }
+
+    /** The screenshot of the page, saved as build/evidence/<case-id>/<name>.png. */
+    fun screenshot(name: String) {
+        val dir = File(System.getProperty("acceptance.evidenceDir") ?: "build/evidence", caseId).apply { mkdirs() }
+        page.screenshot(Page.ScreenshotOptions().setPath(Path.of(dir.absolutePath, "$name.png")))
+    }
+}
+
+/** Runs [block] with a fresh headless browser page on the current target, and closes the browser. */
+fun <T> prodBrowser(caseId: String, target: ProdTarget = ProdTarget.current, block: (ProdPage) -> T): T =
+    Playwright.create().use { playwright ->
+        launch(playwright, target).use { browser ->
+            val context: BrowserContext = browser.newContext()
+            context.use { block(ProdPage(caseId, it.newPage())) }
+        }
+    }

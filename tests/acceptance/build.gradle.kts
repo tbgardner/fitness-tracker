@@ -14,6 +14,7 @@ import org.jetbrains.kotlin.konan.target.HostManager
 //   e2e          src/e2eBrowser/kotlin     :acceptance:e2eBrowserTest (JVM, Playwright)    post-deployment test job, the web app in dev
 //   e2e          src/e2eAndroid/kotlin     :acceptance-android:connectedDebugAndroidTest   post-deployment test job, emulator
 //   e2e          src/e2e/kotlin            :acceptance:e2eIosTest (simulator)              nightly iOS run, against dev
+//   e2e-prod     src/e2eProd/kotlin        :acceptance:e2eProdTest (JVM, Playwright)       local stand-in on pull requests; prod after a prod deployment
 //   infra        src/infra (TypeScript)    infra: npm run test:acceptance                  pull-request pipeline
 //
 // e2e in a browser drives the web app deployed to dev at its CloudFront address (DevStack.WEB_APP_URL) with Playwright
@@ -281,6 +282,22 @@ kotlin {
         }
     }
 
+    // e2e-prod (PLAN-003/TASK-5, TST-003): read-only requests and a headless browser against the prod addresses, with no account,
+    // no secret and no data (ARCH-003 §11.2). Its own compilation: it needs neither the helper nor the dev stack.
+    jvm {
+        compilations.create("e2eProd") {
+            defaultSourceSet {
+                kotlin.setSrcDirs(listOf("src/e2eProd/kotlin"))
+                resources.setSrcDirs(listOf("src/e2eProd/resources"))
+                dependencies {
+                    implementation(libs.kotlin.test)
+                    implementation(libs.kotlin.test.junit)
+                    implementation(libs.playwright)
+                }
+            }
+        }
+    }
+
     sourceSets {
         // No shared test code across levels: each level is its own source set.
         commonTest { kotlin.setSrcDirs(emptyList<Any>()) }
@@ -368,6 +385,26 @@ val e2eBrowserTest by tasks.registering(Test::class) {
     // PLAN-002/TASK-29: the store screenshots cases read the pipeline output of the Android and iOS runs, not the web app: they run in
     // their own task (storeScreenshotsTest), after both sets exist.
     filter { excludeTestsMatching("*StoreScreenshotsE2eTest") }
+}
+
+// PLAN-003/TASK-5 (TST-003 e2e-prod): the prod addresses' checks. acceptance.prodTarget chooses where the prod host names lead:
+// standin (default) is the local stand-in started by the tests themselves, live the real addresses (only the deploy workflow's prod
+// job sets it). The level has no account and no secret: it passes no dev stack property and no credential.
+val e2eProdCompilation = kotlin.jvm().compilations.getByName("e2eProd")
+val prodTarget = providers.gradleProperty("acceptance.prodTarget").orElse("standin")
+val e2eProdTest by tasks.registering(Test::class) {
+    group = "verification"
+    description = "Runs the e2e-prod level: HTTP(S) requests and a headless browser against the prod addresses (acceptance.prodTarget)."
+    testClassesDirs = e2eProdCompilation.output.classesDirs
+    classpath = files(e2eProdCompilation.output.allOutputs, e2eProdCompilation.runtimeDependencyFiles)
+    useJUnit()
+    systemProperty("acceptance.prodTarget", prodTarget.get())
+    systemProperty("acceptance.repoRoot", rootProject.projectDir.absolutePath)
+    systemProperty("acceptance.evidenceDir", layout.buildDirectory.dir("evidence").get().asFile.absolutePath)
+    // The release matrix's browser (FLC-013), as for the browser e2e level.
+    acceptanceBrowser?.let { systemProperty("acceptance.browser", it) }
+    // The answers of prod change between runs: never from the cache.
+    outputs.upToDateWhen { false }
 }
 
 // PLAN-002/TASK-29 (DES-002 D-11, TC-10.1.1, TC-10.3.1, TC-10.3.2): the store screenshots cases. They read the folder in the
@@ -518,7 +555,7 @@ val e2eIosTest by tasks.registering {
 val compileAcceptanceTests by tasks.registering {
     group = "build"
     description = "Compiles every Kotlin acceptance level this host can build (iOS only on macOS)."
-    dependsOn("compileTestKotlinJvm", "compileTestKotlinWasmJs", "compileE2eBrowserKotlinJvm")
+    dependsOn("compileTestKotlinJvm", "compileTestKotlinWasmJs", "compileE2eBrowserKotlinJvm", "compileE2eProdKotlinJvm")
     if (HostManager.hostIsMac) dependsOn("compileTestKotlinIosSimulatorArm64")
 }
 
