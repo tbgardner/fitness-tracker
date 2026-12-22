@@ -55,7 +55,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: ui level
         run: >-
-          ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:uiTest
+          ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:uiTest -Pfitness.webUrl=https://fiare.app
           -Pacceptance.browser="$BROWSER" -Pacceptance.timeZone="$TIME_ZONE"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
