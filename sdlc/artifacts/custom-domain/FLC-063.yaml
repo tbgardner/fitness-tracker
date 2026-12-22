@@ -5,7 +5,7 @@ id: FLC-063
 version: 1
 type: maintenance          # one test's stack list; the case and the product don't change
 title: "Let TC-3.3.1 accept the edge stacks, which hold no user data"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-22: #601 merged (edd9dff)
 resolves_questions: [PLAN-003/Q-TASK-12-2]
 origin: >
   PLAN-003/TASK-12's Q-TASK-12-2 (2026-12-22, #600, pipeline run 51105435055): TST-001 TC-3.3.1 expects exactly the stacks
