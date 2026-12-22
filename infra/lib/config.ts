@@ -15,3 +15,38 @@ export const GITHUB_REPOSITORY = {
   name: 'fitness-tracker',
   id: '1475268116',
 } as const;
+
+/** ARCH-003 D-2: CloudFront certificates must be in us-east-1. Only the edge stacks (no user data) live here (exception to CON/P-8). */
+export const EDGE_REGION = 'us-east-1';
+
+/**
+ * The public hosted zone of `fiare.app`, created by the domain registration (ARCH-003 D-1, runbook of PLAN-003/TASK-6).
+ * The CDK app refers to it and never creates or deletes it. The id is not a secret.
+ */
+export const HOSTED_ZONE_ID = 'Z0201235390AF9R4VVTL5';
+
+/** ARCH-003 §3.1: the only place in the infrastructure with host names (CP-003/BR-1). */
+export const DOMAIN = 'fiare.app';
+
+export interface AddressSettings {
+  /** Host of the web app (and the CloudFront certificate's main name). */
+  readonly webHost: string;
+  /** Hosts that only redirect to the web host (prod: `www`). */
+  readonly redirectHosts: readonly string[];
+  readonly apiHost: string;
+  /** Prod only. */
+  readonly contactAddress?: string;
+  /** Prod only. */
+  readonly sender?: string;
+}
+
+export const ADDRESSES: Record<EnvironmentName, AddressSettings> = {
+  dev: { webHost: `dev.${DOMAIN}`, redirectHosts: [], apiHost: `api.dev.${DOMAIN}` },
+  prod: {
+    webHost: DOMAIN,
+    redirectHosts: [`www.${DOMAIN}`],
+    apiHost: `api.${DOMAIN}`,
+    contactAddress: `contact@${DOMAIN}`,
+    sender: `Fiare <no-reply@${DOMAIN}>`,
+  },
+};

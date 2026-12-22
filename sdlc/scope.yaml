@@ -41,6 +41,8 @@ components:
     review: human            # CON/P-13: every change to email → always human review
   COMP-10:                   # Observability & cost
     paths: ['infra/lib/observability/**', 'infra/test/observability/**']
+  COMP-12:                   # Domain (ARCH-003: hosted zone reference, CloudFront certificates)
+    paths: ['infra/lib/domain/**', 'infra/test/domain/**']
   COMP-11:                   # Delivery: pipelines, CDK app shell, bootstrap, build tooling
     paths: ['.github/**', 'infra/*', 'infra/bin/**', 'infra/lib/*', 'infra/test/*', 'infra/bootstrap/**',
             'build.gradle.kts', 'gradle.properties', 'gradle/wrapper/**', 'gradlew', 'gradlew.bat',

@@ -6,10 +6,16 @@ import { buildApp } from '../../../../../infra/bin/fitness';
 
 type Resource = { Type: string; Properties?: Record<string, any> };
 
-/** The synthesised templates of every stack, by stack name. */
+/**
+ * The synthesised templates of every environment stack, by stack name. The edge stacks (ARCH-003 D-2, us-east-1) hold only a
+ * CloudFront certificate and no user pool, so they are left out: this reader looks for the pool.
+ */
 export function synthesisedTemplates(): Record<string, Template> {
   const result: Record<string, Template> = {};
-  for (const stack of buildApp().synth().stacks) result[stack.stackName] = Template.fromJSON(stack.template);
+  for (const stack of buildApp().synth().stacks) {
+    if (stack.stackName.endsWith('-edge')) continue;
+    result[stack.stackName] = Template.fromJSON(stack.template);
+  }
   return result;
 }
 
