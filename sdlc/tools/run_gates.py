@@ -1,7 +1,7 @@
 """sdlc/run's artifact gates (sdlc/tools/run.py): `approve` (the human gate, or the AI gate with --agent), `answer` (a
 human's answers to a draft artifact's open questions) and `draft` (steps 2–4: the step's agent drafts the Brief's next
 artifact)."""
-import datetime, glob, hashlib, os, re, subprocess, sys, yaml
+import datetime, glob, hashlib, os, re, subprocess, sys, tempfile, yaml
 from sdlc_lib import brief_of
 from run_core import (AI_GATE_TYPES, AUTO, BASE, CFG, GATE_DIR, GATE_FOR, GATE_ROLE, PLAN_PATH, REMOTE, ROOT,
     _auto_save, _auto_state, _digest_add, _finish_bookkeeping, _reset_usage, _usage_entries, ai_gate_allowed,
@@ -221,6 +221,17 @@ def _ask(prompt, n=None):
 
 
 # ---- the AI gate
+def _snapshot(wt):
+    """The worktree's files as a git tree, committed or not (.sdlc/ aside), without touching its index: what a gate agent
+    changed is the difference between two of them, also when an earlier approval in it isn't committed yet (L-067)."""
+    with tempfile.TemporaryDirectory() as d:
+        env = {**os.environ, 'GIT_INDEX_FILE': os.path.join(d, 'index')}
+        for args in (['read-tree', 'HEAD'], ['add', '-A'],
+                     ['rm', '-rq', '--cached', '--ignore-unmatch', '.sdlc'], ['write-tree']):
+            p = subprocess.run(['git', *args], cwd=wt, env=env, capture_output=True, text=True, check=True)
+    return p.stdout.strip()
+
+
 def _gate(aid, rel, wt, meta, text, parts=None, subject=None):
     """One AI gate round on `rel` in worktree `wt`: the gate-review agent writes its record (and nothing else). Returns
     (record, local record path, checklist items, {n: verdict}). A record that breaks the card's rules counts as
@@ -263,17 +274,20 @@ id `GATE-{aid}-v{version}{sfx}-r{rnd}`, round {rnd}. Change no other file, commi
 """
     pfile = write_tmp(packet)
     h = hashlib.sha256(packet.encode('utf-8')).hexdigest()
+    head, before = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip(), _snapshot(wt)
     run_agent({'worktree': wt}, aid, phase, f'{GATE_ROLE}@{card_version(GATE_ROLE)}', f'gate-{name[:-5]}', packet=pfile,
               packet_hash=h, subject=subject or aid, step=f'AI gate — {aid} v{version}',
               rerun='the same command')
     os.unlink(pfile)
     problems = []
-    dirty = [l for l in sh(['git', 'status', '--porcelain'], cwd=wt).stdout.splitlines()
-             if l.strip() and not l[3:].startswith('.sdlc/')]
-    if dirty:
-        sh(['git', 'checkout', '--quiet', '--', '.'], cwd=wt)
+    dirty = sh(['git', 'diff', '--name-only', before, _snapshot(wt)], cwd=wt).stdout.splitlines()
+    if not dirty and sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip() != head:
+        dirty = ['(a commit)']   # it would merge with the approval (L-064)
+    if dirty:   # back to the files the gate was given, uncommitted ones too
+        sh(['git', 'reset', '--quiet', '--hard', head], cwd=wt)
         sh(['git', 'clean', '-fdq', '--exclude=.sdlc'], cwd=wt)
-        problems.append('the gate agent changed files: ' + ', '.join(l[3:] for l in dirty[:5]))
+        sh(['git', 'restore', f'--source={before}', '--worktree', '--', '.'], cwd=wt)
+        problems.append('the gate agent changed files: ' + ', '.join(dirty[:5]))
     rec_path = os.path.join(wt, out_rel)
     try:
         rec = yaml.safe_load(open(rec_path, encoding='utf-8')) if os.path.isfile(rec_path) else None

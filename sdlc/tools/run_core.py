@@ -125,36 +125,41 @@ def save_state(task, st):
         yaml.safe_dump(st, f, sort_keys=False, allow_unicode=True)
 
 
-def merged_tasks():
+def merged_tasks(plan=None, path=None):
     """Tasks whose change request is merged into the protected branch (title PLAN-NNN/TASK-n: ...), plus tasks
-    that a merged task depends on (human tasks leave no change request; their dependents prove they're done)."""
+    that a merged task depends on (human tasks leave no change request; their dependents prove they're done).
+    For this checkout's Plan, or for `plan`, read from `path` (`sdlc/run auto` follows its Brief's Plan; L-065)."""
+    plan, path = (plan, path) if plan else (PLAN, PLAN_PATH)
+    tasks = {t['id']: t for t in plan['tasks']} if plan is not PLAN else TASKS
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     log = sh(['git', 'log', f'{REMOTE}/{BASE}', '--format=%H %s']).stdout.splitlines()
-    done = {merged_id(sha, m.group(2)) for sha, s in (l.split(' ', 1) for l in log if ' ' in l)
-            if (m := TITLE_RE.match(s)) and m.group(1) == PLAN_ID}
+    done = {merged_id(sha, m.group(2), plan, path) for sha, s in (l.split(' ', 1) for l in log if ' ' in l)
+            if (m := TITLE_RE.match(s)) and m.group(1) == plan['id']}
     todo = list(done)
     while todo:
-        for d in TASKS.get(todo.pop(), {}).get('depends_on') or []:
+        for d in tasks.get(todo.pop(), {}).get('depends_on') or []:
             if d not in done:
                 done.add(d); todo.append(d)
     return done
 
 
-_BEFORE = None
+_BEFORE = {}   # (Plan id, version) -> {renumbering's plan version: the commits before it}
 
 
-def merged_id(sha, tid):
+def merged_id(sha, tid, plan=None, path=None):
     """Current id of a task merged in commit `sha` under title number `tid` (Plan rule 13). A renumbering applies
     to commits that are ancestors of the commit that brought it to the protected branch, and to all commits if it
     isn't there yet; renumberings apply in order, so they chain. Commit ancestry, not title text, decides,
     so a task whose title changed in the same plan version still maps."""
-    global _BEFORE
-    if _BEFORE is None:
-        _BEFORE = {}
-        for v, (b, _) in renumbering_commits(ROOT, PLAN_PATH, PLAN, f'{REMOTE}/{BASE}').items():
-            _BEFORE[v] = set(sh(['git', 'rev-list', f'{b}^@'], check=False).stdout.split())
-    return map_task_id(PLAN, tid, {r['plan_version'] for r in renumberings(PLAN)
-                                   if r['plan_version'] not in _BEFORE or sha in _BEFORE[r['plan_version']]})
+    plan, path = (plan, path) if plan else (PLAN, PLAN_PATH)
+    key = (plan['id'], plan.get('version'))
+    if key not in _BEFORE:
+        _BEFORE[key] = {}
+        for v, (b, _) in renumbering_commits(ROOT, path, plan, f'{REMOTE}/{BASE}').items():
+            _BEFORE[key][v] = set(sh(['git', 'rev-list', f'{b}^@'], check=False).stdout.split())
+    before = _BEFORE[key]
+    return map_task_id(plan, tid, {r['plan_version'] for r in renumberings(plan)
+                                   if r['plan_version'] not in before or sha in before[r['plan_version']]})
 
 
 def open_tasks(merged):
@@ -394,6 +399,7 @@ def _usage_entries(wt):
         merged = theirs or {**mine, 'entries': []}
         merged['entries'] = (merged.get('entries') or []) + new
         header = ''.join(l for l in open(local, encoding='utf-8') if l.startswith('#'))
+        os.makedirs(os.path.dirname(target), exist_ok=True)   # the product's first entries
         with open(target, 'w', encoding='utf-8') as f:
             f.write(header + yaml.safe_dump(merged, sort_keys=False, allow_unicode=True))
         files.append(os.path.relpath(target, wt)); moved += len(new)

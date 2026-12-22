@@ -1,8 +1,8 @@
 # Written by sdlc/framework (sdlc/tools/framework.py). Do not edit: run `sdlc/framework upgrade <tag>`.
 source: https://github.com/tbgardner/sdlc-framework
-version: 0.6.2
-commit: f782e18591440d87911830c510905edcfa694f1d
-installed: '2026-12-21'
+version: 0.6.3
+commit: e4d70110b497e24323fa7579701b0d32a0c62ecd
+installed: '2026-12-22'
 owned:
 - sdlc/README.md
 - sdlc/conventions.md
@@ -21,15 +21,15 @@ ignore:
 - '**/*.pyc'
 files:
   .claude/skills/sdlc/SKILL.md: d577aee1e2749b9872821f09a3215dc0c39ece8b1799c8f268b0673970349515
-  adapters/README.md: 7cb2f391e0f70aad4e7976d571a7fc5572d14971719d7a58bce844e774d680c6
+  adapters/README.md: 569cfa65d5a4c4c6140d1121509792b1f4df619035c72a24c7695af48d11ce53
   adapters/claude-code/log_usage.py: 50b064d540bfcd22734653ab165436220a426568fe319a66884c48f329c694f9
   adapters/claude-code/prices.yaml: 1ea4e4f77f4ad7c16edc730bd3aa9ea738794c5485bc00adbc39fa6ed95eeb86
   adapters/claude-code/run_agent.py: de31174f1e74bf9e330a8910fe06d15567d31cdc17dd85d4891f665ccf7df4a2
   adapters/claude-code/session_usage.py: ac6609e60bd2eec3e30c9e838a4d840fa1a5a3126ffad64591ba53fe3567df41
   adapters/claude-code/settings.example.json: 37d323a25d2823e32272186ad6992ac4c0e89f20aa33b870f8152eda1e4eb389
-  adapters/github/platform.py: 7bf57925d6360665194eb42b1d58bc94d4eea6e1a9334efe2de7a03fc6531b5e
+  adapters/github/platform.py: eb98ba33c53bf5073a084b42cb95134742cded25f870ea16e8c61f9859724aff
   adapters/gitlab/platform.py: 200dfcc7800f2871db6b192a88a257177e29391091cf52a472bfc4c2fa3bdadd
-  sdlc/LESSONS.md: 54e469689fcebd3f07ce330b2232cda8e58de8531f30cc671da2f9242dc5b79d
+  sdlc/LESSONS.md: 4bd8b127a441e3676ab7c629f0ae7e7c1e29c169206aa1d420ea64e96f44e717
   sdlc/README.md: 7d56edf2089d980058859c3b5b151f53abe649a63c8512eacd99ad902a328513
   sdlc/agents/README.md: 2663794364b84022292d7050656976c2d1ffce463d72f0bdf701281e5ba4fae5
   sdlc/agents/_shared.md: 9d0c061621b50adbfb9e303895d5293f7d45744bf3cf25cf768b7dfb64e19250
@@ -82,14 +82,14 @@ files:
   sdlc/templates/ux-theme.yaml: bb910e3217a7568ff0e807c565f6c5909f8eab666218fcb7d121ac5ec7a7c9f0
   sdlc/templates/ux.md: 3b3cd2c8bb63c9a74444568ba312ffd7bf01ad445f675019c4ee918da0e45a0a
   sdlc/tools/archive.py: 0cf53742a6f0a301d14e48671621b983ee9c280f89d54cfd75c04ff7ca38a2b4
-  sdlc/tools/build_acceptance.py: 660bc8890497434333ddda09dfc3a3a2048f244b62f56719353d4fad03400229
+  sdlc/tools/build_acceptance.py: d2e30b0699d096dac368625800c7b55205ef0fe1711b6f04b7673c9e8be9ed94
   sdlc/tools/build_context.py: 4370cbc1e8226fa906deb8636828eba5e53a35e5bbc6349861fb82ff53feeb56
   sdlc/tools/build_feature.py: b8e16a60d1e54ec6265420f10f0b0bc827e038ab9832975c141c47ed5aa73481
   sdlc/tools/build_release.py: eab0faffa7e70f459ae3baab9b9977b852d76a66fd9364046daeafb4c613d424
   sdlc/tools/check_architecture.py: 0132e4c43351ee5d1ddc874a21b7fd2b92e786f9cc4a8d6884a9f38f30916582
   sdlc/tools/check_brief.py: b20ef9ffdbe061ebad99b112f1f67278dc6a8101fce5470cd0ad2ef5d8fd1ace
-  sdlc/tools/check_cases.py: 2a6ff30ddbec088dbb51945bb35c790449d7554e4ff541fc431df950fee996c6
-  sdlc/tools/check_change.py: bfcd528fbb70a5a0a8d1e88a141b9a4a27ad31d12ff87731960426fd88745807
+  sdlc/tools/check_cases.py: 7c592f260cac9c2ffd57f8902ed62b38c6c6b5fa69dab01bbae0ada7722dd9c3
+  sdlc/tools/check_change.py: 35ff32b3517aa7d9cd3a23d7f3b27b903d64eaf8ddcb35d9f17f5f129682491f
   sdlc/tools/check_feature.py: 314f2330b836fa4854f37f95d8b094ddf3d722489a70baf34ba8f48e2e995c4d
   sdlc/tools/check_lessons.py: 57230ee2cd75b50df9a6357d28b0470f373d3cc3be0bbeaa5174861326d75369
   sdlc/tools/check_pi.py: 598b1ee7b8461277fd2001cdde0772fb3b786df9dcaf3eb625bec7bf7236cd89
@@ -107,14 +107,14 @@ files:
   sdlc/tools/readiness.py: 3ae89073d5c1736737066d4ebe2c4621cf14c6b9ec4afddba96e0d0fee15d64e
   sdlc/tools/render_plan.py: fe5bdc77494236e586cf61f2cc24ff83b7c824c4892d5fdf51096ed813631355
   sdlc/tools/run.py: 2d045208dabff382dd3e0fb27bef1861862c5bb000c35fecef39a70a661bc794
-  sdlc/tools/run_auto.py: 24ddb5437cbb23114a023306e7384d7492011393b092e457ce7b3ba9d8d71ff9
-  sdlc/tools/run_core.py: a69920d7db0bf2f88b0a1405d6f0b690a42db42456932310039235c54e196026
-  sdlc/tools/run_finish.py: 6390dfd5dd76ac6690f6f16cf96f02acdb8ed09afe98fb5dfe07c54f43c020a1
-  sdlc/tools/run_flc.py: c07df21bfdc7cb7c2ceabc3dfdc6da5e2cfddf6a2e6a9df86c57df60850b98a1
-  sdlc/tools/run_gates.py: ebaa7844c22b6088421f137a7d9ef26a6e4daea356b98a37c8c4dd12a9c0db75
+  sdlc/tools/run_auto.py: 8b920357301eff4fd80fe2588fe33ca3e3ea21f45f122961d7432c2c1a2a8599
+  sdlc/tools/run_core.py: 10e5f5e0d54e39ea33cae1db32c13631a936ca674d44599fa04ae064d62df478
+  sdlc/tools/run_finish.py: 29145041ab989b96a87ce7f23af11b196aa0d56fcc0eac1c82db176efb302ea1
+  sdlc/tools/run_flc.py: cd58b5ef33db580f7d63218a0719cdb242934b6dca07ccc9dc67beccdc110a0f
+  sdlc/tools/run_gates.py: a0383a882d32670b67578ca0f2f54666daf532b7aae08c92d7532d9d1b67e0da
   sdlc/tools/run_questions.py: ef966220d09d2c0b7e54ab7e6e13a893a52a51cccfd33ab0cb9890a28cff6fb9
-  sdlc/tools/run_revise.py: 3ebba8ec49b9f9b287292cb60227cdf15a892738e59dfc0676900ea0699c6b77
-  sdlc/tools/run_steps.py: cecbdd86535ebc1e9792631aaa6678d94ed76f34e27aaf630bcc36e02962f149
+  sdlc/tools/run_revise.py: 88f36a893d31ef9f8be2c8442454e532c23d7bf42e1afa9057394f7b897e698f
+  sdlc/tools/run_steps.py: 32bd03bb0a384f4eeb25a6ad5e2338233edf1cc033f0b3103957cb6b9994376b
   sdlc/tools/run_task.py: f71529d30914c4dbea7fbc9c6fc1bddec27be257823a536467b4a4bb153f42d0
   sdlc/tools/sdlc_lib.py: 78e5e8b413ee17c2c0818daa403eef63bfe57750e18be70b9a62541d4e949ac3
   sdlc/tools/step_context.py: 9fd83277f50e8ab5271344498aa1e92bc7c7e22fc57d507d4d826d2a89ad8f2a

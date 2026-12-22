@@ -115,6 +115,7 @@ def list_comments(number):
 
 
 ANSI = re.compile(r'\x1b\[[0-9;?]*[ -/]*[@-~]')
+LOG_TIME = re.compile(r'^\ufeff?\d{4}-\d\d-\d\dT\S+Z ?')   # each line of a job log starts with its time
 
 
 def _job_log(job_id):
@@ -139,7 +140,7 @@ def failed_check_logs(number, max_lines=150):
     for r in _latest_check_runs(sha):
         if r.get('conclusion') not in ('failure', 'timed_out', 'cancelled'):
             continue
-        lines = [l.split(' ', 1)[-1] for l in _job_log(r['id']).splitlines()]
+        lines = [LOG_TIME.sub('', l) for l in _job_log(r['id']).splitlines()]
         out.append(f"### {r['name']} ({r['conclusion']})\n" + '\n'.join(lines[-max_lines:]))
         m = re.search(r'/actions/runs/(\d+)', r.get('details_url') or '')
         if m and m.group(1) not in runs:

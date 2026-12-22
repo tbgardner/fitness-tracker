@@ -211,16 +211,17 @@ DESCRIPTION_ASK = ("\n\nThe change request description is written by sdlc/run fr
 
 def _description(st, task):
     """(text, source) of the change request description: the newest agent report that holds a full description
-    between <!-- description --> markers, else the first hand-over."""
+    between <!-- description --> markers, else the first hand-over; ('', None) for an adopted task that has neither
+    (its change request keeps the description it came with)."""
     outs = sorted(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.agent-*.md')),
                   key=lambda f: int(re.search(r'\.agent-(\d+)\.md$', f).group(1)))
     first = os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.handover-1.md')
-    for f in reversed(outs + [first]):
+    for f in reversed([first] + outs):
         if os.path.isfile(f):
             m = DESCRIPTION_RE.search(open(f, encoding='utf-8').read())
             if m:
                 return m.group(1).strip(), f
-    return open(first, encoding='utf-8').read(), first
+    return (open(first, encoding='utf-8').read(), first) if os.path.isfile(first) else ('', None)
 
 
 def cmd_pr(a):
@@ -287,7 +288,7 @@ def cmd_pr(a):
     cr = plat.find_change_request(st['branch'])
     body, source = _description(st, a.task)
     first = os.path.join(STATE_DIR, f'{PLAN_ID}-{a.task}.handover-1.md')
-    if not cr or (source != first and st.get('description_from') != source):   # never re-applies the first hand-over
+    if not cr or (source not in (first, None) and st.get('description_from') != source):   # never re-applies the first hand-over
         with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False) as f:
             f.write(f"{body[:60000]}\n\n---\nPacket: {st['packet_hash']} · role {st['role']} · "
                     f"review mode {st['review_mode']} · written by sdlc/run from {os.path.basename(source)}\n")
@@ -638,9 +639,8 @@ def cmd_fix(a):
         bool(getattr(a, 'message', None) or answers)
     review_wait = review_wait or extra
     if extra:
-        st['extra_rounds'] = int(st.get('extra_rounds') or 0) + 1
-        save_state(a.task, st)
-        print(f"{a.task} is escalated: your message starts one more round (extra round {st['extra_rounds']}); the next "
+        print(f"{a.task} is escalated: your message starts one more round (extra round "
+              f"{int(st.get('extra_rounds') or 0) + 1}); the next "
               f"review that isn't approved escalates again.", flush=True)
     if getattr(a, 'message', None) or answers:
         # S3: stopped before the review for open questions. S3-failed: the pipeline still fails after the automatic fixes
@@ -729,10 +729,15 @@ def cmd_fix(a):
     with open(out, 'w', encoding='utf-8') as f:
         f.write(s['result'])
     st['last_agent_output'] = out
+    if extra:   # only now: a run that ended in an error is repeated with the same message, and grants one round (L-068)
+        st['extra_rounds'] = int(st.get('extra_rounds') or 0) + 1
     st['steps'].append('S4')
     save_state(a.task, st)
     sh(['git', 'fetch', '--quiet', REMOTE, st['branch']], cwd=st['worktree'], check=False)
-    new = sh(['git', 'log', '--oneline', f"{REMOTE}/{st['branch']}..HEAD"], cwd=st['worktree'], check=False).stdout.strip()
+    pushed = sh(['git', 'rev-parse', '--verify', '--quiet', f"{REMOTE}/{st['branch']}"], cwd=st['worktree'],
+                check=False).returncode == 0
+    new = sh(['git', 'log', '--oneline', f"{REMOTE}/{st['branch'] if pushed else BASE}..HEAD"], cwd=st['worktree'],
+             check=False).stdout.strip()   # never pushed (before `pr`, or a local check failed): all its commits are new
     print('\n----- agent reply -----\n' + s['result'] + '\n-----------------------')
     pend = _revisions(st, 'pending')
     fpend = _flcs(st, 'pending')

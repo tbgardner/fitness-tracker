@@ -21,12 +21,45 @@ A change of only the task's approved close record (sdlc/reviews/<plan>/<task>/no
 task's confirm record (sdlc/reviews/<plan>/<task>/human.yaml, written by `sdlc/run confirm`) and usage entries.
 Exit code 1 on any error."""
 import argparse, os, re, sys, yaml
-from sdlc_lib import (Artifacts, find_root, load_scope, matches, overlaps, case_source_re, task_from_title, retired_cases,
-                      needs_prefix)
+from sdlc_lib import (Artifacts, find_root, load_scope, matches, overlaps, case_source_re, first_design, task_from_title,
+                      retired_cases, needs_prefix)
 
 DEFAULT_PROTECTED = ['sdlc/artifacts/**', 'sdlc/templates/**', 'sdlc/tools/**', 'sdlc/agents/**',
                      'sdlc/conventions.md', 'sdlc/constitution.md', 'sdlc/reviews/**', 'sdlc/usage/**']
 TEXT_EXT = ('.kt', '.kts', '.java', '.ts', '.tsx', '.js', '.py', '.swift', '.yaml', '.yml', '.json', '.feature', '.md')
+
+
+def texts(root, include, exclude):
+    """(path, text) of every text file under the include globs and not under the exclude globs."""
+    for d, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x not in ('.git', 'build', 'node_modules', '.gradle', 'cdk.out')]
+        for f in files:
+            rel = os.path.relpath(os.path.join(d, f), root).replace(os.sep, '/')
+            if not f.endswith(TEXT_EXT) or not matches(rel, include) or matches(rel, exclude):
+                continue
+            try:
+                yield rel, open(os.path.join(d, f), encoding='utf-8').read()
+            except (UnicodeDecodeError, OSError):
+                continue
+
+
+def files_naming_retired(root, refs, include, exclude):
+    """'TST-NNN/TC-…' -> files that still name that case. A test of a later Test design's case with the same number
+    ("TST-002 TC-1.1.1") doesn't name TST-001's; a bare number means the earliest Test design that has it (L-041)."""
+    first, found = first_design(root), {r: [] for r in refs}
+    pats = {}
+    for r in refs:
+        cid = r.split('/')[-1]
+        us = 'tc_' + cid[3:].replace('.', '_')
+        pats[r] = re.compile(r'(?<![\w.])(?:(?:TST-(\d{3})[ /:_]+)?' + re.escape(cid) + r'(?!\.?\d)|(?i:(?:tst_(\d{3})_)?'
+                             + us + r'(?!\d)))')
+    for rel, text in texts(root, include, exclude):
+        for r, p in pats.items():
+            tst, cid = r.split('/')
+            if any((f'TST-{m.group(1) or m.group(2)}' if m.group(1) or m.group(2) else first.get(cid)) == tst
+                   for m in p.finditer(text)):
+                found[r].append(rel)
+    return found
 
 
 def files_naming(root, case_ids, include, exclude, tst=None):
@@ -35,19 +68,10 @@ def files_naming(root, case_ids, include, exclude, tst=None):
     found = {c: [] for c in case_ids}
     pre = needs_prefix(root, tst) if tst else set()
     pats = {c: case_source_re(c, tst if c in pre else None) for c in case_ids}
-    for d, dirs, files in os.walk(root):
-        dirs[:] = [x for x in dirs if x not in ('.git', 'build', 'node_modules', '.gradle', 'cdk.out')]
-        for f in files:
-            rel = os.path.relpath(os.path.join(d, f), root).replace(os.sep, '/')
-            if not f.endswith(TEXT_EXT) or not matches(rel, include) or matches(rel, exclude):
-                continue
-            try:
-                text = open(os.path.join(d, f), encoding='utf-8').read()
-            except (UnicodeDecodeError, OSError):
-                continue
-            for c, p in pats.items():
-                if p.search(text):
-                    found[c].append(rel)
+    for rel, text in texts(root, include, exclude):
+        for c, p in pats.items():
+            if p.search(text):
+                found[c].append(rel)
     return found
 
 
@@ -131,7 +155,7 @@ def main():
         retired = retired_cases(root)
         err += [f'{c}: in retires_tests but not a retired case (TST-NNN/TC-…, its AC superseded by an approved Change proposal)'
                 for c in task['retires_tests'] if c not in retired]
-        left = files_naming(root, sorted({c.split('/')[-1] for c in task['retires_tests']}), acc, protected)
+        left = files_naming_retired(root, sorted(c for c in task['retires_tests'] if c in retired), acc, protected)
         err += [f'{c}: retired, but still named in {", ".join(fs)}' for c, fs in left.items() if fs]
     if is_test_task:
         # 2. test task: only acceptance paths; every written case named in a test
