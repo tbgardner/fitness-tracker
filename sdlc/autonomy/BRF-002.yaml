@@ -18,3 +18,18 @@ entries:
     Approved.'
   link: sdlc/reviews/gates/TST-003-v1-cases-r1.yaml
   status: to_confirm
+- id: D-2
+  at: '2026-12-22T06:24:26Z'
+  kind: gate_approval
+  subject: TST-003 v1 (strategy)
+  text: 'approved by the AI gate in place of the tech_lead: Checked the strategy part of TST-003 v1 against the Test design
+    rules (4, 5, 8–14), the run 3c Musts of test-design@4, ARCH-003 v1 (§3, §6, §7, §8, §10, §11.2, §12, D-2 to D-9) and CON
+    v2. Every case has a level defined in `strategy.levels` (check_test.py: 36 cases, ACs 25/25, 27/36 automated); all 6 CP-003
+    NFRs have an `nfr_approach`; ownership, environments, test data and exit criteria are filled. `paid_services` matches
+    ARCH-003 §11.2 row for row: prod SES and prod Cognito are manual only, dev keeps TST-001''s guards (FLC-046, FLC-047),
+    prod requests are read-only, so CP-003/NFR-6 holds and nothing adds cost, an account, a secret or a permission. The automation
+    exception (9 manual cases, 75%) is accepted for the tech lead: each manual case needs a prod mailbox, a store console
+    or an AWS console read that §11.2 or ARCH-003 §9 keeps out of automation. Q-1 and Q-2 stay inside the parents. Approved,
+    with minor findings for the Plan.'
+  link: sdlc/reviews/gates/TST-003-v1-strategy-r1.yaml
+  status: to_confirm
