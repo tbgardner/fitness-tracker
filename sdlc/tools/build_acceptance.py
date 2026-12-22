@@ -42,7 +42,9 @@ def evidence_files(runs, own=None, root=None):
                 if f.endswith('.xml') or f.endswith('.bin'):
                     continue
                 rel = os.path.relpath(os.path.join(d, f), top).replace(os.sep, '/')
-                refs = [r_ for part in rel.split('/') for r_ in [case_ref_in_name(os.path.splitext(part)[0])] if r_]
+                parts = rel.split('/')   # only the file has an extension: a folder TC-1.1.1 is not "TC-1.1" plus ".1" (L-069)
+                parts[-1] = os.path.splitext(parts[-1])[0]
+                refs = [r_ for part in parts for r_ in [case_ref_in_name(part)] if r_]
                 ids = {cid for t_, cid in (resolve_case(x, first) if own else x for x in refs)
                        if not own or t_ in (own, None)}
                 for c in ids:
@@ -159,7 +161,7 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
             result = 'pass' if owner and human_confirmed(root, pid, owner) else 'not_run'
         elif any(st == 'fail' for _, _, st in tests):
             result = 'fail'
-        elif any(st == 'pass' for _, _, st in tests):
+        elif tests and all(st == 'pass' for _, _, st in tests):   # as check_cases.py: a skipped one proves nothing (L-069)
             result = 'pass'
         else:
             result = 'not_run'
@@ -254,13 +256,15 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
         if e['result'] in ('pass', 'later'):
             continue
         text = {'fail': 'fails: ' + '; '.join(e.get('failing_tests') or []),
-                'not_run': 'no test result in these runs' if e['level'] != 'manual' else 'no human confirm record',
+                'not_run': 'no human confirm record' if e['level'] == 'manual' else
+                           'not every test ran: ' + '; '.join(e['failing_tests']) if e.get('failing_tests') else
+                           'no test result in these runs',
                 'quarantined': 'quarantined (counts as not passing)'}[e['result']]
         gen.append((e['id'], text, 'bug' if e['result'] == 'fail' else None))
     gen += [(about, text, None) for about, text in problems]
     gen += [(t, f'{t} is not merged', None) for t in unmerged]
     issues, n = [], 0
-    used = {i.get('id') for i in kept}
+    used = {i.get('id') for i in old}   # also the ids that proposed issues keep, so a new one never takes them (L-069)
     for about, text, proposal in gen:
         o = old_gen.get(about) or {}
         while True:

@@ -187,8 +187,10 @@ def _flc_status_on_disk(fid):
 
 
 def _next_flc_id(plat):
-    rel_dir = os.path.relpath(ART_DIR, ROOT)
-    names = sh(['git', 'ls-tree', '--name-only', f'{REMOTE}/{BASE}', rel_dir + '/']).stdout.split()
+    """The next free FLC number across every folder of the protected branch and this checkout: a draft written by hand may
+    not be committed yet (L-026, L-067)."""
+    names = sh(['git', 'ls-tree', '-r', '--name-only', f'{REMOTE}/{BASE}', 'sdlc/artifacts/', 'sdlc/archive/']).stdout.split()
+    names += glob.glob(os.path.join(ROOT, 'sdlc', 'artifacts', '**', 'FLC-*.yaml'), recursive=True)
     nums = [int(m.group(1)) for n in names if (m := re.search(r'FLC-(\d{3})\.yaml$', n))]
     nums += [int(m.group(1)) for c in plat.list_change_requests() if (m := re.match(r'flc/FLC-(\d{3})$', c['branch']))]
     return f'FLC-{(max(nums) if nums else 0) + 1:03d}'
@@ -319,6 +321,7 @@ def _flc_checks(wt, fid, pending, want_status='draft'):
         problems.append(f"the task names components the question didn't: {', '.join(sorted(set(t['components']) - allowed_comps))}")
     arts = [_artifact_file(x['artifact']) for x in rec.get('artifact_changes') or [] if isinstance(x, dict) and x.get('artifact')]
     arts = {os.path.relpath(p, ROOT) for p in arts if p}
+    arts |= {f'{p[:-5]}.view.md' for p in arts if p.endswith('.yaml')}   # a Plan's view comes with it
     outside = sorted(f for f in files - {rel} - arts if not matches(f, allowed))
     if outside:
         problems.append(f"changes outside the record's component paths: {', '.join(outside)}")
@@ -527,7 +530,8 @@ def cmd_flc_record(a):
     A draft record (on disk only, or on the protected branch) is approved here first: the checks of `sdlc/run approve`,
     then your approval, and the record goes with the change as the first commit of one change request (L-026).
     First call: the coding or test agent (by the task's type) makes the change on branch flc/FLC-nnn, sdlc/run checks it,
-    pushes it and opens "FLC-nnn/TASK-1: …", and waits for the pipeline. Later calls: a failed pipeline, or your --message
+    pushes it and opens "FLC-nnn/TASK-1: …", and waits for the pipeline. When the checks fail nothing is pushed, and your
+    --message goes to the same agent in the kept worktree (L-067). Later calls: a failed pipeline, or your --message
     (your review), goes to the same agent, then push and pipeline again. --approve: you reviewed it; it merges."""
     fid = a.task
     path = _artifact_file(fid)
@@ -605,6 +609,10 @@ def cmd_flc_record(a):
                nxt=f"`git pull`; once every item above holds (the post-deployment run of {sha[:7]}, a release tag, …): "
                    f"`sdlc/run done {fid}`", waiting='those runs')
 
+    kept = not cr and st.get('agent_session') and os.path.isdir(wt)   # its change failed the checks: nothing was pushed
+    if a.message and not cr and not kept:
+        report(f'nothing: {fid} has no change yet for your message to go to.', nxt=f'`{rerun}`', ok=False)
+    fix = cr or (kept and a.message)   # else a fresh start; without a message, a change that failed the checks starts over
     if cr and not a.message:   # no message: a failed pipeline goes to the agent; otherwise it waits for the human
         passed, checks = _wait_pipeline(plat, cr['number'], fid)
         if passed:
@@ -631,15 +639,16 @@ def cmd_flc_record(a):
                    f"{', '.join(n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral'))}.\n\n```\n{logs}\n```\n\n"
                    f"Fix it within the record's paths, in new commits on the same branch; don't push. Reply with the new "
                    f"commit(s) and what you changed." + BRANCH_RULE)
-    elif cr:
+    elif fix:
         message = open(a.message, encoding='utf-8').read() + '\n\nMake the changes in new commits on the same branch; ' \
             "don't push. Reply with the new commit(s) and what you changed." + BRANCH_RULE
-    packet = _flc_record_packet(fid, rel, text, t, role, branch, meta) if not cr else None
+    packet = _flc_record_packet(fid, rel, text, t, role, branch, meta) if not fix else None
     if a.dry_run:
         print(packet or message)
         report(f'flc — {fid} (dry run): the {"packet" if packet else "message"} is above; nothing ran.', ok=True)
 
-    if not cr:
+    if not fix:
+        st.pop('agent_session', None)   # the new agent's session, not the one whose change is dropped here
         sh(['git', 'fetch', '--quiet', REMOTE, BASE])
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
         sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{BASE}'])
@@ -687,7 +696,8 @@ def cmd_flc_record(a):
     if problems:
         report(f'flc — {fid}: the change fails its checks; nothing was pushed.',
                found=problems + [f'worktree: {os.path.relpath(wt, ROOT)}', f'agent report: {os.path.relpath(out, ROOT)}'],
-               nxt=f'`{rerun} --message <file>` with what to fix, or fix it in the worktree yourself',
+               nxt=f'`{rerun} --message <file>` with what to fix (or that you fixed it, committed in the worktree); '
+                   f'`{rerun}` without a message starts over',
                waiting='your decision', ok=False)
     _, open_q, _ = _agent_status(out)
     sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)

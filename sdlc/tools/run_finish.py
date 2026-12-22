@@ -13,7 +13,7 @@ from run_steps import _records_done
 
 # ---------------------------------------------------------------- ship (L-031)
 OWNED_BRANCHES = (('task/', 'sdlc/run task TASK-n'), ('flc/', 'sdlc/run flc FLC-nnn'), ('records/PLAN-', 'sdlc/run records TASK-n'),
-                  ('close/', 'sdlc/run close TASK-n'), ('approve/', 'sdlc/run approve ARTIFACT'),
+                  ('close/', 'sdlc/run close TASK-n'), ('confirm/', 'sdlc/run confirm TASK-n'), ('approve/', 'sdlc/run approve ARTIFACT'),
                   ('done/', 'sdlc/run done FLC-nnn'), ('revise/', 'sdlc/run revise TASK-n'), ('accept/', 'sdlc/run accept MS-n'),
                   ('draft/', 'sdlc/run draft STEP BRF-nnn'), ('digest/', 'sdlc/run digest BRF-nnn'),
                   ('answer/', 'sdlc/run answer ARTIFACT'), ('consolidate/', 'sdlc/run consolidate CP-nnn'),
@@ -189,6 +189,8 @@ def _accept_local_done(rel):
     local = os.path.join(ROOT, rel)
     if os.path.isfile(local) and sh(['git', 'ls-files', '--error-unmatch', rel], check=False).returncode != 0:
         os.remove(local)
+    elif os.path.isfile(local):   # a later round: the rejected report was pulled, and this round changed it (L-069)
+        sh(['git', 'checkout', 'HEAD', '--', rel], check=False)
 
 
 def cmd_accept(a):
@@ -209,12 +211,24 @@ def cmd_accept(a):
         report(f"nothing: {acc_id} is accepted ({so.get('by')}, {so.get('at')}) and frozen.",
                nxt='a change after sign-off is a new issue: a fast-lane change or a new Change proposal version', ok=False)
     plat = platform()
+    signed = next((c for c in plat.list_change_requests() if str(c.get('branch', '')).startswith(f'accept/{acc_id}-r')), None)
+    if signed:   # signed off, then its pipeline failed: resume before anything is built or asked again (L-069)
+        verb = 'Accept' if a.decision == 'accepted' else 'Reject'
+        if not a.signoff or not signed['title'].startswith(verb):
+            report(f"nothing: {signed['url']} is open: {signed['title']}.",
+                   nxt=f"the same sign-off again (`--signoff`, with the same decision) merges it once its pipeline passes; to "
+                       f"decide otherwise, close it first", waiting='your decision', ok=False)
+        sha = _finish_bookkeeping(plat, signed, f"{signed['title']} (#{signed['number']})", None,
+                                  f'accept — {acc_id} (resumed)', f'sdlc/run accept {ms} --signoff' +
+                                  ('' if a.decision == 'accepted' else ' --decision rejected'))
+        _accept_local_done(rel)
+        report(f"accept — {signed['title']}: merged to {BASE} ({sha[:7]}, {signed['url']}).", nxt='run `git pull`')
     if not all(hasattr(plat, f) for f in ('run_info', 'download_test_results')):
         report(f'nothing: the platform adapter ({CFG["adapters"]["platform"]}) has no run_info / '
                f'download_test_results, which `accept` needs to read the runs.', ok=False)
     runs, problems, notes = _accept_runs(plat, a.evidence, ms)
     if problems or not runs:
-        report(f'accept — {ms}: no report; these runs can\'t be used.', found=problems or ['no runs'],
+        report(f'accept — {ms}: no report; these runs can\'t be used.', found=problems or notes or ['no runs'],
                nxt=f'wait for a run to finish, or give the runs: `sdlc/run accept {ms} --evidence <run> …`',
                waiting='your decision', ok=False)
     local = os.path.join(ROOT, rel)
@@ -302,13 +316,6 @@ def cmd_accept(a):
     title = f'{verb} {PLAN_ID}/{ms} ({acc_id})'
     branch = f"accept/{acc_id}-r{doc['round']}"
     wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
-    cr = plat.find_change_request(branch)
-    if cr:   # resume after a failed pipeline
-        sh(['git', 'worktree', 'remove', '--force', wt], check=False)
-        sha = _finish_bookkeeping(plat, cr, f"{cr['title']} (#{cr['number']})", None, f'accept — {acc_id} (resumed)',
-                                  f'sdlc/run accept {ms} {ev} --signoff --clients {a.clients}')
-        _accept_local_done(rel)
-        report(f"accept — {cr['title']}: merged to {BASE} ({sha[:7]}, {cr['url']}).", nxt='run `git pull`')
     sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
     os.makedirs(os.path.dirname(os.path.join(wt, rel)), exist_ok=True)
     with open(os.path.join(wt, rel), 'w', encoding='utf-8') as f:
@@ -323,7 +330,7 @@ def cmd_accept(a):
     cr = plat.open_change_request(branch, BASE, title, body)
     os.unlink(body)
     sha = _finish_bookkeeping(plat, cr, f"{title} (#{cr['number']})", wt, f'accept — {acc_id}',
-                              f'sdlc/run accept {ms} {ev} --signoff --clients {a.clients}')
+                              f'sdlc/run accept {ms} --signoff' + ('' if decision == 'accepted' else ' --decision rejected'))
     _accept_local_done(rel)
     report(f"accept — {PLAN_ID}/{ms} signed off as {decision} by {who} and merged to {BASE} ({sha[:7]}, {cr['url']}), "
            f"with {moved} usage entr{'y' if moved == 1 else 'ies'}.",
@@ -723,7 +730,8 @@ def cmd_consolidate(a):
             break
         if attempt == 2 or not (s or {}).get('session_id'):
             report(f'consolidate — {cp}: the checks still fail; the work is in {os.path.relpath(wt, ROOT)} (not merged).',
-                   found=fails, nxt=f'fix it there and `sdlc/run ship --no-merge` it, or run `{rerun}` again', ok=False)
+                   found=fails, nxt=f'fix it there, commit, and `sdlc/run ship --no-merge --force` it from there, or run '
+                                    f'`{rerun}` again', ok=False)
         msg = write_tmp('The checks fail on your feature folders. Fix every failure below, run the checks again, commit, '
                         'and end with the hand-over block.\n\n' + '\n'.join(f'- {f}' for f in fails))
         s = run_agent(st, cp, 'proposal', role, 'consolidate-fix', resume=s['session_id'], message=msg, subject=cp,
@@ -945,7 +953,7 @@ def _release_draft(a, br, plat):
             break
         if attempt == 2 or not (s or {}).get('session_id'):
             report(f'release — {rid}: the check still fails; the work is in {os.path.relpath(wt, ROOT)} (not merged).',
-                   found=fails, nxt=f'fix it there and `sdlc/run ship --no-merge` it, or run `sdlc/run release '
+                   found=fails, nxt=f'fix it there, commit, and `sdlc/run ship --no-merge --force` it from there, or run `sdlc/run release '
                                     f'--version {a.version}` again', ok=False)
         msg = write_tmp('The release check fails on your record. Fix every failure below, run the check again, commit, '
                         'and end with the hand-over block.\n\n' + '\n'.join(f'- {f}' for f in fails))

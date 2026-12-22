@@ -14,7 +14,7 @@ integration ui); cases at other levels are reported as not run here. Exit code 1
 import argparse, datetime, os, re, sys, yaml
 import xml.etree.ElementTree as ET
 from sdlc_lib import (Artifacts, case_owners, case_ref_in_name, find_root, retired_cases, first_design, resolve_case,
-                      needs_prefix)
+                      needs_prefix, task_from_title)
 
 
 def junit_results(paths, own=None, root=None):
@@ -73,8 +73,8 @@ def main():
     if a.merged:
         merged = {l.strip() for l in open(a.merged) if l.strip()}
     else:
-        pat = re.compile(r'^' + re.escape(plan['id']) + r'/(TASK-\d+):')
-        merged = {m.group(1) for l in open(a.git_log, encoding='utf-8') if (m := pat.match(l.strip()))}
+        # a title from before a renumbering names the task's old number (Plan rule 13)
+        merged = {tid for l in open(a.git_log, encoding='utf-8') if (tid := task_from_title(plan, l)[0])}
     if a.current:
         merged.add(a.current)
 

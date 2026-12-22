@@ -4,7 +4,7 @@ Plan), `wave` (one start signal for a Plan wave), `auto` (one Brief from approve
 import datetime, os, re, subprocess, sys, time, yaml
 from concurrent.futures import ThreadPoolExecutor
 from run_core import (AUTO, AUTO_DIR, BASE, CFG, DIGEST_HEADER, GATE_DIR, PLAN, PLAN_ID, PLAN_REL, PLAN_SOURCE, REMOTE,
-    ROOT, RUN_PY, STATE_DIR, TASKS, TITLE_RE, USE_FILE, _auto_save, _auto_state, _digest_count, _finish_bookkeeping,
+    ROOT, RUN_PY, STATE_DIR, TASKS, USE_FILE, _auto_save, _auto_state, _digest_count, _finish_bookkeeping,
     autonomy_for, load_state, merged_tasks, open_tasks, platform, report, resolve_plan, role_for, sh, write_tmp)
 from run_gates import (STEP_ROLE, _approved, _artifact_file, _artifact_meta, _chain, _gate_findings_text, _open_qids,
     _open_questions)
@@ -245,11 +245,14 @@ def cmd_digest(a):
                     f'`--overturn D-n --message <file with your answer>` for any you disagree with') if todo else None,
                waiting='your confirmations' if todo else None)
     ids = [e['id'] for e in todo] if a.confirm == 'all' else [x.strip() for x in (a.confirm or '').split(',') if x.strip()]
+    ids = [x for x in ids if x != a.overturn]   # `--confirm all --overturn D-3`: D-3 is overturned, not confirmed
     if a.overturn and not a.message:
         report('nothing: --overturn needs --message <file> with your answer.', ok=False)
     unknown = [x for x in ids + ([a.overturn] if a.overturn else []) if x not in {e['id'] for e in todo}]
     if unknown:
         report(f"nothing: {', '.join(unknown)} not in the digest's entries to confirm.", ok=False)
+    if not ids and not a.overturn:
+        report(f'nothing: the digest of {a.brief} has nothing to confirm.', ok=False)
     who = sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
     now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     branch = f"digest/{a.brief}-{datetime.datetime.now():%Y%m%d-%H%M%S}"
@@ -293,11 +296,6 @@ def cmd_digest(a):
 # ---- auto: the driver
 
 
-
-
-def _merged_of(plan_id):
-    log = sh(['git', 'log', f'{REMOTE}/{BASE}', '--format=%s']).stdout.splitlines()
-    return {m.group(2) for l in log if (m := TITLE_RE.match(l)) and m.group(1) == plan_id}
 
 
 def _question_rows(path, ids):
@@ -427,7 +425,7 @@ def _auto_tasks(brief, pid):
     env = {'SDLC_PLAN': plan_rel}
     plan = yaml.safe_load(open(path, encoding='utf-8'))
     tasks = {t['id']: t for t in plan['tasks']}
-    merged = _merged_of(pid)
+    merged = merged_tasks(plan, path)
     wave = {}
 
     def w(n):

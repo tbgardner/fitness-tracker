@@ -402,6 +402,9 @@ def _stage_checks(kind, aid, wt, base, old_text, new_v, h, moved, task):
                        and k not in ('version', 'status', 'updated', 'approved_by', 'approved_at'))
         if extra:
             problems.append(f"{rel}: front matter fields other than the header changed: {', '.join(extra)}")
+        intro = [re.sub(r'\A---\n.*?\n---\n', '', _md_sections(x)[''][1] + '\n', flags=re.S).strip() for x in (old_text, text)]
+        if intro[0] != intro[1]:   # it has no section to declare, so nobody would be told it changed (L-067)
+            problems.append(f'{rel}: the text before its first section changed; a revision changes sections only')
         titles = {k: t for k, (t, _) in {**_md_sections(old_text), **_md_sections(text)}.items()}
         declared = [str(s) for s in h.get('sections') or []]
         outside = [k for k in _changed_sections(old_text, text) if k and not _in_sections(k, declared)
@@ -668,6 +671,13 @@ def cmd_revise(a):
            nxt=f"review {cr['url']}, then `sdlc/run revise {a.task} --approve`", waiting='your review and approval')
 
 
+def _drop_approvals(wt):
+    """Undo a half-done approval in worktree `wt`: the approved files, and the gate records and digest entries that came
+    with them (new files, which a checkout leaves behind: the next try would count them again; L-067)."""
+    sh(['git', 'checkout', '--quiet', '--', '.'], cwd=wt)
+    sh(['git', 'clean', '-fdq', '--', 'sdlc/reviews', 'sdlc/autonomy'], cwd=wt)
+
+
 def _revise_approve(a, st):
     opened = _revisions(st, 'open')
     if not opened:
@@ -693,7 +703,7 @@ def _revise_approve(a, st):
         if not os.path.isdir(wt):
             sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{branch}'])
         else:   # drop a half-done approval of an earlier run, take commits the human pushed to the draft
-            sh(['git', 'checkout', '--quiet', '--', '.'], cwd=wt)
+            _drop_approvals(wt)
             sh(['git', 'merge', '--ff-only', '--quiet', f'{REMOTE}/{branch}'], cwd=wt)
         head = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()
         if head != cr['sha']:
@@ -711,18 +721,18 @@ def _revise_approve(a, st):
                 continue
             problems = _approval_problems(meta, text, path, wt)
             if problems:
-                sh(['git', 'checkout', '--quiet', '--', '.'], cwd=wt)
+                _drop_approvals(wt)
                 report(f"nothing: {aid} v{meta.get('version')} can't be approved yet.", found=problems, ok=False)
             parts = ['strategy'] if isinstance(meta.get('approvals'), dict) else None
             if agent:   # the AI gate, one artifact at a time (orchestrator card: Autonomous mode)
                 if not ai_gate_allowed(aid, f'{PLAN_ID}/{a.task}'):
-                    sh(['git', 'checkout', '--quiet', '--', '.'], cwd=wt)
+                    _drop_approvals(wt)
                     report(f'nothing: {aid} has a human gate (autonomy.human_gates).',
                            nxt=f'review it, then `sdlc/run revise {a.task} --approve`', ok=False)
                 try:
                     new, extra, who = _gate_approve(aid, rel, wt, meta, text, today, parts, subject=f'{PLAN_ID}/{a.task}')
                 except SystemExit:
-                    sh(['git', 'checkout', '--quiet', '--', '.'], cwd=wt)
+                    _drop_approvals(wt)
                     raise
                 files += extra
             else:
