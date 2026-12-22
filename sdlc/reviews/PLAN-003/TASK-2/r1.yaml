@@ -1,0 +1,83 @@
+id: REV-TASK-2-r1
+type: review
+task: PLAN-003/TASK-2
+change_request: "pull request #567"
+commit: "e58f7a4b301bc86aff266d9fcb406183964b58ed"
+round: 1
+date: 2026-12-22
+packet: "b30ea2b980c2dd71d332829c4dc79af7104e3ed69d3fa174b9aad67584e78395"
+agents:
+  author: "implementation-test@7 (runtime and model not given)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds, Kotlin unit tests, CDK synth and diff: success
+  tests: pass              # Acceptance gate (unit, contract, ui, infra): success; re-run here: infra npm run test:acceptance, 6 suites, 26 tests passed
+  cases: pass              # the task has no cases; the Acceptance gate passed
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: "not_run" # no security-scan job in this run's pipeline results
+  scope: pass              # check_change.py in sdlc validators: success; the diff touches tests/acceptance/src/infra/** (test task) and infra/package*.json (COMP-11)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers no AC
+  test_cases: []           # task has no tests and no writes_tests
+  architecture_conformance: []  # task implements no decision, rule, access pattern or operation
+  findings:
+    - id: F-1
+      severity: major
+      about: "tests/acceptance/src/infra/support/search.ts:40 (searchRepository), for TC-7.3.1"
+      text: >-
+        searchRepository walks the file system under the root, not the repository's files. It reads every untracked and
+        gitignored file and skips only a short list of folder names (search.ts:8). TC-7.3.1's given is "the repository's files
+        that configure, build, publish or document the product, tests and sdlc/ records not counted". I ran
+        searchRepository(/execute-api|cloudfront\.net/, { root: <main checkout> }). It returned 248 hits. 242 of them are in the
+        gitignored .sdlc/ folder: packets, gate records, task logs, dev-stack outputs, and acceptance results under
+        .sdlc/acceptance/*. Those files are sdlc records and test output, but the check `parts[0] === 'sdlc'` doesn't catch
+        them because their path starts with `.sdlc`. Only the 6 hits outside .sdlc/ match `git ls-files` with tests and sdlc/
+        removed. So TC-7.3.1 passes or fails depending on where it runs. It fails in the main checkout, and it would fail in
+        any pipeline job that writes untracked files with these addresses (dev-stack outputs, for example) before the infra
+        level runs. The smoke test only uses a clean temporary folder and a pattern that matches tracked files, so it can't
+        catch this.
+      suggestion: >-
+        List the files with `git ls-files` (run with cwd at the root; for the temporary-folder fixture, run `git init` and
+        `git add` it, or keep a file-system walk only when the root is not a git work tree). Then apply isTestOrRecord and the
+        binary and extension filters to that list. Add a smoke assertion that an untracked or gitignored file with a match is
+        not reported.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "tests/acceptance/src/infra/support/search.ts:17 (isTestOrRecord)"
+      text: >-
+        The test-folder pattern /^[a-z]*Test$/ misses source sets whose names have a capital letter inside:
+        shared/src/wasmJsTest, app/src/wasmJsTest and shared/src/androidUnitTest are not treated as test folders. Today every
+        file in them ends in Test(s).kt, so the file-name rule catches them. A helper or fixture file added there later (a
+        fake API with a dev address, say) would be counted as product code.
+      suggestion: "Use /^[a-z][A-Za-z]*Test$/ (or /Test$/) for folder names. Add wasmJsTest and androidUnitTest to the smoke assertions."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/infra/support/deploy-workflow.ts:127 (writeWorkflowFixture)"
+      text: >-
+        writeWorkflowFixture is not used in this change. The TST-003 strategy has actionlint run on the fixtures, and nothing
+        here shows that actionlint accepts them yet. The test task for TC-6.3.x will find out in its first run.
+      suggestion: "Optional: run actionlint once on both fixtures in the smoke test, if the infra job's runner has it."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "infra/package.json:32"
+      text: >-
+        The new dev dependency yaml 2.9.1 (ISC licence, exact version, no transitive dependencies) is justified under SA-7:
+        nothing in the repository parsed YAML before. It is used only by the infra acceptance tests.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
