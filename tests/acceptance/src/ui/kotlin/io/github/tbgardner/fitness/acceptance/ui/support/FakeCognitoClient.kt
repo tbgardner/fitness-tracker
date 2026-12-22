@@ -10,7 +10,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** One call the app made on the faked client. Passwords and codes are test data from the cases, never real ones. */
-data class Call(val operation: String, val email: String? = null, val password: String? = null, val code: String? = null)
+data class Call(
+    val operation: String,
+    val email: String? = null,
+    val password: String? = null,
+    val code: String? = null,
+    val privacyNoticeVersion: String? = null,
+)
 
 /**
  * The COMP-1 Cognito client faked by its public results (DES-001 §3.1, TST-001 levels: ui): each operation returns the result
@@ -21,6 +27,20 @@ class FakeCognitoClient : CognitoClient {
     override val session: StateFlow<SessionState> = state
 
     val calls = mutableListOf<Call>()
+
+    /** The privacy-notice version each account has stored (the sign-up's `custom:privacy_version`), by email (PLAN-003/TASK-3). */
+    private val storedVersions = mutableMapOf<String, String>()
+
+    /** Sets the version a verified account stored when it signed up, for a case that logs in with an older one (TC-3.5.1). */
+    fun setStoredPrivacyNoticeVersion(email: String, version: String) {
+        storedVersions[email] = version
+    }
+
+    /** The version stored for [email]: the one set, or the one its sign-up sent; null for an unknown account. */
+    fun storedPrivacyNoticeVersion(email: String): String? = storedVersions[email]
+
+    /** The versions the sign-ups sent, in order. */
+    fun privacyNoticeVersionsSent(): List<String> = callsOf("signUp").mapNotNull { it.privacyNoticeVersion }
 
     var signUpResult: AuthResult<AuthSuccess.PendingVerification> = AuthResult.Success(AuthSuccess.PendingVerification)
     var signInResult: AuthResult<AuthSuccess.SignedIn> = AuthResult.Success(AuthSuccess.SignedIn)
@@ -35,7 +55,8 @@ class FakeCognitoClient : CognitoClient {
         password: String,
         privacyNoticeVersion: String,
     ): AuthResult<AuthSuccess.PendingVerification> {
-        calls += Call("signUp", email, password)
+        calls += Call("signUp", email, password, privacyNoticeVersion = privacyNoticeVersion)
+        if (signUpResult is AuthResult.Success) storedVersions[email] = privacyNoticeVersion
         return signUpResult
     }
 

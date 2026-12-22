@@ -211,7 +211,10 @@ jobs:
       - name: Acceptance tests (compile all levels, test the helper, run ui)
         run: >-
           ./gradlew :acceptance:compileAcceptanceTests :acceptance-android:assembleDebug :acceptance-android-blackbox:assembleDebug
-          :acceptance-helper-server:test :acceptance-helper-client:jvmTest :acceptance:uiTest
+          :acceptance-helper-server:test :acceptance-helper-client:jvmTest
+      # PLAN-003/TASK-3: the ui level is built with the prod configuration (TST-003 ui): the web address https://fiare.app.
+      - name: Acceptance tests (run ui)
+        run: ./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app
       - if: always()
         uses: actions/upload-artifact@v6
         with:

@@ -15,6 +15,8 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.LocalSystemTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.SystemTheme
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -94,7 +96,8 @@ const val TEST_WINDOW_TAG = "Test window"
  * - [heightDp]: the height the app is given, for a case that needs a short window (a screen that must scroll); null leaves it as is;
  * - [allowWide]: the web entry point's flag (D-4), passed to the app root by [AppUnderTest];
  * - [clock] and [timeZone]: LocalClock and LocalTimeZone (D-6); null leaves the app's own;
- * - [appearance]: the device's light setting (D-3).
+ * - [appearance]: the device's light setting (D-3);
+ * - [uriHandler]: what opens a link (the sign-up screen's "Read the notice"); null leaves the platform's own.
  */
 fun ComposeUiTest.setAppContent(
     cognito: CognitoClient,
@@ -105,10 +108,12 @@ fun ComposeUiTest.setAppContent(
     timeZone: TimeZone? = null,
     appearance: DeviceAppearance = DeviceAppearance.Dark,
     heightDp: Int? = null,
+    uriHandler: UriHandler? = null,
 ) {
     setContent {
         val system = if (appearance == DeviceAppearance.Light) SystemTheme.Light else SystemTheme.Dark
-        CompositionLocalProvider(LocalSystemTheme provides system) {
+        val handler = uriHandler ?: LocalUriHandler.current
+        CompositionLocalProvider(LocalSystemTheme provides system, LocalUriHandler provides handler) {
             if (widthDp == null) {
                 AppUnderTest(cognito, api, allowWide, clock, timeZone)
             } else {
