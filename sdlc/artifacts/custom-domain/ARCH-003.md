@@ -3,7 +3,7 @@ id: ARCH-003
 type: architecture
 title: "Fiare — custom domain for the web app and account emails"
 version: 1
-status: draft
+status: approved
 parents:
   - id: CP-003
     version: 1
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (architecture agent)"
 created: 2026-12-21
 updated: 2026-12-21
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu (Tech Lead)"
+approved_at: 2026-12-22
 ---
 
 # Fiare — custom domain for the web app and account emails — Architecture
@@ -268,14 +268,14 @@ Registering the domain is not a test cost; it is the human task of [D-9](#d-9) s
 | <a id="q-8"></a>Q-8 | AWS documentation could not be read while drafting. Is SES email receiving offered in eu-central-1, and are the prices of §11 current? | Architecture agent | [D-6](#d-6), §11 | answered | Decided by the agent (to confirm): assume yes, and check both in the first human task, before the domain is registered and before any code. Options: hold the draft until checked. Why: a "no" changes only [D-6](#d-6) and comes back as a blocking question before anything is built. |
 
 ## 15. Approval checklist
-- [ ] Decisions accepted (tech lead)
-- [ ] Every Change proposal acceptance criterion covered (§6 operations + §12)
-- [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
-- [ ] Every business rule and NFR has an implementation and verification (§7, §8)
-- [ ] Cost estimate within the Change proposal's cost NFR
-- [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
-- [ ] Data files approved by their owner (e.g. PM for product content): none in this Architecture
-- [ ] No open questions remain
+- [x] Decisions accepted (tech lead)
+- [x] Every Change proposal acceptance criterion covered (§6 operations + §12)
+- [x] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
+- [x] Every business rule and NFR has an implementation and verification (§7, §8)
+- [x] Cost estimate within the Change proposal's cost NFR
+- [x] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+- [x] Data files approved by their owner (e.g. PM for product content): none in this Architecture
+- [x] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
