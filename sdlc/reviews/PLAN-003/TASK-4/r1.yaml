@@ -1,0 +1,86 @@
+id: REV-TASK-4-r1
+type: review
+task: PLAN-003/TASK-4
+change_request: "pull request #571"
+commit: "07da13bfb1a156dcfac857aead2f093e47e202ad"
+round: 1
+date: 2026-12-22
+packet: "993d8e47c2f033da1161abd9a5dabd5e61bf569411cf3ef1b3123ce19bed8b0a"
+agents:
+  author: "implementation-test@7 (packet b3e0a9cf4e2513f3d1d6997d05244961979a32e96c26a97f45b22aa626e85b07)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "Kotlin unit tests", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # the task has no cases; acceptance gate success
+  contract: pass           # in "Acceptance gate (unit, contract, ui, infra)"
+  security_scan: "not reported"   # no separate security-scan job was in the pipeline results given for 07da13b
+  scope: pass              # "Which parts changed": success; diff touches only COMP-11 paths and tests/acceptance-helper
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: "ARCH-003 §13 (risk: support code filters on execute-api and the CloudFront address)"
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/AccountJourney.kt:58-59: the token filter now uses DevStack.API_URL and no longer matches execute-api"
+        - "grep for execute-api and cloudfront.net over tests/acceptance/src/e2e*, tests/acceptance-android*, tests/acceptance-helper and .github/scripts: no match. The only matches are fixtures in tests/acceptance/src/infra/harness-domain.test.ts, which is infra-level, not e2e support"
+    - id: "ARCH-003 §3.1 (stack outputs ApiUrl and WebAppUrl keep their names)"
+      verdict: met
+      evidence:
+        - "infra/lib/fitness-stack.ts:109 ApiUrl = httpApi.apiEndpoint (no stage path, so the url.startsWith(API_URL + '/') prefix matches)"
+        - ".github/workflows/deploy.yml:199 writes apiUrl to dev-stack.json; .github/scripts/dev-stack-properties.sh passes -Pacceptance.apiUrl (browser) and -Pfitness.apiUrl (Android and iOS builds); deploy.yml:296 and release-matrix.yml:144 pass $DEV_STACK_PROPERTIES to e2eBrowserTest"
+    - id: "TST-003 strategy e2e (page address, network log, plain requests; Android and iOS take the API address from stack outputs)"
+      verdict: met
+      evidence:
+        - "support/Addresses.kt:18-47 LoggedRequest and RequestLog (browser network log); :50 Visitor.pageAddress(); :53 Visitor.requestLog(); :57-65 plainRequest without following redirects (status and Location are readable, for TC-6.1.2 and TC-7.2.2)"
+        - "support/Journey.kt:183-193 the log is attached before the first navigate; :367 the same on restartInTimeZone"
+        - "Android and iOS: dev-stack-properties.sh already builds the apps with -Pfitness.apiUrl from the stack outputs, so no change is needed"
+  definition_of_done:
+    - item: "Smoke test (no case id): first screen, page address, requests of a log-in against the local stand-in"
+      verdict: met
+      evidence: ["AddressesSmokeE2eTest.kt:18-34 'smoke the address helpers read the page address, list the requests of a log-in and make a plain request'; the author reports it passing against the stand-in (run-browser-e2e-local.sh, 11 classes, 0 failures)"]
+    - item: "No e2e support code looks for execute-api or a cloudfront.net address"
+      verdict: met
+      evidence: ["grep result above; AccountJourney.kt:59"]
+    - item: "Every existing e2e test still passes against the local stand-in and the unchanged dev stack"
+      verdict: met
+      evidence: ["Stand-in: the author's run, 11 browser e2e classes, 0 failures and 0 errors. Dev: not run here; the post-deployment job runs it. Behaviour on dev is unchanged because API_URL there is the same execute-api endpoint the old filter matched"]
+    - item: "The pull-request pipeline is green"
+      verdict: met
+      evidence: ["pr-pipeline: success at 07da13b"]
+    - item: "sdlc validators pass"
+      verdict: met
+      evidence: ["sdlc validators: success"]
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/AddressesSmokeE2eTest.kt:30"
+      text: "The test asserts that every API request has an answer (status != null) right after seeSignedIn(). seeSignedIn() (Journey.kt:329-331) waits only for the Profile button, so a calendar request still in flight, or one that fails (which never gets a status), can make the smoke test fail on dev for no harness reason. It carries no case id, so check_cases.py doesn't gate on it, but a red smoke test in the post-deployment run would be noise."
+      suggestion: "Wait until the requests are settled (for example page.waitForLoadState(NETWORKIDLE)) before reading the log, or assert only that at least one API request got a 2xx answer."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "support/Addresses.kt:53, support/Journey.kt:183-193"
+      text: "requestLog() returns the log of the current page. After restartInTimeZone() a RequestLog obtained earlier is stale, and pages opened outside Visitor (browser/WebApp.kt) have no log. The author lists the second point under Noticed. Cases that use the log should read it again after a restart."
+      suggestion: "Say this in the KDoc of requestLog()."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance-helper/run-browser-e2e-local.sh:74-75"
+      text: "The script now passes acceptance.apiUrl. Before, the stand-in worked only because the filter also matched the web address. This change is correct and needed: without it the new filter would capture no token on the stand-in."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
