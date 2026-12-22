@@ -378,7 +378,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint" -color
       - name: shellcheck (release scripts)
-        run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh
+        run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
       - uses: actions/setup-python@v6
@@ -387,6 +387,12 @@ jobs:
       - run: pip install pyyaml==6.0.3
       - name: Visual refresh checks (fixtures)
         run: .github/scripts/test-check-visual-refresh.sh
+      # PLAN-003/TASK-15 (CP-003/BR-3, TC-6.3.1, TC-6.3.2): deploy.yml's prod job needs the dev acceptance job and its success; the
+      # only override is the manual input override_reason. Scenario fixtures and broken copies of the workflow.
+      - name: Deploy gate (structure and scenarios)
+        run: |
+          .github/scripts/check-deploy-gate.py structure .github/workflows/deploy.yml
+          .github/scripts/test-check-deploy-gate.sh
 
   # FLC-018 (conventions: pipeline and release changes are proven in the pipeline): the release lanes on both release runners,
   # with the Ruby and the locked gems of release.yml. No secrets, no environment, no upload keystore.

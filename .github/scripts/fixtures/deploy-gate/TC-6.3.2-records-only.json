@@ -1,0 +1,2 @@
+{"event": "workflow_dispatch", "ref": "refs/heads/main", "class": "records", "deploy_prod": true, "override_reason": "",
+ "results": {"deploy-dev": "skipped", "acceptance-dev": "skipped"}, "expect": "skip"}
