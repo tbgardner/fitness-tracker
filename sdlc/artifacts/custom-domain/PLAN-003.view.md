@@ -1,4 +1,4 @@
-# PLAN-003 v1 — Fiare — custom domain for the web app and account emails
+# PLAN-003 v2 — Fiare — custom domain for the web app and account emails
 
 > Generated from `PLAN-003.yaml` — do not edit. Status: **approved**. Parent: ARCH-003 v1, TST-003 v1.
 

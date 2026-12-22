@@ -1,0 +1,34 @@
+id: GATE-PLAN-003-v2-r1
+type: gate
+artifact: PLAN-003
+version: 2
+part: null
+round: 1
+date: 2026-12-22
+stands_in_for: tech_lead
+agent: gate-reviewer@2 (Claude Code / claude-opus-5-5)
+author: planning@7
+outcome: approve
+summary: 'Round 1 of PLAN-003 v2, a revision that applies the human''s answer to Q-TASK-10-1 (option c). I checked the diff
+  against v1 (commit 6981408). Only TASK-10''s description and definition of done change, plus the header and changelog. No
+  case, task, dependency, number or scope changes, so the Plan rules on coverage, order and orphans still hold as in v1. The
+  new definition-of-done line can be checked: no change to tests/acceptance/build.gradle.kts. The page date it leaves to the
+  infra test is really proven there: infra/test/web-hosting/fitness-web-hosting.test.ts:146-154 checks the page meta tag against
+  PRIVACY_NOTICE_VERSION, and TASK-27 (D-8) updates that test and has "The page and PRIVACY_NOTICE_VERSION carry the same
+  date" in its definition of done. The revision adds no cost, account, secret, platform setting or identity change. One minor
+  finding about TST-003''s strategy wording; it does not block. Approved.'
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: TASK-10 / TST-003 v1 strategy (levels.ui) / TC-3.4.1
+  text: TST-003 v1's ui strategy says TC-3.4.1 "asserts that sign-up sends PRIVACY_NOTICE_VERSION and that it equals the page's
+    version (the same check also runs as the infra test in infra/test, D-8)". PLAN-003 v2 TASK-10 now says the ui test does
+    not read the page and leaves the page date to the infra test. The property is still proven, at the infra level that the
+    same strategy sentence names, and the human chose this option. But the approved strategy text no longer matches the Plan,
+    and a later test or review agent that reads the strategy may expect the ui test to read the page.
+  fix: No change to this Plan. Next time TST-003's strategy is revised, change the ui paragraph to say TC-3.4.1 checks the
+    sent and stored version against PRIVACY_NOTICE_VERSION, and that the infra test (D-8) proves the page carries the same
+    date.
+earlier_findings: []
+needs_human: null
