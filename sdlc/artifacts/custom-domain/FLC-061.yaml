@@ -1,0 +1,65 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the tech lead) after the
+# pipeline of PLAN-003/TASK-11 (#588) failed on an app test that the task does not touch.
+
+id: FLC-061
+version: 1
+type: maintenance          # test harness only: no product behaviour changes
+title: "Give each of the app's browser tests 10 s instead of Mocha's 2 s default"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  Pipeline run 51057887192 of PLAN-003/TASK-11 (#588, d335a4c, 2026-12-22): of the 86 app tests in :app:wasmJsBrowserTest only
+  DefaultTokenStorageTest.theTokensOfASignInThroughAppAreStoredInSecureTokenStorage failed, with a bare "Error". The change request
+  touches only tests/acceptance/src/e2eProd, and the same test passed on its previous commit 4ad1ee9 with the same app code.
+  The test signs up, confirms and signs in through the whole app, and waits up to 10 s of real time for it. But
+  :app:wasmJsBrowserTest runs in Karma with Mocha's default limit of 2000 ms per test, so a slow runner can stop it first. FLC-010
+  raised the same limit to 10 s for the ui acceptance tests; the app's own tests never got it. NOT PROVEN: the job's log prints only
+  "Error", without the reason, so the 2 s limit is the likely cause, not a confirmed one.
+created: 2026-12-22
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one setting
+
+artifact_changes: []
+
+task:
+  id: FLC-061/TASK-1
+  title: "Give each of the app's browser tests 10 s instead of Mocha's 2 s default"
+  type: frontend
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-3]       # app/build.gradle.kts
+  context:
+    - "app/build.gradle.kts: generateKarmaConfig"
+    - "tests/acceptance/build.gradle.kts: the same setting (FLC-010)"
+  change: >
+    The Karma configuration that app/build.gradle.kts generates (compose-resources.js) sets client.mocha.timeout to 10000, as
+    tests/acceptance/build.gradle.kts does. No test, app code or workflow changes. A test that hangs fails after 10 s instead of 2 s.
+  definition_of_done:
+    - "The pull-request pipeline passes, including :app:wasmJsBrowserTest"
+    - "sdlc validators pass"
+    - "If the test fails again with the 10 s limit, its reason is read from the test report before anything else is changed"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
