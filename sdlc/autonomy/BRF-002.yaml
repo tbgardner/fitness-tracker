@@ -50,3 +50,35 @@ entries:
     task. No blocking or major finding is left. Approved.'
   link: sdlc/reviews/gates/PLAN-003-v1-r2.yaml
   status: to_confirm
+- id: D-4
+  at: '2026-12-22T11:29:16Z'
+  kind: decision
+  subject: PLAN-003/TASK-8
+  text: (agent) TC-1.3.1 runs on dev and asserts the page is at `https://dev.fiare.app`. The approved TST-003 Q-2 answer (a)
+    already puts TC-1.3.1 at e2e on dev, so Q-TASK-8-1 needs no further decision.
+  link: https://github.com/tbgardner/fitness-tracker/pull/578
+  status: to_confirm
+- id: D-5
+  at: '2026-12-22T11:29:16Z'
+  kind: decision
+  subject: PLAN-003/TASK-8
+  text: (agent) All six tests carry the `tst_003_` prefix and write evidence to `TST-003-TC-*` folders. TST-001 and TST-002
+    already have tests named `tc_1_3_1` and `tc_6_1_1`.
+  link: https://github.com/tbgardner/fitness-tracker/pull/578
+  status: to_confirm
+- id: D-6
+  at: '2026-12-22T11:29:16Z'
+  kind: decision
+  subject: PLAN-003/TASK-8
+  text: (agent) TC-6.2.1 uses `prod.only.user@example.com` with the password `Prod-Only-2026`. No dev account has them, and
+    no secret is used.
+  link: https://github.com/tbgardner/fitness-tracker/pull/578
+  status: to_confirm
+- id: D-7
+  at: '2026-12-22T11:29:16Z'
+  kind: decision
+  subject: PLAN-003/TASK-8
+  text: (agent) TC-6.1.2 and TC-7.2.2 first check that the host name resolves. They then check `/` and `/index.html`. Without
+    that check, a connection to a name that doesn't exist would count as "not served" and the test would pass early.
+  link: https://github.com/tbgardner/fitness-tracker/pull/578
+  status: to_confirm

@@ -1,0 +1,73 @@
+id: REV-TASK-8-r3
+type: review
+task: PLAN-003/TASK-8
+change_request: "pull request #578"
+commit: "1b324d9a2c8bf93bb21b97acf2aacc3b3492940b"
+round: 3
+date: 2026-12-22
+packet: "0743a4e82727691fc389411882523f54eb0d40b29720da5195a91458d3fd8c06"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; CDK synth and diff; Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate (unit, contract, ui, infra)
+  cases: pass              # Acceptance gate; this task's e2e cases run only in the post-deployment job against dev
+  contract: pass           # Acceptance gate (contract)
+  security_scan: not_run   # no security-scan job is listed in the pipeline results for 1b324d9
+  scope: pass              # origin/main...1b324d9 touches only the three CustomDomainE2eTest.kt files under tests/acceptance/src/** (acceptance_tests, a test task)
+  sdlc_validators: pass    # sdlc validators
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # TASK-8 covers no AC (covers: [])
+  test_cases:
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "CustomDomainE2eTest.`tst_003_tc_1_3_1 the calendar at the web address shows the workout on 2026-03-08` (e2eBrowser/.../e2e/CustomDomainE2eTest.kt:37-55); unchanged since round 1"
+        - "Fixed verified account, workout on 2026-03-08 with Barbell Bench Press 5 x 100 kg (benchWorkout), March 2026 shown, chest dot asserted. The page is at https://dev.fiare.app, as the approved TST-003 Q-2 answer (a) requires. Screenshot taken"
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "CustomDomainE2eTest.`tst_003_tc_6_1_1 the dev web app at dev_fiare_app shows the dev account's workout on 2026-03-08` (:58-80); unchanged"
+        - "Asserts the https scheme and the host dev.fiare.app (assertAtDevWebAddress). The page loading proves the certificate, because no ignoreHTTPSErrors is set (support/Journey.kt:389-392). Chest dot on 2026-03-08; screenshot taken"
+    - id: TC-6.1.2
+      verdict: proven
+      evidence:
+        - "CustomDomainE2eTest.`tst_003_tc_6_1_2 plain HTTP to dev_fiare_app serves no page or file of the web app` (:83-95); unchanged since round 2"
+        - "assertResolves runs first. Then http://dev.fiare.app, / and /index.html must get no 2xx, with redirects not followed; only an IOException counts as 'no connection'. Screenshot taken"
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "CustomDomainE2eTest.`tst_003_tc_6_2_1 a prod account's email and password fail to log in at dev_fiare_app with the generic error` (:98-115); unchanged"
+        - "Logs in at https://dev.fiare.app with prod.only.user@example.com / Prod-Only-2026, using no prod account and no secret. Expects seeMessage(\"auth_error_invalid_credentials\"); screenshot taken"
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "web: CustomDomainE2eTest.`tst_003_tc_7_2_1 web ...` (:117-146). Asserts the dev API address is https, on api.dev.fiare.app and not api.fiare.app; every logged request to api.dev.fiare.app uses https; no request goes to api.fiare.app or execute-api; legs dot today; screenshot taken"
+        - "iOS: ios/CustomDomainE2eTest.tst_003_tc_7_2_1_iosTheDevAppSavesAWorkoutThroughTheDevApiAddress (e2e/.../ios/CustomDomainE2eTest.kt:22-52); unchanged"
+        - "Android: e2eAndroid/.../CustomDomainE2eTest.kt:24 reads acceptance.apiUrl. FLC-060 (364b1f3, merged in 1b324d9) adds it as an instrumentation argument from the Gradle property (tests/acceptance-android/build.gradle.kts:37-39). dev-stack-properties.sh emits -Pacceptance.apiUrl from dev-stack.json's apiUrl, which comes from the ApiUrl stack output (deploy.yml:199). deploy.yml:348 and release-matrix.yml:238 pass $DEV_STACK_PROPERTIES to run-android-e2e.sh, which forwards them to connectedDebugAndroidTest (run-android-e2e.sh:127)"
+    - id: TC-7.2.2
+      verdict: proven
+      evidence:
+        - "CustomDomainE2eTest.`tst_003_tc_7_2_2 plain HTTP to the dev API address is not served` (:149-159); unchanged"
+        - "Host must be api.dev.fiare.app and must resolve. Then http://host and http://host/ must get no 2xx, or no connection (IOException only). Screenshot taken"
+  architecture_conformance:
+    - id: "ARCH-003 §3.1"
+      verdict: met
+      evidence:
+        - "Hosts dev.fiare.app and api.dev.fiare.app, and the prod API host api.fiare.app, match the table (e2eBrowser CustomDomainE2eTest.kt:31-33)"
+        - "The API address comes from the ApiUrl stack output: DevStack.API_URL (tests/acceptance/build.gradle.kts:50) and, on Android, acceptance.apiUrl through dev-stack-properties.sh"
+  findings: []
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # FLC-060 (merged in 1b324d9): tests/acceptance-android/build.gradle.kts:37-39 turns -Pacceptance.apiUrl into the instrumentation argument. dev-stack-properties.sh already emits that property in DEV_STACK_PROPERTIES, which deploy.yml:348 and release-matrix.yml:238 pass to run-android-e2e.sh. No workflow change was needed
