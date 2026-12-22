@@ -12,11 +12,15 @@ function stack(app: App, id: string): FitnessStack {
 describe('dev and prod stacks', () => {
   const app = buildAccountStacks(buildApp(new App()));
 
-  test('every stack of the CDK app, the account-level stack included, is in eu-central-1 (SPEC-001/NFR-3)', () => {
-    const assembly = app.synth();
-    expect(assembly.stacks.map((s) => s.stackName).sort()).toEqual(['fitness-account', 'fitness-dev', 'fitness-prod']);
-    for (const s of assembly.stacks) {
-      expect(s.environment.region).toBe('eu-central-1');
+  // ARCH-003 D-2: the edge stacks (`fitness-<env>-edge`, certificates only, no user data) are the one exception, in us-east-1.
+  // infra/test/app.test.ts checks which edge stacks the app has.
+  test('every stack of the CDK app, the account-level stack included, is in eu-central-1, edge stacks excepted (SPEC-001/NFR-3)', () => {
+    const { stacks } = app.synth();
+    const isEdge = (name: string) => /^fitness-(dev|prod)-edge$/.test(name);
+    const names = stacks.map((s) => s.stackName).sort();
+    expect(names.filter((name) => !isEdge(name))).toEqual(['fitness-account', 'fitness-dev', 'fitness-prod']);
+    for (const s of stacks) {
+      expect([s.stackName, s.environment.region]).toEqual([s.stackName, isEdge(s.stackName) ? 'us-east-1' : 'eu-central-1']);
     }
   });
 
