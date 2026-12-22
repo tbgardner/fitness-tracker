@@ -1,6 +1,6 @@
 # PLAN-003 v2 — Fiare — custom domain for the web app and account emails
 
-> Generated from `PLAN-003.yaml` — do not edit. Status: **draft**. Parent: ARCH-003 v1, TST-003 v1.
+> Generated from `PLAN-003.yaml` — do not edit. Status: **approved**. Parent: ARCH-003 v1, TST-003 v1.
 
 **31 tasks** — 25 agent, 6 human — in 11 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks.
 

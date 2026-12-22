@@ -82,3 +82,17 @@ entries:
     that check, a connection to a name that doesn't exist would count as "not served" and the test would pass early.
   link: https://github.com/tbgardner/fitness-tracker/pull/578
   status: to_confirm
+- id: D-8
+  at: '2026-12-22T12:12:38Z'
+  kind: gate_approval
+  subject: PLAN-003 v2
+  text: 'approved by the AI gate in place of the tech_lead: Round 1 of PLAN-003 v2, a revision that applies the human''s answer
+    to Q-TASK-10-1 (option c). I checked the diff against v1 (commit 6981408). Only TASK-10''s description and definition
+    of done change, plus the header and changelog. No case, task, dependency, number or scope changes, so the Plan rules on
+    coverage, order and orphans still hold as in v1. The new definition-of-done line can be checked: no change to tests/acceptance/build.gradle.kts.
+    The page date it leaves to the infra test is really proven there: infra/test/web-hosting/fitness-web-hosting.test.ts:146-154
+    checks the page meta tag against PRIVACY_NOTICE_VERSION, and TASK-27 (D-8) updates that test and has "The page and PRIVACY_NOTICE_VERSION
+    carry the same date" in its definition of done. The revision adds no cost, account, secret, platform setting or identity
+    change. One minor finding about TST-003''s strategy wording; it does not block. Approved.'
+  link: sdlc/reviews/gates/PLAN-003-v2-r1.yaml
+  status: to_confirm
