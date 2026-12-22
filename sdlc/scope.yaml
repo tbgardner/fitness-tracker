@@ -18,14 +18,27 @@ components:
   COMP-5:                    # API gateway
     paths: ['infra/lib/api/**', 'infra/test/api/**']
   COMP-6:                    # API service (Lambda)
-    paths: ['backend/**', 'infra/lib/service/**', 'infra/test/service/**']
+    # The backend's packages one by one, not backend/**: the mail forwarder's package belongs to COMP-9 (human review).
+    # A new package is added here, or to the component that owns it.
+    paths: ['backend/*', 'backend/src/loadTest/**', 'backend/src/*/resources/**',
+            'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/*',
+            'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/api/**',
+            'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/codecatcher/**',
+            'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/deletion/**',
+            'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/exercise/**',
+            'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/loadtest/**',
+            'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/presignup/**',
+            'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/profile/**',
+            'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/workout/**',
+            'infra/lib/service/**', 'infra/test/service/**']
   COMP-7:                    # Database (DynamoDB)
     paths: ['infra/lib/database/**', 'infra/test/database/**']
   COMP-8:                    # Web hosting (S3 + CloudFront)
     paths: ['infra/lib/web-hosting/**', 'infra/test/web-hosting/**', 'web/privacy/**']
-  COMP-9:                    # Email (Cognito built-in)
-    paths: ['infra/lib/identity/email/**']
-    review: human
+  COMP-9:                    # Email (Cognito built-in; ARCH-003: SES and the mail forwarder)
+    paths: ['infra/lib/identity/email/**',
+            'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/mailforwarder/**']   # the forwarder's code (ARCH-003 D-6)
+    review: human            # CON/P-13: every change to email → always human review
   COMP-10:                   # Observability & cost
     paths: ['infra/lib/observability/**', 'infra/test/observability/**']
   COMP-11:                   # Delivery: pipelines, CDK app shell, bootstrap, build tooling
