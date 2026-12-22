@@ -262,7 +262,8 @@ class _TaskRun:
         return True
 
     def pipeline_failed(self, st, auto):
-        """S3 failed: re-run runner problems once, send failures to the agent twice, then stop."""
+        """S3 failed: re-run runner problems once, send failures to the agent twice, then stop. When the agent answered a
+        pipeline failure without a commit (it is not the task's own), the failed jobs run again once first."""
         checks = (st.get('pipeline') or {}).get('checks') or []
         local = (st.get('last_failure') or {}).get('kind') == 'local check'
         runner = (not local) and runner_only(checks)
@@ -271,8 +272,19 @@ class _TaskRun:
             save_state(self.task, st)
             self.run('Re-run of cancelled pipeline jobs', ['rerun', self.task])
             return True
+        sha = None if local else (st.get('pipeline') or {}).get('sha')
+        if sha and auto.get('fixed_sha') == sha and auto.get('same_commit_reruns', 0) < self.limits['reruns']:
+            # The same commit failed, the agent saw why and changed nothing: the same log again tells it nothing new
+            # (PLAN-003/TASK-11 used up both fixes that way). One re-run tells a real failure from an unstable one.
+            auto['same_commit_reruns'] = auto.get('same_commit_reruns', 0) + 1
+            save_state(self.task, st)
+            print(f'{self.task}: the agent changed nothing for the pipeline failure on {sha[:7]}; its failed jobs run '
+                  f'again once.', flush=True)
+            self.run('Re-run of the failed pipeline jobs', ['rerun', self.task])
+            return True
         if auto['pipeline_fixes'] < self.limits['pipeline_fixes']:
             auto['pipeline_fixes'] += 1
+            auto['fixed_sha'] = sha
             save_state(self.task, st)
             self.run(f"S4 Fix — {'local check' if local else 'pipeline'} failure (agent)", ['fix', self.task],
                      refund='pipeline_fixes')

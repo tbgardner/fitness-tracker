@@ -49,7 +49,7 @@ def _open_question_ids(text):
     # "- **Q-…**" bullets carry their status on a line of their own ("  - status: answered"), so neither the entry form
     # above nor a prose line closed them: TASK-41's answered Q-TASK-41-1 and Q-TASK-41-4 read as open.
     for qid, entry in _question_entries(body).items():
-        s = re.search(r'^[ \t]*(?:-[ \t]*)?status:[ \t]*(\w+)', entry, re.M)
+        s = re.search(r'^[ \t]*(?:-[ \t]*)?status:[ \t]*(\w+)', entry.replace('`', ''), re.M)
         if s:
             by_status.setdefault(qid, s.group(1).lower())
     for line in text.splitlines():
@@ -288,7 +288,11 @@ def _outside_blockers(task):
     the component in the heading above the block ("**Open question for COMP-n**"). The latest block per id counts.
     An FLC resolves it when its `resolves_questions` lists `PLAN-NNN/Q-…` and its status is `done`.
     Returns [(question id, [components], FLC id or None, FLC status or None)]."""
-    own = set(TASKS.get(task, {}).get('components') or [])
+    t = TASKS.get(task, {})
+    # A task that writes or retires cases may change only the acceptance tests (check_change.py), not the paths of the
+    # components it lists: for it, every component is another one (PLAN-003/TASK-8's Q-TASK-8-2).
+    writes_cases = t.get('type') == 'test' and (t.get('writes_tests') or t.get('retires_tests'))
+    own = set() if writes_cases else set(t.get('components') or [])
     outs = sorted(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.agent-*.md')),
                   key=lambda f: int(re.search(r'\.agent-(\d+)\.md$', f).group(1)))
     latest = {}
@@ -307,6 +311,7 @@ def _outside_blockers(task):
                     latest[q['id']] = (str(q.get('status', '')).strip(), str(q.get('blocking', '')).strip().lower(),
                                        [c for c in comps if c not in own])
         for qid, entry in _question_entries(text).items():   # "- **Q-…**" bullets (PLAN-001/TASK-41)
+            entry = entry.replace('`', '')   # "(`status: open`, `blocking: yes`, …)" (PLAN-003/TASK-8, TASK-12)
             n = re.search(r'needs_change_in:[ \t]*\[([^\]]*)\]', entry)
             if not n or not re.match(r'Q-TASK-\d+-\d+$', qid):
                 continue
