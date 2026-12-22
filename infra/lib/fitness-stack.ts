@@ -1,13 +1,14 @@
 import { Aspects, CfnOutput, Stack, StackProps } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { FitnessHttpApi } from './api/fitness-http-api';
-import { EnvironmentName } from './config';
+import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
+import { ADDRESSES, EnvironmentName } from './config';
 import { FitnessTable } from './database/fitness-table';
 import { backendLambdaCode } from './identity/email/backend-code';
 import { CodeCatcher } from './identity/email/code-catcher';
 import { FitnessUserPool } from './identity/fitness-user-pool';
 import { PreSignUp } from './identity/pre-sign-up';
-import { LogRetentionAspect } from './observability/log-retention';
+import { LOG_RETENTION, LogRetentionAspect } from './observability/log-retention';
 import { AccountDeletionFunction } from './service/account-deletion-function';
 import { API_HANDLER, ApiFunction } from './service/api-function';
 import { addApiRoutes } from './service/api-routes';
@@ -16,6 +17,11 @@ import { TestRole } from './test-role';
 
 export interface FitnessStackProps extends StackProps {
   readonly environmentName: EnvironmentName;
+  /**
+   * The environment's CloudFront certificate from its edge stack (ARCH-003 D-2). When given, the web app is served at the
+   * environment's web host (D-3, §3.1); otherwise at the distribution's own generated address.
+   */
+  readonly webCertificate?: ICertificate;
 }
 
 /**
@@ -67,6 +73,10 @@ export class FitnessStack extends Stack {
     });
     this.webHosting = new FitnessWebHosting(this, 'WebHosting', {
       webAppDir: this.node.tryGetContext(webAppDirContextKey(props.environmentName)),
+      domain: props.webCertificate && {
+        webHost: ADDRESSES[props.environmentName].webHost,
+        certificate: props.webCertificate,
+      },
     });
     this.httpApi = new FitnessHttpApi(this, 'Api', {
       userPool: this.identity.userPool,
@@ -111,5 +121,27 @@ export class FitnessStack extends Stack {
     new CfnOutput(this, 'WebAppUrl', { value: this.webHosting.origin });
 
     Aspects.of(this).add(new LogRetentionAspect());
+  }
+
+  /**
+   * CDK adds the reader of a cross-region reference (ARCH-003 D-2) only after the aspects have run, so `LogRetentionAspect` never
+   * sees its function, which would then write to a log group that never expires (CP-001 US-3 / TC-3.3.1). Give each Lambda function
+   * of the template that names no log group one with the standard retention.
+   */
+  protected _toCloudFormation(): any {
+    const template = super._toCloudFormation();
+    const resources: Record<string, any> = template?.Resources ?? {};
+    for (const [id, resource] of Object.entries(resources)) {
+      if (resource?.Type !== 'AWS::Lambda::Function' || resource.Properties?.LoggingConfig?.LogGroup !== undefined) continue;
+      const logGroupId = `${id}LogGroup`;
+      resources[logGroupId] = {
+        Type: 'AWS::Logs::LogGroup',
+        Properties: { RetentionInDays: LOG_RETENTION },
+        UpdateReplacePolicy: 'Delete',
+        DeletionPolicy: 'Delete',
+      };
+      resource.Properties = { ...resource.Properties, LoggingConfig: { ...resource.Properties?.LoggingConfig, LogGroup: { Ref: logGroupId } } };
+    }
+    return template;
   }
 }
