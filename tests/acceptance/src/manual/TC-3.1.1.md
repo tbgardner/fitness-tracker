@@ -1,0 +1,39 @@
+# TST-003 TC-3.1.1 a message from an outside mailbox to the contact address reaches the PM
+
+Manual case (`manual_reason: physical_device_or_service`). Verifies CP-003/US-3.AC-1. No executable test exists or is needed.
+Held by PLAN-003/TASK-25 (human task).
+
+## Given
+The contact address, and a mailbox outside fiare.app that is not the PM's.
+
+## When
+That mailbox sends an email to the contact address with the subject "Contact test 2026-12-21".
+
+## Then
+The email arrives in the PM's mailbox with that subject.
+
+## Evidence to attach
+- A screenshot of the received email in the PM's mailbox, showing the subject "Contact test 2026-12-21" and the time it arrived.
+- The message headers of the received email (without the PM's address).
+No real personal address or data in the evidence: hide the PM's own mailbox address and any user's address in screenshots
+and headers (show only the domain), and never paste a password, code or token.
+
+## Steps
+1. From the outside mailbox, send an email to the contact address with the subject "Contact test 2026-12-21" and a short text without personal data.
+2. Wait for it in the PM's mailbox (also look in the spam folder).
+3. Check that the subject is exactly "Contact test 2026-12-21".
+4. Take the screenshot and save the headers.
+
+## Record
+| Check | Result |
+|---|---|
+| Email arrived in the PM's mailbox | |
+| Subject is "Contact test 2026-12-21" | |
+| Minutes from sending to arrival | |
+
+## Result
+Where the PM records it: this file (Outputs table of the TASK-25 runbook: "Sign-off of TC-3.1.1").
+
+- Result (confirmed / not confirmed): 
+- PM name: 
+- Date: 

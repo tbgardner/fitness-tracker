@@ -1,0 +1,38 @@
+# TST-003 TC-2.3.1 the privacy-policy URL of both store records is https://fiare.app/privacy
+
+Manual case (`manual_reason: physical_device_or_service`). Verifies CP-003/US-2.AC-3. No executable test exists or is needed.
+Held by PLAN-003/TASK-30 (human task).
+
+## Given
+The app's records in the Google Play Console and in App Store Connect, after the PM set the privacy-policy URL as a human task of this Brief and saved it without submitting anything.
+
+## When
+The PM reads the privacy-policy URL of each.
+
+## Then
+It is https://fiare.app/privacy in both.
+
+## Evidence to attach
+- A screenshot of the privacy-policy URL field in the Google Play Console, with the saved state visible.
+- A screenshot of the privacy-policy URL field in App Store Connect, with the saved state visible.
+No real personal address or data in the evidence: hide the PM's own mailbox address and any user's address in screenshots
+and headers (show only the domain), and never paste a password, code or token.
+
+## Steps
+1. Open the app's record in the Google Play Console and find the privacy-policy URL.
+2. Open the app's record in App Store Connect and find the privacy-policy URL.
+3. Compare each, character by character, with https://fiare.app/privacy. Check that nothing was submitted for review.
+4. Take the screenshots.
+
+## Record
+| Store | URL read | Is https://fiare.app/privacy |
+|---|---|---|
+| Google Play Console | | |
+| App Store Connect | | |
+
+## Result
+Where the PM records it: this file (Outputs table of the TASK-30 runbook: "Sign-off of TC-2.3.1").
+
+- Result (confirmed / not confirmed): 
+- PM name: 
+- Date: 
