@@ -32,6 +32,11 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // FLC-060: the dev API address of the run (dev-stack-properties.sh), for TST-003 TC-7.2.1. Left out when the property is
+        // missing or empty, because an empty value would break the arguments of `am instrument`; the test then says what is missing.
+        providers.gradleProperty("acceptance.apiUrl").orNull?.takeIf { it.isNotBlank() }?.let {
+            testInstrumentationRunnerArguments["acceptance.apiUrl"] = it
+        }
     }
 
     compileOptions {

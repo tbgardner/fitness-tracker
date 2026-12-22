@@ -4,8 +4,8 @@ import datetime, glob, hashlib, os, re, shlex, subprocess, sys, yaml
 from sdlc_lib import brief_of, load_scope, matches, sha256
 from run_core import (BASE, BRANCH_RULE, CFG, PLAN_ID, PLAN_REL, QID, REMOTE, ROOT, RUN_PY, STATE_DIR, _await_head,
     _digest_add, _finish_bookkeeping, _flc_brief, _local_check, _reset_usage, _usage_entries, _wait_pipeline,
-    autonomy_for, card_version, load_state, need_state, need_task, platform, report, run_agent, runner_only, save_state,
-    sh, write_tmp)
+    autonomy_for, card_version, load_state, need_state, need_task, platform, progress, report, run_agent, runner_only,
+    save_state, sh, write_tmp)
 from run_gates import ART_DIR, _approval_problems, _approved_text, _artifact_file, _artifact_meta, _gate_approve
 from run_revise import _question_entries, _task_reports
 from run_questions import _agent_status, _outside_blockers
@@ -622,7 +622,7 @@ def cmd_flc_record(a):
         if runner_only(checks):   # cancelled or timed-out jobs only: re-run them once, spend no agent run (L-019)
             if not plat.rerun_failed_jobs(cr['number']):
                 report(f"nothing: {cr['url']} has no failed or cancelled job to re-run.", nxt=f'`{rerun}` again', ok=False)
-            print(f"re-running the cancelled jobs of {cr['url']} (a runner problem) — waiting for the pipeline…", flush=True)
+            progress(f"Re-running the cancelled jobs of {cr['url']} (a runner problem) — waiting for the pipeline…")
             import time; time.sleep(20)   # let GitHub queue the new attempts before polling
             passed, checks = _wait_pipeline(plat, cr['number'], fid)
             again = runner_only(checks)
@@ -712,7 +712,7 @@ def cmd_flc_record(a):
         os.unlink(body)
     st['change_request'] = {'number': cr['number'], 'url': cr['url']}
     save()
-    print(f"{cr['url']} — waiting for the pipeline…", flush=True)
+    progress(f"{cr['url']} — waiting for the pipeline…")
     _await_head(plat, cr['number'], sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip())   # not the old head's checks
     passed, checks = _wait_pipeline(plat, cr['number'], fid)
     report(f"flc — {fid}: pushed to {cr['url']}; pipeline {'PASSED' if passed else 'FAILED'}:\n" +

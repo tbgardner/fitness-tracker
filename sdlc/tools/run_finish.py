@@ -4,7 +4,7 @@
 import datetime, glob, hashlib, os, re, sys, tempfile, time, yaml
 from run_core import (BASE, CFG, PLAN, PLAN_ID, PLAN_PATH, REMOTE, ROOT, _await_head, _finish_bookkeeping, _timing,
     _reset_usage, _usage_entries, _wait_pipeline, card_version, changed_paths, git_hint, load_state, merged_tasks,
-    need_state, need_task, platform, report, run_agent, sh, write_tmp)
+    need_state, need_task, platform, progress, report, run_agent, sh, write_tmp)
 from run_gates import _artifact_file, _artifact_meta
 from sdlc_lib import consolidation, feature_specs, front_matter
 from run_questions import _agent_status
@@ -72,7 +72,7 @@ def cmd_ship(a):
         report(f"ship — {branch}: {cr['url']} still shows an older head after 3 minutes; nothing was merged.",
                nxt='`sdlc/run ship` again in a minute', waiting='GitHub', ok=False)
 
-    print(f"{cr['url']} — waiting for the pipeline…", flush=True)
+    progress(f"{cr['url']} — waiting for the pipeline…")
     passed, checks = _wait_pipeline(plat, cr['number'], branch)
     lines = '\n'.join(f'               {r:8} {n}' for n, r, _ in checks)
     if not passed:

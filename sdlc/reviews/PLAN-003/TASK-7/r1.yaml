@@ -1,0 +1,98 @@
+id: REV-TASK-7-r1
+type: review
+task: PLAN-003/TASK-7
+change_request: "pull request #575"
+commit: "98bd55e5856554370c83ba0b8a19ee1a637d547f"
+round: 1
+date: 2026-12-22
+packet: "103ddf4b6e869400e819ecebfbff80ac54e12777fa9d0f12d95ccf2d2c1aa109"
+agents:
+  author: "implementation-test@7 (Claude Code / Claude Opus 5.5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; CDK synth and diff; Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # Kotlin unit tests; Kotlin lint; Workflows and release scripts
+  cases: pass              # Acceptance gate (unit, contract, ui, infra)
+  contract: pass           # part of the Acceptance gate
+  security_scan: "not reported"   # no separate security scan job in the results for this head
+  scope: pass              # check_change.py: 2 paths under tests/acceptance/src/infra, type test; Which parts changed: success
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:22 'TST-003 TC-5.2.1 the certificate of %s is issued for it and is eligible for automatic renewal', 5 examples (fiare.app, www.fiare.app, dev.fiare.app, api.fiare.app, api.dev.fiare.app)"
+        - "asserts an ACM certificate naming the address in the env's stacks (fitness-<env> or fitness-<env>-edge, ARCH-003 D-2), ValidationMethod DNS with hosted zone (renewal eligibility), and that it is in use (API DomainName certificate or a distribution alias)"
+        - "run here: 5 fail with issuedCertificates false, the expected reason before the implementation"
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:52 'TST-003 TC-5.3.1 no budget or anomaly monitor of the account filters out ...'"
+        - "asserts no CostFilters or FilterExpression, cost types not excluded and BudgetType COST on every fitness-account budget; passes, as the author reported (ARCH-003 leaves the budgets unchanged). See F-4."
+    - id: TC-6.2.2
+      verdict: not_proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:86 proves separate pools, clients, authorizers, no Fn::ImportValue, and a prod web build from prod outputs, but no part of 'the login fails with the generic error of CP-001/US-2.AC-2'. See F-1."
+    - id: TC-7.1.1
+      verdict: not_proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:145 (Android, iOS, web)"
+        - "the Android and iOS examples pass on the dev step (F-2); nothing shows that requests to api.fiare.app reach the prod API, so 'the workout is shown in the Calendar' has no proof (F-3)"
+    - id: TC-7.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:162 'TST-003 TC-7.3.1 the files that configure, build, publish or document the product hold no generated address, and the README names https://fiare.app'"
+        - "tests/acceptance/src/infra/support/search.ts (existing support code) skips tests and sdlc/ and reads tracked files only; searches for 'cloudfront.net' and 'execute-api' as the case says; asserts 0 hits and that README.md contains https://fiare.app"
+        - "run here: fails with 6 hits (app/build.gradle.kts:22, contracts/openapi.yaml:11, fitness-web-hosting.ts:41,48, ROADMAP.md:15, FitnessApiClient.kt:44), the expected reason"
+  architecture_conformance: []   # the task implements no operation, access pattern, rule or decision
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-6.2.2, tests/acceptance/src/infra/domain-addresses.test.ts:86"
+      text: "The case's then is 'the login fails with the generic error of CP-001/US-2.AC-2'. The test proves only that the pools are separate, and its handover says the generic error is left to the e2e case TC-6.2.1. TC-6.2.1 checks the other direction (a prod account at dev.fiare.app), so nothing proves this case's error part. An infra-level proof is available: the pool clients set preventUserExistenceErrors (infra/lib/identity/fitness-user-pool.ts:103). With it Cognito answers an unknown user like a wrong password, not with UserNotFoundException, so the app shows the generic error. The test doesn't assert it for fitness-prod. If that setting were removed, the test would still pass while a dev-only account at fiare.app gets a different error."
+      suggestion: "In the TC-6.2.2 test, assert PreventUserExistenceErrors 'ENABLED' on every AWS::Cognito::UserPoolClient of fitness-prod (and dev, for symmetry). If you think the infra level can't prove the error part at all, raise an open question on TST-003 instead of leaving it out silently."
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-7.1.1 Android and iOS examples, tests/acceptance/src/infra/domain-addresses.test.ts:124 and :131"
+      text: "Both examples check that deploy.yml contains 'apiUrl: .ApiUrl' anywhere. That text is also in the dev step 'Dev stack configuration for the acceptance tests' (.github/workflows/deploy.yml:199). If the prod step at :497 were removed or switched to fitness-dev, the examples would still pass. So they don't prove that the prod store builds read the prod stack's ApiUrl. The web example (:136) has the same gap on its own: it doesn't check that its step reads 'fitness-prod'. TC-6.2.2 checks that, but each example should stand alone."
+      suggestion: "Use workflowStepText(deploy.yml, 'Prod stack configuration for the store builds') and assert it contains '\"fitness-prod\"', 'apiUrl: .ApiUrl' and 'prod-stack.json', and not 'fitness-dev'. Assert that release.yml passes prod-stack.json to 'release-prepare.sh gradle-properties' for both store jobs. In the web example, also assert that the step contains '\"fitness-prod\"'."
+      waits_on: null
+    - id: F-3
+      severity: major
+      about: "TC-7.1.1, tests/acceptance/src/infra/domain-addresses.test.ts:157"
+      text: "The case's then includes 'the workout is shown in the Calendar': requests to the prod API address must reach the prod API. The test asserts that an AWS::ApiGatewayV2::DomainName api.fiare.app exists and that the execute-api endpoint is off. It doesn't assert an AWS::ApiGatewayV2::ApiMapping from that domain name to the prod API, or the Route 53 alias record for api.fiare.app (the strategy's infra level lists alias records). An implementation with the domain name but no mapping or no record passes this test while every save from a prod build fails."
+      suggestion: "Assert that fitness-prod has an ApiMapping whose DomainName refers to the api.fiare.app DomainName and whose ApiId refers to the prod HTTP API. Also assert an A or AAAA alias RecordSet for api.fiare.app that targets that domain name."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "TC-5.3.1, tests/acceptance/src/infra/domain-addresses.test.ts:71-72"
+      text: "The test requires the account's budgets to be exactly 'fitness-account-daily' and 'fitness-account-monthly'. The case doesn't state that: a new budget wouldn't filter any charge out of the existing alert. The test would then fail for a reason outside the case."
+      suggestion: "Drop the exact-names assertion, or check only that the existing alert's budgets are among those found."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-7.3.1"
+      text: "The search counts every mention of the two strings in tracked non-test files, including source comments (FitnessApiClient.kt:44, fitness-web-hosting.ts:41,48) and a ROADMAP line that only describes the change. This follows the case's 'including cloudfront.net and execute-api' literally, so it's not a finding. The implementing task will have to reword those lines and decide about contracts/openapi.yaml:11, as the author noted."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "test names"
+      text: "The 'TST-003 ' prefix is correct: TST-002 already has TC-7.1.1 (conventions: Task execution)."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

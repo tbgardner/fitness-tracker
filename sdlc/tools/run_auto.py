@@ -5,7 +5,8 @@ import datetime, os, re, subprocess, sys, time, yaml
 from concurrent.futures import ThreadPoolExecutor
 from run_core import (AUTO, AUTO_DIR, BASE, CFG, DIGEST_HEADER, GATE_DIR, PLAN, PLAN_ID, PLAN_REL, PLAN_SOURCE, REMOTE,
     ROOT, RUN_PY, STATE_DIR, TASKS, USE_FILE, _auto_save, _auto_state, _digest_count, _finish_bookkeeping,
-    autonomy_for, load_state, merged_tasks, open_tasks, platform, report, resolve_plan, role_for, sh, write_tmp)
+    autonomy_for, load_state, merged_tasks, open_tasks, platform, report, resolve_plan, role_for, sh,
+    still_running, write_tmp)
 from run_gates import (STEP_ROLE, _approved, _artifact_file, _artifact_meta, _chain, _gate_findings_text, _open_qids,
     _open_questions)
 from run_revise import _revision_waits
@@ -116,7 +117,7 @@ def cmd_wave(a):
     os.write(fd, f'pid {os.getpid()}, wave {n}, since {datetime.datetime.now():%H:%M}\n'.encode()); os.close(fd)
     os.makedirs(STATE_DIR, exist_ok=True)
     log_path = os.path.join(STATE_DIR, f'{PLAN_ID}-wave-{n}.log')
-    log = open(log_path, 'a', encoding='utf-8')
+    log = open(log_path, 'a', encoding='utf-8', buffering=1)   # by line: it can be followed
     log.write(f"\n=== sdlc/run wave {n} — {datetime.datetime.now():%Y-%m-%d %H:%M:%S} ===\n")
     try:
         _wave_run(n, ready, par_cfg, log, log_path, list(parked))
@@ -188,7 +189,7 @@ def _wave_run(n, ready, par, log, log_path, parked):
                 note(f"{'✓' if rc == 0 else '✗'} S2 Implementation (agent) — {t} — finished in {mins}m{secs:02d}s"
                      f"{'' if rc == 0 else ' (step reported a problem; `sdlc/run task` handles it next)'}")
                 return rc
-            with ThreadPoolExecutor(max_workers=len(group)) as pool:
+            with still_running(f"the agents of {', '.join(group)}"), ThreadPoolExecutor(max_workers=len(group)) as pool:
                 list(pool.map(implement, group))
             for t in group:
                 lines = open(logs[t], encoding='utf-8').read().rstrip().splitlines()
@@ -491,7 +492,15 @@ def _last_report(text):
     return ((get('Done') or [None])[0], get('Found'), (get('Next') or [None])[0])
 
 
-LIMIT_RE = re.compile(r'ended with an error[\s\S]{0,600}?(usage limit|hit your|rate limit|limit will reset|resets? at)', re.I)
+AGENT_ERROR_RE = re.compile(r'the agent ended with an error; nothing was recorded\.\n\s*agent: ([\s\S]*?)(?=\n\s*cost |\n={20,}|\Z)')
+LIMIT_RE = re.compile(r'(usage|rate|session|weekly|hour) limit|hit your [^\n]{0,40}limit|limit (reached|will reset)|limit[^\n]{0,40}\bresets?\b', re.I)
+
+
+def _agent_error(text):
+    """What the agent said when its run ended in an error (stop_on_agent_error's report), or None. Only its own words:
+    the report around them mentions usage limits whatever the error was (L-075)."""
+    said = AGENT_ERROR_RE.findall(text)
+    return re.sub(r'\s+', ' ', said[-1]).strip() if said else None
 
 
 def _use_plan(rel, why):
@@ -535,7 +544,7 @@ def cmd_auto(a):
                ok=False)
     os.makedirs(AUTO_DIR, exist_ok=True)
     log_path = os.path.join(AUTO_DIR, f'{a.brief}.log')
-    log = open(log_path, 'a', encoding='utf-8')
+    log = open(log_path, 'a', encoding='utf-8', buffering=1)
     log.write(f"\n=== sdlc/run auto {a.brief} — {datetime.datetime.now():%Y-%m-%d %H:%M:%S} ===\n")
     deadline = time.time() + float(AUTO.get('max_hours', 12)) * 3600
     actions, waited = 0, 0.0
@@ -578,11 +587,13 @@ def cmd_auto(a):
         tail = f"━━ {'✓' if proc.returncode == 0 else '✗'} auto {actions}: {label} — {mins}m{secs:02d}s"
         print(tail, flush=True); log.write(tail + '\n'); log.flush()
         text = ''.join(out)
-        if proc.returncode != 0 and LIMIT_RE.search(text):
+        error = _agent_error(text) if proc.returncode != 0 else None
+        if error and LIMIT_RE.search(error):
             if waited >= float(AUTO.get('wait_on_limit_hours', 6)):
                 stop(f'an agent is still at its usage limit after {waited:.1f} h of waiting.',
                      nxt=f'`sdlc/run auto {a.brief}` once the limit has reset')
-            print(f'auto: an agent hit its usage limit; waiting 30 minutes, then the same action again '
+            again = datetime.datetime.now() + datetime.timedelta(minutes=30)
+            print(f'auto: an agent hit its usage limit; waiting 30 minutes, until {again:%H:%M}, then the same action again '
                   f'({waited:.1f} h waited so far).', flush=True)
             log.write('WAIT: usage limit, 30 min\n'); log.flush()
             time.sleep(1800)
@@ -597,7 +608,7 @@ def cmd_auto(a):
             continue
         if proc.returncode != 0:
             done_, found_, next_ = _last_report(text)
-            stop(f'{label} stopped: {done_ or "see its output above"}', found=found_,
+            stop(f'{label} stopped: {done_ or "see its output above"}', found=([f'agent error: {error}'] if error else []) + found_,
                  nxt=(f'{next_}; then `sdlc/run auto {a.brief}` again' if next_ else
                       f'fix what it reports, then `sdlc/run auto {a.brief}` again'))
         st = _auto_state(a.brief)

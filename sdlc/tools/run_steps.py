@@ -3,9 +3,10 @@ rerun. `sdlc/run task` (run_task.py) runs them in order."""
 import datetime, glob, json, os, re, shlex, subprocess, sys, tempfile, time, yaml
 from sdlc_lib import brief_of, load_scope, matches, task_from_title
 from run_core import (AUTO, BASE, BRANCH_RULE, CFG, PLAN, PLAN_ID, PLAN_PATH, PLAN_REL, QID, REMOTE, ROOT, STATE_DIR,
-    TASKS, _decided_items, _digest_add, _digest_count, _finish_bookkeeping, _local_check, _timing, _usage_entries,
-    _wait_pipeline, autonomy_for, card_version, changed_paths, git_hint, load_state, merged_tasks, need_state,
-    need_task, open_tasks, platform, report, role_for, run_agent, save_state, sh, stop_on_agent_error, write_tmp)
+    TASKS, _await_head, _decided_items, _digest_add, _digest_count, _finish_bookkeeping, _local_check, _timing,
+    _usage_entries, _wait_pipeline, autonomy_for, card_version, changed_paths, git_hint, load_state, merged_tasks, need_state,
+    need_task, open_tasks, platform, progress, report, role_for, run_agent, save_state, sh, still_running,
+    stop_on_agent_error, write_tmp)
 from run_revise import _artifact_questions, _queue_revisions, _rev_label, _revise_targets, _revisions, _task_reports
 from run_questions import (_artifact_versions, _open_question_ids, _outside_blockers, _question_text, _waiting_report,
     stop_on_outside_blockers)
@@ -164,8 +165,9 @@ def cmd_implement(a):
     model = (CFG.get('models') or {}).get(role)
     if model:
         cmd += ['--model', model]
-    print(f'Running the {role} agent for {a.task} (this can take a while)…', flush=True)
-    p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+    progress(f'Running the {role} agent for {a.task} (this can take a while)…')
+    with still_running(f'the {role} agent, {a.task}'):
+        p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
     sys.stderr.write(p.stderr)
     if not os.path.isfile(summary):
         report(f'S2 Implementation failed — the agent adapter gave no result for {a.task}.',
@@ -295,6 +297,7 @@ def cmd_pr(a):
             body_file = f.name
         if not cr:
             cr = plat.open_change_request(st['branch'], BASE, f"{PLAN_ID}/{a.task}: {t['title']}", body_file)
+            progress(f"Change request opened: {cr['url']}")
         else:   # a later round: the agent sent a new description
             plat.update_change_request(cr['number'], body_file)
             print(f"Change request description updated from {os.path.relpath(source, ROOT)}", flush=True)
@@ -307,10 +310,16 @@ def cmd_pr(a):
             _post_answers(plat, cr, body)
         st['pending_answers'] = []
         save_state(a.task, st)
-    print(f"Change request {cr['url']} — waiting for the pipeline…", flush=True)
+    progress(f"Change request {cr['url']} — waiting for the pipeline…")
+    head = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()
+    cr = _await_head(plat, cr['number'], head)   # not the previous commit's finished checks
+    if cr['sha'] != head:
+        report(f"S3 Change request — {a.task}: pushed, but {cr['url']} still shows an older commit than {head[:7]}; its "
+               f"checks were not read.", nxt=f'`sdlc/run pr {a.task}` again in a minute', waiting='the platform', ok=False)
+    st['change_request'] = cr
     passed, checks = _wait_pipeline(plat, cr['number'], a.task)
     st['steps'].append('S3' if passed else 'S3-failed')
-    st['pipeline'] = {'passed': passed, 'sha': plat.get_change_request(cr['number'])['sha'],
+    st['pipeline'] = {'passed': passed, 'sha': head,
                       'checks': [{'name': n, 'result': r, 'link': l} for n, r, l in checks]}
     st['last_failure'] = None if passed else {'kind': 'pipeline', 'checks': [n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral')]}
     save_state(a.task, st)
@@ -513,6 +522,7 @@ def cmd_review(a):
                    **({'check': check} if check else {})})
     st['steps'].append('S5')
     save_state(a.task, st)
+    progress(f"Review round {n} of {a.task}: {outcome.replace('_', ' ')}")
     print('\n----- review record -----\n' + s['result'] + '\n-------------------------')
     mode = st.get('review_mode')
     if outcome == 'approved':
@@ -837,9 +847,18 @@ def cmd_merge(a):
             sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'usage_log.py'), 'human', '--subject',
                 f'{PLAN_ID}/{a.task}', '--phase', 'review', '--who', last['human']['by'], '--activity', 'review',
                 '--minutes', str(a.minutes)])
-    sha = plat.merge_change_request(cr['number'], title, cr['sha'])
+    st.pop('merge_refused', None)
+    try:
+        sha = plat.merge_change_request(cr['number'], title, cr['sha'])
+    except RuntimeError as e:   # the platform said no: not a crash, and not a wait for the human's review
+        st['merge_refused'] = ' '.join(str(e).split())[:500]
+        save_state(a.task, st)
+        report(f"S6 Merge — {a.task}: the platform refused to merge {cr['url']}; nothing was merged.",
+               found=[st['merge_refused']], nxt=f'once the reason is gone: `sdlc/run task {a.task}`',
+               waiting='your decision', ok=False)
     st['steps'].append('S6'); st['merged'] = {'by': 'sdlc/run', 'commit': sha}
     save_state(a.task, st)
+    progress(f"Merged {a.task}: {cr['url']}")
     report(f"S6 Merge — {a.task}: {cr['url']} squash-merged as {sha[:7]} ({title}).",
            nxt=f'sdlc/run records {a.task} — commits the review rounds and usage entries', waiting='your go')
 
@@ -1034,7 +1053,7 @@ def cmd_rerun(a):
     n = plat.rerun_failed_jobs(number)
     if not n:
         report(f'nothing: no failed or cancelled jobs on change request #{number}.', ok=False)
-    print(f're-running the failed jobs of {n} workflow run(s) on #{number} — waiting for the pipeline…', flush=True)
+    progress(f'Re-running the failed jobs of {n} workflow run(s) on #{number} — waiting for the pipeline…')
     import time; time.sleep(20)   # let GitHub queue the new attempts before polling
     passed, checks = _wait_pipeline(plat, number, a.target)
     if st is not None:
