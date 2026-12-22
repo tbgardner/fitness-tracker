@@ -1,0 +1,67 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the tech lead): sdlc/run
+# (framework 0.6.5) took the answer to Q-TASK-12-2 for its other option, a Plan change, and stopped.
+
+id: FLC-063
+version: 1
+type: maintenance          # one test's stack list; the case and the product don't change
+title: "Let TC-3.3.1 accept the edge stacks, which hold no user data"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-22: #601 merged (edd9dff)
+resolves_questions: [PLAN-003/Q-TASK-12-2]
+origin: >
+  PLAN-003/TASK-12's Q-TASK-12-2 (2026-12-22, #600, pipeline run 51105435055): TST-001 TC-3.3.1 expects exactly the stacks
+  fitness-dev and fitness-prod. ARCH-003 D-2 adds fitness-dev-edge and fitness-prod-edge, which hold only a certificate, so the case
+  fails in the acceptance gate, and an implementing task may not change an acceptance test. The tech lead answered option A: a
+  fast-lane change to the test names the edge stacks and skips them in the per-stack checks, because they hold no data store.
+  The test also checks that they hold none. It accepts the edge stacks without requiring them, because main has none until TASK-12
+  merges and this change must merge first; TASK-12's infra/test/app.test.ts requires both.
+created: 2026-12-22
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TST-001/TC-3.3.1]   # its given, when and then don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the edge stacks are ARCH-003 D-2, already approved
+  no_nfr_threshold_change: true             # still at most 30 days
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one test
+
+artifact_changes: []
+
+task:
+  id: FLC-063/TASK-1
+  title: "Let TC-3.3.1 accept the edge stacks, which hold no user data"
+  type: test
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: [TST-001/TC-3.3.1]
+  writes_tests: []                          # adapts an existing test; no new case
+  components: [COMP-11]
+  context:
+    - "ARCH-003 §4 D-2"
+    - "tests/acceptance/src/infra/account-privacy.test.ts"
+  change: >
+    tests/acceptance/src/infra/account-privacy.test.ts: besides fitness-dev and fitness-prod, which stay required and keep every
+    check, the test accepts only fitness-dev-edge and fitness-prod-edge. For those it checks that they hold no table, bucket, user
+    pool, log group or backup plan, and skips the retention checks. Any other stack still fails the test.
+  definition_of_done:
+    - "TC-3.3.1 passes on main, without the edge stacks"
+    - "It passes with TASK-12's edge stacks"
+    - "sdlc validators pass"
+    - "Q-TASK-12-2 is closed on PLAN-003/TASK-12's change request as resolved by FLC-063"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-22 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
