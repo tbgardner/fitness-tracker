@@ -1,0 +1,92 @@
+id: REV-TASK-3-r1
+type: review
+task: PLAN-003/TASK-3
+change_request: "pull request #569"
+commit: "a5d569e65ae09d622ef71bc44058058c98527112"
+round: 1
+date: 2026-12-22
+packet: "6d0ce9cb0e1affca6d8b01640abd30d9f9e0ee3bf3cbca582e2a24f50685bacf"
+agents:
+  author: "implementation-test@7 (author packet 9545e7566633195dd27cec314221f9b22a5e427464bc580b5a616f4a409d7db8)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "Kotlin unit tests", "Kotlin lint": success
+  tests: pass              # "Acceptance tests (compile all levels, helper, ui)": success; "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # acceptance gate (check_cases.py): success; the task has no cases
+  contract: pass           # no contract change; gate includes the contract level: success
+  security_scan: pass      # no separate scan job reported for this run; nothing in the diff touches secrets
+  scope: pass              # check_change.py in "sdlc validators": success; paths are COMP-11 (.github/**) and acceptance support (tests/acceptance/src/**/support/**)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # task covers: []
+  test_cases: []            # task tests: [] and writes_tests: []
+  architecture_conformance:
+    - id: "ARCH-003 §3.2 (Sign-up, privacy-notice link)"
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/ProdBuildScreens.kt:27-35: ProdBuild.WEB_ADDRESS https://fiare.app, PRIVACY_NOTICE_URL https://fiare.app/privacy, NoticeTexts.READ_THE_NOTICE \"Read the notice\""
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:39,97: link target = BuildConfigurationValues.WEB_APP_URL + /privacy; app/build.gradle.kts:24 reads fitness.webUrl"
+    - id: "TST-003 strategy, levels: ui (prod build configuration, faked API and COMP-1 client, run on every pull request)"
+      verdict: met
+      evidence:
+        - ".github/workflows/pr-pipeline.yml:215-217: step 'Acceptance tests (run ui)' runs ./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app"
+        - ".github/workflows/release-matrix.yml:58: same property for the ui level of the release matrix"
+        - "UiHarness.kt setAppContent(uriHandler) provides LocalUriHandler; FakeCognitoClient.kt records privacyNoticeVersion per Call, storedVersions set on successful signUp, setStoredPrivacyNoticeVersion for TC-3.5.1"
+  definition_of_done:
+    - item: "One smoke test (no case id) opens the sign-up screen with a prod configuration and reads the link target and the version sent"
+      evidence: "ProdBuildSmokeTest.kt:16-33 `harness smoke test prod link target, version sent and stored version`; local JUnit result tests/acceptance/build/test-results/wasmJsBrowserTest/TEST-...ProdBuildSmokeTest.xml: tests=1 failures=0 (ChromeHeadless 159)"
+    - item: "Every existing ui test still passes"
+      evidence: "local wasmJsBrowserTest results: 84 tests across 22 suites, failures=0; pipeline ui gate: success"
+    - item: "The pull-request pipeline runs the ui level and is green"
+      evidence: "pr-pipeline run on a5d569e: 'Acceptance tests (compile all levels, helper, ui)' success, 'Acceptance gate (unit, contract, ui, infra)' success"
+    - item: "sdlc validators pass"
+      evidence: "pipeline job 'sdlc validators': success"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "README.md:37, ProdBuildScreens.kt:16-24"
+      text: "The prod web address reaches the ui level only through the Gradle property -Pfitness.webUrl=https://fiare.app. A local `./gradlew :acceptance:uiTest`, as README.md:37 documents it, builds without a link, so ProdBuildSmokeTest (and later TC-2.2.1) fails locally. The author flagged this under noticed. README.md is a shared path that any task may change."
+      suggestion: "Add the property to the README command, in this task or the next test task that adds TC-2.2.1."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DoD 3 / pr-pipeline.yml"
+      text: "Every AbstractTestTask in tests/acceptance/build.gradle.kts:406-407 has ignoreFailures = true, and check_cases.py gates only tests named after a case. So a failing ProdBuildSmokeTest (no case id) would leave the pipeline green. The smoke test's pass is shown by the author's local JUnit result, not by the pipeline. This design was already there (HarnessSmokeTest has the same gap). I couldn't download the run's test-results artifact here to confirm the runner result."
+      suggestion: "None for this task. A later Plan could make the gate fail on any failing harness smoke test."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: ".github/workflows/release-matrix.yml:58"
+      text: "No pull-request check runs the release matrix: it is workflow_dispatch from main only. The change only adds the same -Pfitness.webUrl property that the PR pipeline's ui step runs with, and it passed there. actionlint passed. I'm not raising a blocking finding. The first release-matrix run will confirm it in the four browsers."
+      suggestion: "Confirm on the next release-matrix run."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ProdBuildScreens.kt:66-69"
+      text: "openSignUp() is unused: fillSignUp (AuthScreens.kt:101-102) already presses 'Sign up'. It is harmless but redundant with the existing helper."
+      suggestion: "Use it or drop it when the ui cases are written."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "FakeCognitoClient.kt:31-43"
+      text: "The stored version is a passive record: the fake's signIn doesn't read it. CognitoClient (shared/.../CognitoClient.kt:17-40) exposes no stored version, so nothing the app sees changes with it. For TC-3.5.1, setStoredPrivacyNoticeVersion documents the precondition but can't make the app behave differently. That matches what the case asks (no request to accept). The test task writing TC-3.5.1 should know this."
+      suggestion: "None."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "pr-pipeline.yml:211-217"
+      text: "The kotlin-acceptance job now builds :app twice: first without fitness.webUrl (compile step), then with it (ui step). This costs extra build time only."
+      suggestion: "Optionally pass the property in the compile step too."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
