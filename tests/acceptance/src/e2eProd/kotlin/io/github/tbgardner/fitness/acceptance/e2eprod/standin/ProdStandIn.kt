@@ -29,7 +29,10 @@ import javax.net.ssl.TrustManagerFactory
  * not the proof: the post-deployment run against the real addresses is.
  */
 class ProdStandIn private constructor() : AutoCloseable {
-    val hosts: List<String> = listOf("fiare.app", "www.fiare.app")
+    val hosts: List<String> = listOf("fiare.app", "www.fiare.app", "api.fiare.app")
+
+    /** A loopback port nothing listens on: plain HTTP to the API host leads here, as the real API listens on 443 only (TC-7.1.2). */
+    val closedPort: Int = java.net.ServerSocket(0, 1, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))).use { it.localPort }
 
     private val workDir: File = Files.createTempDirectory("e2e-prod-standin").toFile()
     private val serverContext: SSLContext

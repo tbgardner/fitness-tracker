@@ -53,6 +53,16 @@ object ProdDriver {
     /** A GET to [url] (http or https). A redirect is returned, not followed. */
     fun get(url: String, target: ProdTarget = ProdTarget.current): ProdResponse = request("GET", url, target)
 
+    /** A GET to [url], or null when the connection is refused or closed before an answer (nothing served). */
+    fun tryGet(url: String, target: ProdTarget = ProdTarget.current): ProdResponse? =
+        try {
+            get(url, target)
+        } catch (_: java.io.IOException) {
+            null
+        } catch (_: IllegalStateException) {
+            null // no complete answer
+        }
+
     /** A HEAD to [url]: the status and headers only. */
     fun head(url: String, target: ProdTarget = ProdTarget.current): ProdResponse = request("HEAD", url, target)
 
