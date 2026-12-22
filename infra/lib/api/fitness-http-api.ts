@@ -1,6 +1,9 @@
-import { CorsHttpMethod, HttpApi, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2';
+import { CorsHttpMethod, ApiMapping, DomainName, HttpApi, HttpStage, SecurityPolicy } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpUserPoolAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
 import { IUserPool, IUserPoolClient } from 'aws-cdk-lib/aws-cognito';
+import { Certificate, CertificateValidation } from 'aws-cdk-lib/aws-certificatemanager';
+import { ARecord, AaaaRecord, IHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
+import { ApiGatewayv2DomainProperties } from 'aws-cdk-lib/aws-route53-targets';
 import { Construct } from 'constructs';
 
 /** Throttling per stage (DES-001 §9): 50 requests/second burst, 20 requests/second steady rate. */
@@ -24,6 +27,12 @@ export interface FitnessHttpApiProps {
   readonly userPoolClients: IUserPoolClient[];
   /** The web app's origin in the same stack (its CloudFront address, COMP-8): the only origin CORS allows (DES-001 §9). */
   readonly corsAllowedOrigin: string;
+  /**
+   * The API address (ARCH-003 D-4, §3.1). When given, the API gets a custom domain name with a regional certificate (TLS 1.2),
+   * an API mapping of the `$default` stage and A and AAAA alias records in the zone, and its generated `execute-api` endpoint is
+   * disabled. Without it, the API keeps the generated endpoint.
+   */
+  readonly domain?: { readonly apiHost: string; readonly zone: IHostedZone };
 }
 
 /**
@@ -38,6 +47,8 @@ export interface FitnessHttpApiProps {
 export class FitnessHttpApi extends Construct {
   readonly api: HttpApi;
   readonly stage: HttpStage;
+  /** The API's address: `https://<API host>`, or the generated endpoint without a custom domain (ARCH-003 §3.1 `ApiUrl`). */
+  readonly url: string;
 
   constructor(scope: Construct, id: string, props: FitnessHttpApiProps) {
     super(scope, id);
@@ -48,6 +59,7 @@ export class FitnessHttpApi extends Construct {
       defaultAuthorizer: authorizer,
       defaultAuthorizationScopes: [AUTHORIZATION_SCOPE],
       createDefaultStage: false,
+      disableExecuteApiEndpoint: props.domain ? true : undefined,
       corsPreflight: {
         allowOrigins: [props.corsAllowedOrigin],
         allowMethods: CORS_ALLOWED_METHODS,
@@ -59,5 +71,25 @@ export class FitnessHttpApi extends Construct {
       autoDeploy: true,
       throttle: { burstLimit: THROTTLE_BURST_LIMIT, rateLimit: THROTTLE_RATE_LIMIT },
     });
+    // `apiEndpoint` can't be read when the generated endpoint is disabled.
+    this.url = props.domain ? `https://${props.domain.apiHost}` : this.api.apiEndpoint;
+
+    if (props.domain) {
+      const { apiHost, zone } = props.domain;
+      // Regional certificate in the stack's region (eu-central-1), DNS-validated through the hosted zone (ARCH-003 D-2, D-4).
+      const certificate = new Certificate(this, 'Certificate', {
+        domainName: apiHost,
+        validation: CertificateValidation.fromDns(zone),
+      });
+      const domainName = new DomainName(this, 'DomainName', {
+        domainName: apiHost,
+        certificate,
+        securityPolicy: SecurityPolicy.TLS_1_2,
+      });
+      new ApiMapping(this, 'Mapping', { api: this.api, domainName, stage: this.stage });
+      const target = RecordTarget.fromAlias(new ApiGatewayv2DomainProperties(domainName.regionalDomainName, domainName.regionalHostedZoneId));
+      new ARecord(this, 'AliasA', { zone, recordName: apiHost, target });
+      new AaaaRecord(this, 'AliasAaaa', { zone, recordName: apiHost, target });
+    }
   }
 }
