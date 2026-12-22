@@ -58,8 +58,9 @@ class PrivacyNoticeUiTest {
         click(AuthTexts.SIGN_UP)
 
         // Then the version the sign-up sends is a date later than the one before the contact change, and the new account
-        // stores that same date. The page is not readable in the ui run: the human decided (Q-TASK-10-1, option c) that this test keeps
-        // to the sent and stored dates and the infra test proves the page's date (ARCH-003/D-8).
+        // stores that same date. The sign-up sends the app's PRIVACY_NOTICE_VERSION (internal to :app, so read through what it
+        // sends). This test does not read the page: that the page carries the same date is proven once, by the infra test
+        // (PLAN-003 v2, ARCH-003/D-8; TASK-27 updates it).
         val sent = cognito.privacyNoticeVersionsSent().single()
         val sentDate = LocalDate.parse(sent)
         assertTrue(
