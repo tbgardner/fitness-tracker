@@ -1,0 +1,69 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the tech lead): the answer
+# to Q-TASK-8-2 did not start `sdlc/run flc TASK-8` by itself (a bug in framework 0.6.4).
+
+id: FLC-060
+version: 1
+type: maintenance          # no behaviour change: only the build file of the Android e2e tests
+title: "Give the Android e2e run the dev API address"
+status: draft              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-003/Q-TASK-8-2]
+origin: >
+  PLAN-003/TASK-8's Q-TASK-8-2 (2026-12-22, needs_change_in COMP-11): the Android example of TST-003 TC-7.2.1 reads the
+  instrumentation argument `acceptance.apiUrl`, but tests/acceptance-android/build.gradle.kts never sets it, so the test fails with
+  "the run is not given the dev API address" whatever is deployed. TASK-8 is a test task and may change only the acceptance test
+  sources. The tech lead answered yes: pass acceptance.apiUrl to the Android e2e run. Review rounds 1 and 2 of TASK-8 wait on it
+  (REV-TASK-8-r2 F-1).
+  The question also asked for `-Pacceptance.apiUrl` in deploy.yml. That is already there: DEV_STACK_PROPERTIES comes from
+  .github/scripts/dev-stack-properties.sh, which prints every key of dev-stack.json, apiUrl included, as -Pacceptance.<key>, and the
+  Android jobs of deploy.yml and release-matrix.yml pass it to run-android-e2e.sh and on to Gradle. No workflow changes.
+created: 2026-12-22
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TST-003/TC-7.2.1]   # unchanged; the case that needs the address
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one build file
+
+artifact_changes: []
+
+task:
+  id: FLC-060/TASK-1
+  title: "Give the Android e2e run the dev API address"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]      # tests/acceptance-android/build.gradle.kts
+  context:
+    - "tests/acceptance-android/build.gradle.kts: defaultConfig"
+    - ".github/scripts/dev-stack-properties.sh and run-android-e2e.sh: how the property reaches Gradle"
+  change: >
+    In tests/acceptance-android/build.gradle.kts, defaultConfig sets the instrumentation runner argument `acceptance.apiUrl` to the
+    Gradle property of the same name. When the property is missing or empty the argument is left out, because an empty value would
+    break the arguments of `am instrument`. No workflow, script, test, case or app code changes.
+  definition_of_done:
+    - "The pull-request pipeline passes, including the build of the Android e2e module"
+    - "sdlc validators pass"
+    - "Q-TASK-8-2 is closed on PLAN-003/TASK-8's change request as resolved by FLC-060"
+    - "After TASK-8 is merged and the dev addresses exist: the Android example of TC-7.2.1 gets the address in a deploy run started by hand"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
