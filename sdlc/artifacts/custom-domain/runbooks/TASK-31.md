@@ -8,7 +8,8 @@ Definition of done (PLAN-003): TC-4.1.1, TC-4.1.2 and TC-4.2.1 confirmed; NFR-3 
 2. Read the headers of one email: SPF, DKIM and DMARC are "pass" (TC-4.1.2).
 3. With a mailbox never verified with SES, sign up and enter the code with no app restart (TC-4.2.1).
 4. In the month after registration read the AWS bill: the domain, DNS and email add at most $3 a month with the fee spread over 12 months (CP-003/NFR-3).
-5. Fill in the checklists in `tests/acceptance/src/manual/`, then `sdlc/run confirm TASK-31`.
+5. Log in on `https://fiare.app` with one of the accounts signed up above and save a workout (for example Back Squat 5 × 100 kg) from a prod build; take a screenshot of the Calendar showing it. This is the manual try-out that replaces the automated prod part of TC-1.3.1 and TC-7.1.1 (TST-003/Q-2); it adds no account and no cost (ARCH-003 §11.2).
+6. Fill in the checklists in `tests/acceptance/src/manual/`, then `sdlc/run confirm TASK-31`.
 
 ## Outputs
 | What | Name | Where |
@@ -16,4 +17,5 @@ Definition of done (PLAN-003): TC-4.1.1, TC-4.1.2 and TC-4.2.1 confirmed; NFR-3 
 | Sender, subject and code | result, screenshots | `tests/acceptance/src/manual/TC-4.1.1.md` |
 | SPF, DKIM, DMARC | result, headers | `tests/acceptance/src/manual/TC-4.1.2.md` |
 | Unverified address works | result | `tests/acceptance/src/manual/TC-4.2.1.md` |
+| Prod log-in and saved workout | screenshot | the confirm record |
 | Bill review (NFR-3) | amount per month | the confirm record |
