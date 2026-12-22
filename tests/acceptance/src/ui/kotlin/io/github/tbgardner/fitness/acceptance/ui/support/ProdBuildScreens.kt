@@ -74,6 +74,7 @@ fun ComposeUiTest.openSignUp() {
 fun ComposeUiTest.readNoticeLinkTarget(handler: RecordingUriHandler): String {
     val before = handler.opened.size
     click(NoticeTexts.READ_THE_NOTICE)
-    check(handler.opened.size == before + 1) { "pressing \"${NoticeTexts.READ_THE_NOTICE}\" opened ${handler.opened.size - before} links, not 1" }
+    val opened = handler.opened.size - before
+    check(opened == 1) { "pressing \"${NoticeTexts.READ_THE_NOTICE}\" opened $opened links, not 1" }
     return handler.opened.last()
 }
