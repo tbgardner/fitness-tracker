@@ -1,0 +1,103 @@
+id: REV-TASK-11-r1
+type: review
+task: PLAN-003/TASK-11
+change_request: "pull request #588"
+commit: "4ad1ee9e3ea961fa398820588f8e0dd28ab58eaf"
+round: 1
+date: 2026-12-22
+packet: "e95c90a64933640b7b5be8441a7ec6f2662a5d1ef47a43144edff72a3f166884"
+agents:
+  author: "implementation-test@7 (Claude Code)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests; Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # pr-pipeline success; it runs only ProdSmokeE2eProdTest at e2e-prod (pr-pipeline.yml:223)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass
+  security_scan: "not run (no security scan job in this pipeline's results)"
+  scope: pass              # diff only in tests/acceptance/src/e2eProd/**, a test task's paths
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases:
+    - { id: TC-1.1.1, verdict: proven, evidence: ["ProdAddressesE2eProdTest.kt:64 tst_003_tc_1_1_1: certificate.covers(fiare.app) at :65-66; login screen at :69; address stays at :70; browsers chromium/webkit/firefox/msedge via acceptance.browser (ProdBrowser.kt:19-32); passes on the stand-in (run by reviewer: 7 tests, 0 failures)"] }
+    - { id: TC-1.2.1, verdict: not_proven, evidence: ["ProdAddressesE2eProdTest.kt:76 asserts an empty body; see F-1"] }
+    - { id: TC-1.4.1, verdict: not_proven, evidence: ["ProdAddressesE2eProdTest.kt:48 asserts an empty body on every www hop, including CloudFront's http→https hop; see F-1"] }
+    - { id: TC-1.5.1, verdict: not_proven, evidence: ["same assertRedirectedTo as TC-1.4.1 (ProdAddressesE2eProdTest.kt:48); path and query check at :46 is correct; see F-1"] }
+    - { id: TC-2.1.1, verdict: proven, evidence: ["ProdAddressesE2eProdTest.kt:103 tst_003_tc_2_1_1: 200 and certificate at :105-106; 'Privacy notice' heading (web/privacy/privacy.html:23) at :109; https address at :110"] }
+    - { id: TC-2.1.2, verdict: not_proven, evidence: ["ProdAddressesE2eProdTest.kt:118 asserts an empty body; the case asks only that the notice text is not served; see F-1"] }
+    - { id: TC-7.1.2, verdict: not_proven, evidence: ["ProdAddressesE2eProdTest.kt:134 asserts an empty body on a non-2xx answer, which the case doesn't state; see F-1 and F-2"] }
+  architecture_conformance:
+    - { id: "ARCH-003 §3.1", verdict: met, evidence: ["support/ProdTarget.kt:20-29: fiare.app, www.fiare.app, api.fiare.app as in the §3.1 table; e2e-prod is read-only, with no account (ProdDriver.kt:112)"] }
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-1.2.1, TC-1.4.1, TC-1.5.1, TC-2.1.2, TC-7.1.2 — ProdAddressesE2eProdTest.kt:48, :76, :118, :134"
+      text: >-
+        These tests assert that a redirect (or refusal) has an empty body. The cases don't ask for that. They say "no page or
+        file of the web app is served" (TC-1.2.1), "nothing of the web app is served at the www address" (TC-1.4.1), "the text
+        of the privacy notice is not served" (TC-2.1.2) and "no successful response is returned" (TC-7.1.2). The prod web
+        distribution redirects with ViewerProtocolPolicy.REDIRECT_TO_HTTPS (infra/lib/web-hosting/fitness-web-hosting.ts:64;
+        ARCH-003 D-3: "CloudFront's redirect-to-HTTPS stays"). CloudFront's own 301 for that redirect carries a short generated
+        HTML body ("301 Moved Permanently … CloudFront"). So against live prod, http://fiare.app, http://fiare.app/privacy and
+        the first hop of http://www.fiare.app/… would very likely fail these assertions even though the deployment meets the
+        cases. The stand-in sends no body (ProdStandIn.kt:94), so it can't catch this. The tests assert an expectation the
+        cases don't state (reviewer card, check 3).
+      suggestion: >-
+        Assert what each case states. For TC-1.2.1 and the www hops of TC-1.4.1 and TC-1.5.1: the body is not the web app (for
+        example, it doesn't contain the login page's markers or the app's entry script). For TC-2.1.2: the body doesn't contain
+        the privacy notice's text (its heading or a sentence from web/privacy/privacy.html). For TC-7.1.2: only that the status
+        is not 2xx. Make the stand-in's http listener send a CloudFront-like body with its 301, so the stand-in run proves the
+        tests accept it. If you read TST-003's "that no body is served over HTTP" as a requirement, raise an open question:
+        that reading conflicts with D-3's CloudFront redirect.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-7.1.2 — support/ProdDriver.kt:57-63, ProdAddressesE2eProdTest.kt:129-131"
+      text: >-
+        tryGet turns every IOException into "not served", including UnknownHostException. If api.fiare.app has no DNS record,
+        TC-7.1.2 passes without proving anything about the prod API address. In the null branch, assertNull(response) can never
+        fail, so it adds nothing.
+      suggestion: >-
+        Resolve the host first and fail when it doesn't resolve (or let UnknownHostException through). Treat only a refused
+        connection, a reset or a timeout as "not served". Replace the empty assertNull with a comment or a clear pass.
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "ProdAddressesE2eProdTest.kt:35-41"
+      text: >-
+        On the stand-in, the browser enters the http:// cases through the redirect the driver read, because Chromium can only
+        reach the stand-in's HTTPS port. The live target opens the http:// address directly. This fits the DoD's "as far as the
+        stand-in can fake it".
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-2.1.2 — ProdAddressesE2eProdTest.kt:117, :119-122"
+      text: >-
+        The test also requires a redirect to https. That is stricter than the case's then, but it matches ARCH-003's NFR-1
+        mapping (CloudFront redirect-to-HTTPS on every host), so it shouldn't fail wrongly.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "pipeline coverage"
+      text: >-
+        No pipeline job runs the seven new tests yet. The pull-request pipeline runs only ProdSmokeE2eProdTest
+        (pr-pipeline.yml:223). The prod job and the four-browser release matrix are PLAN-003/TASK-18. The reviewer ran
+        `:acceptance:e2eProdTest --tests '*ProdAddressesE2eProdTest*'` against the stand-in at 4ad1ee9: 7 tests, 0 failures,
+        0 errors. No request went to prod.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

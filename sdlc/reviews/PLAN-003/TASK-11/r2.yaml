@@ -1,0 +1,62 @@
+id: REV-TASK-11-r2
+type: review
+task: PLAN-003/TASK-11
+change_request: "pull request #588"
+commit: "d335a4cdab20243f1accc026dafa3ce0040f3700"
+round: 2
+date: 2026-12-22
+packet: "e95c90a64933640b7b5be8441a7ec6f2662a5d1ef47a43144edff72a3f166884"
+agents:
+  author: "implementation-test@7 (Claude Code)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests; Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # pr-pipeline success; reviewer re-ran :acceptance:e2eProdTest on the stand-in at d335a4c: 8 tests, 0 failures
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass
+  security_scan: "not run (no security scan job in this pipeline's results)"
+  scope: pass              # diff only in tests/acceptance/src/e2eProd/**, a test task's paths
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases:
+    - { id: TC-1.1.1, verdict: proven, evidence: ["ProdAddressesE2eProdTest.kt:66 tst_003_tc_1_1_1: certificate covers fiare.app at :67-68; login screen at :71; address stays on fiare.app at :72; four browsers through acceptance.browser (ProdBrowser.kt); passes on the stand-in"] }
+    - { id: TC-1.2.1, verdict: proven, evidence: ["ProdAddressesE2eProdTest.kt:78 tst_003_tc_1_2_1: redirect at :80; no web app in the body (isWebApp, :31) at :81; Location is https://fiare.app at :82-83; browser ends at https://fiare.app at :86; the stand-in now sends a CloudFront-like 301 body (ProdStandIn.kt redirectToHttps) and the test accepts it"] }
+    - { id: TC-1.4.1, verdict: proven, evidence: ["ProdAddressesE2eProdTest.kt:91 tst_003_tc_1_4_1 over both examples; assertRedirectedTo :45-63: ends at https://fiare.app (:49-50), every www hop is a redirect that is not the web app (:51), certificate of every https hop covers its host (:54-57), browser ends at the expected address (:60)"] }
+    - { id: TC-1.5.1, verdict: proven, evidence: ["ProdAddressesE2eProdTest.kt:98 tst_003_tc_1_5_1 over both examples, expected https://fiare.app/privacy?from=link; path and query compared at :50 and :60; certificate at :54-57"] }
+    - { id: TC-2.1.1, verdict: proven, evidence: ["ProdAddressesE2eProdTest.kt:105 tst_003_tc_2_1_1: 200 and certificate at :107-108; 'Privacy notice' heading at :111; https address at :112"] }
+    - { id: TC-2.1.2, verdict: proven, evidence: ["ProdAddressesE2eProdTest.kt:120 tst_003_tc_2_1_2: notice heading 'Privacy notice' not in the HTTP body at :123; redirect to https at :122, :124-127 (stricter, see r1 F-4)"] }
+    - { id: TC-7.1.2, verdict: proven, evidence: ["ProdAddressesE2eProdTest.kt:131 tst_003_tc_7_1_2: no answer (refused, reset, timeout) or a non-2xx status at :133-134; an unresolved host now fails: ProdDriver.kt:59-60 rethrows UnknownHostException, which Socket.connect raises for LiveTarget's unresolved InetSocketAddress (ProdTarget.kt LiveTarget.socketAddress)"] }
+  architecture_conformance:
+    - { id: "ARCH-003 §3.1", verdict: met, evidence: ["support/ProdTarget.kt:20-29: fiare.app, www.fiare.app, api.fiare.app as in the §3.1 table; read-only GETs with no account or credential (ProdDriver.kt request)"] }
+  findings:
+    - id: F-6
+      severity: note
+      about: "ProdSmokeE2eProdTest.kt:23, ProdAddressesE2eProdTest.kt:31"
+      text: >-
+        The smoke test repeats the "Log in" / "<script" check inline instead of sharing isWebApp. Harmless; a shared helper in
+        support/ would keep the two in step.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "pipeline coverage"
+      text: >-
+        No pipeline job runs the seven tests yet (the pull-request pipeline runs only ProdSmokeE2eProdTest). The live run
+        against prod and the four-browser release matrix are PLAN-003/TASK-18. The reviewer re-ran the e2e-prod level on the
+        stand-in at d335a4c: ProdAddressesE2eProdTest 7 tests and ProdSmokeE2eProdTest 1 test, 0 failures, 0 errors. No
+        request went to prod.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2]
