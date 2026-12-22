@@ -1,0 +1,21 @@
+# PLAN-003/TASK-6, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-6
+type: human_task_confirm
+task: PLAN-003/TASK-6
+date: '2026-12-22'
+plan_version: 2
+runbook: sdlc/artifacts/custom-domain/runbooks/TASK-6.md
+definition_of_done:
+- item: Test case confirmed (TC-5.1.1), with its checklist filled in
+  confirmed: true
+- item: Every item of the Outputs table in runbooks/TASK-6.md is filled in
+  confirmed: true
+- item: SES receiving in eu-central-1 and the prices are confirmed, or a blocking
+    question is raised
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-22T13:21:45Z'
