@@ -1,7 +1,7 @@
 """Shared by every sdlc/run command (sdlc/tools/run.py): the product's settings and active Plan, read once on import,
 and the helpers the steps share: git, the platform and agent adapters, task state, reports, timings, bookkeeping
 change requests, usage entries, and the autonomous run mode's settings and digest file."""
-import datetime, glob, importlib.util, json, os, re, subprocess, sys, tempfile, time, yaml
+import contextlib, datetime, glob, importlib.util, json, os, re, subprocess, sys, tempfile, threading, time, yaml
 from sdlc_lib import brief_of, find_root, map_task_id, renumbering_commits, renumberings, task_from_title
 
 
@@ -107,6 +107,34 @@ def report(done, found=None, nxt=None, waiting=None, ok=True):
         print(f"Waiting for: {waiting}")
     print('=' * 72)
     sys.exit(0 if ok else 1)
+
+
+def progress(msg):
+    """One line that says what just happened or starts now, with the time. Whoever watches a run in the terminal reads
+    these. A single write, so lines of parallel threads don't mix."""
+    sys.stdout.write(f'━━ [{datetime.datetime.now():%H:%M:%S}] {msg}\n')
+    sys.stdout.flush()
+
+
+ALIVE_S = 120   # seconds between two "still running" lines
+
+
+@contextlib.contextmanager
+def still_running(what):
+    """While the block runs, a line every ALIVE_S seconds: `what` still runs, and for how long. It says that the command
+    is waiting, not that the agent or the pipeline makes progress."""
+    done, t0 = threading.Event(), time.monotonic()
+
+    def beat():
+        while not done.wait(ALIVE_S):
+            progress(f'… still running: {what} ({_fmt_s(time.monotonic() - t0)} so far)')
+    t = threading.Thread(target=beat, daemon=True)
+    t.start()
+    try:
+        yield
+    finally:
+        done.set()
+        t.join()
 
 
 def state_path(task):
@@ -255,7 +283,8 @@ def _local_check(subject, name, cmd, cwd):
     """Run one local check, timed. Returns the CompletedProcess."""
     print(f"Local check: {name} …", flush=True)
     t0 = time.monotonic()
-    p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
+    with still_running(f'local check {name}, {subject}'):
+        p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
     took = time.monotonic() - t0
     _timing(subject, 'local_check', name, took, result='pass' if p.returncode == 0 else 'fail')
     print(f"Local check: {name}: {'pass' if p.returncode == 0 else 'FAIL'} in {_fmt_s(took)}", flush=True)
@@ -266,8 +295,10 @@ def _wait_pipeline(plat, number, subject, **kw):
     """plat.wait_for_checks, timed: the wall-clock wait, and, where the adapter reports them, each job's queue and run
     time. Prints one Timings line (so it reaches the task log) and returns what wait_for_checks returns."""
     t0, wall0 = time.monotonic(), datetime.datetime.now(datetime.timezone.utc)
-    passed, checks = plat.wait_for_checks(number, **kw)
+    with still_running(f'the pipeline of #{number}'):
+        passed, checks = plat.wait_for_checks(number, **kw)
     waited = time.monotonic() - t0
+    progress(f"Pipeline of #{number} {'passed' if passed else 'FAILED'} after {_fmt_s(waited)}")
     _timing(subject, 'pipeline_wait', f'#{number}', waited, result='pass' if passed else 'fail')
     jobs = []
     if hasattr(plat, 'check_timings'):
@@ -335,8 +366,9 @@ def run_agent(st, task, phase, role_at, out_name, packet=None, packet_hash=None,
         cmd += ['--model', model]
     if os.path.exists(summary):
         os.unlink(summary)
-    print(f'Running the {role} agent for {task} (this can take a while)…', flush=True)
-    p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+    progress(f'Running the {role} agent for {task} (this can take a while)…')
+    with still_running(f'the {role} agent, {task}'):
+        p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
     sys.stderr.write(p.stderr)
     s = json.load(open(summary, encoding='utf-8')) if os.path.isfile(summary) else None
     stop_on_agent_error(s, task, step or f'{phase} ({role})', summary, rerun or f'sdlc/run task {task}')
@@ -366,7 +398,7 @@ def _await_head(plat, number, sha, timeout_s=180):
 def _finish_bookkeeping(plat, cr, title, wt, what, cmd):
     """Wait for a bookkeeping change request's pipeline and merge it. Always removes the worktree `wt`.
     On a failed pipeline: report how to resume (the change request stays open)."""
-    print(f"{what}: {cr['url']} — waiting for the pipeline…", flush=True)
+    progress(f"{what}: {cr['url']} — waiting for the pipeline…")
     passed, checks = _wait_pipeline(plat, cr['number'], title)
     if wt:
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)

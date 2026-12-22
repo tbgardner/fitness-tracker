@@ -246,6 +246,10 @@ sdlc/run digest BRF-003 --confirm all    # or --confirm D-1,D-4; --overturn D-3 
   (`sdlc/run accept MS-n --signoff`); and the hard stops: money, accounts, secrets and platform settings, human review of
   identity, infra and release tasks, harness fixes, human tasks, repeated pipeline failures, escalated reviews,
   `needs_human` from a gate, and anything a step refuses. Each stop says what to run; then `sdlc/run auto BRF-NNN` again.
+- **What you see meanwhile:** a line with the time at each step: the agent starts, the change request opens, the pipeline
+  is awaited and has passed or failed, the review's outcome, the merge. During a long wait a "still running" line comes
+  every 2 minutes; it says that the command is waiting, not that the agent makes progress. The same lines go to
+  `.sdlc/auto/BRF-NNN.log`, which you can follow with `tail -f` (L-074).
 - **What it never hides:** every agent decision, AI gate approval and relaxed review mode is a digest entry in
   `sdlc/autonomy/BRF-NNN.yaml`, committed with the change request it belongs to. `sdlc/run status` shows how many wait for
   you. An overturn records your answer and says which command acts on it. A milestone's sign-off waits until its

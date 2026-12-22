@@ -66,7 +66,7 @@ class _TaskRun:
             report(f'nothing: {self.task} is a human task; `sdlc/run start {self.task}` shows its runbook.', ok=False)
         os.makedirs(STATE_DIR, exist_ok=True)
         self.log_path = os.path.join(STATE_DIR, f'{PLAN_ID}-{self.task}.task.log')
-        self.log = open(self.log_path, 'a', encoding='utf-8')
+        self.log = open(self.log_path, 'a', encoding='utf-8', buffering=1)   # by line: it can be followed
         self.log.write(f"\n=== sdlc/run task {self.task} — {datetime.datetime.now():%Y-%m-%d %H:%M:%S} ===\n")
         self.brief = autonomy_for(f'{PLAN_ID}/{self.task}')   # orchestrator card: Autonomous mode
         self.limits = {'picks': 2 if self.brief else 1, 'pipeline_fixes': 2, 'reruns': 1}
@@ -318,7 +318,13 @@ class _TaskRun:
         if outcome != 'approved':
             self.stop(f'task — {self.task}: the review outcome is {outcome!r}.')
         if self.run('S6 Merge', ['merge', self.task]) != 0:
-            if 'S6' not in load_state(self.task)['steps']:
+            st2 = load_state(self.task)
+            if st2.get('merge_refused') and 'S6' not in st2['steps']:
+                self.stop(f'task — {self.task}: approved, but the platform refused the merge.',
+                          found=[f"change request: {st2['change_request']['url']}", st2['merge_refused']],
+                          nxt=f'once the reason is gone (a check still running or failed, a conflict): '
+                              f'`sdlc/run task {self.task}` merges it')
+            if 'S6' not in st2['steps']:
                 self.stop(f'task — {self.task}: approved by the AI review; it waits for YOUR review and approval.',
                           found=[f"change request: {st['change_request']['url']}",
                                  f"review mode: {st.get('review_mode')}"],
