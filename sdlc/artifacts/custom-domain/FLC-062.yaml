@@ -1,0 +1,66 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the tech lead): the answer
+# to Q-TASK-12-1 did not start `sdlc/run flc TASK-12` by itself (a bug in framework 0.6.4, the same as for FLC-060).
+
+id: FLC-062
+version: 1
+type: maintenance          # one test's expectation; no product or infrastructure change
+title: "Let the CDK stack test accept the edge stacks in us-east-1"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-22: #594 merged (e7d04d8)
+resolves_questions: [PLAN-003/Q-TASK-12-1]
+origin: >
+  PLAN-003/TASK-12's Q-TASK-12-1 (2026-12-22, needs_change_in COMP-7): infra/test/database/fitness-table.test.ts expects exactly three
+  stacks, all in eu-central-1. ARCH-003 D-2 adds fitness-dev-edge and fitness-prod-edge in us-east-1 (the approved exception to
+  CON/P-8), so the test fails on TASK-12's branch, and TASK-12 may not change COMP-7's tests. The tech lead answered option 1: a
+  fast-lane change to the test.
+  Option 1 lists the five stacks. main has only three until TASK-12 merges, so that list would fail here, and this change must merge
+  before TASK-12. The test therefore accepts the edge stacks without requiring them; TASK-12's infra/test/app.test.ts requires both.
+created: 2026-12-22
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the edge stacks are ARCH-003 D-2, already approved
+  no_nfr_threshold_change: true
+  no_constitution_exception: true           # the exception to CON/P-8 is ARCH-003 D-2's
+  fits_one_task: true                       # size S: one test
+
+artifact_changes: []
+
+task:
+  id: FLC-062/TASK-1
+  title: "Let the CDK stack test accept the edge stacks in us-east-1"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-7]       # infra/test/database/fitness-table.test.ts
+  context:
+    - "ARCH-003 §4 D-2"
+    - "infra/test/database/fitness-table.test.ts: the first test"
+  change: >
+    The test still requires fitness-account, fitness-dev and fitness-prod, each in eu-central-1. Besides them it accepts only
+    fitness-dev-edge and fitness-prod-edge, and only in us-east-1. Any other stack or region fails, as before.
+  definition_of_done:
+    - "The infrastructure tests pass on main, without the edge stacks"
+    - "They pass with TASK-12's edge stacks"
+    - "sdlc validators pass"
+    - "Q-TASK-12-1 is closed on PLAN-003/TASK-12's change request as resolved by FLC-062"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-22 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
