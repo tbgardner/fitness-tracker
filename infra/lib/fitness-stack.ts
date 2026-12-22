@@ -3,6 +3,7 @@ import { Construct } from 'constructs';
 import { FitnessHttpApi } from './api/fitness-http-api';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import { ADDRESSES, EnvironmentName } from './config';
+import { domainHostedZone } from './domain/hosted-zone';
 import { FitnessTable } from './database/fitness-table';
 import { backendLambdaCode } from './identity/email/backend-code';
 import { CodeCatcher } from './identity/email/code-catcher';
@@ -82,6 +83,8 @@ export class FitnessStack extends Stack {
       userPool: this.identity.userPool,
       userPoolClients: [this.identity.mobileClient, this.identity.webClient],
       corsAllowedOrigin: this.webHosting.origin,
+      // Dev is served at its own API host (ARCH-003 D-4); prod keeps the generated endpoint until its own task.
+      domain: props.webCertificate && { apiHost: ADDRESSES[props.environmentName].apiHost, zone: domainHostedZone(this) },
     });
 
     // One asset for both functions of the backend.
@@ -116,7 +119,7 @@ export class FitnessStack extends Stack {
     new CfnOutput(this, 'UserPoolId', { value: this.identity.userPool.userPoolId });
     new CfnOutput(this, 'MobileAppClientId', { value: this.identity.mobileClient.userPoolClientId });
     new CfnOutput(this, 'WebAppClientId', { value: this.identity.webClient.userPoolClientId });
-    new CfnOutput(this, 'ApiUrl', { value: this.httpApi.api.apiEndpoint });
+    new CfnOutput(this, 'ApiUrl', { value: this.httpApi.url });
     // The web app's address (COMP-8), where the browser e2e tests open it.
     new CfnOutput(this, 'WebAppUrl', { value: this.webHosting.origin });
 
