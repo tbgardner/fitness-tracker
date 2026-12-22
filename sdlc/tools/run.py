@@ -130,7 +130,7 @@ Exit code 1 when the step failed or isn't allowed now."""
 #   run_task       task (the steps in order)
 #   run_finish     ship, accept, consolidate, archive, release, close and confirm
 #   run_auto       use, wave, auto and digest
-import argparse
+import argparse, sys
 from run_core import BASE
 from run_gates import STEP_KIND, cmd_answer, cmd_approve, cmd_draft
 from run_revise import cmd_revise
@@ -330,6 +330,9 @@ def main():
                                                         'the digest lists it')
     p.set_defaults(fn=cmd_done)
     a = ap.parse_args()
+    # Each line at once, also into a pipe: `auto`, `wave` and `task` read each other's output through one, and Python
+    # would hold it back until a block is full or the step ends (L-074).
+    sys.stdout.reconfigure(line_buffering=True)
     a.fn(a)
 
 

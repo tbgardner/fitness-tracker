@@ -224,10 +224,24 @@ def download_test_results(run_id, dest, patterns=('*results*',)):
     return None if p.returncode == 0 else ((p.stderr or p.stdout or '').strip()[:300] or 'gh run download failed')
 
 
+# GitHub's refusal while a required check hasn't finished on the head; one that failed reads "is failing".
+CHECK_PENDING = re.compile(r'required status checks? .*?\b(is|are) (expected|pending|queued|waiting|in progress)', re.I)
+MERGE_WAIT_S, MERGE_RETRY_S = 1800, 30
+
+
 def merge_change_request(number, title, sha):
-    """Squash-merge the change request, only if its head is still `sha`. Returns the merge commit's sha."""
-    return _api(f'{REPO}/pulls/{number}/merge', '-f', 'merge_method=squash', '-f', f'commit_title={title}',
-                '-f', f'sha={sha}', method='PUT')['sha']
+    """Squash-merge the change request, only if its head is still `sha`. Returns the merge commit's sha. While GitHub
+    refuses because a required check hasn't finished, wait and try again; any other refusal raises at once."""
+    start = time.time()
+    while True:
+        try:
+            return _api(f'{REPO}/pulls/{number}/merge', '-f', 'merge_method=squash', '-f', f'commit_title={title}',
+                        '-f', f'sha={sha}', method='PUT')['sha']
+        except RuntimeError as e:
+            if not CHECK_PENDING.search(str(e)) or time.time() - start > MERGE_WAIT_S:
+                raise
+        print(f'#{number}: a required check has not finished; trying the merge again in {MERGE_RETRY_S} s', flush=True)
+        time.sleep(MERGE_RETRY_S)
 
 
 def rerun_failed_jobs(number):
