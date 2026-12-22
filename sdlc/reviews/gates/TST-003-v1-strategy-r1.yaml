@@ -1,0 +1,65 @@
+id: GATE-TST-003-v1-strategy-r1
+type: gate
+artifact: TST-003
+version: 1
+part: strategy
+round: 1
+date: 2026-12-22
+stands_in_for: tech_lead
+agent: gate-reviewer@2 (Claude Code / claude-opus-5-5)
+author: test-design@4
+outcome: approve
+summary: 'Checked the strategy part of TST-003 v1 against the Test design rules (4, 5, 8–14), the run 3c Musts of test-design@4,
+  ARCH-003 v1 (§3, §6, §7, §8, §10, §11.2, §12, D-2 to D-9) and CON v2. Every case has a level defined in `strategy.levels`
+  (check_test.py: 36 cases, ACs 25/25, 27/36 automated); all 6 CP-003 NFRs have an `nfr_approach`; ownership, environments,
+  test data and exit criteria are filled. `paid_services` matches ARCH-003 §11.2 row for row: prod SES and prod Cognito are
+  manual only, dev keeps TST-001''s guards (FLC-046, FLC-047), prod requests are read-only, so CP-003/NFR-6 holds and nothing
+  adds cost, an account, a secret or a permission. The automation exception (9 manual cases, 75%) is accepted for the tech
+  lead: each manual case needs a prod mailbox, a store console or an AWS console read that §11.2 or ARCH-003 §9 keeps out
+  of automation. Q-1 and Q-2 stay inside the parents. Approved, with minor findings for the Plan.'
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: TC-6.2.1 / strategy.test_data
+  text: TC-6.2.1 is given "a prod account that does not exist in dev" at the e2e level, but `test_data` doesn't say which
+    account the dev test logs in with. No automated level may create or use a prod account (ARCH-003 §11.2), and a stored
+    prod password would be a secret. A test task could stop on this.
+  fix: Say in `test_data` that the test uses an example.com address and password that no dev account has (behaviourally the
+    same for the dev user pool), and no real prod credential. The Plan's test task can carry this if no new version is drafted.
+- id: G-2
+  severity: minor
+  where: TC-1.3.1, TC-7.1.1 (Q-2)
+  text: Under Q-2 (a), TC-1.3.1 runs at dev.fiare.app although its `given` says https://fiare.app, and TC-7.1.1 at infra level
+    proves the prod build's API address and HTTPS but not "the workout is shown in the Calendar" on prod. The rest is proven
+    on dev by TC-6.1.1 and TC-7.2.1 with the same build code, plus prod CORS in the CDK assertions. Q-2's answer relies on
+    "the PM's try-out of the prod web app and a prod build at acceptance", which the exit criteria don't name. This is inside
+    the parents (no case text changes, no cost) and a tech-lead level choice, so it doesn't block.
+  fix: Name the PM's prod try-out (log in on https://fiare.app, save a workout from a prod build) in `exit_criteria` or in
+    the Plan's acceptance task, so the acceptance report shows what stands in for the automated prod part. Q-2 stays in the
+    digest to confirm.
+- id: G-3
+  severity: minor
+  where: strategy.levels.e2e-prod; ARCH-003 §10
+  text: The e2e-prod level adds read-only test steps to the deploy workflow's prod job and a prod leg to `release-matrix.yml`
+    (today against dev only; Safari is webkit there and checked by hand at release, Q-TASK-55-1). ARCH-003 §10 says no workflow
+    logic changes; that refers to the address outputs, and §8 and §11.2 call for automated requests to prod, so this is consistent.
+    TC-1.1.1's four browsers only run when the release matrix is started by hand, so US-1's acceptance depends on that run.
+  fix: The Plan gives these workflow steps to a COMP-11 task and has the release matrix run (with its prod leg) before US-1's
+    acceptance, not only at release.
+- id: G-4
+  severity: note
+  where: strategy.paid_services (CloudFront (prod requests)); TC-7.1.2
+  text: The row names CloudFront only, while TC-7.1.2 sends plain HTTP to api.fiare.app (API Gateway). ARCH-003 §11.2's row
+    "HTTPS and HTTP requests to prod" covers both, and an HTTP API has no plain-HTTP listener, so nothing is billed.
+  fix: None needed; a later version may name the row as §11.2 does.
+- id: G-5
+  severity: note
+  where: strategy.automation_exception
+  text: 'Accepted by this AI gate in the tech lead''s place (conventions Test design rule 11). The 9 manual cases each carry
+    `physical_device_or_service`; automating TC-4.2.2 or TC-5.1.1 would need new read permissions for the pipeline roles (ARCH-003
+    §9: no new permission), the store and mail cases prod accounts, store keys or prod sends that §11.2 forbids. It goes to
+    the digest with the approval, where the tech lead can overturn it.'
+  fix: None needed.
+earlier_findings: []
+needs_human: null

@@ -6,7 +6,7 @@ id: TST-003
 type: test
 title: "Fiare — custom domain for the web app and account emails"
 version: 1
-status: draft
+status: approved
 parents:
   - id: CP-003
     version: 1   # cases are written from this
@@ -18,7 +18,7 @@ created: 2026-12-21
 updated: 2026-12-22
 approvals:
   cases: { by: "AI gate (gate-reviewer@2, claude-opus-5-5)", at: 2026-12-21 }       # PM
-  strategy: { by: null, at: null }    # tech lead
+  strategy: { by: "AI gate (gate-reviewer@2, claude-opus-5-5)", at: 2026-12-22 }    # tech lead
 
 strategy:
   levels:
