@@ -1,0 +1,78 @@
+id: REV-TASK-10-r2
+type: review
+task: PLAN-003/TASK-10
+change_request: "pull request #585"
+commit: "eb7b2e3236418505fd8f66464f4b2b14ee75e6e3"
+round: 2
+date: 2026-12-22
+packet: "68dbb2ffa184f490f342e06c928723cf61075765c997ab11133e15ad8edc8563"
+agents:
+  author: "implementation-test@7 (runtime and model not given)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Acceptance tests (compile all levels, helper, ui): success
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend): success; Acceptance gate (unit, contract, ui, infra): success
+  cases: pass              # Acceptance gate: success (TC-3.4.1 pending until TASK-27, as the DoD expects)
+  contract: pass           # Acceptance gate (contract): success; no contract change
+  security_scan: pass      # no separate security job is listed; pr-pipeline: success
+  scope: pass              # git diff --stat origin/main...HEAD: one file added, tests/acceptance/src/ui/.../PrivacyNoticeUiTest.kt (COMP-11); build.gradle.kts untouched
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeUiTest.kt:33 `tst_003_tc_2_2_1 the privacy-notice link of a prod build opens the prod notice address`: named after the case, with the TST-003 prefix"
+        - "Opens sign-up and the 'Read the notice' link, and asserts the target is exactly https://fiare.app/privacy and equals the build's web address plus /privacy (lines 36-44)"
+        - "Prod configuration at ui level: pr-pipeline.yml:217 `./gradlew :acceptance:uiTest -Pfitness.webUrl=https://fiare.app`. Shared code, so one run covers Android, iOS and web (TST-003 ui)"
+        - "Unchanged since round 1"
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeUiTest.kt:49 `tst_003_tc_3_4_1 a sign-up stores the version date the privacy notice carries after the contact change`"
+        - "When: opens the notice link from sign-up, accepts and signs up as new.user@example.com (lines 56-58)"
+        - "Then: the sent version (the app's PRIVACY_NOTICE_VERSION) is later than 2026-12-07 (lines 64-69), and the new account stores that same value (line 70)"
+        - "PLAN-003 v2 TASK-10 (PLAN-003.yaml:363-366, the answer c to Q-TASK-10-1) says to check against the constant and not to read the page. The page's date is proven by infra/test/web-hosting/fitness-web-hosting.test.ts:144-155, which compares the meta tag, the 'Version' line and SignUpScreen.kt's PRIVACY_NOTICE_VERSION. So the 'page shows' part of then is covered at the level the plan names"
+        - "Fails for the right reason before the implementation: SignUpScreen.kt:36 still has PRIVACY_NOTICE_VERSION = \"2026-12-07\", which is not later than VERSION_BEFORE_CONTACT_CHANGE. TASK-27 makes it pass"
+    - id: TC-3.5.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeUiTest.kt:74 `tst_003_tc_3_5_1 login with an older stored version shows the Calendar and no request to accept the notice`"
+        - "Given: stored version 2026-12-07 for verified.user@example.com (line 77). Then: signed in with the Calendar selected (lines 84-85), no node with 'privacy notice' text or description (lines 86-95), and the stored version unchanged (line 98)"
+        - "The extra signUp-call assertion is gone (round-1 F-2), so the test asserts only the case's then"
+  architecture_conformance:
+    - id: ARCH-003 §3.2
+      verdict: met
+      evidence:
+        - "Elements are found by the §3.2 words 'Read the notice' and 'I accept the privacy notice' through the support helpers. The link target is <web address>/privacy = https://fiare.app/privacy on prod"
+    - id: D-8
+      verdict: met
+      evidence:
+        - "TC-3.5.1 expects no version check at log-in, and the account keeps its version (PrivacyNoticeUiTest.kt:84-98): 'no code compares versions'"
+        - "Equality of the page and the app is left to the existing infra test (fitness-web-hosting.test.ts:144-155), as D-8 says ('The existing infra test keeps the page and the app equal')"
+  findings:
+    - id: F-4
+      severity: note
+      about: "TC-3.4.1 — PrivacyNoticeUiTest.kt:64-70"
+      text: >-
+        The test checks the sent value against 'later than 2026-12-07', not against one exact date, because the constant is
+        internal to :app. Together with the infra test (page = constant) this proves the case's then. If a future version
+        changes the date again, VERSION_BEFORE_CONTACT_CHANGE stays a fixed date and the test still holds. For information
+        only.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - "REV-TASK-10-r1/F-1: PLAN-003 v2 (answer c to Q-TASK-10-1) now says the ui test checks against PRIVACY_NOTICE_VERSION and does not read the page, and that the infra test proves the page date. The test does that, and its comment (PrivacyNoticeUiTest.kt:60-63) says so"
+  - "REV-TASK-10-r1/F-2: the `callsOf(\"signUp\")` assertion was removed from TC-3.5.1 (commit fc9ebcf)"
