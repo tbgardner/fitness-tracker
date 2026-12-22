@@ -1,0 +1,47 @@
+id: GATE-PLAN-003-v1-r2
+type: gate
+artifact: PLAN-003
+version: 1
+part: null
+round: 2
+date: 2026-12-22
+stands_in_for: tech_lead
+agent: gate-reviewer@2 (Claude Code / claude-opus-5-5)
+author: planning@7
+outcome: approve
+summary: 'Round 2 of PLAN-003 v1. Checked the round-1 fix commit (39c4393) against the round-1 findings, sdlc/scope.yaml and
+  the repository layout, and re-read the changed tasks for new problems. G-1 (major) is resolved: TASK-14 and TASK-17 now
+  list COMP-11, TASK-20 and TASK-22 list COMP-4 and COMP-11, and their descriptions name infra/lib/fitness-stack.ts, infra/test/identity/
+  and the forwarder that TASK-22 exposes for TASK-23''s alarm. G-3 and G-4 are resolved in TASK-8, TASK-31 and runbooks/TASK-31.md.
+  G-2 was optional and stays as it is. The fixes add no cost, account, secret or permission; every task that touches COMP-4
+  or COMP-9 still has human review or is a human task. No blocking or major finding is left. Approved.'
+checklist: []
+findings: []
+earlier_findings:
+- id: GATE-PLAN-003-v1-r1/G-1
+  resolved: true
+  evidence: 'TASK-14 and TASK-17 components are [COMP-5, COMP-11]; TASK-20 and TASK-22 are [COMP-9, COMP-4, COMP-11]. COMP-11
+    owns infra/lib/* (fitness-stack.ts) and COMP-4 owns infra/test/identity/** (sdlc/scope.yaml). TASK-14 and TASK-17 say
+    the host and zone pass through infra/lib/fitness-stack.ts, which writes ApiUrl. TASK-22 says the prod stack exposes the
+    forwarder function for TASK-23''s alarm. TASK-20 and TASK-22 keep review: human.'
+- id: GATE-PLAN-003-v1-r1/G-2
+  resolved: false
+  evidence: 'Not changed: TASK-21 still has no dependencies and keeps its number. Round 1 marked the fix optional in this
+    version; minor, does not block. check_plan finds no task that depends on a higher number.'
+- id: GATE-PLAN-003-v1-r1/G-3
+  resolved: true
+  evidence: TASK-8's description now says TC-6.2.1 logs in at dev.fiare.app with an example.com address and password that
+    no dev account has, and uses no prod account and no secret.
+- id: GATE-PLAN-003-v1-r1/G-4
+  resolved: true
+  evidence: TASK-31's description and definition of done add a log-in on https://fiare.app and a workout saved from a prod
+    build, with a screenshot, as the manual replacement for the prod part of TC-1.3.1 and TC-7.1.1 (TST-003/Q-2). runbooks/TASK-31.md
+    has the new step 5 and an Outputs row. It uses the accounts the task already signs up, so no extra cost (ARCH-003 §11.2).
+- id: GATE-PLAN-003-v1-r1/G-5
+  resolved: true
+  evidence: Note only; no change needed. TASK-30 still saves the two store-console fields and submits nothing.
+- id: GATE-PLAN-003-v1-r1/G-6
+  resolved: true
+  evidence: Note only. The round-1 fixes add no cost, account, secret or permission beyond ARCH-003 v1. Q-1's agent decision
+    is unchanged and stays inside the parents.
+needs_human: null

@@ -2,7 +2,7 @@ id: PLAN-003
 type: plan
 title: Fiare — custom domain for the web app and account emails
 version: 1
-status: draft
+status: approved
 parents:
 - id: ARCH-003
   version: 1
@@ -12,8 +12,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: '2026-12-22'
 updated: '2026-12-22'
-approved_by: null
-approved_at: null
+approved_by: "AI gate (gate-reviewer@2, claude-opus-5-5)"
+approved_at: 2026-12-22
 milestones:
 - id: MS-1
   name: Dev on the domain
