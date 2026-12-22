@@ -71,7 +71,8 @@ done
 # 4. The browser e2e level against the stand-in. Test failures don't fail the build (check_cases.py gates the JUnit results), so the
 #    results are in tests/acceptance/build/test-results/e2eBrowserTest/.
 status=0
-PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" "$@" || status=$?
+PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" \
+  "-Pacceptance.apiUrl=http://127.0.0.1:$web_port" "$@" || status=$?
 # What the stand-in printed (its own errors only: an error's class, never an email, a code or a token).
 sed '/standin ready/d' "$work/standin.log" | sort | uniq -c | sed 's/^/stand-in: /' || true
 echo "Results: tests/acceptance/build/test-results/e2eBrowserTest/ (screenshots: tests/acceptance/build/e2e-artifacts/)"

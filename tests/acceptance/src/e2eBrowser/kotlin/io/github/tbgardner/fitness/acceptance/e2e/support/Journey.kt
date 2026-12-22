@@ -180,9 +180,17 @@ class Accounts(private val caseId: String = "") : AutoCloseable {
 /** One browser session of a visitor on the web app in dev, with screenshots saved per case (build/evidence/<case-id>/). */
 class Visitor(private val caseId: String, private val browser: Browser) : AutoCloseable {
     private var context: BrowserContext = newBrowserContext(browser, null)
-    var page: Page = context.newPage().also { it.navigate(DevStack.WEB_APP_URL) }
+    internal lateinit var log: RequestLog
+        private set
+    var page: Page = openFirstScreen()
         private set
     private var shots = 0
+
+    /** A new page on the web app, with its network log attached before the first request. */
+    private fun openFirstScreen(): Page = context.newPage().also {
+        log = RequestLog(it)
+        it.navigate(DevStack.WEB_APP_URL)
+    }
 
     fun screenshot(what: String) {
         val dir = File(System.getProperty("acceptance.artifactsDir") ?: "build/evidence", caseId).also { it.mkdirs() }
@@ -356,7 +364,7 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     fun restartInTimeZone(zoneId: String) {
         context.close()
         context = newBrowserContext(browser, zoneId)
-        page = context.newPage().also { it.navigate(DevStack.WEB_APP_URL) }
+        page = openFirstScreen()
     }
 
     override fun close() = context.close()
