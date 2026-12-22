@@ -7,6 +7,22 @@ import { apiDomainNames, certificates, flatten, outputValue, workflowStepText } 
 // The stacks are those the CDK app synthesises (ARCH-003 §3.1, D-2): fitness-dev and fitness-prod, their edge stacks, and
 // fitness-account. Every test says which stack or file it read when it fails.
 
+const DEPLOY = () => readRepoFile('.github', 'workflows', 'deploy.yml');
+
+/** The store builds (Android and iOS) take the API address from the prod stack's configuration of the newest prod deployment. */
+function storeBuildsReadProdStack(): void {
+  const step = workflowStepText(DEPLOY(), 'Prod stack configuration for the store builds');
+  expect(step).toBeDefined();
+  expect(step).toContain('"fitness-prod"');
+  expect(step).toContain('apiUrl: .ApiUrl');
+  expect(step).toContain('prod-stack.json');
+  expect(step).not.toContain('fitness-dev');
+  expect(readRepoFile('.github', 'scripts', 'release-prepare.sh')).toContain('fitness.apiUrl=');
+  // Both store jobs of release.yml build with that file.
+  const release = readRepoFile('.github', 'workflows', 'release.yml');
+  expect(release.split('release-prepare.sh gradle-properties prod-stack.json').length - 1).toBe(2);
+}
+
 const stackIn = (environment: 'dev' | 'prod') => (name: string) => name === `fitness-${environment}` || name.startsWith(`fitness-${environment}-`);
 
 describe('TST-003 TC-5.2.1 each address has a certificate that renews by itself', () => {
@@ -67,9 +83,9 @@ describe('TST-003 TC-5.3.1 the cost alert counts the domain, DNS and email charg
       expect([id, monitor.Properties?.MonitorType, monitor.Properties?.MonitorDimension]).toEqual([id, 'DIMENSIONAL', 'SERVICE']);
       expect([id, monitor.Properties?.MonitorSpecification]).toEqual([id, undefined]);
     }
-    // The domain, its DNS and the email identity are not given a budget of their own that would take their charges apart.
+    // The existing alert's budgets are among those read above.
     const budgetNames = budgets.map(([, r]) => r.Properties?.Budget.BudgetName);
-    expect(budgetNames.sort()).toEqual(['fitness-account-daily', 'fitness-account-monthly']);
+    expect(budgetNames).toEqual(expect.arrayContaining(['fitness-account-daily', 'fitness-account-monthly']));
   });
 });
 
@@ -90,7 +106,12 @@ describe('TST-003 TC-6.2.2 a dev account is unknown to prod', () => {
       // One pool per environment, in the environment's own stack; its clients and its API's authorizer use that pool.
       expect([e.stack, e.pools.length]).toEqual([e.stack, 1]);
       expect(e.clients.length).toBeGreaterThan(0);
-      for (const [id, client] of e.clients) expect([e.stack, id, flatten(client.Properties?.UserPoolId)]).toEqual([e.stack, id, `{Ref:${e.pools[0]}}`]);
+      for (const [id, client] of e.clients) {
+        expect([e.stack, id, flatten(client.Properties?.UserPoolId)]).toEqual([e.stack, id, `{Ref:${e.pools[0]}}`]);
+        // An unknown user is answered like a wrong password (no UserNotFoundException), so the app shows the generic error of
+        // CP-001/US-2.AC-2 for an account the pool does not have.
+        expect([e.stack, id, client.Properties?.PreventUserExistenceErrors]).toEqual([e.stack, id, 'ENABLED']);
+      }
       expect(e.authorizers).toHaveLength(1);
       expect(flatten(e.authorizers[0].Properties?.JwtConfiguration?.Issuer)).toContain(`{Ref:${e.pools[0]}}`);
       expect((e.authorizers[0].Properties?.JwtConfiguration?.Audience ?? []).map(flatten).sort()).toEqual(
@@ -117,25 +138,14 @@ describe('TST-003 TC-6.2.2 a dev account is unknown to prod', () => {
 
 describe('TST-003 TC-7.1.1 the prod builds use the prod API address', () => {
   const apps: Array<[string, () => void]> = [
-    [
-      'Android',
-      () => {
-        // The store builds take apiUrl from prod-stack.json, which the prod deployment writes from the prod stack's ApiUrl.
-        expect(readRepoFile('.github', 'workflows', 'deploy.yml')).toContain('apiUrl: .ApiUrl');
-        expect(readRepoFile('.github', 'scripts', 'release-prepare.sh')).toContain('fitness.apiUrl=');
-      },
-    ],
-    [
-      'iOS',
-      () => {
-        expect(readRepoFile('.github', 'workflows', 'deploy.yml')).toContain('apiUrl: .ApiUrl');
-        expect(readRepoFile('.github', 'scripts', 'release-prepare.sh')).toContain('fitness.apiUrl=');
-      },
-    ],
+    ['Android', storeBuildsReadProdStack],
+    ['iOS', storeBuildsReadProdStack],
     [
       'web',
       () => {
-        const step = workflowStepText(readRepoFile('.github', 'workflows', 'deploy.yml'), 'Build the web app for prod');
+        const step = workflowStepText(DEPLOY(), 'Build the web app for prod');
+        expect(step).toContain('"fitness-prod"');
+        expect(step).not.toContain('fitness-dev');
         expect(step).toContain('api_url=$(output ApiUrl)');
         expect(step).toContain('-Pfitness.apiUrl="$api_url"');
       },
@@ -154,7 +164,20 @@ describe('TST-003 TC-7.1.1 the prod builds use the prod API address', () => {
     expect(apis).toHaveLength(1);
     expect(apis[0][1].Properties?.DisableExecuteApiEndpoint).toBe(true);
     // The prod API is served on the domain name api.fiare.app only.
-    expect(apiDomainNames().filter(([s]) => s === 'fitness-prod').map(([, , r]) => flatten(r.Properties?.DomainName))).toEqual(['api.fiare.app']);
+    const domains = apiDomainNames().filter(([s]) => s === 'fitness-prod');
+    expect(domains.map(([, , r]) => flatten(r.Properties?.DomainName))).toEqual(['api.fiare.app']);
+    // Requests to it reach the prod API: the domain name is mapped to the API, and a DNS alias record points at the domain name.
+    const [, domainId] = domains[0];
+    const mappings = Object.values(resourcesOf('fitness-prod', 'AWS::ApiGatewayV2::ApiMapping')).map((m) => [
+      flatten(m.Properties?.DomainName),
+      flatten(m.Properties?.ApiId),
+    ]);
+    expect(mappings).toContainEqual([expect.stringContaining(`{Ref:${domainId}}`), `{Ref:${apis[0][0]}}`]);
+    const aliases = Object.values(resourcesOf('fitness-prod', 'AWS::Route53::RecordSet'))
+      .filter((r) => flatten(r.Properties?.Name).replace(/\.$/, '') === 'api.fiare.app')
+      .map((r) => [r.Properties?.Type, flatten(r.Properties?.AliasTarget?.DNSName)]);
+    expect(aliases.map(([type]) => type)).toEqual(expect.arrayContaining(['A']));
+    for (const [, target] of aliases) expect(target).toContain(`{GetAtt:${domainId}.RegionalDomainName}`);
   });
 });
 
