@@ -1,0 +1,65 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the tech lead).
+
+id: FLC-066
+version: 1
+type: maintenance          # build tooling only: no product, infrastructure or test behaviour changes
+title: "Type-check the infrastructure tests once, not again in every test file"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  The tech lead asked what would shorten the pipeline waits of BRF-002 (2026-12-23: 3 h 35 min in 86 waits). "CDK synth and diff" is
+  the slowest job of almost every pull request that changes infra/. ts-jest type-checks each test file, with all of
+  aws-cdk-lib's types, although `npm run build` and test-acceptance.sh already type-check the same files with tsc. In run 51378454414
+  (#628) the unit tests took 208 s and the infra acceptance tests 92 s, mostly for that. The tech lead approved removing the repeat.
+created: 2026-12-23
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one compiler option
+
+artifact_changes: []
+
+task:
+  id: FLC-066/TASK-1
+  title: "Type-check the infrastructure tests once, not again in every test file"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]      # infra/tsconfig.json
+  context:
+    - "infra/tsconfig.json, infra/tsconfig.acceptance.json (extends it)"
+    - "infra/jest.config.js, infra/jest.acceptance.config.js: ts-jest"
+    - ".github/workflows/pr-pipeline.yml: job infra"
+  change: >
+    infra/tsconfig.json sets isolatedModules, so ts-jest only transpiles each test file. tsc still type-checks everything:
+    `npm run build` before the unit tests (pr-pipeline, deploy, sdlc/run's local check) and the tsc step of test-acceptance.sh. No
+    test, stack or workflow changes. `npm test` or `npm run test:cases` run alone no longer reports type errors; run
+    `npm run build` for those.
+  definition_of_done:
+    - "The same infrastructure tests run with the same results as before"
+    - "A type error in a unit test or an infra acceptance test still fails the build"
+    - "The pull-request pipeline passes, and its job \"CDK synth and diff\" is faster than in #628"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
