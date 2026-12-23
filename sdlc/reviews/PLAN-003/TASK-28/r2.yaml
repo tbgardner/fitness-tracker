@@ -1,0 +1,57 @@
+id: REV-TASK-28-r2
+type: review
+task: PLAN-003/TASK-28
+change_request: "pull request #635"
+commit: "4fcd4daf29de5dbedd407887a99e80e46eab0ec3"
+round: 2
+date: 2026-12-23
+packet: "32aaf6e830c86b6b815918291e2ff7087dc6aaa00ded4e5782d905aa754af643"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; build jobs skipped because the pipeline sorted this as a docs-only change
+  tests: pass              # existing test jobs skipped (docs-only change); no code changed
+  cases: pass              # the pipeline skipped the acceptance gate. I ran it locally on 4fcd4da in infra/: tsc -p tsconfig.acceptance.json passes; jest -t "TC-5.4.1" gives 1 passed
+  contract: pass           # skipped; no contract change
+  security_scan: pass      # skipped; no code change
+  scope: pass              # the diff touches only infra/README.md (COMP-11); no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators: success"
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-003/US-5.AC-4
+      verdict: met
+      evidence:
+        - "Renewal date: infra/README.md:31 (2027-12-21). Yearly fee: infra/README.md:32 ($20 / year), matching runbooks/TASK-6.md Outputs"
+        - "infra/README.md:37: 'The monthly, daily and anomaly cost alerts are expected to fire in the month the fee is billed; none of them is a fault'"
+  test_cases:
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "TST-003 TC-5.4.1 the Domain section of infra/README.md gives the renewal date, the yearly fee and the alert in the billing month (tests/acceptance/src/infra/domain-gate-mail.test.ts:275) PASSES locally on 4fcd4da"
+        - "It runs at the infra level and asserts all three parts of the case's then (lines 283-285). The third assertion is now met by the sentence at infra/README.md:37"
+  architecture_conformance:
+    - id: "ARCH-003 §10"
+      verdict: met
+      evidence:
+        - "The Domain section has the renewal date and fee (infra/README.md:29-32), the monthly, daily and anomaly alerts (:35-44), the forwarding parameter (:46-48) and how to re-run a failed forward (:50-63)"
+        - "The facts checked against the code in round 1 are unchanged. Only the wording at :37, :44 and :48 changed"
+  findings:
+    - id: F-5
+      severity: note
+      about: "local infra acceptance run (outside the task)"
+      text: "The full local infra suite on 4fcd4da still fails two tests, as in round 1. TST-003 TC-3.2.1 is about the privacy notice. TST-003 TC-7.3.1 finds generated addresses in app/build.gradle.kts, contracts/openapi.yaml, infra/lib/api/fitness-http-api.ts, ROADMAP.md and FitnessApiClient.kt. Neither failure involves infra/README.md. Both are other tasks' cases."
+      suggestion: "None for this task. F-4 still stands for the orchestrator: a change to a file an acceptance test reads should run that test level in the pipeline."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]
