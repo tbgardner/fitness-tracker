@@ -1,0 +1,129 @@
+id: REV-TASK-16-r1
+type: review
+task: PLAN-003/TASK-16
+change_request: "pull request #609"
+commit: "048932c1c735d89633fa37175088c6a72377742e"
+round: 1
+date: 2026-12-23
+packet: "b97481b5c90bbe89b811a78173b58d7b86e76bd57a158c6240414fb4fa591c73"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; CDK synth and diff; Kotlin unit tests
+  tests: pass              # Kotlin unit tests; Acceptance tests (compile all levels, helper, ui); infra job (jest, infra acceptance)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # no contract change; contract level unchanged (TST-003 strategy)
+  security_scan: pass      # no separate scan job reported; pr-pipeline success
+  scope: pass              # Which parts changed: success; diff is infra/** (COMP-8, COMP-11) and .github/workflows/pr-pipeline.yml (COMP-11)
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-003/US-1.AC-1
+      verdict: met
+      evidence:
+        - "infra/bin/fitness.ts:21 (prod gets edge.certificate)"
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:122-123 (domainNames webHost + redirect hosts, certificate)"
+        - "infra/lib/domain/edge-certificate.ts:16-20 (fiare.app with SAN www.fiare.app, DNS-validated)"
+        - "web-address.test.ts 'prod web address' › 'the distribution has fiare.app and www.fiare.app, the edge certificate, and redirects to HTTPS'"
+        - "e2e-prod check in TASK-18"
+    - id: CP-003/US-1.AC-2
+      verdict: met
+      evidence:
+        - "ViewerProtocolPolicy redirect-to-https asserted in the same test"
+        - "e2e-prod check in TASK-18"
+    - id: CP-003/US-1.AC-3
+      verdict: met
+      evidence:
+        - "infra/lib/fitness-stack.ts:86 (corsAllowedOrigin = webHosting.origin = https://fiare.app)"
+        - "web-address.test.ts › 'WebAppUrl and the only CORS origin are https://fiare.app'"
+        - "TST-003 TC-6.2.2 infra test asserts prod WebAppUrl and AllowOrigins ['https://fiare.app']"
+    - id: CP-003/US-1.AC-4
+      verdict: met
+      evidence:
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:33-47 (host check, 301 to https://fiare.app)"
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:132-135 (A and AAAA aliases for www.fiare.app)"
+        - "web-address.test.ts › 'A and AAAA alias records for both hosts'"
+        - "TST-003 TC-1.5.2 www /privacy {} answers 301 to https://fiare.app/privacy"
+    - id: CP-003/US-1.AC-5
+      verdict: met
+      evidence:
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:36-45 (query rebuilt from parsed form, path kept)"
+        - "TST-003 TC-1.5.2 test.each (three case examples, a parameter without a value, a multi-value parameter)"
+    - id: CP-003/US-2.AC-1
+      verdict: met
+      evidence:
+        - "infra/lib/web-hosting/fitness-web-hosting.ts:50-52 (/privacy rewrite after the redirect block)"
+        - "TST-003 TC-1.5.2 the apex host keeps the /privacy rewrite and is not redirected"
+        - "fitness-web-hosting.test.ts:99 (existing /privacy rewrite tests, still passing against PRIVACY_NOTICE_REWRITE = webViewerRequest())"
+  test_cases:
+    - id: TC-1.5.2
+      verdict: proven
+      evidence:
+        - "infra/test/web-hosting/web-address.test.ts:114-136, describe 'TST-003 TC-1.5.2 www redirects to the web address with path and query'"
+        - "Names start with 'TST-003 TC-1.5.2' (TC-1.5.2 also exists in an earlier Test design). JUnit via infra/jest.config.js lists them, e.g. 'TST-003 TC-1.5.2 www /privacy {} answers 301 to https://fiare.app/privacy'"
+        - "Uses the case's three examples exactly (/privacy; /?from=link; /privacy?from=a%20link&n=2), asserts 301 and Location. Runs the function as code the way the /privacy tests do (unit level per TST-003 strategy). 'No certificate error' is covered by the CDK certificate and alias assertions plus e2e-prod"
+        - "Ran locally: npx jest test/web-hosting, 35 passed"
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/CustomDomainE2eTest.kt:39 e2eTest(\"TST-003-TC-1.3.1\"), owned by the test task and unchanged here"
+        - "Enabled by prod WebAppUrl and CORS https://fiare.app (fitness-stack.ts:86, asserted in CDK tests). Runs after deployment, not on the pull request (DoD item 3, TASK-18)"
+    - id: TC-6.2.2
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:102 'TST-003 TC-6.2.2 prod logs in and checks tokens against its own user pool, and the web address fiare.app is prod only'"
+        - "Infra level, ran in the infra job; Acceptance gate (unit, contract, ui, infra) success"
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "fitness-web-hosting.ts:30-58: one viewer-request function. It checks the host first, answers 301 for www.fiare.app with path and query, and otherwise does the /privacy rewrite"
+        - "The query is rebuilt from the parsed form without decoding or encoding. A parameter without a value is written without '=' (line 41)"
+        - "fitness-web-hosting.ts:122,132-135: alternate names and A/AAAA aliases for both hosts. Redirect-to-HTTPS kept"
+        - "Dev keeps the rewrite-only function (redirectHosts [] in config.ts; fitness-web-hosting.test.ts:115 still passes)"
+    - id: CP-003/BR-1
+      verdict: met
+      evidence:
+        - "Host names come only from infra/lib/config.ts ADDRESSES (§3.1). Prod WebAppUrl is https://fiare.app, not the generated address (web-address.test.ts prod WebAppUrl assertions)"
+    - id: ARCH-003 §3.1
+      verdict: met
+      evidence:
+        - "config.ts redirectHosts ['www.fiare.app'] for prod only; WebAppUrl name kept, value https://fiare.app"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-1.5.2 / infra/test/web-hosting/web-address.test.ts:133-136"
+      text: "The test 'TST-003 TC-1.5.2 the apex host keeps the /privacy rewrite and is not redirected' carries the case ID but checks behaviour TC-1.5.2 doesn't state: the apex rewrite (D-3 'otherwise', US-2.AC-1). The two extra test.each rows (?flag, multi-value) are from the strategy and the D-3 consequences, so they are fine. The apex check is a useful test, but it makes TC-1.5.2's result depend on an expectation outside its then."
+      suggestion: "In a later commit, drop the case ID from the apex test's name (keep the test), for example 'the apex host keeps the /privacy rewrite (ARCH-003 D-3)'."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "D-3 query string at the real CloudFront runtime"
+      text: "The unit test feeds the function a hand-built event. Whether CloudFront passes 'a%20link' still encoded in querystring values, as D-3 assumes, can only be shown at runtime. The e2e-prod cases in TASK-18 (TC-1.4.x with /privacy?from=link) cover that."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "infra/lib/fitness-stack.ts:88-91"
+      text: "The prod API custom domain stays off until PLAN-003/TASK-17, as the Plan splits it. The prod CORS origin is already https://fiare.app, so until TASK-17 is deployed the prod web app at fiare.app calls the generated execute-api endpoint with the correct CORS origin. This matches the task description."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Decided by standing answer"
+      text: "Both SA-7 entries (the webViewerRequest() generator with PRIVACY_NOTICE_REWRITE as its rewrite-only form; the infra-unit JUnit folder uploaded with test-results-infra) are internal choices inside the task's paths that nobody outside the task sees. SA-7 fits both."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
