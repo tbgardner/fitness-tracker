@@ -502,3 +502,27 @@ jobs:
           path: infra/prod-stack.json
           if-no-files-found: error
           retention-days: 90
+      # PLAN-003/TASK-18 (TST-003 e2e-prod, ARCH-003 §11.2 "HTTPS and HTTP requests to prod"): read-only checks of the prod addresses
+      # after the deployment, with Chromium. No account, no secret, no sign-in and no data: the step passes no dev stack property
+      # and no credential, and the AWS session of this job is not needed by it (the level never reads it). The four browsers run
+      # in release-matrix.yml. A failure here fails the prod job after the deployment: the deployed version is what it checks.
+      - name: e2e-prod level against prod (Chromium)
+        run: ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest -Pacceptance.prodTarget=live -Pacceptance.browser=chromium
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-prod-results
+          path: |
+            tests/acceptance/build/test-results/e2eProdTest/
+            tests/acceptance/build/evidence/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/setup-python@v6
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.12'
+      - if: ${{ !cancelled() }}
+        run: pip install pyyaml==6.0.3
+      - name: check_cases.py (e2e-prod)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results/e2eProdTest e2e-prod
