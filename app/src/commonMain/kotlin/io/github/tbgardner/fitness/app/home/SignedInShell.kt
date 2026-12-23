@@ -30,6 +30,7 @@ import io.github.tbgardner.fitness.app.ui.StartButton
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.workouts.LogWorkoutScreen
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -45,6 +46,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSignOut: () -> Unit) {
     var shown by remember { mutableStateOf(HomeScreen.Calendar) }
     var loggingWorkout by remember { mutableStateOf(false) }
+    // The day selected on the calendar, which a new workout is logged on (CP-002/US-3.AC-2); every "Log workout" button uses it.
+    var calendarDay by remember { mutableStateOf<LocalDate?>(null) }
     var openedWorkout by remember { mutableStateOf<String?>(null) }
     // An exercise screen (picker, details, create) is shown over Log workout: the phone's bar is left out (SPEC-002/US-2.AC-8).
     var coversNavigation by remember { mutableStateOf(false) }
@@ -79,6 +82,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                 LogWorkoutScreen(
                                     apiClient,
                                     onSaved = { loggingWorkout = false },
+                                    day = calendarDay,
                                     onCoversNavigation = { coversNavigation = it },
                                 )
                             } else if (openedWorkout != null) {
@@ -93,6 +97,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                     apiClient,
                                     onOpenWorkout = { openedWorkout = it },
                                     onLogWorkout = { loggingWorkout = true },
+                                    onDay = { calendarDay = it },
                                     wide = wideCalendar,
                                 )
                             }

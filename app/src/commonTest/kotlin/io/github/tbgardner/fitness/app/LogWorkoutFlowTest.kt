@@ -7,10 +7,12 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.app.resources.Res
@@ -76,6 +78,34 @@ class LogWorkoutFlowTest {
     }
 
     @Test
+    fun aPastDaySelectedOnTheCalendarDatesTheWorkoutAtTheTimeOfNow() = savedFromTheCalendar("2026-11-12T18:30:00+02:00") {
+        selectDay("2026-11-12")
+    }
+
+    @Test
+    fun aFutureDaySelectedOnTheCalendarLeavesTheWorkoutDatedNow() = savedFromTheCalendar("2026-11-19T18:30:00+02:00") {
+        selectDay("2026-11-20")
+    }
+
+    @Test
+    fun aDaySelectedInAMonthNoLongerShownLeavesTheWorkoutDatedNow() = savedFromTheCalendar("2026-11-19T18:30:00+02:00") {
+        selectDay("2026-11-12")
+        press("Previous month")
+        waitForNode(dayCell("2026-10-01"))
+    }
+
+    /** Saves a workout started from the calendar after [select] and checks the date and time it is sent with. */
+    private fun savedFromTheCalendar(performedAt: String, select: suspend ComposeUiTest.() -> Unit) = runComposeUiTest {
+        val api = WorkoutApi()
+        openWithOneSet(api, onCalendar = select)
+
+        press("Save workout")
+
+        waitForNode(hasText("Log workout") and hasClickAction())
+        assertEquals(performedAt, api.created.single().performedAt.toString())
+    }
+
+    @Test
     fun aTextThatIsNoDateIsNotSent() = runComposeUiTest {
         val api = WorkoutApi()
         openWithOneSet(api)
@@ -128,24 +158,37 @@ class LogWorkoutFlowTest {
         onNode(hasText("Save workout") and hasClickAction()).assertExists()
     }
 
-    private suspend fun ComposeUiTest.openWithExercise(api: WorkoutApi) {
+    private suspend fun ComposeUiTest.openWithExercise(api: WorkoutApi, onCalendar: suspend ComposeUiTest.() -> Unit = {}) {
         val now = Instant.parse("2026-11-19T16:30:00Z")
         val clock =
             object : Clock {
                 override fun now() = now
             }
         setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2")) }
+        onCalendar()
         pressInView("Log workout")
         press("Add exercise")
         waitForNode(hasText("Bench Press") and hasClickAction())
         press("Bench Press")
     }
 
-    private suspend fun ComposeUiTest.openWithOneSet(api: WorkoutApi, weight: String = "60") {
-        openWithExercise(api)
+    private suspend fun ComposeUiTest.openWithOneSet(
+        api: WorkoutApi,
+        weight: String = "60",
+        onCalendar: suspend ComposeUiTest.() -> Unit = {},
+    ) {
+        openWithExercise(api, onCalendar)
         press("Add set to Bench Press")
         type("Bench Press set 1 reps", "10")
         type("Bench Press set 1 weight (kg)", weight)
+    }
+
+    private fun dayCell(isoDate: String) = hasContentDescription("Calendar day $isoDate", substring = true) and hasClickAction()
+
+    private suspend fun ComposeUiTest.selectDay(isoDate: String) {
+        waitForNode(dayCell(isoDate))
+        onNode(dayCell(isoDate)).performSemanticsAction(SemanticsActions.OnClick) { it() }
+        waitForIdle()
     }
 
     private fun ComposeUiTest.press(text: String) {

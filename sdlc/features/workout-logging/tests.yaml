@@ -17,7 +17,7 @@ cases:
   - CP-001/US-4.AC-2
   kind: positive
   level: ui
-  given: device time zone UTC+2 and current time 18:30 local
+  given: device time zone UTC+2, current time 18:30 local and no day selected on the calendar
   when: the user starts a new workout
   then: its date/time is today, 18:30
 - id: TST-001/TC-4.3.1
