@@ -1,6 +1,7 @@
 """sdlc/run revise (sdlc/tools/run.py): the Architecture, Test design and Plan versions an answer needs, drafted by their
 owning agents on one branch, then approved and merged with `--approve`."""
 import datetime, glob, hashlib, os, re, subprocess, sys, yaml
+import question_text
 from run_core import (ART_ID, BASE, PLAN, PLAN_ID, PLAN_PATH, QID, REMOTE, ROOT, STATE_DIR, _await_head,
     _finish_bookkeeping, ai_gate_allowed, autonomy_for, card_version, load_state, merged_tasks, need_state, need_task,
     open_tasks, platform, report, role_for, run_agent, save_state, sh, write_tmp)
@@ -27,18 +28,8 @@ def _task_reports(task):
 
 
 def _question_entries(text):
-    """{question id: entry text} for the question entries of one report: "- id: Q-…" (YAML) or "- **Q-…**" (the change
-    request's Open questions list), each with the lines indented under it. The last entry per id counts."""
-    out = {}
-    entry = re.compile(r'^([ \t]*)-[ \t]*(?:id:[ \t]*)?\**(' + QID + r')\b.*$', re.M)
-    for m in entry.finditer(text):
-        ind, lines = len(m.group(1)), [m.group(0)]
-        for line in text[m.end():].splitlines()[1:]:
-            if line.strip() and (len(line) - len(line.lstrip()) <= ind or line.lstrip().startswith(('#', '```'))):
-                break
-            lines.append(line)
-        out[m.group(2)] = '\n'.join(lines).rstrip()
-    return out
+    """{question id: its fullest entry} in one report, in whatever form the agent wrote it (question_text.py)."""
+    return {qid: q['text'] or '' for qid, q in question_text.read(text).items()}
 
 
 def _artifact_questions(task):
@@ -46,18 +37,23 @@ def _artifact_questions(task):
     entries with `changes_artifact: [PLAN-nnn]` (_shared.md §2). The latest report that has the entry counts."""
     out = {}
     for f in _task_reports(task):
-        for qid, body in _question_entries(open(f, encoding='utf-8').read()).items():
-            c = re.search(CHANGES_ART + r':[ \t]*\[?([^\]\n]*)', body)
-            if c and re.findall(ART_ID, c.group(1)):
-                out[qid] = (sorted(set(re.findall(ART_ID, c.group(1)))), body)
+        for qid, q in question_text.read(open(f, encoding='utf-8').read()).items():
+            body = q['text'] or ''
+            if q['arts']:
+                out[qid] = (sorted(set(q['arts'])), body)
+            elif q['arts'] is not None:   # stated as none
+                out.pop(qid, None)
             elif qid in out:
                 # a later entry without the field still has the newest wording, and the options the field was for
-                was = [l for l in out[qid][1].splitlines() if CHANGES_ART in l or '(recommended' in l]
-                out[qid] = (out[qid][0], '\n'.join([body] + was))
+                was = [l for l in out[qid][1].splitlines() if CHANGES_ART in l or RECOMMENDED.search(l)]
+                out[qid] = (out[qid][0], '\n'.join([body] + [l for l in was if l not in body]))
     return out
 
 
-OPTION = r'\boption\s+([A-Za-z]|\d)\b'
+# "Option B", "option (b)", "(b)"
+OPTION = r'(?:\boption\s+\(?|(?<=\()(?=\w\)))([A-Za-z]|\d)\b'
+RECOMMENDED = re.compile(OPTION + r'[^\n]{0,12}\(recommended|\brecommend(?:ed|ation)?\b[\s:*`]*(?:is\s+)?(?:option\s+)?\(?([A-Za-z]|\d)\b(?=\)|[.,;:*`]|\s*$)',
+                         re.I | re.M)
 
 
 def _options_that_change(entry):
@@ -68,7 +64,7 @@ def _options_that_change(entry):
         c = re.search(CHANGES_ART + r':[ \t]*(?:\[[^\]]*\]|\S+)(.*)', line)
         if not c:
             continue
-        cond = re.match(r'[\s,(#]*(?:only\s+)?(?:if|for|with|when)\b([^.:]*)', c.group(1), re.I)
+        cond = re.match(r'[\s,(#]*(?:only\s+)?(?:if|for|with|when|under|in)\b([^.:]*)', c.group(1), re.I)
         own = re.match(r'\s*[-*]\s*\**' + OPTION, line, re.I)
         found = re.findall(OPTION, cond.group(1), re.I) if cond else [own.group(1)] if own else []
         if cond and re.search(r'\boptions\b|\boption\s+\w\s*(?:,|/|and|or)\s*\w\b', cond.group(1), re.I):
@@ -81,19 +77,36 @@ def _options_that_change(entry):
 
 def _option_picked(answer, entry):
     """The option an answer picks, upper case ("Q-…: a", "Q-…: option B, because …", "the recommended one"), or None."""
-    said = re.sub(r'^\s*' + QID + r'\s*:?', '', answer).strip()
-    m = re.match(r'(?:' + OPTION + r'|([A-Za-z]|\d)(?=\s*(?:$|[.,;:)(—-])))', said, re.I)
+    said = re.sub(r'^[\s*`"\'(]+', '', question_text.split_answer(answer)[1])
+    choice = r'(?:option\s+\(?([A-Za-z]|\d)\b|\(?([A-Za-z]|\d)(?=\s*(?:$|[*`"\'.,;:)(—–-])))'
+    m = re.match(r'(?:(?:yes|ok|okay)\b[\s,.:—–-]*)?(?:(?:i(?:\'d|\'ll)?\s+)?(?:go(?:\s+(?:with|for))?|pick|choose|take|use|prefer|do)\s+)?'
+                 + choice, said, re.I)
     if m:
         return (m.group(1) or m.group(2)).upper()
     if re.match(r'(?:yes|ok|(?:take |use )?(?:the |your )?recommend\w*)\b', said, re.I):
-        r = re.search(OPTION + r'[^\n]{0,12}\(recommended', entry, re.I)
-        return r.group(1).upper() if r else None
+        r = RECOMMENDED.search(entry)
+        return (r.group(1) or r.group(2)).upper() if r else None
     return None
+
+
+def _option_asks_for(answer, entry):
+    """'artifact' or 'component' when a question names both an artifact and a component to change, and the text of the option
+    picked speaks of one of them only: "Option A: PLAN-003 adds …. Option B: a fast-lane change …" (PLAN-003/TASK-10)."""
+    f, pick = question_text.fields(entry), _option_picked(answer, entry)
+    if not (f['arts'] and f['needs'] and pick):
+        return None
+    own = [m for m in re.finditer(OPTION, entry, re.I)]
+    text = ' '.join(entry[m.end():(own[n + 1].start() if n + 1 < len(own) else len(entry))]
+                    for n, m in enumerate(own) if m.group(1).upper() == pick)
+    art, comp = any(x in text for x in f['arts']), bool(re.search(r'fast-lane|\bFLC\b', text, re.I))
+    return 'artifact' if art and not comp else 'component' if comp and not art else None
 
 
 def _changes_artifact(answer, entry):
     """False when the answer picks an option that needs no new artifact version, or closes the question as resolved."""
-    if re.match(r'\s*' + QID + r'\s*:?\s*resolved\b', answer, re.I):
+    if question_text.closes(answer):
+        return False
+    if _option_asks_for(answer, entry) == 'component':
         return False
     only, pick = _options_that_change(entry), _option_picked(answer, entry)
     return not (only and pick and pick not in only)
@@ -119,7 +132,9 @@ def _queue_revisions(st, task, answers, forced):
         m = re.match(r'\s*(' + QID + r')', x)
         qid = m.group(1) if m else '?'
         arts, entry = marked.get(qid) or ([], '')
-        if arts and not forced and not _changes_artifact(x, entry):
+        said = question_text.fields(x)['arts']   # the answer itself may name them: "Q-…: a. changes_artifact: [PLAN-001]"
+        arts = said or arts
+        if arts and not said and not forced and not _changes_artifact(x, entry):
             continue
         arts = arts or ([PLAN_ID] if forced else [])
         if not arts or any(r['question'] == qid and r['status'] in ('pending', 'open') for r in revs + new):

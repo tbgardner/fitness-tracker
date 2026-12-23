@@ -123,6 +123,7 @@ Exit code 1 when the step failed or isn't allowed now."""
 # imports only from the modules above it in this list:
 #   run_core       settings, the active Plan, and the helpers every command shares
 #   run_gates      approve, answer and draft (the artifact gates, and the AI gate)
+#   question_text  open questions and answers, read from free text
 #   run_revise     revise
 #   run_questions  what a task waits on: open questions, awaited artifact versions, outside blockers
 #   run_flc        flc and done (fast-lane changes)

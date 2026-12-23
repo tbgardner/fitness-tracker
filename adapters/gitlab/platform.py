@@ -174,8 +174,9 @@ def _failed(job):
     return job['status'] in ('failed', 'canceled') and not job.get('allow_failure')
 
 
-def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=30):
-    """Wait until every job of the head commit's newest pipeline has finished.
+def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=None):
+    """Wait until every job of the head commit's newest pipeline has finished. `interval_s`: seconds between two looks
+    (default: 5 for the first two minutes, then 10).
     Returns (passed, [(name, result, link)]); result is success, failure, skipped, ... or the job status on timeout."""
     start, jobs = time.time(), []
     while True:
@@ -185,7 +186,7 @@ def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=30)
             break
         if (not jobs and waited > appear_timeout_s) or waited > timeout_s:
             break
-        time.sleep(interval_s)
+        time.sleep(interval_s or (5 if waited < 120 else 10))
     rows = [(j['name'], _result(j), j['web_url']) for j in jobs] or [('(no checks reported)', 'missing', '')]
     return all(r[1] in ('success', 'skipped', 'neutral') for r in rows), rows
 

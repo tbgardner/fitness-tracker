@@ -4,10 +4,10 @@ repeated failures."""
 import datetime, os, subprocess, sys, yaml
 from run_core import (BASE, PLAN_ID, PLAN_PATH, REMOTE, ROOT, RUN_PY, STATE_DIR, autonomy_for, changed_paths,
     load_state, need_task, report, runner_only, save_state, sh, write_tmp)
-from run_revise import _rev_label, _revisions
+from run_revise import _queue_revisions, _rev_label, _revisions
 from run_questions import (_agent_status, _artifact_now, _round_artifact_version, _waited_artifacts, _waited_questions,
-    _waiting_report, stop_on_outside_blockers)
-from run_flc import _flc_status_on_disk, _flcs
+    _waiting_report, ignored_answers, stop_on_ignored_answers, stop_on_outside_blockers)
+from run_flc import _flc_status_on_disk, _flcs, _queue_flcs
 from run_steps import _counted_rounds
 
 
@@ -113,6 +113,23 @@ class _TaskRun:
         if self.run('S4 Fix — your answers (agent)', args) != 0 and \
                 (load_state(self.task) or {}).get('steps', [''])[-1] != 'S4':
             self.stop(f'task — {self.task}: the fix with your answers did not run (see above).')
+
+    def late_answers(self, st):
+        """An answer can come before the agent says what its question needs ("answered, needs_change_in: [COMP-8]" stands only
+        in its reply): queue that change now, from the answer the human gave, instead of asking for it again."""
+        left = {q: r['answer'] for q, r in (st.get('answers') or {}).items() if not r.get('started') and not r.get('closes')}
+        if not left:
+            return False
+        new = _queue_flcs(st, self.task, list(left.values()))
+        ignored = {q: x for q, x, _ in ignored_answers(self.task, st)}
+        new += _queue_revisions(st, self.task, [x for q, x in ignored.items() if not st['answers'][q].get('no_revise')], False)
+        for r in new:
+            st['answers'][r['question']]['started'] = True
+            print(f"{self.task}: your answer to {r['question']} (\"{r['answer']}\") needs a change in "
+                  f"{', '.join(r.get('components') or r['artifacts'])}: started now.", flush=True)
+        if new:
+            save_state(self.task, st)
+        return bool(new)
 
     def fast_lane(self, st):
         """An answer needs another component's change: draft it, approve it (AI gate), mark it done, or stop."""
@@ -429,9 +446,12 @@ def cmd_task(a):
         if last == 'S1':
             tr.run('S2 Implementation (agent)', ['implement', a.task])
             continue
+        if last in ('S2', 'S4', 'S3-failed') and tr.late_answers(st):
+            continue
         if last in ('S2', 'S4', 'S3-failed'):   # each of these leads to another agent round: is one any use?
             stop_on_outside_blockers(a.task, stop_fn=lambda done, **kw: tr.stop(done.replace('nothing: ', 'task — '),
                                                                                  **kw))
+            stop_on_ignored_answers(a.task, st, tr.stop)
         if last not in steps:
             tr.stop(f'task — {a.task}: unexpected state {last}.')
         steps[last](st, auto)

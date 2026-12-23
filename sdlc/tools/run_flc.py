@@ -7,7 +7,8 @@ from run_core import (BASE, BRANCH_RULE, CFG, PLAN_ID, PLAN_REL, QID, REMOTE, RO
     autonomy_for, card_version, load_state, need_state, need_task, platform, progress, report, run_agent, runner_only,
     save_state, sh, write_tmp)
 from run_gates import ART_DIR, _approval_problems, _approved_text, _artifact_file, _artifact_meta, _gate_approve
-from run_revise import _artifact_questions, _option_picked, _options_that_change, _question_entries, _task_reports
+import question_text
+from run_revise import _artifact_questions, _option_asks_for, _option_picked, _options_that_change, _question_entries, _task_reports
 from run_questions import _agent_status, _outside_blockers
 
 
@@ -151,7 +152,8 @@ def _flcs(st, *statuses):
 
 def _queue_flcs(st, task, answers):
     """Record a pending fast-lane change for each answer to an open or answered blocking question with `needs_change_in`
-    that no fast-lane record resolves yet (_outside_blockers). Returns the new entries."""
+    that no fast-lane record resolves yet (_outside_blockers), and to each answer that names the component itself
+    ("Q-…: a. needs_change_in: [COMP-8]"). Returns the new entries."""
     blockers = {q: (comps, fid) for q, comps, fid, _ in _outside_blockers(task)}
     flcs = st.setdefault('flcs', [])
     marked = _artifact_questions(task)
@@ -159,14 +161,17 @@ def _queue_flcs(st, task, answers):
     for x in answers:
         m = re.match(r'\s*(' + QID + r')', x)
         qid = m.group(1) if m else None
-        if qid not in blockers or blockers[qid][1] or re.search(r'\bresolved\b', x, re.I):
+        said = question_text.fields(x)['needs']
+        comps, fid = blockers.get(qid) or (None, None)
+        if not qid or not (said or comps) or fid or question_text.closes(x):
             continue   # not such a question, a record already resolves it, or the human is closing it
         entry = (marked.get(qid) or ([], ''))[1]
-        if _option_picked(x, entry) in _options_that_change(entry):
+        if not said and (_option_picked(x, entry) in _options_that_change(entry) or
+                         _option_asks_for(x, entry) == 'artifact'):
             continue   # the option picked is a new artifact version instead (_queue_revisions)
         if any(r['question'] == qid and r['status'] in ('pending', 'open', 'merged') for r in flcs + new):
             continue
-        new.append({'question': qid, 'answer': x, 'components': blockers[qid][0], 'status': 'pending',
+        new.append({'question': qid, 'answer': x, 'components': said or comps, 'status': 'pending',
                     'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')})
     flcs.extend(new)
     return new
