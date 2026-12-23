@@ -17,6 +17,9 @@
     "inlineSources": true,
     "experimentalDecorators": true,
     "strictPropertyInitialization": false,
+    // FLC-066: ts-jest then only transpiles each test file. The types are checked once, by `npm run build` (tsc) and by the tsc
+    // step of test-acceptance.sh, not again in every test file (30 to 60 s each in the pipeline).
+    "isolatedModules": true,
     "typeRoots": ["./node_modules/@types"]
   },
   "exclude": ["node_modules", "cdk.out"]
