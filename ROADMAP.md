@@ -11,7 +11,8 @@ to change the priorities; remove an item once its Brief is approved.
 | 3 | [Import workouts from a handwritten notebook with the camera](#3-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
 | 4 | [Improve workout logging and the calendar](#4-improve-workout-logging-and-the-calendar) | Idea |
 | 5 | [Show progress while logging in](#5-show-progress-while-logging-in) | Idea |
-| 6 | [Schedule workouts and get reminders](#6-schedule-workouts-and-get-reminders) | Idea |
+| 6 | [Send feedback from the app](#6-send-feedback-from-the-app) | Idea |
+| 7 | [Schedule workouts and get reminders](#7-schedule-workouts-and-get-reminders) | Idea |
 
 ## 1. Custom domain for the web app
 
@@ -98,7 +99,18 @@ Show that the app is working while it waits for the login request, on mobile web
   without a spinner, meant for content rather than a button), and whether the other account screens that wait the same
   way (sign up, verify your email, password reset) get it too.
 
-## 6. Schedule workouts and get reminders
+## 6. Send feedback from the app
+
+A "Send feedback" link in the app, for example in Profile, that lets people write to `contact@fiare.app` (agreed by Tibi,
+2026-12-23). Today the app has no way to send feedback. Ranked here because it is small and helps most once people use
+the app.
+
+- Needs `contact@fiare.app` to receive mail first, which is milestone 3 of item 1 (PLAN-003/MS-3).
+- Questions for the Brief: whether the link opens the user's email app or a form inside the app (more to build and run),
+  what happens on a device without an email app, and whether the message is filled in with the app version and platform,
+  which the user should see before sending.
+
+## 7. Schedule workouts and get reminders
 
 Plan a workout for a coming day, with its exercises and sets, and get a push notification that reminds you of it (Tibi,
 2026-12-23).
