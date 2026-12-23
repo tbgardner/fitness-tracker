@@ -39,6 +39,17 @@ describe('account-level budget stack', () => {
     }
   });
 
+  // TC-5.3.1 (CP-003/US-5.AC-3): registrar, Route 53 and SES charges count, so no budget filters by service, usage or tag.
+  test('TC-5.3.1: no budget filters out a charge, so the domain, DNS and email charges count', () => {
+    for (const resource of Object.values(template.findResources('AWS::Budgets::Budget'))) {
+      expect(resource.Properties.Budget.CostFilters).toBeUndefined();
+      expect(resource.Properties.Budget.PlannedBudgetLimits).toBeUndefined();
+      expect(resource.Properties.Budget.CostTypes?.IncludeSupport).toBeUndefined();
+    }
+    expect(JSON.stringify(template.toJSON())).not.toMatch(/CostFilters|Route 53|Amazon Route 53|Simple Email/);
+    expect(budget('MONTHLY').Budget.CostTypes).toBeUndefined();
+  });
+
   test('the monthly budget is $10 and alerts the topic at 80% and 100% of actual and 100% of forecast cost', () => {
     expect(budget('MONTHLY').Budget.BudgetLimit).toEqual({ Amount: 10, Unit: 'USD' });
     expect(budget('MONTHLY').NotificationsWithSubscribers).toEqual([
