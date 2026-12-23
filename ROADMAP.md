@@ -100,14 +100,16 @@ Show that the app is working while it waits for the login request, on mobile web
 
 ## 6. Schedule workouts and get reminders
 
-Plan a workout for a coming day and get a push notification about it (Tibi, 2026-12-23). Assumption, to confirm in the
-Brief: the notifications are reminders of scheduled workouts, not other kinds of message.
+Plan a workout for a coming day, with its exercises and sets, and get a push notification that reminds you of it (Tibi,
+2026-12-23).
 
 - New to the product: today a workout can't be dated in the future (CP-001/BR-10, US-4.AC-9), so a scheduled workout is
   either a kind of its own or changes that rule. It must not count towards the PRs or the previous performance.
-- Questions for scheduling: whether a scheduled workout holds only a date and time or also exercises and target sets
-  (close to routines, which BRF-001 Q-8 left out), whether it can repeat weekly, how the calendar tells it apart from a
-  logged one, how it becomes a logged workout, and what happens to one that is missed.
+- Decided by Tibi: a scheduled workout holds its planned exercises and sets, not only a date and time, and the
+  notifications are reminders of scheduled workouts.
+- Questions for scheduling: whether a planned set needs both reps and weight, whether a workout can repeat weekly or be
+  planned from an earlier one (close to routines, which BRF-001 Q-8 left out), how the calendar tells it apart from a
+  logged one, how the planned sets become the logged ones when the user trains, and what happens to one that is missed.
 - Questions for the reminders: whether the phone can set them itself or a server has to send them (more to build and
   run), whether the web app gets them too, how long before the workout they come, and how the user turns them off.
 - Related: the unfinished workout of item 2 and the calendar changes of item 4, which are better settled first.
