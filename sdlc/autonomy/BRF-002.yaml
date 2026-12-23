@@ -134,4 +134,6 @@ entries:
   subject: PLAN-003/TASK-20
   text: (standing answer) None.
   link: https://github.com/tbgardner/fitness-tracker/pull/619
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-23T15:18:23Z'
