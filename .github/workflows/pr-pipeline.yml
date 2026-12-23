@@ -308,7 +308,9 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: test-results-infra
-          path: tests/acceptance/build/test-results/infra/
+          path: |
+            tests/acceptance/build/test-results/infra/
+            tests/acceptance/build/test-results/infra-unit/
           if-no-files-found: ignore
           retention-days: 7
       - if: needs.changes.outputs.infra == 'true'

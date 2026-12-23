@@ -17,8 +17,8 @@ export function buildApp(app: App = new App()): App {
       environmentName,
       env: { account, region: REGION },
       crossRegionReferences: true,
-      // Dev is served at its own host (ARCH-003 D-3); prod keeps its CloudFront address until its own task.
-      webCertificate: environmentName === 'dev' ? edge.certificate : undefined,
+      // Each environment is served at its own web host (ARCH-003 D-3).
+      webCertificate: edge.certificate,
     });
   }
   return app;
