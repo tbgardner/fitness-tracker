@@ -10,23 +10,24 @@
 # v12: tests that only need a logged-in user reuse a fixed account of their own (FLC-046).
 # v13: no new test users once the month's sign-ups in dev reach the cap (FLC-047).
 # v14: the tests against dev run when the deploy workflow is started by hand, not on every merge (FLC-054).
+# v15: TC-4.2.1 has no day selected on the calendar (FLC-064, CP-001 v8).
 
 id: TST-001
 type: test
 title: "Fitness tracker — workout logging, history, calendar and PRs"
-version: 14
+version: 15
 status: approved
 parents:
   - id: CP-001
-    version: 7
+    version: 8
   - id: ARCH-001
     version: 13
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test agent)"
 created: 2026-11-20
-updated: 2026-12-14
+updated: 2026-12-23
 approvals:
-  cases: { by: "Tiberiu Gradinariu, through FLC-017", at: 2026-12-11 }
+  cases: { by: "Tiberiu Gradinariu, through FLC-064", at: 2026-12-23 }
   strategy: { by: "Tiberiu Gradinariu, through FLC-054", at: 2026-12-20 }
 
 strategy:
@@ -421,7 +422,7 @@ test_cases:
       when: "they log Barbell Bench Press with sets 60 kg × 10, 65 kg × 8, 70 kg × 6 and save",
       then: "the workout is stored and today shows a chest dot on the calendar" }
   - { id: TC-4.2.1, verifies: [CP-001/US-4.AC-2], kind: positive, level: ui,
-      given: "device time zone UTC+2 and current time 18:30 local",
+      given: "device time zone UTC+2, current time 18:30 local and no day selected on the calendar",
       when: "the user starts a new workout",
       then: "its date/time is today, 18:30" }
   - { id: TC-4.3.1, verifies: [CP-001/US-4.AC-3], kind: positive, level: integration,
@@ -954,3 +955,10 @@ changelog:
       FLC-054: strategy.levels.e2e and environments (dev): the integration and e2e tests against dev run in a deploy run started
       by hand from main, which also deploys to prod after they pass; a merge to main only deploys to dev. Cases unchanged. v13 was
       approved on 2026-12-18 by Tiberiu Gradinariu, through FLC-047.
+  - version: 15
+    date: 2026-12-23
+    author: "Claude (project thread), for the PM"
+    change: >-
+      FLC-064: parent CP-001 v8. TC-4.2.1's given says that no day is selected on the calendar; a selected day is covered by
+      TST-002 TC-3.2.1. Its when and then, every other case and the strategy unchanged. v14's cases were approved on 2026-12-11 by
+      Tiberiu Gradinariu, through FLC-017.

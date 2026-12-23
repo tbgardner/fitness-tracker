@@ -275,8 +275,8 @@ jobs:
           path: '**/build/reports/'
           retention-days: 7
 
-  # L-043: the infra acceptance tests (the theme and colour checks among them) run on every code change; the CDK unit
-  # tests, synth and diff only when `changes` finds an infra change.
+  # L-043: the infra acceptance tests (the theme and colour checks among them) run on every code change, and so do the CDK
+  # unit tests named after a test case; the other CDK unit tests, synth and diff only when `changes` finds an infra change.
   infra:
     name: CDK synth and diff
     needs: changes
@@ -301,6 +301,9 @@ jobs:
         run: npm run build
       - if: needs.changes.outputs.infra == 'true'
         run: npm test
+      # FLC-064: the gate requires the unit cases tested here (such as TST-003/TC-1.5.2) on every code change.
+      - if: needs.changes.outputs.infra != 'true'
+        run: npm run test:cases
       # PLAN-001/TASK-12: the infra level of the acceptance tests (tests/acceptance/src/infra), compiled and run; results for the gate.
       - name: Acceptance tests (infra level)
         run: npm run test:acceptance

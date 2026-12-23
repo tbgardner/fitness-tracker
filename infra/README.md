@@ -13,6 +13,7 @@ AWS infrastructure for the fitness tracker, in AWS CDK (TypeScript), per DES-001
 npm ci
 npm run build    # type check
 npm test         # assertion tests
+npm run test:cases        # only the assertion test files with a test named after a test case, which the acceptance gate requires
 npm run test:acceptance   # the infra level of the acceptance tests (tests/acceptance/src/infra), JUnit results for check_cases.py
 npm run synth    # cdk synth
 ```

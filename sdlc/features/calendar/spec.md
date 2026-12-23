@@ -4,7 +4,7 @@ feature: calendar
 title: "Workout calendar"
 status: live
 owner: "Tiberiu (PM)"
-updated: 2026-12-19
+updated: 2026-12-23
 change_proposals: [CP-001, CP-002]
 ---
 
@@ -28,7 +28,7 @@ As a lifter, I want a calendar coloured by muscle group, so that I see what I tr
 As a lifter, I want to start logging from a button that is always in view on the calendar, so that I don't have to look for it.
 
 - **CP-002/US-3.AC-1**: Given a logged-in user on Calendar in a month whose days list workouts so that the screen needs scrolling, when they scroll to the end of the screen and back to the start, then a "Log workout" button is fully visible at every scroll position.
-- **CP-002/US-3.AC-2**: Given a logged-in user on Calendar, when they choose "Log workout", then a new workout opens, as [CP-001/US-4.AC-2](../../archive/fitness-tracker/CP-001.md#us-4-ac-2) describes, with the date and time of now.
+- **CP-002/US-3.AC-2**: Given a logged-in user on Calendar, when they choose "Log workout", then a new workout opens, as [CP-001/US-4.AC-2](../../archive/fitness-tracker/CP-001.md#us-4-ac-2) describes, with the date and time of now, or, when a past day is selected in the month shown, with the date of that day and the time of now.
 
 ### Today and an empty month on the calendar (CP-002/US-5)
 As a lifter, I want to see which day is today and an invitation when a month has no workout, so that I find my place and start logging.
@@ -65,3 +65,4 @@ As a lifter on a desktop browser, I want the calendar month and the selected day
 ## 6. Change log
 - 2026-12-19 CP-001 (BRF-001): month calendar with muscle-group dots and a day view.
 - 2026-12-19 CP-002 (BRF-003): start-workout button, today mark, empty month, wide web layout.
+- 2026-12-23 FLC-064: a new workout opened with a past day selected on the calendar is dated that day (CP-001 v8, CP-002 v5).

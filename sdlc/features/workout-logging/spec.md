@@ -4,7 +4,7 @@ feature: workout-logging
 title: "Workout logging"
 status: live
 owner: "Tiberiu (PM)"
-updated: 2026-12-19
+updated: 2026-12-23
 change_proposals: [CP-001, CP-002]
 ---
 
@@ -19,7 +19,7 @@ Lifters log a workout set by set, pick catalogue or custom exercises, see what t
 As a lifter, I want to record a workout with every set, so that I have an accurate history.
 
 - **CP-001/US-4.AC-1**: Given a logged-in user, when they create a workout with a date/time and at least one exercise with at least one set (reps, weight), and save, then the workout is stored and appears on the calendar on that date ([CP-001/US-8](../../archive/fitness-tracker/CP-001.md#us-8)).
-- **CP-001/US-4.AC-2**: Given a new workout, when the user opens it, then its date/time defaults to the current date and time in the user's time zone.
+- **CP-001/US-4.AC-2**: Given a new workout, when the user opens it, then its date/time defaults to the current date and time in the user's time zone, or, when it is opened from the calendar with a past day selected in the month shown ([CP-001/US-8](../../archive/fitness-tracker/CP-001.md#us-8)), to that day at the current time.
 - **CP-001/US-4.AC-3**: Given a workout exercise with several sets, when the workout is saved and reopened, then the sets are shown numbered 1…n in the order they were entered.
 - **CP-001/US-4.AC-4**: Given a set being entered, when reps is not a whole number from 1 to 100, or weight is not a number greater than 0 and at most 1000 kg with up to 2 decimals ([CP-001/BR-4](../../archive/fitness-tracker/CP-001.md#br-4)), then the field shows an error and the workout cannot be saved.
 - **CP-001/US-4.AC-5**: Given a workout with no exercises, or an exercise with no sets, when the user tries to save, then saving is blocked with a message naming what is missing ([CP-001/BR-7](../../archive/fitness-tracker/CP-001.md#br-7)).
@@ -105,3 +105,4 @@ As a lifter, I want each set's previous performance in its own column next to th
 ## 6. Change log
 - 2026-12-19 CP-001 (BRF-001): logging, previous performance, exercise picker, custom exercises, editing and deleting workouts.
 - 2026-12-19 CP-002 (BRF-003): previous performance in its own column while logging.
+- 2026-12-23 FLC-064: a new workout opened with a past day selected on the calendar is dated that day (CP-001 v8, CP-002 v5).

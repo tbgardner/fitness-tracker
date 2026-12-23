@@ -9,6 +9,7 @@
   "scripts": {
     "build": "tsc --noEmit",
     "test": "jest",
+    "test:cases": "./test-cases.sh",
     "synth": "cdk synth --quiet",
     "cdk": "cdk",
     "test:acceptance": "./test-acceptance.sh"

@@ -5,19 +5,19 @@
 id: TST-002
 type: test
 title: "Fitness tracker — visual refresh"
-version: 7
+version: 8
 status: approved
 parents:
   - id: CP-002
-    version: 4   # cases are written from this
+    version: 5   # cases are written from this
   - id: ARCH-002
     version: 5   # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test-design agent)"
 created: 2026-12-15
-updated: '2026-12-21'
+updated: '2026-12-23'
 approvals:
-  cases: { by: "Tiberiu Gradinariu, through FLC-058", at: 2026-12-21 }
+  cases: { by: "Tiberiu Gradinariu, through FLC-064", at: 2026-12-23 }
   strategy: { by: "Tiberiu Gradinariu, through FLC-054", at: 2026-12-20 }
 
 strategy:
@@ -213,9 +213,9 @@ test_cases:
       when: "they scroll to the end of the screen and back to the start",
       then: "a \"Log workout\" button is fully visible at every scroll position" }
   - { id: TC-3.2.1, verifies: [CP-002/US-3.AC-2], kind: positive, level: ui,
-      given: "a logged-in user on Calendar",
+      given: "now is 2026-12-15 14:00 and a logged-in user is on Calendar showing December 2026, with (a) no day selected, (b) the past day 2026-12-10 selected, (c) the future day 2026-12-20 selected",
       when: "they choose \"Log workout\"",
-      then: "a new workout opens with the date and time of now" }
+      then: "a new workout opens with the date and time of now in (a) and (c), and with 2026-12-10 14:00 in (b)" }
 
   # ── US-4 Previous performance column ──
   - { id: TC-4.1.1, verifies: [CP-002/US-4.AC-1], kind: positive, level: ui,
@@ -438,3 +438,7 @@ changelog:
     date: '2026-12-21'
     author: "Claude (project thread), for the PM and the tech lead"
     change: "FLC-058: parent CP-002 v4, the product is named Fiare: TC-8.1.1, TC-8.2.1, TC-9.1.1, TC-9.2.1, TC-9.3.1–TC-9.3.3 and TC-9.4.1 expect Fiare where they expected Liftbook; strategy's notes on the label and the subject too. Steps and levels unchanged. v6 was approved on cases: 2026-12-16 by Tiberiu Gradinariu, through FLC-038"
+  - version: 8
+    date: '2026-12-23'
+    author: "Claude (project thread), for the PM"
+    change: "FLC-064: parent CP-002 v5: TC-3.2.1 has three givens, no day, a past day and a future day selected, and expects the past day's date in the second. Every other case and the strategy unchanged. v7 was approved on cases: 2026-12-21 by Tiberiu Gradinariu, through FLC-058"
