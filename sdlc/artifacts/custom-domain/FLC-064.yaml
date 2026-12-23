@@ -5,7 +5,7 @@ id: FLC-064
 version: 1
 type: small_change         # two approved criteria say "now"; a selected past day is new behaviour
 title: "Log a new workout on the past day selected in the calendar"
-status: approved           # draft | in_review | approved | done | rejected
+status: done               # draft | in_review | approved | done | rejected — done 2026-12-23: #623 merged (5095398)
 origin: >
   Request by the PM (project thread, 2026-12-23): with a date selected on the calendar, "Log workout" opens with today's date
   instead of the selected one. The criteria asked for the current date, so it is a small change, not a bug. The PM chose to fix it
