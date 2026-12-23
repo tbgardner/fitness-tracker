@@ -8,6 +8,7 @@ import { FitnessTable } from './database/fitness-table';
 import { backendLambdaCode } from './identity/email/backend-code';
 import { CodeCatcher } from './identity/email/code-catcher';
 import { FitnessUserPool } from './identity/fitness-user-pool';
+import { SenderIdentity } from './identity/email/sender-identity';
 import { PreSignUp } from './identity/pre-sign-up';
 import { LOG_RETENTION, LogRetentionAspect } from './observability/log-retention';
 import { AccountDeletionFunction } from './service/account-deletion-function';
@@ -56,6 +57,8 @@ export class FitnessStack extends Stack {
   readonly codeCatcher?: CodeCatcher;
   /** Dev stack only. */
   readonly testRole?: TestRole;
+  /** Prod stack only (ARCH-003 D-7): the SES identity and the sender authentication records. */
+  readonly senderIdentity?: SenderIdentity;
 
   constructor(scope: Construct, id: string, props: FitnessStackProps) {
     super(scope, id, props);
@@ -64,6 +67,9 @@ export class FitnessStack extends Stack {
 
     if (props.environmentName === 'dev') {
       this.codeCatcher = new CodeCatcher(this, 'CodeCatcher', { code: backendLambdaCode(this) });
+    }
+    if (props.environmentName === 'prod') {
+      this.senderIdentity = new SenderIdentity(this, 'SenderIdentity', { zone: domainHostedZone(this, 'SenderZone') });
     }
     // Both stacks: rejects a sign-up without the privacy-notice attribute (DES-001 D-7, PLAN-001/TASK-59).
     this.preSignUp = new PreSignUp(this, 'PreSignUp', { code: backendLambdaCode(this) });
