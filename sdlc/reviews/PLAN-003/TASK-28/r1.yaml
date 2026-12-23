@@ -1,0 +1,75 @@
+id: REV-TASK-28-r1
+type: review
+task: PLAN-003/TASK-28
+change_request: "pull request #635"
+commit: "210132c412c888bcb8981ff3950a6a71381df6ad"
+round: 1
+date: 2026-12-23
+packet: "f2a960dd2e727442713e3b3f4a14f66a3130ee2726456e844b60300bbe52291a"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; the build jobs were skipped as a docs-only change
+  tests: pass              # existing test jobs skipped (docs-only change); nothing they cover changed
+  cases: fail              # the pipeline skipped the acceptance gate. Run locally on 210132c (infra: npm run test:acceptance), the TST-003 TC-5.4.1 test fails
+  contract: pass           # skipped; no contract change
+  security_scan: pass      # skipped; no code change
+  scope: pass              # the diff touches only infra/README.md (COMP-11); no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators: success"
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-003/US-5.AC-4
+      verdict: not_met
+      evidence:
+        - "infra/README.md:31 (renewal date 2027-12-21), infra/README.md:32 (fee $20 / year)"
+        - "infra/README.md:34-38 say the alerts are expected only through a heading plus 'expect all three cost alerts to fire'. No sentence the test can read says the cost alert is expected to fire in the month the fee is billed (F-1)"
+  test_cases:
+    - id: TC-5.4.1
+      verdict: not_proven
+      evidence:
+        - "TST-003 TC-5.4.1 the Domain section of infra/README.md gives the renewal date, the yearly fee and the alert in the billing month (tests/acceptance/src/infra/domain-gate-mail.test.ts:275) FAILS locally at line 285: no part of the section has 'alert', 'expected to / will / should fire' or 'fires', and 'bill' together (F-1)"
+        - "The assertions at lines 283 and 284 (renewal date, yearly fee) pass"
+  architecture_conformance:
+    - id: "ARCH-003 §10"
+      verdict: met
+      evidence:
+        - "infra/README.md:25 adds the 'Domain' section, with the renewal date and fee (:29-32), the monthly, daily and anomaly alerts (:34-44), the forwarding parameter (:46-48) and how to run a failed forward again (:50-63)"
+        - "The facts match the code: budget names and thresholds at infra/lib/observability/budget-stack.ts:9-15,44-59,73-84; the parameter at infra/lib/identity/email/mail-forwarder.ts:16; inbound/ and the 14-day expiry at mail-forwarder.ts:17-18,58; the alarm name at infra/lib/observability/fitness-observability.ts:149; the log lines, the event fields and the parameter read on every message in backend/.../mailforwarder/MailForwarder.kt and MailForwarderHandler.kt"
+  findings:
+    - id: F-1
+      severity: blocking
+      about: "TC-5.4.1, infra/README.md:34-38"
+      text: "The case's test fails on this commit. Its third assertion needs one sentence or list item in the Domain section that contains 'alert', 'expected to fire' (or 'will / should fire', 'fires') and 'bill'. The heading 'Cost alerts in the month the fee is billed' is not part of the section text the test reads. 'In that month, expect all three cost alerts to fire' has no 'expected to' and no 'bill'. 'The fee is billed once a year...' has no alert. So the case is not proven, and check_cases.py fails as soon as the infra acceptance job runs. The hand-over says the case was checked 'against the text only' and that no checks were run, but the test was there to run."
+      suggestion: "State it in one sentence, in the case's own words. For example: 'The monthly, daily and anomaly cost alerts are expected to fire in the month the fee is billed; none of them is a fault.' Then run `npm run test:acceptance` in infra/ and check that TST-003 TC-5.4.1 passes."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "infra/README.md:36,44"
+      text: "'The fee is billed once a year, on the renewal date' and 'If one fires in the month of 2027-12-21' are claims the sources don't make. TASK-6 gives the renewal date only. Route 53 usually renews auto-renewing domains some days or weeks before they expire, and how far ahead depends on the TLD. So the charge, and the alerts, may come in the month before. A PM who reads this could then look into a November alert for nothing."
+      suggestion: "Say 'in the month the renewal is billed (on or shortly before 2027-12-21)', or refer to the billing month without tying it to the renewal date."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "infra/README.md:48"
+      text: "'(eu-central-1, prod account)': dev and prod share one product AWS account (ARCH-003, around line 183; runbooks/TASK-6.md 'product AWS account'). The parameter belongs to the prod stack, not to a separate prod account."
+      suggestion: "'(eu-central-1, product AWS account, prod stack)'."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: ".github/workflows/pr-pipeline.yml (outside the task)"
+      text: "The 'Which parts changed' job sorted this change as docs-only, so the infra job, which holds the infra acceptance tests, and the acceptance gate were both skipped. TC-5.4.1's test reads infra/README.md, so the pipeline went green while the case's test fails. Run locally, the same suite also fails TST-003 TC-7.3.1 and TC-3.2.1. Those failures come from files this change doesn't touch (other tasks' cases)."
+      suggestion: "Mention it to the orchestrator: a change to a file that an acceptance test reads should run that level. That is a pipeline change, not part of this task."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
