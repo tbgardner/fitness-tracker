@@ -2,9 +2,10 @@
 versions those wait for, and blocking questions that only another component's change can answer."""
 import glob, os, re, yaml
 from sdlc_lib import load_scope, matches
-from run_core import ART_ID, BASE, PLAN, PLAN_ID, PLAN_PATH, QID, ROOT, STATE_DIR, TASKS, report
+from run_core import ART_ID, BASE, PLAN, PLAN_ID, PLAN_PATH, QID, ROOT, STATE_DIR, TASKS, load_state, report
 from run_gates import ART_DIR, _artifact_file, _artifact_meta
-from run_revise import _question_entries
+import question_text
+from run_revise import _task_reports
 
 
 # ---------------------------------------------------------------- task: the whole task in one command
@@ -34,6 +35,8 @@ def _open_question_ids(text):
         m = re.search(r'^\s*open_questions:\s*\[([^\]]*)\]', blocks[-1], re.M)
         if m:
             ids |= set(re.findall(QID, m.group(1)))
+        for m in re.finditer(r'^\s*open_questions:\s*(?=\[)', blocks[-1], re.M):   # entries with lists of their own
+            ids |= set(re.findall(QID, question_text._balanced(blocks[-1], m.end()) or ''))
     desc = re.findall(r'<!-- description -->(.*?)<!-- /description -->', text, re.S)
     body = desc[-1] if desc else text
     sec = re.search(r'^(?:#+\s*|\*\*)Open questions\b.*?$(.*?)(?=^#+\s|^\*\*[A-Z][^\n]*\*\*\s*$|\Z)', body, re.M | re.S)
@@ -42,24 +45,15 @@ def _open_question_ids(text):
             m = re.match(r'\s*[-*]\s*(?:id:\s*)?\**(' + QID + r')', line)
             if m:
                 ids.add(m.group(1))
-    by_status = {}   # the entry's own `status:` decides, over prose lines that mention the id (latest entry counts)
-    for m in re.finditer(r'id:\s*(' + QID + r')(.*?)(?=\n\s*-?\s*id:|\Z)', body, re.S):
-        s = re.search(r'status:\s*(\w+)', m.group(2).split('```')[0])   # this entry only, not the hand-over below it
-        if s:
-            by_status[m.group(1)] = s.group(1).lower()
-    # "- **Q-…**" bullets carry their status on a line of their own ("  - status: answered"), so neither the entry form
-    # above nor a prose line closed them: TASK-41's answered Q-TASK-41-1 and Q-TASK-41-4 read as open.
-    for qid, entry in _question_entries(body).items():
-        s = re.search(r'^[ \t]*(?:-[ \t]*)?status:[ \t]*(\w+)', entry.replace('`', ''), re.M)
-        if s:
-            by_status.setdefault(qid, s.group(1).lower())
+    # the question's own `status`, in whatever form it stands, over prose lines that mention the id
+    by_status = {q: f['status'] for q, f in question_text.read(body).items() if f['status']}
     for line in text.splitlines():
         if _says_closed(line):
             closed |= set(re.findall(QID, line))
     # A prose line can fail _says_closed when the question's own title has a "wait for" in it ("TC-1.5.1 didn't wait for
     # the verification): resolved by FLC-007", PLAN-001/TASK-29), so a resolved entry closes it too.
     ids |= {q for q, s in by_status.items() if s == 'open'}
-    closed |= {q for q, s in by_status.items() if s in ('answered', 'resolved', 'closed')}
+    closed |= {q for q, s in by_status.items() if s in ('answered', 'closed')}
     return ids - closed
 
 
@@ -299,7 +293,8 @@ def _outside_blockers(task):
     fast-lane change (FLC) resolves yet. Another agent round can't fix those: the task's agent may only touch its own
     components' paths, so sending it back just spends a run on the same refusal.
     A question names the components it needs with `needs_change_in: [COMP-n]` (_shared.md §2); older reports put
-    the component in the heading above the block ("**Open question for COMP-n**"). The latest block per id counts.
+    the component in the heading above the block ("**Open question for COMP-n**"). The latest statement of each field
+    counts, wherever it stands (question_text.py).
     An FLC resolves it when its `resolves_questions` lists `PLAN-NNN/Q-…` and its status is `done`.
     Returns [(question id, [components], FLC id or None, FLC status or None)]."""
     t = TASKS.get(task, {})
@@ -308,33 +303,7 @@ def _outside_blockers(task):
     writes_cases = t.get('type') == 'test' and (t.get('writes_tests') or t.get('retires_tests'))
     own = {'acceptance_tests'} if writes_cases else set(t.get('components') or [])
     scope = load_scope(ROOT)
-    outs = sorted(glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.agent-*.md')),
-                  key=lambda f: int(re.search(r'\.agent-(\d+)\.md$', f).group(1)))
-    latest = {}
-    for f in outs:
-        text = open(f, encoding='utf-8').read()
-        for m in re.finditer(r'(?:\*\*Open question for (COMP-\d+)\*\*\s*\n)?```ya?ml\n(.*?)\n```', text, re.S):
-            try:
-                data = yaml.safe_load(m.group(2))
-            except yaml.YAMLError:
-                continue
-            if isinstance(data, dict) and isinstance(data.get('handover'), dict):   # the hand-over's own list
-                data = data['handover'].get('open_questions') or []                  # (PLAN-001/TASK-54's Q-TASK-54-2)
-            for q in (data if isinstance(data, list) else [data]):
-                if isinstance(q, dict) and re.match(r'Q-TASK-\d+-\d+$', str(q.get('id', ''))):
-                    comps = q.get('needs_change_in') or ([m.group(1)] if m.group(1) else [])
-                    latest[q['id']] = (str(q.get('status', '')).strip(), str(q.get('blocking', '')).strip().lower(),
-                                       _components_elsewhere(comps, own, str(q), scope))
-        for qid, entry in _question_entries(text).items():   # "- **Q-…**" bullets (PLAN-001/TASK-41)
-            entry = entry.replace('`', '')   # "(`status: open`, `blocking: yes`, …)" (PLAN-003/TASK-8, TASK-12)
-            n = re.search(r'needs_change_in:[ \t]*\[([^\]]*)\]', entry)
-            if not n or not re.match(r'Q-TASK-\d+-\d+$', qid):
-                continue
-            # as its own line ("  status: open") or inline ("- Q-… (status: open, blocking: yes, …): …")
-            st_ = re.search(r'(?:^[ \t]*(?:-[ \t]*)?|[(,;][ \t]*)status:[ \t]*(\w+)', entry, re.M)
-            bl_ = re.search(r'(?:^[ \t]*(?:-[ \t]*)?|[(,;][ \t]*)blocking:[ \t]*(\w+)', entry, re.M)
-            latest[qid] = (st_.group(1) if st_ else '', bl_.group(1).lower() if bl_ else '',
-                           _components_elsewhere(re.findall(r'COMP-\d+|acceptance_tests', n.group(1)), own, entry, scope))
+    latest = question_text.read_all(open(f, encoding='utf-8').read() for f in _task_reports(task))
     flcs = {}
     for f in sorted(glob.glob(os.path.join(ART_DIR, 'FLC-*.yaml'))):
         try:
@@ -345,9 +314,16 @@ def _outside_blockers(task):
             flcs.setdefault(str(ref).split('/')[-1] if str(ref).startswith(PLAN_ID + '/') else str(ref),
                             []).append((r.get('id'), r.get('status')))
     out = []
-    for qid, (status, blocking, comps) in latest.items():
-        # answered still blocks: the answer says what to change, and only the done record makes it (TASK-41's Q-4)
-        if status not in ('open', 'answered') or blocking not in ('yes', 'true') or not comps:
+    for qid, q in latest.items():
+        # answered still blocks: the answer says what to change, and only the done record makes it (TASK-41's Q-4). One
+        # that doesn't say whether it blocks does while it is open: its agent can't make the change itself.
+        status, blocking = q['status'] or 'open', q['blocking']
+        if blocking is None:
+            blocking = status == 'open'
+        if not re.match(r'Q-TASK-\d+-\d+$', qid) or status == 'closed' or not blocking:
+            continue
+        comps = _components_elsewhere(q['needs'] or [], own, q['text'] or '', scope)
+        if not comps:
             continue
         fl = flcs.get(qid) or []
         if any(s == 'done' for _, s in fl):
@@ -355,6 +331,84 @@ def _outside_blockers(task):
         fid, fst = fl[-1] if fl else (None, None)
         out.append((qid, comps, fid, fst))
     return out
+
+
+def name_answers(task, answers, force=False):
+    """The answers with the id of their question in front: "Q-1 and Q-2: a" becomes one answer each, "task-22-1: a" gets its
+    `Q-`, and "a" alone goes to the only open question. Stops when an answer's question can't be told: an answer that reaches
+    no question starts no change, and the task would only stop again (L-080)."""
+    paths = _task_reports(task)
+    texts = [open(f, encoding='utf-8').read() for f in paths]
+    st = load_state(task) or {}
+    texts += [open(r['file'], encoding='utf-8').read() for r in st.get('rounds') or []
+              if r.get('file') and os.path.isfile(r['file'])]
+    known = {q for t in texts for q in re.findall(QID, t)} | {r.get('question') for k in ('revisions', 'flcs')
+                                                              for r in st.get(k) or []}
+    open_q = sorted(_open_question_ids(open(paths[-1], encoding='utf-8').read())) if paths else []
+    out, bad = [], []
+    for x in answers:
+        ids, said = question_text.split_answer(x)
+        if not ids and len(open_q) == 1:
+            ids = open_q
+            print(f'"{x}" names no question: taken as the answer to {open_q[0]}, the only open one.', flush=True)
+        if not ids and (not open_q or force):   # nothing is asked: the agent gets it as your message
+            out.append(x)
+            continue
+        if not ids:
+            bad.append(f'"{x}" names no question')
+        elif known and set(ids) - known and not force:
+            bad.append(f"{', '.join(sorted(set(ids) - known))} is in none of {task}'s reports or reviews")
+        out += [x] if len(ids) == 1 and re.match(r'\s*' + re.escape(ids[0]) + r'\b', x) else [f'{q}: {said}' for q in ids]
+    if bad:
+        ask = open_q or ['Q-…']
+        report(f"nothing: {task}: an answer whose question can't be found starts nothing, so nothing was sent.",
+               found=bad + [f"open in its last report: {', '.join(open_q) or 'none'}"],
+               nxt=f'sdlc/run task {task} ' + ' '.join(f'--answer "{q}: …"' for q in ask), waiting='your answers', ok=False)
+    return out
+
+
+def note_answers(st, answers, queued, no_revise=False):
+    """Keep each answer in the state file with what it started: `queued` holds the questions a fast-lane change or a new
+    artifact version was queued for. `no_revise`: the human said that none is needed."""
+    kept = st.setdefault('answers', {})
+    for x in answers:
+        ids, said = question_text.split_answer(x)
+        for q in ids:
+            kept[q] = {'answer': x, 'started': q in queued, 'closes': question_text.closes(x),
+                       **({'no_revise': True} if no_revise else {})}
+
+
+def ignored_answers(task, st):
+    """[(question id, the answer, the question's fields)] for answers that started no change while the agent's reports still
+    say that their question blocks the task: another agent round or the same answer again can't move those."""
+    kept = {q: r for q, r in (st.get('answers') or {}).items() if not r.get('started') and not r.get('closes')}
+    if not kept:
+        return []
+    moving = {r.get('question') for k in ('revisions', 'flcs') for r in st.get(k) or [] if r.get('status') != 'not_needed'}
+    now = question_text.read_all(open(f, encoding='utf-8').read() for f in _task_reports(task))
+    return [(q, r['answer'], now[q]) for q, r in kept.items()
+            if q in now and q not in moving and now[q]['status'] != 'closed' and now[q]['blocking']]
+
+
+def stop_on_ignored_answers(task, st, stop_fn):
+    """Stop when an answer was sent but started nothing, and its question still blocks: say so, and how to start the change."""
+    left = ignored_answers(task, st)
+    if not left:
+        return
+    found = []
+    for q, answer, now in left:
+        found.append(f'you answered "{answer}", and the agent got it, but {q} still blocks {task} and no change was started '
+                     f'for it' + (f": its report names \"{now['unread']}\", which is no component (COMP-n) or artifact this "
+                                  f"command can change" if now.get('unread') else
+                                  ": its report names no other component or artifact that must change"))
+    q = left[0][0]
+    stop_fn(f"task — {task}: your answer to {', '.join(x[0] for x in left)} started nothing; running this again won't help.",
+            found=found + [f"its last report: {os.path.relpath(_task_reports(task)[-1], ROOT)}"],
+            nxt=f'read what {q} still needs, then one of:\n'
+                f'               a change in another component:  sdlc/run task {task} --answer "{q}: … needs_change_in: [COMP-n]"\n'
+                f'               a new version of an artifact:   sdlc/run task {task} --answer "{q}: … changes_artifact: [PLAN-nnn]"\n'
+                f'               the agent can do it itself:     sdlc/run fix {task} --answer "{q}: … (say what to do, and that it no '
+                f'longer blocks)"')
 
 
 def stop_on_outside_blockers(task, stop_fn=None, skip=()):

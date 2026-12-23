@@ -9,7 +9,7 @@ from run_core import (AUTO, BASE, BRANCH_RULE, CFG, PLAN, PLAN_ID, PLAN_PATH, PL
     stop_on_agent_error, write_tmp)
 from run_revise import _artifact_questions, _cancel_revisions, _queue_revisions, _rev_label, _revise_targets, _revisions, _task_reports
 from run_questions import (_artifact_versions, _open_question_ids, _outside_blockers, _question_text, _waiting_report,
-    stop_on_outside_blockers)
+    name_answers, note_answers, stop_on_outside_blockers)
 from run_flc import _flc_status_on_disk, _flcs, _queue_flcs
 
 
@@ -639,6 +639,7 @@ def cmd_fix(a):
     rounds = st.get('rounds') or []
     plat = platform()
     answers = [x.strip() for x in getattr(a, 'answer', None) or [] if x.strip()]
+    answers = name_answers(a.task, answers, getattr(a, 'force', False)) if answers else answers
     answers += _defer(a.task, st, [x.strip() for x in getattr(a, 'defer', None) or [] if x.strip()])
     if not getattr(a, 'force', False):
         stop_on_outside_blockers(a.task, skip={m.group(1) for x in answers if (m := re.match(r'\s*(' + QID + r')', x))})
@@ -663,19 +664,24 @@ def cmd_fix(a):
             message += ('\n\n' if message else '') + open(a.message, encoding='utf-8').read()
         kind, round_ = ('your message on the pipeline failure' if last == 'S3-failed' and not answers
                         else 'answers to open questions'), None
-        flcq = _queue_flcs(st, a.task, answers)
+        said = list(answers)
+        if getattr(a, 'message', None) and not getattr(a, 'no_post', False):   # answers written in the file count, too
+            said += [x for line in message.splitlines() if (x := re.sub(r'^\s*[-*]\s+', '', line)) not in answers
+                     and re.match(r'[*`]*' + QID + r'[*`]*\s*:\s*\S', x)]
+            said = [re.sub(r'^[*`]*(' + QID + r')[*`]*\s*:[*`]*', r'\1:', x) for x in said]
+        flcq = _queue_flcs(st, a.task, said)
         if flcq:
             save_state(a.task, st)
             print(f"The answer to {', '.join(r['question'] for r in flcq)} needs a change in "
                   f"{', '.join(sorted({c for r in flcq for c in r['components']}))}: `sdlc/run flc {a.task}` drafts the "
                   f"fast-lane change after this step.", flush=True)
         if getattr(a, 'no_revise', False):
-            dropped = _cancel_revisions(st, answers)
+            dropped = _cancel_revisions(st, said)
             if dropped:
                 save_state(a.task, st)
                 print(f"Cancelled, not drafted yet: {'; '.join(_rev_label(r) for r in dropped)} "
                       f"({', '.join(r['question'] for r in dropped)}).", flush=True)
-        queued = [] if getattr(a, 'no_revise', False) else _queue_revisions(st, a.task, answers, getattr(a, 'revise', False))
+        queued = [] if getattr(a, 'no_revise', False) else _queue_revisions(st, a.task, said, getattr(a, 'revise', False))
         if queued:
             save_state(a.task, st)
             for r in queued:   # say which artifacts, and who drafts them (PLAN-001/TASK-54: an Architecture change was
@@ -685,6 +691,8 @@ def cmd_fix(a):
                        if not other else f"{', '.join(other)} comes from its owning step (the PM's), so `sdlc/run "
                        f"revise` will stop until that version is approved.") +
                       f" If it needs none, answer again with `--no-revise`.", flush=True)
+        note_answers(st, said, {r['question'] for r in flcq + queued}, getattr(a, 'no_revise', False))
+        save_state(a.task, st)
         if not getattr(a, 'no_post', False):   # on record where the reviewer looks
             how = ' and '.join(f for f, on in (('--answer', answers), ('--message', getattr(a, 'message', None))) if on)
             body = _answers_comment(a.task, how, message)

@@ -537,19 +537,25 @@ def _digest_count(brief):
 
 def _decided_items(body):
     """The bullets under the "Decided by the agent (to confirm)" and "Decided by standing answer (to confirm)" headings
-    of a change request description."""
-    out, inside, label = [], False, ''
+    of a change request description: one item per decision, with the bullets under it. "None." is no decision (the digest
+    asked the PM to confirm it twice, L-082)."""
+    out, inside, label, depth = [], False, '', 0
     for line in body.splitlines():
         h = re.match(r'^\s*(?:#+\s*|\*\*)(.*?)(?:\*\*)?\s*:?\s*$', line)
         if h and line.strip() and (line.lstrip().startswith('#') or line.strip().startswith('**')):
             inside = bool(re.search(r'decided by', h.group(1), re.I))
             label = 'standing answer' if re.search(r'standing answer', h.group(1), re.I) else 'agent'
             continue
-        if inside and re.match(r'^\s*(?:[-*]|\d+\.)\s+\S', line):
+        b = inside and re.match(r'^(\s*)(?:[-*]|\d+\.)\s+\S', line)
+        if b and out and len(b.group(1)) > depth:   # a sub-bullet belongs to the decision above it
+            out[-1] += ('' if re.search(r'[:;.,?!]$', out[-1]) else ';') + ' ' + re.sub(r'^\s*(?:[-*]|\d+\.)\s+', '', line).strip()
+        elif b:
+            depth = len(b.group(1))
             out.append(f"({label}) " + re.sub(r'^\s*(?:[-*]|\d+\.)\s+', '', line).strip())
         elif inside and out and line.startswith('  ') and line.strip():
             out[-1] += ' ' + line.strip()
-    return out
+    none = re.compile(r'\([a-z ]+\) [*_`]*(?:none|nothing|n/a)[*_`]*\s*(?:$|[.;(—–-])', re.I)
+    return [x for x in out if not none.match(x)]
 
 
 def _auto_state(brief):

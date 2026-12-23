@@ -64,21 +64,53 @@ def _latest_check_runs(sha):
     return list(latest.values())
 
 
-def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=30):
-    """Wait until every check run on the change request's head commit has finished.
+# Seconds between two looks at a pipeline: a bookkeeping change's pipeline takes about 35 s, so look often at first. An hour
+# of waiting costs about 370 requests of the 5,000 an hour GitHub allows a signed-in user.
+POLL_FIRST_S, POLL_S, POLL_FIRST_FOR_S = 5, 10, 120
+POLL_ERRORS = 5        # calls in a row that may fail (a lost connection) before the wait gives up
+RUN_SETTLE_S = 60      # how long to believe a workflow run that isn't completed though all its checks are
+
+
+def _workflows_finished(sha):
+    """True when every workflow run on the commit has completed, or when that can't be read. A job that `needs` others gets
+    its check run only after they end (on fitness-tracker, 20 s later), so in between every check listed has finished."""
+    try:
+        runs = _api(f'{REPO}/actions/runs?head_sha={sha}&per_page=100')
+    except RuntimeError:
+        return True
+    return all(r.get('status') == 'completed' for r in (runs or {}).get('workflow_runs') or [])
+
+
+def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=None):
+    """Wait until every check run on the change request's head commit has finished, and no job is still to come.
+    `interval_s`: seconds between two looks (default: POLL_FIRST_S, later POLL_S).
     Returns (passed, [(name, result, link)]); result is success, failure, skipped, ... or pending on timeout."""
     sha = _cr(_api(f'{REPO}/pulls/{number}'))['sha']
-    start = time.time()
+    start, errors, settled = time.time(), 0, None
+    runs = []
     while True:
-        runs = _latest_check_runs(sha)
         waited = time.time() - start
+        pause = interval_s or (POLL_FIRST_S if waited < POLL_FIRST_FOR_S else POLL_S)
+        try:
+            runs = _latest_check_runs(sha)
+            errors = 0
+        except RuntimeError:
+            errors += 1
+            if errors > POLL_ERRORS:
+                raise
+            time.sleep(pause)
+            continue
         # A run with a conclusion has finished, even when GitHub still reports its status as in_progress
         # (seen on a short job of pr-pipeline: conclusion success and completed_at set, status stuck at in_progress).
         if runs and all(r['status'] == 'completed' or r.get('conclusion') for r in runs):
-            break
+            settled = settled if settled is not None else waited
+            if _workflows_finished(sha) or waited - settled >= RUN_SETTLE_S:
+                break
+        else:
+            settled = None
         if (not runs and waited > appear_timeout_s) or waited > timeout_s:
             break
-        time.sleep(interval_s)
+        time.sleep(pause)
     rows = [(r['name'], r['conclusion'] or r['status'], r['html_url']) for r in runs] or [('(no checks reported)', 'missing', '')]
     return all(r[1] in ('success', 'skipped', 'neutral') for r in rows), rows
 
@@ -226,7 +258,7 @@ def download_test_results(run_id, dest, patterns=('*results*',)):
 
 # GitHub's refusal while a required check hasn't finished on the head; one that failed reads "is failing".
 CHECK_PENDING = re.compile(r'required status checks? .*?\b(is|are) (expected|pending|queued|waiting|in progress)', re.I)
-MERGE_WAIT_S, MERGE_RETRY_S = 1800, 30
+MERGE_WAIT_S, MERGE_RETRY_S = 1800, 10
 
 
 def merge_change_request(number, title, sha):
