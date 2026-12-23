@@ -161,8 +161,25 @@ describe.each(ENVIRONMENTS)('fitness-%s stack: web hosting and CORS', (environme
   const webOrigin = { 'Fn::Join': ['', ['https://', { 'Fn::GetAtt': [distributionId, 'DomainName'] }]] };
 
   test('has one private bucket and one CloudFront distribution', () => {
-    template.resourceCountIs('AWS::S3::Bucket', 1);
     template.resourceCountIs('AWS::CloudFront::Distribution', 1);
+    // The web app's bucket is the one CloudFront reads. ARCH-003 D-6 adds a bucket for received mail, in prod only: it is accepted
+    // here but not required (infra/test/identity/ requires it). Any other bucket fails, and so does one that isn't private.
+    const buckets = template.findResources('AWS::S3::Bucket');
+    const origins = template.findResources('AWS::CloudFront::Distribution')[distributionId].Properties.DistributionConfig.Origins;
+    const webBuckets = Object.keys(buckets).filter((id) => JSON.stringify(origins).includes(`"${id}"`));
+    expect(webBuckets).toHaveLength(1);
+    const otherBuckets = Object.keys(buckets).filter((id) => !webBuckets.includes(id));
+    const unexpected = otherBuckets.filter((id) => environmentName !== 'prod' || !id.startsWith('MailForwarder'));
+    expect(unexpected).toEqual([]);
+    expect(otherBuckets.length).toBeLessThanOrEqual(1);
+    for (const bucket of Object.values(buckets)) {
+      expect(bucket.Properties.PublicAccessBlockConfiguration).toEqual({
+        BlockPublicAcls: true,
+        BlockPublicPolicy: true,
+        IgnorePublicAcls: true,
+        RestrictPublicBuckets: true,
+      });
+    }
   });
 
   test("the HTTP API's only CORS origin is this stack's CloudFront address; headers Authorization and Content-Type", () => {

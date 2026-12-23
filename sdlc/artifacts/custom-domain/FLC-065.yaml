@@ -1,0 +1,66 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the tech lead): the answer
+# to Q-TASK-22-1 did not start `sdlc/run flc TASK-22` by itself (framework 0.6.6 doesn't read `blocking: yes` after a dash).
+
+id: FLC-065
+version: 1
+type: maintenance          # one test's expectation; no product or infrastructure change
+title: "Let the web hosting test accept the prod bucket for received mail"
+status: draft              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-003/Q-TASK-22-1]
+origin: >
+  PLAN-003/TASK-22's Q-TASK-22-1 (2026-12-23, needs_change_in COMP-8): infra/test/web-hosting/fitness-web-hosting.test.ts expects
+  exactly one S3 bucket in each stack. ARCH-003 D-6 adds a private bucket for received mail to the prod stack, so the test fails on
+  TASK-22's branch, and TASK-22 may not change COMP-8's tests. The tech lead answered option A: a fast-lane change to the test.
+  Option A expects two buckets in prod. main has only one until TASK-22 merges, so that count would fail here, and this change must
+  merge before TASK-22. The test therefore accepts the mail bucket without requiring it; TASK-22's
+  infra/test/identity/mail-forwarder.test.ts requires it.
+created: 2026-12-23
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the mail bucket is ARCH-003 D-6, already approved
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one test
+
+artifact_changes: []
+
+task:
+  id: FLC-065/TASK-1
+  title: "Let the web hosting test accept the prod bucket for received mail"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-8]       # infra/test/web-hosting/fitness-web-hosting.test.ts
+  context:
+    - "ARCH-003 §4 D-6"
+    - "infra/test/web-hosting/fitness-web-hosting.test.ts: has one private bucket and one CloudFront distribution"
+  change: >
+    The test still requires one CloudFront distribution and exactly one bucket that it reads. Besides that bucket it accepts at most
+    one more, only in prod and only the mail forwarder's. Every bucket must block all public access. Any other bucket fails, as before.
+  definition_of_done:
+    - "The infrastructure tests pass on main, without the mail bucket"
+    - "They pass with TASK-22's mail bucket"
+    - "sdlc validators pass"
+    - "Q-TASK-22-1 is closed on PLAN-003/TASK-22's change request as resolved by FLC-065"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
