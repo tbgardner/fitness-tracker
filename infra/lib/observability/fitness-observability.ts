@@ -13,6 +13,7 @@ import {
 } from 'aws-cdk-lib/aws-cloudwatch';
 import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
 import { ITable } from 'aws-cdk-lib/aws-dynamodb';
+import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { IQueue } from 'aws-cdk-lib/aws-sqs';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Topic } from 'aws-cdk-lib/aws-sns';
@@ -64,6 +65,8 @@ export interface FitnessObservabilityProps {
   readonly table: ITable;
   /** The deletion function's on-failure queue (COMP-6): a message in it is a deletion that failed for good. */
   readonly deletionFailedQueue: IQueue;
+  /** Prod only (ARCH-003 D-6): the contact address forwarder, COMP-6's function. */
+  readonly mailForwarder?: IFunction;
 }
 
 /**
@@ -81,6 +84,8 @@ export class FitnessObservability extends Construct {
   readonly deletionFailedAlarm: Alarm;
   /** A deletion couldn't be started. */
   readonly deletionStartFailedAlarm: Alarm;
+  /** Prod only (ARCH-003 D-6): the forwarder function failed; the message stays in its bucket for 14 days. */
+  readonly mailForwarderErrorAlarm?: Alarm;
   readonly dashboard: Dashboard;
 
   constructor(scope: Construct, id: string, props: FitnessObservabilityProps) {
@@ -138,6 +143,16 @@ export class FitnessObservability extends Construct {
       threshold: 0,
       evaluationPeriods: 1,
     });
+    if (props.mailForwarder) {
+      // CP-003/US-3.AC-1: a single failed invocation alarms. The message stays in the bucket 14 days: see infra/README.md.
+      this.mailForwarderErrorAlarm = this.addAlarm('MailForwarderErrorAlarm', {
+        alarmName: `${name}-mail-forwarder-errors`,
+        alarmDescription: 'The contact address forwarder failed: run it again by hand within 14 days (ARCH-003 D-6, infra/README.md).',
+        metric: props.mailForwarder.metricErrors({ statistic: 'Sum', period: Duration.minutes(5) }),
+        threshold: 0,
+        evaluationPeriods: 1,
+      });
+    }
     this.dashboard = new Dashboard(this, 'Dashboard', {
       dashboardName: `${name}-availability`,
       defaultInterval: AVAILABILITY_WINDOW,
@@ -202,6 +217,7 @@ export function addObservability(node: IConstruct): void {
     apiStage: stack.httpApi.stage,
     table: stack.table.table,
     deletionFailedQueue: stack.accountDeletion.failedQueue,
+    mailForwarder: stack.mailForwarder?.function,
   });
 }
 

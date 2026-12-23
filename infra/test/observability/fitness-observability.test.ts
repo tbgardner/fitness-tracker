@@ -20,14 +20,15 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
   const topic = { Ref: stack.getLogicalId(observability.alertTopic.node.defaultChild as never) };
   const apiId = { Ref: stack.getLogicalId(stack.httpApi.api.node.defaultChild as never) };
 
-  test('has four alarms, each notifying the alarm topic and quiet without traffic', () => {
+  test('has its alarms, each notifying the alarm topic and quiet without traffic', () => {
     const alarms = Object.values(template.findResources('AWS::CloudWatch::Alarm'));
     expect(alarms.map((a) => a.Properties.AlarmName).sort()).toEqual([
       `fitness-${environmentName}-account-deletion-failed`,
       `fitness-${environmentName}-account-deletion-start-failed`,
       `fitness-${environmentName}-api-5xx-rate`,
       `fitness-${environmentName}-api-latency`,
-    ]);
+      ...(environmentName === 'prod' ? ['fitness-prod-mail-forwarder-errors'] : []),
+    ].sort());
     for (const alarm of alarms) {
       expect(alarm.Properties.AlarmActions).toEqual([topic]);
       expect(alarm.Properties.TreatMissingData).toBe('notBreaching');
@@ -43,6 +44,24 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
       Namespace: 'AWS/SQS',
       MetricName: 'ApproximateNumberOfMessagesVisible',
       Dimensions: [{ Name: 'QueueName', Value: { 'Fn::GetAtt': [queueId, 'QueueName'] } }],
+      Threshold: 0,
+      EvaluationPeriods: 1,
+    });
+  });
+
+  // PLAN-003/TASK-23 (ARCH-003 D-6): one alarm on the forwarder's errors, in prod, where the forwarder is.
+  test('alarms on any error of the mail forwarder, in prod only', () => {
+    if (environmentName === 'dev') {
+      expect(JSON.stringify(template.toJSON())).not.toContain('mail-forwarder');
+      return;
+    }
+    const fn = stack.getLogicalId(stack.mailForwarder!.function.node.defaultChild as never);
+    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+      AlarmName: 'fitness-prod-mail-forwarder-errors',
+      Namespace: 'AWS/Lambda',
+      MetricName: 'Errors',
+      Dimensions: [{ Name: 'FunctionName', Value: { Ref: fn } }],
+      Statistic: 'Sum',
       Threshold: 0,
       EvaluationPeriods: 1,
     });
