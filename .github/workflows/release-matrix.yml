@@ -1,6 +1,7 @@
 # Release matrix (FLC-013, answer to PLAN-001 Q-TASK-55-1; SPEC-001/NFR-6, NFR-10; TST-001 nfr_approach; DES-001 §8, §10).
 # Run by hand before a release, from main, on GitHub-hosted runners only (no device farm):
 #   ui           the ui level in Playwright chromium, firefox, webkit and msedge, each in UTC+2 and UTC−5 (fakes only)
+#   e2e-prod     the e2e-prod level against the prod addresses in the same four browsers, without logging in (PLAN-003/TASK-18, TC-1.1.1)
 #   e2e-browser  the browser e2e level against dev, same browsers and time zones
 #   e2e-android  the Android e2e level against dev on emulators: API 26 (Android 8.0, the app's minSdk) and the latest API
 #   e2e-ios      the iOS e2e level against dev on simulators: iOS 16 and the latest iOS, on a macOS runner
@@ -73,6 +74,51 @@ jobs:
       - name: check_cases.py (ui)
         if: ${{ !cancelled() }}
         run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results ui
+
+  # PLAN-003/TASK-18 (TST-003 e2e-prod, ARCH-003 §11.2): read-only requests and a headless browser against the prod addresses, in
+  # the four browsers of TC-1.1.1. No account, no secret, no sign-in, no data: no GitHub environment, no AWS role, no dev stack.
+  e2e-prod:
+    name: e2e-prod in ${{ matrix.browser }}, against prod
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit, msedge]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # check_cases.py reads the merged titles from main's history
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v5
+      - name: e2e-prod level
+        run: >-
+          ./gradlew :acceptance:installPlaywrightBrowsers :acceptance:e2eProdTest -Pacceptance.prodTarget=live
+          -Pacceptance.browser="$BROWSER"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-matrix-e2e-prod-${{ matrix.browser }}
+          path: |
+            tests/acceptance/build/test-results/e2eProdTest/
+            tests/acceptance/build/evidence/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/setup-python@v6
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.12'
+      - if: ${{ !cancelled() }}
+        run: pip install pyyaml==6.0.3
+      - name: check_cases.py (e2e-prod)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/acceptance-gate.sh tests/acceptance/build/test-results/e2eProdTest e2e-prod
 
   e2e-browser:
     name: e2e in ${{ matrix.browser }}, ${{ matrix.zone.name }}, against dev
