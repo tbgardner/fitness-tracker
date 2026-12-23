@@ -9,6 +9,7 @@ to change the priorities; remove an item once its Brief is approved.
 | 1 | [Custom domain for the web app](#1-custom-domain-for-the-web-app) | Brief [BRF-002](sdlc/artifacts/custom-domain/BRF-002.md) in draft |
 | 2 | [Import workouts from a handwritten notebook with the camera](#2-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
 | 3 | [Improve workout logging and the calendar](#3-improve-workout-logging-and-the-calendar) | Idea |
+| 4 | [Show progress while logging in](#4-show-progress-while-logging-in) | Idea |
 
 ## 1. Custom domain for the web app
 
@@ -34,7 +35,7 @@ the app without typing it in.
 
 Make logging a workout quicker and clearer, and redesign the calendar and the add-workout screens, on every platform
 (the screens are shared Compose UI, so most changes land on Android, iOS and web together). Collected from Tibi's own
-use of the app (2026-12-21) and bundled with the earlier web redesign idea, since they change the same screens.
+use of the app (2026-12-21 and 2026-12-23) and bundled with the earlier web redesign idea, since they change the same screens.
 
 Exercises:
 
@@ -58,6 +59,17 @@ Calendar:
   "Next month" labels.
 - Move the "Log workout" button from the top of the calendar to the bottom, and stop showing two "Log workout" buttons
   once a date is selected.
+- Show each exercise's sets (reps and weight) when a day is selected, not only the exercise names. The wide web layout's
+  day panel already does; mobile web and the apps don't.
 - On web, use a desktop-sized window for the calendar and the add-workout screen rather than the phone layout.
 
 Builds on the current calendar and workout logging, and on the visual refresh (BRF-003, archived).
+
+## 4. Show progress while logging in
+
+Show that the app is working while it waits for the login request, on mobile web, Android and iOS (reported by Tibi,
+2026-12-23). Today the "Log in" button only dims until the answer arrives, which doesn't read as loading.
+
+- Questions for the Brief: what the progress looks like (the visual refresh's loading state, UXD-002 §5, is grey shapes
+  without a spinner, meant for content rather than a button), and whether the other account screens that wait the same
+  way (sign up, verify your email, password reset) get it too.
