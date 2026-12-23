@@ -191,3 +191,10 @@ entries:
   status: confirmed
   by: Tiberiu Gradinariu
   decided_at: '2026-12-23T16:42:52Z'
+- id: D-18
+  at: '2026-12-23T16:43:58Z'
+  kind: decision
+  subject: PLAN-003/TASK-23
+  text: (standing answer) none
+  link: https://github.com/tbgardner/fitness-tracker/pull/630
+  status: to_confirm
