@@ -1,7 +1,7 @@
 # Written by sdlc/framework (sdlc/tools/framework.py). Do not edit: run `sdlc/framework upgrade <tag>`.
 source: https://github.com/tbgardner/sdlc-framework
-version: 0.6.5
-commit: a51ad4614d55a959f15813b2af66bbc278000658
+version: 0.6.6
+commit: d7d44d2c246ce9f330a9b1808882bd5b9b9ddce3
 installed: '2026-12-22'
 owned:
 - sdlc/README.md
@@ -29,10 +29,10 @@ files:
   adapters/claude-code/settings.example.json: 37d323a25d2823e32272186ad6992ac4c0e89f20aa33b870f8152eda1e4eb389
   adapters/github/platform.py: 07d0911d76db3c1e2093072d02fc4636590ed9d00885fc06229b79c49a252129
   adapters/gitlab/platform.py: 200dfcc7800f2871db6b192a88a257177e29391091cf52a472bfc4c2fa3bdadd
-  sdlc/LESSONS.md: f8f1332122de5921763f91d65fbb8fe7f667622010184b64d4c60e8140757bc1
+  sdlc/LESSONS.md: b8c944cc6720c8cfba7202f469a57ed6100c66c80e0d649ca11df17b3a97d718
   sdlc/README.md: 990de3958ab44e0b0f80d06deb1230f1b4540c3b4cf7fddb257e8ba496858175
   sdlc/agents/README.md: 2663794364b84022292d7050656976c2d1ffce463d72f0bdf701281e5ba4fae5
-  sdlc/agents/_shared.md: 9d0c061621b50adbfb9e303895d5293f7d45744bf3cf25cf768b7dfb64e19250
+  sdlc/agents/_shared.md: 2a2294d3128ee2dd9ebf88415419023866dfd92367384232f6e085204b3660c7
   sdlc/agents/acceptance.md: da919dbba968bda786eeeb8692349ebfc7f2fcc93b9dfc665fbe1d0f04582779
   sdlc/agents/architecture.md: c0124748f8aec9848bcda07c4d34af303b764140538bdf85bdb2df422d19afcf
   sdlc/agents/coder.md: 79f170f4634b025f1e591bdf8159f13fcfd2facaeb1b87fe144f5e2be873968a
@@ -110,11 +110,11 @@ files:
   sdlc/tools/run_auto.py: d0360d8cdc64e19c5a2dcd3f64f0c24d146fe248e1382ec538d9bcbdb1a46d6f
   sdlc/tools/run_core.py: 723bd3f69c2b08c08eef610b0fe08164b94eccb9164ac1c93e3ff79ad1d2a5f6
   sdlc/tools/run_finish.py: 55e5e178f464b2c77545b645fc139f7e079a63829f5464e0a881bceb59f9fb5c
-  sdlc/tools/run_flc.py: d94735853430e469f135b1b4331ca4a37eb939154108e3208e3fc06ad28646f5
+  sdlc/tools/run_flc.py: a574b14fe0454b55caefd8c80bf8788ac1d0a67b51f176c2f6d1b80922397f67
   sdlc/tools/run_gates.py: a0383a882d32670b67578ca0f2f54666daf532b7aae08c92d7532d9d1b67e0da
-  sdlc/tools/run_questions.py: a185de4e1d7c1b26a048b109580b8f038f3d1a7d16873720da8ca49fb2bb5e18
-  sdlc/tools/run_revise.py: 88f36a893d31ef9f8be2c8442454e532c23d7bf42e1afa9057394f7b897e698f
-  sdlc/tools/run_steps.py: c71c5733816e87e03b46599a848ab606d4ddc7144f85726357adcca6e2107e8d
+  sdlc/tools/run_questions.py: 116fdf8070212ae0967e451259641445c93643a00045f6d0651161a762e1fbf9
+  sdlc/tools/run_revise.py: 6f552b44d681a1053ebb4e455adb40fcd8b2a68b03e678a73a4c53a84ab54bbe
+  sdlc/tools/run_steps.py: a33d9b8c8557bd1d9db24105b99e876b96a586ee56815cb668d58b8dcc952e3e
   sdlc/tools/run_task.py: 92597b7f3438d27f9722ad533d06801ece1c3b18721d1cb263babe1f0d0d3bbe
   sdlc/tools/sdlc_lib.py: 78e5e8b413ee17c2c0818daa403eef63bfe57750e18be70b9a62541d4e949ac3
   sdlc/tools/step_context.py: 9fd83277f50e8ab5271344498aa1e92bc7c7e22fc57d507d4d826d2a89ad8f2a

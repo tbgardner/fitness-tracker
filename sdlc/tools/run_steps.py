@@ -7,7 +7,7 @@ from run_core import (AUTO, BASE, BRANCH_RULE, CFG, PLAN, PLAN_ID, PLAN_PATH, PL
     _usage_entries, _wait_pipeline, autonomy_for, card_version, changed_paths, git_hint, load_state, merged_tasks, need_state,
     need_task, open_tasks, platform, progress, report, role_for, run_agent, save_state, sh, still_running,
     stop_on_agent_error, write_tmp)
-from run_revise import _artifact_questions, _queue_revisions, _rev_label, _revise_targets, _revisions, _task_reports
+from run_revise import _artifact_questions, _cancel_revisions, _queue_revisions, _rev_label, _revise_targets, _revisions, _task_reports
 from run_questions import (_artifact_versions, _open_question_ids, _outside_blockers, _question_text, _waiting_report,
     stop_on_outside_blockers)
 from run_flc import _flc_status_on_disk, _flcs, _queue_flcs
@@ -669,6 +669,12 @@ def cmd_fix(a):
             print(f"The answer to {', '.join(r['question'] for r in flcq)} needs a change in "
                   f"{', '.join(sorted({c for r in flcq for c in r['components']}))}: `sdlc/run flc {a.task}` drafts the "
                   f"fast-lane change after this step.", flush=True)
+        if getattr(a, 'no_revise', False):
+            dropped = _cancel_revisions(st, answers)
+            if dropped:
+                save_state(a.task, st)
+                print(f"Cancelled, not drafted yet: {'; '.join(_rev_label(r) for r in dropped)} "
+                      f"({', '.join(r['question'] for r in dropped)}).", flush=True)
         queued = [] if getattr(a, 'no_revise', False) else _queue_revisions(st, a.task, answers, getattr(a, 'revise', False))
         if queued:
             save_state(a.task, st)
@@ -677,7 +683,8 @@ def cmd_fix(a):
                 print(f"The answer to {r['question']} needs new versions of {', '.join(ours + other)}: " +
                       (f"`sdlc/run revise {a.task}` has the owning agents draft {' → '.join(ours)} after this step."
                        if not other else f"{', '.join(other)} comes from its owning step (the PM's), so `sdlc/run "
-                       f"revise` will stop until that version is approved."), flush=True)
+                       f"revise` will stop until that version is approved.") +
+                      f" If it needs none, answer again with `--no-revise`.", flush=True)
         if not getattr(a, 'no_post', False):   # on record where the reviewer looks
             how = ' and '.join(f for f, on in (('--answer', answers), ('--message', getattr(a, 'message', None))) if on)
             body = _answers_comment(a.task, how, message)
