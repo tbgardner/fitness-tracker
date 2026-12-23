@@ -4,7 +4,7 @@ id: FLC-066
 version: 1
 type: maintenance          # build tooling only: no product, infrastructure or test behaviour changes
 title: "Type-check the infrastructure tests once, not again in every test file"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-23: #631 merged (23a9fd3)
 origin: >
   The tech lead asked what would shorten the pipeline waits of BRF-002 (2026-12-23: 3 h 35 min in 86 waits). "CDK synth and diff" is
   the slowest job of almost every pull request that changes infra/. ts-jest type-checks each test file, with all of
