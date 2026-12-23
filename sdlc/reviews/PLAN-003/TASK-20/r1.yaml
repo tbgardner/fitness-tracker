@@ -1,0 +1,94 @@
+id: REV-TASK-20-r1
+type: review
+task: PLAN-003/TASK-20
+change_request: "pull request #619"
+commit: "e6377580fe7e18552b352c84c635b25dcee6a1b6"
+round: 1
+date: 2026-12-23
+packet: "16b872ee8f22925228d2efb7041e7c140cb4ed824cfbc5a8b931ee23d91c596a"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "CDK synth and diff: success"; "Android and web builds: success"
+  tests: pass              # "Kotlin unit tests: success"; "Acceptance gate (unit, contract, ui, infra): success"
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra): success"; the task assigns no cases
+  contract: pass           # "Acceptance gate (unit, contract, ui, infra): success"
+  security_scan: "not reported"   # no separate security scan job is in the results for e637758
+  scope: pass              # diff touches infra/lib/identity/email/** (COMP-9), infra/test/identity/** (COMP-4), infra/lib/fitness-stack.ts (COMP-11); no acceptance tests changed
+  sdlc_validators: pass    # "sdlc validators: success"
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases: []           # the task's tests and writes_tests are empty
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "infra/lib/identity/email/sender-identity.ts:25-30: EmailIdentity for Identity.domain(DOMAIN), dkimSigning true, DkimIdentity.easyDkim(RSA_2048_BIT), mailFromDomain mail.fiare.app"
+        - "infra/lib/identity/email/sender-identity.ts:33-42: three CNAME CfnRecordSets from identity.dkimRecords (DkimDNSTokenName/Value 1..3), zone Z0201235390AF9R4VVTL5"
+        - "infra/lib/identity/email/sender-identity.ts:44-49: MX mail.fiare.app 10 feedback-smtp.<stack region>.amazonses.com; TXT mail.fiare.app v=spf1 include:amazonses.com -all"
+        - "infra/lib/identity/email/sender-identity.ts:50: TXT fiare.app v=spf1 -all"
+        - "infra/lib/identity/email/sender-identity.ts:51: TXT _dmarc.fiare.app v=DMARC1; p=quarantine, no rua/ruf"
+        - "infra/lib/fitness-stack.ts:71-73: created only when environmentName === 'prod' (ARCH-003 COMP-9 'Prod stack only')"
+        - "infra/test/identity/sender-identity.test.ts: 'prod sender identity' (6 tests) and 'dev stack has no mail resource'"
+    - id: CP-003/NFR-4
+      verdict: met
+      evidence:
+        - "Records per ARCH-003 §8 row NFR-4 (DKIM, aligned SPF through MAIL FROM, DMARC) are in the template; the verification named there (headers of a real prod sign-up email) can only run after deployment and a later sender change, not in this task"
+    - id: CP-003/NFR-5
+      verdict: met
+      evidence:
+        - "infra/bin entry: the environment stack has env region REGION (eu-central-1); the SES identity is in FitnessStack, not in the us-east-1 edge stack"
+        - "infra/test/identity/sender-identity.test.ts 'MAIL FROM MX and SPF records': feedback-smtp.eu-central-1.amazonses.com"
+  definition_of_done:
+    - item: "CDK assertion tests: identity, three DKIM records, MAIL FROM records, SPF, DMARC, no mail resource in the dev stack"
+      evidence: "infra/test/identity/sender-identity.test.ts: one test each for the identity, the three DKIM CNAMEs, the MAIL FROM MX and SPF, the bare-domain SPF and DMARC, plus 'dev stack has no mail resource' (no EmailIdentity; no MX, TXT or CNAME RecordSet)"
+    - item: "The Cognito sender is not changed in this task"
+      evidence: "No diff in infra/lib/identity/fitness-user-pool.ts; test 'the Cognito sender is unchanged' asserts EmailSendingAccount COGNITO_DEFAULT on prod"
+    - item: "Lint, type checks and existing tests pass"
+      evidence: "pipeline 'CDK synth and diff: success', 'Acceptance gate (... infra): success'; author reports tsc clean and 183/183 jest"
+    - item: "sdlc validators pass"
+      evidence: "pipeline 'sdlc validators: success'"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "infra/test/identity/sender-identity.test.ts 'three DKIM CNAME records'"
+      text: "The test checks that each of the three CNAMEs refers to some DkimDNSTokenName/DkimDNSTokenValue attribute. It would still pass if all three referred to token 1, or if a name and its value came from different tokens. The code is right today, because it uses identity.dkimRecords, but the test doesn't prove that the three records are distinct and correctly paired."
+      suggestion: "Collect the Fn::GetAtt attribute names and assert that they are exactly DkimDNSTokenName1..3, each paired with the DkimDNSTokenValue of the same index."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "infra/test/identity/sender-identity.test.ts 'the domain identity uses Easy DKIM with 2048-bit keys and the custom MAIL FROM'"
+      text: "The TTL of the DKIM CNAMEs (1800) and the MAIL FROM behaviour on MX failure (the CDK default, USE_DEFAULT_VALUE) are not asserted. ARCH-003 D-7 doesn't fix either value, so this is only a gap in pinning the template."
+      suggestion: "Optional: assert Ttl '1800' on the CNAMEs so a later change is visible."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "infra/lib/identity/email/sender-identity.ts:50 (DomainSpf)"
+      text: "The author raised this already. A CloudFormation-managed TXT record set on the bare name fiare.app would fail to deploy if the live zone already holds a TXT record set for fiare.app, because Route 53 keeps all TXT values for a name in one set. A future TXT value on fiare.app (for example a site verification) must also be added to this construct, not created by hand. I didn't check the live zone. The human may want to confirm before the prod deploy that the zone has only NS and SOA at the apex."
+      suggestion: "Check the live zone before deploying; no code change asked."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "infra/lib/identity/email/sender-identity.ts:33-42"
+      text: "Using CfnRecordSet instead of CnameRecord is justified (SA-7, listed under Other choices). The DkimDNSTokenName attributes are fully qualified names, and the L2 record would append the zone name to a deploy-time token. Route 53 accepts names without a trailing dot."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: e6377580fe7e18552b352c84c635b25dcee6a1b6
+  at: '2026-12-23T15:14:38Z'
