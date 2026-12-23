@@ -85,6 +85,11 @@ Calendar:
 - Show each exercise's sets (reps and weight) when a day is selected, not only the exercise names. The wide web layout's
   day panel already does; mobile web and the apps don't, as approved (CP-001/US-8.AC-4 asks only for the exercises), so
   this changes that criterion. The API already returns the sets.
+- Start a new workout on the day selected in the calendar instead of today (Tibi, 2026-12-23), on every platform. Today
+  "Log workout" always opens with the current date and time, as approved (CP-001/US-4.AC-2, CP-002/US-3.AC-2), so this
+  changes those criteria. It is small and only in the app, so it could go through the fast lane on its own. Questions:
+  which time to fill in for a past day (recommended: the current time of day), and what a selected future day does,
+  since a workout can't be dated in the future (CP-001/BR-10; recommended: open with today).
 - On web, use a desktop-sized window for the calendar and the add-workout screen rather than the phone layout.
 
 Builds on the current calendar and workout logging, and on the visual refresh (BRF-003, archived).
