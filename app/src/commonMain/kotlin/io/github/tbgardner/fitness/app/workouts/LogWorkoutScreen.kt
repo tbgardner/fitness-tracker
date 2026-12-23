@@ -68,7 +68,8 @@ import kotlin.time.ExperimentalTime
 
 /**
  * The log-workout screen (SPEC-001/US-4): date and time, the exercises with their numbered sets, and "Save workout"
- * (createWorkout). [onSaved] is called once the API has stored the workout. With an [existing] workout, opened from the
+ * (createWorkout). A new workout is dated now, or on [day] when that is a past day (CP-002/US-3.AC-2). [onSaved] is called once
+ * the API has stored the workout. With an [existing] workout, opened from the
  * calendar (SPEC-001/US-8.AC-4), it shows that workout and saves it with updateWorkout (US-10), lets exercises be removed,
  * and offers "Delete workout" (US-11), whose confirmation shows the date; [onDeleted] is called once deleteWorkout is done.
  * [onCoversNavigation] is told whether an exercise screen is shown over the workout, which hides the phone's navigation bar
@@ -80,6 +81,7 @@ import kotlin.time.ExperimentalTime
 internal fun LogWorkoutScreen(
     apiClient: FitnessApiClient,
     onSaved: () -> Unit,
+    day: LocalDate? = null,
     existing: WorkoutDto? = null,
     onDeleted: () -> Unit = onSaved,
     onCoversNavigation: (Boolean) -> Unit = {},
@@ -88,7 +90,8 @@ internal fun LogWorkoutScreen(
     val clock = LocalClock.current
     val timeZone = LocalTimeZone.current
     val draft = remember {
-        existing?.let { savedWorkoutDraft(it, clock.now(), timeZone) } ?: WorkoutDraft(clock.now(), timeZone)
+        existing?.let { savedWorkoutDraft(it, clock.now(), timeZone) }
+            ?: WorkoutDraft(newWorkoutMoment(day, clock.now(), timeZone), timeZone)
     }
     var picking by remember { mutableStateOf(false) }
     // The exercise screens cover the phone's navigation bar (SPEC-002/US-2.AC-8); the bar returns when the screen is left.

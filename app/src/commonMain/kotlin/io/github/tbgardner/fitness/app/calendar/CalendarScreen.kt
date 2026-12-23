@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -100,12 +101,14 @@ private sealed interface Loaded {
  * [onOpenWorkout] opens. It opens on the current month in the device's time zone and is loaded afresh each time it is shown
  * (US-8.AC-5). Today's cell has a ring and ", Today" in its label (SPEC-002/US-5.AC-1, D-6); a loaded month without a workout shows the
  * group "Empty month" with its own "Log workout" button (US-5.AC-3, AP-1), and still shows the days, the headers and the legend.
+ * [onDay] is told the selected day while its month is shown, else null: the day a new workout is logged on (CP-002/US-3.AC-2).
  */
 @Composable
 internal fun CalendarScreen(
     apiClient: FitnessApiClient,
     onOpenWorkout: (String) -> Unit,
     onLogWorkout: () -> Unit,
+    onDay: (LocalDate?) -> Unit,
     wide: Boolean = false,
 ) {
     val today = LocalClock.current.now().toLocalDateTime(LocalTimeZone.current).date
@@ -114,6 +117,9 @@ internal fun CalendarScreen(
     var selected by remember { mutableStateOf<LocalDate?>(if (wide) today else null) }
     var loaded by remember { mutableStateOf<Loaded>(Loaded.Loading) }
     LaunchedEffect(wide) { if (wide && selected == null) selected = today }
+    // A day selected in a month that is no longer shown is out of sight, so it doesn't date a new workout.
+    val visibleDay = selected?.takeIf { it.year == month.year && it.month == month.month }
+    SideEffect { onDay(visibleDay) }
 
     LaunchedEffect(month) {
         loaded = Loaded.Loading

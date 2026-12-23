@@ -18,6 +18,7 @@ import io.github.tbgardner.fitness.shared.validation.addSetViolation
 import io.github.tbgardner.fitness.shared.validation.isValidReps
 import io.github.tbgardner.fitness.shared.validation.isValidWeight
 import io.github.tbgardner.fitness.shared.validation.validatePerformedAt
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
@@ -74,7 +75,17 @@ internal class ExerciseDraft(val exercise: ExerciseDto) {
 }
 
 /**
- * A new workout. Its date and time is the moment it was opened, [openedAt], in [timeZone] (SPEC-001/US-4.AC-2, DES-001 D-8).
+ * The moment a new workout starts at (CP-001/US-4.AC-2, CP-002/US-3.AC-2): [now], or, when [day] is a past day of the calendar,
+ * that day at the time of now, with the offset the zone had then. A workout can't be dated in the future (CP-001/BR-10), so a
+ * future [day] gives [now].
+ */
+internal fun newWorkoutMoment(day: LocalDate?, now: Instant, timeZone: TimeZone): Instant {
+    val local = now.toLocalDateTime(timeZone)
+    return if (day == null || day >= local.date) now else LocalDateTime(day, local.time).toInstant(timeZone)
+}
+
+/**
+ * A new workout. Its date and time is the moment it starts at, [openedAt], in [timeZone] (SPEC-001/US-4.AC-2, DES-001 D-8).
  * A saved workout opened for viewing or editing ([saved], SPEC-001/US-8.AC-4) starts with its own date and time and offset.
  */
 internal class WorkoutDraft(private val openedAt: Instant, private val timeZone: TimeZone, private val saved: PerformedAt? = null) {

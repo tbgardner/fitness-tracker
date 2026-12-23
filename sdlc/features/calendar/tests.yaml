@@ -83,9 +83,10 @@ cases:
   - CP-002/US-3.AC-2
   kind: positive
   level: ui
-  given: a logged-in user on Calendar
+  given: now is 2026-12-15 14:00 and a logged-in user is on Calendar showing December 2026, with (a) no day selected, (b)
+    the past day 2026-12-10 selected, (c) the future day 2026-12-20 selected
   when: they choose "Log workout"
-  then: a new workout opens with the date and time of now
+  then: a new workout opens with the date and time of now in (a) and (c), and with 2026-12-10 14:00 in (b)
 - id: TST-002/TC-5.1.1
   verifies:
   - CP-002/US-5.AC-1

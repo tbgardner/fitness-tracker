@@ -1,0 +1,84 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the PM and the tech lead).
+# CP-001, CP-002 and their Test designs are archived; Fast lane rule 7 (framework L-059) lets this record change them in place.
+
+id: FLC-064
+version: 1
+type: small_change         # two approved criteria say "now"; a selected past day is new behaviour
+title: "Log a new workout on the past day selected in the calendar"
+status: approved           # draft | in_review | approved | done | rejected
+origin: >
+  Request by the PM (project thread, 2026-12-23): with a date selected on the calendar, "Log workout" opens with today's date
+  instead of the selected one. The criteria asked for the current date, so it is a small change, not a bug. The PM chose to fix it
+  now, with a past day opening at that date and the current time, and a future day still opening with today, because a workout
+  can't be dated in the future (CP-001/BR-10).
+created: 2026-12-23
+drafted_by: "Claude (project thread), for the PM and the tech lead"
+
+affects:
+  acceptance_criteria: [CP-002/US-3.AC-2, CP-001/US-4.AC-2]
+  rules: []                # CP-001/BR-10 is unchanged
+  nfrs: []
+  test_cases: [TST-002/TC-3.2.1, TST-001/TC-4.2.1]
+
+eligibility:
+  no_new_story_or_capability: true          # any past date can already be typed in (CP-001/US-4.AC-8); only the default changes
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes:
+  - artifact: CP-001
+    from_version: 7
+    to_version: 8
+    change: >-
+      US-4.AC-2: a new workout opened from the calendar with a past day selected in the month shown defaults to that day at the
+      current time.
+  - artifact: CP-002
+    from_version: 4
+    to_version: 5
+    change: >-
+      US-3.AC-2: "Log workout" opens with the date of the past day selected in the month shown and the time of now; otherwise with
+      the date and time of now, as before.
+  - artifact: TST-001
+    from_version: 14
+    to_version: 15
+    change: "Parent CP-001 v8. TC-4.2.1's given says that no day is selected on the calendar."
+  - artifact: TST-002
+    from_version: 7
+    to_version: 8
+    change: "Parent CP-002 v5. TC-3.2.1 covers no day, a past day and a future day selected."
+
+task:
+  id: FLC-064/TASK-1
+  title: "Log a new workout on the past day selected in the calendar"
+  type: frontend
+  executor: agent
+  size: S
+  review: human
+  covers: [CP-002/US-3.AC-2, CP-001/US-4.AC-2]
+  tests: [TST-002/TC-3.2.1, TST-001/TC-4.2.1]
+  writes_tests: [TST-002/TC-3.2.1]
+  components: [COMP-2, COMP-3]
+  context:
+    - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt: opens the log-workout screen"
+    - "CP-001/BR-10: no workout in the future"
+  change: >
+    The calendar tells the signed-in shell which day is selected while its month is shown, and the shell passes it to the
+    log-workout screen, for every "Log workout" button (the floating one, the empty month's, the wide layout's and the day
+    panel's). The new workout starts at that day and the time of now when the day is past, else now. ARCH-001, ARCH-002 and
+    UXD-002 keep their versions: nothing they say changes.
+  definition_of_done:
+    - "TC-3.2.1's past-day tests fail before the change and pass after it"
+    - All existing tests pass
+    - sdlc validators pass
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-23 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-23 }          # small_change, rewords approved criteria and cases
+
+links:
+  reviews: []
+  release: null
