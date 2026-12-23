@@ -27,6 +27,10 @@ dependencies {
     implementation(libs.snakeyaml.engine)
     // PLAN-001/TASK-32: starts the account-deletion function (DES-001 AP-8).
     implementation(libs.awssdk.lambda)
+    // PLAN-003/TASK-21: the mail forwarder (ARCH-003 D-6): stored message (AP-1), forwarding address (AP-2), send through SES.
+    implementation(libs.awssdk.s3)
+    implementation(libs.awssdk.ssm)
+    implementation(libs.awssdk.sesv2)
     testImplementation(libs.kotlin.test)
     // PLAN-001/TASK-52: the load test's measurement and cost code is unit-tested; the runner needs only the JDK and the JSON library.
     "loadTestImplementation"(libs.kotlinx.serialization.json)
