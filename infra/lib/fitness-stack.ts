@@ -84,11 +84,10 @@ export class FitnessStack extends Stack {
       userPool: this.identity.userPool,
       userPoolClients: [this.identity.mobileClient, this.identity.webClient],
       corsAllowedOrigin: this.webHosting.origin,
-      // Dev is served at its own API host (ARCH-003 D-4); prod keeps the generated endpoint until PLAN-003/TASK-17.
-      domain:
-        props.webCertificate && props.environmentName === 'dev'
-          ? { apiHost: ADDRESSES[props.environmentName].apiHost, zone: domainHostedZone(this) }
-          : undefined,
+      // Each environment is served at its own API host (ARCH-003 D-4, §3.1).
+      domain: props.webCertificate
+        ? { apiHost: ADDRESSES[props.environmentName].apiHost, zone: domainHostedZone(this) }
+        : undefined,
     });
 
     // One asset for both functions of the backend.

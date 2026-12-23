@@ -5,19 +5,19 @@ import { EdgeStack } from '../../lib/domain/edge-stack';
 import { FitnessStack } from '../../lib/fitness-stack';
 import { buildApp } from '../../bin/fitness';
 
-// PLAN-003/TASK-14, ARCH-003 D-4 and §3.1: dev's API is served at api.dev.fiare.app (CP-003/US-7.AC-2, BR-2).
-describe('dev API address', () => {
+// PLAN-003/TASK-14 and TASK-17, ARCH-003 D-4 and §3.1: each API is served at its own host (CP-003/US-5.AC-2, US-7.AC-1, BR-1).
+describe.each(['dev', 'prod'] as const)('%s API address', (environmentName) => {
   const app = new App();
   const env = { account: '111111111111' };
-  const edge = new EdgeStack(app, 'fitness-dev-edge', { environmentName: 'dev', env: { ...env, region: EDGE_REGION } });
-  const stack = new FitnessStack(app, 'fitness-dev', {
-    environmentName: 'dev',
+  const edge = new EdgeStack(app, `fitness-${environmentName}-edge`, { environmentName, env: { ...env, region: EDGE_REGION } });
+  const stack = new FitnessStack(app, `fitness-${environmentName}`, {
+    environmentName,
     env: { ...env, region: REGION },
     crossRegionReferences: true,
     webCertificate: edge.certificate,
   });
   const template = Template.fromStack(stack);
-  const host = ADDRESSES.dev.apiHost;
+  const host = ADDRESSES[environmentName].apiHost;
 
   test('the API has a custom domain name with a regional TLS 1.2 certificate', () => {
     template.hasResourceProperties('AWS::ApiGatewayV2::DomainName', {
@@ -60,20 +60,22 @@ describe('dev API address', () => {
     template.hasResourceProperties('AWS::ApiGatewayV2::Api', { DisableExecuteApiEndpoint: true });
   });
 
-  test('CORS allows one origin: the dev web address', () => {
+  test('CORS allows one origin: the web address of the same environment', () => {
     template.hasResourceProperties('AWS::ApiGatewayV2::Api', {
-      CorsConfiguration: Match.objectLike({ AllowOrigins: [`https://${ADDRESSES.dev.webHost}`] }),
+      CorsConfiguration: Match.objectLike({ AllowOrigins: [`https://${ADDRESSES[environmentName].webHost}`] }),
     });
   });
 
   test('ApiUrl is the API address', () => {
     template.hasOutput('ApiUrl', { Value: `https://${host}` });
   });
+});
 
-  test('the app builds dev with the API domain and prod, for now, without it', () => {
-    const built = buildApp(new App());
-    const prod = Template.fromStack(built.node.findChild('fitness-prod') as FitnessStack);
-    prod.resourceCountIs('AWS::ApiGatewayV2::DomainName', 0);
-    prod.hasResourceProperties('AWS::ApiGatewayV2::Api', { DisableExecuteApiEndpoint: Match.absent() });
-  });
+test('the app builds both environments with the API domain', () => {
+  const built = buildApp(new App());
+  for (const name of ['dev', 'prod']) {
+    const t = Template.fromStack(built.node.findChild(`fitness-${name}`) as FitnessStack);
+    t.resourceCountIs('AWS::ApiGatewayV2::DomainName', 1);
+    t.hasResourceProperties('AWS::ApiGatewayV2::Api', { DisableExecuteApiEndpoint: true });
+  }
 });
