@@ -60,7 +60,8 @@ Calendar:
 - Move the "Log workout" button from the top of the calendar to the bottom, and stop showing two "Log workout" buttons
   once a date is selected.
 - Show each exercise's sets (reps and weight) when a day is selected, not only the exercise names. The wide web layout's
-  day panel already does; mobile web and the apps don't.
+  day panel already does; mobile web and the apps don't, as approved (CP-001/US-8.AC-4 asks only for the exercises), so
+  this changes that criterion. The API already returns the sets.
 - On web, use a desktop-sized window for the calendar and the add-workout screen rather than the phone layout.
 
 Builds on the current calendar and workout logging, and on the visual refresh (BRF-003, archived).
