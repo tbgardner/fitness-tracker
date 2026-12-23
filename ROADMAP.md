@@ -7,9 +7,10 @@ to change the priorities; remove an item once its Brief is approved.
 | # | Feature | Status |
 |---|---|---|
 | 1 | [Custom domain for the web app](#1-custom-domain-for-the-web-app) | Brief [BRF-002](sdlc/artifacts/custom-domain/BRF-002.md) in draft |
-| 2 | [Import workouts from a handwritten notebook with the camera](#2-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
-| 3 | [Improve workout logging and the calendar](#3-improve-workout-logging-and-the-calendar) | Idea |
-| 4 | [Show progress while logging in](#4-show-progress-while-logging-in) | Idea |
+| 2 | [Keep a workout that isn't saved yet](#2-keep-a-workout-that-isnt-saved-yet) | Idea |
+| 3 | [Import workouts from a handwritten notebook with the camera](#3-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
+| 4 | [Improve workout logging and the calendar](#4-improve-workout-logging-and-the-calendar) | Idea |
+| 5 | [Show progress while logging in](#5-show-progress-while-logging-in) | Idea |
 
 ## 1. Custom domain for the web app
 
@@ -22,7 +23,23 @@ address worth sharing and bookmarking.
 - Involves: buying or choosing the domain, a certificate and DNS for CloudFront, the Cognito and API settings that name
   the web app's address, and the privacy notice at `/privacy`.
 
-## 2. Import workouts from a handwritten notebook with the camera
+## 2. Keep a workout that isn't saved yet
+
+Leaving a workout without pressing "Save workout" loses everything entered, with no warning (reported by Tibi,
+2026-12-23). Ranked high because it loses the user's data in the middle of training.
+
+- Today what is entered is kept only in memory while the screen is open, on every platform; choosing another screen in
+  the navigation drops it. Changes to a saved workout are lost the same way.
+- No approved criterion covers leaving the screen: there is no draft and no warning. CP-001/US-4.AC-7 keeps what was
+  entered only when a save fails.
+- Tibi's idea, to settle in the Brief: save progressively, as exercises and sets are added.
+- Questions for the Brief: whether the unfinished workout is kept on the device (survives leaving, but stays on that
+  device) or on the server (also needs a "not finished" state, so that it doesn't show in the calendar and the PRs too
+  early, and a connection, since the app is online-only); how the user returns to it or discards it; and whether
+  "Save workout" stays as the step that finishes it.
+- Related: showing progress while a workout is saved, in item 4.
+
+## 3. Import workouts from a handwritten notebook with the camera
 
 Photograph pages of a paper training notebook and turn them into logged workouts, so past training history comes into
 the app without typing it in.
@@ -31,7 +48,7 @@ the app without typing it in.
   text recognition or a cloud service, and what that costs), how the user checks and corrects what was read before it is
   saved, and how exercises written in the notebook are matched to the app's exercises.
 
-## 3. Improve workout logging and the calendar
+## 4. Improve workout logging and the calendar
 
 Make logging a workout quicker and clearer, and redesign the calendar and the add-workout screens, on every platform
 (the screens are shared Compose UI, so most changes land on Android, iOS and web together). Collected from Tibi's own
@@ -71,7 +88,7 @@ Calendar:
 
 Builds on the current calendar and workout logging, and on the visual refresh (BRF-003, archived).
 
-## 4. Show progress while logging in
+## 5. Show progress while logging in
 
 Show that the app is working while it waits for the login request, on mobile web, Android and iOS (reported by Tibi,
 2026-12-23). Today the "Log in" button only dims until the answer arrives, which doesn't read as loading.
