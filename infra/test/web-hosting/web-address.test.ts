@@ -112,7 +112,7 @@ describe('prod web address', () => {
 });
 
 // TC-1.5.2 (unit): the viewer-request function redirects www with the same path and query.
-describe('TC-1.5.2 www redirect function', () => {
+describe('TST-003 TC-1.5.2 www redirects to the web address with path and query', () => {
   const code = webViewerRequest({ hosts: ['www.fiare.app'], to: 'fiare.app' });
   type Result = { statusCode?: number; headers?: { location: { value: string } }; uri?: string };
   const run = (host: string, uri: string, querystring: Record<string, unknown> = {}): Result =>
@@ -124,13 +124,13 @@ describe('TC-1.5.2 www redirect function', () => {
     ['/privacy', { from: { value: 'a%20link' }, n: { value: '2' } }, 'https://fiare.app/privacy?from=a%20link&n=2'],
     ['/', { flag: { value: '' } }, 'https://fiare.app/?flag'],
     ['/', { a: { value: '1', multiValue: [{ value: '1' }, { value: '2' }] } }, 'https://fiare.app/?a=1&a=2'],
-  ])('www %s %j answers 301 to %s', (uri, query, expected) => {
+  ])('TST-003 TC-1.5.2 www %s %j answers 301 to %s', (uri, query, expected) => {
     const result = run('www.fiare.app', uri, query);
     expect(result.statusCode).toBe(301);
     expect(result.headers?.location.value).toBe(expected);
   });
 
-  test('the apex host keeps the /privacy rewrite and is not redirected', () => {
+  test('TST-003 TC-1.5.2 the apex host keeps the /privacy rewrite and is not redirected', () => {
     expect(run('fiare.app', '/privacy').uri).toBe('/privacy.html');
     expect(run('fiare.app', '/', { a: { value: '1' } }).statusCode).toBeUndefined();
   });
