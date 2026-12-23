@@ -5,7 +5,7 @@ id: FLC-065
 version: 1
 type: maintenance          # one test's expectation; no product or infrastructure change
 title: "Let the web hosting test accept the prod bucket for received mail"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-23: #625 merged (ee37098)
 resolves_questions: [PLAN-003/Q-TASK-22-1]
 origin: >
   PLAN-003/TASK-22's Q-TASK-22-1 (2026-12-23, needs_change_in COMP-8): infra/test/web-hosting/fitness-web-hosting.test.ts expects
