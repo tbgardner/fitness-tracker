@@ -93,7 +93,7 @@ export class MailForwarder extends Construct {
         resources: [stack.formatArn({ service: 'ssm', resource: 'parameter', resourceName: FORWARD_TO_PARAMETER.slice(1) })],
       }),
     );
-    this.role.addToPolicy(new PolicyStatement({ actions: ['ses:SendEmail'], resources: [props.identityArn] }));
+    this.role.addToPolicy(new PolicyStatement({ actions: ['ses:SendEmail', 'ses:SendRawEmail'], resources: [props.identityArn] }));
 
     this.function = new Function(this, 'Function', {
       runtime: Runtime.JAVA_21,
@@ -103,7 +103,8 @@ export class MailForwarder extends Construct {
       timeout: Duration.seconds(30),
       role: this.role,
       logGroup: this.logGroup,
-      environment: { MAIL_BUCKET: this.bucket.bucketName, CONTACT_ADDRESS: contactAddress },
+      // No address in the environment: the contact address is a constant of the mailforwarder package.
+      environment: { MAIL_BUCKET: this.bucket.bucketName },
     });
     this.function.addPermission('InvokeBySes', {
       principal: new ServicePrincipal('ses.amazonaws.com'),

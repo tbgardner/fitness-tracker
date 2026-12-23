@@ -13,8 +13,8 @@ import java.io.OutputStream
 /** Environment variable with the name of the bucket that holds the received messages (set by the CDK stack). */
 const val ENV_MAIL_BUCKET = "MAIL_BUCKET"
 
-/** Environment variable with the contact address, the From address of forwarded mail (set by the CDK stack). */
-const val ENV_CONTACT_ADDRESS = "CONTACT_ADDRESS"
+/** The contact address, the From address of forwarded mail (ARCH-003 §3.1). A constant: the function's environment holds no address. */
+const val CONTACT_ADDRESS = "contact@fiare.app"
 
 /** The SSM parameter with the PM's mailbox address (ARCH-003 §3.1, AP-2). */
 const val FORWARD_TO_PARAMETER = "/fiare/prod/contact-forward-to"
@@ -33,7 +33,7 @@ class MailForwarderHandler(private val forwarder: () -> MailForwarder) : Request
                 store = S3MessageStore(S3Client.create(), checkNotNull(System.getenv(ENV_MAIL_BUCKET)) { "$ENV_MAIL_BUCKET is not set" }),
                 forwardAddress = SsmForwardAddress(SsmClient.create(), FORWARD_TO_PARAMETER),
                 sender = SesMailSender(SesV2Client.create()),
-                contactAddress = checkNotNull(System.getenv(ENV_CONTACT_ADDRESS)) { "$ENV_CONTACT_ADDRESS is not set" },
+                contactAddress = CONTACT_ADDRESS,
             )
         }
     }

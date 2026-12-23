@@ -90,7 +90,7 @@ describe('prod mail forwarder', () => {
     prod.hasResourceProperties('AWS::Lambda::Function', {
       Handler: 'io.github.tbgardner.fitness.backend.mailforwarder.MailForwarderHandler::handleRequest',
       Runtime: 'java21',
-      Environment: { Variables: { CONTACT_ADDRESS: 'contact@fiare.app', MAIL_BUCKET: Match.anyValue() } },
+      Environment: { Variables: { MAIL_BUCKET: Match.anyValue() } },
     });
   });
 
@@ -107,12 +107,16 @@ describe('prod mail forwarder', () => {
     const statements: any[] = policies[0].Properties.PolicyDocument.Statement;
     const byAction = (a: string) => statements.filter((s) => [].concat(s.Action).includes(a as never));
     expect(statements.flatMap((s) => [].concat(s.Action)).sort()).toEqual(
-      ['logs:CreateLogStream', 'logs:PutLogEvents', 's3:DeleteObject', 's3:GetObject', 'ses:SendEmail', 'ssm:GetParameter'].sort(),
+      ['logs:CreateLogStream', 'logs:PutLogEvents', 's3:DeleteObject', 's3:GetObject', 'ses:SendEmail', 'ses:SendRawEmail', 'ssm:GetParameter'].sort(),
     );
     expect(JSON.stringify(byAction('s3:GetObject')[0].Resource)).toMatch(/inbound\/\*/);
     expect(JSON.stringify(byAction('s3:DeleteObject')[0].Resource)).toMatch(/inbound\/\*/);
     expect(JSON.stringify(byAction('ssm:GetParameter')[0].Resource)).toContain('parameter/fiare/prod/contact-forward-to');
     expect(JSON.stringify(byAction('ses:SendEmail')[0].Resource)).toContain('identity/');
+    expect(byAction('ses:SendRawEmail')[0]).toBe(byAction('ses:SendEmail')[0]); // the same statement: the same identity
+    for (const fn of Object.values(prod.findResources('AWS::Lambda::Function'))) {
+      expect(JSON.stringify(fn.Properties.Environment ?? {})).not.toContain('@');
+    }
   });
 
   test('a custom resource makes the rule set active', () => {
