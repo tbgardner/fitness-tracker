@@ -70,6 +70,25 @@ class MailForwarderTest {
     }
 
     @Test
+    fun keepsEveryValidAddressOfTheSendersReplyToList() {
+        val f = run(message.replace("To: contact", "Reply-To: a@example.org, \"Doe, Jo\" <b@example.net>, junk\r\nTo: contact"))
+        assertTrue("\r\nReply-To: a@example.org, b@example.net\r\n" in f.sent.single().third)
+    }
+
+    @Test
+    fun aFailedDeleteAfterASendDoesNotRaiseSoSesDoesNotRetry() {
+        val f = Fakes(mutableMapOf("inbound/abc123" to message.toByteArray()))
+        val failingStore =
+            object : MessageStore by f.store {
+                override fun delete(key: String) = error("denied pm-mailbox@example.com")
+            }
+        val forwarder = MailForwarder(failingStore, { pmAddress }, { from, to, raw -> f.sent += Triple(from, to, String(raw)) }, contact)
+        forwarder.handle(event(), f.logs::add)
+        assertEquals(1, f.sent.size)
+        assertEquals(listOf("mail forwarder: abc123: forwarded, delete failed (IllegalStateException)"), f.logs)
+    }
+
+    @Test
     fun anInvalidReplyToFallsBackToTheSender() {
         val f = run(message.replace("To: contact", "Reply-To: not an address\r\nTo: contact"))
         assertTrue("\r\nReply-To: sam@example.org\r\n" in f.sent.single().third)

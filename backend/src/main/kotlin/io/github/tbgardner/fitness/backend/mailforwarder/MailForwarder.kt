@@ -65,11 +65,18 @@ class MailForwarder(
         try {
             val raw = store.get(key)
             sender.send(contactAddress, forwardAddress.get(), rewrite(raw, contactAddress))
-            store.delete(key)
         } catch (e: Exception) {
             // The cause can name an address; only its class is logged. The message stays in the bucket for the lifecycle rule.
             log("mail forwarder: $messageId: failed (${e.javaClass.simpleName})")
             throw MailForwarderException("forwarding failed")
+        }
+        // The message is sent. A failed delete must not raise: SES would retry and the PM would get the message twice. The
+        // lifecycle rule removes the object later.
+        try {
+            store.delete(key)
+        } catch (e: Exception) {
+            log("mail forwarder: $messageId: forwarded, delete failed (${e.javaClass.simpleName})")
+            return
         }
         log("mail forwarder: $messageId: forwarded")
     }
@@ -100,7 +107,9 @@ class MailForwarder(
             val rest = if (end == null) "" else text.substring(end.range.first)
             val fields = unfold(headerText)
             val from = fields.firstOrNull { it.first == "from" }?.second?.let(::firstAddress)
-            val replyTo = fields.firstOrNull { it.first == "reply-to" }?.second?.let(::firstAddress) ?: from
+            val replyTo =
+                fields.firstOrNull { it.first == "reply-to" }?.second?.let(::addresses)?.takeIf { it.isNotEmpty() }?.joinToString(", ")
+                    ?: from
             val out = StringBuilder()
             out.append("From: ").append(formatFrom(from, contactAddress)).append("\r\n")
             if (replyTo != null) out.append("Reply-To: ").append(replyTo).append("\r\n")
@@ -146,6 +155,11 @@ class MailForwarder(
         fun firstAddress(value: String): String? {
             val candidate = Regex("<([^<>]*)>").find(value)?.groupValues?.get(1) ?: value.substringBefore(',')
             return candidate.trim().takeIf { ADDR_SPEC.matches(it) }
+        }
+
+        /** Every valid plain address of an address list header value, in order; the others are dropped. */
+        fun addresses(value: String): List<String> = value.split(',').mapNotNull { part ->
+            (Regex("<([^<>]*)>").find(part)?.groupValues?.get(1) ?: part).trim().takeIf { ADDR_SPEC.matches(it) }
         }
 
         /** Splits a header section into (lower-case name, unfolded value, the raw lines of the field). */
