@@ -1,0 +1,119 @@
+id: REV-TASK-22-r1
+type: review
+task: PLAN-003/TASK-22
+change_request: "pull request #628"
+commit: "fdad4b0c36a7d280d9f812233e6b9f0a81610fa3"
+round: 1
+date: 2026-12-23
+packet: "1e268d36c3d7eaa065b741a28a15ca76cf14a59eb17a466c17ceffe8fdcbc214"
+agents:
+  author: "coder@7 (packet 002dde25d828e5187deae33b5b8a013b3c2155595132a378e48772ca53306a1b)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; Kotlin unit tests (JVM, Android, wasmJs, backend) success; CDK synth and diff success
+  tests: pass              # Acceptance gate (unit, contract, ui, infra) success; locally: npx jest test/identity/mail-forwarder.test.ts 10/10 passed
+  cases: pass              # Acceptance gate success; locally the 3 TST-003 TC-3.1.2 tests pass in infra/test-acceptance.sh
+  contract: pass           # no contract change; Acceptance gate (contract) success
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # diff touches COMP-9 (infra/lib/identity/email/**, backend .../mailforwarder/**), COMP-4 (infra/test/identity/**), COMP-11 (infra/lib/fitness-stack.ts); no acceptance test changed
+  sdlc_validators: pass    # sdlc validators job success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-003/US-3.AC-1
+      verdict: met
+      evidence:
+        - "infra/lib/identity/email/mail-forwarder.ts:48 (MX to inbound-smtp.<region>), :116-128 (receipt rule for contact@fiare.app: S3 write then Event invoke), :96 (send through the fiare.app identity)"
+        - "infra/lib/fitness-stack.ts:76-80 (prod only)"
+        - "backend/.../mailforwarder/MailForwarderHandler.kt:17,36 (From is the contact address constant)"
+        - "infra/test/identity/mail-forwarder.test.ts:23, :31, :97"
+        - "Real delivery to the PM's mailbox can't be checked before the prod deploy and the hand-written parameter exist (TC-3.1.2 is infra level)"
+  test_cases:
+    - id: TC-3.1.2
+      verdict: proven
+      evidence:
+        - "TST-003 TC-3.1.2 the receipt rule of the contact address, its bucket and its forwarder function are in eu-central-1 (tests/acceptance/src/infra/domain-gate-mail.test.ts:166), pass"
+        - "TST-003 TC-3.1.2 no mail resource is in a stack outside eu-central-1 (:200), pass"
+        - "TST-003 TC-3.1.2 the forwarder reaches no region but eu-central-1 and passes the mail on to no other service (:214), pass"
+        - "Infra level, the case's level. It asserts the region of the rule, bucket, function, MX and policies, and that nothing else handles the mail (no SNS email subscription, no address in the environment)."
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "MX at fiare.app to inbound-smtp.eu-central-1.amazonaws.com: mail-forwarder.ts:48-51; test :23"
+        - "Recipient contact@fiare.app only, scanEnabled true, tlsPolicy Optional: mail-forwarder.ts:121-123; test :31"
+        - "Stored under inbound/ in a private encrypted bucket, then the function is invoked: mail-forwarder.ts:124-127"
+        - "14-day lifecycle expiry: mail-forwarder.ts:58; test :47"
+        - "Custom resource sets the active rule set (setActiveReceiptRuleSet fiare-prod-inbound): mail-forwarder.ts:134-153; test :122"
+        - "Kotlin function in package mailforwarder, handler MailForwarderHandler::handleRequest: mail-forwarder.ts:14,100-108"
+    - id: ARCH-003 §5.2
+      verdict: met
+      evidence:
+        - "BLOCK_ALL, S3_MANAGED, enforceSSL, 14-day expiry: mail-forwarder.ts:54-60; test :47 and :56 (Deny on aws:SecureTransport false)"
+        - "SES PutObject on inbound/* only, conditioned on aws:SourceAccount and the rule's aws:SourceArn: mail-forwarder.ts:62-75; test :56"
+    - id: ARCH-003 §9
+      verdict: met
+      evidence:
+        - "Role has no managed policies; actions are s3:GetObject and s3:DeleteObject on inbound/*, ssm:GetParameter on /fiare/prod/contact-forward-to, ses:SendEmail and ses:SendRawEmail on the identity ARN, and logs write on its own log group: mail-forwarder.ts:79-96; test :97 (exact action list)"
+        - "Lambda invoke permission limited to SES with source account and rule ARN: mail-forwarder.ts:109-113; test :84"
+        - "ses:SendRawEmail added as the human's answer on the change request asked"
+    - id: ARCH-003 §3.1
+      verdict: met
+      evidence:
+        - "Infra takes the contact address from config.ts (ADDRESSES.prod.contactAddress): mail-forwarder.ts:46"
+        - "Forwarding address only from the SSM parameter, never in the repository: mail-forwarder.ts:15,92-94"
+        - "The function's environment holds only MAIL_BUCKET: mail-forwarder.ts:107; test :97 (no '@' in any function environment)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "DoD item 2; infra/test/identity/mail-forwarder.test.ts:129-138"
+      text: "The CDK test 'every mail-handling resource is in eu-central-1' is weak. regions.has('eu-central-1') is true for any prod template. The negative check covers only logical IDs that match /MailForwarder/ and only three region patterns. It never asserts that the SSM parameter ARN and the identity ARN name eu-central-1, which DoD item 2 lists. The acceptance test TC-3.1.2 (otherRegions over the forwarder's policies) covers this, so behaviour is proven, but the CDK test itself doesn't show it."
+      suggestion: "Assert that the ssm:GetParameter and ses:SendEmail resources resolve to arn:aws:ssm:eu-central-1:… and arn:aws:ses:eu-central-1:…, and use a full region regex like the acceptance test's."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "infra/test/identity/mail-forwarder.test.ts:71"
+      text: "Wrong indentation of the closing '])' in the bucket policy test (18 spaces)."
+      suggestion: "Reformat the line."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-3.1.2 naming"
+      text: "None of the CDK assertion test names starts with the case ID. That is fine here, because the case is proven by TASK-9's acceptance tests, which do. Calling the CDK test 'TC-3.1.2' in the hand-over is a little misleading."
+      suggestion: null
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "backend/.../mailforwarder/MailForwarderHandler.kt:17; infra/lib/config.ts:49"
+      text: "contact@fiare.app now lives in two places: config.ts (infra) and the Kotlin constant. The human asked for this, and §3.1's 'only place' rule covers the infrastructure only. Still, a change to one won't reach the other, and no test ties the two together."
+      suggestion: null
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "infra/lib/identity/email/mail-forwarder.ts:146"
+      text: "onDelete calls setActiveReceiptRuleSet with no name. That deactivates whatever rule set is active in the region, even one made active outside this stack. This is consistent with D-6 (one active set, the account has no other, checked in D-9's human task)."
+      suggestion: null
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Standing answers (SA-7)"
+      text: "The listed SA-7 choices are internal to the task's paths and match SA-7: RETAIN removal policy, the names fiare-prod-inbound and contact, 512 MB and 30 s, and a bucket-wide expiry. They need no question to the human."
+      suggestion: null
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: fdad4b0c36a7d280d9f812233e6b9f0a81610fa3
+  at: '2026-12-23T16:24:53Z'

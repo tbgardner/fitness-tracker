@@ -137,3 +137,45 @@ entries:
   status: confirmed
   by: Tiberiu Gradinariu
   decided_at: '2026-12-23T15:18:23Z'
+- id: D-12
+  at: '2026-12-23T16:25:09Z'
+  kind: decision
+  subject: PLAN-003/TASK-22
+  text: '(standing answer) Other choices (SA-7):'
+  link: https://github.com/tbgardner/fitness-tracker/pull/628
+  status: to_confirm
+- id: D-13
+  at: '2026-12-23T16:25:09Z'
+  kind: decision
+  subject: PLAN-003/TASK-22
+  text: (standing answer) The bucket has `RemovalPolicy.RETAIN`, because it may hold mail that wasn't forwarded.
+  link: https://github.com/tbgardner/fitness-tracker/pull/628
+  status: to_confirm
+- id: D-14
+  at: '2026-12-23T16:25:09Z'
+  kind: decision
+  subject: PLAN-003/TASK-22
+  text: (standing answer) The rule set is named `fiare-prod-inbound` and the rule `contact`.
+  link: https://github.com/tbgardner/fitness-tracker/pull/628
+  status: to_confirm
+- id: D-15
+  at: '2026-12-23T16:25:09Z'
+  kind: decision
+  subject: PLAN-003/TASK-22
+  text: (standing answer) The function has 512 MB of memory and a 30 s timeout.
+  link: https://github.com/tbgardner/fitness-tracker/pull/628
+  status: to_confirm
+- id: D-16
+  at: '2026-12-23T16:25:09Z'
+  kind: decision
+  subject: PLAN-003/TASK-22
+  text: (standing answer) The expiry rule covers the whole bucket.
+  link: https://github.com/tbgardner/fitness-tracker/pull/628
+  status: to_confirm
+- id: D-17
+  at: '2026-12-23T16:25:09Z'
+  kind: decision
+  subject: PLAN-003/TASK-22
+  text: (agent) None.
+  link: https://github.com/tbgardner/fitness-tracker/pull/628
+  status: to_confirm
