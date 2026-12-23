@@ -52,6 +52,10 @@ Logging sets:
 - Give buttons icons so they read as buttons, starting with a plus icon on "Add set" and "Add exercise".
 - Show progress while a workout is saved: go back to the calendar straight away and show a spinner on the workout's day
   until the save finishes. Question for the Brief: what the user sees and can do if the save then fails.
+- Support drop sets: a set continued without rest at a lower weight, once or more (requested by a friend of Tibi's who
+  tried the app, 2026-12-23). Today a set is one weight with its reps, so this also changes the data and the API.
+  Questions for the Brief: how the drops are entered and shown, whether a drop set counts as one set or several, and how
+  it counts towards the PR (CP-001/BR-2 scores each set by weight × reps).
 
 Calendar:
 
