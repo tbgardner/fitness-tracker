@@ -20,16 +20,42 @@ import { Construct } from 'constructs';
 export const PRIVACY_NOTICE_DIR = path.join(__dirname, '../../../web/privacy');
 
 /**
- * The CloudFront function that serves the privacy notice at `/privacy` (with or without a trailing slash): the private bucket has
- * no index documents, so the address is rewritten to the page's object key before the request reaches it.
+ * The CloudFront viewer-request function (ARCH-003 D-3). For a redirect host (prod: `www.fiare.app`) it answers 301 to the web
+ * host with the same path and query string. Every other request gets the privacy notice rewrite: `/privacy` (with or without a
+ * trailing slash) becomes the page's object key, because the private bucket has no index documents.
+ *
+ * The query string is rebuilt from CloudFront's parsed form without decoding or encoding it. A parameter without a value is
+ * written without `=`. Parameters with number-like names come first (object key order).
  */
-export const PRIVACY_NOTICE_REWRITE = `function handler(event) {
-  var request = event.request;
+export function webViewerRequest(redirect?: { readonly hosts: readonly string[]; readonly to: string }): string {
+  const redirectBlock = redirect
+    ? `
+  var host = request.headers && request.headers.host ? request.headers.host.value.toLowerCase() : '';
+  if (${JSON.stringify(redirect.hosts)}.indexOf(host) !== -1) {
+    var parts = [];
+    var query = request.querystring || {};
+    Object.keys(query).forEach(function (name) {
+      var entry = query[name];
+      var values = entry.multiValue ? entry.multiValue.map(function (item) { return item.value; }) : [entry.value];
+      values.forEach(function (value) {
+        parts.push(value === undefined || value === '' ? name : name + '=' + value);
+      });
+    });
+    var location = ${JSON.stringify('https://' + redirect.to)} + request.uri + (parts.length > 0 ? '?' + parts.join('&') : '');
+    return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: location } } };
+  }`
+    : '';
+  return `function handler(event) {
+  var request = event.request;${redirectBlock}
   if (request.uri === '/privacy' || request.uri === '/privacy/') {
     request.uri = '/privacy.html';
   }
   return request;
 }`;
+}
+
+/** The function without a redirect host (dev): only the `/privacy` rewrite. */
+export const PRIVACY_NOTICE_REWRITE = webViewerRequest();
 
 export interface FitnessWebHostingProps {
   /**
@@ -43,7 +69,12 @@ export interface FitnessWebHostingProps {
    * (us-east-1, D-2) and A and AAAA alias records in the domain's hosted zone. Without it, the distribution keeps its
    * generated distribution address.
    */
-  readonly domain?: { readonly webHost: string; readonly certificate: ICertificate };
+  readonly domain?: {
+    readonly webHost: string;
+    /** Hosts that only redirect to the web host (prod: `www`); they get alias records and alternate domain names too. */
+    readonly redirectHosts?: readonly string[];
+    readonly certificate: ICertificate;
+  };
 }
 
 /**
@@ -68,6 +99,11 @@ export class FitnessWebHosting extends Construct {
       encryption: BucketEncryption.S3_MANAGED,
       enforceSSL: true,
     });
+    const redirectHosts = props.domain?.redirectHosts ?? [];
+    const viewerRequestCode =
+      props.domain && redirectHosts.length > 0
+        ? webViewerRequest({ hosts: redirectHosts, to: props.domain.webHost })
+        : PRIVACY_NOTICE_REWRITE;
     this.distribution = new Distribution(this, 'Distribution', {
       defaultBehavior: {
         origin: S3BucketOrigin.withOriginAccessControl(this.bucket),
@@ -76,14 +112,14 @@ export class FitnessWebHosting extends Construct {
           {
             eventType: FunctionEventType.VIEWER_REQUEST,
             function: new CloudFrontFunction(this, 'PrivacyNoticeRewrite', {
-              code: FunctionCode.fromInline(PRIVACY_NOTICE_REWRITE),
+              code: FunctionCode.fromInline(viewerRequestCode),
               runtime: FunctionRuntime.JS_2_0,
             }),
           },
         ],
       },
       defaultRootObject: 'index.html',
-      domainNames: props.domain && [props.domain.webHost],
+      domainNames: props.domain && [props.domain.webHost, ...redirectHosts],
       certificate: props.domain?.certificate,
     });
     this.origin = `https://${props.domain?.webHost ?? this.distribution.distributionDomainName}`;
@@ -93,6 +129,10 @@ export class FitnessWebHosting extends Construct {
       const target = RecordTarget.fromAlias(new CloudFrontTarget(this.distribution));
       new ARecord(this, 'AliasA', { zone, recordName: props.domain.webHost, target });
       new AaaaRecord(this, 'AliasAaaa', { zone, recordName: props.domain.webHost, target });
+      redirectHosts.forEach((host, index) => {
+        new ARecord(this, `RedirectAliasA${index}`, { zone, recordName: host, target });
+        new AaaaRecord(this, `RedirectAliasAaaa${index}`, { zone, recordName: host, target });
+      });
     }
 
     if (props.webAppDir !== undefined) {
