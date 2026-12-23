@@ -1,0 +1,88 @@
+id: REV-TASK-23-r1
+type: review
+task: PLAN-003/TASK-23
+change_request: "pull request #630"
+commit: "a95be6676e2670f169ac0c22847170b88d040f73"
+round: 1
+date: 2026-12-23
+packet: "3c9cc6de0361872dc7fb776f8bbd1ad31e09f67f2bdeadfa0a63531feef23550"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass          # CDK synth and diff; Android and web builds; Kotlin unit tests: success
+  tests: pass          # Kotlin unit tests (JVM, Android, wasmJs, backend); infra jest within pr-pipeline: success
+  cases: pass          # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass       # Acceptance gate (contract): success
+  security_scan: pass  # pr-pipeline: success (no separate failing job reported)
+  scope: pass          # Which parts changed: success; diff touches only infra/lib/observability/** and infra/test/observability/** (COMP-10)
+  sdlc_validators: pass  # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-003/US-5.AC-3
+      verdict: met
+      evidence:
+        - "infra/lib/observability/budget-stack.ts:42-53: the monthly budget (CP-001/NFR-4) has no costFilters and no costTypes, so every service and every charge type counts, AWS defaults included"
+        - "infra/lib/observability/budget-stack.ts:57-65: the daily budget has no costFilters; it leaves out only tax, credits and refunds"
+        - "budget-stack.ts is not in the diff, as ARCH-003 §12 requires (unchanged)"
+        - "infra/test/observability/budget-stack.test.ts:43 'TC-5.3.1: no budget filters out a charge, so the domain, DNS and email charges count'"
+  test_cases:
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "infra/test/observability/budget-stack.test.ts:43 'account-level budget stack TC-5.3.1: no budget filters out a charge, so the domain, DNS and email charges count'. Level infra (CDK assertion on the synthesized account stack). It asserts there is no CostFilters on any budget and no CostTypes on the monthly budget, so no service or charge type is filtered out. Passed in the pipeline (Acceptance gate, infra). See F-1 for the gaps."
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:146-155: MailForwarderErrorAlarm on metricErrors (Sum, 5 min), threshold 0, 1 period. Through addAlarm (:178-189): GreaterThanThreshold, notBreaching, SNS action to the alert topic"
+        - "infra/lib/observability/fitness-observability.ts:220: wired from stack.mailForwarder?.function, so prod only, where infra/lib/fitness-stack.ts:76 creates the forwarder"
+        - "backend/.../mailforwarder/MailForwarder.kt:68-71: a failed send throws MailForwarderException, so the Lambda Errors metric counts it. SES invokes it as Event (infra/lib/identity/email/mail-forwarder.ts:126). This matches the D-6 consequence 'a send that keeps failing ... raises the alarm'"
+        - "infra/test/observability/fitness-observability.test.ts:53 'observability of prod alarms on any error of the mail forwarder, in prod only' (AWS/Lambda Errors, FunctionName dimension = forwarder, Sum, threshold 0, 1 period); :23 checks every alarm, this one included, notifies the topic and treats missing data as notBreaching"
+    - id: "ARCH-003 §12 (CP-003/US-5.AC-3 row)"
+      verdict: met
+      evidence:
+        - "budget-stack.ts unchanged; infra/lib/observability/README.md documents that the budgets have no cost filter"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-5.3.1, infra/test/observability/budget-stack.test.ts:43-51"
+      text: >-
+        The monthly budget, which is the CP-001/NFR-4 alert, is fully pinned: it has no CostFilters and no CostTypes.
+        The daily budget is only checked for having no CostFilters and no IncludeSupport. A later change could set
+        includeOtherSubscription, includeSubscription or includeUpfront to false on it, which drops charge types that
+        domain registration fees can fall under, and this test would still pass. The test also asserts two things the
+        case doesn't state: PlannedBudgetLimits is undefined (not a filter), and IncludeSupport is unset (unrelated to
+        domain, DNS or email charges). The regex over the whole template, /CostFilters|Route 53|.../, repeats the
+        CostFilters check and proves little.
+      suggestion: >-
+        Assert per budget that the CostTypes fields that would exclude charge types (IncludeSubscription,
+        IncludeOtherSubscription, IncludeUpfront, IncludeRecurring, IncludeDiscount) are not false. Drop the
+        PlannedBudgetLimits and IncludeSupport assertions and the template-wide regex.
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "change request description, Definition of done"
+      text: >-
+        The DoD item 'sdlc validators pass' is unticked in the description, and the coder ran only check_change.py.
+        The 'sdlc validators' pipeline job passed on a95be66, so the item is met.
+      suggestion: "Tick it when the description is next rewritten."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: a95be6676e2670f169ac0c22847170b88d040f73
+  at: '2026-12-23T16:43:44Z'
