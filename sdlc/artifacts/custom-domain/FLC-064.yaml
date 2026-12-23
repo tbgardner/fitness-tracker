@@ -50,6 +50,10 @@ artifact_changes:
     from_version: 7
     to_version: 8
     change: "Parent CP-002 v5. TC-3.2.1 covers no day, a past day and a future day selected."
+  - artifact: UXD-002
+    from_version: 5
+    to_version: 6
+    change: "Parent CP-002 v5, which TST-002/TC-1.3.2 checks (check_ux.py). No screen, mockup or theme change."
 
 task:
   id: FLC-064/TASK-1
@@ -61,15 +65,18 @@ task:
   covers: [CP-002/US-3.AC-2, CP-001/US-4.AC-2]
   tests: [TST-002/TC-3.2.1, TST-001/TC-4.2.1]
   writes_tests: [TST-002/TC-3.2.1]
-  components: [COMP-2, COMP-3]
+  components: [COMP-2, COMP-3, COMP-11]
   context:
     - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt: opens the log-workout screen"
     - "CP-001/BR-10: no workout in the future"
   change: >
     The calendar tells the signed-in shell which day is selected while its month is shown, and the shell passes it to the
     log-workout screen, for every "Log workout" button (the floating one, the empty month's, the wide layout's and the day
-    panel's). The new workout starts at that day and the time of now when the day is past, else now. ARCH-001, ARCH-002 and
-    UXD-002 keep their versions: nothing they say changes.
+    panel's). The new workout starts at that day and the time of now when the day is past, else now. ARCH-001 and ARCH-002
+    keep their versions: nothing they say changes.
+    Pipeline (COMP-11): the acceptance gate requires TST-003/TC-1.5.2, a CDK unit test, since PLAN-003/TASK-16, but a pull
+    request that changes only the app skips the CDK unit tests (L-043), so no such pull request could pass. The CDK unit tests
+    named after a test case (npm run test:cases) now run there too; the other CDK unit tests, synth and diff stay skipped.
   definition_of_done:
     - "TC-3.2.1's past-day tests fail before the change and pass after it"
     - All existing tests pass
