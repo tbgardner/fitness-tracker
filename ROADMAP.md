@@ -11,6 +11,7 @@ to change the priorities; remove an item once its Brief is approved.
 | 3 | [Import workouts from a handwritten notebook with the camera](#3-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
 | 4 | [Improve workout logging and the calendar](#4-improve-workout-logging-and-the-calendar) | Idea |
 | 5 | [Show progress while logging in](#5-show-progress-while-logging-in) | Idea |
+| 6 | [Schedule workouts and get reminders](#6-schedule-workouts-and-get-reminders) | Idea |
 
 ## 1. Custom domain for the web app
 
@@ -96,3 +97,17 @@ Show that the app is working while it waits for the login request, on mobile web
 - Questions for the Brief: what the progress looks like (the visual refresh's loading state, UXD-002 §5, is grey shapes
   without a spinner, meant for content rather than a button), and whether the other account screens that wait the same
   way (sign up, verify your email, password reset) get it too.
+
+## 6. Schedule workouts and get reminders
+
+Plan a workout for a coming day and get a push notification about it (Tibi, 2026-12-23). Assumption, to confirm in the
+Brief: the notifications are reminders of scheduled workouts, not other kinds of message.
+
+- New to the product: today a workout can't be dated in the future (CP-001/BR-10, US-4.AC-9), so a scheduled workout is
+  either a kind of its own or changes that rule. It must not count towards the PRs or the previous performance.
+- Questions for scheduling: whether a scheduled workout holds only a date and time or also exercises and target sets
+  (close to routines, which BRF-001 Q-8 left out), whether it can repeat weekly, how the calendar tells it apart from a
+  logged one, how it becomes a logged workout, and what happens to one that is missed.
+- Questions for the reminders: whether the phone can set them itself or a server has to send them (more to build and
+  run), whether the web app gets them too, how long before the workout they come, and how the user turns them off.
+- Related: the unfinished workout of item 2 and the calendar changes of item 4, which are better settled first.
