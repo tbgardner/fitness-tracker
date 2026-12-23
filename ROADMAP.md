@@ -9,6 +9,7 @@ to change the priorities; remove an item once its Brief is approved.
 | 1 | [Custom domain for the web app](#1-custom-domain-for-the-web-app) | Brief [BRF-002](sdlc/artifacts/custom-domain/BRF-002.md) in draft |
 | 2 | [Import workouts from a handwritten notebook with the camera](#2-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
 | 3 | [Improve workout logging and the calendar](#3-improve-workout-logging-and-the-calendar) | Idea |
+| 4 | [Show progress while logging in](#4-show-progress-while-logging-in) | Idea |
 
 ## 1. Custom domain for the web app
 
@@ -34,7 +35,7 @@ the app without typing it in.
 
 Make logging a workout quicker and clearer, and redesign the calendar and the add-workout screens, on every platform
 (the screens are shared Compose UI, so most changes land on Android, iOS and web together). Collected from Tibi's own
-use of the app (2026-12-21) and bundled with the earlier web redesign idea, since they change the same screens.
+use of the app (2026-12-21 and 2026-12-23) and bundled with the earlier web redesign idea, since they change the same screens.
 
 Exercises:
 
@@ -51,6 +52,11 @@ Logging sets:
 - Give buttons icons so they read as buttons, starting with a plus icon on "Add set" and "Add exercise".
 - Show progress while a workout is saved: go back to the calendar straight away and show a spinner on the workout's day
   until the save finishes. Question for the Brief: what the user sees and can do if the save then fails.
+- Support drop sets: a set continued without rest at a lower weight, once or more (requested by a friend of Tibi's who
+  tried the app, 2026-12-23). Tibi's idea, to settle in the Brief: log each drop as its own set and link it to the set
+  before with a button. Each drop then keeps its own reps and weight and can count towards the PR like any set
+  (CP-001/BR-2); only the link is new in the data and the API. Questions for the Brief: how linked sets look while
+  logging and in a saved workout, and what happens to the link when one of them is deleted.
 
 Calendar:
 
@@ -58,6 +64,18 @@ Calendar:
   "Next month" labels.
 - Move the "Log workout" button from the top of the calendar to the bottom, and stop showing two "Log workout" buttons
   once a date is selected.
+- Show each exercise's sets (reps and weight) when a day is selected, not only the exercise names. The wide web layout's
+  day panel already does; mobile web and the apps don't, as approved (CP-001/US-8.AC-4 asks only for the exercises), so
+  this changes that criterion. The API already returns the sets.
 - On web, use a desktop-sized window for the calendar and the add-workout screen rather than the phone layout.
 
 Builds on the current calendar and workout logging, and on the visual refresh (BRF-003, archived).
+
+## 4. Show progress while logging in
+
+Show that the app is working while it waits for the login request, on mobile web, Android and iOS (reported by Tibi,
+2026-12-23). Today the "Log in" button only dims until the answer arrives, which doesn't read as loading.
+
+- Questions for the Brief: what the progress looks like (the visual refresh's loading state, UXD-002 §5, is grey shapes
+  without a spinner, meant for content rather than a button), and whether the other account screens that wait the same
+  way (sign up, verify your email, password reset) get it too.
