@@ -200,3 +200,10 @@ entries:
   status: confirmed
   by: Tiberiu Gradinariu
   decided_at: '2026-12-23T16:55:06Z'
+- id: D-19
+  at: '2026-12-24T07:08:22Z'
+  kind: review_mode
+  subject: PLAN-003/TASK-29
+  text: 'AI review only: no human review for the first implementing task of MS-4 (autonomous mode)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/659
+  status: to_confirm
