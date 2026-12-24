@@ -1,0 +1,63 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the tech lead).
+
+id: FLC-069
+version: 1
+type: bug                  # the privacy notice names the product "Fitness tracker", against CP-002/BR-5
+title: "Name the product Fiare in the privacy notice"
+status: in_review          # draft | in_review | approved | done | rejected
+origin: >
+  Found while preparing the store listings (project thread, 2026-12-24). The page at /privacy has the title "Privacy notice – Fitness
+  tracker" and speaks of "the Fitness tracker apps", while CP-002/BR-5 says the product's name is "Fiare" everywhere the name shows.
+  CP-002 and CP-003 left the notice's other text out of their scope, so the old name stayed. It matters now because both store
+  listings link to this page, and Google Play asks the account deletion page to name the app or the developer as the listing does.
+created: 2026-12-24
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: [CP-002/BR-5]
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: two words and a version date
+
+artifact_changes: []                        # no case covers the notice's product name; a unit test of the page does
+
+task:
+  id: FLC-069/TASK-1
+  title: "Name the product Fiare in the privacy notice"
+  type: frontend
+  executor: agent
+  size: S
+  review: human
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-2, COMP-3, COMP-8]
+  context:
+    - "web/privacy/privacy.html"
+    - "CP-002/BR-5"
+  change: >
+    The page's title and first paragraph say Fiare instead of Fitness tracker. Any change to the text gets a new version (the page's
+    own rule), so the version goes from 2026-12-24 to 2026-12-25 on the page and in PRIVACY_NOTICE_VERSION, which the apps send at
+    sign-up. Existing accounts keep the version they accepted and are not asked again (CP-003/US-3.AC-5).
+  definition_of_done:
+    - "A unit test of the page's product name fails before the change and passes after it"
+    - "All existing tests pass"
+    - "sdlc validators pass"
+    - "After the prod deploy, https://fiare.app/privacy says Fiare; the store apps send the new version from the next app build"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for a bug without a new test case
+
+links:
+  reviews: []
+  release: null

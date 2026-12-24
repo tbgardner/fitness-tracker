@@ -33,7 +33,7 @@ import org.jetbrains.compose.resources.stringResource
  * The privacy-notice version sent with a sign-up (D-7): the version of the notice PLAN-001/TASK-33 publishes at /privacy
  * (FLC-009, Q-TASK-33-3). A new notice version changes it here.
  */
-internal const val PRIVACY_NOTICE_VERSION = "2026-12-24"
+internal const val PRIVACY_NOTICE_VERSION = "2026-12-25"
 
 /** The published notice for a web app address, or null without one (FLC-009, Q-TASK-33-4). */
 internal fun privacyNoticeUrl(webAppUrl: String): String? = webAppUrl.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.plus("/privacy")
