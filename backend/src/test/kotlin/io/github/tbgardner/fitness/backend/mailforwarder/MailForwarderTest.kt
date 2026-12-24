@@ -15,7 +15,7 @@ class MailForwarderTest {
             "DKIM-Signature: v=1; a=rsa\r\nMessage-ID: <x@example.org>\r\nContent-Type: text/plain\r\n\r\nBody line\r\n"
 
     private class Fakes(val objects: MutableMap<String, ByteArray>) {
-        val sent = mutableListOf<Triple<String, String, String>>()
+        val sent = mutableListOf<Pair<String, String>>()
         val deleted = mutableListOf<String>()
         val logs = mutableListOf<String>()
         var failSend = false
@@ -33,9 +33,9 @@ class MailForwarderTest {
     private fun forwarder(f: Fakes) = MailForwarder(
         f.store,
         { "pm-mailbox@example.com" },
-        { from, to, raw ->
+        { to, raw ->
             check(!f.failSend) { "boom pm-mailbox@example.com" }
-            f.sent += Triple(from, to, String(raw, Charsets.ISO_8859_1))
+            f.sent += to to String(raw, Charsets.ISO_8859_1)
         },
         contact,
     )
@@ -52,8 +52,7 @@ class MailForwarderTest {
     @Test
     fun forwardsFromTheContactAddressToThePmWithReplyToTheSenderAndDeletesAfterTheSend() {
         val f = run(message)
-        val (from, to, raw) = f.sent.single()
-        assertEquals(contact, from)
+        val (to, raw) = f.sent.single()
         assertEquals(pmAddress, to)
         assertTrue(raw.startsWith("From: \"sam@example.org via Fiare\" <contact@fiare.app>\r\nReply-To: sam@example.org\r\n"))
         assertTrue("Subject: Hello there\r\n" in raw)
@@ -65,14 +64,14 @@ class MailForwarderTest {
     @Test
     fun usesTheSendersOwnReplyToWhenItHasOne() {
         val f = run(message.replace("To: contact", "Reply-To: \"Boss\" <boss@example.net>\r\nTo: contact"))
-        assertTrue("\r\nReply-To: boss@example.net\r\n" in f.sent.single().third)
-        assertEquals(1, Regex("Reply-To:").findAll(f.sent.single().third).count())
+        assertTrue("\r\nReply-To: boss@example.net\r\n" in f.sent.single().second)
+        assertEquals(1, Regex("Reply-To:").findAll(f.sent.single().second).count())
     }
 
     @Test
     fun keepsEveryValidAddressOfTheSendersReplyToList() {
         val f = run(message.replace("To: contact", "Reply-To: a@example.org, \"Doe, Jo\" <b@example.net>, junk\r\nTo: contact"))
-        assertTrue("\r\nReply-To: a@example.org, b@example.net\r\n" in f.sent.single().third)
+        assertTrue("\r\nReply-To: a@example.org, b@example.net\r\n" in f.sent.single().second)
     }
 
     @Test
@@ -82,7 +81,7 @@ class MailForwarderTest {
             object : MessageStore by f.store {
                 override fun delete(key: String) = error("denied pm-mailbox@example.com")
             }
-        val forwarder = MailForwarder(failingStore, { pmAddress }, { from, to, raw -> f.sent += Triple(from, to, String(raw)) }, contact)
+        val forwarder = MailForwarder(failingStore, { pmAddress }, { to, raw -> f.sent += to to String(raw) }, contact)
         forwarder.handle(event(), f.logs::add)
         assertEquals(1, f.sent.size)
         assertEquals(listOf("mail forwarder: abc123: forwarded, delete failed (IllegalStateException)"), f.logs)
@@ -91,14 +90,14 @@ class MailForwarderTest {
     @Test
     fun anInvalidReplyToFallsBackToTheSender() {
         val f = run(message.replace("To: contact", "Reply-To: not an address\r\nTo: contact"))
-        assertTrue("\r\nReply-To: sam@example.org\r\n" in f.sent.single().third)
+        assertTrue("\r\nReply-To: sam@example.org\r\n" in f.sent.single().second)
     }
 
     @Test
     fun senderCannotAddHeadersThroughTheFromOrReplyToValue() {
         val evil = message.replace("From: Sam Lifter <sam@example.org>", "From: \"x\" <a@example.org>\r\n Bcc: evil@example.net")
             .replace("To: contact", "Reply-To: b@example.org\r\n Bcc: evil@example.net\r\nTo: contact")
-        val raw = run(evil).sent.single().third
+        val raw = run(evil).sent.single().second
         assertFalse("Bcc" in raw)
         assertEquals(1, Regex("(?m)^From:").findAll(raw).count())
     }
@@ -115,7 +114,7 @@ class MailForwarderTest {
 
     @Test
     fun messageWithoutAValidSenderIsStillForwardedWithoutReplyTo() {
-        val raw = run(message.replace("From: Sam Lifter <sam@example.org>", "From: nobody")).sent.single().third
+        val raw = run(message.replace("From: Sam Lifter <sam@example.org>", "From: nobody")).sent.single().second
         assertTrue(raw.startsWith("From: \"unknown sender via Fiare\" <contact@fiare.app>\r\nReceived"))
         assertFalse("Reply-To" in raw)
     }

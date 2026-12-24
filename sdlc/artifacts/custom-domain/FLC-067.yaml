@@ -1,0 +1,64 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the tech lead).
+
+id: FLC-067
+version: 1
+type: bug                  # the forwarded mail's From has no name, against ARCH-003 D-6
+title: "Show the original sender's name on mail forwarded from the contact address"
+status: draft              # draft | in_review | approved | done | rejected
+origin: >
+  The PM's test of the contact address (PLAN-003/TASK-25, 2026-12-24). The mail arrived, but its sender is plain contact@fiare.app
+  and not "<original sender> via Fiare" (ARCH-003 D-6). The forwarder writes that name in the From header of the raw message and also
+  passes the bare address to SES as FromEmailAddress. The received mail's From is plain contact@fiare.app ("Show original" in Gmail),
+  so the name was lost before it reached the mailbox. SES uses FromEmailAddress instead of the header, as another project found
+  (https://github.com/laravel/go-framework/pull/474); the AWS documentation does not say which one wins.
+created: 2026-12-24
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-003/US-3.AC-1]   # still met (the mail arrives); the sender's name is ARCH-003 D-6
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # makes the code match ARCH-003 D-6
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one argument less in one call
+
+artifact_changes: []                        # no case covers the sender's name; a unit test of the SES request does
+
+task:
+  id: FLC-067/TASK-1
+  title: "Show the original sender's name on mail forwarded from the contact address"
+  type: backend
+  executor: agent
+  size: S
+  review: human              # email (CON/P-13)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-9]       # backend package mailforwarder
+  context:
+    - "backend/.../mailforwarder/MailForwarderHandler.kt: SesMailSender"
+    - "ARCH-003 D-6"
+  change: >
+    SesMailSender no longer sets FromEmailAddress, so SES takes the sender from the message's own From header, which the forwarder
+    already writes. MailSender.send loses its unused `from` argument. The forwarder's permissions, the header rewriting and the
+    recipient do not change.
+  definition_of_done:
+    - "A unit test of the SES request fails before the change and passes after it"
+    - "All existing tests pass"
+    - "sdlc validators pass"
+    - "After the prod deploy, a new test mail to the contact address shows \"<original sender> via Fiare\" in its From header"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for a bug without a new test case
+
+links:
+  reviews: []
+  release: null
