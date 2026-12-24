@@ -1,0 +1,82 @@
+id: REV-TASK-29-r1
+type: review
+task: PLAN-003/TASK-29
+change_request: "pull request #659"
+commit: "cee4fd399419ef9838ceee8eb8ce4d5f1163f69c"
+round: 1
+date: 2026-12-24
+packet: "4fba548e04c35048109bfe90760fd388f4c6f29d4c4b111ef28900c8dd3d37ca"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "CDK synth and diff": success
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance tests (compile all levels, helper, ui)": success; "Kotlin (iOS)": skipped
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of the acceptance gate; contract unchanged
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # check_change.py re-run by the reviewer: "6 changed paths, type docs ... change checks passed"
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-003/US-2.AC-2
+      verdict: met
+      evidence:
+        - "app/build.gradle.kts:24 WEB_APP_URL from fitness.webUrl"
+        - ".github/workflows/deploy.yml:483-489 prod build passes -Pfitness.webUrl from the fitness-prod output WebAppUrl"
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:125 fitness-prod WebAppUrl is https://fiare.app"
+        - "PrivacyNoticeUiTest.`tst_003_tc_2_2_1 the privacy-notice link of a prod build opens the prod notice address`"
+    - id: CP-003/US-7.AC-3
+      verdict: met
+      evidence:
+        - "README.md:2 names https://fiare.app"
+        - "app/build.gradle.kts:22, FitnessApiClient.kt:44, infra/lib/api/fitness-http-api.ts:32 no longer name a generated address"
+        - "contracts/openapi.yaml and ROADMAP.md changed by FLC-068, merged in cee4fd3"
+        - "reviewer's search for cloudfront.net|execute-api over the tracked files, with the test's skip rules: 0 hits"
+        - "TST-003 TC-7.3.1 test, acceptance gate (infra): success"
+  test_cases:
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/PrivacyNoticeUiTest.kt:32 `tst_003_tc_2_2_1 the privacy-notice link of a prod build opens the prod notice address`: ui level, prod configuration (-Pfitness.webUrl=https://fiare.app, pr-pipeline.yml:217), sign-up screen, asserts the target equals https://fiare.app/privacy; one shared-code run covers Android, iOS and web per the TST-003 ui strategy"
+        - "pipeline job 'Acceptance tests (compile all levels, helper, ui)': success"
+    - id: TC-7.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-addresses.test.ts:185 'TST-003 TC-7.3.1 the files that configure, build, publish or document the product hold no generated address, and the README names https://fiare.app': infra level, searches tracked files except tests and sdlc/ for cloudfront.net|execute-api, expects no hits and the README to contain https://fiare.app"
+        - "pipeline job 'Acceptance gate (unit, contract, ui, infra)': success"
+  architecture_conformance:
+    - id: CP-003/BR-1
+      verdict: met
+      evidence:
+        - "No generated address is left in configuration, build or documentation files (reviewer's search: 0 hits)"
+        - ".github/workflows/deploy.yml:483-489 app builds take the domain address from WebAppUrl"
+    - id: "ARCH-003 §12 (US-7.AC-3 row)"
+      verdict: met
+      evidence:
+        - "README.md:2; app/build.gradle.kts:22; FitnessApiClient.kt:44; Q-4 files handled by FLC-068"
+  findings:
+    - id: F-1
+      severity: note
+      about: "infra/lib/web-hosting/fitness-web-hosting.ts:70,82,89; infra/lib/fitness-stack.ts:25"
+      text: "The task names infra/lib/web-hosting. These comments still say 'generated distribution address', but only as a phrase for the fallback when no domain is configured. They name no address and are not matched by the TC-7.3.1 search. The author noted this under noticed."
+      suggestion: "Optional: reword them in a later change if the PM reads 'generated address' as covering the phrase too."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "change request description, Definition of done"
+      text: "The 'Test cases pass' and 'Lint, type checks and existing tests pass' items are unticked as 'not run here'. The pipeline at cee4fd3 has now run them all with success."
+      suggestion: "None needed: the pipeline results are the evidence."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
