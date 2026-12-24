@@ -141,6 +141,13 @@ describe('privacy notice at /privacy', () => {
     expect(fs.readFileSync(path.join(PRIVACY_NOTICE_DIR, 'privacy.html'), 'utf8')).not.toContain('TO BE CONFIRMED');
   });
 
+  test('the contact is the contact address, as text and as a mail link, and the only email address on the page', () => {
+    const page = fs.readFileSync(path.join(PRIVACY_NOTICE_DIR, 'privacy.html'), 'utf8');
+    expect(page).toContain('<a href="mailto:contact@fiare.app">contact@fiare.app</a>');
+    const addresses = page.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? [];
+    expect(new Set(addresses)).toEqual(new Set(['contact@fiare.app']));
+  });
+
   test('the page states its version, the same in the meta tag, in the text and in what the app sends at sign-up', () => {
     const page = fs.readFileSync(path.join(PRIVACY_NOTICE_DIR, 'privacy.html'), 'utf8');
     const version = /<meta name="privacy-notice-version" content="(\d{4}-\d{2}-\d{2})">/.exec(page)?.[1];
