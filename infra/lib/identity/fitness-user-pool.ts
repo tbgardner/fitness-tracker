@@ -10,7 +10,7 @@ import {
   VerificationEmailStyle,
 } from 'aws-cdk-lib/aws-cognito';
 import { Construct } from 'constructs';
-import { EnvironmentName } from '../config';
+import { DOMAIN, EnvironmentName, REGION } from '../config';
 
 /**
  * The custom attribute with the accepted privacy-notice version (DES-001 D-7); Cognito names it `custom:privacy_version`.
@@ -27,6 +27,9 @@ export const PASSWORD_MIN_LENGTH = 8;
  */
 export const VERIFICATION_EMAIL_SUBJECT = 'Verify your new Fiare account';
 
+/** ARCH-003 D-5: the prod account emails come from this address and name, sent through SES. */
+export const SES_SENDER = { fromEmail: `no-reply@${DOMAIN}`, fromName: 'Fiare', sesRegion: REGION, sesVerifiedDomain: DOMAIN } as const;
+
 export interface CustomEmailSender {
   /** The custom email-sender trigger (the dev code catcher, DES-001 §10). */
   readonly function: IFunction;
@@ -38,8 +41,10 @@ export interface FitnessUserPoolProps {
   readonly environmentName: EnvironmentName;
   /** Both stacks: Cognito calls this pre-sign-up trigger, which rejects a sign-up without the privacy-notice attribute (D-7). */
   readonly preSignUp?: IFunction;
-  /** Dev stack only: Cognito calls this trigger instead of sending emails (DES-001 §10). Prod uses Cognito's built-in email. */
+  /** Dev stack only: Cognito calls this trigger instead of sending emails (DES-001 §10). Neither dev nor the other stacks use SES. */
   readonly customEmailSender?: CustomEmailSender;
+  /** Prod stack only (ARCH-003 D-5): send the account emails through SES as "Fiare". Without it the pool uses Cognito's built-in email. */
+  readonly sesSender?: boolean;
 }
 
 /**
@@ -82,7 +87,7 @@ export class FitnessUserPool extends Construct {
         requireSymbols: false,
       },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
-      email: UserPoolEmail.withCognito(),
+      email: props.sesSender ? UserPoolEmail.withSES(SES_SENDER) : UserPoolEmail.withCognito(),
       ...(props.customEmailSender && { customSenderKmsKey: props.customEmailSender.key }),
       lambdaTriggers: {
         ...(props.preSignUp && { preSignUp: props.preSignUp }),

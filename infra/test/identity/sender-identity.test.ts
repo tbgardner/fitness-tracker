@@ -65,8 +65,9 @@ describe('prod sender identity', () => {
     expect(JSON.stringify(prod.toJSON())).not.toMatch(/rua=|ruf=/);
   });
 
-  test('the Cognito sender is unchanged', () => {
-    prod.hasResourceProperties('AWS::Cognito::UserPool', { EmailConfiguration: { EmailSendingAccount: 'COGNITO_DEFAULT' } });
+  // PLAN-003/TASK-26 (ARCH-003 D-5) replaced Cognito's built-in sender with SES.
+  test('the Cognito sender is SES', () => {
+    prod.hasResourceProperties('AWS::Cognito::UserPool', { EmailConfiguration: { EmailSendingAccount: 'DEVELOPER' } });
   });
 });
 

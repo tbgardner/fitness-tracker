@@ -37,7 +37,7 @@ describe.each(ENVIRONMENTS)('%s user pool (D-7)', (env) => {
       AutoVerifiedAttributes: ['email'],
       AdminCreateUserConfig: { AllowAdminCreateUserOnly: false },
       VerificationMessageTemplate: { DefaultEmailOption: 'CONFIRM_WITH_CODE' },
-      EmailConfiguration: { EmailSendingAccount: 'COGNITO_DEFAULT' },
+      EmailConfiguration: env === 'prod' ? { EmailSendingAccount: 'DEVELOPER' } : { EmailSendingAccount: 'COGNITO_DEFAULT' },
       UsernameConfiguration: { CaseSensitive: false },
     });
   });
@@ -71,11 +71,25 @@ describe.each(ENVIRONMENTS)('%s user pool (D-7)', (env) => {
         SmsMessage: 'The verification code to your new account is {####}',
       },
       EmailVerificationMessage: 'The verification code to your new account is {####}',
-      EmailConfiguration: { EmailSendingAccount: 'COGNITO_DEFAULT' },
     });
     const props = (Object.values(template.findResources('AWS::Cognito::UserPool'))[0] as { Properties: Record<string, any> }).Properties;
-    expect(props.EmailConfiguration.From).toBeUndefined();
     expect(props.EmailConfiguration.ReplyToEmailAddress).toBeUndefined();
+  });
+
+  // ARCH-003 D-5: TC-4.1.1, TC-4.1.2, TC-4.2.1 are confirmed after the deploy (TASK-31); this is the assertion of D-5.
+  test('D-5: prod sends through SES as "Fiare" <no-reply@fiare.app> in eu-central-1; dev has none of it', () => {
+    const props = (Object.values(template.findResources('AWS::Cognito::UserPool'))[0] as { Properties: Record<string, any> }).Properties;
+    if (env === 'prod') {
+      expect(props.EmailConfiguration.EmailSendingAccount).toBe('DEVELOPER');
+      expect(props.EmailConfiguration.From).toBe('Fiare <no-reply@fiare.app>');
+      expect(props.EmailConfiguration.SourceArn).toEqual({
+        'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':ses:eu-central-1:', { Ref: 'AWS::AccountId' }, ':identity/fiare.app']],
+      });
+    } else {
+      expect(props.EmailConfiguration.EmailSendingAccount).toBe('COGNITO_DEFAULT');
+      expect(props.EmailConfiguration.From).toBeUndefined();
+      expect(props.EmailConfiguration.SourceArn).toBeUndefined();
+    }
   });
 
   test('password policy: at least 8 characters with a digit (SPEC-001/US-1.AC-4)', () => {
