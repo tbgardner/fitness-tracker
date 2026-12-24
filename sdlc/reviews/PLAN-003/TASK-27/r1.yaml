@@ -1,0 +1,91 @@
+id: REV-TASK-27-r1
+type: review
+task: PLAN-003/TASK-27
+change_request: "pull request #649"
+commit: "4a864717781382d311aa18e9dc4007b6e14f076f"
+round: 1
+date: 2026-12-24
+packet: "a6eaea14cdba942c557d6ece3685f1e6b6c6164cb8b9b69a8a496eb929a04f3b"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "CDK synth and diff": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # covered by "Acceptance gate (unit, contract, ui, infra)": success; no contract change (TST-003 contract: none)
+  security_scan: pass      # no separate security-scan job reported; pr-pipeline: success
+  scope: pass              # "Which parts changed": success; check_change.py passed (4 paths, type web); no file under tests/acceptance/ changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-003/US-3.AC-2
+      verdict: met
+      evidence:
+        - "web/privacy/privacy.html:31 — <a href=\"mailto:contact@fiare.app\">contact@fiare.app</a>; the old personal address is gone (grep for '@' finds only this line)"
+        - "tests/acceptance/src/infra/domain-gate-mail.test.ts:246 'TST-003 TC-3.2.1 the contact is contact@fiare.app as text and as a mail link, and it is the only email address on the page' (Acceptance gate infra: success)"
+    - id: CP-003/US-3.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:36 — PRIVACY_NOTICE_VERSION = \"2026-12-24\""
+        - "web/privacy/privacy.html:12 meta privacy-notice-version 2026-12-24; web/privacy/privacy.html:24 'Version 2026-12-24'"
+        - "infra/test/web-hosting/fitness-web-hosting.test.ts:151 'the page states its version, the same in the meta tag, in the text and in what the app sends at sign-up'"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/PrivacyNoticeUiTest.kt:49 'tst_003_tc_3_4_1 a sign-up stores the version date the privacy notice carries after the contact change'"
+    - id: CP-003/US-3.AC-5
+      verdict: met
+      evidence:
+        - "No code compares versions (D-8); the diff touches no login code path"
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/PrivacyNoticeUiTest.kt:76 'tst_003_tc_3_5_1 login with an older stored version shows the Calendar and no request to accept the notice'"
+  test_cases:
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/domain-gate-mail.test.ts:246 — infra level; checks the contact appears as text, that every mailto link targets and shows contact@fiare.app, and that it is the only address on the page (comments and encoded forms included), per TST-003 test_data; passes on 4a86471 (Acceptance gate)"
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeUiTest.kt:49 — ui level, prod build, opens the link, accepts and signs up; checks the sent date is later than VERSION_BEFORE_CONTACT_CHANGE = 2026-12-07 (the date the notice carried before, PrivacyNoticeUiTest.kt:104) and that the account stores the same date"
+        - "page = app equality is proven at infra level by fitness-web-hosting.test.ts:151, as TST-003 ui strategy states; it passes with page 2026-12-24 = PRIVACY_NOTICE_VERSION 2026-12-24"
+    - id: TC-3.5.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeUiTest.kt:76 — ui level; account stored 2026-12-07; checks signed in, Calendar selected, no privacy-notice prompt, stored version unchanged; passes (Acceptance gate ui)"
+  architecture_conformance:
+    - id: D-8
+      verdict: met
+      evidence:
+        - "web/privacy/privacy.html:31 — both mentions (link text and mailto) are contact@fiare.app"
+        - "web/privacy/privacy.html:12, :24 and SignUpScreen.kt:36 — all 2026-12-24, the day of the change (today)"
+        - "git diff origin/main...4a86471 -- web/privacy/privacy.html — only the 3 changed lines; nothing else in the notice changes"
+        - "No version comparison added anywhere in the diff"
+  findings:
+    - id: F-1
+      severity: note
+      about: "infra/test/web-hosting/fitness-web-hosting.test.ts:144"
+      text: "The new test 'the contact is the contact address, as text and as a mail link, and the only email address on the page' repeats what the acceptance test TST-003 TC-3.2.1 already proves at the same level, and the task did not ask for it. It is harmless and covers no new behaviour. Under SA-5 the acceptance test alone is the proof."
+      suggestion: "Optional: drop it later to avoid a second copy of the check."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance-helper/client/src/commonMain/kotlin/io/github/tbgardner/fitness/acceptance/helper/Protocol.kt:45"
+      text: "FIXED_ACCOUNT_PRIVACY_VERSION stays 2026-12-07. That fits US-3.AC-5: fixed dev accounts keep the version they accepted. Recorded only so nobody reads it as a missed update."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "pipeline"
+      text: "'Kotlin (iOS)' was skipped on this commit. The change is in commonMain and is covered by the JVM, Android and wasmJs unit tests and the shared ui tests, as TST-003 states."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
