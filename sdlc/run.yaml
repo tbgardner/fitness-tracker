@@ -28,7 +28,8 @@ autonomy:
   wait_on_limit_hours: 6        # how long `auto` waits for an agent's usage limit to reset before it stops
   # For the next Brief, Apple and Google sign-in, the first to run hands-off (orchestrator card: Hands-off mode): when it is
   # drafted, set `mode: hands_off`, `briefs` to its id, `ux_design: true`, and `plan` above to its Plan once that exists. BRF-002
-  # has to be finished first: `mode` counts for every Brief in the list. The settings below count in that mode only.
+  # leaves the list then, as `mode` counts for every Brief in it. Only human tasks are left there (TASK-30, TASK-31), and `start`,
+  # `confirm`, `accept` and `consolidate` work without the list, with `--plan PLAN-003`. Settings below: hands_off only.
   max_cost_usd: 150             # estimated cost of the Brief's agents (sdlc/usage/) at which the run stops
   dev_tests: { workflow: deploy.yml, inputs: { deploy_prod: 'false' } }   # each milestone's tests on dev; never prod
   prod_deploy: gh workflow run deploy.yml --ref main -f deploy_prod=true   # shown at the end; no agent runs it
