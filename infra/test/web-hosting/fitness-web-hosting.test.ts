@@ -148,6 +148,13 @@ describe('privacy notice at /privacy', () => {
     expect(new Set(addresses)).toEqual(new Set(['contact@fiare.app']));
   });
 
+  test('the page names the product Fiare, in its title and its text, and not "Fitness tracker"', () => {
+    const page = fs.readFileSync(path.join(PRIVACY_NOTICE_DIR, 'privacy.html'), 'utf8');
+    expect(page).toContain('<title>Privacy notice – Fiare</title>');
+    expect(page).toContain('the Fiare apps (Android, iOS and web)');
+    expect(page).not.toMatch(/fitness tracker/i);
+  });
+
   test('the page states its version, the same in the meta tag, in the text and in what the app sends at sign-up', () => {
     const page = fs.readFileSync(path.join(PRIVACY_NOTICE_DIR, 'privacy.html'), 'utf8');
     const version = /<meta name="privacy-notice-version" content="(\d{4}-\d{2}-\d{2})">/.exec(page)?.[1];

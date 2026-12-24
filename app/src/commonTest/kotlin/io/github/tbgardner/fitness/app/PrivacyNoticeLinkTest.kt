@@ -12,7 +12,7 @@ import kotlin.test.assertNull
 class PrivacyNoticeLinkTest {
     @Test
     fun signUpSendsThePublishedVersion() {
-        assertEquals("2026-12-24", PRIVACY_NOTICE_VERSION)
+        assertEquals("2026-12-25", PRIVACY_NOTICE_VERSION)
     }
 
     @Test
