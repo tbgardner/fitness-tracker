@@ -26,7 +26,7 @@ and headers (show only the domain), and never paste a password, code or token.
 ## Record
 Evidence, read by Claude in both consoles on 2026-12-24, for Tiberiu to confirm:
 - Google Play Console, "Store listing contact details", which Play shows to users: [evidence/TASK-30-play-contact-details-2026-12-24.jpg](evidence/TASK-30-play-contact-details-2026-12-24.jpg).
-- App Store Connect, the version's product page fields: [evidence/TASK-30-app-store-support-url-2026-12-24.jpg](evidence/TASK-30-app-store-support-url-2026-12-24.jpg). They are the support and marketing URLs; no contact email field for users was found in the record. The App Review contact email is for Apple's reviewers only, and is still empty.
+- App Store Connect, the version's product page fields: [evidence/TASK-30-app-store-support-url-2026-12-24.jpg](evidence/TASK-30-app-store-support-url-2026-12-24.jpg). They are the support and marketing URLs; no contact email field for users was found in the record. The App Review contact email is for Apple's reviewers only; it is contact@fiare.app too (saved later the same day).
 
 Play has no draft state for the contact details: its only save button is "Save and publish". Tiberiu approved using it, and Play answered "Change published". The app itself is still an unpublished draft, and nothing was sent for review.
 
