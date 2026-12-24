@@ -1,5 +1,5 @@
 # fitness-tracker
-Fitness tracking app
+Fitness tracking app, on the web at https://fiare.app
 
 Built with the spec-driven framework in [`sdlc/`](sdlc/README.md). Approved artifacts of the Briefs in progress: [`sdlc/artifacts/`](sdlc/artifacts/); a released Brief's artifacts move to `sdlc/archive/` (`sdlc/run archive`). The contract, catalogue and theme the code builds from: [`contracts/`](contracts/README.md). The framework itself comes from [tbgardner/sdlc-framework](https://github.com/tbgardner/sdlc-framework), pinned in [`sdlc/framework.lock.yaml`](sdlc/framework.lock.yaml): change it there and bring a release in with `sdlc/framework upgrade <tag>`. Features planned for later, in priority order: [`ROADMAP.md`](ROADMAP.md).
 

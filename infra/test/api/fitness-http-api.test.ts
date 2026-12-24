@@ -5,7 +5,7 @@ import { HttpUrlIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { UserPool } from 'aws-cdk-lib/aws-cognito';
 import { FitnessHttpApi } from '../../lib/api/fitness-http-api';
 
-const WEB_ORIGIN = 'https://d111111abcdef8.cloudfront.net';
+const WEB_ORIGIN = 'https://fiare.app';
 
 // PLAN-001/TASK-3: the FitnessHttpApi construct (COMP-5, DES-001 §3, §9, Q-TASK-3-6). TASK-9 adds it to the stacks.
 describe('FitnessHttpApi', () => {

@@ -17,8 +17,8 @@ class PrivacyNoticeLinkTest {
 
     @Test
     fun theLinkOpensPrivacyUnderTheWebAppAddress() {
-        assertEquals("https://d1.cloudfront.net/privacy", privacyNoticeUrl("https://d1.cloudfront.net"))
-        assertEquals("https://d1.cloudfront.net/privacy", privacyNoticeUrl(" https://d1.cloudfront.net/ "))
+        assertEquals("https://fiare.app/privacy", privacyNoticeUrl("https://fiare.app"))
+        assertEquals("https://fiare.app/privacy", privacyNoticeUrl(" https://fiare.app/ "))
     }
 
     @Test
