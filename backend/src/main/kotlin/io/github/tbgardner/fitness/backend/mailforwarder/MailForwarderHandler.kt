@@ -53,12 +53,14 @@ class SsmForwardAddress(private val client: SsmClient, private val name: String)
     override fun get(): String = client.getParameter { it.name(name) }.parameter().value().trim()
 }
 
-/** Sends the rewritten message as it is (SES v2 raw content); the From address is the verified `fiare.app` identity. */
+/**
+ * Sends the rewritten message as it is (SES v2 raw content). Its From header has the sender's name and an address of the verified
+ * `fiare.app` identity. The request sets no FromEmailAddress: SES would use it instead of that header and the name would be lost.
+ */
 class SesMailSender(private val client: SesV2Client) : MailSender {
-    override fun send(from: String, to: String, rawMessage: ByteArray) {
+    override fun send(to: String, rawMessage: ByteArray) {
         client.sendEmail { request ->
-            request.fromEmailAddress(from)
-                .destination { it.toAddresses(to) }
+            request.destination { it.toAddresses(to) }
                 .content(EmailContent.builder().raw { it.data(SdkBytes.fromByteArray(rawMessage)) }.build())
         }
     }

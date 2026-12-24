@@ -23,9 +23,9 @@ fun interface ForwardAddress {
     fun get(): String
 }
 
-/** Sends a raw message through SES, from the contact address to [to]. */
+/** Sends a raw message through SES to [to]. The sender is the message's own From header. */
 fun interface MailSender {
-    fun send(from: String, to: String, rawMessage: ByteArray)
+    fun send(to: String, rawMessage: ByteArray)
 }
 
 /** Raised when a message could not be forwarded. It never carries an address, a subject or content. */
@@ -64,7 +64,7 @@ class MailForwarder(
         val key = INBOUND_PREFIX + messageId
         try {
             val raw = store.get(key)
-            sender.send(contactAddress, forwardAddress.get(), rewrite(raw, contactAddress))
+            sender.send(forwardAddress.get(), rewrite(raw, contactAddress))
         } catch (e: Exception) {
             // The cause can name an address; only its class is logged. The message stays in the bucket for the lifecycle rule.
             log("mail forwarder: $messageId: failed (${e.javaClass.simpleName})")
