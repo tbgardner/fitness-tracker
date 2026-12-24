@@ -5,7 +5,7 @@ import datetime, glob, hashlib, os, re, subprocess, sys, tempfile, yaml
 from sdlc_lib import brief_of
 from run_core import (AI_GATE_TYPES, AUTO, BASE, CFG, GATE_DIR, GATE_FOR, GATE_ROLE, PLAN_PATH, REMOTE, ROOT,
     _auto_save, _auto_state, _digest_add, _finish_bookkeeping, _reset_usage, _usage_entries, ai_gate_allowed,
-    autonomy_for, card_version, platform, report, run_agent, sh, write_tmp)
+    autonomy_for, card_version, hands_off_for, platform, report, run_agent, sh, write_tmp)
 
 
 # ---------------------------------------------------------------- approve (human gate for artifacts)
@@ -14,7 +14,8 @@ ART_DIR = os.path.dirname(PLAN_PATH)
 
 def _artifact_file(aid, root=None):
     """The artifact's file in `root` (default: this checkout): the Plan's folder first, then any feature folder under
-    sdlc/artifacts/ (a Brief of another feature, e.g. sdlc/artifacts/visual-refresh/BRF-003.md), then sdlc/archive/ (L-059);
+    sdlc/artifacts/ (a Brief of another feature, e.g. sdlc/artifacts/visual-refresh/BRF-003.md), then sdlc/archive/ (framework
+    0.4–0.6, until its Briefs retire; L-063);
     `CON` is the product constitution, sdlc/constitution.md (L-022)."""
     root = root or ROOT
     if aid == 'CON':
@@ -44,6 +45,21 @@ def _open_questions(meta, text, path):
     if path.endswith('.yaml'):
         return [q.get('id') for q in meta.get('open_questions') or [] if str(q.get('status', '')).strip() == 'open']
     return re.findall(r'^\|\s*<a id="(q-\d+)"></a>Q-\d+\s*\|.*\|\s*open\s*\|', text, re.M)
+
+
+def _agent_answers(meta, text, path):
+    """[(question id, question, answer)] of the questions the drafting agent answered itself in the autonomous run mode
+    ("Decided by the agent (to confirm): …", step_context.py), from an artifact's Open questions."""
+    if path.endswith('.yaml'):
+        rows = [(q.get('id'), q.get('question'), q.get('answer')) for q in meta.get('open_questions') or []]
+    else:
+        rows = []
+        for line in re.findall(r'^\|\s*<a id="q-\d+"></a>Q-\d+\s*\|.*\|\s*$', text, re.M):
+            cells = [c.strip().replace('\\|', '|') for c in re.split(r'(?<!\\)\|', line)[1:-1]]
+            rows.append((re.sub(r'<[^>]*>', '', cells[0]), cells[1], cells[-1]))
+    plain = lambda x: re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', re.sub(r'\s+', ' ', str(x or ''))).strip()   # no relative links
+    return [(str(q).strip(), plain(question), plain(answer)) for q, question, answer in rows
+            if re.match(r'\W*decided by the agent\b', str(answer or ''), re.I)]
 
 
 def _approval_problems(meta, text, path, root):
@@ -232,7 +248,34 @@ def _snapshot(wt):
     return p.stdout.strip()
 
 
-def _gate(aid, rel, wt, meta, text, parts=None, subject=None):
+HANDS_OFF_GATE = """
+**Hands-off mode.** This gate stands inside a task that agents finish without a human (orchestrator card: Hands-off mode).
+How identity, permissions, infrastructure or email work, or an existing test, is no reason for `needs_human` here: judge it
+yourself, with the greatest care, and approve or ask for changes. `needs_human` is only for what no agent may decide: spending
+money beyond the approved cost, an account or a secret, touching production, deleting or migrating stored data, a change to
+the approved Brief, Change proposal or UX design, or a test that would check less than its approved case.
+"""
+SECOND_GATE = """
+**You are the second reviewer** of this version, because {why}. Another gate reviewer approved it; judge it again on your own,
+and look hardest at security, at stored data that could be deleted or exposed, at cost, and at any existing test it changes:
+compare it with its approved case and with what it checked before. One that checks less is a `blocking` finding.
+"""
+
+
+def _undo(wt, head, before):
+    """Put worktree `wt` back to commit `head` and the files of snapshot `before`, whatever an agent that should only read
+    changed. Returns the changed files."""
+    dirty = sh(['git', 'diff', '--name-only', '--no-renames', before, _snapshot(wt)], cwd=wt).stdout.splitlines()
+    if not dirty and sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip() != head:
+        dirty = ['(a commit)']   # it would merge with the approval (L-064)
+    if dirty:   # back to the files the agent was given, uncommitted ones too
+        sh(['git', 'reset', '--quiet', '--hard', head], cwd=wt)
+        sh(['git', 'clean', '-fdq', '--exclude=.sdlc'], cwd=wt)
+        sh(['git', 'restore', f'--source={before}', '--worktree', '--', '.'], cwd=wt)
+    return dirty
+
+
+def _gate(aid, rel, wt, meta, text, parts=None, subject=None, second=None):
     """One AI gate round on `rel` in worktree `wt`: the gate-review agent writes its record (and nothing else). Returns
     (record, local record path, checklist items, {n: verdict}). A record that breaks the card's rules counts as
     `needs_human`."""
@@ -251,6 +294,8 @@ def _gate(aid, rel, wt, meta, text, parts=None, subject=None):
     parents = [f"{p['id']} v{p.get('version')}: `{os.path.relpath(_artifact_file(p['id'], wt) or p['id'], wt)}`"
                for p in meta.get('parents') or []]
     earlier = sorted(glob.glob(os.path.join(GATE_DIR, f'{aid}-v{version}{sfx}-r*.yaml')))
+    note = (HANDS_OFF_GATE + '\n' if '/TASK-' in str(subject) and hands_off_for(subject) else '') + \
+        (SECOND_GATE.format(why=second) + '\n' if second else '')
     packet = f"""# Gate packet — {aid} v{version}{(' (' + ', '.join(parts) + ')') if parts else ''}
 
 Read and follow, in order: `sdlc/agents/_shared.md`, `sdlc/agents/{GATE_ROLE}.md`. You are the AI gate of the autonomous
@@ -265,7 +310,7 @@ run mode, standing in for: {stands}.
 - validators: `sdlc/run` ran them on this version and they passed (open questions, parents, sdlc-validate.sh)
 - earlier gate rounds of this version: {', '.join('`' + os.path.relpath(e, ROOT) + '`' for e in earlier) or 'none'}
 
-Approval checklist, numbered (copy each item into your record's `checklist`, in this order):
+{note}Approval checklist, numbered (copy each item into your record's `checklist`, in this order):
 {chr(10).join(f'{i}. {t}' for i, t in enumerate(items, 1)) or '(this artifact has no checklist items: judge it on the rules)'}
 
 Write your gate record to `{out_rel}` (relative to your working directory), filled per `sdlc/templates/gate.yaml`, with
@@ -280,13 +325,8 @@ id `GATE-{aid}-v{version}{sfx}-r{rnd}`, round {rnd}. Change no other file, commi
               rerun='the same command')
     os.unlink(pfile)
     problems = []
-    dirty = sh(['git', 'diff', '--name-only', before, _snapshot(wt)], cwd=wt).stdout.splitlines()
-    if not dirty and sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip() != head:
-        dirty = ['(a commit)']   # it would merge with the approval (L-064)
-    if dirty:   # back to the files the gate was given, uncommitted ones too
-        sh(['git', 'reset', '--quiet', '--hard', head], cwd=wt)
-        sh(['git', 'clean', '-fdq', '--exclude=.sdlc'], cwd=wt)
-        sh(['git', 'restore', f'--source={before}', '--worktree', '--', '.'], cwd=wt)
+    dirty = _undo(wt, head, before)
+    if dirty:
         problems.append('the gate agent changed files: ' + ', '.join(dirty[:5]))
     rec_path = os.path.join(wt, out_rel)
     try:
@@ -324,14 +364,20 @@ def _gate_findings_text(rec):
     return out
 
 
-def _gate_approve(aid, rel, wt, meta, text, today, parts=None, subject=None, write=True):
+def _gate_approve(aid, rel, wt, meta, text, today, parts=None, subject=None, write=True, second=None, risk=None):
     """The AI gate in the human's place: one gate round, then the approval written as the human's would be (`write`).
+    `second`: why a second gate reviewer must approve it as well (hands-off mode); `risk`: what the digest marks it with.
     Returns (new text or None, files to commit relative to wt, approver). Stops the command unless the gate approves."""
     global _GATE
     brief = ai_gate_allowed(aid, subject)
     if not brief:
         report(f'nothing: {aid} has a human gate here.', ok=False)
-    rec, local, items, verdicts = _gate(aid, rel, wt, meta, text, parts, subject)
+    records = []
+    for why in [None] + ([second] if second else []):
+        rec, local, items, verdicts = _gate(aid, rel, wt, meta, text, parts, subject, why)
+        records.append(local)
+        if rec['outcome'] != 'approve':
+            break
     version = meta.get('version', 1)
     if rec['outcome'] != 'approve':
         report(f"nothing: the AI gate did not approve {aid} v{version}: {rec['outcome']}.",
@@ -351,15 +397,27 @@ def _gate_approve(aid, rel, wt, meta, text, today, parts=None, subject=None, wri
             new = _approved_text(aid, rel, meta, text, who, today, parts)
         finally:
             _GATE = None
-    gate_rel = os.path.join('sdlc', 'reviews', 'gates', os.path.basename(local))
-    os.makedirs(os.path.dirname(os.path.join(wt, gate_rel)), exist_ok=True)
-    with open(os.path.join(wt, gate_rel), 'w', encoding='utf-8') as f:
-        f.write(open(local, encoding='utf-8').read())
-    dig = _digest_add(wt, brief, [{'kind': 'gate_approval', 'link': gate_rel,
-                                   'subject': f"{aid} v{version}" + (f" ({', '.join(parts)})" if parts else ''),
-                                   'text': f"approved by the AI gate in place of the {GATE_FOR[aid.split('-')[0]][3]}: "
-                                           f"{rec.get('summary') or ''}"}])
-    return new, [gate_rel, dig], who
+    gate_rels = [os.path.join('sdlc', 'reviews', 'gates', os.path.basename(p)) for p in records]
+    gate_rel = gate_rels[-1]
+    for r, p in zip(gate_rels, records):
+        os.makedirs(os.path.dirname(os.path.join(wt, r)), exist_ok=True)
+        with open(os.path.join(wt, r), 'w', encoding='utf-8') as f:
+            f.write(open(p, encoding='utf-8').read())
+    # The questions its agent answered itself are decisions of their own: nobody finds them inside "approved" (L-077). One
+    # that an earlier part or version already put in the digest isn't asked twice, unless the human overturned it.
+    dig_path = os.path.join(wt, 'sdlc', 'autonomy', f'{brief}.yaml')
+    known = (yaml.safe_load(open(dig_path, encoding='utf-8')) if os.path.isfile(dig_path) else None) or {}
+    asked = {(re.sub(r' v\d+ ', ' ', str(e.get('subject'))), e.get('text')) for e in known.get('entries') or []
+             if e.get('status') != 'overturned'}
+    answers = [{'kind': 'decision', 'link': rel, 'subject': f'{aid} v{version} ({q})', 'text': f'{question} — {answer}'}
+               for q, question, answer in _agent_answers(meta, text, rel) if (f'{aid} ({q})', f'{question} — {answer}') not in asked]
+    dig = _digest_add(wt, brief, answers + [{
+        'kind': 'gate_approval', 'link': gate_rel,
+        'subject': f"{aid} v{version}" + (f" ({', '.join(parts)})" if parts else ''),
+        **({'risk': risk} if risk else {}),
+        **({'task': str(subject).split('/')[1]} if '/TASK-' in str(subject) else {}),
+        'text': f"approved by {'two AI reviewers' if second else 'the AI gate'} in place of the {GATE_FOR[aid.split('-')[0]][3]}: {rec.get('summary') or ''}"}])
+    return new, gate_rels + [dig], who
 
 
 # ---- draft: steps 2–4 by their agents
@@ -400,10 +458,12 @@ def _chain(brief, root=None):
 
 
 def _next_id(kind, root=None):
+    from sdlc_lib import register
     nums = [int(ART_RE.match(os.path.basename(p)).group(2))
             for d in ('artifacts', 'archive')   # IDs stay unique across archived Briefs (L-056)
             for p in glob.glob(os.path.join(root or ROOT, 'sdlc', d, '**', f'{kind}-*.*'), recursive=True)
             if ART_RE.match(os.path.basename(p))]
+    nums += [int(i.split('-')[1]) for i in register(root or ROOT) if re.fullmatch(rf'{kind}-\d+', i)]   # retired (L-063)
     return f'{kind}-{max(nums or [0]) + 1:03d}'
 
 
@@ -519,7 +579,7 @@ def cmd_draft(a):
     args = [sys.executable, os.path.join(wt, 'sdlc', 'tools', 'step_context.py'), a.step, a.brief, '--target', target,
             '--root', wt, '-o', packet] + (['--part', part] if part else []) + \
         (['--parents', *parents] if parents else []) + (['--context', *context] if context else []) + \
-        (['--autonomous'] if autonomous else []) + (['--findings', os.path.abspath(a.findings)] if a.findings else [])
+        (['--autonomous'] if autonomous else []) + (['--hands-off'] if hands_off_for(a.brief) else []) + (['--findings', os.path.abspath(a.findings)] if a.findings else [])
     out = sh(args, cwd=wt, check=False)
     if out.returncode != 0:
         sh(['git', 'worktree', 'remove', '--force', wt]); sh(['git', 'branch', '-D', branch], check=False)
@@ -547,7 +607,7 @@ def cmd_draft(a):
         sh(['git', 'add', '-A', folder], cwd=wt)
         outside = [l for l in sh(['git', 'status', '--porcelain'], cwd=wt).stdout.splitlines() if l.strip()
                    and not l[3:].startswith(folder + '/')]
-        outside += [f for f in sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.splitlines()
+        outside += [f for f in sh(['git', 'diff', '--name-only', '--no-renames', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.splitlines()
                     if f and not f.startswith(folder + '/')]
         if outside:
             sh(['git', 'worktree', 'remove', '--force', wt]); sh(['git', 'branch', '-D', branch], check=False)
@@ -566,7 +626,7 @@ def cmd_draft(a):
     sh(['git', 'add', '-A', folder], cwd=wt)
     if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
         sh(['git', 'commit', '--quiet', '-m', f'{target}: links and generated view (sdlc/run draft)'], cwd=wt)
-    if not sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.strip():
+    if not sh(['git', 'diff', '--name-only', '--no-renames', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.strip():
         sh(['git', 'worktree', 'remove', '--force', wt]); sh(['git', 'branch', '-D', branch], check=False)
         report(f'nothing: the {role} agent wrote nothing for {target}.', found=[result.strip()[-800:]], ok=False)
     ufiles, _ = _usage_entries(wt)   # the drafting runs' usage goes with the draft, as with approvals (L-018)
@@ -829,7 +889,7 @@ notes: <one or two lines>
             if stray:
                 print(f"answer: not committed (not artifact files): {', '.join(stray)}", flush=True)
         outside = [l[3:] for l in sh(['git', 'status', '--porcelain'], cwd=wt).stdout.splitlines() if l.strip()]
-        outside += sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.splitlines()
+        outside += sh(['git', 'diff', '--name-only', '--no-renames', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.splitlines()
         outside = sorted({f for f in outside if f and not (f == rel if kind == 'CON' else f.startswith(folder + '/'))})
         if outside:
             drop(f'nothing: the {card} agent changed files outside {folder or rel} — not merged.', found=outside[:10])
@@ -854,7 +914,7 @@ notes: <one or two lines>
     sh(['git', 'add', '-A', folder or rel], cwd=wt)
     if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
         sh(['git', 'commit', '--quiet', '-m', f'{a.artifact}: links and generated view (sdlc/run answer)'], cwd=wt)
-    if not sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.strip():
+    if not sh(['git', 'diff', '--name-only', '--no-renames', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.strip():
         drop(f'nothing: the {card} agent changed nothing in {a.artifact}.', found=[result.strip()[-800:]])
     ufiles, _ = _usage_entries(wt)
     if ufiles:

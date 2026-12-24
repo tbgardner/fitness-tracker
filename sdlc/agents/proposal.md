@@ -1,6 +1,6 @@
 ---
 card: proposal
-version: 5
+version: 6
 step: 2 (change proposal)
 status: extracted   # from templates/proposal.md and conventions; used informally on CP-001
 ---
@@ -33,7 +33,8 @@ You turn an approved Brief into a Change proposal (`CP-NNN`): user stories with 
 `sdlc/run consolidate CP-NNN` starts this once every milestone of the Change proposal's Plan is accepted. Fold it into exactly the feature folders its `features` names (conventions: Feature), from `templates/feature/` for a `new:` one, and change nothing outside them:
 - spec.md: add every AC, BR and NFR of the Change proposal that isn't superseded, with its full ID in bold (`**CP-012/US-4.AC-2**`), under the story's current wording. Replace each item it supersedes with the superseding one. Update Out of scope and the Change log; add the Change proposal to `change_proposals` and set `updated`.
 - ux.md and architecture.md: copy the parts of its UX design and Architecture that apply to the feature (screens, navigation, states; decisions, screen texts, data, rules) under `from` markers, and replace the copies they change. Copy, never rewrite: the check compares each copy with its source.
-- tests.yaml, the Operations table and the product files (`product/theme.yaml`, `product/openapi.yaml`) are built: run `build_feature.py <folders> --product`, then `check_feature.py`. An acceptance criterion no case verifies needs a reason in `untested`.
+- tests.yaml, the Operations table and the product files (`product/theme.yaml`, `product/openapi.yaml`, data files) are copied, not written: run `build_feature.py <folders> --product --consolidating CP-NNN`, then `check_feature.py --consolidating CP-NNN`, which compares every copy of this Change proposal with its source. An acceptance criterion no case verifies needs a reason in `untested`.
+- From the merge on, the feature folders are the source of truth for these items (L-063): what you write is what the next Brief, the agents and the tools read, so write it exactly.
 - Present tense, current behaviour only. Nothing that no approved Change proposal states.
 - An item that fits none of the named features, or a contradiction with what a feature folder says: don't guess. Hand over `blocked` with the question for the PM.
 - The PM approves the change request.

@@ -2,15 +2,15 @@
 id: CON
 type: constitution
 product: "fitness-tracker"
-version: 2
-status: approved            # draft | in_review | approved | superseded
+version: 3
+status: in_review           # draft | in_review | approved | superseded
 owner: "Tiberiu (tech lead)"
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-24
 cadence: flow            # flow | pi — how work is scheduled (§7 P-16, conventions: PI)
 planning_wip: 2          # flow only: Briefs between intake and an approved Plan at once (Q-1: kept at 2)
-approved_by: "Tiberiu Gradinariu, through FLC-035"
-approved_at: 2026-12-14
+approved_by: null
+approved_at: null
 ---
 
 # fitness-tracker — Constitution
@@ -51,7 +51,7 @@ approved_at: 2026-12-14
 
 ## 7. Quality and delivery
 - **P-12 Testing:** Test levels unit, contract, integration, ui, e2e, infra and manual, as TST-001's strategy defines them. At least 95% of test cases automated (framework default; TST-001 sets no other target). The shared module's validators and calculations keep 100% line and branch coverage (`shared/build.gradle.kts`, Kover `verify`; ARCH-001 §10). Acceptance tests at contract level and above are written before the code they judge (conventions: Test design rule 9).
-- **P-13 Review:** On top of the framework's defaults (conventions: Review rule 6), every change to identity (COMP-4) and email (COMP-9) is reviewed by a human (`sdlc/scope.yaml`). The reviewer agent runs on a different model from the coding agent (`sdlc/run.yaml` → `models`).
+- **P-13 Review:** On top of the framework's defaults (conventions: Review rule 6), every change to identity (COMP-4) and email (COMP-9) is reviewed by a human (`sdlc/scope.yaml`). In a Brief that runs hands-off (`sdlc/run.yaml` → `autonomy.mode: hands_off`), two independent review agents, who both have to approve, take the human's place in both cases, and the PM and tech lead read each such change in the Brief's digest before the production deployment. In every mode, a change that deletes, replaces or stops protecting a table, user pool, bucket, key or secret, or that changes the account-wide stack, does not merge until the tech lead has approved it in `sdlc/approved-infra-changes.txt` (`.github/scripts/check-cdk-diff.py`, in the pull-request pipeline). The reviewer agent runs on a different model from the coding agent (`sdlc/run.yaml` → `models`).
 - **P-14 Environments:** `dev` and `prod`, as separate CDK stacks plus an account-level budget stack (ARCH-001/D-9, §10). A merge to `main` that changes code deploys to dev, then the integration and end-to-end tests run against dev; a merge that changes only records (`sdlc/`, `adapters/`, Markdown files, `.gitignore`) deploys nothing, and one that changes only acceptance tests runs those tests against the dev deployment already there (FLC-032). Prod deploys from `main` only, after those tests passed and the tech lead approved the run in the GitHub environment `prod`; an emergency run despite failing tests needs a written reason (ARCH-001/D-12). Store releases are built by the release workflow from a version tag whose deploy and iOS end-to-end runs passed; promotion to store production is manual (ARCH-001/D-10).
 - **P-15 Definition of done:** On top of each task's own definition of done: the pull-request pipeline is green (build of the JVM, Android and wasmJs targets; the iOS jobs run when the pipeline is started by hand (FLC-035), ktlint and Android lint, unit and contract tests, `cdk synth` and diff, the sdlc artifact validators and the acceptance gate, `.github/workflows/pr-pipeline.yml`), and the task's assigned cases pass (conventions: Plan rule 7).
 - **P-16 Cadence:** `flow`. Each Brief goes through the steps when the PM approves it, with at most `planning_wip` = 2 Briefs between intake and an approved Plan at once (the framework's default). It fits one PM and one tech lead (the same person on BRF-001) with no client PI to plan around. Kept at 2 by the PM and tech lead ([Q-1](#q-1)).
@@ -72,3 +72,4 @@ approved_at: 2026-12-14
 |---|---|---|---|
 | 1 | 2026-12-13 | AI (constitution agent) | Initial constitution, extracted from the code base, BRF-001, CP-001 v5 and ARCH-001 |
 | 2 | 2026-12-14 | Claude (chat), for the tech lead | FLC-035: P-15: build of the JVM, Android and wasmJs targets; the iOS jobs run when the pipeline is started by hand. Approved by the tech lead (§7). v1 was approved on 2026-12-13 |
+| 3 | 2026-12-24 | Claude (chat), for the tech lead | P-13: two review agents instead of a human for identity and email in a hands-off Brief; a pipeline check for changes that delete stored data. v2 was approved on 2026-12-14, through FLC-035 |

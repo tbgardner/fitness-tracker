@@ -289,3 +289,49 @@ def rerun_failed_jobs(number):
     for run in runs:
         _api(f'{REPO}/actions/runs/{run}/rerun-failed-jobs', method='POST')
     return len(runs)
+
+
+# ---------------------------------------------------------------- the protected branch's own runs (hands-off run mode)
+def close_change_request(number):
+    """Close the change request without merging it."""
+    _api(f'{REPO}/pulls/{number}', '-f', 'state=closed', method='PATCH')
+
+
+def commit_runs(sha):
+    """Every workflow run on a commit of the protected branch, finished or not, newest first, as run_info gives them."""
+    runs = _api(f'{REPO}/actions/runs?head_sha={sha}&per_page=100')
+    return [{'id': str(r['id']), 'name': r.get('name'), 'url': r.get('html_url'), 'status': r.get('status'),
+             'conclusion': r.get('conclusion'), 'head_sha': r.get('head_sha'), 'head_branch': r.get('head_branch'),
+             'event': r.get('event')} for r in (runs or {}).get('workflow_runs') or []]
+
+
+def rerun_run(run_id):
+    """Run the failed or cancelled jobs of one workflow run again."""
+    _api(f'{REPO}/actions/runs/{run_id}/rerun-failed-jobs', method='POST')
+
+
+def run_logs(run_id, max_lines=150):
+    """Log tails of one workflow run's failed jobs, then its failing test cases, as failed_check_logs gives them."""
+    out = []
+    for j in (_api(f'{REPO}/actions/runs/{run_id}/jobs?per_page=100') or {}).get('jobs') or []:
+        if j.get('conclusion') in ('failure', 'timed_out', 'cancelled'):
+            lines = [LOG_TIME.sub('', l) for l in _job_log(j['id']).splitlines()]
+            out.append(f"### {j['name']} ({j['conclusion']})\n" + '\n'.join(lines[-max_lines:]))
+    cases = _failed_test_cases([str(run_id)])
+    return '\n\n'.join(out + (['### Failing test cases (JUnit XML)\n' + cases] if cases else []))
+
+
+def start_run(workflow, branch, inputs=None, timeout_s=120):
+    """Start a workflow (its file name, with a workflow_dispatch trigger) on `branch` with `inputs`; returns the new run as
+    run_info gives it. GitHub's answer names no run, so it is the first manual run that wasn't there before."""
+    url = f'{REPO}/actions/workflows/{workflow}/runs?branch={branch}&event=workflow_dispatch&per_page=20'
+    before = {r['id'] for r in (_api(url) or {}).get('workflow_runs') or []}
+    args = [x for k, v in (inputs or {}).items() for x in ('-f', f'inputs[{k}]={v}')]
+    _api(f'{REPO}/actions/workflows/{workflow}/dispatches', '-f', f'ref={branch}', *args, method='POST')
+    start = time.time()
+    while time.time() - start < timeout_s:
+        time.sleep(3)
+        new = [r['id'] for r in (_api(url) or {}).get('workflow_runs') or [] if r['id'] not in before]
+        if new:
+            return run_info(min(new))
+    raise RuntimeError(f'{workflow} was started on {branch}, but no new run showed up in {timeout_s} s')

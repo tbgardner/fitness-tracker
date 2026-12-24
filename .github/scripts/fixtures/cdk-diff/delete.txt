@@ -1,0 +1,17 @@
+Stack fitness-dev-edge
+There were no differences
+
+Stack fitness-dev
+There were no differences
+
+Stack fitness-prod-edge
+There were no differences
+
+Stack fitness-prod
+Resources
+[-] AWS::DynamoDB::Table OldTable destroy
+[-] AWS::S3::Bucket OldBucket orphan
+
+Stack fitness-account
+There were no differences
+

@@ -1,6 +1,6 @@
 ---
 card: context-packet
-version: 2
+version: 3
 ---
 
 # Context packet
@@ -19,7 +19,7 @@ The tool exits with code 1 if any reference can't be resolved, or if the plan or
 3. **Task:** the task entry from the Plan, verbatim YAML.
 4. **Paths:** what this role may change and what it may only read (see *Roles* below). When `sdlc/scope.yaml` exists, the paths come from the task's components.
 5. **Test cases:** every case in the task's `writes_tests` and `tests`, verbatim from the Test design (given / when / then / examples / level).
-6. **Architecture items:** the text of every decision (`implements.decisions`), business rule (`implements.rules`) and access pattern (`implements.access_patterns`) the task builds, and the contract slice of every operation (`implements.operations`).
+6. **Architecture items:** the text of every decision (`implements.decisions`), business rule (`implements.rules`) and access pattern (`implements.access_patterns`) the task builds, and the contract slice of every operation (`implements.operations`), with the `parameters` its path shares between operations.
 7. **Context:** each entry of the task's `context`, resolved as below, in the order the Plan lists them.
 8. **Sources:** every file used, with its version and SHA-256.
 

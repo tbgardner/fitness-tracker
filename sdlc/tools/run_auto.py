@@ -1,19 +1,20 @@
 """sdlc/run's autonomous run mode and its drivers (sdlc/tools/run.py; sdlc/design/autonomy.md): `use` (this checkout's
 Plan), `wave` (one start signal for a Plan wave), `auto` (one Brief from approved to accepted milestones) and `digest`
 (what agents decided and AI gates approved, for the human to confirm)."""
-import datetime, os, re, subprocess, sys, time, yaml
+import datetime, glob, os, re, subprocess, sys, time, yaml
 from concurrent.futures import ThreadPoolExecutor
-from run_core import (AUTO, AUTO_DIR, BASE, CFG, DIGEST_HEADER, GATE_DIR, PLAN, PLAN_ID, PLAN_REL, PLAN_SOURCE, REMOTE,
-    ROOT, RUN_PY, STATE_DIR, TASKS, USE_FILE, _auto_save, _auto_state, _digest_count, _finish_bookkeeping,
-    autonomy_for, load_state, merged_tasks, open_tasks, platform, report, resolve_plan, role_for, sh,
-    still_running, write_tmp)
+from run_core import (ASIDE, AUTO, AUTO_DIR, BASE, CFG, GATE_DIR, HALT, PLAN, PLAN_ID, PLAN_REL, PLAN_SOURCE, REMOTE,
+    LIMIT_RE, ROOT, RUN_PY, STATE_DIR, TASKS, USE_FILE, _auto_save, _auto_state, _digest_count,
+    agent_error, autonomy_for, hands_off_for, load_state, merged_tasks, open_tasks, over_cost, pending_digest, platform, report, resolve_plan, role_for, set_aside, sh,
+    still_running, tasks_aside)
 from run_gates import (STEP_ROLE, _approved, _artifact_file, _artifact_meta, _chain, _gate_findings_text, _open_qids,
     _open_questions)
 from run_revise import _revision_waits
 from run_questions import _outside_blockers
 from run_flc import _flc_waits, _flcs
 from run_task import _step
-from sdlc_lib import consolidation
+from run_handsoff import digest_change, hands_off_next, notify
+from sdlc_lib import consolidation, dropped_tasks
 
 
 # ---------------------------------------------------------------- wave (one start signal for a Plan wave)
@@ -49,7 +50,8 @@ def cmd_wave(a):
         n = int(a.wave)
     else:
         report(f'nothing: the wave is a number or `next`, not {a.wave!r}.', ok=False)
-    in_wave = [t for t in TASKS if waves[t] == n]
+    out = set(tasks_aside(hands_off_for(PLAN_ID))) | dropped_tasks(ROOT, PLAN_ID)
+    in_wave = [t for t in TASKS if waves[t] == n and t not in out]
     if a.tasks:
         want = [x.strip() for x in a.tasks.split(',') if x.strip()]
         bad = [x for x in want if x not in in_wave]
@@ -168,7 +170,7 @@ def _wave_run(n, ready, par, log, log_path, parked):
         print(line, flush=True); log.write(line + '\n'); log.flush()
 
     queue = list(ready)
-    parked = list(parked)
+    parked, aside = list(parked), []
     while queue:
         open_now = [t for t in queue if load_state(t)]
         par['max'] = min(par['want'], par['max_open'] - par['held'] - len(parked))
@@ -202,7 +204,15 @@ def _wave_run(n, ready, par, log, log_path, parked):
             note(f'⏸ {t} parked — ' + '; '.join(bl))
             parked.append(t); queue.remove(t)
             continue
-        if _step(t, 'task', ['task', t], log) != 0:
+        rc = _step(t, 'task', ['task', t], log)
+        if rc == ASIDE:                          # hands-off mode: the human decides it at the end; the others go on
+            note(f'⏸ {t} set aside for the end of the run')
+            aside.append(t); queue.remove(t)
+            continue
+        if rc == HALT:
+            report(f'wave {n}: the run stops at {t} (see its report above).', found=[f'wave log: {os.path.relpath(log_path, ROOT)}'],
+                   nxt=f'do what its report says; then `sdlc/run auto` goes on', waiting='you', code=HALT)
+        if rc != 0:
             if _park_reasons(t):                 # it stopped for another component's change or a revision: park it
                 note(f'⏸ {t} parked — ' + '; '.join(_park_reasons(t)))
                 parked.append(t); queue.remove(t)
@@ -216,7 +226,10 @@ def _wave_run(n, ready, par, log, log_path, parked):
             if p.returncode != 0:
                 note(f'note: `git pull --ff-only` failed; the wave goes on (worktrees start from {REMOTE}/{BASE}): '
                      + ((p.stderr or p.stdout).strip().splitlines() or ['no output'])[0])
-    finished = [t for t in ready if t not in parked]
+    finished = [t for t in ready if t not in parked + aside]
+    if aside:
+        report(f"wave {n}: {', '.join(finished) or 'no task'} merged, with their records; set aside: {', '.join(aside)}.",
+               found=[f'wave log: {os.path.relpath(log_path, ROOT)}'], nxt='`sdlc/run auto` goes on with the other tasks')
     if parked:
         report(f"wave {n}: {', '.join(finished) or 'no task'} merged, with their records; parked: {', '.join(parked)}.",
                found=[f'{t}: ' + '; '.join(_park_reasons(t)) for t in parked] +
@@ -228,6 +241,57 @@ def _wave_run(n, ready, par, log, log_path, parked):
            nxt='`sdlc/run wave next --dry-run`', waiting='your start signal for the next wave', ok=True)
 
 
+RISKS = ('failing tests', 'sensitive code', 'changed tests', 'changed planning documents', 'unsettled question')
+
+
+def _risk_rank(e):
+    return RISKS.index(e['risk']) if e.get('risk') in RISKS else len(RISKS)
+
+
+def _id_ranges(ids):
+    """D-1, D-3–D-9: a short title for many entries."""
+    nums, out = sorted(int(i[2:]) for i in ids), []
+    for n in nums:
+        if out and n == out[-1][1] + 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return ', '.join(f'D-{a}' if a == b else f'D-{a}–D-{b}' for a, b in out)
+
+
+def _digest_review(todo):
+    """Go through the digest in the terminal: the entries with a risk one by one, then all the others together. Returns (ids to
+    confirm, {id: your answer} for those you overturn); what you skip stays open."""
+    ids, overs = [], {}
+
+    def overturn(e):
+        said = input('  What should it be instead? ').strip()
+        if said:
+            overs[e['id']] = said
+    risky = [e for e in todo if e.get('risk')]
+    for i, e in enumerate(risky, 1):
+        print(f"\n{i} of {len(risky)}: {e['id']} [{e['risk']}] {e['subject']}\n  {e.get('text')}" + (f"\n  {e['link']}" if e.get('link') else ''))
+        said = input('  confirm, overturn or skip? [c/o/s] ').strip().lower()
+        if said.startswith('c'):
+            ids.append(e['id'])
+        elif said.startswith('o'):
+            overturn(e)
+    rest = [e for e in todo if not e.get('risk')]
+    if rest:
+        print(f'\nThe other {len(rest)}:')
+        for e in rest:
+            print(f"  {e['id']:5} {e['subject']}: {str(e.get('text'))[:160]}")
+        given = input('  Overturn any? Their ids, or Enter for none: ')
+        named = [e for e in rest if e['id'] in re.findall(r'D-\d+', given)]
+        for e in named:
+            print(f"  {e['id']} {e['subject']}: {e.get('text')}")
+            overturn(e)
+        left = [e['id'] for e in rest if e not in named]
+        if left and input(f"  Confirm the other {len(left)} together? [y/N] ").strip().lower() == 'y':
+            ids += left
+    return ids, overs
+
+
 def cmd_digest(a):
     """List the digest's entries to confirm; record the human's confirmations and overturns (one change request)."""
     rel = os.path.join('sdlc', 'autonomy', f'{a.brief}.yaml')
@@ -236,14 +300,32 @@ def cmd_digest(a):
     d = yaml.safe_load(shown.stdout) if shown.returncode == 0 else None
     entries = (d or {}).get('entries') or []
     todo = [e for e in entries if e.get('status') == 'to_confirm']
-    if not (a.confirm or a.overturn):
+    if getattr(a, 'flush', False):
+        if not pending_digest(a.brief):
+            report('nothing: no digest entry waits in this checkout.', ok=False)
+        sha, cr = digest_change(a.brief, None, 'what the run decided', "What the run decided since its last change request.")
+        report(f"digest — {a.brief}: written and merged to {BASE} ({sha[:7]}, {cr['url']}).")
+    if getattr(a, 'reworked', None):
+        done = dict(x.split('=', 1) for x in a.reworked if '=' in x)
+        if set(done) - {e['id'] for e in entries if e.get('status') == 'overturned'} or len(done) != len(a.reworked):
+            report('nothing: --reworked takes an overturned entry and the change that follows it, D-n=FLC-nnn.', ok=False)
+
+        def note(doc):
+            for e in doc['entries']:
+                if e['id'] in done:
+                    e['reworked'] = done[e['id']]
+        sha, cr = digest_change(a.brief, note, f"{', '.join(done)} reworked", 'Changed by hand: ' +
+                                ', '.join(f'{k} by {v}' for k, v in done.items()) + '.')
+        report(f"digest — {a.brief}: noted and merged to {BASE} ({sha[:7]}, {cr['url']}).", nxt=f'`sdlc/run auto {a.brief}`')
+    todo.sort(key=lambda e: _risk_rank(e))   # the hands-off mode marks what to read one by one; the others stay in order
+    if not (a.confirm or a.overturn or getattr(a, 'review', False)):
         for e in todo:
-            print(f"{e['id']:5} {e['kind']:13} {e['subject']}\n      {e['text']}" + (f"\n      {e['link']}" if e.get('link') else ''))
+            print(f"{e['id']:5} {e['kind']:13} {e['subject']}" + (f" [{e['risk']}]" if e.get('risk') else '') + f"\n      {e['text']}" + (f"\n      {e['link']}" if e.get('link') else ''))
         report(f"digest — {a.brief}: {len(todo)} to confirm, "
                f"{len([e for e in entries if e.get('status') == 'confirmed'])} confirmed, "
                f"{len([e for e in entries if e.get('status') == 'overturned'])} overturned ({REMOTE}/{BASE}:{rel}).",
                nxt=(f'`sdlc/run digest {a.brief} --confirm all` (or --confirm D-1,D-2), and '
-                    f'`--overturn D-n --message <file with your answer>` for any you disagree with') if todo else None,
+                    f'`--overturn D-n --message <file with your answer>` for any you disagree with; `--review` goes through them here') if todo else None,
                waiting='your confirmations' if todo else None)
     ids = [e['id'] for e in todo] if a.confirm == 'all' else [x.strip() for x in (a.confirm or '').split(',') if x.strip()]
     ids = [x for x in ids if x != a.overturn]   # `--confirm all --overturn D-3`: D-3 is overturned, not confirmed
@@ -252,45 +334,35 @@ def cmd_digest(a):
     unknown = [x for x in ids + ([a.overturn] if a.overturn else []) if x not in {e['id'] for e in todo}]
     if unknown:
         report(f"nothing: {', '.join(unknown)} not in the digest's entries to confirm.", ok=False)
-    if not ids and not a.overturn:
+    overs = {a.overturn: open(a.message, encoding='utf-8').read()} if a.overturn else {}
+    if getattr(a, 'review', False):
+        ids, overs = _digest_review(todo)
+    if not ids and not overs:
         report(f'nothing: the digest of {a.brief} has nothing to confirm.', ok=False)
     who = sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
     now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    branch = f"digest/{a.brief}-{datetime.datetime.now():%Y%m%d-%H%M%S}"
-    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
-    sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
-    over = None
-    for e in d['entries']:
-        if e['id'] in ids:
-            e.update(status='confirmed', by=who, decided_at=now)
-        if e['id'] == a.overturn:
-            e.update(status='overturned', by=who, decided_at=now,
-                     answer=re.sub(r'\s+', ' ', open(a.message, encoding='utf-8').read()).strip())
-            over = e
-    with open(os.path.join(wt, rel), 'w', encoding='utf-8') as f:
-        f.write(DIGEST_HEADER + yaml.safe_dump(d, sort_keys=False, allow_unicode=True, width=120))
-    what = ', '.join(x for x in [f"confirm {', '.join(ids)}" if ids else '', f'overturn {a.overturn}' if over else ''] if x)
-    sh(['git', 'add', rel], cwd=wt)
-    sh(['git', 'commit', '--quiet', '-m', f'Digest {a.brief}: {what}', '-m', f'By {who} with sdlc/run digest.'], cwd=wt)
-    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
-    plat = platform()
-    body = write_tmp(f"**{who}** reviews the autonomous run's digest of {a.brief}: {what}.\n\nOpened by `sdlc/run digest`.\n")
-    cr = plat.open_change_request(branch, BASE, f'Digest {a.brief}: {what}', body)
-    os.unlink(body)
-    sha = _finish_bookkeeping(plat, cr, f"Digest {a.brief}: {what} (#{cr['number']})", wt, f'digest — {a.brief}',
-                              f'sdlc/run digest {a.brief}')
-    sh(['git', 'branch', '-D', branch], check=False)
-    if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
-        sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
+    over = next((e for e in d['entries'] if e['id'] in overs), None)
+
+    def decide(doc):
+        for e in doc['entries']:
+            if e['id'] in ids:
+                e.update(status='confirmed', by=who, decided_at=now)
+            if e['id'] in overs:
+                e.update(status='overturned', by=who, decided_at=now, answer=re.sub(r'\s+', ' ', overs[e['id']]).strip())
+    what = ', '.join(x for x in [f"confirm {_id_ranges(ids)}" if ids else '', f"overturn {', '.join(overs)}" if overs else ''] if x)
+    sha, cr = digest_change(a.brief, decide, what, f"**{who}** reviews the autonomous run's digest of {a.brief}: {what}.")
     nxt = None
-    if over:
+    if over and hands_off_for(a.brief) and (over.get('task') or re.search(r'/TASK-\d+$', str(over.get('subject')))):
+        nxt = f'`sdlc/run auto {a.brief}`: agents change what you overturned, and you see only what that changed'
+    elif over:
         m = re.match(r'(PLAN-\d{3})/(TASK-\d+)$', str(over.get('subject')))
         if over['kind'] in ('decision', 'deferred') and m:
             nxt = (f"your answer acts like any answer: if {m.group(2)} isn't merged yet, `sdlc/run task {m.group(2)} --answer "
                    f"\"<question id>: <your answer>\"`; if it is, a fast-lane change (an FLC record, then `sdlc/run flc FLC-nnn`)")
-        elif over['kind'] == 'gate_approval':
-            nxt = (f"a new version of {over['subject'].split()[0]}: raise it as an answer that changes it (`sdlc/run task "
-                   f"TASK-n --answer … --revise`), or draft the version by hand and approve it")
+        elif re.match(r'(?:ARCH|TST|PLAN)-\d{3} v\d+', str(over.get('subject'))):   # an approval, or an answer in it (L-077)
+            nxt = (f"a new version of {over['subject'].split()[0]} with your answer. Before the first task: draft the version "
+                   f"(`/sdlc revise {over['subject'].split()[0]}` in Claude Code, or by hand); `sdlc/run auto {a.brief}` waits "
+                   f"for it. Once tasks run: raise it as an answer that changes it (`sdlc/run task TASK-n --answer … --revise`)")
         else:
             nxt = 'a fast-lane change (an FLC record, then `sdlc/run flc FLC-nnn`)'
     report(f"digest — {a.brief}: {what}; merged to {BASE} ({sha[:7]}, {cr['url']}).", nxt=nxt, waiting='your next command')
@@ -419,6 +491,46 @@ def _auto_next(brief):
     return _auto_tasks(brief, pid)
 
 
+def _started(pid, merged):
+    """Whether any task of Plan `pid` was started: merged, in this checkout's state, or an open change request."""
+    return bool(merged or glob.glob(os.path.join(STATE_DIR, f'{pid}-TASK-*.yaml')) or
+                any(re.match(rf'{pid}/TASK-\d+\b', re.sub(r'^\W*draft\W+', '', c['title'], flags=re.I))
+                    for c in platform().list_change_requests()))
+
+
+def _planning_stop(brief, pid):
+    """The stop before a Brief's first task while a planning decision isn't settled (L-077): one still `to_confirm`, or
+    overturned without a newer version of its artifact. None when the tasks may start."""
+    p = os.path.join(ROOT, 'sdlc', 'autonomy', f'{brief}.yaml')
+    entries = ((yaml.safe_load(open(p, encoding='utf-8')) if os.path.isfile(p) else None) or {}).get('entries') or []
+    todo = [e for e in entries if e.get('status') == 'to_confirm']
+    todo.sort(key=lambda e: e.get('kind') == 'gate_approval')   # what an agent decided first, then what a gate approved
+    if todo:
+        def line(e):
+            text = str(e.get('text') or '')
+            if e.get('kind') == 'gate_approval' and len(text) > 200:   # the gate's whole reasoning is in its record
+                text = text[:200].rstrip() + '…'
+            return f"{e['id']} {e.get('subject')}: {text}" + (f" [{e['link']}]" if e.get('link') else '')
+        return ('stop', f'{pid} is approved; before its first task, {len(todo)} planning decision(s) wait for you.',
+                [line(e) for e in todo],
+                f'`sdlc/run digest {brief} --confirm all` (or --confirm D-1,D-2), and `--overturn D-n --message <file with '
+                f'your answer>` for any you disagree with; then `sdlc/run auto {brief}`')
+    redo = []
+    for e in entries:
+        m = re.match(r'((?:ARCH|TST|PLAN)-\d{3}) v(\d+)\b', str(e.get('subject') or ''))
+        path = _artifact_file(m.group(1)) if m and e.get('status') == 'overturned' else None
+        if path and int(_artifact_meta(path)[0].get('version') or 1) <= int(m.group(2)):
+            redo.append((m.group(1), e))
+    if redo:
+        ids = ', '.join(dict.fromkeys(aid for aid, _ in redo))
+        return ('stop', f'{pid} still builds on {len(redo)} planning decision(s) you overturned.',
+                [f"{e['id']} {e.get('subject')}: {e.get('text')} Your answer: {e.get('answer')}" for _, e in redo],
+                f'a new version of {ids} with your answer (`/sdlc revise {redo[0][0]}` in Claude Code, or by hand), and of '
+                f'the artifacts that name its version as their parent; merge them as drafts, then `sdlc/run auto {brief}` '
+                f'takes them through their gates')
+    return None
+
+
 def _auto_tasks(brief, pid):
     path = _artifact_file(pid)
     plan_rel = os.path.relpath(path, ROOT)
@@ -427,12 +539,20 @@ def _auto_tasks(brief, pid):
     plan = yaml.safe_load(open(path, encoding='utf-8'))
     tasks = {t['id']: t for t in plan['tasks']}
     merged = merged_tasks(plan, path)
+    if not _started(pid, merged):
+        waits = _planning_stop(brief, pid)
+        if waits:
+            return waits
     wave = {}
 
     def w(n):
         if n not in wave:
             wave[n] = 1 + max((w(d) for d in tasks[n].get('depends_on') or []), default=0)
         return wave[n]
+    if hands_off_for(brief):
+        nx = hands_off_next(brief, pid, plan, merged, w, env)
+        if nx:
+            return nx
     prefix = f'SDLC_PLAN={plan_rel} '
     for ms in plan.get('milestones') or []:
         acc = os.path.join(ROOT, 'sdlc', 'releases', f"ACC-{pid[5:]}-{ms['id']}.yaml")
@@ -472,6 +592,12 @@ def _auto_tasks(brief, pid):
                     f'`sdlc/run consolidate {cp} --approve --as "Name (PM)"`; then `sdlc/run auto {brief}`')
         return ('run', f"{cp}: consolidate into the feature folders {', '.join(c['pending'])} (proposal agent)",
                 ['consolidate', cp], {})
+    import retire   # what the feature folders own and nothing reads any more goes by itself (L-063)
+    folders, records, _ = retire.plan(ROOT)
+    if (folders or records) and not any(str(c.get('branch', '')).startswith('retire/')
+                                         for c in platform().list_change_requests()):
+        return ('run', f'retire {len(folders)} Brief folder(s) and {len(records)} fast-lane record(s) the feature folders '
+                       f'own', ['retire'], {})
     return ('stop', f'every milestone of {pid} is accepted: {brief} is delivered.',
             [f'digest: {_digest_count(brief)} entries to confirm (`sdlc/run digest {brief}`)'], None, True)
 
@@ -492,15 +618,8 @@ def _last_report(text):
     return ((get('Done') or [None])[0], get('Found'), (get('Next') or [None])[0])
 
 
-AGENT_ERROR_RE = re.compile(r'the agent ended with an error; nothing was recorded\.\n\s*agent: ([\s\S]*?)(?=\n\s*cost |\n={20,}|\Z)')
-LIMIT_RE = re.compile(r'(usage|rate|session|weekly|hour) limit|hit your [^\n]{0,40}limit|limit (reached|will reset)|limit[^\n]{0,40}\bresets?\b', re.I)
-
-
-def _agent_error(text):
-    """What the agent said when its run ended in an error (stop_on_agent_error's report), or None. Only its own words:
-    the report around them mentions usage limits whatever the error was (L-075)."""
-    said = AGENT_ERROR_RE.findall(text)
-    return re.sub(r'\s+', ' ', said[-1]).strip() if said else None
+OFFLINE_RE = re.compile(r'Could not resolve host|error connecting to|Connection (?:refused|reset|timed out)|Operation timed out|'
+                        r'(?:HTTP|error:) ?5\d\d\b|TLS handshake timeout|Temporary failure in name resolution|no such host', re.I)
 
 
 def _use_plan(rel, why):
@@ -537,8 +656,8 @@ def cmd_use(a):
 def cmd_auto(a):
     """The autonomous run of one Brief: the next action, again and again, until a human gate or a hard stop."""
     if autonomy_for(a.brief) != a.brief:
-        report(f'nothing: the autonomous run mode is not on for {a.brief} (sdlc/run.yaml → autonomy: mode autonomous, '
-               f'briefs).', ok=False)
+        report(f'nothing: the autonomous run mode is not on for {a.brief} (sdlc/run.yaml → autonomy: mode autonomous '
+               f'or hands_off, briefs).', ok=False)
     if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() != BASE:
         report(f'nothing: `sdlc/run auto` runs from {BASE} (it pulls after every merge).', nxt=f'`git checkout {BASE}`',
                ok=False)
@@ -547,10 +666,13 @@ def cmd_auto(a):
     log = open(log_path, 'a', encoding='utf-8', buffering=1)
     log.write(f"\n=== sdlc/run auto {a.brief} — {datetime.datetime.now():%Y-%m-%d %H:%M:%S} ===\n")
     deadline = time.time() + float(AUTO.get('max_hours', 12)) * 3600
-    actions, waited = 0, 0.0
+    hands = bool(hands_off_for(a.brief))
+    actions, waited, failed, offline = 0, 0.0, {}, 0
 
     def stop(done, found=None, nxt=None, ok=False):
         log.write(f'STOP: {done}\n'); log.close()
+        if hands:
+            notify(f'{a.brief}: {done}')
         report(f'auto — {a.brief}: {done}', found=(found or []) + [f'log: {os.path.relpath(log_path, ROOT)}',
                                                                     f'digest: {_digest_count(a.brief)} to confirm'],
                nxt=nxt, waiting='you' if not ok else None, ok=ok)
@@ -570,8 +692,11 @@ def cmd_auto(a):
         if a.dry_run:
             report(f'dry run — {a.brief}: next action: {label}', found=[
                 f"command: {' '.join(f'{k}={v}' for k, v in env.items())}{' ' if env else ''}sdlc/run {' '.join(args)}"], ok=True)
+        cost = over_cost(a.brief) if hands else None
+        if cost:   # in this mode the cost is the bound, not the number of actions or the hours
+            stop(f'{cost}.', nxt=f'raise autonomy.max_cost_usd in sdlc/run.yaml, then `sdlc/run auto {a.brief}`')
         actions += 1
-        if actions > int(AUTO.get('max_actions', 60)) or time.time() > deadline:
+        if not hands and (actions > int(AUTO.get('max_actions', 60)) or time.time() > deadline):
             stop(f'stopped at its bounds ({actions - 1} actions; autonomy.max_actions / max_hours).',
                  nxt=f'`sdlc/run auto {a.brief}` to go on')
         t0 = datetime.datetime.now()
@@ -587,7 +712,7 @@ def cmd_auto(a):
         tail = f"━━ {'✓' if proc.returncode == 0 else '✗'} auto {actions}: {label} — {mins}m{secs:02d}s"
         print(tail, flush=True); log.write(tail + '\n'); log.flush()
         text = ''.join(out)
-        error = _agent_error(text) if proc.returncode != 0 else None
+        error = agent_error(text) if proc.returncode != 0 else None
         if error and LIMIT_RE.search(error):
             if waited >= float(AUTO.get('wait_on_limit_hours', 6)):
                 stop(f'an agent is still at its usage limit after {waited:.1f} h of waiting.',
@@ -606,11 +731,29 @@ def cmd_auto(a):
             # round, or a stop for the human when the gate asks for one or the rounds are used up (_gate_step)
             print(f'auto: the AI gate did not approve; its record decides the next action.', flush=True)
             continue
+        if proc.returncode != 0 and hands and proc.returncode != HALT:
+            if OFFLINE_RE.search(text) and offline < 6:   # the network or the platform: wait, spend nothing
+                offline += 1
+                print(f'auto: the platform or the network did not answer; the same action again in 5 minutes ({offline} of 6).', flush=True)
+                time.sleep(300)
+                continue
+            failed[label] = failed.get(label, 0) + (args[0] in ('wave', 'devtest', 'rework', 'digest'))   # planning stops as before
+            at = re.findall(r'stopped at (TASK-\d+)', text)
+            if failed[label] == 1:
+                print('auto: that action failed; it runs once more.', flush=True)
+                continue
+            if args[0] == 'wave' and at:   # it can't go on with this task: the others can
+                set_aside(a.brief, at[-1], (_last_report(text)[0] or 'its step failed twice.')[:300], _last_report(text)[1],
+                          plan_id=_chain(a.brief)['PLAN'][0])
+                failed.pop(label)
+                continue
         if proc.returncode != 0:
             done_, found_, next_ = _last_report(text)
             stop(f'{label} stopped: {done_ or "see its output above"}', found=([f'agent error: {error}'] if error else []) + found_,
                  nxt=(f'{next_}; then `sdlc/run auto {a.brief}` again' if next_ else
                       f'fix what it reports, then `sdlc/run auto {a.brief}` again'))
+        offline = 0
+        failed.pop(label, None)
         st = _auto_state(a.brief)
         if effects.get('fixed'):
             st.setdefault('fixed', {})[effects['fixed'][0]] = effects['fixed'][1]

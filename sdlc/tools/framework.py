@@ -111,13 +111,24 @@ def install(repo, src, version, force, upgrading):
         with open(os.path.join(d, MANIFEST), encoding='utf-8') as f:
             manifest = yaml.safe_load(f)
         owned, ignore = manifest['owned'], manifest.get('ignore') or []
-        new = owned_files(d, owned, ignore)
+        committed = set(git('ls-files', '-z', cwd=d).split('\0'))   # a local checkout can hold files git ignores
+        new = [rel for rel in owned_files(d, owned, ignore) if rel in committed]
         old = set((lock or {}).get('files') or {})
+        # a path this release starts to own, where the product already has a file of its own
+        own = [rel for rel in new if rel not in old and os.path.isfile(os.path.join(repo, rel))
+               and sha256(os.path.join(repo, rel)) != sha256(os.path.join(d, rel))]
+        if own and not force:
+            raise RuntimeError(f'the framework {version} has files where this repository has its own; move them, or '
+                               'pass --force to overwrite them:\n  ' + '\n  '.join(own))
         removed = sorted(old - set(new))
         for rel in removed:
             p = os.path.join(repo, rel)
             if os.path.isfile(p):
                 os.remove(p)
+                try:
+                    os.removedirs(os.path.dirname(p))   # the folders this left empty
+                except OSError:
+                    pass
         changed = []
         for rel in new:
             s, t = os.path.join(d, rel), os.path.join(repo, rel)
@@ -144,6 +155,12 @@ def install(repo, src, version, force, upgrading):
         print(f'  ~ {rel}')
     for rel in removed:
         print(f'  - {rel}')
+    extra = [rel for rel in owned_files(repo, owned, ignore) if rel not in files]
+    if extra:
+        print("Not in the release, but under a path it owns. They stay, and `sdlc/framework check` fails until you move "
+              'them:')
+        for rel in extra:
+            print(f'  ? {rel}')
     print('Next: review the diff, run `bash sdlc/ci/sdlc-validate.sh`, and commit everything with a message such as')
     print(f'  "sdlc framework {what}" and the line "Lesson: none — framework {"upgrade" if previous else "install"}, '
           f'its lessons are in the framework repository"')

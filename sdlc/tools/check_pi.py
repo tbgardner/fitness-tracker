@@ -6,7 +6,7 @@ whose Briefs include the milestone's Brief, and no earlier than the milestones b
 lookahead (a Brief made ready by SPR-k has no milestone before SPR-k+1; at approval every SPR-1 milestone is in an
 approved Plan); dependencies, risks, open questions and approvals. Exit code 1 on any error."""
 import datetime, os, re, sys, yaml
-from sdlc_lib import find_root, find_artifact, front_matter, brief_of
+from sdlc_lib import find_root, find_artifact, front_matter, brief_of, artifact_meta
 
 pi_p = sys.argv[1]
 pi = yaml.safe_load(open(pi_p, encoding='utf-8')) or {}
@@ -68,7 +68,12 @@ plans, plan_brief, brief_ok = {}, {}, {}
 def load_plan(pid):
     if pid not in plans:
         try:
-            plans[pid] = yaml.safe_load(open(find_artifact(root, pid), encoding='utf-8'))
+            try:
+                plans[pid] = yaml.safe_load(open(find_artifact(root, pid), encoding='utf-8'))
+            except LookupError:   # retired (L-063): the register keeps its milestones
+                m = artifact_meta(root, pid)
+                plans[pid] = {'id': pid, 'version': m.get('version'), 'status': m.get('status'), 'tasks': [],
+                              'milestones': [{'id': x} for x in m.get('milestones') or []]}
             plan_brief[pid] = brief_of(root, pid)
         except (LookupError, OSError) as e:
             plans[pid] = None; err.append(f'{pid}: {e}')
@@ -76,7 +81,7 @@ def load_plan(pid):
 
 def brief_exists(bid):
     if bid not in brief_ok:
-        try: find_artifact(root, bid); brief_ok[bid] = True
+        try: artifact_meta(root, bid); brief_ok[bid] = True
         except LookupError as e: brief_ok[bid] = False; err.append(str(e))
     return brief_ok[bid]
 

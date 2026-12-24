@@ -14,7 +14,7 @@ Both: lists every delivered Change proposal not yet consolidated into its featur
 Both: a product with Briefs but no sdlc/constitution.md is a problem; a constitution not yet approved is listed first.
 Exit code 0 when nothing is overdue, over the limit or missing, 1 otherwise (so a pipeline or a script can use it)."""
 import argparse, datetime, glob, os, re, sys, yaml
-from sdlc_lib import consolidation, find_root, front_matter
+from sdlc_lib import artifact_meta, consolidation, find_root, front_matter
 
 ART_RE = re.compile(r'^(BRF|CP|UXD|ARCH|TST|PLAN)-\d{3}\.(md|yaml)$')
 STAGES = (('CP', 'Change proposal'), ('ARCH', 'Architecture'), ('TST', 'Test design'), ('PLAN', 'Plan'))
@@ -99,6 +99,16 @@ def pick_pi(root, today, want=None):
     return min(later, key=lambda r: r['sprints'][0]['start']) if later else None
 
 
+def finished(root, art_id):
+    """An artifact that left sdlc/artifacts/ because its work is done: retired (the register keeps it; L-063), or in the
+    archive of framework 0.4–0.6."""
+    try:
+        artifact_meta(root, str(art_id))
+        return True
+    except LookupError:
+        return False
+
+
 def flow_lines(arts, wip):
     briefs = sorted(a for a, m in arts.items() if a.startswith('BRF-') and m.get('status') != 'superseded')
     planning = [(b, brief_chain(arts, b)[1]) for b in briefs if not brief_chain(arts, b)[0]]
@@ -116,12 +126,14 @@ def pi_lines(root, arts, today, want=None):
         return ['Cadence: pi — no approved PI record covers or follows ' + today.isoformat() +
                 ' (sdlc/pi/PI-NNN.yaml; PI planning is due)'], True
     sprints = pi['sprints']
-    k = next((i for i, s in enumerate(sprints, 1) if s['start'] <= today <= s['end']), 0)
+    # the current sprint; between two sprints (a weekend) the next one, 0 before the PI starts
+    k = 0 if today < sprints[0]['start'] else next((i for i, s in enumerate(sprints, 1) if today <= s['end']), 0)
     if not k and today > sprints[-1]['end']:
         return [f"Cadence: pi — {pi['id']} ended on {sprints[-1]['end']}; PI planning for the next PI is due"], True
     if k:
-        left = (sprints[k - 1]['end'] - today).days
-        head = f"Cadence: pi — {pi['id']} v{pi.get('version')} ({pi.get('status')}), SPR-{k} of {len(sprints)}, ends {sprints[k - 1]['end']} ({left} day(s) left)"
+        s = sprints[k - 1]
+        when = f"starts {s['start']}" if today < s['start'] else f"ends {s['end']} ({(s['end'] - today).days} day(s) left)"
+        head = f"Cadence: pi — {pi['id']} v{pi.get('version')} ({pi.get('status')}), SPR-{k} of {len(sprints)}, {when}"
     else:
         head = f"Cadence: pi — {pi['id']} v{pi.get('version')} ({pi.get('status')}) starts {sprints[0]['start']}: PI planning"
     nxt = k + 1
@@ -132,7 +144,7 @@ def pi_lines(root, arts, today, want=None):
         n = int(str(s).split('-')[1]) if re.fullmatch(r'SPR-\d+', str(s)) else None
         pid = str(m).split('/')[0]
         pm = arts.get(pid)
-        if n is None or (pm and pm.get('status') == 'approved'):
+        if n is None or (pm and pm.get('status') == 'approved') or (not pm and finished(root, pid)):
             continue
         what = f"{m}, scheduled in {s}: {pid}" + (f" v{pm.get('version')} is {pm.get('status')}" if pm else ' not found')
         if n <= k or (k == 0 and n == 1):
@@ -143,7 +155,7 @@ def pi_lines(root, arts, today, want=None):
         b, s = e.get('brief'), e.get('by')
         n = int(str(s).split('-')[1]) if re.fullmatch(r'SPR-\d+', str(s)) else None
         ready, todo = brief_chain(arts, b)
-        if n is None or ready:
+        if n is None or ready or (b not in arts and finished(root, b)):
             continue
         what = f"{b}, ready by the end of {s}: " + '; '.join(todo)
         if n < k:
@@ -152,7 +164,7 @@ def pi_lines(root, arts, today, want=None):
             coming.append(what)
     lines = [head]
     lines += [f'  OVERDUE: {x}' for x in overdue]
-    if k < len(sprints):
+    if k < len(sprints) or coming:
         due = max(k, 1)
         lines.append(f'  Due by the end of SPR-{due}' + (f' (for SPR-{due + 1})' if due < len(sprints) else '') +
                      (':' if coming else ': nothing'))
@@ -173,7 +185,19 @@ def readiness(root, today=None, want_pi=None):
     else:
         lines, problem = flow_lines(arts, int(con.get('planning_wip', 2)))
     c_lines, c_problem = constitution_lines(os.path.isfile(cp), con, arts)
-    return c_lines + lines + consolidation_lines(root, arts) + release_lines(root), problem or c_problem
+    return c_lines + lines + consolidation_lines(root, arts) + release_lines(root) + retire_lines(root), \
+        problem or c_problem
+
+
+def retire_lines(root):
+    """Conventions: Retire (L-063): what the feature folders own and nothing reads any more. A to-do that runs by
+    itself in `sdlc/run auto`."""
+    import retire
+    folders, records, _ = retire.plan(root)
+    if not folders and not records:
+        return []
+    what = [os.path.relpath(f, root) + '/' for f in folders] + ([f'{len(records)} done fast-lane record(s)'] if records else [])
+    return ['Retire:', f"  {', '.join(what)}: the feature folders own them (`sdlc/run retire`; `sdlc/run auto` runs it)"]
 
 
 def release_lines(root):

@@ -15,8 +15,9 @@
 #   exists, that is a test gap: add a case in `artifact_changes` (Test design edit) — it must fail before the fix.
 # - small_change: list every artifact edit (Change proposal, Test design, Architecture, Plan) with the exact change; the resulting
 #   versions are produced together and approved together through this record.
-# - An item of an archived Brief (sdlc/archive/<area>/) is changed the same way: list the archived artifacts here; their new
-#   versions are written in place there, this record stays in sdlc/artifacts/, and the feature folders follow (Fast lane rule 7).
+# - An item of a consolidated Change proposal is owned by the feature folders (Fast lane rule 7, L-063): list the files
+#   under `feature_changes` and change them there; never list that Change proposal or its Architecture, Test design, UX
+#   design or Plan under `artifact_changes`.
 
 id: FLC-000
 type: bug                  # bug | small_change | maintenance
@@ -46,6 +47,10 @@ artifact_changes:          # empty for bug (unless a test gap is closed) and mai
     from_version: 1
     to_version: 2
     change: "<exact edit, e.g. US-4.AC-10 limit 40 → 50 exercises>"
+
+feature_changes:           # items of a consolidated Change proposal: the feature-folder files this change edits
+  - file: sdlc/features/<feature>/spec.md
+    change: "<exact edit, e.g. CP-001/US-4.AC-10 limit 40 → 50 exercises; a Change log row naming FLC-000>"
 
 task:                      # one task, same fields as a Plan task
   id: FLC-000/TASK-1

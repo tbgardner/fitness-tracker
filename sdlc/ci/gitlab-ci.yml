@@ -24,7 +24,7 @@ workflow:
 .sdlc-python:
   image: python:3.12          # the full image: it has git, which the checks need
   before_script:
-    - pip install --quiet pyyaml
+    - pip install --quiet pyyaml openapi-spec-validator
   variables:
     GIT_DEPTH: 0
     PYTHONDONTWRITEBYTECODE: "1"

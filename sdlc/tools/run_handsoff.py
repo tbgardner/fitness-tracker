@@ -1,0 +1,929 @@
+"""sdlc/run's hands-off run mode (sdlc/tools/run.py; orchestrator card: Hands-off mode): what stands in for the human while
+the agents implement a Plan, and the one approval at the end. `decide` (a separate agent settles a task's open questions),
+`redraft` (a drafted fast-lane change or revision that wasn't approved), `watch` (the protected branch after a merge),
+`devtest` (a milestone's tests on dev), `aside` (the human's word on a task that was set aside), `rework` (decisions the
+human overturned) and `signoff` (one sign-off for the Brief). `sdlc/run auto` calls them in order (hands_off_next)."""
+import datetime, glob, hashlib, os, re, shlex, shutil, subprocess, sys, time, yaml
+from run_core import (ART_ID, ASIDE, AUTO, BASE, DIGEST_HEADER, GATE_DIR, GATE_FOR, HALT, PLAN, PLAN_ID, PLAN_PATH, REMOTE,
+    ROOT, RUN_PY, STATE_DIR, TASKS, _auto_save, _auto_state, _digest_add, _digest_count, _finish_bookkeeping, _wait_pipeline, card_version,
+    drop_pending, hands_off_for, load_state, merged_tasks, need_state, need_task, pend_digest, pending_digest, platform,
+    progress, report, run_agent, save_state, set_aside, sh, still_running, tasks_aside, write_tmp)
+from run_gates import _gate_findings_text, _snapshot, _undo
+from run_revise import _question_entries, _rev_label, _revisions, _task_reports
+from run_questions import _agent_status, _outside_blockers, _waited_artifacts, _waited_questions, ignored_answers
+from run_flc import _flc_checks, _flcs
+from run_steps import cmd_fix
+from run_task import _step
+from run_finish import _accept_download
+from sdlc_lib import case_owners, dropped_tasks, setup_and_final
+
+NOT_YOURS = ('BRF', 'CP', 'UXD')   # approved by the human; no agent changes what they say
+NO_HUMAN = 'the hands-off run mode is not on for {} (sdlc/run.yaml → autonomy: mode hands_off, briefs).'
+
+
+def _brief(subject):
+    return hands_off_for(subject) or report(f'nothing: {NO_HUMAN.format(subject)}', ok=False)
+
+
+def _now():
+    return datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def _pull():
+    if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
+        sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
+
+
+def notify(text):
+    """A notification on the person's own machine (macOS); `autonomy.notify: false` turns it off."""
+    if sys.platform == 'darwin' and AUTO.get('notify', True):
+        said = re.sub(r'["\\]', "'", text)[:200]
+        subprocess.run(['osascript', '-e', f'display notification "{said}" with title "sdlc/run"'], capture_output=True)
+
+
+# ---------------------------------------------------------------- decide (a task's open questions)
+def _to_decide(task, st):
+    """[(question id, its text, [artifact ids it waits on])]: every question that keeps the task from going on."""
+    reports = [open(f, encoding='utf-8').read() for f in reversed(_task_reports(task))]
+
+    def text(q):
+        return next((e for r in reports if (e := _question_entries(r).get(q))), '')
+    out = {}
+    for q in _agent_status(st.get('last_agent_output'))[1]:
+        out[q] = (text(q), [])
+    for q, comps, fid, _ in _outside_blockers(task):
+        if not fid:
+            out[q] = (text(q) or f"needs a change in {', '.join(comps)}", [])
+    for q, answer, _ in ignored_answers(task, st):
+        out[q] = (f'{text(q)}\n\nDecided before: "{answer}", but the task is still blocked by it: that decision started no change. '
+                  f'Name the component or artifact that has to change, or say how the task goes on without one.', [])
+    last = (st.get('rounds') or [{}])[-1]
+    if st['steps'][-1] == 'S5' and last.get('outcome') == 'waiting' and os.path.isfile(last.get('file') or ''):
+        record = open(last['file'], encoding='utf-8').read()
+        for q, findings, asked in _waited_questions(task, record):
+            out.setdefault(q, (f"{text(q) or asked or ''}\n\nThe review waits on it ({', '.join(findings)}).", []))
+        used = {r['question'] for k in ('flcs', 'revisions') for r in st.get(k) or []} | set(st.get('answers') or {})
+        for art, findings, needs in _waited_artifacts(record):
+            out[_free_question(task, used | set(out))] = (f"The review ({', '.join(findings)}) waits on a new version of {art}: "
+                                                          f"{needs or 'see the review record'}", [art])
+    return [(q, *v) for q, v in out.items()]
+
+
+def _free_question(task, used):
+    """An id for a question no agent raised (a broken protected branch, a failing test on dev): Q-TASK-n-901 and up."""
+    n = 901
+    while f'Q-{task}-{n}' in used:
+        n += 1
+    return f'Q-{task}-{n}'
+
+
+def _decide_packet(task, st, questions):
+    t = need_task(task)
+    shared = open(os.path.join(ROOT, 'sdlc', 'agents', '_shared.md'), encoding='utf-8').read().rstrip()
+    card = open(os.path.join(ROOT, 'sdlc', 'agents', 'decider.md'), encoding='utf-8').read().rstrip()
+    last = (st.get('rounds') or [{}])[-1].get('file')
+    asked = '\n\n'.join(f'### {q}\n\n```\n{text.strip()}\n```' for q, text, _ in questions)
+    return f"""# Context packet — decisions for {PLAN_ID}/{task}
+
+## Instructions
+
+{shared}
+
+---
+
+{card}
+
+## This run
+
+You are in {task}'s worktree (branch `{st.get('branch')}`), to read only. Its agent, or its review, can't go on without
+an answer to the question(s) below, and no human is there to give one.
+
+- the task: `{os.path.relpath(PLAN_PATH, ROOT)}`, {task}: {t.get('title')} (components {', '.join(t.get('components') or []) or '-'})
+- its agent's packet: `{st.get('packet')}`; its last report: `{st.get('last_agent_output')}`
+- the last review: {f'`{last}`' if last else 'none yet'}
+- the approved artifacts: `{os.path.relpath(os.path.dirname(PLAN_PATH), ROOT)}/`; the constitution: `sdlc/constitution.md`
+- which component owns which path: `sdlc/scope.yaml`
+
+{asked}
+
+End with one `decisions:` block, one entry per question above ({', '.join(q for q, _, _ in questions)}).
+"""
+
+
+def _decisions(text, ids):
+    """({question: entry}, [problems]) from the deciding agent's last `decisions:` block."""
+    found = {}
+    for b in reversed(re.findall(r'```ya?ml\n(.*?)\n```', text or '', re.S)):
+        if re.search(r'^decisions:', b, re.M):
+            try:
+                rows = (yaml.safe_load(b) or {}).get('decisions') or []
+            except yaml.YAMLError as e:
+                return {}, [f'the block is not valid YAML: {e}']
+            found = {str(d.get('question')).split('/')[-1]: d for d in rows if isinstance(d, dict)}
+            break
+    problems = [f'no decision for {q}' for q in ids if q not in found]
+    for q, d in found.items():
+        if d.get('decision') not in ('decide', 'set_aside'):
+            problems.append(f"{q}: decision is {d.get('decision')!r}, expected decide or set_aside")
+        elif not str(d.get('answer' if d['decision'] == 'decide' else 'why') or '').strip():
+            problems.append(f"{q}: no {'answer' if d['decision'] == 'decide' else 'why'}")
+    return found, problems
+
+
+def _list(value):
+    return [str(x) for x in (value if isinstance(value, list) else [value]) if x]
+
+
+def cmd_decide(a):
+    """Hands-off mode: the deciding agent (agents/decider.md; another model than the task's agent) settles the questions a task
+    or its review waits on, inside the approved documents.
+
+    Before: S1 is done and a question is open: the agent's own picks didn't settle it, or it needs another component's
+    change or a new Architecture, Test design or Plan version.
+    Changes: the answers go to the task's agent as a human's would (`fix --answer`): on the change request, and into a
+    fast-lane change or revision where the answer names one. Each decision is kept for the digest.
+    Stops: always. A question that no agent may decide sets the task aside (exit code 4)."""
+    need_task(a.task)
+    brief = _brief(f'{PLAN_ID}/{a.task}')
+    st = need_state(a.task, 'S1')
+    if not st.get('to_send'):
+        questions = _to_decide(a.task, st)
+        if not questions:
+            report(f'nothing: {a.task} has no open question.', ok=False)
+        packet = _decide_packet(a.task, st, questions)
+        text, problems = _ask_decider(a.task, st, packet, [q for q, _, _ in questions])
+        if problems:
+            report(f"decide — {a.task}: the deciding agent's answer can't be read.", found=problems, ok=False)
+        aside, answers = [], []
+        for q, asked, arts in questions:
+            d = text[q]
+            arts = sorted(set(re.findall(ART_ID, ' '.join(_list(d.get('changes_artifact'))))) or set(arts))
+            theirs = [x for x in arts if x.split('-')[0] in NOT_YOURS]
+            if d['decision'] == 'set_aside' or theirs:
+                aside.append(f'{q}: ' + re.sub(r'\s+', ' ', asked).strip()[:400])
+                aside.append(f"why no agent decides it: {d.get('why')}" + (f" (it would change {', '.join(theirs)})" if theirs else ''))
+                continue
+            said = re.sub(r'\s+', ' ', str(d['answer'])).strip()
+            comps = _list(d.get('needs_change_in'))
+            answers.append(f'{q}: {said}' + (f" needs_change_in: [{', '.join(comps)}]" if comps else '') +
+                           (f" changes_artifact: [{', '.join(arts)}]" if arts else ''))
+            st.setdefault('decided', []).append({
+                'question': q, 'text': re.sub(r'\s+', ' ', asked).strip()[:600], 'answer': said, 'at': _now(),
+                'why': re.sub(r'\s+', ' ', str(d.get('why') or '')).strip(), 'rejected': '; '.join(_list(d.get('rejected')))})
+        if aside:
+            save_state(a.task, st)
+            url = (st.get('change_request') or {}).get('url')
+            set_aside(brief, a.task, 'a question that only you can decide.', aside, url)
+            report(f'{a.task} is set aside: a question that only the human can decide.', found=aside,
+                   nxt='the run goes on with the other tasks', code=ASIDE)
+        st['to_send'] = answers
+        save_state(a.task, st)
+    before = len(st['steps'])
+    a.answer, a.message, a.defer, a.no_post, a.force, a.revise, a.no_revise, a.by_agent = \
+        st['to_send'], None, None, False, True, False, False, True
+    try:
+        cmd_fix(a)
+    finally:
+        st = load_state(a.task)
+        if len(st['steps']) > before:   # delivered; after an agent error the same answers go out again
+            st.pop('to_send', None)
+            save_state(a.task, st)
+
+
+def _ask_decider(task, st, packet, ids):
+    """One run of the deciding agent, and a second when its block can't be read. Returns ({question: entry}, problems)."""
+    wt, head = st['worktree'], sh(['git', 'rev-parse', 'HEAD'], cwd=st['worktree']).stdout.strip()
+    before, extra = _snapshot(wt), ''
+    for _ in range(2):
+        pfile = write_tmp(packet + extra)
+        s = run_agent(st, task, 'implementation', f"decider@{card_version('decider')}", 'decide', packet=pfile,
+                      packet_hash=hashlib.sha256((packet + extra).encode('utf-8')).hexdigest(), step='Decision',
+                      rerun=f'sdlc/run decide {task}')
+        os.unlink(pfile)
+        _undo(wt, head, before)   # it reads only
+        found, problems = _decisions((s or {}).get('result'), ids)
+        if not problems:
+            print('\n----- decisions -----\n' + s['result'] + '\n---------------------')
+            return found, []
+        extra = '\n\nAn earlier answer could not be read: ' + '; '.join(problems) + '. Follow the format of your role card exactly.\n'
+    return {}, problems
+
+
+# ---------------------------------------------------------------- redraft (a draft that its gate or its pipeline refused)
+def _last_gate(ids):
+    """The newest local gate record of these artifacts (`ARCH-001-v2`, …): (record, its path), or ({}, None)."""
+    lasts = [p for i in ids for p in glob.glob(os.path.join(GATE_DIR, f'{i}*.last.yaml'))]
+    if not lasts:
+        return {}, None
+    last = yaml.safe_load(open(max(lasts, key=os.path.getmtime), encoding='utf-8'))
+    p = os.path.join(ROOT, last['record'])
+    return {**((yaml.safe_load(open(p, encoding='utf-8')) if os.path.isfile(p) else None) or {}), 'outcome': last['outcome']}, last['record']
+
+
+def _unapprove(text):
+    """A draft again: its content changes, so its approval has to be given anew."""
+    text = re.sub(r'^status:[ \t]*approved', 'status: draft', text, count=1, flags=re.M)
+    return re.sub(r'^(\s*(?:tech_lead|pm|cases|strategy):\s*)\{\s*by:[^}\n]*\}', r'\1{ by: null, at: null }', text, flags=re.M)
+
+
+def cmd_redraft(a):
+    """Hands-off mode: the agent of a drafted fast-lane change (`flc`) or revision (`revise`) of a task fixes what its gate
+    or its pipeline found, on the open change request's branch.
+
+    Before: the change request is open, and its last gate round asked for changes, or approved and its pipeline failed.
+    Changes: new commits on that branch, checked like the first draft and pushed; an approval given before is taken back.
+    Stops: always. When the gate handed it to a human, the task is set aside (exit code 4)."""
+    need_task(a.task)
+    brief = _brief(f'{PLAN_ID}/{a.task}')
+    st = need_state(a.task, 'S1')
+    opened = _flcs(st, 'open') if a.what == 'flc' else _revisions(st, 'open')
+    if not opened:
+        report(f"nothing: {a.task} has no open {'fast-lane change' if a.what == 'flc' else 'revision'}.", ok=False)
+    r = opened[0]
+    label = r['id'] if a.what == 'flc' else _rev_label(r)
+    ids = [f"{r['id']}-v"] if a.what == 'flc' else [f'{k}-v{v}' for k, v in (r.get('versions') or {}).items()]
+    rec, record = _last_gate(ids)
+    url, number = r['change_request']['url'], r['change_request']['number']
+    if rec.get('outcome') == 'needs_human':
+        found = _gate_findings_text(rec) + [f'gate record: {record}']
+        set_aside(brief, a.task, f'the gate of {label} leaves a decision to you.', found, url)
+        report(f'{a.task} is set aside: the gate of {label} leaves a decision to the human.', found=found, code=ASIDE)
+    plat = platform()
+    findings = _gate_findings_text(rec) if rec.get('outcome') == 'changes_requested' else []
+    if not findings:   # approved, or never judged: then its pipeline is what failed
+        logs = plat.failed_check_logs(number)
+        findings = [f'The pipeline of {url} failed:\n\n```\n{logs}\n```'] if logs.strip() else \
+            [f'the gate or its preparation refused it: {rec.get("summary") or "see the output of the last command"}']
+    branch = r['branch']
+    wt = r.get('worktree') or os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE, branch])
+    if not os.path.isdir(wt):
+        sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{branch}'])
+    sh(['git', 'reset', '--quiet', '--hard', f'{REMOTE}/{branch}'], cwd=wt)   # a half-written approval goes
+    files = lambda: set(sh(['git', 'diff', '--name-only', '--no-renames', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split())
+    before, head = files(), sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()
+    kind = 'FLC' if a.what == 'flc' else ((record and re.search(r'/([A-Z]+)-\d+-v', record)) or [None, 'PLAN'])[1]
+    card, _, phase, _ = GATE_FOR[kind]
+    body = ('What to fix:\n\n' + '\n'.join(f'- {x}' for x in findings) +
+            f'\n\nFix it in new commits on this branch (`{branch}`), inside the files the draft already changes'
+            f"{' and its component paths' if kind == 'FLC' else ''}; don't push. Keep its status `draft`. End with your hand-over block.")
+    role = f'{card}@{card_version(card)}'
+    if r.get('session'):
+        msg = write_tmp(f'Your draft {label} was not merged. {body}')
+        s = run_agent({'worktree': wt}, a.task, phase, role, f'redraft-{a.what}', resume=r['session'], message=msg,
+                      step=f'Fix of {label}', rerun=f'sdlc/run redraft {a.task} {a.what}')
+    else:
+        text = '\n\n---\n\n'.join(open(os.path.join(ROOT, 'sdlc', 'agents', f'{x}.md'), encoding='utf-8').read().rstrip()
+                                  for x in ('_shared', card)) + \
+            f'\n\n## This run\n\nYou are in a worktree with the draft {label} ({url}), made for {PLAN_ID}/{a.task}: read it with ' \
+            f'`git diff {REMOTE}/{BASE}...HEAD`. It was not merged. {body}\n'
+        msg = write_tmp(text)
+        s = run_agent({'worktree': wt}, a.task, phase, role, f'redraft-{a.what}', packet=msg,
+                      packet_hash=hashlib.sha256(text.encode('utf-8')).hexdigest(), step=f'Fix of {label}',
+                      rerun=f'sdlc/run redraft {a.task} {a.what}')
+    os.unlink(msg)
+    if not s or sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip() == head:
+        report(f'redraft — {a.task}: the {card} agent changed nothing in {label}.', ok=False)
+    taken_back = []
+    for f in sorted(files()):
+        p = os.path.join(wt, f)
+        if re.search(r'/(?:FLC|ARCH|TST|PLAN)-\d{3}\.(?:md|yaml)$', f) and os.path.isfile(p):
+            old = open(p, encoding='utf-8').read()
+            if _unapprove(old) != old and (a.what == 'flc' and f.endswith(f"{r['id']}.yaml")):
+                with open(p, 'w', encoding='utf-8') as fh:
+                    fh.write(_unapprove(old))
+                taken_back.append(f)
+    if taken_back:
+        sh(['git', 'commit', '--quiet', '-am', f'{label} is a draft again: its content changed'], cwd=wt)
+    if a.what == 'flc':
+        problems, _ = _flc_checks(wt, r['id'], [x for x in opened if x.get('id') == r['id']])
+    else:
+        problems = [f'files the draft did not change before: {", ".join(sorted(files() - before))}'] if files() - before else []
+        v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
+        problems += ['sdlc validators fail:\n' + (v.stdout + v.stderr)[-1500:]] if v.returncode else []
+    if problems:
+        sh(['git', 'reset', '--quiet', '--hard', f'{REMOTE}/{branch}'], cwd=wt)
+        report(f'redraft — {a.task}: the fixed {label} fails its checks; nothing was pushed.', found=problems, ok=False)
+    sh(['git', 'push', '--quiet', REMOTE, branch], cwd=wt)
+    report(f'redraft — {a.task}: {label} is fixed and pushed ({url}).', nxt='its gate again')
+
+
+# ---------------------------------------------------------------- repair: a fast-lane change for something no agent asked for
+def repair(task, what, answer, comps, log):
+    """Queue a fast-lane change on `task` for `what` (a broken protected branch, a failing test, an overturned decision), have
+    it drafted, approved by the AI gate, merged and marked done. Returns (the record's id or None, [what went wrong])."""
+    st = load_state(task) or {'task': task, 'plan_version': PLAN.get('version'), 'executor': 'agent', 'steps': ['S1', 'S6', 'S7']}
+    q = _free_question(task, {r['question'] for r in st.get('flcs') or []} | set(st.get('answers') or {}))
+    st.setdefault('flcs', []).append({'question': q, 'answer': f'{q}: {answer}', 'text': what, 'components': comps,
+                                      'status': 'pending', 'at': _now()})
+    save_state(task, st)
+    entry = lambda: next(r for r in load_state(task)['flcs'] if r['question'] == q)
+    out, rc, last, drafts, redrafts = [], 0, None, 0, 0
+    while entry()['status'] in ('pending', 'open'):
+        if entry()['status'] == 'pending':
+            if drafts == 2:
+                break
+            drafts += 1
+            last = ['flc', task]
+        elif rc != 0 and last[0] == 'flc':   # its gate or its pipeline refused it
+            if redrafts == 2:
+                break
+            redrafts += 1
+            last = ['redraft', task, 'flc']
+        elif rc != 0:   # the redraft failed: nothing new to judge
+            break
+        else:
+            last = ['flc', task, '--approve', '--agent']
+        out = []
+        rc = _step(task, f"Repair ({' '.join(last)})", last, log, out)
+    r = entry()
+    if r['status'] == 'merged':
+        return r['id'], []
+    st = load_state(task)   # not drafted, or not approved: nobody else picks it up
+    next(x for x in st['flcs'] if x['question'] == q)['status'] = 'dropped'
+    save_state(task, st)
+    _unset_aside(task)      # redraft sets the task aside for a human's decision; whoever called repair says what happens
+    if r.get('change_request'):
+        platform().close_change_request(r['change_request']['number'])
+    return None, [l.strip() for l in ''.join(out).splitlines() if l.startswith(('Done:', 'Found:'))][-6:]
+
+
+def _unset_aside(task):
+    brief = hands_off_for(PLAN_ID)
+    st = _auto_state(brief)
+    if (st.get('aside') or {}).pop(f'{PLAN_ID}/{task}', None):
+        _auto_save(brief, st)
+
+
+def _log(task):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    return open(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.repair.log'), 'a', encoding='utf-8', buffering=1)
+
+
+# ---------------------------------------------------------------- watch (the protected branch after a merge)
+RED = ('failure', 'timed_out', 'startup_failure')
+POLL_S, APPEAR_S, WATCH_S = 20, 120, 5400
+
+
+def _settled(plat, since):
+    """{workflow: its first finished run that wasn't cancelled} on the protected branch from commit `since` on, once every run
+    has finished. A newer commit cancels an older one's run, so the later ones count where the first has none."""
+    start = time.time()
+    with still_running(f'the runs of {BASE} after {since[:7]}'):
+        while True:
+            sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+            shas = [since] + sh(['git', 'rev-list', '--reverse', f'{since}..{REMOTE}/{BASE}']).stdout.split()
+            runs = [r for s in shas for r in plat.commit_runs(s) if r.get('event') != 'workflow_dispatch']
+            busy = [r for r in runs if r.get('status') not in ('completed', 'waiting')]
+            waited = time.time() - start
+            if not busy and waited >= (30 if runs else APPEAR_S):
+                break
+            if waited > WATCH_S:
+                raise RuntimeError(f"{BASE}: {', '.join(str(r.get('url')) for r in busy)} not finished after {WATCH_S // 60} minutes")
+            time.sleep(POLL_S)
+    out = {}
+    for r in runs:
+        if r.get('conclusion') not in ('cancelled', 'skipped', 'stale', None):
+            out.setdefault(r.get('name'), r)
+    return out
+
+
+def _red(runs):
+    return [r for r in runs.values() if r.get('conclusion') in RED]
+
+
+def _was_red(plat, sha, names):
+    """Workflows of `names` whose newest finished run before commit `sha` had failed already."""
+    out, left = [], set(names)
+    for s in sh(['git', 'rev-list', '--max-count=15', f'{sha}^'], check=False).stdout.split():
+        for r in plat.commit_runs(s):
+            if r.get('name') in left and r.get('conclusion') in RED + ('success',):
+                left.discard(r['name'])
+                out += [r['name']] if r['conclusion'] in RED else []
+        if not left:
+            break
+    return out
+
+
+def _title_commit(prefix):
+    """The newest commit on the protected branch whose title starts with `prefix`."""
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    log = sh(['git', 'log', f'{REMOTE}/{BASE}', '--format=%H %s']).stdout.splitlines()
+    return next((l.split(' ', 1)[0] for l in log if l.split(' ', 1)[1:] and l.split(' ', 1)[1].startswith(prefix)), None)
+
+
+def _revert(plat, task, shas):
+    """Take the commits `shas` (newest first) back in one change request, records under sdlc/ aside. Returns the merge commit;
+    raises RuntimeError when they don't come out cleanly or the pipeline of the revert fails."""
+    t = TASKS[task]
+    title = f"Revert {PLAN_ID}/{task}: {t['title']}"
+    branch = f'revert/{PLAN_ID}-{task}'
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', f'revert-{task}')
+    sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+    for s in shas:
+        sh(['git', 'revert', '--no-commit', s], cwd=wt, check=False)
+        sh(['git', 'checkout', '--quiet', 'HEAD', '--', 'sdlc'], cwd=wt, check=False)
+        added = sh(['git', 'diff', '--name-only', '--diff-filter=A', 'HEAD', '--', 'sdlc'], cwd=wt).stdout.split()
+        if added:
+            sh(['git', 'rm', '--quiet', '-f', '--', *added], cwd=wt, check=False)
+        bad = sh(['git', 'diff', '--name-only', '--diff-filter=U'], cwd=wt).stdout.split()
+        if bad:
+            sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+            raise RuntimeError(f"reverting {s[:7]} conflicts in {', '.join(bad)}")
+        sh(['git', 'commit', '--quiet', '--allow-empty', '-m', title, '-m', f'Takes back {s}, which broke {BASE} (hands-off run).'], cwd=wt)
+    sh(['git', 'push', '--quiet', '--force', '-u', REMOTE, branch], cwd=wt)
+    body = write_tmp(f'The merge of {PLAN_ID}/{task} broke `{BASE}`, and one re-run and one fix did not help. This takes it back; the '
+                     f'task is set aside for the end of the run.\n\nOpened by `sdlc/run watch`.\n')
+    cr = plat.open_change_request(branch, BASE, title, body)
+    os.unlink(body)
+    passed, checks = _wait_pipeline(plat, cr['number'], task)
+    sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    if not passed:
+        raise RuntimeError(f"the pipeline of the revert failed ({cr['url']}): " +
+                           ', '.join(n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral')))
+    return plat.merge_change_request(cr['number'], f"{title} (#{cr['number']})", cr['sha'])
+
+
+def cmd_watch(a):
+    """Hands-off mode, after a task's merge: wait for what the merge started on the protected branch (its pipeline, the
+    deployment to dev). When it fails: one re-run, one fast-lane fix, then the merge is reverted and the task set aside.
+
+    Before: S6 is done.
+    Changes: `watched` in the state file (ok, fixed or reverted); a fix and a revert are change requests of their own.
+    Stops: always. The whole run stops (exit code 5) when the branch stays red after the revert, or was red before."""
+    t = need_task(a.task)
+    _brief(f'{PLAN_ID}/{a.task}')
+    st = need_state(a.task, 'S6')
+    plat = platform()
+    sha = (st.get('merged') or {}).get('commit') or _title_commit(f'{PLAN_ID}/{a.task}:')
+
+    def done(how, found=None):
+        s = load_state(a.task)
+        s['watched'], s['watch_found'] = how, found or []
+        save_state(a.task, s)
+        report(f'watch — {a.task}: {BASE} is ' + {'ok': 'fine after its merge.', 'fixed': 'fine again after a fix.',
+                                                  'reverted': 'fine again: the merge is reverted.'}[how], found=found)
+
+    def halt(why, found=None):
+        report(f'watch — {a.task}: {why}', found=found, nxt=f'repair {BASE}, then `sdlc/run auto`', waiting='you', code=HALT)
+    if not sha:
+        halt(f'its merge commit is not on {BASE}.')
+    red = _red(_settled(plat, sha))
+    if not red:
+        done('ok')
+    for r in red:
+        progress(f"{r['name']} failed on {BASE} after {a.task}: {r['url']}; its failed jobs run again once.")
+        plat.rerun_run(r['id'])
+    time.sleep(30)   # let the platform queue the new attempts before polling
+    red = _red(_settled(plat, sha))
+    if not red:
+        done('ok', ['a job failed once and passed when it ran again'])
+    links = [f"{r['name']}: {r['url']}" for r in red]
+    before = _was_red(plat, sha, [r['name'] for r in red])
+    if before:
+        halt(f"{', '.join(before)} had failed on {BASE} before this merge already.", links)
+    logs = '\n\n'.join(plat.run_logs(r['id']) for r in red)[-20000:]
+    log = _log(a.task)
+    fid, why = repair(a.task, f'After the merge of {PLAN_ID}/{a.task} ({sha[:7]}), {BASE} is broken:\n' + '\n'.join(links) + f'\n\n{logs}',
+                      f'fix it, so that these runs pass on {BASE} again; keep what {a.task} built',
+                      sorted(set(t.get('components') or [])), log)
+    fix = _title_commit(f'{fid}/TASK-1:') if fid else None
+    if fix and not _red(_settled(plat, fix)):
+        done('fixed', [f'{fid} fixed it'] + links)
+    try:
+        back = _revert(plat, a.task, ([fix] if fix else []) + [sha])
+    except RuntimeError as e:
+        halt(f'{BASE} is broken by this merge and could not be repaired: {e}', links + why)
+    _pull()
+    still = _red(_settled(plat, back))
+    if still:
+        halt(f'{BASE} stays red after the revert.', [f"{r['name']}: {r['url']}" for r in still])
+    done('reverted', links + why)
+
+
+# ---------------------------------------------------------------- devtest (a milestone's tests on dev)
+def _dev_workflows():
+    """[(workflow, inputs)] of autonomy.dev_tests: one mapping {workflow, inputs}, or a list of them."""
+    d = AUTO.get('dev_tests') or []
+    return [(x['workflow'], x.get('inputs') or {}) for x in ([d] if isinstance(d, dict) else d)]
+
+
+def _code_since(sha):
+    """Whether anything but records changed on the protected branch since `sha`."""
+    out = sh(['git', 'diff', '--name-only', sha, f'{REMOTE}/{BASE}'], check=False)
+    return out.returncode != 0 or any(not p.startswith('sdlc/') for p in out.stdout.split())
+
+
+def dev_runs(plat, brief):
+    """The dev test runs of the protected branch as it is now: the last ones when only records changed since, else new ones,
+    started and waited for. Returns [run_info], and keeps them for the next caller."""
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    kept = _auto_state(brief).get('dev_runs') or {}
+    if kept.get('commit') and not _code_since(kept['commit']):
+        return [plat.run_info(r) for r in kept['ids']]
+    head = sh(['git', 'rev-parse', f'{REMOTE}/{BASE}']).stdout.strip()
+    runs = [plat.start_run(wf, BASE, inputs) for wf, inputs in _dev_workflows()]
+    out = []
+    for r in runs:
+        progress(f"Tests on dev started: {r.get('url')}")
+        out.append(_finished(plat, r['id']))
+    if any(r.get('conclusion') in RED for r in out):   # a test that fails once isn't a defect yet
+        for r in out:
+            if r.get('conclusion') in RED:
+                progress(f"{r.get('url')} failed; its failed jobs run again once.")
+                plat.rerun_run(r['id'])
+        time.sleep(30)
+        out = [_finished(plat, r['id']) for r in out]
+    st = _auto_state(brief)
+    st['dev_runs'] = {'commit': head, 'ids': [r['id'] for r in out]}
+    _auto_save(brief, st)
+    return out
+
+
+def _finished(plat, rid):
+    start = time.time()
+    with still_running(f'the dev test run {rid}'):
+        while True:
+            info = plat.run_info(rid)
+            if info.get('status') in ('completed', 'waiting'):   # waiting: only a deployment someone has to approve is left
+                return info
+            if time.time() - start > 2 * WATCH_S:
+                raise RuntimeError(f"{info.get('url')} not finished after {2 * WATCH_S // 60} minutes")
+            time.sleep(POLL_S)
+
+
+def _dev_results(plat, runs, ms):
+    """({case: its failing tests}, [cases without a result], [problems]) of a milestone in these runs."""
+    import build_acceptance as ba
+    usable, problems = [], []
+    for r in runs:
+        shutil.rmtree(os.path.join(ROOT, '.sdlc', 'acceptance', str(r['id'])), ignore_errors=True)   # an earlier attempt's
+        d, why = _accept_download(plat, str(r['id']), f"run {r['id']}")
+        if why:
+            problems.append(why)
+        else:
+            usable.append({'id': r['id'], 'url': r.get('url'), 'workflow': r.get('name'), 'commit': r.get('head_sha') or '',
+                           'conclusion': r.get('conclusion'), 'dir': d})
+    if not usable:
+        return {}, [], problems
+    doc = ba.build(PLAN_PATH, ms, merged_tasks(), usable, None, {}, ROOT, {}, digest={})
+    cases = {c['id']: c for s in doc['stories'] for ac in s['acceptance_criteria'] for c in ac['cases']}
+    return ({i: c.get('failing_tests') or ['failed'] for i, c in cases.items() if c['result'] == 'fail'},
+            sorted(i for i, c in cases.items() if c['result'] == 'not_run' and c.get('level') != 'manual'), problems)
+
+
+def cmd_devtest(a):
+    """Hands-off mode, once a milestone's tasks are merged or set aside: run its tests on dev (autonomy.dev_tests), have failing
+    cases fixed through the fast lane, at most two rounds, and keep the result for the end of the run.
+
+    Changes: the fixes, each a change request of its own; the milestone's result in the run's local state and the digest.
+    Stops: always, with exit code 0 also when cases still fail: the human sees them at the end."""
+    if a.milestone not in {m['id'] for m in PLAN.get('milestones') or []}:
+        report(f'nothing: {a.milestone} is not a milestone of {PLAN_ID}.', ok=False)
+    brief = _brief(PLAN_ID)
+    if not _dev_workflows():
+        report('nothing: autonomy.dev_tests names no workflow (sdlc/run.yaml).', ok=False)
+    plat, owner = platform(), case_owners(PLAN)[0]
+    log, fixes, notes = _log(a.milestone), [], []
+    runs, failing, missing, problems = [], {}, [], []
+    for rnd in range(3):
+        try:
+            runs = dev_runs(plat, brief)
+            failing, missing, problems = _dev_results(plat, runs, a.milestone)
+        except (RuntimeError, subprocess.SubprocessError, OSError) as e:   # no result is a result: the run goes on without it
+            problems = [f'the tests on dev could not be run: {e}']
+            break
+        merged = merged_tasks()
+        by_task = {}
+        for c in failing:
+            if owner.get(c) in merged:
+                by_task.setdefault(owner[c], []).append(c)
+        if rnd == 2 or not by_task:
+            break
+        logs = '\n\n'.join(plat.run_logs(r['id']) for r in runs if r.get('conclusion') in RED)[-20000:]
+        mended = False
+        for task, cases in by_task.items():
+            comps = sorted(set(TASKS[task].get('components') or []) | {'acceptance_tests'})
+            fid, why = repair(task, f"These cases of {task} fail on dev, on {BASE} at {(runs[0].get('head_sha') or '')[:7]}:\n" +
+                              '\n'.join(f"- {c}: {'; '.join(failing[c])}" for c in cases) + f'\n\n{logs}',
+                              'find out whether the code or the test is wrong against the approved case, and fix that one; a test '
+                              'may never check less than its case', comps, log)
+            fixes += [fid] if fid else []
+            notes += why
+            mended = mended or bool(fid)
+        _pull()
+        if not mended:
+            break
+        try:
+            _settled(plat, sh(['git', 'rev-parse', f'{REMOTE}/{BASE}']).stdout.strip())   # dev has the fixes before it is tested
+        except RuntimeError as e:
+            notes.append(str(e))
+    urls = [r.get('url') for r in runs]
+    st = _auto_state(brief)
+    st.setdefault('milestones', {})[a.milestone] = {
+        'runs': urls, 'failing': sorted(failing), 'not_run': missing, 'problems': problems, 'fixes': fixes, 'at': _now(),
+        'merged': sorted(t for t in merged_tasks() if TASKS.get(t, {}).get('milestone') == a.milestone)}
+    _auto_save(brief, st)
+    bad = ([f"{c} fails: {'; '.join(failing[c])}" for c in sorted(failing)] + ([f"no result: {', '.join(missing)}"] if missing else []) +
+           problems)
+    pend_digest(brief, [{'kind': 'dev_tests', 'subject': f'{PLAN_ID}/{a.milestone}', 'link': urls[0] if urls else None,
+                         **({'risk': 'failing tests'} if bad else {}),
+                         'text': (f"{a.milestone} on dev: " + ('; '.join(bad) if bad else 'every case passes') +
+                                  (f". Fixed on the way: {', '.join(fixes)}" if fixes else ''))}])
+    report(f"devtest — {a.milestone}: " + ('every case passes on dev.' if not bad else 'not everything passes; it is in the digest.'),
+           found=bad + notes + urls + ([f"fixed by {', '.join(fixes)}"] if fixes else []))
+
+
+# ---------------------------------------------------------------- the digest on the protected branch
+def digest_change(brief, mutate, what, why):
+    """Change the Brief's digest on the protected branch in one change request: the entries waiting in the run's local state,
+    then `mutate(digest)`. Returns (merge commit, the change request)."""
+    rel = os.path.join('sdlc', 'autonomy', f'{brief}.yaml')
+    branch = f"digest/{brief}-{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
+    waiting = pending_digest(brief)
+    _digest_add(wt, brief, waiting)
+    path = os.path.join(wt, rel)
+    d = (yaml.safe_load(open(path, encoding='utf-8')) if os.path.isfile(path) else None) or \
+        {'id': f'DIG-{brief}', 'type': 'autonomy_digest', 'brief': brief, 'entries': []}
+    if mutate:
+        mutate(d)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(DIGEST_HEADER + yaml.safe_dump(d, sort_keys=False, allow_unicode=True, width=120))
+    sh(['git', 'add', rel], cwd=wt)
+    sh(['git', 'commit', '--quiet', '-m', f'Digest {brief}: {what}', '-m', why], cwd=wt)
+    sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
+    plat = platform()
+    body = write_tmp(f'{why}\n\nOpened by `sdlc/run`.\n')
+    cr = plat.open_change_request(branch, BASE, f'Digest {brief}: {what}', body)
+    os.unlink(body)
+    sha = _finish_bookkeeping(plat, cr, f"Digest {brief}: {what} (#{cr['number']})", wt, f'digest — {brief}', f'sdlc/run digest {brief}')
+    drop_pending(brief, waiting)
+    sh(['git', 'branch', '-D', branch], check=False)
+    _pull()
+    return sha, cr
+
+
+def _digest_entries(brief):
+    p = os.path.join(ROOT, 'sdlc', 'autonomy', f'{brief}.yaml')
+    return ((yaml.safe_load(open(p, encoding='utf-8')) if os.path.isfile(p) else None) or {}).get('entries') or []
+
+
+def _to_rework(brief):
+    """Overturned decisions about work that is merged already, which no change has followed yet."""
+    return [e for e in _digest_entries(brief) if e.get('status') == 'overturned' and not e.get('reworked') and
+            (e.get('task') or re.search(r'/TASK-\d+$', str(e.get('subject'))))]
+
+
+def cmd_rework(a):
+    """Hands-off mode, after the digest: each decision the human overturned becomes a fast-lane change with their answer, under
+    the same rules as the run itself. What it changed comes back as new digest entries.
+
+    Changes: one change request per overturned decision, then one that notes them in the digest.
+    Stops: always; with exit code 1 when one of them could not be made."""
+    if _brief(a.brief) != a.brief:
+        report(f'nothing: give the Brief, not {a.brief}.', ok=False)
+    todo = _to_rework(a.brief)
+    if not todo:
+        report(f'nothing: no overturned decision of {a.brief} waits for a change.', ok=False)
+    log, made, failed = _log('rework'), {}, []
+    for e in todo:
+        task = e.get('task') or str(e['subject']).split('/')[-1]
+        if task not in TASKS:
+            failed.append(f"{e['id']}: {task} is not in {PLAN_ID}")
+            continue
+        fid, why = repair(task, f"The human read what agents decided in this Brief and overturned {e['id']} ({e['kind']}, {e['subject']}):"
+                          f"\n{e.get('text')}\n{e.get('link') or ''}\n\nTheir answer: {e.get('answer')}",
+                          str(e.get('answer')), sorted(set(TASKS[task].get('components') or []) | {'acceptance_tests'}), log)
+        if fid:
+            made[e['id']] = fid
+        else:
+            failed += [f"{e['id']}: no agent could make this change"] + why
+        _pull()
+    if made:
+        def note(d):
+            for e in d['entries']:
+                if e['id'] in made:
+                    e['reworked'] = made[e['id']]
+        digest_change(a.brief, note, f"{', '.join(made)} reworked", 'The changes that follow the overturned decisions: ' +
+                      ', '.join(f'{k} by {v}' for k, v in made.items()) + '.')
+        st = _auto_state(a.brief)
+        st['milestones'] = {}   # the code changed: its tests on dev run again
+        _auto_save(a.brief, st)
+    report(f"rework — {a.brief}: {len(made)} of {len(todo)} overturned decision(s) changed.",
+           found=[f'{k}: {v}' for k, v in made.items()] + failed,
+           nxt=(f'for what no agent could change: a fast-lane record of your own (`sdlc/run flc FLC-nnn`), then `sdlc/run digest '
+                f'{a.brief} --reworked D-n=FLC-nnn`') if failed else None, ok=not failed)
+
+
+# ---------------------------------------------------------------- aside (the human's word on a task set aside)
+def _dependents(tasks, task, merged):
+    """The unmerged tasks that can't be done without `task`."""
+    out, todo = [], [task]
+    while todo:
+        d = todo.pop()
+        for t in tasks.values():
+            if d in (t.get('depends_on') or []) and t['id'] not in merged and t['id'] not in out:
+                out.append(t['id'])
+                todo.append(t['id'])
+    return sorted(out, key=lambda x: int(x[5:]))
+
+
+def _forget(task, plat):
+    """Drop what a task left behind (its open change request, branch, worktree and state), so that it can start anew."""
+    st = load_state(task) or {}
+    if st.get('change_request') and not plat.get_change_request(st['change_request']['number'])['merged']:
+        plat.close_change_request(st['change_request']['number'])
+    if st.get('branch'):
+        sh(['git', 'worktree', 'remove', '--force', st['worktree']], check=False)
+        sh(['git', 'branch', '-D', st['branch']], check=False)
+        sh(['git', 'push', '--quiet', REMOTE, '--delete', st['branch']], check=False)
+    keep = os.path.join(STATE_DIR, f"{PLAN_ID}-{task}.old-{datetime.datetime.now():%Y%m%d-%H%M%S}")
+    for p in glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{task}.*')):
+        if os.path.isfile(p):
+            os.makedirs(keep, exist_ok=True)
+            shutil.move(p, keep)
+
+
+def cmd_aside(a):
+    """Hands-off mode: your decision on a task the run set aside. Without an option it shows why, and what you can do.
+
+    --answer / --message: the task goes on with your answer. --retry: it starts anew with fresh agents. --mine: you do it
+    yourself; the run waits for a merged change request titled "PLAN-nnn/TASK-n: …". --drop: it isn't done in this Brief,
+    nor are the unmerged tasks that depend on it; the digest and the acceptance report say so."""
+    need_task(a.task)
+    brief = _brief(PLAN_ID)
+    e = tasks_aside(brief).get(a.task)
+    if not e:
+        report(f'nothing: {a.task} is not set aside.', ok=False)
+    told = bool(a.answer or a.message)
+    if sum(map(bool, (told, a.retry, a.mine, a.drop))) > 1:
+        report('nothing: choose one of --answer/--message, --retry, --mine and --drop.', ok=False)
+    after = _dependents(TASKS, a.task, merged_tasks())
+    if not (told or a.retry or a.mine or a.drop):
+        report(f"{a.task} ({TASKS[a.task]['title']}) is set aside: {e['reason']}",
+               found=e.get('found', []) + ([e['url']] if e.get('url') else []) +
+               ([f"tasks that wait for it: {', '.join(after)}"] if after else []),
+               nxt=f'`sdlc/run aside {a.task}` with --answer "Q-…: …" (or --message FILE), --retry, --mine or --drop', waiting='your decision')
+    if a.mine:
+        st = _auto_state(brief)
+        st['aside'][f'{PLAN_ID}/{a.task}']['mine'] = True
+        _auto_save(brief, st)
+        report(f'{a.task} is yours.', nxt=f'merge your change request with the title "{PLAN_ID}/{a.task}: {TASKS[a.task]["title"]}", '
+               f'then `sdlc/run auto {brief}`', waiting='your change')
+    plat = platform()
+    if a.drop:
+        gone = [a.task] + after
+        print(''.join(f"  {t}: {TASKS[t]['title']}\n" for t in gone))
+        if input(f"Leave {'these' if len(gone) > 1 else 'this'} out of {brief}? [y/N] ").strip().lower() != 'y':
+            report('nothing: not dropped.', ok=False)
+        who = sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
+
+        def note(d):
+            for t in gone:
+                n = max([int(str(x.get('id', 'D-0'))[2:]) for x in d['entries']] or [0]) + 1
+                d['entries'].append({'id': f'D-{n}', 'at': _now(), 'kind': 'dropped', 'subject': f'{PLAN_ID}/{t}', 'link': None,
+                                     'text': f"{TASKS[t]['title']}: left out of this Brief. {e['reason'] if t == a.task else f'It depends on {a.task}.'}",
+                                     'status': 'confirmed', 'by': who, 'decided_at': _now()})
+        digest_change(brief, note, f"drop {', '.join(gone)}", f"**{who}** leaves {', '.join(gone)} out of {brief}.")
+        for t in gone:
+            _forget(t, plat)
+            _unset_aside(t)
+        report(f"{', '.join(gone)} dropped from {brief}.", nxt=f'`sdlc/run auto {brief}`')
+    st = load_state(a.task)
+    if not told or not st or 'S6' in st['steps']:
+        _forget(a.task, plat)
+        _unset_aside(a.task)
+        report(f'{a.task} starts anew with the next run.', found=['your answer was not kept: the task has no agent left to send it to']
+               if told else None, nxt=f'`sdlc/run auto {brief}`')
+    st['auto'] = {'picks': 0, 'pipeline_fixes': 0, 'reruns': 0}
+    save_state(a.task, st)
+    _unset_aside(a.task)
+    args = ['task', a.task] + [y for x in a.answer or [] for y in ('--answer', x)] + (['--message', a.message] if a.message else [])
+    print(f"{a.task} goes on with your answer: sdlc/run {' '.join(map(shlex.quote, args))}", flush=True)
+    os.execv(sys.executable, [sys.executable, RUN_PY, *args])
+
+
+# ---------------------------------------------------------------- signoff (one for the Brief)
+def _accepted(plan, ms):
+    p = os.path.join(ROOT, 'sdlc', 'releases', f"ACC-{plan['id'][5:]}-{ms}.yaml")
+    d = yaml.safe_load(open(p, encoding='utf-8')) if os.path.isfile(p) else None
+    return ((d or {}).get('pm_signoff') or {}).get('decision') == 'accepted' and \
+        sh(['git', 'ls-files', '--error-unmatch', p], check=False).returncode == 0
+
+
+def cmd_signoff(a):
+    """Hands-off mode, the end of the Brief: the final human tasks, each confirmed as always, then one sign-off that accepts every
+    milestone.
+
+    Before: every agent task is merged or dropped, and no digest entry waits.
+    Changes: the confirm records and the milestones' acceptance reports, each in its own change request.
+    Stops: when an item isn't confirmed, a report has a blocker, or you don't sign off."""
+    if _brief(a.brief) != a.brief:
+        report(f'nothing: give the Brief, not {a.brief}.', ok=False)
+    merged, dropped = merged_tasks(), dropped_tasks(ROOT, PLAN_ID)
+    final = setup_and_final(PLAN)[1]
+    left = [t for t in TASKS if t not in merged and t not in dropped and t not in final]
+    waits = _digest_count(a.brief) + len(pending_digest(a.brief))
+    if left or waits:
+        report(f'nothing: {a.brief} is not ready for its sign-off.',
+               found=([f"not merged: {', '.join(left)}"] if left else []) + ([f'{waits} digest entries to confirm'] if waits else []),
+               nxt=f'`sdlc/run auto {a.brief}` says what is next', ok=False)
+    if not a.clients:
+        report('nothing: say where you tried the demo: `--clients web,android,ios` (any of them).', ok=False)
+    for t in final:
+        if t not in merged and subprocess.run([sys.executable, RUN_PY, 'confirm', t], cwd=ROOT).returncode != 0:
+            report(f'signoff — {a.brief}: {t} is not confirmed.', nxt=f'finish it, then `sdlc/run signoff {a.brief}` again', ok=False)
+    todo = [m for m in PLAN.get('milestones') or [] if not _accepted(PLAN, m['id'])]
+    for m in todo:
+        print(f"  {m['id']} {m.get('name', '')}: {m.get('goal', '')}")
+    if todo and input(f"\nYou tried the demo of all of this on {a.clients}, and it is what {a.brief} asked for. Sign it off? [y/N] ")\
+            .strip().lower() != 'y':
+        report(f'nothing: {a.brief} is not signed off.', nxt='an objection is a fast-lane change, or a new Change proposal version', ok=False)
+    for m in todo:
+        args = ['accept', m['id'], '--signoff', '--yes', '--clients', a.clients] + (['--notes', a.notes] if a.notes else [])
+        if subprocess.run([sys.executable, RUN_PY, *args], cwd=ROOT).returncode != 0:
+            report(f"signoff — {a.brief}: {m['id']} could not be accepted (see above).", nxt=f'`sdlc/run signoff {a.brief}` again once it is '
+                   f'settled; the milestones before it stay accepted', ok=False)
+        _pull()
+    report(f'{a.brief} is signed off: every milestone of {PLAN_ID} is accepted.', nxt=f'`sdlc/run auto {a.brief}` (consolidation)')
+
+
+# ---------------------------------------------------------------- what comes next in a hands-off run
+def hands_off_next(brief, pid, plan, merged, wave_of, env):
+    """What `auto` does next for the Plan of a hands-off Brief, in the form _auto_next gives it; None once every milestone is
+    accepted. Setup by the human, then the agents' tasks and each milestone's tests on dev, then the human's part: what was set
+    aside, the digest, the demo and one sign-off."""
+    tasks = {t['id']: t for t in plan['tasks']}
+    prefix = ' '.join(f'{k}={v}' for k, v in env.items()) + ' '
+    go = f'`sdlc/run auto {brief}`'
+    setup, final = setup_and_final(plan)
+    left = [t for t in setup if t not in merged]
+    if left:
+        folder = os.path.relpath(os.path.join(os.path.dirname(os.path.join(ROOT, env['SDLC_PLAN'])), 'runbooks'), ROOT)
+        return ('stop', f'the setup is yours, all of it now; after it the agents work alone: {", ".join(left)}.',
+                [f"{t}: {tasks[t]['title']} — " + (f'{folder}/{t}.md' if os.path.isfile(os.path.join(ROOT, folder, f'{t}.md')) else
+                                                   'no runbook; its definition of done says what to do') for t in left],
+                f'do them in this order; after each one `{prefix}sdlc/run confirm TASK-n` (it checks what it can itself); then {go}')
+    state = _auto_state(brief)
+    aside = {k.split('/')[1]: v for k, v in (state.get('aside') or {}).items() if k.startswith(f'{pid}/')
+             and k.split('/')[1] not in merged}
+    dropped = dropped_tasks(ROOT, pid)
+    stuck = set(aside) | dropped
+    for t in list(aside) + list(dropped):
+        stuck |= set(_dependents(tasks, t, merged))
+    todo = [t for t in tasks if tasks[t].get('executor') != 'human' and t not in merged and t not in stuck]
+    ready = [t for t in todo if all(d in merged for d in tasks[t].get('depends_on') or [])]
+    if todo and not ready:
+        return ('stop', f"{pid}: no task can start: {', '.join(todo)} wait for tasks that are neither merged nor set aside.", [],
+                f'look at their `depends_on` in the Plan; then {go}')
+    order = [m['id'] for m in plan.get('milestones') or []]
+    if AUTO.get('dev_tests'):   # a milestone whose tasks are all settled is tested before more is built on it
+        for m in order:
+            mine = sorted(t for t in merged if tasks.get(t, {}).get('milestone') == m)
+            built = [t for t in mine if tasks[t].get('executor') != 'human']
+            if built and not any(tasks[t].get('milestone') == m for t in todo) and \
+                    (state.get('milestones') or {}).get(m, {}).get('merged') != mine and not _accepted(plan, m):
+                return ('run', f'{pid}/{m}: tests on dev', ['devtest', m], {}, env)
+    if ready:
+        m = min((tasks[t].get('milestone') for t in ready), key=lambda x: order.index(x) if x in order else 99)
+        these = [t for t in ready if tasks[t].get('milestone') == m]
+        n = min(wave_of(t) for t in these)
+        these = sorted((t for t in these if wave_of(t) == n), key=lambda x: int(x[5:]))
+        return ('run', f"{pid}/{m}: wave {n} ({', '.join(these)})", ['wave', str(n), '--tasks', ','.join(these)], {}, env)
+    waiting = {t: e for t, e in aside.items() if not e.get('mine') and t not in dropped}
+    if waiting:
+        return ('stop', f"the agents are done; {len(waiting)} task(s) were set aside for you: {', '.join(waiting)}.",
+                [f"{t} {tasks[t]['title']}: {e['reason']}" + (f" [{e['url']}]" if e.get('url') else '') for t, e in waiting.items()] +
+                [f'waits for them: {t}' for t in sorted(stuck - set(aside) - dropped)],
+                f'`{prefix}sdlc/run aside TASK-n` shows the details; then with --answer "Q-…: …", --retry, --mine or --drop; then {go}')
+    mine = [t for t in aside if aside[t].get('mine') and t not in dropped]
+    if mine:
+        return ('stop', f"you took over {', '.join(mine)}, not merged yet.", [],
+                f'merge each with the title "{pid}/TASK-n: <title>"; then {go}')
+    if pending_digest(brief):
+        return ('run', 'write the digest', ['digest', brief, '--flush'], {})
+    waits = _digest_count(brief)
+    if waits:
+        risky = [e for e in _digest_entries(brief) if e.get('status') == 'to_confirm' and e.get('risk')]
+        return ('stop', f'everything is built; {waits} decision(s) wait for your approval, {len(risky)} of them to read one by one.',
+                [f"{e['id']} [{e['risk']}] {e['subject']}: {str(e.get('text'))[:200]}" for e in risky],
+                f'`sdlc/run digest {brief} --review`; then {go}')
+    if _to_rework(brief):
+        return ('run', 'change what you overturned', ['rework', brief], {}, env)
+    if all(_accepted(plan, m) for m in order):
+        return None
+    results = [f"{m} on dev: " + ('every case passes' if not (r.get('failing') or r.get('not_run') or r.get('problems')) else
+                                  ', '.join([f'{c} fails' for c in r['failing']] + [f'{c} has no result' for c in r['not_run']] + r['problems']))
+               for m, r in (state.get('milestones') or {}).items()]
+    demo = os.path.join(os.path.dirname(env['SDLC_PLAN']), 'runbooks', 'acceptance-demo.md')
+    ends = [t for t in final if t not in merged and t not in dropped]
+    return ('stop', f'{brief} waits for its last step, yours: the demo, the production deployment and the sign-off.',
+            results + ([f'demo on dev: {demo}'] if os.path.isfile(os.path.join(ROOT, demo)) else ['demo on dev: no runbook']) +
+            ([f"production deployment: {AUTO['prod_deploy']}"] if AUTO.get('prod_deploy') else []) +
+            [f"final check {t}: {tasks[t]['title']}" for t in ends],
+            f'try the demo, deploy to production and do the final checks; then `{prefix}sdlc/run signoff {brief} --clients web,android,ios`')

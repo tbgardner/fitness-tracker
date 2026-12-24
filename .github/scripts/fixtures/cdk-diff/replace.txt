@@ -1,0 +1,40 @@
+Stack fitness-dev-edge
+There were no differences
+
+Stack fitness-dev
+There were no differences
+
+Stack fitness-prod-edge
+There were no differences
+
+Stack fitness-prod
+Resources
+[~] AWS::DynamoDB::GlobalTable Database/Table DatabaseTableF104A135 replace
+ └─ [~] KeySchema (requires replacement)
+     └─ @@ -1,6 +1,6 @@
+        [ ] [
+        [ ]   {
+        [-]     "AttributeName": "ID",
+        [+]     "AttributeName": "PK",
+        [ ]     "KeyType": "HASH"
+        [ ]   },
+        [ ]   {
+[~] AWS::S3::Bucket MailForwarder/Bucket MailForwarderBucketA577FB90 replace
+ └─ [-] BucketName (requires replacement)
+     └─ x
+[~] AWS::S3::BucketPolicy MailForwarder/Bucket/Policy MailForwarderBucketPolicy2E8689BB replace
+ └─ [~] Bucket (requires replacement)
+     └─ [~] .Ref:
+         ├─ [-] MailForwarderBucketA577FB90
+         └─ [+] MailForwarderBucketA577FB90 (replaced)
+[~] AWS::Cognito::UserPool Identity/UserPool IdentityUserPool96FE3B9B
+ └─ [~] UsernameAttributes
+     └─ @@ -1,3 +1,3 @@
+        [ ] [
+        [-]   "phone_number"
+        [+]   "email"
+        [ ] ]
+
+Stack fitness-account
+There were no differences
+

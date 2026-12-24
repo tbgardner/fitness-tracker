@@ -25,6 +25,13 @@ QUESTIONS_AUTONOMOUS = """Open questions (autonomous run mode: no human answers 
 - Keep it `open` only when deciding it would change or add to the approved Brief, Change proposal or UX design, or needs money, an
   account, a secret or a platform setting, or a choice only the PM or the tech lead can make. Those stop the run for a
   human, so keep them few and specific."""
+HANDS_OFF = """This Brief runs **hands-off** (orchestrator card: Hands-off mode): once its Plan is approved and the human has done
+the setup tasks, agents build, review, decide and fix everything without a human until the end. So:
+- Architecture: fix the exact name and place of everything a human must create (accounts, records, secrets, parameters) here,
+  so that it can exist before any code does. Name what needs prod, a real mailbox, a store console or human eyes.
+- Test design: a case that needs a person, prod or a real mailbox is `level: manual`; every other case runs on dev.
+- Plan: Plan rule 19. Settle here what would otherwise become a question during the implementation.
+"""
 QUESTIONS_SPEC = """Open questions: the Change proposal's gate is the PM's in every mode. Anything you can't trace to the Brief or
 an answer goes into Open questions with the options you see and your recommendation, status `open`; the PM answers
 them at the gate. Mark every proposal you make `inferred`."""
@@ -50,6 +57,7 @@ def main():
     ap.add_argument('--parents', nargs='*', default=[], help='parent artifact IDs besides the Brief (approved)')
     ap.add_argument('--context', nargs='*', default=[], help='other artifacts to inline, not parents (any status)')
     ap.add_argument('--autonomous', action='store_true')
+    ap.add_argument('--hands-off', action='store_true', help='with --autonomous: the Brief runs hands-off after its Plan')
     ap.add_argument('--findings', help='a gate round asked for changes: its findings (file)')
     ap.add_argument('-o', '--out'); ap.add_argument('--root')
     a = ap.parse_args()
@@ -78,7 +86,10 @@ def main():
     exists = os.path.isfile(os.path.join(root, target_rel))
     related = []
     for rb in bmeta.get('related') or []:
-        rdir = os.path.dirname(find_artifact(root, rb))
+        try:
+            rdir = os.path.dirname(find_artifact(root, rb))
+        except LookupError:   # retired (L-063): its feature folders say what it delivered
+            continue
         for f in sorted(os.listdir(rdir)):
             if f.endswith(('.md', '.yaml')) and not f.endswith('.view.md'):
                 related.append(os.path.relpath(os.path.join(rdir, f), root))
@@ -107,7 +118,7 @@ def main():
 - brief: {a.brief} v{bmeta.get('version')}
 - target: {a.target} ({target_rel})
 - parents: {', '.join(f'{p} v{v}' for p, v, _, _ in parents) or '-'}
-- mode: {'autonomous' if a.autonomous else 'supervised'}
+- mode: {'hands_off' if a.hands_off else 'autonomous' if a.autonomous else 'supervised'}
 
 ## Your job
 
@@ -118,7 +129,7 @@ conventions below. Write only inside `{folder}/`. Write plain IDs; links are add
 yourself before you finish (conventions: the checker for this artifact; also `python3 sdlc/tools/checklinks.py` on
 Markdown files) and fix what it finds. Commit on this branch with a message starting "{a.target}"; don't push.
 
-{questions}
+{HANDS_OFF + chr(10) if a.hands_off else ''}{questions}
 
 ## Hand-over (end your run with exactly this block)
 

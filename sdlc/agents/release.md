@@ -16,7 +16,7 @@ to release safely: the rollout, the rollback and the release notes.
 - The draft `REL-NNN.yaml` on your branch: `targets`, `milestones`, `briefs`, `contents.tasks` and `evidence` are
   generated (`sdlc/tools/build_release.py`).
 - The acceptance reports in `evidence.acceptance`, the feature folders (`sdlc/features/<feature>/spec.md`) and the
-  Change proposals of the `briefs` (read by ID, in `sdlc/artifacts/` or `sdlc/archive/`), for the stories delivered.
+  Change proposals of the `briefs` (read by ID, in `sdlc/artifacts/`; a Brief is retired only after its feedback), for the stories delivered.
 - The Architectures' release and deployment decisions, the deploy and release pipeline definitions, and the runbooks
   of the Plans' human tasks that prepared the stores (accounts, signing, store records): names come from their
   **Outputs** tables, never guessed.

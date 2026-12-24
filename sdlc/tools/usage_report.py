@@ -4,7 +4,8 @@ Totals per phase (runs, tokens, cost per unit, agent time, human minutes), per m
 implementation and review, review rounds, and the phases that were not measured. Task subjects keep the number
 they were logged under; per task they are grouped under the current number through the plan's `renumbered` maps
 (Plan rule 13: a renumbering applies to entries logged before its commit reached the checked-out branch). Costs in different units are
-never added together. Checks every entry: valid fields, and its subject really belongs to this Brief.
+never added together. Checks every entry: valid fields (an entry without them is left out of the totals), and
+its subject really belongs to this Brief.
 Exit code 1 if any entry is invalid or misfiled."""
 import argparse, datetime, os, re, sys, yaml
 from collections import defaultdict
@@ -34,7 +35,7 @@ def main():
                 'agent_s': 0, 'human_min': 0.0, 'failed': 0}
     by_phase = defaultdict(blank); by_task = defaultdict(blank); total = blank()
     rounds = defaultdict(int)
-    plans = {}
+    plans, owners = {}, {}
 
     def current_task(subject, at):
         """PLAN-NNN/TASK-n as logged -> PLAN-NNN/TASK-m under the plan's current numbering."""
@@ -57,9 +58,14 @@ def main():
         where = f"entry {i} ({e.get('phase')}, {e.get('subject')})"
         if e.get('kind') not in ('agent', 'human'):
             err.append(f'{where}: kind must be agent or human'); continue
-        err += [f'{where}: {x}' for x in validate(e)]
+        wrong = validate(e)
+        if wrong:   # named, and left out of the totals
+            err += [f'{where}: {x}' for x in wrong]; continue
         try:
-            owner = brief_of(root, str(e.get('subject', '')))
+            subject = str(e['subject'])
+            if subject not in owners:   # a task has many entries, and following its parents reads whole Plans
+                owners[subject] = brief_of(root, subject)
+            owner = owners[subject]
             if owner != brief:
                 err.append(f"{where}: belongs to {owner or 'product'}, not {brief or 'product'}")
         except LookupError as ex:

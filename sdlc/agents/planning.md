@@ -1,6 +1,6 @@
 ---
 card: planning
-version: 7
+version: 8
 step: 4 (planning)
 status: extracted   # from templates/plan.yaml and conventions; used informally on PLAN-001
 ---
@@ -25,6 +25,7 @@ The approved Architecture and Test design in `parents` and, through them, the Ch
 - **Retire superseded tests** (Plan rule 15): when the Change proposal supersedes earlier items, put every retired case (`check_plan.py` lists them) in the `retires_tests` of one test task, ordered before the implementing task of the superseding item.
 - Assign every test case to exactly one implementing task (`tests`). Every case above unit level also goes to a test task (`writes_tests`), and the implementing task depends on that test task.
 - Use `executor: human` for accounts, payments and approvals. Write each human task's runbook with the Plan (Plan rule 16): the steps, and an **Outputs** table with the exact name and place of everything it produces (secret names, environments, app ids, accounts). Pick the names yourself where the Architecture leaves them open; an agent task that uses them lists the runbook in its `context`.
+- **Hands-off Briefs** (your packet says `mode: hands_off`; Plan rule 19): once the Plan is approved and the human has done the setup tasks, no human helps until every agent task has finished. Give every human task `when: setup` or `when: final`. Put into setup everything a person must create or allow, also what only a later milestone needs, with the names the Architecture fixes; give each a `verify` command that only reads. Put into final everything that needs prod, a real mailbox, a store console or human eyes, and split an agent task that mixes such a check with its work. When an agent task can't do without a person in the middle, that is a gap: raise it as an open question.
 - Write a `context` list per task that points only at what the task needs. `build_context.py` must resolve every entry, so use the entry forms in `agents/context-packet.md`.
 - Set `review: human` explicitly on tasks touching identity, account deletion or permissions, so the default rule doesn't depend on `sdlc/scope.yaml` existing.
 - Raise a gap in the Architecture as an open question. Its answer needs a new Architecture version first.

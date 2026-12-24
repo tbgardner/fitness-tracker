@@ -23,10 +23,12 @@ Detailed rules: [`conventions.md`](conventions.md) (v1.0). Templates: [`template
 | 3c | Test design — strategy | `TST` | `test.yaml` | Test agent | Tech lead | `check_test.py` |
 | 4 | Planning | `PLAN` (+ generated view) | `plan.yaml` | Planning agent | Tech lead | `check_plan.py`, `render_plan.py` |
 | 2–4 | AI gate (autonomous mode only) | `GATE` record per round | `gate.yaml` | Gate-review agent | Stands in for the tech lead (and the PM for Test design cases) | `sdlc/run approve --agent` |
+| 5–6 | Decisions (hands-off mode only) | digest entries | — | Deciding agent | The human, at the end of the Brief | `sdlc/run decide` |
 | 5 | Implementation | Code + tests per task | — | Orchestrator; test agent (acceptance tests first), coding agent | Review step | `build_context.py`, `check_change.py`, `check_cases.py`, pipeline |
 | 6 | Review | `REV` per round | `review.yaml` | Pipeline + review agent (+ human) | Merge rules | outcome check in `sdlc/run review`, merge rules in `sdlc/run merge` |
 | 7 | Acceptance | `ACC` per milestone | `acceptance.yaml` | Generated (`sdlc/run accept`) | PM | `build_acceptance.py` |
-| 7a | Feature folder (after a Change proposal's milestones are accepted) | `sdlc/features/<feature>/` | `feature/` | Proposal agent (consolidation mode, `sdlc/run consolidate`) + `build_feature.py` | PM | `check_feature.py` |
+| 7a | Feature folder (after a Change proposal's milestones are accepted); the source of truth from then on (L-063) | `sdlc/features/<feature>/` | `feature/` | Proposal agent (consolidation mode, `sdlc/run consolidate`) + `build_feature.py --consolidating` | PM | `check_feature.py --consolidating` |
+| 9a | Retire (once released and its feedback written; automatic) | `sdlc/features/register.yaml` | — | `sdlc/run retire` | — (no gate) | `retire.py` |
 | 8 | Release (its own step, when the PM decides; L-060) | `REL` | `release.yaml` | Generated (`sdlc/run release`) + release agent | Tech lead, PM | `build_release.py` |
 | 9 | Feedback | `FBK` | `feedback.yaml` | Generated + agent | PM, tech lead | (to build) |
 | — | Fast lane (small changes) | `FLC` | `fastlane.yaml` | Agent | Tech lead (+ PM) | (to build) |
@@ -84,7 +86,7 @@ A Brief that changes what an earlier Brief delivered lists it in `related` and d
 
 The framework changes as we run it. Each change records what taught us to make it, in [`LESSONS.md`](LESSONS.md):
 
-1. **Every change request that changes the framework adds a Log entry** to `LESSONS.md`. The framework is `conventions.md`, `README.md`, `templates/`, `tools/`, `agents/`, `run` and `adapters/`. The entry is `L-NNN` (next free number) with the date, a title, and `Evidence` (what happened, with IDs and numbers), `Lesson` (the rule of thumb) and `Change` (what the framework now does).
+1. **Every change request that changes the framework adds a Log entry** to `LESSONS.md`. The framework is `conventions.md`, `README.md`, `templates/`, `tools/`, `agents/`, `ci/`, `run`, `framework`, `adapters/` and the `sdlc` skill. The entry is `L-NNN` (next free number) with the date, a title, and `Evidence` (what happened, with IDs and numbers), `Lesson` (the rule of thumb) and `Change` (what the framework now does).
 2. **A change with nothing to learn from** (a typo, a rename, a wording fix) has, instead, a commit whose message has the line `Lesson: none — <reason>`.
 3. **Fold the Log into the themed sections** when more than 10 entries aren't cited there yet: add or reword a bullet citing the L-IDs, and update *The short version*. Log entries are never deleted or rewritten.
 4. **Anyone can raise a lesson.** Recurring stops, repeated questions, escalated reviews and costly tasks in the usage report are the usual sources. A lesson without a framework change yet goes in the Log too, with `Change: none yet` and a line under *Still open*.
@@ -112,9 +114,10 @@ sdlc/
   constitution.md          includes `cadence: flow | pi`
   scope.yaml               component → paths map (template: templates/scope.yaml)
   artifacts/<feature>/     BRF, CP, TST, ARCH (+ .openapi.yaml, data files), UXD, PLAN (+ view), FLC
-  archive/<area>/          an accepted, consolidated Brief's artifacts, moved by `sdlc/run archive` (read by ID)
-  features/<feature>/      one folder per product feature, how it works today: spec.md, tests.yaml, ux.md,
-                           architecture.md; product/ for what every feature shares (+ theme.yaml, openapi.yaml)
+  features/<feature>/      one folder per product feature, how it works today and the source of truth once a
+                           Change proposal is consolidated: spec.md, tests.yaml, ux.md, architecture.md; product/
+                           for what every feature shares (+ theme.yaml, openapi.yaml, data files)
+  features/register.yaml   what the tools still need of retired artifacts (`sdlc/run retire`)
   pi/                      PI records (cadence: pi only)
   reviews/<PLAN>/<TASK>/   review records, written after merge
   reviews/gates/           AI gate records (autonomous run mode)
@@ -201,9 +204,9 @@ The coding agent gets the reasons with the findings. A record it can't check, be
 
 **Accepting a milestone (step 7):** `sdlc/run accept MS-n` builds the acceptance report `sdlc/releases/ACC-<plan>-MS-n.yaml` (not committed) from the newest finished run on the protected branch of each workflow in `run.yaml` → `acceptance.workflows` (or the runs you give with `--evidence`). It lists per story, AC and case the result and the evidence, the NFR checks, the inferred ACs to look at, the demo runbook's sections, and a proposed issue for everything that keeps a story from being accepted. A workflow that runs only on pull requests has to be started on the protected branch first, or its cases count as not run. Try the demo, classify your own objections in `issues`, then `sdlc/run accept MS-n --signoff --clients web,android,ios [--decision rejected] [--notes "…"] [--minutes M]` records your decision and merges the report; once accepted it's frozen; a rejected sign-off is kept as a round in the report's history, and the next `accept` starts a new round. Signing off as accepted also waits for every digest entry still `to_confirm` (agents' decisions and AI gate approvals in the autonomous mode, questions you postponed in either mode): the report lists them, and `sdlc/run digest BRF-NNN` confirms or overturns them (L-052).
 
-**Updating the feature folders (step 7a):** once every milestone of a Change proposal's Plan is accepted, `sdlc/run consolidate CP-NNN` has the proposal agent fold it into exactly the feature folders its `features` names (Change proposal rule 12: proposed by the agent, confirmed by the PM at the Change proposal's gate): the stories, rules and NFRs into each `spec.md`, the screens and design that apply into `ux.md` and `architecture.md`, copied under `from` markers. `build_feature.py` then builds each folder's `tests.yaml`, a new `architecture.md`'s Operations table and the product's `theme.yaml` and `openapi.yaml`, and `check_feature.py` checks every folder (references, copies equal to their sources, every acceptance criterion verified), with one round for the agent to fix what it finds, before "Consolidate CP-NNN into …" opens. An item that fits none of them, or contradicts a feature folder, stops it with a question instead of a guess. Read the diff, then `sdlc/run consolidate CP-NNN --approve --as "Name (PM)"` merges it. `sdlc/run status` lists every delivered Change proposal not yet consolidated, and `sdlc/run auto` runs this step before it calls a Brief delivered. A Change proposal approved before framework 0.3.0 has no `features`: the PM adds it in place, without a new version (Change proposal rule 12), before the first `consolidate`.
+**Updating the feature folders (step 7a):** once every milestone of a Change proposal's Plan is accepted, `sdlc/run consolidate CP-NNN` has the proposal agent fold it into exactly the feature folders its `features` names (Change proposal rule 12: proposed by the agent, confirmed by the PM at the Change proposal's gate): the stories, rules and NFRs into each `spec.md`, the screens and design that apply into `ux.md` and `architecture.md`, copied under `from` markers. `build_feature.py --consolidating CP-NNN` then copies its cases into each folder's `tests.yaml` (dropping the ones it retires), writes a new `architecture.md`'s Operations table and merges its contract, theme and data files into `product/`, and `check_feature.py --consolidating CP-NNN` compares every copy of it with its source (items worded as it says them, cases as its Test designs have them, blocks equal to their sources, every acceptance criterion verified), with one round for the agent to fix what it finds, before "Consolidate CP-NNN into …" opens; its pipeline runs the same comparison. That is the only time the copies are compared: from the merge on, the feature folders are the source of truth for the Change proposal's items (L-063), a fast-lane change edits them there (`feature_changes`, Fast lane rule 7), and only a consolidation, a fast-lane change, a retirement or a framework upgrade may change `sdlc/features/`. An item that fits none of them, or contradicts a feature folder, stops it with a question instead of a guess. Read the diff, then `sdlc/run consolidate CP-NNN --approve --as "Name (PM)"` merges it. `sdlc/run status` lists every delivered Change proposal not yet consolidated, and `sdlc/run auto` runs this step before it calls a Brief delivered. A Change proposal approved before framework 0.3.0 has no `features`: the PM adds it in place, without a new version (Change proposal rule 12), before the first `consolidate`.
 
-**Archiving a Brief:** once a Brief's milestones are accepted and it is consolidated, released or not, `sdlc/run archive BRF-NNN` moves its artifacts to `sdlc/archive/<area>/` and rewrites the links to them (conventions: Archive). It refuses while a milestone is open, a Change proposal isn't consolidated, a fast-lane record is open or a file outside `sdlc/` still reads the folder, and says which. `--approve` merges it. The tools keep reading archived artifacts by ID. A small change to an archived item (a name, a message) is still a fast-lane change: its new artifact versions are written in place in `sdlc/archive/` (Fast lane rule 7).
+**Retiring what the feature folders own (L-063):** once a Brief is consolidated, released and every feedback report due after its release is written, its artifacts are history, and so is a done fast-lane record whose items the feature folders own. `sdlc/run retire` deletes them (`git rm`; git keeps every version), keeps what the tools still need in `sdlc/features/register.yaml` and turns links to them into plain text, then merges "Retire …" once its pipeline passes: there is no human gate, and `sdlc/run auto` runs it whenever something can go (`sdlc/run status` lists it). `sdlc/run retire BRF-NNN --dry-run` says what still stops a Brief: an open milestone, a Change proposal not consolidated, no release or a feedback report due, an open fast-lane record, a file outside `sdlc/` reading the folder, or `run.yaml`'s `plan`. IDs stay taken, and the tools read the register where they read a file before (conventions: Retire). A product's `sdlc/archive/` from framework 0.4–0.6 is read like `sdlc/artifacts/` until its Briefs retire.
 
 **Releasing (step 8, its own step; L-060):** a Brief is finished when its milestones are accepted and it is consolidated; whether and when to ship is a separate decision, often after several Briefs (a new product's first public release). Plans never hold a store release or a launch (Plan rule 18). `sdlc/run release` (and `sdlc/run status`) lists the accepted milestones not released yet and the open release. When you decide to ship, `sdlc/run release --version 1.0.0 [--targets android,ios] [--milestones PLAN-001/MS-1,…]` builds `sdlc/releases/REL-NNN.yaml` from every accepted milestone not released yet, of any Plans and Briefs (`build_release.py`: milestones, Briefs, tasks, NFR checks, open issues and quarantined tests from the acceptance reports); the release agent writes the rollout runbook, the rollback and the release notes; "Release REL-NNN (1.0.0)" opens. Nothing is deployed or submitted. `sdlc/run release REL-NNN --approve [--accept-issues] --as "Name (role)"` is the gate: it refuses while anything in Release rule 1 is missing (`build_release.py --check REL-NNN`), then records the approval and merges. You follow `rollout.steps`, then `sdlc/run release REL-NNN --mark released [--smoke RUN]` (or `in_progress` during a staged rollout, `rolled_back`) records how it ended; a rolled-back release's milestones are free for the next one. One release is open at a time. Once released, `sdlc/run status` lists the feedback reports due (step 9) for each Brief it shipped, 2 and 6 weeks later. A product whose web and backend reach production on every merge through their own approved pipeline lists only the stores in `--targets`.
 
@@ -223,7 +226,7 @@ The coding agent gets the reasons with the findings. A record it can't check, be
 
 For the Briefs listed in `sdlc/run.yaml → autonomy` (`mode: autonomous`, `briefs: [BRF-003]`), one command takes the
 Brief from its approved version to accepted milestones and stops only where a human is needed. Every other Brief runs
-supervised, as above. Architecture and reasons: [`design/autonomy.md`](design/autonomy.md); the rules: orchestrator card v10,
+supervised, as above. Architecture and reasons: [`design/autonomy.md`](design/autonomy.md); the rules: orchestrator card,
 Autonomous mode.
 
 ```bash
@@ -242,15 +245,17 @@ sdlc/run digest BRF-003 --confirm all    # or --confirm D-1,D-4; --overturn D-3 
   an answer needs are approved through the AI gate.
 - **Where it stops for you:** the Brief, the Change proposal and the UX design gates (answer their questions with `sdlc/run answer`,
   then `sdlc/run approve CP-nnn`; the UX
-  step, which runs in a Claude chat because its mockups go on a design canvas); each milestone's acceptance report
+  step, which runs in a Claude chat because its mockups go on a design canvas); the planning decisions, once, before the
+  first task: it lists what the agents decided and the AI gates approved so far, and starts building when each is
+  confirmed, or overturned and its artifact has a new version (L-077); each milestone's acceptance report
   (`sdlc/run accept MS-n --signoff`); and the hard stops: money, accounts, secrets and platform settings, human review of
   identity, infra and release tasks, harness fixes, human tasks, repeated pipeline failures, escalated reviews,
   `needs_human` from a gate, and anything a step refuses. Each stop says what to run; then `sdlc/run auto BRF-NNN` again.
 - **What you see meanwhile:** a line with the time at each step: the agent starts, the change request opens, the pipeline
   is awaited and has passed or failed, the review's outcome, the merge. During a long wait a "still running" line comes
   every 2 minutes; it says that the command is waiting, not that the agent makes progress. The same lines go to
-  `.sdlc/auto/BRF-NNN.log`, which you can follow with `tail -f` (L-074).
-- **What it never hides:** every agent decision, AI gate approval and relaxed review mode is a digest entry in
+  `.sdlc/auto/BRF-NNN.log`, which you can follow with `tail -f` (L-078).
+- **What it never hides:** every agent decision (also each question a drafting agent answered itself), AI gate approval and relaxed review mode is a digest entry in
   `sdlc/autonomy/BRF-NNN.yaml`, committed with the change request it belongs to. `sdlc/run status` shows how many wait for
   you. An overturn records your answer and says which command acts on it. A milestone's sign-off waits until its
   entries are confirmed or overturned (L-052).
@@ -262,6 +267,27 @@ sdlc/run digest BRF-003 --confirm all    # or --confirm D-1,D-4; --overturn D-3 
   `wait_on_limit_hours`) and run the same step again. Log: `.sdlc/auto/BRF-NNN.log`.
 - **Unattended on a Mac:** `caffeinate -i` keeps it awake. A locked screen locks the keychain and pushes fail with
   -25308: run `gh auth setup-git` once, so git uses the GitHub CLI's token.
+
+### Hands-off: `mode: hands_off`
+
+The same command, with you only at both ends of the implementation. Planning is as above, gates included.
+
+1. **Setup:** `auto` stops once, with every setup runbook the Plan needs. Do them, `sdlc/run confirm TASK-n` for each (it checks
+   what a machine can), and start `auto` again.
+2. **Agents work alone:** two AI reviewers where you would have reviewed, a deciding agent for open questions, a fresh start for
+   a task that got stuck, the milestone's tests on dev, a revert when a merge breaks the protected branch. What no agent may do (money,
+   accounts, secrets, production, stored data, weaker tests) sets its task aside; the others go on.
+3. **One approval at the end:** `auto` stops, with a notification on a Mac, and leads you through it:
+
+```bash
+sdlc/run aside TASK-7                    # a task that was set aside: why; then --answer "Q-…: …", --retry, --mine or --drop
+sdlc/run digest BRF-004 --review         # the risky decisions one by one, the others together; agents redo what you overturn
+sdlc/run signoff BRF-004 --clients web   # after the demo and the production deployment: final checks, one sign-off
+```
+
+It ends early only for `max_cost_usd` (150 by default, an estimate), a protected branch it can't repair, or GitHub or the agents
+being out of reach. Set `dev_tests` and `prod_deploy` in `sdlc/run.yaml` first. A constitution that asks for a human review of
+some code needs a new version before this mode may review it with agents. The rules: orchestrator card, Hands-off mode.
 
 ## Status
 

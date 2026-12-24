@@ -2,7 +2,7 @@
 Usage: check_change.py <PLAN-NNN.yaml> <TASK-n> --changed <file-with-paths | -> [--repo <root>] [--title "<CR title>"]
        (--title: the change request's title; one written with a task number from before a renumbering
         (the plan's `renumbered`) is checked against the task's current number, with a warning)
-       (paths relative to the repository root, one per line; e.g. from `git diff --name-only <base>...HEAD`)
+       (paths relative to the repository root, one per line; e.g. from `git diff --name-only --no-renames <base>...HEAD`)
 Checks:
   1. No protected framework or artifact path is changed.
   2. A test task changes only acceptance-test paths, and names every case in `writes_tests` in a test there.
@@ -24,7 +24,7 @@ import argparse, os, re, sys, yaml
 from sdlc_lib import (Artifacts, find_root, load_scope, matches, overlaps, case_source_re, first_design, task_from_title,
                       retired_cases, needs_prefix)
 
-DEFAULT_PROTECTED = ['sdlc/artifacts/**', 'sdlc/templates/**', 'sdlc/tools/**', 'sdlc/agents/**',
+DEFAULT_PROTECTED = ['sdlc/artifacts/**', 'sdlc/features/**', 'sdlc/templates/**', 'sdlc/tools/**', 'sdlc/agents/**',
                      'sdlc/conventions.md', 'sdlc/constitution.md', 'sdlc/reviews/**', 'sdlc/usage/**']
 TEXT_EXT = ('.kt', '.kts', '.java', '.ts', '.tsx', '.js', '.py', '.swift', '.yaml', '.yml', '.json', '.feature', '.md')
 

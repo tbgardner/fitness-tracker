@@ -1,12 +1,13 @@
 """sdlc/run task (sdlc/tools/run.py): the whole task in one command. It runs the steps of run_steps.py as separate
 sdlc/run processes, in order, with fixes, and stops for blocking questions, your review or approval, escalation and
 repeated failures."""
-import datetime, os, subprocess, sys, yaml
-from run_core import (BASE, PLAN_ID, PLAN_PATH, REMOTE, ROOT, RUN_PY, STATE_DIR, autonomy_for, changed_paths,
-    load_state, need_task, report, runner_only, save_state, sh, write_tmp)
+import datetime, glob, os, shutil, subprocess, sys, yaml
+from run_core import (ASIDE, BASE, BROKE, HALT, LIMIT_RE, PLAN_ID, PLAN_PATH, REMOTE, ROOT, RUN_PY, STATE_DIR, agent_error,
+    autonomy_for, changed_paths, hands_off_for, load_state, need_task, over_cost, platform, progress, report, runner_only,
+    save_state, set_aside, sh, tasks_aside, write_tmp)
 from run_revise import _queue_revisions, _rev_label, _revisions
 from run_questions import (_agent_status, _artifact_now, _round_artifact_version, _waited_artifacts, _waited_questions,
-    _waiting_report, ignored_answers, stop_on_ignored_answers, stop_on_outside_blockers)
+    _outside_blockers, _waiting_report, ignored_answers, stop_on_ignored_answers, stop_on_outside_blockers)
 from run_flc import _flc_status_on_disk, _flcs, _queue_flcs
 from run_steps import _counted_rounds
 
@@ -36,8 +37,14 @@ what is protected), sdlc/tools, the pipeline's checks, or a test's assertions. A
 is a blocking question for the human, with the check's output quoted."""
 
 
-def _step(task, label, args, log):
-    """Run one sdlc/run step as its own process, log its start and finish, stream its output. Returns the exit code."""
+DECIDE_FLC = ('No human is available (hands-off mode). Take the option you recommend for every question of yours, record it with '
+              'the options in the record\'s `origin`, and make the change. Stay blocked only if it would change the approved Brief, '
+              'Change proposal or UX design, cost money, need an account or a secret, touch production or delete stored data.')
+
+
+def _step(task, label, args, log, out=None):
+    """Run one sdlc/run step as its own process, log its start and finish, stream its output (and append its lines to
+    `out`). Returns the exit code."""
     t0 = datetime.datetime.now()
     head = f"━━ [{t0:%H:%M:%S}] ▶ {label} — {task} — started"
     print('\n' + head, flush=True); log.write(head + '\n'); log.flush()
@@ -45,6 +52,8 @@ def _step(task, label, args, log):
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     for line in p.stdout:
         sys.stdout.write(line); log.write(line)
+        if out is not None:
+            out.append(line)
     p.wait()
     t1 = datetime.datetime.now()
     mins, secs = divmod(int((t1 - t0).total_seconds()), 60)
@@ -52,6 +61,10 @@ def _step(task, label, args, log):
            f"{'' if p.returncode == 0 else ' (step reported a problem)'}"
     print(tail, flush=True); log.write(tail + '\n'); log.flush()
     return p.returncode
+
+
+class _Again(Exception):
+    """Hands-off mode: the task was started over; drive it from its first step."""
 
 
 class _TaskRun:
@@ -69,25 +82,145 @@ class _TaskRun:
         self.log = open(self.log_path, 'a', encoding='utf-8', buffering=1)   # by line: it can be followed
         self.log.write(f"\n=== sdlc/run task {self.task} — {datetime.datetime.now():%Y-%m-%d %H:%M:%S} ===\n")
         self.brief = autonomy_for(f'{PLAN_ID}/{self.task}')   # orchestrator card: Autonomous mode
+        self.hands = bool(hands_off_for(f'{PLAN_ID}/{self.task}'))   # orchestrator card: Hands-off mode
+        self.out, self.rc = '', 0   # what the last step printed, and its exit code
         self.limits = {'picks': 2 if self.brief else 1, 'pipeline_fixes': 2, 'reruns': 1}
-        if self.brief:
+        if self.hands:
+            print(f'{self.task}: hands-off run mode ({self.brief}): agents review, fix, decide and approve; what they can\'t '
+                  f'settle is set aside, and every decision goes to the digest.', flush=True)
+        elif self.brief:
             print(f'{self.task}: autonomous run mode ({self.brief}): agents decide their questions, AI gates approve '
                   f'revisions and fast-lane records; every decision goes to the digest.', flush=True)
 
-    def run(self, label, args, refund=None):
+    def run(self, label, args, refund=None, soft=False):
+        """One step; returns its exit code. `refund`: the counter to give back when it recorded nothing; `soft`: the caller
+        handles a step that failed and changed nothing."""
         before = len((load_state(self.task) or {}).get('steps') or [])
-        rc = _step(self.task, label, args, self.log)
+        out = []
+        rc = _step(self.task, label, args, self.log, out)
         after = len((load_state(self.task) or {}).get('steps') or [])
+        if rc == BROKE and after == before:   # it broke, it didn't decide: a lost connection or a crash often passes (L-084)
+            print(f'{self.task}: {label} broke; it runs once more.', flush=True)
+            out = []
+            rc = _step(self.task, f'{label}, once more', args, self.log, out)
+            after = len((load_state(self.task) or {}).get('steps') or [])
+        self.out, self.rc = ''.join(out), rc
+        if rc in (ASIDE, HALT):   # the step set the task aside itself, or found what the whole run has to stop for
+            self.log.write(f'STOP: {label} ended with exit code {rc}\n'); self.log.close()
+            sys.exit(rc)
         if rc != 0 and after == before and refund:   # the step recorded nothing (e.g. an agent error): give the try back
             st_r = load_state(self.task)
             st_r['auto'][refund] = max(0, st_r['auto'].get(refund, 0) - 1)
             save_state(self.task, st_r)
+        if rc != 0 and self.hands and self.limit():   # nothing is wrong with the task: `auto` waits, then goes on
+            self.stop(f'task — {self.task}: an agent is at its usage limit.', nxt=f'`sdlc/run task {self.task}` once it has reset')
+        if soft:
+            return rc
         if rc != 0 and after == before and args[0] not in ('rerun', 'merge', 'pr', 'review'):
             self.stop(f'task — {self.task}: {label} failed and changed nothing (see above).',
                       nxt=f'once the cause is gone, `sdlc/run task {self.task}` again: it resumes from the same step')
         return rc
 
-    def stop(self, done, found=None, nxt=None, waiting='your decision', ok=False):
+    def limit(self):
+        said = agent_error(self.out) if self.rc != 0 else None
+        return bool(said and LIMIT_RE.search(said))
+
+    def give_up(self, done, found, again):
+        """Hands-off mode, in place of a stop: start the task over once with a fresh agent (`again`), else set it aside for
+        the end of the run. A merged task can do neither: the whole run stops."""
+        st = load_state(self.task) or {}
+        why = done.replace(f'task — {self.task}: ', '')
+        if 'S6' in (st.get('steps') or []):
+            self.log.write(f'STOP: {done}\n'); self.log.close()
+            report(done, found=found, nxt=f'`sdlc/run task {self.task}` once the cause is gone', waiting='you', code=HALT)
+        if again and not st.get('first_try'):
+            self.start_over(st, why, found)
+            raise _Again
+        url = (st.get('change_request') or {}).get('url')
+        set_aside(self.brief, self.task, why, found, url)
+        if url:
+            f = write_tmp(f'**Set aside** by the hands-off run: {why}\n\n' + ''.join(f'- {x}\n' for x in found or []) +
+                          '\nThe run goes on with the other tasks; the human decides this one at the end.\n')
+            try:
+                platform().comment(st['change_request']['number'], f)
+            except Exception as e:   # a note only: never lose the reason because of it
+                print(f'(no comment on {url}: {e})', flush=True)
+            os.unlink(f)
+        self.log.write(f'SET ASIDE: {done}\n'); self.log.close()
+        report(f'{self.task} is set aside: {why}', found=found, nxt='the run goes on with the other tasks', code=ASIDE)
+
+    def start_over(self, st, why, found):
+        """Drop the first try (its change request, branch and worktree) and start again from the protected branch, with a
+        fresh agent that gets what the first one ran into. Its review rounds and decisions are kept for the records."""
+        progress(f'{self.task} starts over once with a fresh agent: {why}')
+        reports = [p for p in ((st.get('rounds') or [{}])[-1].get('file'), st.get('last_agent_output')) if p and os.path.isfile(p)]
+        keep = os.path.join(STATE_DIR, f'{PLAN_ID}-{self.task}.first-try')
+        shutil.rmtree(keep, ignore_errors=True)
+        os.makedirs(keep)
+        diff = sh(['git', 'diff', f'{REMOTE}/{BASE}...HEAD'], cwd=st['worktree'], check=False).stdout \
+            if os.path.isdir(st.get('worktree') or '') else ''
+        notes = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{self.task}.start-over.md')
+        failure = (st.get('last_failure') or {}).get('output') or ''
+        os.makedirs(os.path.dirname(notes), exist_ok=True)
+        with open(notes, 'w', encoding='utf-8') as f:
+            f.write(f"## An earlier try at this task was dropped\n\nAnother agent tried this task on its own branch, and it was given "
+                    f"up: {why}\n\n" + ''.join(f'- {x}\n' for x in found or []) +
+                    "\nStart fresh from the protected branch. Don't repeat what failed: read what stopped it, find the cause first, "
+                    "and choose another approach where the old one is the cause. Nothing of the old branch is merged.\n" +
+                    ''.join(f"\nDecided for this task already (apply it): {d['question']}: {d['answer']}\n" for d in st.get('decided') or []) +
+                    (f'\n### The last failure\n\n```\n{failure[-6000:]}\n```\n' if failure else '') +
+                    ''.join(f'\n### {os.path.basename(p)}\n\n{open(p, encoding="utf-8").read()[-12000:]}\n' for p in reports) +
+                    (f'\n### Its change, for reference only\n\n```diff\n{diff[:30000]}\n```\n' if diff else ''))
+        if st.get('change_request'):
+            f = write_tmp(f'Closed by the hands-off run: {why} {self.task} starts over once with a fresh agent, in a new change request.\n')
+            plat = platform()
+            plat.comment(st['change_request']['number'], f)
+            os.unlink(f)
+            plat.close_change_request(st['change_request']['number'])
+        if st.get('branch'):
+            sh(['git', 'worktree', 'remove', '--force', st['worktree']], check=False)
+            sh(['git', 'branch', '-D', st['branch']], check=False)
+            sh(['git', 'push', '--quiet', REMOTE, '--delete', st['branch']], check=False)
+        moved = {}
+        for p in glob.glob(os.path.join(STATE_DIR, f'{PLAN_ID}-{self.task}.*')):
+            if os.path.isfile(p) and p != self.log_path:
+                moved[p] = os.path.join(keep, os.path.basename(p))
+                shutil.move(p, moved[p])
+        rounds = [{**r, 'file': moved.get(r.get('file'), r.get('file')),
+                   **({'first': {**r['first'], 'file': moved.get(r['first'].get('file'), r['first'].get('file'))}} if r.get('first') else {})}
+                  for r in st.get('rounds') or []]
+        if self.run('S1 Start, once more', ['start', self.task], soft=True) != 0:
+            set_aside(self.brief, self.task, f'{why} It could not be started over.', found)
+            report(f'{self.task} is set aside: it could not be started over.', found=found, code=ASIDE)
+        new = load_state(self.task)
+        new['first_try'] = {'why': why, 'notes': notes, 'rounds': rounds, 'change_request': st.get('change_request')}
+        for k in ('decided', 'deferred', 'answers'):
+            if st.get(k):
+                new[k] = st[k]
+        save_state(self.task, new)
+
+    def decide(self, st, auto):
+        """Hands-off mode: a separate agent decides what is left open (`sdlc/run decide`), at most twice per task."""
+        if not self.hands or auto.get('decides', 0) >= 2:
+            return False
+        auto['decides'] = auto.get('decides', 0) + 1
+        save_state(self.task, st)
+        self.run(f"Decision {auto['decides']} (deciding agent)", ['decide', self.task], refund='decides')
+        return True
+
+    def redraft(self, st, auto, what, label):
+        """Hands-off mode: a drafted fast-lane change or revision wasn't approved or merged; its agent fixes the findings, at
+        most twice."""
+        n = auto.setdefault('redrafts', {}).get(label, 0)
+        if not self.hands or n >= 2:
+            return False
+        auto['redrafts'][label] = n + 1
+        save_state(self.task, st)
+        return self.run(f'{label}: fix of its findings, round {n + 1}', ['redraft', self.task, what], soft=True) == 0
+
+    def stop(self, done, found=None, nxt=None, waiting='your decision', ok=False, again=True):
+        if self.hands and not ok and not self.limit():
+            self.give_up(done, found, again)
         # The same stop again, with nothing new since (PLAN-001/TASK-20 stopped 7 times on one report): say so, so
         # the next command is the answer, not another `sdlc/run task`.
         s = load_state(self.task) or {}
@@ -134,17 +267,25 @@ class _TaskRun:
     def fast_lane(self, st):
         """An answer needs another component's change: draft it, approve it (AI gate), mark it done, or stop."""
         if _flcs(st, 'pending'):   # an answer needs another component's change: the fast-lane agent drafts it
-            self.run('Fast-lane change (fast-lane agent)', ['flc', self.task])
+            rc = self.run('Fast-lane change (fast-lane agent)', ['flc', self.task], soft=self.hands)
+            if rc != 0 and _flcs(load_state(self.task), 'pending'):   # hands-off: it decides its own questions, once
+                if self.run('Fast-lane change, once more (its agent decides)', ['flc', self.task, '--answer', DECIDE_FLC],
+                            soft=True) != 0 and _flcs(load_state(self.task), 'pending'):
+                    self.stop(f"task — {self.task}: no fast-lane change could be made for "
+                              f"{', '.join(r['question'] for r in _flcs(st, 'pending'))}.", again=False)
             return True
         if _flcs(st, 'open') and self.brief:
             r = _flcs(st, 'open')[0]
             if self.run(f"Fast-lane change {r['id']} — AI gate, merge, done",
-                        ['flc', self.task, '--approve', '--agent']) != 0:
+                        ['flc', self.task, '--approve', '--agent'], soft=self.hands) != 0:
+                if self.hands and not _flcs(load_state(self.task), 'open') or \
+                        self.redraft(load_state(self.task), load_state(self.task)['auto'], 'flc', r['id']):
+                    return True
                 self.stop(f"task — {self.task}: the AI gate did not approve {r['id']} (see above); it is yours to "
                           f"decide.",
                           found=[f"fast-lane change: {r['change_request']['url']}"],
                           nxt=f"review it, then `sdlc/run flc {self.task} --approve`; then `sdlc/run task {self.task}`",
-                          waiting='your review and approval of the fast-lane change')
+                          waiting='your review and approval of the fast-lane change', again=False)
             return True
         if _flcs(st, 'open'):
             r = _flcs(st, 'open')[0]
@@ -169,17 +310,23 @@ class _TaskRun:
     def revision(self, st):
         """An answer needs new artifact versions: draft them, approve them (AI gate), or stop."""
         if _revisions(st, 'pending'):   # an answer needs new versions: the owning agents draft them
-            self.run('Revision (design / test-design / planning agents)', ['revise', self.task])
+            if self.run('Revision (design / test-design / planning agents)', ['revise', self.task], soft=self.hands) != 0 and \
+                    self.run('Revision, once more', ['revise', self.task], soft=True) != 0:
+                self.stop(f"task — {self.task}: the new version its question needs could not be drafted.", again=False)
             return True
         opened = _revisions(st, 'open')
         if opened and self.brief:
             r = opened[0]
-            if self.run(f'Revision {_rev_label(r)} — AI gate', ['revise', self.task, '--approve', '--agent']) != 0:
+            if self.run(f'Revision {_rev_label(r)} — AI gate', ['revise', self.task, '--approve', '--agent'],
+                        soft=self.hands) != 0:
+                if self.hands and not _revisions(load_state(self.task), 'open') or \
+                        self.redraft(load_state(self.task), load_state(self.task)['auto'], 'revise', _rev_label(r)):
+                    return True
                 self.stop(f"task — {self.task}: the AI gate did not approve {_rev_label(r)} (see above); it is yours "
                           f"to decide.",
                           found=[f"revision: {r['change_request']['url']}"],
                           nxt=f"review it, then `sdlc/run revise {self.task} --approve`; then `sdlc/run task {self.task}`",
-                          waiting='your review and approval of the revision')
+                          waiting='your review and approval of the revision', again=False)
             return True
         if opened:
             r = opened[0]
@@ -195,6 +342,8 @@ class _TaskRun:
         if (todo or ftodo) and last in ('S2', 'S3', 'S4'):   # after a failed pipeline, its fix comes first
             parts = []
             if todo:
+                if self.hands:
+                    sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
                 v = max(int(r['version']) for r in todo)
                 fresh = yaml.safe_load(open(PLAN_PATH, encoding='utf-8'))
                 if int(fresh.get('version') or 0) < v or fresh.get('status') != 'approved':
@@ -247,16 +396,20 @@ class _TaskRun:
             os.unlink(msg)
             return True
         if status == 'blocked' or (open_q and (blocking or status == 'partial')):
+            if open_q and self.decide(st, auto):
+                return True
             self.stop(f'task — {self.task}: the agent still has blocking open questions after its own picks.',
                       found=[f"open: {', '.join(open_q)}" if open_q else 'no open question listed (hand-over blocked)',
                              f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}",
                              f'hand-over status: {status or "not stated"}'],
                       nxt=f'answer them: `sdlc/run task {self.task} --answer "Q-…: option …"` (one --answer per '
-                          f'question, or --message <file>); it sends the answers, then goes on')
+                          f'question, or --message <file>); it sends the answers, then goes on', again=not open_q)
         if not st.get('change_request') and not changed_paths(st['worktree']):
             # Nothing to push (PLAN-001/TASK-48: the controls existed; only e2e runs against dev could prove the
             # case). S3 would only refuse; the proof is in the protected branch's pipeline runs.
             cases = ', '.join(self.t.get('tests') or []) or 'its cases'
+            if self.hands and self.run(f'Close without a change ({cases} on dev)', ['close', self.task, '--agent'], soft=True) == 0:
+                return True
             self.stop(f"task — {self.task}: the agent changed nothing (hand-over {status or 'without a status'}).",
                       found=([] if status == 'no_change' else
                              [f"the hand-over says {status or 'nothing'}, but the branch has no commits: treat it as "
@@ -268,7 +421,7 @@ class _TaskRun:
                       nxt=f"when those runs have finished: if {cases} pass, `sdlc/run close {self.task} --evidence "
                           f"<run link> [--evidence …]`; if not, save the failure to a file and `sdlc/run task "
                           f"{self.task} --message <file>`",
-                      waiting='the pipeline runs, then your decision')
+                      waiting='the pipeline runs, then your decision', again=False)
         if status == 'partial':
             print(f'{self.task}: the hand-over says partial with no open question; the pipeline and the review '
                   f'decide whether anything is missing.', flush=True)
@@ -320,12 +473,14 @@ class _TaskRun:
         if open_q and self.brief and not blocking_q:
             print(f"{self.task}: open, not blocking: {', '.join(open_q)}; the autonomous run reviews anyway (they are in "
                   f"the change request for the digest).", flush=True)
+        elif open_q and self.decide(st, auto):
+            return True
         elif open_q:
             self.stop(f'task — {self.task}: the agent\'s last report has open questions; answer them before the review.',
                       found=[f"open: {', '.join(open_q)}",
                              f"its last report: {os.path.relpath(st.get('last_agent_output') or '', ROOT)}"],
                       nxt=f'`sdlc/run task {self.task} --answer "Q-…: option …"` (one per question; it sends the '
-                          f'answers, then goes on), or `sdlc/run review {self.task}` to review anyway')
+                          f'answers, then goes on), or `sdlc/run review {self.task}` to review anyway', again=False)
         n = len(st.get('rounds') or []) + 1
         if self.run(f'S5 Review — round {n} (fresh agent)', ['review', self.task]) != 0 and \
                 load_state(self.task)['steps'][-1] != 'S5':
@@ -349,6 +504,15 @@ class _TaskRun:
         if self.run('S6 Merge', ['merge', self.task]) != 0:
             st2 = load_state(self.task)
             if st2.get('merge_refused') and 'S6' not in st2['steps']:
+                if self.hands and not st2['auto'].get('merge_fix'):   # most often a conflict with what merged meanwhile
+                    st2['auto']['merge_fix'] = True
+                    save_state(self.task, st2)
+                    msg = write_tmp(f"The change is approved, but the platform refused the merge: {st2['merge_refused']}\n\nMerge "
+                                    f"{REMOTE}/{BASE} into this branch, resolve any conflict so that both sides keep working, and "
+                                    f"run your checks. Commit, don't push, and end with your hand-over report.")
+                    self.run('S4 Fix — the merge was refused (agent)', ['fix', self.task, '--message', msg, '--no-post'])
+                    os.unlink(msg)
+                    return True
                 self.stop(f'task — {self.task}: approved, but the platform refused the merge.',
                           found=[f"change request: {st2['change_request']['url']}", st2['merge_refused']],
                           nxt=f'once the reason is gone (a check still running or failed, a conflict): '
@@ -402,11 +566,18 @@ class _TaskRun:
                      ['fix', self.task, '--message', msg, '--no-post'], refund='picks')
             os.unlink(msg)
             return True
+        if self.decide(st, auto):
+            return True
         self.stop(f'task — {self.task}: the review waits on answers only a human can give (findings with `waits_on`).',
-                  found=waited, nxt=nxt, waiting=waiting)
+                  found=waited, nxt=nxt, waiting=waiting, again=False)
 
     def records(self, st, auto):
-        """S6 done: records (S7)."""
+        """S6 done: records (S7). Hands-off mode: first watch what the merge does to the protected branch."""
+        if self.hands and not st.get('watched'):
+            self.run(f'Watch {BASE} after the merge', ['watch', self.task], soft=True)
+            if not load_state(self.task).get('watched'):
+                self.stop(f'task — {self.task}: {BASE} could not be watched after its merge (see above).')
+            return True
         if self.run('S7 Records (review rounds + usage)', ['records', self.task]) != 0:
             self.stop(f'task — {self.task}: records did not finish (see above).',
                       nxt=f'`sdlc/run task {self.task}` again: records resumes')
@@ -414,6 +585,12 @@ class _TaskRun:
 
     def done(self, st, auto):
         """S7 done: the task is done."""
+        if st.get('watched') == 'reverted':
+            set_aside(self.brief, self.task, f"its merge broke {BASE}, and one fix didn't help: it is reverted.",
+                      st.get('watch_found'), (st.get('change_request') or {}).get('url'))
+            self.log.write('SET ASIDE: reverted\n'); self.log.close()
+            report(f'{self.task} is set aside: its merge was reverted.', found=st.get('watch_found'),
+                   nxt='the run goes on with the other tasks', code=ASIDE)
         self.stop(f"task — {self.task} is done: merged, review rounds and usage on {BASE}.",
                   found=[f'full log: {os.path.relpath(self.log_path, ROOT)}',
                          'usage per task: `python3 sdlc/tools/usage_report.py <Brief>`'],
@@ -425,9 +602,21 @@ def cmd_task(a):
     Stops for: open questions still blocking after one round of the agent's own picks, human review or approval,
     escalation, repeated pipeline failures, and anything a step refuses."""
     tr = _TaskRun(a)
+    brief = tr.brief if tr.hands else None
+    if brief and a.task in tasks_aside(brief):
+        report(f'nothing: {a.task} is set aside.', nxt=f'`sdlc/run aside {a.task}` (--retry, --mine or --drop)', ok=False)
     answers = [x.strip() for x in a.answer or [] if x.strip()]
     if answers or a.message or [x for x in getattr(a, 'defer', None) or [] if x.strip()]:
         tr.send_answers(a, answers)
+    while True:
+        try:
+            _drive(a, tr)
+        except _Again:
+            continue
+
+
+def _drive(a, tr):
+    """The steps from where the task is to its end; every path out of it is a report."""
     steps = {'S2': tr.after_agent, 'S4': tr.after_agent, 'S3-failed': tr.pipeline_failed, 'S3': tr.review,
              'S5': tr.after_review, 'S6': tr.records, 'S7': tr.done}
     for _ in range(40):   # a safety bound on the number of steps, not a product limit
@@ -436,6 +625,9 @@ def cmd_task(a):
             if tr.run('S1 Start', ['start', a.task]) != 0:
                 tr.stop(f'task — {a.task}: S1 Start was refused (see above).')
             continue
+        cost = over_cost(tr.brief) if tr.hands else None
+        if cost:
+            report(f'task — {a.task}: {cost}.', nxt='raise autonomy.max_cost_usd in sdlc/run.yaml to go on', waiting='you', code=HALT)
         auto = st.setdefault('auto', {'picks': 0, 'pipeline_fixes': 0, 'reruns': 0})
         last = st['steps'][-1]
 
@@ -448,10 +640,13 @@ def cmd_task(a):
             continue
         if last in ('S2', 'S4', 'S3-failed') and tr.late_answers(st):
             continue
+        if last in ('S2', 'S4', 'S3-failed') and tr.hands and (_outside_blockers(a.task) or ignored_answers(a.task, st)) and \
+                tr.decide(st, auto):   # only a decision moves these: the task's own agent can't make that change
+            continue
         if last in ('S2', 'S4', 'S3-failed'):   # each of these leads to another agent round: is one any use?
             stop_on_outside_blockers(a.task, stop_fn=lambda done, **kw: tr.stop(done.replace('nothing: ', 'task — '),
-                                                                                 **kw))
-            stop_on_ignored_answers(a.task, st, tr.stop)
+                                                                                 **kw, again=False))
+            stop_on_ignored_answers(a.task, st, lambda done, **kw: tr.stop(done, **kw, again=False))
         if last not in steps:
             tr.stop(f'task — {a.task}: unexpected state {last}.')
         steps[last](st, auto)

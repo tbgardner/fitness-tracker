@@ -1,12 +1,15 @@
 """Feature folders (conventions: Feature): what check_feature.py and build_feature.py share.
 
-A feature folder `sdlc/features/<feature>/` holds the consolidated current picture of one product feature:
+A feature folder `sdlc/features/<feature>/` holds the current picture of one product feature, and from a Change
+proposal's consolidation on it is the source of truth for that Change proposal's items (L-063):
   spec.md          stories, acceptance criteria, business rules and NFRs (items keep their Change proposal IDs)
-  tests.yaml       the current test cases of those items, copied from the Test designs (built by build_feature.py)
+  tests.yaml       the current test cases of those items, copied from the Test designs at consolidation
   ux.md            its screens, states and navigation, copied from the UX designs (`<!-- from: … -->` blocks)
   architecture.md  the operations that implement it, plus the Architecture parts that still apply (`from` blocks)
-The folder `product/` is a feature folder too, for what every feature shares; it also holds `theme.yaml` and
-`openapi.yaml`, the current theme and API contract, built by build_feature.py."""
+The folder `product/` is a feature folder too, for what every feature shares; it also holds `theme.yaml`,
+`openapi.yaml` and the Architectures' data files, the current theme, API contract and data, merged in at consolidation.
+A copy is compared with its source once, when it is made (`--consolidating CP-NNN`); after that a fast-lane change edits
+the folder, and the source is history."""
 import copy, glob, os, re
 import yaml
 from sdlc_lib import (all_cases, all_proposals, anchor, artifact_tops, front_matter, md_item, md_section,
@@ -132,19 +135,35 @@ def contract(path, data):
     return yaml.safe_load(open(p, encoding='utf-8')) if p and os.path.isfile(p) else None
 
 
+def contract_operations(doc, arch=None, by_route=None):
+    """operationId -> {'method', 'path', 'covers', 'arch'} of an API contract; with `by_route`, adds to it (a later
+    operation on the same method and path replaces the earlier one)."""
+    by_route = {} if by_route is None else by_route
+    for route, ops in ((doc or {}).get('paths') or {}).items():
+        for method, op in (ops or {}).items():
+            if isinstance(op, dict) and op.get('operationId'):
+                by_route[(method.upper(), route)] = {'id': op['operationId'], 'method': method.upper(), 'path': route,
+                                                     'covers': [str(c) for c in op.get('x-sdlc-covers') or []],
+                                                     'arch': arch}
+    return {o['id']: o for o in by_route.values()}
+
+
 def operations(root, cps):
     """operationId -> {'method', 'path', 'covers', 'arch'} from the contracts of the Architectures of `cps`; a later
     Change proposal's operation on the same method and path replaces the earlier one."""
     by_route = {}
     for aid, p, data in sources(root, cps)['ARCH']:
-        doc = contract(p, data) or {}
-        for route, ops in (doc.get('paths') or {}).items():
-            for method, op in (ops or {}).items():
-                if isinstance(op, dict) and op.get('operationId'):
-                    by_route[(method.upper(), route)] = {'id': op['operationId'], 'method': method.upper(), 'path': route,
-                                                         'covers': [str(c) for c in op.get('x-sdlc-covers') or []],
-                                                         'arch': aid}
+        contract_operations(contract(p, data) or {}, aid, by_route)
     return {o['id']: o for o in by_route.values()}
+
+
+def current_operations(root):
+    """The operations of the current API contract, `product/openapi.yaml` (the source of truth once consolidated,
+    L-063); without that file, those of the consolidated Change proposals' Architectures."""
+    p = os.path.join(features_dir(root), PRODUCT, 'openapi.yaml')
+    if os.path.isfile(p):
+        return contract_operations(yaml.safe_load(open(p, encoding='utf-8')) or {})
+    return operations(root, consolidated_cps(root))
 
 
 def consolidated_supersessions(root):
@@ -168,18 +187,30 @@ def current_cases(root, cps):
     return out
 
 
-def build_tests(root, name, spec_text, old=None):
-    """The tests.yaml of a feature: every current case that verifies an item of its spec.md, in Test design order;
-    `untested` keeps the reasons already written for ACs no case verifies."""
+def build_tests(root, name, spec_text, old=None, cp=None):
+    """The tests.yaml of a feature. Without `old`: every current case of its Change proposals' Test designs that
+    verifies an item of its spec.md, in Test design order. With `old` and `cp` (consolidating `cp`, L-063): the cases
+    already there, less those that verify no item of spec.md any more or only superseded items, then `cp`'s current
+    cases of spec.md's items, in place of an older copy. With `old` alone: the cases already there, unchanged (the
+    folder owns them). `untested` keeps the reasons already written for ACs no case verifies."""
     fm = front_matter(spec_text) or {}
     cps = [str(c) for c in fm.get('change_proposals') or []]
     items = set(spec_items(spec_text))
-    cases = []
-    for ref, c in current_cases(root, cps).items():
-        if items & set(c.get('verifies') or []):
-            row = {'id': ref}
-            row.update({k: v for k, v in c.items() if k != 'id'})
-            cases.append(row)
+
+    def row(ref, c):
+        r = {'id': ref}
+        r.update({k: v for k, v in c.items() if k != 'id'})
+        return r
+    if old is None:
+        cases = [row(ref, c) for ref, c in current_cases(root, cps).items() if items & set(c.get('verifies') or [])]
+    else:
+        cases = [c for c in old.get('cases') or [] if isinstance(c, dict)]
+        if cp:
+            sup = consolidated_supersessions(root)
+            new = {ref: c for ref, c in current_cases(root, [cp]).items() if items & set(c.get('verifies') or [])}
+            cases = [c for c in cases if c.get('id') not in new and items & set(c.get('verifies') or [])
+                     and not all(v in sup for v in c.get('verifies') or [])]
+            cases += [row(ref, c) for ref, c in new.items()]
     verified = {v for c in cases for v in c.get('verifies') or []}
     reasons = {u.get('item'): u.get('reason') for u in (old or {}).get('untested') or [] if isinstance(u, dict)}
     untested = [{'item': i, 'reason': reasons.get(i) or ''} for i in spec_items(spec_text)
@@ -330,9 +361,10 @@ def consolidated_cps(root):
     return sorted(cps)
 
 
-def product_theme(root):
-    """The theme of the latest approved UX design of a consolidated Change proposal: (UXD id, theme data) or None."""
-    cps = consolidated_cps(root)
+def product_theme(root, cps=None):
+    """The theme of the latest approved UX design of the consolidated Change proposals (or of `cps`): (UXD id, theme
+    data) or None."""
+    cps = consolidated_cps(root) if cps is None else cps
     best = None
     for uid, p, data in sources(root, cps)['UXD']:
         f = data.get('theme')
@@ -342,12 +374,19 @@ def product_theme(root):
     return best
 
 
-def product_contract(root):
-    """The current API contract: the contracts of the consolidated Change proposals' Architectures merged in order
-    (a later operation on the same method and path, or a later component of the same name, replaces the earlier one);
-    the header (openapi, info, servers, …) is the latest contract's that has paths. None without any path."""
-    cps = consolidated_cps(root)
+def product_contract(root, cps=None, base=None):
+    """The current API contract: the contracts of the consolidated Change proposals' Architectures (or of `cps`) merged
+    in order into `base` (the contract already there, when consolidating one Change proposal, L-063); a later operation
+    on the same method and path, or a later component of the same name, replaces the earlier one; the header (openapi,
+    info, servers, …) is the latest contract's that has paths. None without any path."""
+    cps = consolidated_cps(root) if cps is None else cps
     merged, header = {'paths': {}, 'components': {}}, None
+    if base:
+        for route, ops in (base.get('paths') or {}).items():
+            merged['paths'][route] = copy.deepcopy(ops or {})
+        for sect, entries in (base.get('components') or {}).items():
+            merged['components'][sect] = copy.deepcopy(entries or {})
+        header = {k: v for k, v in base.items() if k not in ('paths', 'components')}
     for aid, p, data in sources(root, cps)['ARCH']:
         doc = contract(p, data) or {}
         for route, ops in (doc.get('paths') or {}).items():
@@ -362,4 +401,22 @@ def product_contract(root):
     out['paths'] = merged['paths']
     if merged['components']:
         out['components'] = merged['components']
+    return out
+
+
+def data_name(arch_id, fname):
+    """The name of an Architecture's data file in `product/`: ARCH-001-catalogue.yaml -> catalogue.yaml."""
+    return re.sub(r'^' + re.escape(arch_id) + r'-', '', os.path.basename(fname))
+
+
+def product_data(root, cps=None):
+    """name in product/ -> (ARCH id, data) of the `data_files` of the consolidated Change proposals' Architectures (or of
+    `cps`); a later Architecture's file of the same name replaces the earlier one."""
+    cps = consolidated_cps(root) if cps is None else cps
+    out = {}
+    for aid, p, data in sources(root, cps)['ARCH']:
+        for f in data.get('data_files') or []:
+            fp = os.path.join(os.path.dirname(p), str(f))
+            if os.path.isfile(fp):
+                out[data_name(aid, f)] = (aid, yaml.safe_load(open(fp, encoding='utf-8')))
     return out

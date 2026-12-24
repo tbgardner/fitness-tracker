@@ -8,9 +8,12 @@ Plan rule 14: every test level above unit that a test task writes has a `harness
 cases at that level depends on it (errors); a plan with no `harness_for` at all, from before the rule, gets a warning.
 Plan rule 17: a feature with a UX design lists it in parents, and its agent tasks that build UI components cite it in
 `context`; an Architecture with UI components and no UX design gets a warning.
+Plan rule 19: in a Plan of a Brief that runs hands-off (sdlc/run.yaml → autonomy), every human task is `when: setup` (depends on
+no agent task, has its runbook) or `when: final` (no agent task depends on it, in the last milestone), so the agents never wait
+for a person once they have started.
 Exit code 1 on any error."""
 import os, re, sys, yaml
-from sdlc_lib import find_root, load_scope, matches, overlaps, context_form_ok, retired_cases
+from sdlc_lib import run_mode, find_root, load_scope, matches, overlaps, context_form_ok, retired_cases
 plan_p, spec_p, des_p, api_p, tst_p = sys.argv[1:6]
 plan = yaml.safe_load(open(plan_p)); S, D = open(spec_p).read(), open(des_p).read()
 api = yaml.safe_load(open(api_p)); tst = yaml.safe_load(open(tst_p))
@@ -114,6 +117,35 @@ for t in plan['tasks']:
     if t.get('type') == 'release' and LAUNCH.search(words):
         warn.append(f"{t['id']} ({t.get('title')}) looks like a launch: submitting to the stores, store listings and "
                     f"production rollout are the release step's (`sdlc/run release`), not a Plan task (Plan rule 18)")
+# Plan rule 19: in a hands-off run, human work is done before the agents start or after they have finished
+for t in plan['tasks']:
+    if t.get('when') not in (None, 'setup', 'final'): err.append(f"{t['id']}: when must be setup or final (Plan rule 19)")
+    elif t.get('when') and t['executor'] != 'human': err.append(f"{t['id']}: when is for human tasks only (Plan rule 19)")
+    if t.get('verify') and (t['executor'] != 'human' or not all(isinstance(c, str) for c in t['verify'])):
+        err.append(f"{t['id']}: verify is a human task's list of commands (Plan rule 19)")
+if run_mode(find_root(os.path.dirname(os.path.abspath(plan_p))), plan['id']) == 'hands_off':
+    human = {t['id']: t.get('when') for t in plan['tasks'] if t['executor'] == 'human'}
+    last_ms = plan['milestones'][-1]['id']
+    for t in plan['tasks']:
+        tid, deps = t['id'], [d for d in t['depends_on'] if d in tasks]
+        if tid not in human:
+            err += [f'{tid}: an agent task depends on {d}, a human task that is not setup (Plan rule 19)' for d in deps
+                    if d in human and human[d] != 'setup']
+            if t['type'] == 'release':
+                err.append(f'{tid}: a release task in a hands-off Plan: agents never touch prod or a store (Plan rule 19)')
+            if re.search(r'\b(to|in|on|against) (the )?prod(uction)?\b', f"{t['title']} {' '.join(map(str, t.get('definition_of_done') or []))}", re.I):
+                warn.append(f'{tid}: names production; agents never touch prod: move that check to a final human task (Plan rule 19)')
+            continue
+        if not human[tid]:
+            err.append(f'{tid}: a human task needs `when: setup` or `when: final` (Plan rule 19)')
+        elif human[tid] == 'setup':
+            err += [f'{tid}: a setup task depends on {d}, which is not setup (Plan rule 19)' for d in deps if human.get(d) != 'setup']
+            if not t.get('verify'):
+                warn.append(f'{tid}: no `verify` command shows that its outputs exist (Plan rule 19)')
+        elif t['milestone'] != last_ms:
+            err.append(f'{tid}: a final task belongs to the last milestone, {last_ms} (Plan rule 19)')
+        if not os.path.isfile(os.path.join(runbooks, f'{tid}.md')):
+            err.append(f'{tid}: no runbook runbooks/{tid}.md: the person does it without an agent to ask (Plan rule 19)')
 # Plan rule 14: harness first
 levels = set((tst.get('strategy') or {}).get('levels') or {})
 harness = {t['id']: set(t.get('harness_for') or []) for t in plan['tasks'] if t.get('harness_for')}

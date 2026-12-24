@@ -34,7 +34,8 @@ Status: **decided and built 2026-12-15** (Tiberiu, PM and tech lead; LESSONS L-0
    a new version or a fast-lane change).
 4. **Questions: decide, log, continue.** An agent decides its open questions itself, records each as "Decided by the
    agent (to confirm)", and the work goes on. Each decision goes to the digest, where the human confirms or overturns
-   them in a batch. The run stops for a question only when the answer would change an approved Brief or Change proposal, or would
+   them in a batch: the planning decisions before the first task (L-077), the others before a milestone's sign-off. The
+   run stops for a question only when the answer would change an approved Brief or Change proposal, or would
    hit a hard stop.
 5. **Runner.** One long command on the human's Mac, on their Claude plan: `sdlc/run auto BRF-NNN`. No cloud runner
    (no API billing).
@@ -56,6 +57,7 @@ Status: **decided and built 2026-12-15** (Tiberiu, PM and tech lead; LESSONS L-0
 | Starting each step's agent (Change proposal, Architecture, Test design, Plan) | `sdlc/run auto` drafts the next artifact as soon as its parents are approved |
 | Gates: Change proposal, UX design | Unchanged: the PM approves (`sdlc/run approve`); `auto` waits and says so |
 | Gates: Architecture, Test design, Plan | Gate-review agent (`sdlc/run approve ID --agent`); a human gate only on `needs_human` |
+| Approved Plan, before its first task | `auto` stops once while a planning decision isn't confirmed, or overturned and redone (L-077) |
 | Start signal per task or wave | `auto` starts the next ready task after each merge, in Plan order, waves as today |
 | Open questions still blocking after the agent's picks | Decided and logged; stop only for a Brief/Change proposal change or a hard stop |
 | Human review: first task of a milestone | AI review |
@@ -86,6 +88,8 @@ Status: **decided and built 2026-12-15** (Tiberiu, PM and tech lead; LESSONS L-0
 - One entry per thing the human didn't decide: an agent's decision on a question, an AI gate approval, a review mode
   the autonomous run relaxed. Fields: `id` (`D-n`), `at`, `kind`, `subject`, `text`, `link`, `status: to_confirm |
   confirmed | overturned`.
+- A drafting agent's own answers ("Decided by the agent (to confirm)") become entries when the AI gate approves the
+  artifact, one per question; a human who approves it has accepted them (L-077).
 - Each entry is committed in the change request that creates it (a task's records, an approval), so the digest on the
   protected branch is complete and nothing is local-only.
 - `sdlc/run digest BRF-NNN` lists what is still `to_confirm`; `--confirm D-1,D-2|all` and `--overturn D-n --message
@@ -117,7 +121,8 @@ A loop that reads the artifacts and the task state, does the next thing, logs ea
 3. Change proposal approved → `draft test-design --part cases` and `draft architecture`, then their AI gates; UX design not approved
    → stop for the UX step, after the others.
 4. Architecture, Test design and UX design approved → `draft test-design --part strategy`, `draft plan`, AI gates.
-5. Plan approved → the Plan's waves in order, as `sdlc/run wave next`, with the autonomous rules (decisions, AI
+5. Plan approved, no task started → stop while a digest entry is `to_confirm`, or an overturned one's artifact has no newer
+   version (L-077). Then the Plan's waves in order, as `sdlc/run wave next`, with the autonomous rules (decisions, AI
    gates for revisions and fast-lane records); `sdlc/run task` keeps its fix loops and limits.
 6. A milestone's last task merged → `sdlc/run accept MS-n` → stop for the PM's sign-off, which waits until the milestone's
    digest entries are confirmed or overturned (conventions: Acceptance rule 9); after it, the next milestone.
@@ -146,10 +151,23 @@ of the keychain.
 
 All five were built on 2026-12-15, in one change (L-032).
 
+## Hands-off mode (2026-12-24, L-085)
+Decided by Tiberiu after BRF-002, whose implementation stopped 33 times: 11 human reviews, 8 questions, 6 runbooks, 5 crashes
+or failed steps, 3 sign-offs. Planning keeps its gates. Then the human does the setup, agents do everything else, and the
+human approves once at the end. The rules are in the orchestrator card (Hands-off mode); why they are as they are:
+
+- **Set aside instead of stop.** One task that needs the human shouldn't stop the others, and the list of what no agent may do
+  (money, accounts, secrets, production, stored data, weaker tests) stays as short and as hard as in the other modes.
+- **Two reviewers instead of the human's.** The second is told what the human would look for, and judges on
+  its own. It costs one review per sensitive change, not per change.
+- **A deciding agent instead of a third pick.** The asking agent already failed to settle the question twice. Another model, that
+  only reads, decides, and may name another component or artifact than the question did.
+- **Start over once.** After three rounds the agent and its context are often the problem. The second try gets a summary of the
+  first one's findings, not its code.
+- **Watch, fix, revert.** Later tasks build on the protected branch, so a merge that breaks it can't wait until the end.
+- **The cost is the bound,** not actions or hours: a run may take days of waiting for pipelines at no cost.
+- **Exit codes** between the commands: 4 for a task that is set aside, 5 for a run that has to stop.
+
 ## Still open
-- A question whose answer needs a new Architecture, Test design or Plan version (`changes_artifact`) still stops the task:
-  the agent can't queue a revision by itself; the human's answer does, and the AI gate then approves the revision.
-- A findings round for revisions and fast-lane records the gate doesn't approve.
-- A cost bound per run (`max_cost_usd`, from the usage ledger's estimates).
-- Whether the PM should get a notification when `auto` stops (macOS notification, email).
-- Whether a cloud runner is worth its API cost once the Mac runner has been tried on BRF-003.
+- Whether a cloud runner is worth its API cost once the Mac runner has been tried.
+- Whether the second reviewer finds enough to be worth its cost: compare its findings after the first hands-off Brief.

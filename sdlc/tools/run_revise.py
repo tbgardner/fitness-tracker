@@ -3,7 +3,7 @@ owning agents on one branch, then approved and merged with `--approve`."""
 import datetime, glob, hashlib, os, re, subprocess, sys, yaml
 import question_text
 from run_core import (ART_ID, BASE, PLAN, PLAN_ID, PLAN_PATH, QID, REMOTE, ROOT, STATE_DIR, _await_head,
-    _finish_bookkeeping, ai_gate_allowed, autonomy_for, card_version, load_state, merged_tasks, need_state, need_task,
+    _finish_bookkeeping, ai_gate_allowed, autonomy_for, card_version, hands_off_for, load_state, merged_tasks, need_state, need_task,
     open_tasks, platform, report, role_for, run_agent, save_state, sh, write_tmp)
 from run_gates import ART_DIR, _approval_problems, _approved_text, _artifact_meta, _gate_approve
 
@@ -442,7 +442,7 @@ def _stage_checks(kind, aid, wt, base, old_text, new_v, h, moved, task):
     context packets of the changed tasks. Returns (problems, changed tasks)."""
     problems = []
     rel = _art_rel(aid)
-    files = set(sh(['git', 'diff', '--name-only', f'{base}..HEAD'], cwd=wt).stdout.split())
+    files = set(sh(['git', 'diff', '--name-only', '--no-renames', f'{base}..HEAD'], cwd=wt).stdout.split())
     if not files:
         return ['no commit with the revision'], []
     art_dir = os.path.dirname(rel)
@@ -802,7 +802,9 @@ def _revise_approve(a, st):
                     report(f'nothing: {aid} has a human gate (autonomy.human_gates).',
                            nxt=f'review it, then `sdlc/run revise {a.task} --approve`', ok=False)
                 try:
-                    new, extra, who = _gate_approve(aid, rel, wt, meta, text, today, parts, subject=f'{PLAN_ID}/{a.task}')
+                    new, extra, who = _gate_approve(aid, rel, wt, meta, text, today, parts, subject=f'{PLAN_ID}/{a.task}',
+                                                    risk='changed planning documents'
+                                                    if hands_off_for(f'{PLAN_ID}/{a.task}') else None)
                 except SystemExit:
                     _drop_approvals(wt)
                     raise

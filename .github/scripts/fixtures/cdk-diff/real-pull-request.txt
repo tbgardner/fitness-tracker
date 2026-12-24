@@ -1,0 +1,167 @@
+Stack fitness-dev-edge (aws://***/us-east-1)
+There were no differences
+
+
+Stack fitness-dev (aws://***/eu-central-1)
+IAM Statement Changes
+IAM Policy Changes
+(NOTE: There may be security-related changes not in this list. See https://github.com/aws/aws-cdk/issues/1299)
+
+Resources
+[-] AWS::Lambda::LayerVersion WebHosting/WebApp/AwsCliLayer WebHostingWebAppAwsCliLayer43D5BE6D destroy
+[-] Custom::CDKBucketDeployment WebHosting/WebApp/CustomResource WebHostingWebAppCustomResource60057FAC destroy
+[-] AWS::IAM::Role Custom::CDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C/ServiceRole CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CServiceRole89A01265 destroy
+[-] AWS::IAM::Policy Custom::CDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C/ServiceRole/DefaultPolicy CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CServiceRoleDefaultPolicy88902FDF destroy
+[-] AWS::Lambda::Function Custom::CDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C81C01536 destroy
+[-] AWS::Logs::LogGroup Custom::CDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C/Resource/LogGroup CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CLogGroupB5308BD8 destroy
+[-] AWS::Lambda::Version AccountDeletion/Function/CurrentVersion AccountDeletionFunctionCurrentVersion622CB1F7dad958dcea1a15d620850f6f4267a8db destroy
+[-] AWS::Lambda::Version ApiService/Function/CurrentVersion ApiServiceFunctionCurrentVersion15E33D82bd0327784c737a07d19d88bffa7cbd3c destroy
+[+] AWS::Lambda::Version AccountDeletion/Function/CurrentVersion AccountDeletionFunctionCurrentVersion622CB1F7b84019de9b39e551d8fec6eff245a22a
+[+] AWS::Lambda::Version ApiService/Function/CurrentVersion ApiServiceFunctionCurrentVersion15E33D825a48a1ffe18cfea4d67889fed0992d39
+[~] AWS::Lambda::Function CodeCatcher/Function CodeCatcherFunctionDF6612B8
+ ├─ [~] Code
+ │   └─ [~] .S3Key:
+ │       ├─ [-] aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+ │       └─ [+] aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754.zip
+ └─ [~] Metadata
+     └─ [~] .aws:asset:path:
+         ├─ [-] asset.aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+         └─ [+] asset.aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754
+[~] AWS::Lambda::Function PreSignUp/Function PreSignUpFunction6B7BF12F
+ ├─ [~] Code
+ │   └─ [~] .S3Key:
+ │       ├─ [-] aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+ │       └─ [+] aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754.zip
+ └─ [~] Metadata
+     └─ [~] .aws:asset:path:
+         ├─ [-] asset.aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+         └─ [+] asset.aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754
+[~] AWS::S3::Bucket WebHosting/Bucket WebHostingBucket99388AAB
+ └─ [-] Tags
+     └─ [{"Key":"aws-cdk:cr-owned:d63b8832","Value":"true"}]
+[~] AWS::Lambda::Function AccountDeletion/Function AccountDeletionFunction6057363C
+ ├─ [~] Code
+ │   └─ [~] .S3Key:
+ │       ├─ [-] aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+ │       └─ [+] aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754.zip
+ └─ [~] Metadata
+     └─ [~] .aws:asset:path:
+         ├─ [-] asset.aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+         └─ [+] asset.aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754
+[~] AWS::Lambda::Alias AccountDeletion/LiveAlias AccountDeletionLiveAliasD71B359B
+ └─ [~] FunctionVersion
+     └─ [~] .Fn::GetAtt:
+         └─ @@ -1,4 +1,4 @@
+            [ ] [
+            [-]   "AccountDeletionFunctionCurrentVersion622CB1F7dad958dcea1a15d620850f6f4267a8db",
+            [+]   "AccountDeletionFunctionCurrentVersion622CB1F7b84019de9b39e551d8fec6eff245a22a",
+            [ ]   "Version"
+            [ ] ]
+[~] AWS::Lambda::Function ApiService/Function ApiServiceFunction5DD13D1D
+ ├─ [~] Code
+ │   └─ [~] .S3Key:
+ │       ├─ [-] aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+ │       └─ [+] aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754.zip
+ └─ [~] Metadata
+     └─ [~] .aws:asset:path:
+         ├─ [-] asset.aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+         └─ [+] asset.aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754
+[~] AWS::Lambda::Alias ApiService/LiveAlias ApiServiceLiveAliasFAE4C8E6
+ └─ [~] FunctionVersion
+     └─ [~] .Fn::GetAtt:
+         └─ @@ -1,4 +1,4 @@
+            [ ] [
+            [-]   "ApiServiceFunctionCurrentVersion15E33D82bd0327784c737a07d19d88bffa7cbd3c",
+            [+]   "ApiServiceFunctionCurrentVersion15E33D825a48a1ffe18cfea4d67889fed0992d39",
+            [ ]   "Version"
+            [ ] ]
+
+Omitted 3 changes because they are likely mangled non-ASCII characters. Use --strict to print them.
+
+
+Stack fitness-prod-edge (aws://***/us-east-1)
+There were no differences
+
+
+Stack fitness-prod (aws://***/eu-central-1)
+IAM Statement Changes
+IAM Policy Changes
+(NOTE: There may be security-related changes not in this list. See https://github.com/aws/aws-cdk/issues/1299)
+
+Resources
+[-] AWS::Lambda::LayerVersion WebHosting/WebApp/AwsCliLayer WebHostingWebAppAwsCliLayer43D5BE6D destroy
+[-] Custom::CDKBucketDeployment WebHosting/WebApp/CustomResource WebHostingWebAppCustomResource60057FAC destroy
+[-] AWS::IAM::Role Custom::CDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C/ServiceRole CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CServiceRole89A01265 destroy
+[-] AWS::IAM::Policy Custom::CDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C/ServiceRole/DefaultPolicy CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CServiceRoleDefaultPolicy88902FDF destroy
+[-] AWS::Lambda::Function Custom::CDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C81C01536 destroy
+[-] AWS::Logs::LogGroup Custom::CDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C/Resource/LogGroup CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756CLogGroupB5308BD8 destroy
+[-] AWS::Lambda::Version AccountDeletion/Function/CurrentVersion AccountDeletionFunctionCurrentVersion622CB1F7dad958dcea1a15d620850f6f4267a8db destroy
+[-] AWS::Lambda::Version ApiService/Function/CurrentVersion ApiServiceFunctionCurrentVersion15E33D82bd0327784c737a07d19d88bffa7cbd3c destroy
+[+] AWS::Lambda::Version AccountDeletion/Function/CurrentVersion AccountDeletionFunctionCurrentVersion622CB1F7b84019de9b39e551d8fec6eff245a22a
+[+] AWS::Lambda::Version ApiService/Function/CurrentVersion ApiServiceFunctionCurrentVersion15E33D825a48a1ffe18cfea4d67889fed0992d39
+[~] AWS::Lambda::Function MailForwarder/Function MailForwarderFunction4B697BAA
+ ├─ [~] Code
+ │   └─ [~] .S3Key:
+ │       ├─ [-] aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+ │       └─ [+] aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754.zip
+ └─ [~] Metadata
+     └─ [~] .aws:asset:path:
+         ├─ [-] asset.aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+         └─ [+] asset.aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754
+[~] AWS::Lambda::Function PreSignUp/Function PreSignUpFunction6B7BF12F
+ ├─ [~] Code
+ │   └─ [~] .S3Key:
+ │       ├─ [-] aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+ │       └─ [+] aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754.zip
+ └─ [~] Metadata
+     └─ [~] .aws:asset:path:
+         ├─ [-] asset.aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+         └─ [+] asset.aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754
+[~] AWS::S3::Bucket WebHosting/Bucket WebHostingBucket99388AAB
+ └─ [-] Tags
+     └─ [{"Key":"aws-cdk:cr-owned:b62dd767","Value":"true"}]
+[~] AWS::Lambda::Function AccountDeletion/Function AccountDeletionFunction6057363C
+ ├─ [~] Code
+ │   └─ [~] .S3Key:
+ │       ├─ [-] aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+ │       └─ [+] aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754.zip
+ └─ [~] Metadata
+     └─ [~] .aws:asset:path:
+         ├─ [-] asset.aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+         └─ [+] asset.aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754
+[~] AWS::Lambda::Alias AccountDeletion/LiveAlias AccountDeletionLiveAliasD71B359B
+ └─ [~] FunctionVersion
+     └─ [~] .Fn::GetAtt:
+         └─ @@ -1,4 +1,4 @@
+            [ ] [
+            [-]   "AccountDeletionFunctionCurrentVersion622CB1F7dad958dcea1a15d620850f6f4267a8db",
+            [+]   "AccountDeletionFunctionCurrentVersion622CB1F7b84019de9b39e551d8fec6eff245a22a",
+            [ ]   "Version"
+            [ ] ]
+[~] AWS::Lambda::Function ApiService/Function ApiServiceFunction5DD13D1D
+ ├─ [~] Code
+ │   └─ [~] .S3Key:
+ │       ├─ [-] aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+ │       └─ [+] aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754.zip
+ └─ [~] Metadata
+     └─ [~] .aws:asset:path:
+         ├─ [-] asset.aa9dbdbb0666e1337f3a2403fd7d64241ea646ea63b54a8848cdd031d6f25eb5.zip
+         └─ [+] asset.aedf6a657b115a6e75428550940547c3d3926054c9a196e6304a28794fab2754
+[~] AWS::Lambda::Alias ApiService/LiveAlias ApiServiceLiveAliasFAE4C8E6
+ └─ [~] FunctionVersion
+     └─ [~] .Fn::GetAtt:
+         └─ @@ -1,4 +1,4 @@
+            [ ] [
+            [-]   "ApiServiceFunctionCurrentVersion15E33D82bd0327784c737a07d19d88bffa7cbd3c",
+            [+]   "ApiServiceFunctionCurrentVersion15E33D825a48a1ffe18cfea4d67889fed0992d39",
+            [ ]   "Version"
+            [ ] ]
+
+Omitted 2 changes because they are likely mangled non-ASCII characters. Use --strict to print them.
+
+
+Stack fitness-account (aws://***/eu-central-1)
+There were no differences
+
+
+✨  
