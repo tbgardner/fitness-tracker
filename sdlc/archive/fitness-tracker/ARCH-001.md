@@ -2,7 +2,7 @@
 id: ARCH-001
 type: architecture
 title: "Fitness tracker — architecture, data model and API"
-version: 27
+version: 28
 status: approved
 parents:
   - id: CP-001
@@ -14,9 +14,9 @@ data_files:
 owner: "Tiberiu (tech lead)"
 drafted_by: "AI (architecture agent)"
 created: 2026-11-19
-updated: 2026-12-18
-approved_by: "Tiberiu Gradinariu, through FLC-048"
-approved_at: 2026-12-18
+updated: 2026-12-24
+approved_by: "Tiberiu Gradinariu, through FLC-068"
+approved_at: 2026-12-24
 ---
 
 # Fitness tracker — Architecture
@@ -438,3 +438,4 @@ Every acceptance criterion in CP-001 is covered either by an API operation (`x-s
 | 25 | 2026-12-18 | Claude (project thread), for the tech lead | FLC-047: §10 the dev code catcher counts each month's sign-ups (`SIGNUPS` / `yyyy-MM` in its table, UpdateItem ADD); its role gains UpdateItem; the tests stop signing up new users at a cap (TST-001 test_data). No change to components, API or data; v24 was approved on 2026-12-18 by Tiberiu Gradinariu, through FLC-046 |
 | 26 | 2026-12-18 | Claude (project thread), for the tech lead | FLC-048: §8 [CP-001/NFR-4](CP-001.md#nfr-4) the account-level stack also alerts at 100% of actual and forecast monthly cost, on a daily cost over $1 and on cost anomalies per service; [COMP-10](#comp-10) and [D-9](#d-9) name the cost alerts. The $10 limit and the 80% alert don't change. No change to components, API or data; v25 was approved on 2026-12-18 by Tiberiu Gradinariu, through FLC-047 |
 | 27 | 2026-12-20 | Claude (project thread), for the tech lead | FLC-054: [D-12](#d-12) and §10: a merge to `main` deploys code to dev only; the post-deployment tests and the prod deployment run only in a deploy run started by hand from `main` (input `deploy_prod`), so merges don't wait for the tests and test runs create Cognito users only when started. No change to components, API or data; v26 was approved on 2026-12-18 by Tiberiu Gradinariu, through FLC-048 |
+| 28 | 2026-12-24 | Claude (project thread), for the tech lead | FLC-068 (ARCH-003/Q-4): the `servers` entry of ARCH-001.openapi.yaml is the prod API address https://api.fiare.app instead of the generated-address template. No operation, schema, component or data change; the contract stays 2.2.1. v27 was approved on 2026-12-20 by Tiberiu Gradinariu, through FLC-054 |
