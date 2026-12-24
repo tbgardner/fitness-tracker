@@ -1,0 +1,74 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the tech lead):
+# `sdlc/run flc` can't make it, because contracts/openapi.yaml and ROADMAP.md belong to no component of sdlc/scope.yaml.
+# ARCH-001 is archived; Fast lane rule 7 (framework L-059) lets this record change it in place.
+
+id: FLC-068
+version: 1
+type: maintenance          # documentation only: no product, infrastructure or test behaviour changes
+title: "Name the domain addresses in the API contract and the roadmap"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-24: #656 merged (a78563e)
+resolves_questions: [PLAN-003/Q-TASK-29-1]
+origin: >
+  ARCH-003/Q-4, answer (a), and PLAN-003/Q-1: a fast-lane change makes the contract and the roadmap stop naming generated addresses
+  before TASK-29. It was never drafted, so PLAN-003/TASK-29 stopped with Q-TASK-29-1 (2026-12-24): TC-7.3.1 finds the
+  execute-api template in contracts/openapi.yaml and *.cloudfront.net in ROADMAP.md, which no Plan task may change. The question
+  says needs_change_in acceptance_tests, but that is only its rejected option (b): the test is right and does not change.
+created: 2026-12-24
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-003/US-7.AC-3]
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # only the contract's `servers` entry
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the address is ARCH-003 D-4, already approved
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes:
+  - artifact: ARCH-001
+    from_version: 27
+    to_version: 28
+    change: >-
+      ARCH-001.openapi.yaml: the `servers` entry is https://api.fiare.app instead of the generated-address template with its apiId
+      variable. The contract's version stays 2.2.1.
+
+task:
+  id: FLC-068/TASK-1
+  title: "Name the domain addresses in the API contract and the roadmap"
+  type: docs
+  executor: agent
+  size: S
+  review: human
+  covers: [CP-003/US-7.AC-3]
+  tests: []                  # TC-7.3.1 passes only with TASK-29's part as well
+  writes_tests: []
+  components: [COMP-11]      # nearest owner; contracts/ and ROADMAP.md are in no component of sdlc/scope.yaml
+  context:
+    - "ARCH-003 §14 Q-4"
+    - "PLAN-003 Q-1"
+    - "contracts/sources.yaml: contracts/openapi.yaml is a copy of ARCH-001.openapi.yaml"
+  change: >
+    The `servers` entry of ARCH-001.openapi.yaml becomes https://api.fiare.app; contracts/openapi.yaml is copied from it and
+    sdlc/features/product/openapi.yaml is rebuilt from it (build_feature.py --product). ROADMAP.md item 1 names https://fiare.app
+    instead of *.cloudfront.net. The other generated addresses are TASK-29's.
+  definition_of_done:
+    - "contracts/openapi.yaml and ROADMAP.md have no match for cloudfront.net or execute-api"
+    - "contracts/openapi.yaml equals ARCH-001.openapi.yaml"
+    - "All existing tests pass"
+    - "sdlc validators pass"
+    - "Q-TASK-29-1 is closed on PLAN-003/TASK-29 as resolved by FLC-068"
+
+approvals:
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-24 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

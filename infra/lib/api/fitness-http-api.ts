@@ -29,7 +29,7 @@ export interface FitnessHttpApiProps {
   readonly corsAllowedOrigin: string;
   /**
    * The API address (ARCH-003 D-4, §3.1). When given, the API gets a custom domain name with a regional certificate (TLS 1.2),
-   * an API mapping of the `$default` stage and A and AAAA alias records in the zone, and its generated `execute-api` endpoint is
+   * an API mapping of the `$default` stage and A and AAAA alias records in the zone, and its generated endpoint is
    * disabled. Without it, the API keeps the generated endpoint.
    */
   readonly domain?: { readonly apiHost: string; readonly zone: IHostedZone };

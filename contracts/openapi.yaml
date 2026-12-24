@@ -8,10 +8,8 @@ info:
     token's `sub` claim; ids belonging to other users return 404.
   x-sdlc-artifact: ARCH-001
 servers:
-  - url: https://{apiId}.execute-api.eu-central-1.amazonaws.com
-    description: Default API Gateway address (no custom domain in v1, ARCH-001 Q-1)
-    variables:
-      apiId: { default: replace-at-deploy }
+  - url: https://api.fiare.app
+    description: The prod API address (ARCH-003 D-4)
 security:
   - cognitoJwt: []
 
