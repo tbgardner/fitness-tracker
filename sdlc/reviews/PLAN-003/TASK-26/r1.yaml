@@ -1,0 +1,87 @@
+id: REV-TASK-26-r1
+type: review
+task: PLAN-003/TASK-26
+change_request: "pull request #643"
+commit: "79003eccf19fa1d725c45388fd49c3a7909cb375"
+round: 1
+date: 2026-12-24
+packet: "94d0c5dc8fe63f6af6f94b44c3874fb4ef1c00465cf5d23f90aeb227b897e11f"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "CDK synth and diff", "Kotlin unit tests": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)", "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # the task has no cases (tests: []); check_cases.py runs in "sdlc validators": success
+  contract: pass           # "Acceptance gate (unit, contract, ui, infra)": success
+  security_scan: "not run (the pull request pipeline has no separate security-scan job)"
+  scope: pass              # "sdlc validators" (check_change.py): success; the diff touches only COMP-4 paths
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@7 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-003/US-4.AC-1
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:31 SES_SENDER: fromEmail no-reply@fiare.app, fromName Fiare, sesRegion eu-central-1, sesVerifiedDomain fiare.app"
+        - "infra/lib/identity/fitness-user-pool.ts:88 prod uses UserPoolEmail.withSES(SES_SENDER), dev keeps withCognito() plus the custom sender trigger"
+        - "infra/lib/identity/fitness-user-pool.ts:28,77 subject 'Verify your new Fiare account' and the code flow are unchanged"
+        - "infra/test/identity/identity.test.ts:80 'D-5: prod sends through SES as \"Fiare\" <no-reply@fiare.app> in eu-central-1; dev has none of it'"
+        - "Real delivery is confirmed by TC-4.1.1 and TC-4.1.2 in TASK-31 after the deploy (DoD item 2)"
+    - id: CP-003/US-4.AC-2
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:77,88 only the sender changes; verification by a 6-digit code (VerificationEmailStyle.CODE) is unchanged"
+        - "The account is out of the SES sandbox in eu-central-1: tests/acceptance/src/manual/TC-4.2.2.md Record, and sdlc/reviews/PLAN-003/TASK-24/human.yaml (TASK-24 confirmed 2026-12-24)"
+        - "Real sign-up with an unverified address is confirmed by TC-4.2.1 in TASK-31 after the deploy"
+  test_cases: []           # the task has no cases in tests or writes_tests
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:31,88 withSES with the exact fromEmail, fromName, region and verified domain of D-5, prod only"
+        - "Dev keeps COGNITO_DEFAULT with the code-catcher trigger (infra/lib/fitness-stack.ts:84-87, unchanged); asserted at infra/test/identity/identity.test.ts:88-92 (no From, no SourceArn)"
+        - "Starts after SES production access: TASK-24 confirmed in sdlc/reviews/PLAN-003/TASK-24/human.yaml"
+        - "The CDK assertion test D-5 asks for: infra/test/identity/identity.test.ts:80-93"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "infra/lib/identity/fitness-user-pool.ts:31"
+      text: "SES_SENDER builds the sender again, although infra/lib/config.ts:50 already has ADDRESSES.prod.sender = 'Fiare <no-reply@fiare.app>'. The domain comes from DOMAIN, so CP-003/BR-1 still holds. But the display name 'Fiare' and the local part 'no-reply' are now in two places, and they can drift apart."
+      suggestion: "Derive fromName and fromEmail from one value in config.ts (for example a prod senderName and senderAddress), or add a test that SES_SENDER matches ADDRESSES.prod.sender."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "infra/lib/identity/fitness-user-pool.ts:88"
+      text: "withSES builds the SourceArn from strings (identity/fiare.app). It doesn't reference the SenderIdentity construct (infra/lib/fitness-stack.ts:75), so CloudFormation gets no dependency between the user pool and the SES identity. Prod already has a verified identity from TASK-20, so this deploy is safe. In a fresh prod stack, the pool could be updated before the identity is verified. The author noted that passing the identity in from fitness-stack.ts is outside COMP-4's paths."
+      suggestion: "Optional, later: let fitness-stack.ts pass senderIdentity to the pool (a fast-lane change in fitness-stack.ts's owner)."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "infra/test/identity/sender-identity.test.ts:69"
+      text: "The renamed test 'the Cognito sender is SES' reads oddly: it checks EmailSendingAccount DEVELOPER, which means SES, not Cognito's sender."
+      suggestion: "A clearer name would be 'the user pool sends through SES'."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "D-5 rollout"
+      text: "The deploy (TASK-31) is the first real proof. Cognito sends through the same account's SES identity using its service-linked role, so no sending-authorization policy is needed. D-5 notes that SES problems now affect sign-up, and that rolling back means restoring the previous setting."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
+# human decision recorded by sdlc/run
+human_decision:
+  decision: approved
+  by: tibi
+  commit: 79003eccf19fa1d725c45388fd49c3a7909cb375
+  at: '2026-12-24T03:55:01Z'
