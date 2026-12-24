@@ -23,16 +23,21 @@ and headers (show only the domain), and never paste a password, code or token.
 3. Take the screenshots and write the count.
 
 ## Record
+Evidence, read by Claude in both consoles on 2026-12-24, for Tiberiu to confirm:
+- Google Play Console: [evidence/TASK-30-play-contact-details-2026-12-24.jpg](evidence/TASK-30-play-contact-details-2026-12-24.jpg) (website) and [evidence/TASK-30-play-publishing-overview-2026-12-24.jpg](evidence/TASK-30-play-publishing-overview-2026-12-24.jpg) (privacy policy).
+- App Store Connect: [evidence/TASK-30-app-store-privacy-url-2026-12-24.jpg](evidence/TASK-30-app-store-privacy-url-2026-12-24.jpg) (privacy policy, user privacy choices) and [evidence/TASK-30-app-store-support-url-2026-12-24.jpg](evidence/TASK-30-app-store-support-url-2026-12-24.jpg) (support, marketing).
+- The descriptions were read as saved drafts; no screenshot of them is attached.
+
 | Store | Addresses read | Generated addresses found |
 |---|---|---|
-| Google Play Console | | |
-| App Store Connect | | |
+| Google Play Console | Website https://fiare.app; privacy policy https://fiare.app/privacy; account deletion (data safety draft) https://fiare.app/privacy; full description: fiare.app; short description: none | 0 |
+| App Store Connect | Privacy policy https://fiare.app/privacy; support https://fiare.app/privacy; description: fiare.app; promotional text: none; marketing and user privacy choices: empty | 0 |
 
-Total generated addresses (must be 0): 
+Total generated addresses (must be 0): 0
 
 ## Result
 Where the PM records it: this file (Outputs table of the TASK-30 runbook: "Sign-off of TC-7.3.2").
 
-- Result (confirmed / not confirmed): 
-- PM name: 
-- Date: 
+- Result (confirmed / not confirmed): confirmed
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-24

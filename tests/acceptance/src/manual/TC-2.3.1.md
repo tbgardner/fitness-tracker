@@ -27,7 +27,7 @@ and headers (show only the domain), and never paste a password, code or token.
 ## Record
 Evidence, from Tiberiu's screenshots of 2026-12-24:
 - App Store Connect, App Privacy page: [evidence/TC-2.3.1-app-store-connect-2026-12-24.png](evidence/TC-2.3.1-app-store-connect-2026-12-24.png). The version shows as "1.0 Prepare for Submission".
-- Google Play Console, the "App content" change "Set Privacy policy URL": [evidence/TC-2.3.1-play-console-2026-12-24.png](evidence/TC-2.3.1-play-console-2026-12-24.png). It does not show whether the change was sent for review.
+- Google Play Console, the "App content" change "Set Privacy policy URL": [evidence/TC-2.3.1-play-console-2026-12-24.png](evidence/TC-2.3.1-play-console-2026-12-24.png). It is saved only: Publishing overview lists it under "Changes not yet submitted for review", see [evidence/TASK-30-play-publishing-overview-2026-12-24.jpg](evidence/TASK-30-play-publishing-overview-2026-12-24.jpg).
 
 | Store | URL read | Is https://fiare.app/privacy |
 |---|---|---|
@@ -37,6 +37,6 @@ Evidence, from Tiberiu's screenshots of 2026-12-24:
 ## Result
 Where the PM records it: this file (Outputs table of the TASK-30 runbook: "Sign-off of TC-2.3.1").
 
-- Result (confirmed / not confirmed): 
-- PM name: 
-- Date: 
+- Result (confirmed / not confirmed): confirmed
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-24
