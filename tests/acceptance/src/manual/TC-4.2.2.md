@@ -23,15 +23,17 @@ and headers (show only the domain), and never paste a password, code or token.
 3. Take the screenshot.
 
 ## Record
+Evidence: the quota is the value Tiberiu read on the SES account dashboard on 2026-12-24; production access is from AWS's mail granting it, which Tiberiu shared the same day. No screenshot is attached.
+
 | Check | Value |
 |---|---|
-| Region | |
-| Production access granted | |
-| Quota per 24 hours (at least 1,000) | |
+| Region | eu-central-1 |
+| Production access granted | yes, AWS's mail says the account is out of the SES sandbox in eu-central-1, effective immediately |
+| Quota per 24 hours (at least 1,000) | 50,000 |
 
 ## Result
 Where the PM records it: this file (Outputs table of the TASK-24 runbook: "Sign-off of TC-4.2.2").
 
-- Result (confirmed / not confirmed): 
-- PM name: 
-- Date: 
+- Result (confirmed / not confirmed): confirmed
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-24
