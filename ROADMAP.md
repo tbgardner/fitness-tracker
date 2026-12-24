@@ -7,14 +7,15 @@ to change the priorities; remove an item once its Brief is approved.
 | # | Feature | Status |
 |---|---|---|
 | 1 | [Custom domain for the web app](#1-custom-domain-for-the-web-app) | Brief [BRF-002](sdlc/artifacts/custom-domain/BRF-002.md) in draft |
-| 2 | [Keep a workout that isn't saved yet](#2-keep-a-workout-that-isnt-saved-yet) | Idea |
-| 3 | [Timed workouts with a rest timer](#3-timed-workouts-with-a-rest-timer) | Idea |
-| 4 | [Import workouts from a handwritten notebook with the camera](#4-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
-| 5 | [Improve workout logging and the calendar](#5-improve-workout-logging-and-the-calendar) | Idea |
-| 6 | [Show progress while logging in](#6-show-progress-while-logging-in) | Idea |
-| 7 | [Send feedback from the app](#7-send-feedback-from-the-app) | Idea |
-| 8 | [Push notifications](#8-push-notifications) | Idea |
-| 9 | [Schedule workouts and get reminders](#9-schedule-workouts-and-get-reminders) | Idea |
+| 2 | [Sign in with Apple and Google](#2-sign-in-with-apple-and-google) | Idea |
+| 3 | [Keep a workout that isn't saved yet](#3-keep-a-workout-that-isnt-saved-yet) | Idea |
+| 4 | [Timed workouts with a rest timer](#4-timed-workouts-with-a-rest-timer) | Idea |
+| 5 | [Import workouts from a handwritten notebook with the camera](#5-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
+| 6 | [Improve workout logging and the calendar](#6-improve-workout-logging-and-the-calendar) | Idea |
+| 7 | [Show progress while logging in](#7-show-progress-while-logging-in) | Idea |
+| 8 | [Send feedback from the app](#8-send-feedback-from-the-app) | Idea |
+| 9 | [Push notifications](#9-push-notifications) | Idea |
+| 10 | [Schedule workouts and get reminders](#10-schedule-workouts-and-get-reminders) | Idea |
 
 ## 1. Custom domain for the web app
 
@@ -27,7 +28,40 @@ address worth sharing and bookmarking.
 - Involves: buying or choosing the domain, a certificate and DNS for CloudFront, the Cognito and API settings that name
   the web app's address, and the privacy notice at `/privacy`.
 
-## 2. Keep a workout that isn't saved yet
+## 2. Sign in with Apple and Google
+
+Let people create an account and log in with their Apple or Google account, on Android, iOS and web, because an email
+and a password "feel like last century" (Tibi, 2026-12-24). Prioritised by Tibi the same day, so it is next after item 1.
+Best done before the apps are launched, while there are few password accounts to match up.
+
+- Decided by Tibi: email and password stays, so existing accounts keep working. New users can sign up with Apple or
+  Google if they want to; it is a choice, not a requirement.
+- Changes an approved decision: email and password is the only sign-in method today, and social sign-in is out of scope
+  (CP-001 Q-1).
+- Offer both on iOS: an app with Google sign-in must also offer a login service that lets people keep their email private
+  ([App Review guideline 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services)), which Sign in
+  with Apple does.
+- Cognito supports both on the Lite plan the app uses, at the
+  [same price](https://aws.amazon.com/cognito/pricing/) as password users. Its
+  [standard way](https://docs.aws.amazon.com/cognito/latest/developerguide/tutorial-create-user-pool-social-idp.html)
+  goes through a web page on a Cognito domain, while the app now calls Cognito directly from its own screens (ARCH-001
+  D-11), so this is new sign-in code on every platform.
+- Involves: the sign-in setup in the Apple developer account and in Google Cloud, a Cognito domain, and a check of the
+  privacy notice.
+- Accepting the privacy notice needs a new place: sign-up is rejected without the accepted version (ARCH-001 D-7), and
+  Apple and Google don't send one.
+- Deleting an account also changes: the user confirms by typing their email (CP-001/US-3.AC-2), which someone who hid it
+  with Apple may not know, and Apple asks apps to
+  [revoke its sign-in](https://developer.apple.com/support/offering-account-deletion-in-your-app/) on deletion.
+- Emails to a hidden Apple address bounce unless the sending domain is
+  [registered with Apple](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service/).
+- Questions for the Brief: what happens when someone with a password account signs in with Apple or Google using the same
+  email (one account with their workouts, or a second, empty one), where joining them is safe only if both sides have
+  verified the email; whether the sign-in uses the phone's own Apple and Google dialogs or the web page; and how the
+  login and sign-up screens show the three ways, with Apple and Google first or email first.
+- Related: showing progress while logging in (item 7), which changes the same screens.
+
+## 3. Keep a workout that isn't saved yet
 
 Leaving a workout without pressing "Save workout" loses everything entered, with no warning (reported by Tibi,
 2026-12-23). Ranked high because it loses the user's data in the middle of training.
@@ -41,12 +75,12 @@ Leaving a workout without pressing "Save workout" loses everything entered, with
   device) or on the server (also needs a "not finished" state, so that it doesn't show in the calendar and the PRs too
   early, and a connection, since the app is online-only); how the user returns to it or discards it; and whether
   "Save workout" stays as the step that finishes it.
-- Related: showing progress while a workout is saved, in item 5.
+- Related: showing progress while a workout is saved, in item 6.
 
-## 3. Timed workouts with a rest timer
+## 4. Timed workouts with a rest timer
 
 Time the rest between sets while logging a workout, and tell the user when it is over (Tibi, 2026-12-24, "quite
-important"). Ranked right after item 2 because it helps in every workout, and because both change what happens while a
+important"). Ranked right after item 3 because it helps in every workout, and because both change what happens while a
 workout is in progress.
 
 - Tibi's idea: the user sets the rest time when starting the workout, beginning at 1 minute and changed in steps of
@@ -56,12 +90,12 @@ workout is in progress.
 - What starts the countdown, as Tibi would like it: no "Done" button. Ideally the rest starts by itself once a set has
   both its reps and its weight; the other option is a "Start pause" button. This is new to the product: a set has no
   "logged" moment today, since sets are typed into fields and the whole workout is saved at the end. Adding the next set
-  automatically (item 5) could happen at the same moment.
+  automatically (item 6) could happen at the same moment.
 - Proposals for starting it by itself, to settle in the Brief: wait until the user leaves the field or closes the
   keyboard, so that the "1" on the way to "12" doesn't start it; don't restart it when an earlier set is edited; and
   give the running countdown restart and skip controls, which also cover what a "Start pause" button would do.
 - A set holds only reps and weight today, so recording its time adds to the data and the API.
-- The rest timer doesn't have to wait for push notifications (item 8) on Android and iOS: the phone can schedule the
+- The rest timer doesn't have to wait for push notifications (item 9) on Android and iOS: the phone can schedule the
   notification itself when the countdown starts, without a server or a connection. It needs the user's permission. On
   Android, an alert that is exact to the second may need one more permission
   ([exact alarms](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms)).
@@ -73,10 +107,10 @@ workout is in progress.
 - Questions for the Brief: the shortest and longest rest; whether the rest time can change during the workout or per
   exercise, and is remembered for the next one; whether the user can pause or extend a countdown; whether timing is
   optional; whether sound or vibration goes with the flash; whether the recorded time is only when the set was logged or
-  also how long the rest took, and where it is shown; and that no countdown starts between drop sets (item 5) or when a
+  also how long the rest took, and where it is shown; and that no countdown starts between drop sets (item 6) or when a
   past workout is entered or edited.
 
-## 4. Import workouts from a handwritten notebook with the camera
+## 5. Import workouts from a handwritten notebook with the camera
 
 Photograph pages of a paper training notebook and turn them into logged workouts, so past training history comes into
 the app without typing it in.
@@ -85,7 +119,7 @@ the app without typing it in.
   text recognition or a cloud service, and what that costs), how the user checks and corrects what was read before it is
   saved, and how exercises written in the notebook are matched to the app's exercises.
 
-## 5. Improve workout logging and the calendar
+## 6. Improve workout logging and the calendar
 
 Make logging a workout quicker and clearer, and redesign the calendar and the add-workout screens, on every platform
 (the screens are shared Compose UI, so most changes land on Android, iOS and web together). Collected from Tibi's own
@@ -125,7 +159,7 @@ Calendar:
 
 Builds on the current calendar and workout logging, and on the visual refresh (BRF-003, archived).
 
-## 6. Show progress while logging in
+## 7. Show progress while logging in
 
 Show that the app is working while it waits for the login request, on mobile web, Android and iOS (reported by Tibi,
 2026-12-23). Today the "Log in" button only dims until the answer arrives, which doesn't read as loading.
@@ -133,8 +167,9 @@ Show that the app is working while it waits for the login request, on mobile web
 - Questions for the Brief: what the progress looks like (the visual refresh's loading state, UXD-002 §5, is grey shapes
   without a spinner, meant for content rather than a button), and whether the other account screens that wait the same
   way (sign up, verify your email, password reset) get it too.
+- Related: the Apple and Google buttons of item 2 wait for an answer too.
 
-## 7. Send feedback from the app
+## 8. Send feedback from the app
 
 A "Send feedback" link in the app, for example in Profile, that lets people write to `contact@fiare.app` (agreed by Tibi,
 2026-12-23). Today the app has no way to send feedback. Ranked here because it is small and helps most once people use
@@ -145,13 +180,13 @@ the app.
   what happens on a device without an email app, and whether the message is filled in with the app version and platform,
   which the user should see before sending.
 
-## 8. Push notifications
+## 9. Push notifications
 
 Let the server send notifications to the user's devices, as a shared base for the features that need it (Tibi,
 2026-12-24). Today the app has no notifications of any kind.
 
-- Who may need it: workout reminders (item 9), if the phone can't set them itself, and rest timer alerts on the web
-  (item 3). The rest timer on Android and iOS can do without it. Pick this item up together with the first feature that
+- Who may need it: workout reminders (item 10), if the phone can't set them itself, and rest timer alerts on the web
+  (item 4). The rest timer on Android and iOS can do without it. Pick this item up together with the first feature that
   really needs a server, so that it isn't built for nothing.
 - Involves: Firebase Cloud Messaging for Android and Apple's push service for iOS, a place on the server for each user's
   devices, asking for permission, a way to turn notifications off, and a check of the privacy notice.
@@ -159,7 +194,7 @@ Let the server send notifications to the user's devices, as a shared base for th
   Screen), which service sends them and what it costs, and what happens to a device's registration when the user logs out
   or deletes the account.
 
-## 9. Schedule workouts and get reminders
+## 10. Schedule workouts and get reminders
 
 Plan a workout for a coming day, with its exercises and sets, and get a push notification that reminds you of it (Tibi,
 2026-12-23).
@@ -171,6 +206,6 @@ Plan a workout for a coming day, with its exercises and sets, and get a push not
 - Questions for scheduling: whether a planned set needs both reps and weight, whether a workout can repeat weekly or be
   planned from an earlier one (close to routines, which BRF-001 Q-8 left out), how the calendar tells it apart from a
   logged one, how the planned sets become the logged ones when the user trains, and what happens to one that is missed.
-- Questions for the reminders: whether the phone can set them itself or a server has to send them (item 8), whether
+- Questions for the reminders: whether the phone can set them itself or a server has to send them (item 9), whether
   the web app gets them too, how long before the workout they come, and how the user turns them off.
-- Related: the unfinished workout of item 2 and the calendar changes of item 5, which are better settled first.
+- Related: the unfinished workout of item 3 and the calendar changes of item 6, which are better settled first.
