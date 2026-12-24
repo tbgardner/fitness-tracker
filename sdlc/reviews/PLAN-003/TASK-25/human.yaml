@@ -1,0 +1,18 @@
+# PLAN-003/TASK-25, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-25
+type: human_task_confirm
+task: PLAN-003/TASK-25
+date: '2026-12-24'
+plan_version: 2
+runbook: sdlc/artifacts/custom-domain/runbooks/TASK-25.md
+definition_of_done:
+- item: Test case confirmed (TC-3.1.1), with its checklist filled in
+  confirmed: true
+- item: Every item of the Outputs table in runbooks/TASK-25.md is filled in
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-24T04:40:32Z'
