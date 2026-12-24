@@ -6,7 +6,7 @@ id: FLC-068
 version: 1
 type: maintenance          # documentation only: no product, infrastructure or test behaviour changes
 title: "Name the domain addresses in the API contract and the roadmap"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-24: #656 merged (a78563e)
 resolves_questions: [PLAN-003/Q-TASK-29-1]
 origin: >
   ARCH-003/Q-4, answer (a), and PLAN-003/Q-1: a fast-lane change makes the contract and the roadmap stop naming generated addresses
