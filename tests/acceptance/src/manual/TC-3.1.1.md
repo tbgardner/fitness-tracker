@@ -25,11 +25,16 @@ and headers (show only the domain), and never paste a password, code or token.
 4. Take the screenshot and save the headers.
 
 ## Record
+Evidence: Tiberiu's screenshot of the received email, [evidence/TC-3.1.1-received-2026-12-24.png](evidence/TC-3.1.1-received-2026-12-24.png). The message headers are not attached yet.
+
+The first forward failed. The parameter `/fiare/prod/contact-forward-to` had been created in us-east-1 instead of eu-central-1, so all three tries ended with `ParameterNotFoundException` and the `fitness-prod-mail-forwarder-errors` alarm fired. The parameter was then created in eu-central-1 and the stored message was forwarded again, as `infra/README.md` describes. No code changed. The time below includes that repair, so it is not the normal delivery time.
+
 | Check | Result |
 |---|---|
-| Email arrived in the PM's mailbox | |
-| Subject is "Contact test 2026-12-21" | |
-| Minutes from sending to arrival | |
+| Email arrived in the PM's mailbox | yes, on 2026-12-24 at 06:27 (UTC+2), in the inbox |
+| Subject is "Contact test 2026-12-21" | yes |
+| Minutes from sending to arrival | about 26, repair included: SES stored the message at 04:01:48 UTC and it was forwarded at 04:27:45 UTC |
+| A reply goes to the original sender (TASK-25 runbook, step 2) | not checked yet |
 
 ## Result
 Where the PM records it: this file (Outputs table of the TASK-25 runbook: "Sign-off of TC-3.1.1").
