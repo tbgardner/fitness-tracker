@@ -4,7 +4,7 @@ import datetime, glob, hashlib, os, re, shlex, subprocess, sys, yaml
 from sdlc_lib import brief_of, load_scope, matches, sha256
 from run_core import (BASE, BRANCH_RULE, CFG, PLAN_ID, PLAN_REL, QID, REMOTE, ROOT, RUN_PY, STATE_DIR, _await_head,
     _digest_add, _finish_bookkeeping, _flc_brief, _local_check, _reset_usage, _usage_entries, _wait_pipeline,
-    autonomy_for, card_version, load_state, need_state, need_task, platform, progress, report, run_agent, runner_only,
+    autonomy_for, card_version, hands_off_for, load_state, need_state, need_task, platform, progress, report, run_agent, runner_only,
     save_state, sh, write_tmp)
 from run_gates import ART_DIR, _approval_problems, _approved_text, _artifact_file, _artifact_meta, _gate_approve
 import question_text
@@ -196,11 +196,13 @@ def _flc_status_on_disk(fid):
 
 
 def _next_flc_id(plat):
-    """The next free FLC number across every folder of the protected branch and this checkout: a draft written by hand may
-    not be committed yet (L-026, L-067)."""
+    """The next free FLC number across every folder of the protected branch, this checkout (a draft written by hand may
+    not be committed yet: L-026, L-067) and the register: a retired record keeps its number (L-063)."""
+    from sdlc_lib import register
     names = sh(['git', 'ls-tree', '-r', '--name-only', f'{REMOTE}/{BASE}', 'sdlc/artifacts/', 'sdlc/archive/']).stdout.split()
     names += glob.glob(os.path.join(ROOT, 'sdlc', 'artifacts', '**', 'FLC-*.yaml'), recursive=True)
     nums = [int(m.group(1)) for n in names if (m := re.search(r'FLC-(\d{3})\.yaml$', n))]
+    nums += [int(i[4:]) for i in register(ROOT) if re.fullmatch(r'FLC-\d{3}', i)]
     nums += [int(m.group(1)) for c in plat.list_change_requests() if (m := re.match(r'flc/FLC-(\d{3})$', c['branch']))]
     return f'FLC-{(max(nums) if nums else 0) + 1:03d}'
 
@@ -212,6 +214,15 @@ def _paths_of(comp, scope):
     return ((scope.get('components') or {}).get(comp) or {}).get('paths') or []
 
 
+def _unowned(path, task, scope):
+    """A file that no component owns and nothing protects, named by its exact path in the record's `change`: no component
+    could make that change, so the record that names it may (PLAN-003/TASK-29: contracts/openapi.yaml)."""
+    owned = [p for c in (scope.get('components') or {}).values() for p in (c or {}).get('paths') or []]
+    owned += [scope.get('acceptance_tests', 'tests/acceptance/src/**')] + list(scope.get('acceptance_support') or [])
+    named = re.search(r'(?<![\w./-])' + re.escape(path) + r'(?![\w/-]|\.\w)', str(task.get('change') or ''))
+    return bool(named) and not matches(path, owned + list(scope.get('protected') or ['sdlc/**'])) and not path.startswith('sdlc/')
+
+
 def _flc_packet(task, pending, fid, branch):
     scope = load_scope(ROOT) or {}
     comps = sorted({c for r in pending for c in r['components']})
@@ -219,7 +230,10 @@ def _flc_packet(task, pending, fid, branch):
     if 'acceptance_tests' in comps:
         paths += ('\n\nAn acceptance test may only be adapted to the approved artifacts: name them in `origin`. Its case (given, when, '
                   'then) stays, and so does every check on what it covered before; if that is not possible, hand over '
-                  '`not_eligible`. The record\'s task has `type: test` and `components: [acceptance_tests]`. A human approves it.')
+                  '`not_eligible`. The record\'s task has `type: test` and `components: [acceptance_tests]`. A human approves it '
+                  '(two gate reviewers in the hands-off mode).')
+    paths += ('\n\nA file that no component owns (a contract, a document) may change too, when the record\'s `change` names its '
+              'exact path.')
     rel = os.path.relpath(os.path.join(ART_DIR, f'{fid}.yaml'), ROOT)
     examples = sorted(glob.glob(os.path.join(ART_DIR, 'FLC-*.yaml')))
     example = next((os.path.relpath(p, ROOT) for p in reversed(examples)
@@ -231,9 +245,12 @@ def _flc_packet(task, pending, fid, branch):
             body = _question_entries(open(f, encoding='utf-8').read()).get(r['question']) or ''
             if body:
                 break
-        asked.append(f"### {r['question']}\n\nThe question, as {task}'s agent raised it (its latest report):\n\n"
-                     f"```\n{body or '(entry not found: see the change request)'}\n```\n\n"
-                     f"The human's answer: **{r['answer']}**\n")
+        said = "The human's answer" if not (r.get('text') or r.get('by_agent')) else 'The decision (hands-off mode)'
+        asked.append(f"### {r['question']}\n\n" +
+                     (f"sdlc/run found this (no agent raised it):\n\n```\n{r['text']}\n```\n\n" if r.get('text') else
+                      f"The question, as {task}'s agent raised it (its latest report):\n\n"
+                      f"```\n{body or '(entry not found: see the change request)'}\n```\n\n") +
+                     f"{said}: **{r['answer']}**\n")
     decided = list(dict.fromkeys(d for r in pending for d in r.get('decisions') or []))
     if decided:   # answers to the fast-lane agent's own questions from an earlier draft (PLAN-001/TASK-55, Q-FLC-013-1)
         asked.append("### Your earlier questions, answered by the human\n\nAn earlier draft stopped with these questions "
@@ -312,7 +329,7 @@ def _flc_checks(wt, fid, pending, want_status='draft'):
     """Deterministic checks of a drafted fast-lane change in worktree `wt`. Returns (problems, record or {})."""
     problems = []
     rel = os.path.relpath(os.path.join(ART_DIR, f'{fid}.yaml'), ROOT)
-    files = set(sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split())
+    files = set(sh(['git', 'diff', '--name-only', '--no-renames', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split())
     if rel not in files:
         return [f'no commit adds {rel}'], {}
     if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
@@ -342,7 +359,9 @@ def _flc_checks(wt, fid, pending, want_status='draft'):
     arts = [_artifact_file(x['artifact']) for x in rec.get('artifact_changes') or [] if isinstance(x, dict) and x.get('artifact')]
     arts = {os.path.relpath(p, ROOT) for p in arts if p}
     arts |= {f'{p[:-5]}.view.md' for p in arts if p.endswith('.yaml')}   # a Plan's view comes with it
-    outside = sorted(f for f in files - {rel} - arts if not matches(f, allowed))
+    problems += [f'{rel}: {p}' for p in _ownership_problems(rec, files)]
+    outside = sorted(f for f in files - {rel} - arts - _feature_files(rec) if not matches(f, allowed)
+                     and not _unowned(f, t, scope))
     if outside:
         problems.append(f"changes outside the record's component paths: {', '.join(outside)}")
     if not files - {rel}:
@@ -408,47 +427,79 @@ its `change` says what to do, its `definition_of_done` what must hold, its `cont
 
 
 def _flc_artifact_steps(fid, meta):
-    """Packet section for the artifact versions a fast-lane record lists (Fast lane rule 3), or ''."""
+    """Packet section for the artifact versions and feature-folder files a fast-lane record lists (Fast lane rules 3
+    and 7), or ''."""
+    fchanges = [x for x in (meta or {}).get('feature_changes') or [] if isinstance(x, dict)]
+    out = ''
+    if fchanges:
+        rows = ''.join(f"- `{x.get('file')}`: {x.get('change')}\n" for x in fchanges)
+        out = (f"### The feature-folder files this record changes (Fast lane rule 7)\n{rows}\n"
+               f"The feature folders own these items (L-063): change them there, exactly as described and nothing more, "
+               f"and add a row to spec.md's Change log naming {fid}. An item keeps its ID; a changed case keeps its id. "
+               f"`python3 sdlc/tools/build_feature.py sdlc/features/<name>` brings `untested` up to date, then "
+               f"`python3 sdlc/tools/check_feature.py` must pass. Commit them before the code.\n\n")
     changes = [x for x in (meta or {}).get('artifact_changes') or [] if isinstance(x, dict)]
     if not changes:
-        return ''
+        return out
     who = (((meta or {}).get('approvals') or {}).get('tech_lead') or {}).get('by') or 'the tech lead'
     rows = ''.join(f"- `{x['artifact']}` v{x.get('from_version')} → v{x.get('to_version')}: {x.get('change')}\n" for x in changes)
-    return (f"### The artifact versions this record approves (Fast lane rule 3)\n{rows}\n"
+    return out + (f"### The artifact versions this record approves (Fast lane rule 3)\n{rows}\n"
             f"Write each one in this change, exactly as described and nothing more: `version` → the new number, the parents "
             f"that move with it, a Changelog row naming {fid}, `status: approved`, `approved_by: \"{who}, through {fid}\"`, "
             f"`approved_at: {datetime.date.today().isoformat()}`. A Plan's view is regenerated with "
             f"`python3 sdlc/tools/render_plan.py <plan>`, never edited. Commit them before the code.\n\n")
 
 
-def _archived_checks(wt, arel):
-    """Archive rule 3 (L-059): sdlc-validate.sh checks only sdlc/artifacts/, so an archived artifact a fast-lane record
-    changes gets its own checks here, against the Change proposal in its folder. Returns problems."""
-    d, name = os.path.split(os.path.join(wt, arel))
-    tools = os.path.dirname(os.path.abspath(__file__))
-    aid, ext = os.path.splitext(name)
-    props = sorted(glob.glob(os.path.join(d, 'CP-*.md')))
-    prop = os.path.basename(props[0]) if len(props) == 1 else None
-    if aid.startswith('CP-'):
-        cmds = [['check_proposal.py', name], ['check_supersedes.py', name]]
-    elif aid.startswith('TST-') and ext == '.yaml' and prop:
-        cmds = [['check_test.py', name, prop]]
-    elif aid.startswith('UXD-') and ext == '.md' and prop:
-        cmds = [['check_ux.py', name, prop]]
-    else:
-        return []   # an Architecture or Plan: its checks need the whole chain; the review reads it
+def _owned_by_features(aid):
+    """The Change proposal that owns `aid` when the feature folders own it (L-063): the Change proposal itself, or its
+    Architecture, Test design, UX design or Plan, once it is consolidated. None otherwise."""
+    from sdlc_lib import artifact_meta, owned_cps
+    owned = owned_cps(ROOT)
+    seen, cur = set(), str(aid)
+    while cur and cur not in seen:
+        seen.add(cur)
+        if cur.startswith('CP-'):
+            return cur if cur in owned else None
+        try:
+            meta = artifact_meta(ROOT, cur)
+        except LookupError:
+            return None
+        nxt = [str(p.get('id')) for p in meta.get('parents') or [] if isinstance(p, dict)]
+        cur = next((x for x in nxt if x.startswith('CP-')), None) or next((x for x in nxt if x.startswith('ARCH-')), None)
+    return None
+
+
+def _feature_files(meta):
+    """The feature-folder files a record's `feature_changes` lists (Fast lane rule 7, L-063)."""
+    return {str(x.get('file')).lstrip('./') for x in (meta or {}).get('feature_changes') or []
+            if isinstance(x, dict) and str(x.get('file') or '').startswith('sdlc/features/')}
+
+
+def _ownership_problems(meta, files):
+    """Fast lane rule 7: an item the feature folders own changes there (`feature_changes`), not in its consolidated
+    artifacts; every file `feature_changes` lists is in the change, and nothing else under sdlc/features/ is."""
     problems = []
-    for c in cmds:
-        p = subprocess.run(['python3', os.path.join(tools, c[0])] + c[1:], cwd=d, capture_output=True, text=True)
-        if p.returncode != 0:
-            problems.append(f"{arel}: {c[0]} fails\n    " + '\n    '.join((p.stdout + p.stderr).strip().splitlines()[-8:]))
+    for x in (meta or {}).get('artifact_changes') or []:
+        aid = x.get('artifact') if isinstance(x, dict) else x
+        cp = _owned_by_features(aid) if aid else None
+        if cp:
+            problems.append(f'artifact_changes: {aid} belongs to {cp}, which the feature folders own: list the files to '
+                            f'change under `feature_changes` instead (Fast lane rule 7, L-063)')
+    for x in (meta or {}).get('feature_changes') or []:
+        f = str((x or {}).get('file') or '') if isinstance(x, dict) else str(x)
+        if not f.startswith('sdlc/features/'):
+            problems.append(f'feature_changes: {f!r} is not a file under sdlc/features/')
+    listed = _feature_files(meta)
+    problems += [f'{f}: feature_changes lists it, but the change doesn\'t touch it' for f in sorted(listed - files)]
+    problems += [f'{f}: a feature folder file feature_changes doesn\'t list' for f in sorted(files)
+                 if f.startswith('sdlc/features/') and f not in listed]
     return problems
 
 
 def _flc_record_checks(wt, rel, t, meta=None):
     """Deterministic checks of an agent's change for a hand-written fast-lane record. Returns problems."""
     problems = []
-    files = set(sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split())
+    files = set(sh(['git', 'diff', '--name-only', '--no-renames', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split())
     if not files:
         return ['no commits']
     if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
@@ -456,7 +507,8 @@ def _flc_record_checks(wt, rel, t, meta=None):
     if rel in files and _read(os.path.join(wt, rel)) != _read(os.path.join(ROOT, rel)):
         problems.append(f'{rel} changed: the approved record is not the agent\'s to edit')
     if rel.startswith('sdlc/archive/'):
-        problems.append(f'{rel}: a fast-lane record lives in sdlc/artifacts/, also when it changes an archived artifact (L-059)')
+        problems.append(f'{rel}: a fast-lane record lives in sdlc/artifacts/ (L-059)')
+    problems += _ownership_problems(meta, files)
     scope = load_scope(ROOT) or {}
     allowed = [p for c in t.get('components') or [] for p in ((scope.get('components') or {}).get(c) or {}).get('paths') or []]
     if t.get('writes_tests'):
@@ -476,9 +528,8 @@ def _flc_record_checks(wt, rel, t, meta=None):
         if am.get('version') != x.get('to_version') or am.get('status') != 'approved':
             problems.append(f"{arel}: expected version {x.get('to_version')}, status approved (through {(meta or {}).get('id')}); "
                             f"found version {am.get('version')}, status {am.get('status')}")
-        if arel.startswith('sdlc/archive/'):
-            problems += _archived_checks(wt, arel)
-    outside = sorted(f for f in files - {rel} - arts if not matches(f, allowed))
+    outside = sorted(f for f in files - {rel} - arts - _feature_files(meta) if not matches(f, allowed)
+                     and not _unowned(f, t, scope))
     if outside:
         problems.append(f"changes outside the record's paths: {', '.join(outside)}")
     v = subprocess.run(['bash', 'sdlc/ci/sdlc-validate.sh'], cwd=wt, capture_output=True, text=True)
@@ -856,7 +907,7 @@ def cmd_flc(a):
     cr = plat.open_change_request(branch, BASE, title, body)
     os.unlink(body)
     for r in pending:
-        r.update(status='open', id=fid, branch=branch, worktree=wt, change_request={'number': cr['number'], 'url': cr['url']})
+        r.update(status='open', id=fid, branch=branch, worktree=wt, session=s.get('session_id'), change_request={'number': cr['number'], 'url': cr['url']})
     save_state(a.task, st)
     if task_cr.get('number'):
         note = write_tmp(f"Waiting on **{fid}** ({cr['url']}), drafted from the answer to {qids}.\n")
@@ -903,19 +954,30 @@ def _flc_approve(a, st):
             who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
             today = datetime.date.today().isoformat()
             t = rec.get('task') or {}
-            needs_pm = rec.get('type') == 'small_change' or bool(rec.get('artifact_changes'))
+            needs_pm = rec.get('type') == 'small_change' or bool(rec.get('artifact_changes')) or bool(rec.get('feature_changes'))
             change_txt = re.sub(r'\s+', ' ', str(t.get('change') or '')).strip()
             extra = []
             if agent:   # the AI gate (orchestrator card: Autonomous mode): record and change together
-                if re.search(r'\b(BRF|CP|UXD)-\d+', ' '.join(str(x) for x in rec.get('artifact_changes') or [])):
-                    report(f'nothing: {fid} changes an approved Brief, Change proposal or UX design: its gate is the human\'s.',
+                if re.search(r'\b(BRF|CP|UXD)-\d+', ' '.join(str(x) for x in rec.get('artifact_changes') or [])) or \
+                        rec.get('feature_changes'):
+                    report(f'nothing: {fid} changes an approved Brief, Change proposal, UX design or feature folder: its '
+                           f'gate is the human\'s.',
                            nxt=f'review {cr["url"]}, then `sdlc/run flc {a.task} --approve`', ok=False)
                 files = sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.split()
-                if any(matches(f, _paths_of('acceptance_tests', load_scope(ROOT) or {})) for f in files):
+                scope, hands = load_scope(ROOT) or {}, hands_off_for(f'{PLAN_ID}/{a.task}')
+                tests = any(matches(f, _paths_of('acceptance_tests', scope)) for f in files)
+                risky = sorted(c for c, v in (scope.get('components') or {}).items() if (v or {}).get('review') == 'human'
+                               and any(matches(f, v.get('paths') or []) for f in files))
+                second = ('it changes an existing acceptance test or its support code' if tests else
+                          f"it touches {', '.join(risky)}, which a human reviews outside this mode" if risky else None) \
+                    if hands else None
+                if tests and not hands:
                     report(f'nothing: {fid} changes an acceptance test, which decides what counts as done: its gate is the '
                            f'human\'s.', nxt=f'review {cr["url"]}, then `sdlc/run flc {a.task} --approve`', ok=False)
                 _, extra, who = _gate_approve(fid, rel, wt, rec, text, today, None, subject=f'{PLAN_ID}/{a.task}',
-                                              write=False)
+                                              write=False, second=second,
+                                              risk=('changed tests' if tests else 'sensitive code' if risky else None)
+                                              if hands else None)
             else:
                 print(f"Approving {fid} ({rec.get('type')}): {rec.get('title')}\n  change: {change_txt}\n  definition of done:")
                 for d in t.get('definition_of_done') or []:

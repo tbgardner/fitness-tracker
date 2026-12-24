@@ -14,9 +14,11 @@ change_proposals: [CP-000]      # every Change proposal applied here, oldest fir
 AGENT INSTRUCTIONS (delete when filled)
 - The Feature Spec says how the feature behaves TODAY. It is the only artifact called a spec. A Change proposal (CP)
   describes a change; once that change is accepted, its items are consolidated here (conventions: Feature).
-  Rule of thumb: a CP changes a Feature Spec. Its folder also holds tests.yaml (built by build_feature.py), ux.md and
+  Rule of thumb: a CP changes a Feature Spec. Its folder also holds tests.yaml (copied by build_feature.py), ux.md and
   architecture.md: the rest of the feature's current picture.
-- Source of truth: the approved Change proposals in `change_proposals`. Add nothing that isn't in one of them.
+- Once consolidated, this folder is the source of truth for the items of the Change proposals in `change_proposals`
+  (L-063): a fast-lane change edits it here, with a Change log row. Add nothing that no approved Change proposal or
+  fast-lane record states.
 - Every item keeps the ID it has in its Change proposal, written in full (`CP-001/US-1.AC-2`), so Briefs (`changes`),
   Test designs and tests keep pointing at the same thing. An item superseded by a later CP is replaced by the
   superseding item: remove the old one and add the new one with its own ID.

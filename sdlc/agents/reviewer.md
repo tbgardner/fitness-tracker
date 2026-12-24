@@ -1,6 +1,6 @@
 ---
 card: reviewer
-version: 7
+version: 8
 step: 6 (review)
 status: ready
 ---
@@ -43,6 +43,11 @@ One review record, `REV-<task>-r<n>`, filled exactly per `sdlc/templates/review.
 Some findings the author can't fix inside the task: they need an answer to an open question (the task's own, or one you ask for), or a change outside the task's paths (another component, an approved artifact). Give such a finding `waits_on`: the question id (`Q-TASK-20-2`), the component (`COMP-11`) or the artifact (`TST-001`). It still gets its severity, so the human sees what is at stake, but it doesn't count toward the outcome. An AC that isn't `met` or a case that isn't `proven` only because of such a finding doesn't count either: name the finding in its evidence.
 
 Use `waits_on` only when nothing in the task's own paths would resolve the finding. A test that guessed a reading the sources leave open waits on the question that settles it. A test that is simply wrong does not.
+
+## Second reviewer (hands-off run mode)
+When your packet says you are the second reviewer, no human will read this change before it merges. Review it as if you were
+the first, without leaning on the other record, and look hardest at security, at stored data that could be deleted or exposed,
+at cost, and at every existing acceptance test the change edits: compared with its approved case and with what it checked before.
 
 ## Later rounds
 Rounds have to converge, so a later round doesn't review the whole change again:

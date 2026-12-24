@@ -51,6 +51,10 @@ tasks:
     milestone: MS-1
     type: backend          # setup | shared | backend | mobile | web | infra | test | release | docs
     executor: agent        # agent | human
+    # when: setup          # human tasks in a hands-off Plan (Plan rule 19): setup = before the agents start, depends on no
+                           #   agent task; final = after the last agent task (prod, a real mailbox, a store console, eyes)
+    # verify: ["aws ssm get-parameter --name /site/prod/x --query Parameter.Name"]   # setup tasks: read-only commands that
+                           #   fail while an output is missing; they never print a secret's value
     size: M                # S (≤ 2 h of agent work, small diff) | M (≤ half a day); L is not allowed
     review: ai             # ai | human — see the Review rules for the default when absent
     description: >

@@ -60,8 +60,8 @@ def load_ledger(root, brief):
         return yaml.safe_load(open(p, encoding='utf-8')) or {}
     title = None
     if brief:
-        from sdlc_lib import find_artifact, front_matter
-        title = front_matter(open(find_artifact(root, brief), encoding='utf-8').read()).get('title')
+        from sdlc_lib import artifact_meta
+        title = artifact_meta(root, brief).get('title')
     return {'brief': brief, 'title': title, 'not_measured': [], 'entries': []}
 
 
@@ -91,11 +91,17 @@ def validate(e):
             err.append('at least one model with token counts is required')
         else:
             for m, u in e['models'].items():
+                u = u if isinstance(u, dict) else {}
                 for k in ('input', 'output'):
                     if not isinstance(u.get(k), int) or u[k] < 0:
                         err.append(f'{m}: {k} must be a non-negative integer')
+                for k in ('cache_read', 'cache_write'):
+                    if not isinstance(u.get(k) or 0, int):
+                        err.append(f'{m}: {k} must be an integer')
         if not isinstance(e.get('cost'), (int, float)) or e['cost'] < 0:
             err.append('cost must be a non-negative number')
+        if not isinstance(e.get('duration_s') or 0, (int, float)):
+            err.append('duration_s must be a number of seconds')
         if e.get('outcome') not in OUTCOMES:
             err.append(f"outcome must be one of {', '.join(OUTCOMES)}")
     else:

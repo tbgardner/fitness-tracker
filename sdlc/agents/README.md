@@ -22,11 +22,12 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 | 3d | [ux](ux.md) | ready v1 | check_ux, checklinks; mockups on a design canvas, 2–3 directions for a product's first theme |
 | 3b | [architecture](architecture.md) | extracted v3 | check_architecture, checklinks; revision mode: `sdlc/run revise` checks (declared sections only) |
 | 4 | [planning](planning.md) | extracted v6 | check_plan, build_context (all tasks); revision mode: `sdlc/run revise` checks |
-| 5–7 | [orchestrator](orchestrator.md) | **ready v9** | merge rules, run log, usage ledger; Autonomous mode |
-| 2–4 gates | [gate-reviewer](gate-reviewer.md) | ready v1 | gate record fields and outcome (`sdlc/run approve --agent`); autonomous run mode only |
+| 5–7 | [orchestrator](orchestrator.md) | **ready v13** | merge rules, run log, usage ledger; Autonomous mode, Hands-off mode |
+| 2–4 gates | [gate-reviewer](gate-reviewer.md) | ready v3 | gate record fields and outcome (`sdlc/run approve --agent`); autonomous and hands-off run modes |
+| 5–6 | [decider](decider.md) | ready v1 | its `decisions:` block is read by `sdlc/run decide`; hands-off run mode only |
 | 5 | [implementation-test](implementation-test.md) | **ready v7** | check_change, the suite compiles and runs |
 | 5 | [coder](coder.md) | **ready v7** | pipeline, check_change, check_cases |
-| 6 | [reviewer](reviewer.md) | **ready v7** | review.yaml fields, merge rules |
+| 6 | [reviewer](reviewer.md) | **ready v8** | review.yaml fields, merge rules |
 | 7 | [acceptance](acceptance.md) | stub | — |
 | 8 | [release](release.md) | ready v1 | `build_release.py --check`; `sdlc/run release` refuses a change outside the record |
 | 9 | [feedback](feedback.md) | stub | — |

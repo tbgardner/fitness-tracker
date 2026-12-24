@@ -331,3 +331,34 @@ def rerun_failed_jobs(number):
     for pid in pipelines:
         _api(f'pipelines/{pid}/retry', 'POST')
     return len(pipelines)
+
+
+# ---------------------------------------------------------------- the protected branch's own runs (hands-off run mode)
+def close_change_request(number):
+    """Close the merge request without merging it."""
+    _api(f'merge_requests/{number}', 'PUT', {'state_event': 'close'})
+
+
+def commit_runs(sha):
+    """Every pipeline on a commit of the protected branch, finished or not, newest first, as run_info gives them."""
+    return [run_info(p['id']) for p in sorted(_api(f'pipelines?sha={sha}&per_page=100'), key=lambda p: -p['id'])]
+
+
+def rerun_run(run_id):
+    """Retry the failed or cancelled jobs of one pipeline."""
+    _api(f'pipelines/{run_id}/retry', 'POST')
+
+
+def run_logs(run_id, max_lines=150):
+    """Log tails of one pipeline's failed jobs, then its failing test cases, as failed_check_logs gives them."""
+    out = [f"### {j['name']} ({_result(j)})\n" + '\n'.join(_job_log(j['id']).splitlines()[-max_lines:])
+           for j in _jobs(run_id) if _failed(j)]
+    cases = _failed_test_cases(run_id)
+    return '\n\n'.join(out + (["### Failing test cases (the pipeline's JUnit test reports)\n" + cases] if cases else []))
+
+
+def start_run(workflow, branch, inputs=None, timeout_s=120):
+    """Start a pipeline on `branch` with `inputs` as its variables; returns it as run_info gives it. GitLab has one pipeline
+    definition, so `workflow` reaches it as the variable SDLC_WORKFLOW, for its `rules` to choose the jobs."""
+    variables = [{'key': k, 'value': str(v)} for k, v in {'SDLC_WORKFLOW': workflow, **(inputs or {})}.items()]
+    return _run(_api('pipeline', 'POST', {'ref': branch, 'variables': variables}))

@@ -313,6 +313,11 @@ def _outside_blockers(task):
         for ref in r.get('resolves_questions') or []:
             flcs.setdefault(str(ref).split('/')[-1] if str(ref).startswith(PLAN_ID + '/') else str(ref),
                             []).append((r.get('id'), r.get('status')))
+    from sdlc_lib import register
+    for fid, e in register(ROOT).items():   # a retired record still resolves what it resolved (L-063)
+        for ref in e.get('resolves_questions') or []:
+            flcs.setdefault(str(ref).split('/')[-1] if str(ref).startswith(PLAN_ID + '/') else str(ref),
+                            []).append((fid, e.get('status')))
     out = []
     for qid, q in latest.items():
         # answered still blocks: the answer says what to change, and only the done record makes it (TASK-41's Q-4). One
@@ -336,7 +341,7 @@ def _outside_blockers(task):
 def name_answers(task, answers, force=False):
     """The answers with the id of their question in front: "Q-1 and Q-2: a" becomes one answer each, "task-22-1: a" gets its
     `Q-`, and "a" alone goes to the only open question. Stops when an answer's question can't be told: an answer that reaches
-    no question starts no change, and the task would only stop again (L-080)."""
+    no question starts no change, and the task would only stop again (L-081)."""
     paths = _task_reports(task)
     texts = [open(f, encoding='utf-8').read() for f in paths]
     st = load_state(task) or {}

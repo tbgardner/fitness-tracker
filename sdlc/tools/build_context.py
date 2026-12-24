@@ -67,9 +67,12 @@ def main():
         return '```yaml\n' + dump(x) + '\n```'
 
     def contract_slice(pointer):
-        node = json_pointer(contract, pointer)
-        out = {pointer: node}
-        for r in refs_closure(contract, node):
+        out = {pointer: json_pointer(contract, pointer)}
+        path = re.fullmatch(r'(/paths/[^/]+)/(' + '|'.join(METHODS) + ')', pointer)
+        if path and 'parameters' in json_pointer(contract, path.group(1)):   # shared by the path's operations
+            shared = path.group(1) + '/parameters'
+            out[shared] = json_pointer(contract, shared)
+        for r in refs_closure(contract, list(out.values())):
             out[r] = json_pointer(contract, r[1:])
         return yaml_block(out)
 
@@ -225,4 +228,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except LookupError as ex:   # an input file that is missing altogether
+        sys.exit(f'error: {ex}')

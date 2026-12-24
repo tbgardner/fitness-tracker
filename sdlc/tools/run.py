@@ -71,14 +71,22 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   "PLAN-nnn/TASK-n: …" change request that holds the confirm record
                                   (sdlc/reviews/…/human.yaml, with your findings) and the usage entries, so the task
                                   counts as merged and the tasks that depend on it can start
+  sdlc/run accept MS-n [--evidence RUN ...]
+                                  step 7: the milestone's acceptance report, from its cases' results in finished
+                                  pipeline runs of the protected branch (default: the newest of each workflow in
+                                  run.yaml → acceptance.workflows)
+  sdlc/run accept MS-n --signoff [--decision accepted|rejected] [--clients LIST] [--notes TEXT] [--as NAME] [--minutes M]
+                                  the PM's decision, after the demo; merges the report
   sdlc/run consolidate CP-nnn [--dry-run] | --approve [--as NAME] [--yes]
                                   step 7a, once every milestone of the Change proposal's Plan is accepted: the proposal
                                   agent consolidates its items into the feature folders its `features` names; opens
                                   "Consolidate CP-nnn into …" and waits for the PM; --approve merges it
-  sdlc/run archive BRF-nnn [--dry-run] | --approve [--as NAME]
-                                  once a Brief's milestones are accepted and it is consolidated (released or not):
-                                  moves its artifacts to sdlc/archive/, rewrites the links to them, opens
-                                  "Archive BRF-nnn"; --approve merges it
+  sdlc/run retire [BRF-nnn ...] [--dry-run]
+                                  automatic, no human gate (L-063): deletes what the feature folders own and nothing
+                                  reads any more (a Brief once consolidated, released and its feedback reports written;
+                                  a done fast-lane record once the folders own its items), keeps what the tools still
+                                  need in sdlc/features/register.yaml, opens "Retire …" and merges it; `sdlc/run auto`
+                                  runs it too
   sdlc/run release                step 8, its own step (L-060): accepted milestones not released yet, the open release
   sdlc/run release --version X.Y.Z [--targets android,ios] [--milestones PLAN-nnn/MS-n,…] [--dry-run]
                                   when you decide to ship: a release record REL-nnn for every accepted milestone not
@@ -88,6 +96,9 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   the PM and tech lead approve it (Release rule 1 checked) and merge it
   sdlc/run release REL-nnn --mark in_progress|released|rolled_back [--smoke RUN] [--notes TEXT] [--as NAME]
                                   after you did its rollout.steps: records how it went
+  sdlc/run ship [--title TEXT] [--no-merge] [--keep-branch] [--force]
+                                  for changes made by hand: pushes this branch, opens its change request, waits for the
+                                  pipeline, merges and pulls
   sdlc/run adopt TASK-n --round N take over a change request opened before sdlc/run (N = review rounds done)
   sdlc/run answer ARTIFACT-ID --answer "Q-1: …" [--answer …] | --accept-recommendations [--except Q-n,…] [--as NAME]
                                   your answers to a draft artifact's open questions (Brief, Change proposal, Architecture, Test design,
@@ -113,12 +124,28 @@ Autonomous run mode (run.yaml → autonomy; orchestrator card: Autonomous mode; 
                                   --approve --agent`, `done FLC-nnn --agent`); its record goes to sdlc/reviews/gates/
   sdlc/run digest BRF-nnn [--confirm D-1,D-2|all] [--overturn D-n --message FILE]
                                   what agents decided and AI gates approved (sdlc/autonomy/BRF-nnn.yaml), for you
+  sdlc/run digest BRF-nnn --review the same in the terminal: the entries with a risk one by one, the others together
+
+Hands-off run mode (autonomy.mode hands_off; orchestrator card: Hands-off mode). `sdlc/run auto` as above, but once your setup
+tasks are done no task waits for you: what the agents can't settle is set aside, and everything comes to you once, at the end:
+  sdlc/run aside TASK-n [--answer TEXT ...|--message FILE|--retry|--mine|--drop]
+                                  a task the run set aside: why, and your decision
+  sdlc/run signoff BRF-nnn --clients LIST [--notes TEXT]
+                                  after the digest and the demo: the final human tasks, then one sign-off for all milestones
+  `auto` and `task` run these themselves:
+  sdlc/run decide TASK-n          a separate agent settles the questions the task waits on
+  sdlc/run redraft TASK-n flc|revise
+                                  fixes a drafted fast-lane change or revision that its gate or pipeline refused
+  sdlc/run watch TASK-n           the protected branch after the task's merge: one re-run, one fix, else the revert
+  sdlc/run devtest MS-n           the milestone's tests on dev (autonomy.dev_tests), with at most two rounds of fixes
+  sdlc/run rework BRF-nnn         agents change what you overturned in the digest
 `approve`, `done`, `records`, `close`, `confirm`, `draft`, `answer` and `digest` resume: run again after a failed pipeline and they wait for and merge the open change request.
 
 Settings: sdlc/run.yaml. Local state (gitignored): .sdlc/tasks/, .sdlc/packets/, .sdlc/worktrees/, .sdlc/locks/.
 Renumbered plans (Plan rule 13): merged titles map to current numbers by commit ancestry, open change requests by
 title text. Local state keeps the number it was started with: finish started tasks before a renumbered plan merges.
-Exit code 1 when the step failed or isn't allowed now."""
+Exit code 1 when the step failed or isn't allowed now, 3 when it broke; in the hands-off mode, 4 when the task is set aside
+and 5 when the whole run has to stop."""
 # This file is the entry point (sdlc/run) and the command line; the commands live in run_*.py next to it. Each module
 # imports only from the modules above it in this list:
 #   run_core       settings, the active Plan, and the helpers every command shares
@@ -129,17 +156,19 @@ Exit code 1 when the step failed or isn't allowed now."""
 #   run_flc        flc and done (fast-lane changes)
 #   run_steps      status and the task steps S1–S7: start, implement, pr, adopt, review, fix, merge, records; rerun
 #   run_task       task (the steps in order)
-#   run_finish     ship, accept, consolidate, archive, release, close and confirm
+#   run_finish     ship, accept, consolidate, retire, release, close and confirm
+#   run_handsoff   the hands-off run mode: decide, redraft, watch, devtest, aside, rework and signoff
 #   run_auto       use, wave, auto and digest
-import argparse, sys
-from run_core import BASE
+import argparse, sys, traceback
+from run_core import BASE, BROKE, report
 from run_gates import STEP_KIND, cmd_answer, cmd_approve, cmd_draft
 from run_revise import cmd_revise
 from run_flc import cmd_done, cmd_flc
 from run_steps import (cmd_adopt, cmd_fix, cmd_implement, cmd_merge, cmd_pr, cmd_records, cmd_rerun, cmd_review,
                        cmd_start, cmd_status)
 from run_task import cmd_task
-from run_finish import cmd_accept, cmd_archive, cmd_close, cmd_confirm, cmd_consolidate, cmd_release, cmd_ship
+from run_finish import cmd_accept, cmd_close, cmd_confirm, cmd_consolidate, cmd_release, cmd_retire, cmd_ship
+from run_handsoff import cmd_aside, cmd_decide, cmd_devtest, cmd_redraft, cmd_rework, cmd_signoff, cmd_watch
 from run_auto import cmd_auto, cmd_digest, cmd_use, cmd_wave
 
 
@@ -229,6 +258,7 @@ def main():
     p.add_argument('--evidence', action='append', metavar='RUN', help='a finished pipeline run of the protected branch '
                    '(link or id); repeat. Default: the newest of each workflow in run.yaml acceptance.workflows')
     p.add_argument('--signoff', action='store_true', help='record the PM\'s decision and merge the report')
+    p.add_argument('--yes', action='store_true', help='with --signoff: asked already (`sdlc/run signoff`, hands-off run mode)')
     p.add_argument('--decision', choices=['accepted', 'rejected'], default='accepted')
     p.add_argument('--clients', help='with --signoff: where you tried the demo, e.g. web,android,ios')
     p.add_argument('--notes', help='with --signoff: what you tried; reactions to inferred ACs')
@@ -243,13 +273,11 @@ def main():
     p.add_argument('--yes', action='store_true', help='with --approve: skip the confirmation question')
     p.add_argument('--dry-run', action='store_true', help='write the packet and stop')
     p.set_defaults(fn=cmd_consolidate)
-    p = sub.add_parser('archive', help="move an accepted, consolidated Brief's artifacts to sdlc/archive/; --approve "
-                                       'merges the change request')
-    p.add_argument('brief', help='BRF-nnn')
-    p.add_argument('--approve', action='store_true', help='approve and merge the open archive change request')
-    p.add_argument('--as', dest='as_', help='with --approve: your name and role; default: git user.name')
+    p = sub.add_parser('retire', help='delete what the feature folders own and nothing reads any more, keep what the '
+                                      'tools need in the register, and merge it (automatic; L-063)')
+    p.add_argument('briefs', nargs='*', help='BRF-nnn (default: every Brief and fast-lane record that can go)')
     p.add_argument('--dry-run', action='store_true', help='check only')
-    p.set_defaults(fn=cmd_archive)
+    p.set_defaults(fn=cmd_retire)
     p = sub.add_parser('release', help='step 8, when you decide to ship: what waits for a release; --version drafts a '
                                        'release record; REL-nnn --approve or --mark records the gate and the outcome')
     p.add_argument('release', nargs='?', help='REL-nnn, with --approve or --mark')
@@ -280,6 +308,7 @@ def main():
     p.add_argument('--approve', action='store_true', help='you checked the runs: merge the close record')
     p.add_argument('--as', dest='as_', help='with --approve: your name; default: git user.name')
     p.add_argument('--minutes', type=int, help='with --approve: minutes you spent (logged as human usage)')
+    p.add_argument('--agent', action='store_true', help='hands-off run mode: the tests on dev (autonomy.dev_tests) are the proof')
     p.set_defaults(fn=cmd_close)
     p = sub.add_parser('rerun', help='re-run failed or cancelled pipeline jobs (runner problems)')
     p.add_argument('target', help='TASK-n, or a change request number')
@@ -316,7 +345,38 @@ def main():
     p.add_argument('--confirm', help='D-1,D-2 or all')
     p.add_argument('--overturn', metavar='D-n', help='one entry you disagree with (with --message)')
     p.add_argument('--message', help='with --overturn: a file with your answer')
+    p.add_argument('--review', action='store_true', help='go through the entries here: those with a risk one by one, the others together')
+    p.add_argument('--flush', action='store_true', help='write what the hands-off run decided since its last change request')
+    p.add_argument('--reworked', action='append', metavar='D-n=FLC-nnn', help='you changed an overturned decision yourself, with this record')
     p.set_defaults(fn=cmd_digest)
+    for name, fn, about in (('decide', cmd_decide, 'the deciding agent settles the questions a task waits on'),
+                            ('watch', cmd_watch, 'after a merge: the protected branch\'s runs, one fix, else the revert')):
+        p = sub.add_parser(name, help=f'hands-off run mode: {about}')
+        p.add_argument('task')
+        p.set_defaults(fn=fn)
+    p = sub.add_parser('redraft', help='hands-off run mode: fix a drafted fast-lane change or revision that was not approved')
+    p.add_argument('task')
+    p.add_argument('what', choices=['flc', 'revise'])
+    p.set_defaults(fn=cmd_redraft)
+    p = sub.add_parser('devtest', help='hands-off run mode: a milestone\'s tests on dev, with fixes')
+    p.add_argument('milestone')
+    p.set_defaults(fn=cmd_devtest)
+    p = sub.add_parser('rework', help='hands-off run mode: agents change what you overturned in the digest')
+    p.add_argument('brief')
+    p.set_defaults(fn=cmd_rework)
+    p = sub.add_parser('aside', help='hands-off run mode: a task the run set aside: why, and your decision')
+    p.add_argument('task')
+    p.add_argument('--answer', action='append', metavar='TEXT', help='your answer, e.g. "Q-TASK-18-1: option a"; the task goes on with it')
+    p.add_argument('--message', help='a file for the task\'s agent; the task goes on with it')
+    p.add_argument('--retry', action='store_true', help='start it anew with fresh agents')
+    p.add_argument('--mine', action='store_true', help='you do it yourself')
+    p.add_argument('--drop', action='store_true', help='leave it, and what depends on it, out of this Brief')
+    p.set_defaults(fn=cmd_aside)
+    p = sub.add_parser('signoff', help='hands-off run mode: the final human tasks and one sign-off for the whole Brief')
+    p.add_argument('brief')
+    p.add_argument('--clients', help='where you tried the demo, e.g. web,android,ios')
+    p.add_argument('--notes', help='what you tried')
+    p.set_defaults(fn=cmd_signoff)
     p = sub.add_parser('confirm', help='confirm a human task done: its definition of done, findings, a merged record')
     p.add_argument('task')
     p.add_argument('--finding', action='append', metavar='TEXT',
@@ -332,9 +392,25 @@ def main():
     p.set_defaults(fn=cmd_done)
     a = ap.parse_args()
     # Each line at once, also into a pipe: `auto`, `wave` and `task` read each other's output through one, and Python
-    # would hold it back until a block is full or the step ends (L-074).
+    # would hold it back until a block is full or the step ends (L-078).
     sys.stdout.reconfigure(line_buffering=True)
-    a.fn(a)
+    try:
+        a.fn(a)
+    except SystemExit as e:
+        if not isinstance(e.code, str):   # report()'s exit code
+            raise
+        print(e.code, file=sys.stderr)    # sh() and the lookups: "error: …"
+        sys.exit(BROKE)
+    except Exception as e:                # a bug, or a service that didn't answer: say what broke, like any other stop
+        traceback.print_exc()
+        sys.stderr.flush()
+        try:
+            report(f'nothing more: `sdlc/run {" ".join(sys.argv[1:])}` broke: {type(e).__name__}: {str(e)[:500]}',
+                   found=['the trace above says where; what the command had saved before it is kept'],
+                   nxt='the same command again; if it breaks at the same place, it is a bug of the framework: report it',
+                   waiting='your decision', ok=False)
+        except SystemExit:
+            sys.exit(BROKE)
 
 
 if __name__ == '__main__':

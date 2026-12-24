@@ -13,7 +13,7 @@ Checks:
 An approved Brief only gets warnings: the rules came after it, so fix them in its next version.
 Exit code 1 on any error."""
 import argparse, os, re, sys
-from sdlc_lib import find_root, find_artifact, front_matter
+from sdlc_lib import find_root, find_artifact, front_matter, artifact_meta
 from md_rules import plain, section, rows, open_questions, vague, empty, report
 
 
@@ -30,7 +30,7 @@ def main():
     related = fm.get('related') or []
     for r in related:
         try:
-            find_artifact(root, r)
+            artifact_meta(root, r)   # a file, or the register once retired (L-063)
         except LookupError:
             err.append(f'{bid}: related {r} does not exist (rule 1)')
     if related and fm.get('changes') is None:

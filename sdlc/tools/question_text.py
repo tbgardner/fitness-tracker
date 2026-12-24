@@ -2,7 +2,7 @@
 _shared.md §2 names the fields of a question (`status`, `blocking`, `needs_change_in`, `changes_artifact`), but agents write
 them in many forms: a YAML entry, a bullet with the fields in parentheses, in backticks, after a dash or on lines of their
 own, a heading, a table row, the hand-over's `open_questions` list. Reading one form at a time made `sdlc/run` ignore the
-human's answer three times (L-077, L-079, L-080), so every command reads a question's fields here, wherever they stand."""
+human's answer three times (L-075, L-080, L-081), so every command reads a question's fields here, wherever they stand."""
 import re, yaml
 
 QID = r'Q-[A-Z]*-?\d+(?:-\d+)?'

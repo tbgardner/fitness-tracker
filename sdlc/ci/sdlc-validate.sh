@@ -15,7 +15,10 @@ import re, sys, yaml
 text = open(sys.argv[1], encoding='utf-8').read()
 m = re.match(r'---\n(.*?)\n---\n', text, re.S)
 data = yaml.safe_load(m.group(1) if m else text)
-print(next(p['id'] for p in data['parents'] if p['id'].startswith(sys.argv[2])))
+found = [p['id'] for p in data.get('parents') or [] if str(p.get('id')).startswith(sys.argv[2])]
+if not found:
+    sys.exit(f'{sys.argv[1]}: no {sys.argv[2]} parent')
+print(found[0])
 PY
 }
 
@@ -32,10 +35,21 @@ run() {  # run <label> <command...>
   if "${@:2}"; then echo "::endgroup::"; else echo "::endgroup::"; echo "::error::$1 failed"; status=1; fi
 }
 
+# shellcheck disable=SC2329  # called through run()
+view_is_current() {  # view_is_current <plan> <view>: the view is committed, and the same as a fresh one
+  python3 "$tools/render_plan.py" "$1" && git -C "$root" ls-files --error-unmatch -- "$2" > /dev/null \
+    && git -C "$root" diff --exit-code -- "$2"
+}
+
+no_parent() {  # no_parent <file>: its checks need a parent it doesn't name; the other files' checks still run
+  echo "::error::$(basename "$1"): its checks could not run, a parent is missing"; status=1
+}
+
 shopt -s nullglob
 for plan in "$root"/sdlc/artifacts/*/PLAN-*.yaml; do
   dir="$(dirname "$plan")"
-  des="$(parent "$plan" ARCH-)"; tst="$(parent "$plan" TST-)"; prop="$(parent "$dir/$tst.yaml" CP-)"
+  { des="$(parent "$plan" ARCH-)" && tst="$(parent "$plan" TST-)" && prop="$(parent "$dir/$tst.yaml" CP-)"; } \
+    || { no_parent "$plan"; continue; }
   catalogue=("$dir/$des"-*.yaml)
   cd "$dir"
   run "$des architecture checks" python3 "$tools/check_architecture.py" "$des.md" "$prop.md" "$des.openapi.yaml" "${catalogue[@]##*/}"
@@ -44,7 +58,7 @@ for plan in "$root"/sdlc/artifacts/*/PLAN-*.yaml; do
   docs=(*.md runbooks/*.md)
   run "links in $(basename "$dir")" checklinks "${docs[@]}"
   view="${plan%.yaml}.view.md"
-  run "$(basename "$view") is up to date" bash -c "python3 '$tools/render_plan.py' '$plan' && git -C '$root' diff --exit-code -- '$view'"
+  run "$(basename "$view") is up to date" view_is_current "$plan" "$view"
   cd "$root"
 done
 # Brief rules 1–7 and Change proposal rules 1–8, for every Brief and Change proposal (also those without a Plan yet; L-025)
@@ -56,7 +70,7 @@ for prop in "$root"/sdlc/artifacts/*/CP-*.md; do
 done
 # UX design rules 1–7 (L-029), for every UX design, against its parent Change proposal in the same folder
 for ux in "$root"/sdlc/artifacts/*/UXD-*.md; do
-  uxprop="$(parent "$ux" CP-)"
+  uxprop="$(parent "$ux" CP-)" || { no_parent "$ux"; continue; }
   run "$(basename "$ux" .md) ux checks" python3 "$tools/check_ux.py" "$ux" "$(dirname "$ux")/$uxprop.md"
 done
 # Change proposal rule 10: changes to earlier Change proposals, for every Change proposal (also those without a Plan yet)

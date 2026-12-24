@@ -2,7 +2,7 @@
 and the helpers the steps share: git, the platform and agent adapters, task state, reports, timings, bookkeeping
 change requests, usage entries, and the autonomous run mode's settings and digest file."""
 import contextlib, datetime, glob, importlib.util, json, os, re, subprocess, sys, tempfile, threading, time, yaml
-from sdlc_lib import brief_of, find_root, map_task_id, renumbering_commits, renumberings, task_from_title
+from sdlc_lib import REVERT_RE, brief_of, find_root, map_task_id, renumbering_commits, renumberings, task_from_title
 
 
 # sdlc/tools/run.py, for the steps that start another sdlc/run command (absolute: os.chdir below)
@@ -15,8 +15,8 @@ USE_FILE = os.path.join(ROOT, '.sdlc', 'plan')   # `sdlc/run use PLAN-nnn`: this
 
 def resolve_plan(ref):
     """A Plan given by id (PLAN-002, found as sdlc/artifacts/*/PLAN-002.yaml or sdlc/archive/*/PLAN-002.yaml) or by its
-    path; returns the path from ROOT. A path that no longer exists because `sdlc/run archive` moved the Plan (run.yaml's
-    plan, .sdlc/plan) is found again by its id (L-057)."""
+    path; returns the path from ROOT. A path that no longer exists because `sdlc/run archive` (framework 0.4–0.6) moved
+    the Plan (run.yaml's plan, .sdlc/plan) is found again by its id (L-057). A retired Plan has no file (L-063)."""
     ref = (ref or '').strip()
     if re.fullmatch(r'PLAN-\d{3}', ref):
         hits = sorted(p for d in ('artifacts', 'archive') for p in glob.glob(os.path.join(ROOT, 'sdlc', d, '*', f'{ref}.yaml')))
@@ -86,15 +86,26 @@ def git_hint(cmd, out):
     return ''
 
 
+# Two git commands at once in one checkout (two sdlc/run commands, an editor that fetches): the second finds the first
+# one's lock and fails, though nothing is wrong. A moment later it works (PLAN-003/TASK-28 stopped on `git fetch`).
+GIT_BUSY_RE = re.compile(r"cannot lock ref|Unable to create '[^']*\.lock'|could not lock config file|"
+                         r'Another git process seems to be running')
+GIT_BUSY_TRIES, GIT_BUSY_WAIT_S = 5, 2
+
+
 def sh(cmd, cwd=ROOT, check=True, capture=True):
-    p = subprocess.run(cmd, cwd=cwd, shell=isinstance(cmd, str), capture_output=capture, text=True)
+    for i in range(GIT_BUSY_TRIES):
+        p = subprocess.run(cmd, cwd=cwd, shell=isinstance(cmd, str), capture_output=capture, text=True)
+        if p.returncode == 0 or list(cmd[:1]) != ['git'] or not GIT_BUSY_RE.search(p.stderr or '') or i == GIT_BUSY_TRIES - 1:
+            break
+        time.sleep(GIT_BUSY_WAIT_S)
     if check and p.returncode != 0:
         out = (p.stderr or p.stdout or '').strip()
         raise SystemExit(f"error: {cmd if isinstance(cmd, str) else ' '.join(cmd)}\n{out}{git_hint(cmd, out)}")
     return p
 
 
-def report(done, found=None, nxt=None, waiting=None, ok=True):
+def report(done, found=None, nxt=None, waiting=None, ok=True, code=None):
     print('\n' + '=' * 72)
     if PLAN_REL != CFG['plan']:   # not run.yaml's Plan: say so, since the same TASK-n exists in every Plan
         print(f"Plan:        {PLAN_ID} ({PLAN_REL}, from {PLAN_SOURCE})")
@@ -106,7 +117,12 @@ def report(done, found=None, nxt=None, waiting=None, ok=True):
     if waiting:
         print(f"Waiting for: {waiting}")
     print('=' * 72)
-    sys.exit(0 if ok else 1)
+    sys.exit(code if code is not None else 0 if ok else 1)
+
+
+BROKE = 3   # exit code of a command that broke (an exception, a failed git call), not one that decided to stop (1)
+# Hands-off run mode: `task` set its task aside (the run goes on), or found something the whole run has to stop for.
+ASIDE, HALT = 4, 5
 
 
 def progress(msg):
@@ -161,8 +177,16 @@ def merged_tasks(plan=None, path=None):
     tasks = {t['id']: t for t in plan['tasks']} if plan is not PLAN else TASKS
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     log = sh(['git', 'log', f'{REMOTE}/{BASE}', '--format=%H %s']).stdout.splitlines()
-    done = {merged_id(sha, m.group(2), plan, path) for sha, s in (l.split(' ', 1) for l in log if ' ' in l)
-            if (m := TITLE_RE.match(s)) and m.group(1) == plan['id']}
+    done, undone = set(), set()
+    for sha, s in (l.split(' ', 1) for l in log if ' ' in l):   # newest first: a merge undone since doesn't count
+        back = REVERT_RE.match(s)
+        m = TITLE_RE.match(back.group(1) if back else s)
+        if m and m.group(1) == plan['id']:
+            tid = merged_id(sha, m.group(2), plan, path)
+            if back:
+                undone.add(tid)
+            elif tid not in undone:
+                done.add(tid)
     todo = list(done)
     while todo:
         for d in tasks.get(todo.pop(), {}).get('depends_on') or []:
@@ -211,7 +235,8 @@ def open_tasks(merged):
             out.add(tid)
             if note:
                 print(f"warning: change request {cr['title']!r}: {note}", file=sys.stderr)
-    return sorted((t for t in out if t not in merged), key=lambda x: int(x[5:]))
+    aside = tasks_aside(hands_off_for(PLAN_ID))   # nobody works on them until the end: they hold no slot
+    return sorted((t for t in out if t not in merged and t not in aside), key=lambda x: int(x[5:]))
 
 
 def card_version(role):
@@ -245,8 +270,9 @@ def platform():
 
 def changed_paths(worktree):
     sh(['git', 'fetch', '--quiet', REMOTE, BASE], cwd=worktree)
-    out = sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=worktree).stdout
-    return [l for l in out.splitlines() if l]
+    # a moved file at both its paths; -z: a path with accents as it is, not quoted
+    out = sh(['git', 'diff', '--name-only', '--no-renames', '-z', f'{REMOTE}/{BASE}...HEAD'], cwd=worktree).stdout
+    return [p for p in out.split('\0') if p]
 
 # Repeated in every fix message: a resumed agent session keeps the role cards it started with, so a rule added to
 # _shared.md later (v6 §7a) doesn't reach it otherwise. PLAN-001/TASK-21 rebased twice to pick up new main commits.
@@ -361,7 +387,10 @@ def run_agent(st, task, phase, role_at, out_name, packet=None, packet_hash=None,
             cmd += ['--extra', extra]
     if round_:
         cmd += ['--round', str(round_)]
-    model = (CFG.get('models') or {}).get(role)
+    models = CFG.get('models') or {}
+    model = models.get(role)
+    if role == 'decider' and not model:   # never the model of the agent that asked
+        model = models.get('gate-reviewer') or models.get('reviewer')
     if model:
         cmd += ['--model', model]
     if os.path.exists(summary):
@@ -473,14 +502,20 @@ GATE_FOR = {'ARCH': ('architecture', 'architecture.md', 'architecture', 'tech_le
 
 
 def autonomy_for(subject):
-    """The Brief `subject` belongs to when the autonomous run mode is on for it (run.yaml → autonomy), else None."""
-    if str(AUTO.get('mode') or 'supervised') != 'autonomous':
+    """The Brief `subject` belongs to when the autonomous or the hands-off run mode is on for it (run.yaml → autonomy),
+    else None."""
+    if str(AUTO.get('mode') or 'supervised') not in ('autonomous', 'hands_off'):
         return None
     try:
         b = brief_of(ROOT, subject)
     except LookupError:
         return None
     return b if b in (AUTO.get('briefs') or []) else None
+
+
+def hands_off_for(subject):
+    """The Brief `subject` belongs to when the hands-off run mode is on for it, else None (orchestrator card: Hands-off mode)."""
+    return autonomy_for(subject) if str(AUTO.get('mode') or '') == 'hands_off' else None
 
 
 def ai_gate_allowed(aid, subject=None):
@@ -508,7 +543,7 @@ DIGEST_HEADER = """# Autonomous run digest (sdlc/design/autonomy.md; orchestrato
 
 
 def _digest_add(root, brief, entries):
-    """Append entries ({kind, subject, text, link}) to the Brief's digest in checkout `root`. Returns the file's path
+    """Append entries ({kind, subject, text, link}, and in the hands-off mode `risk` and `task`) to the Brief's digest in checkout `root`. Returns the file's path
     relative to `root`, or None when there is nothing to add."""
     if not entries:
         return None
@@ -522,7 +557,8 @@ def _digest_add(root, brief, entries):
         n += 1
         d.setdefault('entries', []).append({'id': f'D-{n}', 'at': now, 'kind': e['kind'], 'subject': e['subject'],
                                             'text': re.sub(r'\s+', ' ', str(e.get('text') or '')).strip(),
-                                            'link': e.get('link'), 'status': 'to_confirm'})
+                                            'link': e.get('link'), 'status': e.get('status') or 'to_confirm',
+                                            **{k: e[k] for k in ('risk', 'task') if e.get(k)}})
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f:
         f.write(DIGEST_HEADER + yaml.safe_dump(d, sort_keys=False, allow_unicode=True, width=120))
@@ -538,7 +574,7 @@ def _digest_count(brief):
 def _decided_items(body):
     """The bullets under the "Decided by the agent (to confirm)" and "Decided by standing answer (to confirm)" headings
     of a change request description: one item per decision, with the bullets under it. "None." is no decision (the digest
-    asked the PM to confirm it twice, L-082)."""
+    asked the PM to confirm it twice, L-083)."""
     out, inside, label, depth = [], False, '', 0
     for line in body.splitlines():
         h = re.match(r'^\s*(?:#+\s*|\*\*)(.*?)(?:\*\*)?\s*:?\s*$', line)
@@ -556,6 +592,69 @@ def _decided_items(body):
             out[-1] += ' ' + line.strip()
     none = re.compile(r'\([a-z ]+\) [*_`]*(?:none|nothing|n/a)[*_`]*\s*(?:$|[.;(—–-])', re.I)
     return [x for x in out if not none.match(x)]
+
+
+def tasks_aside(brief):
+    """{task: what it was set aside for} of the active Plan's tasks that a hands-off run set aside and nobody took up since."""
+    return {k.split('/')[1]: v for k, v in (_auto_state(brief).get('aside') or {}).items() if k.startswith(f'{PLAN_ID}/')} \
+        if brief else {}
+
+
+def set_aside(brief, task, reason, found=None, url=None, plan_id=None):
+    """Hands-off run mode: leave this task for the end of the run, with what it waits for (`sdlc/run aside`)."""
+    st = _auto_state(brief)
+    st.setdefault('aside', {})[f'{plan_id or PLAN_ID}/{task}'] = {
+        'reason': reason, 'found': [str(x) for x in found or []], 'url': url,
+        'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
+    _auto_save(brief, st)
+    progress(f'{task} is set aside for the end of the run: {reason}')
+
+
+def pend_digest(brief, entries):
+    """Keep digest entries in the run's local state until the next bookkeeping change request takes them along
+    (take_pending), so that what happened between two of them isn't lost."""
+    st = _auto_state(brief)
+    st['pending_digest'] = (st.get('pending_digest') or []) + list(entries)
+    _auto_save(brief, st)
+
+
+def pending_digest(brief):
+    return list(_auto_state(brief).get('pending_digest') or []) if brief else []
+
+
+def drop_pending(brief, entries):
+    """After the merge that brought `entries` to the protected branch."""
+    if brief and entries:
+        st = _auto_state(brief)
+        st['pending_digest'] = [e for e in st.get('pending_digest') or [] if e not in entries]
+        _auto_save(brief, st)
+
+
+AGENT_ERROR_RE = re.compile(r'the agent ended with an error; nothing was recorded\.\n\s*agent: ([\s\S]*?)(?=\n\s*cost |\n={20,}|\Z)')
+LIMIT_RE = re.compile(r'(usage|rate|session|weekly|hour) limit|hit your [^\n]{0,40}limit|limit (reached|will reset)|limit[^\n]{0,40}\bresets?\b', re.I)
+
+
+def agent_error(text):
+    """What the agent said when its run ended in an error (stop_on_agent_error's report), or None. Only its own words:
+    the report around them mentions usage limits whatever the error was (L-079)."""
+    said = AGENT_ERROR_RE.findall(text)
+    return re.sub(r'\s+', ' ', said[-1]).strip() if said else None
+
+
+def brief_cost(brief):
+    """USD (estimate) of the Brief's agent runs so far, from this checkout's ledger. Read as text: the file is long, and this
+    is asked before every step."""
+    p = os.path.join(ROOT, 'sdlc', 'usage', f'{brief}.yaml')
+    text = open(p, encoding='utf-8').read() if os.path.isfile(p) else ''
+    return sum(float(x) for x in re.findall(r'^\s+cost: ([\d.]+(?:e-?\d+)?)\s*$', text, re.M))
+
+
+def over_cost(brief):
+    """What to say when a hands-off Brief has used up its cost limit (autonomy.max_cost_usd), else None."""
+    limit = float(AUTO.get('max_cost_usd') or 150)
+    spent = brief_cost(brief)
+    return f'the cost limit is reached: {spent:.2f} of {limit:.0f} USD of agent usage (estimate) for {brief}' \
+        if spent >= limit else None
 
 
 def _auto_state(brief):

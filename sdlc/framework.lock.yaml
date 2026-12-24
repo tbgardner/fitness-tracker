@@ -1,8 +1,8 @@
 # Written by sdlc/framework (sdlc/tools/framework.py). Do not edit: run `sdlc/framework upgrade <tag>`.
 source: https://github.com/tbgardner/sdlc-framework
-version: 0.6.7
-commit: 75b74cb3f81fc93accdf48b194c58ae5945136d0
-installed: '2026-12-23'
+version: 0.8.0
+commit: 11caa8a205eafd0f2e12b282bd95ad68dc23a1d2
+installed: '2026-12-24'
 owned:
 - sdlc/README.md
 - sdlc/conventions.md
@@ -21,42 +21,43 @@ ignore:
 - '**/*.pyc'
 files:
   .claude/skills/sdlc/SKILL.md: d577aee1e2749b9872821f09a3215dc0c39ece8b1799c8f268b0673970349515
-  adapters/README.md: 569cfa65d5a4c4c6140d1121509792b1f4df619035c72a24c7695af48d11ce53
+  adapters/README.md: a19e449400a09b0b8f881f4c8dc548546b6128a4fa64898959725e652b3ee775
   adapters/claude-code/log_usage.py: 50b064d540bfcd22734653ab165436220a426568fe319a66884c48f329c694f9
   adapters/claude-code/prices.yaml: 1ea4e4f77f4ad7c16edc730bd3aa9ea738794c5485bc00adbc39fa6ed95eeb86
   adapters/claude-code/run_agent.py: de31174f1e74bf9e330a8910fe06d15567d31cdc17dd85d4891f665ccf7df4a2
   adapters/claude-code/session_usage.py: ac6609e60bd2eec3e30c9e838a4d840fa1a5a3126ffad64591ba53fe3567df41
   adapters/claude-code/settings.example.json: 37d323a25d2823e32272186ad6992ac4c0e89f20aa33b870f8152eda1e4eb389
-  adapters/github/platform.py: fed58f564cfc66ad1b6ff05dba4c949abce02df359184329ace2d4fabb80e963
-  adapters/gitlab/platform.py: 04dca028ecf41b4d9a41e6bb7586190088806842d666275b6a6d91b4aef934c2
-  sdlc/LESSONS.md: 2824aba7baadddb1c659856e6d552103675c6c81c48c77daf18db719a552293a
-  sdlc/README.md: 990de3958ab44e0b0f80d06deb1230f1b4540c3b4cf7fddb257e8ba496858175
-  sdlc/agents/README.md: 2663794364b84022292d7050656976c2d1ffce463d72f0bdf701281e5ba4fae5
+  adapters/github/platform.py: 7bd18f97fe2f6bc028f60ee0f7e6e8305990257a207c26e7f9e7788c842c9eee
+  adapters/gitlab/platform.py: a8262b622e1f7fc4137f85c3076dae9e529a01af6b95686ec4dddbf324941f4a
+  sdlc/LESSONS.md: 566e59535b6f5dce944ed8ecbf5324e1db4bc3396fa203a6fe2ab3df23c5c57d
+  sdlc/README.md: ce518cdde08d36a6a80a4ab65c7e388946292028621c96193fd91d8271f1e32f
+  sdlc/agents/README.md: 8bd535c29f96b45c293dfe9eb2b49fe289146ff87e1c0ac45349f512b282f578
   sdlc/agents/_shared.md: 3c4614412c057341c6d6f2502fb672ce1b0b6b4fc4abe7de22d571e468173c58
   sdlc/agents/acceptance.md: da919dbba968bda786eeeb8692349ebfc7f2fcc93b9dfc665fbe1d0f04582779
   sdlc/agents/architecture.md: c0124748f8aec9848bcda07c4d34af303b764140538bdf85bdb2df422d19afcf
   sdlc/agents/coder.md: 79f170f4634b025f1e591bdf8159f13fcfd2facaeb1b87fe144f5e2be873968a
   sdlc/agents/constitution.md: 127edf5b224943eac01489bb776844cc2f16400a548e20131262b8ad6d549b83
-  sdlc/agents/context-packet.md: a3148be8e09517ba2058a3c6cd626ad3c89f793d6038268814107ab0744623ca
-  sdlc/agents/fastlane.md: 3d5fe5501f3f59f355cf90c4f2ac37e8b78048397f58c4f9145c395bac5e7ce7
+  sdlc/agents/context-packet.md: 49621f31391ca4b835725224ea6c42ca0292095c150c1ade47cb41831219455d
+  sdlc/agents/decider.md: c5e1e1bd368d3dad24f8bc5f0da73d5abf95dfea6a5a64b62c856055e7d01588
+  sdlc/agents/fastlane.md: f811570b14834ecc9676c30443b0117df82b9e5a6e20f8c3a8aa13d311b909c4
   sdlc/agents/feedback.md: 3fe08d30fbc7ae135a6e2e94bcaa7658ad8c0831825afeb12f2a56a3cac28b78
-  sdlc/agents/gate-reviewer.md: 52dfca959213755d0848337ecf3e72cd11345bede194d97208870183307106df
+  sdlc/agents/gate-reviewer.md: 5629d56bf98c1dda29bcaa8bf2de2ea7f0a8f3e35791db56e98937f51136773b
   sdlc/agents/implementation-test.md: c2be7ff49cf1d1b1be83a1bd19a82f2208d807b83a7e5aafda1767abd1da36af
   sdlc/agents/intake.md: 43d54ad6466a6d8b80e9b7a170e2bc205d43891c6361a8f275c3a9f5127962fd
-  sdlc/agents/orchestrator.md: bea25090fa4223c62b36f9dc53ecba641a989f0a1fff7a88ec55f4652e23b99b
-  sdlc/agents/planning.md: a466216a849347697219f4a4c2e299d0728548891bc1c0819c2c66dd91eb3ab7
-  sdlc/agents/proposal.md: ddebbf80973c8a413a79317aa580a3a468d5414e9275a80449972b667d4448c7
-  sdlc/agents/release.md: 9d9e5c10d6bc7270ee1114a41bdc4114570cf483d48a38f23eed7da00a368fc5
-  sdlc/agents/reviewer.md: 74d08b2c4e8ada008d6ed51b49f0a13f84fc0b22f5aec8a1e142be8e333a8de5
+  sdlc/agents/orchestrator.md: 3fb9ef12572e1a9d3429a906d3fdbd86298bed80316e0e4139edf452e62a2b52
+  sdlc/agents/planning.md: 5cbd62647a2a3c32538f8d5461a9399c6580531b0622b2ea41776c6b38138c49
+  sdlc/agents/proposal.md: db4510b01d12c631530c3f6a7326764365f879f74878e13446ca6d7ac88fc556
+  sdlc/agents/release.md: 65a5fe6e409c54a36ebd606a8d62b050d7fe6119f1c44c800996373c91711210
+  sdlc/agents/reviewer.md: 686b19168b9ebc6b18b1d9cf911553992c2a715f10e3cb5025edb58d32dd5fe7
   sdlc/agents/test-design.md: 1444d8a56469ad4e2251d60c125e54888cfcdefe87a591377c7b2c6b81e36c5c
   sdlc/agents/ux.md: a0e6235275bdaf58b36184e25cf04e878613ce3c31ea89fa389755bdba966ec9
-  sdlc/ci/gitlab-ci.yml: 112a20998f91ec240e881693ede4309bd071ddc1ce1c675790f2d0ac28823249
-  sdlc/ci/pr-base.sh: b657a19b8de275494ddeb2a359aada739ffad596c4ad77beb4dd03e1a94fde23
-  sdlc/ci/sdlc-change-check.sh: 9b18e742a5b80a503fd06265f6bf18ca078b79a72f6ae902c4661c079210f7ee
-  sdlc/ci/sdlc-lesson-check.sh: 87fff45fb6114363f287877f2532c9e436b56a5b2832f1a1721da40008538965
-  sdlc/ci/sdlc-validate.sh: ff78dc6cca4880afc213f0a5e36b2ad76e62ddfde1bb1b797c9528339a7f3635
-  sdlc/conventions.md: 62269ef7e6b38cc70ec123368a5123e37438d341430e492c923ad0c81f52799b
-  sdlc/design/autonomy.md: 9fd5958509978e49dfef40e0c7723dc5734c8c427841a8192362175bbf7348df
+  sdlc/ci/gitlab-ci.yml: f58af7978608963fa9d447108e5e9fa9236ef23da812ef18ec758fe7f8303bb4
+  sdlc/ci/pr-base.sh: 8b6245d89712ab1995a059a2400ef2fe26d6e435b8304ac5da5a0e9ae60492ce
+  sdlc/ci/sdlc-change-check.sh: 2f33c28cf278494638f75505782b689cab4e68a3bf3264a6fedd8621d8a53881
+  sdlc/ci/sdlc-lesson-check.sh: 43c4ab0fe9e5e10adacde5b4f5a3cb8074ec44b55d6579858504b16218d8523f
+  sdlc/ci/sdlc-validate.sh: b68804e9dc5097815529f6c799ec9ba7689cdb0ec7ada58fea9b4e40174c1d1d
+  sdlc/conventions.md: 78a9cf4782efd6828f4b000769794369c9b1ee532d9d9a7ec0cd50795a3dbc13
+  sdlc/design/autonomy.md: 38bd11af65dab57701fc2bc2fca410d9483fff442acb7df7c6ce4efc1f2dab5e
   sdlc/design/cadence.md: b406aa80db4c6cf978ccab365d05b91480d0d4aaec8b654725de350303237c3c
   sdlc/framework: 49ce3e252b6994b3774cf8dda4c039eb424de7a3bf1e25820fe2028405b2746a
   sdlc/run: 533bff4314eab2c7bc32cb879389a85acf13e8c69bdb6ecbeb6e6b23a1ffa0f4
@@ -64,61 +65,62 @@ files:
   sdlc/templates/architecture.md: 105f5b5206ea73112139e52c6496a036a05a66b19b405bb641f788729a3e032e
   sdlc/templates/brief.md: 1225fed561f058e182ae23b4480a681ca35852f7135b457effebfdeb629f2fd6
   sdlc/templates/constitution.md: 5d87215c41862f5238ce108b9c99ebebfacedc97d0e1c18a5fac072b210689a6
-  sdlc/templates/fastlane.yaml: 04e9eac7903fee92b90ab6d4d1c624cf825dcedfff7b9c6061abe1b50842a6e4
+  sdlc/templates/fastlane.yaml: 2de5e961398ab393df06d59f813cf965313fa91dd6463f78bc5f97d89b606bd1
   sdlc/templates/feature/architecture.md: 7609668a53f75930c6b27258b3f560349cbdc1c2405e36a95b950520e9f790db
-  sdlc/templates/feature/spec.md: 65fe30aa9a6608ac84708b50ef0be75332400547ad4f596286b6eeb21ffa34bd
-  sdlc/templates/feature/ux.md: f02c1049d0b6d3e153b296d6a6df43487183eaa9e27f6aed3763d70342a571b3
+  sdlc/templates/feature/spec.md: 69a23954c4e496ba6026d6fbfc1099ad877d555482adc5688b94132d4074d184
+  sdlc/templates/feature/ux.md: 535e15fc424e2729929b4d33b01ccfcbd9e526d907cd73e9c68ca99fdd7662bd
   sdlc/templates/feedback.yaml: 03010468c1fd0257568074e8bf9d7aadd54a0aa54754fc6ae4d58bbb830e8d31
   sdlc/templates/gate.yaml: 49de1f32df3fda508cc29f5c98f795b55a698fcd6b1d7f1e729a091e2fa2f560
   sdlc/templates/pi.yaml: b3b0f9cf69fd7938c349dbf0177cb76305a436cf814295187557cce2fe67fdb7
-  sdlc/templates/plan.yaml: 93660cbc8da608e2be7a6139d76f326711a00d93db5b0c7828e68536ff6b84f4
+  sdlc/templates/plan.yaml: f72ee53cebfaec6469bf5351bde3ad1b7b1db4cd4798cd94924f9e9d6da9a816
   sdlc/templates/proposal.md: d1c4c01db9b5b56370bf8372f6b1561c5136d1a5f8c1f8199c143620e35a0813
   sdlc/templates/release.yaml: ff7c6602beac3b51fa0cb38fdba8ddb5329802f79750bb010ac771f868c6717e
   sdlc/templates/review.yaml: 3328453be6568003b27baabe3c8fe554e8bd02ff7a09a5fd32a3d2721d7b144b
-  sdlc/templates/run.yaml: 77473c3dee1ae1fcf253199784a6473c4d89374d6834f3a0bd930679040ff12e
-  sdlc/templates/scope.yaml: f13d2b0dfee8f8216744114731a17dc0f97fed18cd1ea6dfb190ea7c990e141c
+  sdlc/templates/run.yaml: 895e5e6fa71521ad06461f0e5cdd30f0afa083a4dcc221c756b8fa87a38923f2
+  sdlc/templates/scope.yaml: d16f576b5098cecef63178e4b80b9a98697c9adeb7a1ac7ba987485ecea4bf98
   sdlc/templates/test.yaml: bed62882978989d2834e1227cda51b4b7672c21b8311649a4f4ba3f2f7270397
   sdlc/templates/usage.yaml: 61a0f359d7a038fd1cdbc4bd0a0a258219e897d1a4ab3cb6b3a63ea97ba8ad00
   sdlc/templates/ux-theme.yaml: bb910e3217a7568ff0e807c565f6c5909f8eab666218fcb7d121ac5ec7a7c9f0
   sdlc/templates/ux.md: 3b3cd2c8bb63c9a74444568ba312ffd7bf01ad445f675019c4ee918da0e45a0a
-  sdlc/tools/archive.py: 0cf53742a6f0a301d14e48671621b983ee9c280f89d54cfd75c04ff7ca38a2b4
-  sdlc/tools/build_acceptance.py: d2e30b0699d096dac368625800c7b55205ef0fe1711b6f04b7673c9e8be9ed94
-  sdlc/tools/build_context.py: 4370cbc1e8226fa906deb8636828eba5e53a35e5bbc6349861fb82ff53feeb56
-  sdlc/tools/build_feature.py: b8e16a60d1e54ec6265420f10f0b0bc827e038ab9832975c141c47ed5aa73481
+  sdlc/tools/build_acceptance.py: c77d7acb63a40140f9f32fd6ea8ce1be56cbf9734d677d06b8e8592de517608d
+  sdlc/tools/build_context.py: e47150527b002838fc5a397851c4634ae8c83759651c70679fe1cb7245251369
+  sdlc/tools/build_feature.py: a6e7b17370224e94cfc3fa31222bc1c0b67bca413ffdf4ad2ecc2b150f281fdc
   sdlc/tools/build_release.py: eab0faffa7e70f459ae3baab9b9977b852d76a66fd9364046daeafb4c613d424
   sdlc/tools/check_architecture.py: 0132e4c43351ee5d1ddc874a21b7fd2b92e786f9cc4a8d6884a9f38f30916582
-  sdlc/tools/check_brief.py: b20ef9ffdbe061ebad99b112f1f67278dc6a8101fce5470cd0ad2ef5d8fd1ace
-  sdlc/tools/check_cases.py: 7c592f260cac9c2ffd57f8902ed62b38c6c6b5fa69dab01bbae0ada7722dd9c3
-  sdlc/tools/check_change.py: 35ff32b3517aa7d9cd3a23d7f3b27b903d64eaf8ddcb35d9f17f5f129682491f
-  sdlc/tools/check_feature.py: 314f2330b836fa4854f37f95d8b094ddf3d722489a70baf34ba8f48e2e995c4d
-  sdlc/tools/check_lessons.py: 57230ee2cd75b50df9a6357d28b0470f373d3cc3be0bbeaa5174861326d75369
-  sdlc/tools/check_pi.py: 598b1ee7b8461277fd2001cdde0772fb3b786df9dcaf3eb625bec7bf7236cd89
-  sdlc/tools/check_plan.py: 3287e22381d40be137ccec2109e4bc5c7e56d829d4ad10a62df44319c635f584
+  sdlc/tools/check_brief.py: 455ca2bdf32caed4a48076f61e7185b145f016d8eafec973d8a37f0b6343aaae
+  sdlc/tools/check_cases.py: b8ccad42c79e4b1b7ab2aa4d4fa6ed5bedac1738f8afb7194d5bccb88cddd34a
+  sdlc/tools/check_change.py: 3c50099f6f6c7a502eae093b64b223d728bfb1c1b8e83fd4869c6290d5eac235
+  sdlc/tools/check_feature.py: 898798d9103da671711d2255b7c08823e21983099b4a7e4b4b3415fdecee9f47
+  sdlc/tools/check_lessons.py: 491747d15dc0e4606334e655f8cf058854ec02b1a629b52edc58db70b0df5d9c
+  sdlc/tools/check_pi.py: fa64888204691ae0d74a443aec2ee87c059f0da6603647550147b72d7a3034fe
+  sdlc/tools/check_plan.py: 7e69af444bce83a4e03c20b2aeac17758d5724759f54db201e19c6f6180fd2c9
   sdlc/tools/check_proposal.py: cab5defd0ad1a5ab939eceba7d881dc24e731f58ea734936b54d3a36701d843a
-  sdlc/tools/check_supersedes.py: 3e712dee4c4e70a48b7f84d55238b2a09d0618b648fab9d0f1011230764dc8f6
+  sdlc/tools/check_supersedes.py: c04fe17feaf9b1bdd9571ea041076568c7cdcb23a34533049bcdeda9d7cbf346
   sdlc/tools/check_test.py: a382c99ede73cba1f8a12da7e872682147dcfa615ab88910eebf9d264f58fabc
   sdlc/tools/check_ux.py: 07afe035b6751adbfed54bd2fcad41a6785685c545ef5f45e11fc6a3e45bf049
   sdlc/tools/checklinks.py: 213fd1b40203abe33418a67f12c1070530ecde111c1fe1ff2dc7d0e66cd3b2a9
-  sdlc/tools/feature_lib.py: 6086a66b877d5a4a011234d10f3b269de6de2dd7baa32347287555089c05fcec
-  sdlc/tools/framework.py: 27772341be1bfef49cda2d3c6ceacd018880e5e438567cd38af18c405155a430
+  sdlc/tools/feature_lib.py: 541d091eb1e53f6d2252975f2b3001f11461d30e01e773c770ec9f92423bfbc6
+  sdlc/tools/framework.py: e39070b1400952a042d29e940cbf85dcc9e1a08578e14099b28e7ff5e7d9c1a0
   sdlc/tools/linkify.py: 17912f2d24a33d233dade17f3d29312ec0d7a9996f3daff100a36952a5fce05c
   sdlc/tools/md_rules.py: 7cf9aaa0c7e0290b3b9dc57afd1c66ef0cb5b229be1e4d3e16bc229cf4388167
   sdlc/tools/migrate_names.py: 5cc1ef4b7f0f3ff0ef5fe5b9ad60ffae2d73e2d9fd61756aee512ca70a370173
-  sdlc/tools/question_text.py: 95b2b70cf94db23afbb9d96106ec6c7c8db8bdbf691e942a1b90ae2d69f6ab6e
-  sdlc/tools/readiness.py: 3ae89073d5c1736737066d4ebe2c4621cf14c6b9ec4afddba96e0d0fee15d64e
+  sdlc/tools/question_text.py: 528d465bf2bbaa25829e9ba56dffa83ad6e5b47237baf9452dce367cb290581e
+  sdlc/tools/readiness.py: 1e43ae769c4a7ba7b8b02307155078712edaca9b4eb2081fdc830ab92ca24009
   sdlc/tools/render_plan.py: fe5bdc77494236e586cf61f2cc24ff83b7c824c4892d5fdf51096ed813631355
-  sdlc/tools/run.py: c7966a7f232f5ad50578ecda3037187427ea0d5c02760377351aa1fc942dc582
-  sdlc/tools/run_auto.py: d0360d8cdc64e19c5a2dcd3f64f0c24d146fe248e1382ec538d9bcbdb1a46d6f
-  sdlc/tools/run_core.py: d4c8482e6c221e50b68a47d3f34059540d4dcd89079bc7cc1138af85a8df62e8
-  sdlc/tools/run_finish.py: 55e5e178f464b2c77545b645fc139f7e079a63829f5464e0a881bceb59f9fb5c
-  sdlc/tools/run_flc.py: 99fe6984991b6bd20a46b1ce85c3ff03339884b0e13a04e33412f1e5b2e77681
-  sdlc/tools/run_gates.py: a0383a882d32670b67578ca0f2f54666daf532b7aae08c92d7532d9d1b67e0da
-  sdlc/tools/run_questions.py: 7354bbd995918a743e5913a770a7a5ac5409d5706191a7c9cccffb913ba15ac0
-  sdlc/tools/run_revise.py: 29fc2bca9e70ba448716d39f4e37bdce6bdca4fa240256ef033a46a1d1ec4ecc
-  sdlc/tools/run_steps.py: 41c05514574b34dfff915ab98d17f6b6603e35fa1052633ec50c585ed3de0f0c
-  sdlc/tools/run_task.py: 13c6e370d5b73a623237530479e957f6f259048227a290ecc3a46c080f69d8fa
-  sdlc/tools/sdlc_lib.py: 78e5e8b413ee17c2c0818daa403eef63bfe57750e18be70b9a62541d4e949ac3
-  sdlc/tools/step_context.py: 9fd83277f50e8ab5271344498aa1e92bc7c7e22fc57d507d4d826d2a89ad8f2a
+  sdlc/tools/retire.py: 40a6f77843142c6aa76579aaed4d6a9c676d22b25c581c3f478661c964773dbc
+  sdlc/tools/run.py: dbe9d2aa3ad494f5346a1077a9db1c06e86859cefed14e407105c2dbc03287ff
+  sdlc/tools/run_auto.py: 8baf2b74b1f56f81ab90597a77e7c94d507285ff235d2946645761a85cbbb85e
+  sdlc/tools/run_core.py: 0e132af33578fdf0cf1a6d3805433c88d0cb222f7712b80fbbd666019c0cf633
+  sdlc/tools/run_finish.py: 4891ec4581e0f19e0bfef522a096bed77c843f1d590bf1fb102aec966e1a50a6
+  sdlc/tools/run_flc.py: aa8b8b428691e1cfac689845cbcd2ca708910edab249d7cf1fcf4f57cd3b1147
+  sdlc/tools/run_gates.py: d6008fac132b05cc7766db107fa0b713905824296e610947ba65c1d098a5c445
+  sdlc/tools/run_handsoff.py: 04d2c8eea09785c97d071e9a249998093c92c9bc6172133d1bf92b77fb945d79
+  sdlc/tools/run_questions.py: bc70afff3f15aefbf62ab01f0f8c4437f15bbe613a105de712c6a7cb6371dcef
+  sdlc/tools/run_revise.py: a143ec46943c0ad99dd2e2228985a1c46c6a0eba32629a2e6f041eb13ef203c2
+  sdlc/tools/run_steps.py: be20f70f2a474a152f440873f70a5f7b624833f1a55e87e33f7c1ae3ccde7d6d
+  sdlc/tools/run_task.py: 9a359291e2e087352e057870c58a48435cb1dd09cbb9f0616233898434ff745c
+  sdlc/tools/sdlc_lib.py: 6db80fbdf60c6fef9d216a6eaee5a16313637f764d89de0d38de7cdde71c687c
+  sdlc/tools/step_context.py: f022e287d263efad92e52b5cff2b9c39849f2a6d2d638f6ba4356efd96a5124e
   sdlc/tools/timings_report.py: c2fedac7e5137ada3eeba4a9399695a221cad0e2ff17ec73d9e095574ac5a0a4
-  sdlc/tools/usage_log.py: 238c2a60fe949c47ee8c25382555bb7d284c366454fdca02c6391a2aa3c2b8ec
-  sdlc/tools/usage_report.py: be7ae5735f633b2e010b40cff79b76a8259bdcb637a1613c7cbd2b6dc84f5f53
+  sdlc/tools/usage_log.py: c2d2acec5f08631fabfadab98b665167ab979257c568b9d7bc928b1c1dd3f90a
+  sdlc/tools/usage_report.py: 121a395c5a125ff2f9f55fab9459974ddfe6502a088bfec8ea9e780166bbcbbb

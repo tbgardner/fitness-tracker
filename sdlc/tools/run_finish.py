@@ -1,10 +1,10 @@
 """sdlc/run commands that finish work outside the task path (sdlc/tools/run.py): `ship` (a branch made by hand), `accept`
-(a milestone's acceptance report), `consolidate` (an accepted Change proposal into its feature folders), `archive` (an accepted, consolidated Brief's artifacts), `release` (step 8: a release record, its approval and how it ended),
+(a milestone's acceptance report), `consolidate` (an accepted Change proposal into its feature folders), `retire` (what the feature folders own and nothing reads any more), `release` (step 8: a release record, its approval and how it ended),
 `close` (a task that needs no code change) and `confirm` (a human task)."""
-import datetime, glob, hashlib, os, re, sys, tempfile, time, yaml
+import datetime, glob, hashlib, os, re, subprocess, sys, tempfile, time, yaml
 from run_core import (BASE, CFG, PLAN, PLAN_ID, PLAN_PATH, REMOTE, ROOT, _await_head, _finish_bookkeeping, _timing,
-    _reset_usage, _usage_entries, _wait_pipeline, card_version, changed_paths, git_hint, load_state, merged_tasks,
-    need_state, need_task, platform, progress, report, run_agent, sh, write_tmp)
+    _reset_usage, _usage_entries, _wait_pipeline, card_version, changed_paths, git_hint, hands_off_for, load_state,
+    merged_tasks, need_state, need_task, pend_digest, platform, progress, report, run_agent, save_state, sh, write_tmp)
 from run_gates import _artifact_file, _artifact_meta
 from sdlc_lib import consolidation, feature_specs, front_matter
 from run_questions import _agent_status
@@ -17,7 +17,7 @@ OWNED_BRANCHES = (('task/', 'sdlc/run task TASK-n'), ('flc/', 'sdlc/run flc FLC-
                   ('done/', 'sdlc/run done FLC-nnn'), ('revise/', 'sdlc/run revise TASK-n'), ('accept/', 'sdlc/run accept MS-n'),
                   ('draft/', 'sdlc/run draft STEP BRF-nnn'), ('digest/', 'sdlc/run digest BRF-nnn'),
                   ('answer/', 'sdlc/run answer ARTIFACT'), ('consolidate/', 'sdlc/run consolidate CP-nnn'),
-                  ('archive/', 'sdlc/run archive BRF-nnn'), ('release/', 'sdlc/run release'))
+                  ('revert/', 'sdlc/run watch TASK-n'), ('retire/', 'sdlc/run retire'), ('release/', 'sdlc/run release'))
 
 
 def cmd_ship(a):
@@ -291,6 +291,10 @@ def cmd_accept(a):
         report(f'nothing: say where you tried the demo: `--clients web,android,ios` (any of them).', ok=False)
     who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
     print('\n'.join(lines))
+    if getattr(a, 'yes', False):   # asked once for the whole Brief (`sdlc/run signoff`)
+        if not hands_off_for(PLAN_ID):
+            report('nothing: --yes belongs to `sdlc/run signoff`, in the hands-off run mode.', ok=False)
+        return _accept_signed(a, plat, doc, ms, rel, acc_id, decision, who, lines)
     if input(f"\nYou tried {doc['demo'].get('runbook') or 'the demo'} ({'; '.join(doc['demo']['sections'])}) on "
              f"{a.clients}? [y/N] ").strip().lower() != 'y':
         report(f'nothing: try the demo first. {acc_id} is not signed off.', ok=False)
@@ -302,6 +306,13 @@ def cmd_accept(a):
                f'classify it (bug | proposal_change | new_brief), or sign off with `--decision rejected`.', ok=False)
     if input(f'Sign off {ms} as {decision}, as {who}? [y/N] ').strip().lower() != 'y':
         report(f'nothing: {acc_id} is not signed off.', ok=False)
+    _accept_signed(a, plat, doc, ms, rel, acc_id, decision, who, lines)
+
+
+def _accept_signed(a, plat, doc, ms, rel, acc_id, decision, who, lines):
+    """Write the PM's decision into the report and merge it."""
+    import build_acceptance as ba
+    local = os.path.join(ROOT, rel)
     now = datetime.datetime.now(datetime.timezone.utc)
     doc['pm_signoff'] = {'decision': decision, 'by': who, 'at': now.strftime('%Y-%m-%dT%H:%M:%SZ'),
                          'notes': a.notes or ''}
@@ -431,10 +442,22 @@ def cmd_close(a):
     status, open_q, _ = _agent_status(st.get('last_agent_output'))
     if open_q:
         report(f"nothing: the agent's last report has open questions ({', '.join(open_q)}); answer them first.", ok=False)
+    base = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()
+    agent = getattr(a, 'agent', False)
+    if agent:   # hands-off mode: the tests on dev are the proof, and nobody approves it before the digest
+        import run_handsoff
+        brief = hands_off_for(f'{PLAN_ID}/{a.task}')
+        if not brief or not run_handsoff._dev_workflows():
+            report('nothing: --agent needs the hands-off run mode and autonomy.dev_tests (sdlc/run.yaml).', ok=False)
+        infos = run_handsoff.dev_runs(plat, brief)
+        a.evidence, a.approve = [r['id'] for r in infos], True
+        a.as_ = a.as_ or 'the hands-off run (sdlc/run close --agent)'
+        first = infos[0].get('head_sha') or ''
+        if sh(['git', 'diff', '--quiet', first, base, '--', '.', ':!sdlc'], check=False).returncode == 0:
+            base = first   # only records changed since these runs' commit
     if not a.evidence:
         report(f'nothing: give the pipeline runs that prove {a.task}: `--evidence <run link or id>`, once per run.',
                ok=False)
-    base = sh(['git', 'rev-parse', 'HEAD'], cwd=wt).stdout.strip()
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     print(f"Reading {len(a.evidence)} pipeline run(s) for {', '.join(t.get('tests') or []) or a.task}…", flush=True)
     runs, lines, problems = _close_evidence(plat, a.task, t, base, a.evidence)
@@ -483,6 +506,10 @@ def cmd_close(a):
     cr = plat.open_change_request(branch, BASE, title, body)
     os.unlink(body)
     sha = _finish_bookkeeping(plat, cr, f"{title} (#{cr['number']})", cwt, f'close — {a.task}', rerun)
+    if agent:
+        pend_digest(brief, [{'kind': 'no_change', 'subject': f'{PLAN_ID}/{a.task}', 'link': cr['url'], 'risk': 'unsettled question',
+                             'text': f"closed without a change: its agent found it already built, and {', '.join(t.get('tests') or [])} "
+                                     f"pass on dev"}])
     _close_done(a.task, st, cr, sha, f"the close record and {moved} usage entr{'y' if moved == 1 else 'ies'}")
 
 
@@ -517,12 +544,26 @@ def cmd_confirm(a):
         _confirm_done(a.task, st, cr, sha, 'resumed: the confirm change request')
     if st and 'S6' in st['steps'] or a.task in merged_tasks():
         report(f'nothing: {a.task} is already done.', ok=False)
+    if not st and hands_off_for(f'{PLAN_ID}/{a.task}'):   # setup and final checks need no start signal
+        missing = [d for d in t.get('depends_on') or [] if d not in merged_tasks()]
+        if missing:
+            report(f"nothing: {a.task} depends on {', '.join(missing)}, not done yet.", ok=False)
+        st = {'task': a.task, 'plan_version': PLAN.get('version'), 'executor': 'human', 'steps': ['S1']}
+        save_state(a.task, st)
     if not st:
         report(f'nothing: {a.task} has not been started.',
                nxt=f'`sdlc/run start {a.task}` — checks its dependencies and shows its runbook', ok=False)
     who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
     dod = t.get('definition_of_done') or []
     findings = [f.strip() for f in a.finding or [] if f.strip()]
+    failed = []
+    for cmd in t.get('verify') or []:   # what a machine can check of a human's work (Plan rule 19)
+        p = sh(cmd, check=False) if isinstance(cmd, list) else subprocess.run(['bash', '-c', cmd], cwd=ROOT, capture_output=True, text=True)
+        print(f"Check: {cmd}: {'pass' if p.returncode == 0 else 'FAIL'}", flush=True)
+        if p.returncode != 0:
+            failed.append(f"{cmd}: {((p.stderr or p.stdout).strip().splitlines() or ['no output'])[-1][:200]}")
+    if failed:
+        report(f'nothing: {a.task} is not done yet: {len(failed)} of its checks fail.', found=failed, nxt=f'`{rerun}` once they pass', ok=False)
     print(f"Confirming {a.task}: {t['title']} as {who}.")
     print('Answer y to confirm each item of its definition of done; anything else stops.\n')
     for item in dod:
@@ -626,8 +667,9 @@ def cmd_consolidate(a):
     Before: the Change proposal is approved, names its features (rule 12), every milestone of its Plan(s) is accepted,
     and not every named feature folder lists it yet.
     Changes: on branch consolidate/<CP> (its own worktree), the agent writes the folder sdlc/features/<name>/ of each
-    named feature; build_feature.py builds its copied parts and the product files, then check_feature.py checks every
-    folder, with one round for the agent to fix what it finds. Commits the usage
+    named feature; build_feature.py --consolidating copies in its cases, contract, theme and data, then
+    check_feature.py --consolidating compares every copy of it with its source, once (L-063), with one round for the
+    agent to fix what it finds. From the merge on, the feature folders own its items. Commits the usage
     entries, pushes, opens "Consolidate <CP> into <features>" and waits for its pipeline.
     Stops: for the PM's review of the change request (then `--approve`), a blocked agent, failing checks, or a failed
     pipeline. --approve confirms, merges and pulls."""
@@ -655,7 +697,9 @@ def cmd_consolidate(a):
         if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
             sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
         report(f"consolidate — {cp} is in its feature folders, approved by {who} and merged to {BASE} ({sha[:7]}, "
-               f"{cr['url']}).", nxt='run `git pull`; then `sdlc/run status`', waiting='your next command')
+               f"{cr['url']}). The feature folders own its items from now on (L-063).",
+               nxt='run `git pull`; then `sdlc/run retire` (fast-lane records it made history go; `sdlc/run auto` runs it '
+                   'by itself)', waiting='your next command')
     if a.approve:
         report(f'nothing: no consolidation change request for {cp} is open.', nxt=f'`{rerun}` drafts one', ok=False)
     if cmeta.get('status') != 'approved':
@@ -702,11 +746,13 @@ def cmd_consolidate(a):
         drop('the proposal agent is blocked: a question for the PM.', found=[result.strip()[-1500:]],
              nxt=f'answer it (a new version of {cp}, or its `features`, or a feature folder fixed by hand); then `{rerun}`')
     allowed_dirs = tuple(f'sdlc/features/{n}/' for n in c['features'])
-    product_files = {'sdlc/features/product/theme.yaml', 'sdlc/features/product/openapi.yaml'}
+    import feature_lib
+    product_files = {'sdlc/features/product/theme.yaml', 'sdlc/features/product/openapi.yaml'} | \
+        {f'sdlc/features/product/{n}' for n in feature_lib.product_data(ROOT, [cp])}
     tools = os.path.join(wt, 'sdlc', 'tools')
     for attempt in (1, 2):
         sh(['git', 'add', '-A', 'sdlc/features'], cwd=wt)
-        changed = set(sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}'], cwd=wt).stdout.split()) | \
+        changed = set(sh(['git', 'diff', '--name-only', '--no-renames', f'{REMOTE}/{BASE}'], cwd=wt).stdout.split()) | \
             {l[3:] for l in sh(['git', 'status', '--porcelain'], cwd=wt).stdout.splitlines() if l.strip()}
         outside = sorted(f for f in changed if not f.startswith(allowed_dirs) and f not in product_files)
         if outside:
@@ -717,8 +763,10 @@ def cmd_consolidate(a):
         fails += [f'sdlc/features/{n}/spec.md is missing' for n in c['features'] if n not in present]
         if present:   # the copied parts are built, not written (L-054)
             sh([sys.executable, os.path.join(tools, 'build_feature.py'),
-                *[os.path.join(wt, 'sdlc', 'features', n) for n in present], '--product', '--root', wt], cwd=wt, check=False)
-            p = sh([sys.executable, os.path.join(tools, 'check_feature.py'), '--root', wt], cwd=wt, check=False)
+                *[os.path.join(wt, 'sdlc', 'features', n) for n in present], '--product', '--consolidating', cp,
+                '--root', wt], cwd=wt, check=False)   # its copies, compared with their sources once (L-063)
+            p = sh([sys.executable, os.path.join(tools, 'check_feature.py'), '--consolidating', cp, '--root', wt], cwd=wt,
+                   check=False)
             if p.returncode != 0:
                 fails += [l for l in p.stdout.splitlines() if l.strip() and not l.startswith('warning')][:12]
         for n in present:
@@ -740,7 +788,7 @@ def cmd_consolidate(a):
     sh(['git', 'add', '-A', 'sdlc/features'], cwd=wt)
     if sh(['git', 'status', '--porcelain'], cwd=wt).stdout.strip():
         sh(['git', 'commit', '--quiet', '-m', f'Consolidate {cp} into {", ".join(c["features"])}'], cwd=wt)
-    if not sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.strip():
+    if not sh(['git', 'diff', '--name-only', '--no-renames', f'{REMOTE}/{BASE}...HEAD'], cwd=wt).stdout.strip():
         drop('the agent wrote nothing.', found=[result.strip()[-800:]])
     ufiles, _ = _usage_entries(wt)
     if ufiles:
@@ -764,71 +812,70 @@ def cmd_consolidate(a):
            waiting="the PM's approval" if passed else 'your decision', ok=False)
 
 
-# ---------------------------------------------------------------- archive (a released Brief's artifacts; L-056)
-def cmd_archive(a):
-    """Move a released, consolidated Brief's artifacts to sdlc/archive/ (conventions: Archive).
+# ---------------------------------------------------------------- retire (what the feature folders own; L-063)
+def cmd_retire(a):
+    """Retire every Brief and fast-lane record that nothing needs any more (conventions: Retire; L-063), or the Briefs
+    named: a Brief once it is consolidated, released and its feedback reports are written; a done fast-lane record once
+    the feature folders own every item it affects. Automatic: no human gate (`sdlc/run auto` runs it too).
 
-    Before: archive.py finds nothing that stops it (every Change proposal approved and consolidated, every milestone
-    accepted, the latest release record released, no open fast-lane record, no file outside sdlc/ reading the folder).
-    Changes: on branch archive/<BRF> (its own worktree), `git mv` sdlc/artifacts/<area>/ to sdlc/archive/<area>/ and
-    rewrites the Markdown links under sdlc/ that point into or out of it; check_feature.py and checklinks.py must pass.
-    Opens "Archive <BRF>" and waits for its pipeline. --approve merges it (the PM or tech lead)."""
-    import archive
-    brf = a.brief.upper()
-    branch, rerun = f'archive/{brf}', f'sdlc/run archive {brf}'
+    Changes: on branch retire/<date> (its own worktree), retire.py writes the register entries, deletes the files and
+    unlinks the Markdown links to them; check_feature.py and checklinks.py must pass. Opens "Retire …", waits for its
+    pipeline and merges it. A pipeline that fails leaves the change request open."""
+    import retire
+    briefs = [b.upper() for b in a.briefs or []]
+    rerun = 'sdlc/run retire' + ''.join(f' {b}' for b in briefs)
     plat = platform()
-    cr = plat.find_change_request(branch)
-    if cr:
-        if not a.approve:
-            report(f"archive — {brf}: {cr['url']} is open for review.", nxt=f'read it; then `{rerun} --approve`',
-                   waiting='your approval', ok=False)
-        who = a.as_ or sh(['git', 'config', 'user.name'], check=False).stdout.strip() or os.environ.get('USER', 'human')
-        title = f"{cr['title']} (#{cr['number']}), approved by {who}"
-        sha = _finish_bookkeeping(plat, cr, title, None, f'archive — {brf}', f'{rerun} --approve')
-        report(f"archive — {brf} is in sdlc/archive/, merged to {BASE} ({sha[:7]}, {cr['url']}).", nxt='run `git pull`',
+    open_cr = next((c for c in plat.list_change_requests() if str(c.get('branch', '')).startswith('retire/')), None)
+    if open_cr:
+        sha = _finish_bookkeeping(plat, open_cr, f"{open_cr['title']} (#{open_cr['number']})", None, 'retire', rerun)
+        report(f"retire — {open_cr['title']}: merged to {BASE} ({sha[:7]}, {open_cr['url']}).", nxt='run `git pull`',
                waiting='your next command')
-    if a.approve:
-        report(f'nothing: no archive change request for {brf} is open.', nxt=f'`{rerun}` opens one', ok=False)
-    folder, why = archive.problems(ROOT, brf)
-    if why:
-        report(f"nothing: {brf} can't be archived yet.", found=why, ok=False)
+    folders, records, waiting = retire.plan(ROOT, briefs or None)
+    found = [f'{b} waits: {w}' for b, why in waiting.items() for w in why] if briefs else \
+        [f'{b} waits: {why[0]}' + (f' (+{len(why) - 1} more)' if len(why) > 1 else '') for b, why in waiting.items()]
+    if not folders and not records:
+        report('nothing to retire.', found=found or None, ok=not briefs)
+    what = [os.path.relpath(f, ROOT) + '/' for f in folders] + [os.path.relpath(r, ROOT) for r in records]
     if a.dry_run:
-        report(f'dry run: would move {os.path.relpath(folder, ROOT)}/ to sdlc/archive/.', ok=True)
+        report(f"dry run: would retire {len(what)} folder(s) and record(s).", found=what + found, ok=True)
+    branch = f"retire/{datetime.date.today().isoformat()}"
     wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     if os.path.isdir(wt):
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
     sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
-    wfolder = os.path.join(wt, os.path.relpath(folder, ROOT))
-    changed = archive.apply(wt, brf, wfolder)
+    wf, wr, _ = retire.plan(wt, briefs or None)
+    ids, changed = retire.apply(wt, wf, wr)
     tools = os.path.join(wt, 'sdlc', 'tools')
     fails = []
     if glob.glob(os.path.join(wt, 'sdlc', 'features', '*', 'spec.md')):
         p = sh([sys.executable, os.path.join(tools, 'check_feature.py'), '--root', wt], cwd=wt, check=False)
         fails += [l for l in p.stdout.splitlines() if l.strip() and not l.startswith('warning')] if p.returncode else []
-    mds = [os.path.join(wt, f) for f in changed] + glob.glob(os.path.join(wt, 'sdlc', 'archive', '**', '*.md'), recursive=True)
+    mds = [os.path.join(wt, f) for f in changed]
     if mds:
         p = sh([sys.executable, os.path.join(tools, 'checklinks.py'), *mds], cwd=wt, check=False)
-        fails += p.stdout.splitlines()[-10:] if p.returncode else []
+        fails += p.stdout.splitlines()[-10:] if p.stdout.strip() != 'all links resolve' else []
     if fails:
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
         sh(['git', 'branch', '-D', branch], check=False)
-        report(f'archive — {brf}: the checks fail after the move — nothing changed.', found=fails[:12], ok=False)
+        report('retire: the checks fail without the retired files — nothing changed.', found=fails[:12], ok=False)
     sh(['git', 'add', '-A', 'sdlc'], cwd=wt)
-    sh(['git', 'commit', '--quiet', '-m', f'Archive {brf}: move its artifacts to sdlc/archive/'], cwd=wt)
+    sh(['git', 'commit', '--quiet', '-m', f'Retire {len(ids)} artifact(s): ' + ', '.join(what)[:200]], cwd=wt)
     sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
-    title = f'Archive {brf}'
-    body = write_tmp(f"**{brf}** is released and consolidated into its feature folders, so its artifacts move to "
-                     f"`sdlc/archive/` (`sdlc/run archive`). Links rewritten in {len(changed)} file(s). The tools still "
-                     f"read archived artifacts by ID.\n\nApprove with `{rerun} --approve`.\n")
+    names = [b for b in (briefs or retire.all_briefs(ROOT)) if retire.brief_folder(ROOT, b) in folders]
+    title = 'Retire ' + (', '.join(names) if names else '') + \
+        (' and ' if names and wr else '') + (f'{len(wr)} fast-lane record(s)' if wr else '')
+    body = write_tmp(f"The feature folders own what these artifacts described, and nothing reads them any more "
+                     f"(`sdlc/run retire`; conventions: Retire; L-063): {len(ids)} artifact(s) deleted, their register "
+                     f"entries written to `sdlc/features/register.yaml`, links to them unlinked in {len(changed)} file(s). "
+                     f"Git keeps every version.\n\n" + '\n'.join(f'- `{w}`' for w in what) + '\n')
     cr = plat.open_change_request(branch, BASE, title, body)
     os.unlink(body)
-    sh(['git', 'worktree', 'remove', '--force', wt], check=False)
-    passed, checks = _wait_pipeline(plat, cr['number'], f"{title} (#{cr['number']})")
-    report(f"archive — {brf}: {cr['url']} is open" + ('' if passed else ', but its pipeline failed') + '.',
-           found=[f'{r:8} {n}' for n, r, _ in checks] if not passed else None,
-           nxt=f'`{rerun} --approve --as "Name (role)"`' if passed else f"`sdlc/run rerun {cr['number']}`",
-           waiting='your approval', ok=False)
+    sha = _finish_bookkeeping(plat, cr, f"{title} (#{cr['number']})", wt, 'retire', rerun)
+    if sh(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).stdout.strip() == BASE:
+        sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
+    report(f"retire — {title}: merged to {BASE} ({sha[:7]}, {cr['url']}).", found=found or None,
+           nxt='run `git pull`', waiting='your next command')
 
 
 # ---------------------------------------------------------------- release (step 8, its own step; L-060)
@@ -942,7 +989,7 @@ def _release_draft(a, br, plat):
              nxt=f'answer it (a runbook, an account, a decision); then `sdlc/run release --version {a.version}` again')
     for attempt in (1, 2):
         sh(['git', 'add', '-A'], cwd=wt)
-        changed = set(sh(['git', 'diff', '--name-only', f'{REMOTE}/{BASE}'], cwd=wt).stdout.split())
+        changed = set(sh(['git', 'diff', '--name-only', '--no-renames', f'{REMOTE}/{BASE}'], cwd=wt).stdout.split())
         outside = sorted(f for f in changed if f != rrel)
         if outside:
             drop('the agent changed files other than the release record — not merged.', found=outside[:10])

@@ -12,13 +12,14 @@ settings:
                                 # A task parked on another component's change (FLC) holds a slot: 3 = 2 agents + 1 parked
   checkpoints: per_step         # every command does one step and stops
 
-# Autonomous run mode (orchestrator card v10: Autonomous mode; sdlc/design/autonomy.md). For the Briefs listed, `sdlc/run
+# Autonomous run mode (orchestrator card v12: Autonomous mode; sdlc/design/autonomy.md). For the Briefs listed, `sdlc/run
 # auto BRF-NNN` drafts each artifact, approves Architecture, Test design, Plan, revisions and fast-lane records through the AI
 # gate (agents/gate-reviewer.md), runs the Plan's tasks without start signals and lets agents decide their questions
-# (logged in sdlc/autonomy/BRF-NNN.yaml; `sdlc/run digest`). The Brief, Change proposal and UX design gates, the milestone sign-off
+# (logged in sdlc/autonomy/BRF-NNN.yaml; `sdlc/run digest`; the planning ones are confirmed before the first task). The Brief, Change proposal and UX design gates, the milestone sign-off
 # and the hard stops stay with the humans. Every other Brief runs supervised.
 autonomy:
-  mode: supervised              # supervised | autonomous
+  mode: supervised              # supervised | autonomous | hands_off (no human between the setup and one
+                                # approval at the end; orchestrator card: Hands-off mode)
   briefs: []                    # the Briefs whose work runs autonomously, e.g. [BRF-002]
   human_gates: []               # extra artifact types kept for a human (ARCH, TST, PLAN, FLC); BRF, CP, UXD always are
   max_gate_rounds: 2            # gate rounds of a draft before the human decides
@@ -26,6 +27,11 @@ autonomy:
   max_actions: 60               # actions per `sdlc/run auto` invocation (draft, gate, wave, accept)
   max_hours: 12                 # wall-clock limit per `sdlc/run auto` invocation
   wait_on_limit_hours: 6        # how long `auto` waits for an agent's usage limit to reset before it stops
+  # hands_off only:
+  max_cost_usd: 150             # estimated cost of the Brief's agents (sdlc/usage/) at which the run stops
+  # dev_tests: { workflow: <deploy workflow>, inputs: {} }   # tests on dev, started per milestone (one mapping or a list)
+  # prod_deploy: <the command or link that deploys to production>   # shown at the end; no agent runs it
+  notify: true                  # a macOS notification when `auto` stops
 
 # `sdlc/run wave N`: which agent runs may overlap. Only `implement` runs in parallel, each agent in its own worktree;
 # change requests, pipelines, reviews, merges and records stay one task at a time.
@@ -58,6 +64,7 @@ models:
   test-design: claude-sonnet-5-5
   planning: claude-sonnet-5-5
   gate-reviewer: claude-opus-5-5   # AI gates (autonomous mode): a different model from the drafting agents, as for reviews
+  decider: claude-opus-5-5         # open questions in the hands-off mode; left out: the gate-reviewer's model
 
 # Checks `sdlc/run pr` runs in the task's worktree before pushing. A check runs only if a changed path matches
 # one of its `when` globs (no `when` = always). Placeholders: {plan} {task} {changed} (file listing changed paths).

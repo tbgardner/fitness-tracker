@@ -14,8 +14,8 @@ marks the acceptance criterion, business rule or NFR that replaces an earlier on
      or approved; a warning while it is a draft).
 Exit code 1 on any error."""
 import argparse, os, re, sys
-from sdlc_lib import (find_root, find_artifact, front_matter, proposal_items, story_caps, all_proposals, supersessions,
-                      CP_ITEM)
+from sdlc_lib import (find_root, artifact_meta, front_matter, proposal_items, proposal_metas, proposal_view,
+                      supersessions, CP_ITEM)
 
 
 def main():
@@ -31,15 +31,15 @@ def main():
     if not briefs:
         sys.exit(f'error: {sid} has no Brief in parents')
     brief_id = briefs[0]
-    brief = front_matter(open(find_artifact(root, brief_id), encoding='utf-8').read())
+    brief = artifact_meta(root, brief_id)
     related = brief.get('related') or []
     changes = brief.get('changes')
     if related and changes is None:
         err.append(f'{brief_id} has `related` but no `changes`: list what it changes in them, or `changes: []` (Brief rule 7)')
     changes = changes or []
-    specs = all_proposals(root)
+    metas = proposal_metas(root)   # files, and the register for a retired Change proposal (L-063)
     # earlier Change proposals reachable from the related Briefs
-    earlier = {s for s, (_, f, _) in specs.items()
+    earlier = {s for s, f in metas.items()
                if any(p.get('id') in related for p in f.get('parents') or [])}
 
     for c in changes:
@@ -61,17 +61,16 @@ def main():
             osid, oitem = m.groups()
             if osid == sid:
                 err.append(f'{where}: an item of the same Change proposal; change it in a new version instead'); continue
-            if osid not in specs:
+            view = proposal_view(root, osid)
+            if not view:
                 err.append(f'{where}: {osid} does not exist'); continue
-            _, ofm, otext = specs[osid]
+            ofm, oitems, caps = view
             if ofm.get('status') != 'approved':
                 err.append(f'{where}: {osid} is {ofm.get("status")}, not approved')
             if osid not in earlier:
                 err.append(f'{where}: {osid} is not a Change proposal of a Brief in {brief_id}\'s `related` ({", ".join(related) or "none"})')
-            oitems = proposal_items(otext)
             if oitem not in oitems:
                 err.append(f'{where}: {oitem} is not defined in {osid}'); continue
-            caps = story_caps(otext)
             stories = [oitems[oitem]['story']] if oitem.startswith('US-') else oitems[oitem]['stories']
             via = sorted({c for s in stories for c in caps.get(s, [])} & set(changes))
             if old not in changes and not via:
@@ -82,19 +81,20 @@ def main():
             mine[old] = (f'{sid}/{iid}', via)
 
     # 5. every declared change is made by one of the Brief's Change proposals
-    sibling = {old for s, (_, f, t) in specs.items() if s != sid
+    sibling = {old for s, f in metas.items() if s != sid
                and any(p.get('id') == brief_id for p in f.get('parents') or [])
-               for it in proposal_items(t).values() for old in it['supersedes']}
+               for it in (proposal_view(root, s) or ({}, {}, {}))[1].values() for old in it['supersedes']}
     done = set(mine) | sibling
     for c in changes:
         hit = c in done or any(c in v for _, v in mine.values())
         if not hit and c.startswith('BRF-'):
             for old in sibling:
                 m = CP_ITEM.fullmatch(old)
-                if m and m.group(1) in specs:
-                    o = proposal_items(specs[m.group(1)][2]).get(m.group(2)) or {}
+                ov = proposal_view(root, m.group(1)) if m else None
+                if ov:
+                    o = ov[1].get(m.group(2)) or {}
                     st = [o.get('story')] if o.get('story') else o.get('stories') or []
-                    if any(c in story_caps(specs[m.group(1)][2]).get(s, []) for s in st):
+                    if any(c in ov[2].get(s, []) for s in st):
                         hit = True
         if not hit:
             msg = f'{brief_id} changes {c}, but no item of its Change proposals supersedes anything it covers'

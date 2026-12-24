@@ -1,6 +1,6 @@
 ---
 card: fastlane
-version: 1
+version: 2
 step: — (fast lane)
 status: extracted   # from conventions (Fast lane), templates/fastlane.yaml and FLC-001…FLC-010, written by hand so far
 ---
@@ -38,6 +38,11 @@ human answered: the fix lies in paths another component owns (a harness or build
 - `bug`: name the AC, rule or NFR it breaks and the case that fails before the fix; a missing case is an
   `artifact_changes` entry (Test design) and needs the PM's approval. `small_change`: every artifact edit in
   `artifact_changes`; it needs the PM's approval. `maintenance`: no artifact changes, keep `pm` commented out.
+- An item of a consolidated Change proposal (one a feature folder lists in `change_proposals`) is owned by the
+  feature folders (Fast lane rule 7, L-063): list the files under `feature_changes`
+  (`{file: sdlc/features/<name>/spec.md, change: "…"}`; tests.yaml for a case), change them there with a Change log
+  row naming the record, and never list that Change proposal or its Architecture, Test design or UX design in
+  `artifact_changes`. It needs the PM's approval.
 - Run what the repository can run for the paths you touched (lint, the build of the module, the level's tests) and the
   sdlc validators; list them under `checks`.
 

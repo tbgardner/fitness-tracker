@@ -19,7 +19,7 @@ pm_signoff, demo.clients, and every issue's classification and follow_up; issues
 `source: generated` and are proposals until the PM classifies them. Prints the YAML (or writes --out); exit 0."""
 import argparse, datetime, os, re, subprocess, sys, yaml
 from check_cases import junit_results
-from sdlc_lib import (case_in_name, case_owners, find_artifact, find_root, retired_cases, proposal_items, brief_of,
+from sdlc_lib import (case_in_name, case_owners, dropped_tasks, find_artifact, find_root, retired_cases, proposal_items, brief_of,
                       _plain)
 
 SOURCE = re.compile(r'`source:\s*([^`]+)`')
@@ -129,7 +129,8 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
     mil = next((m for m in plan['milestones'] if m['id'] == ms), None)
     if not mil:
         raise SystemExit(f'{ms} is not a milestone of {pid}')
-    tasks = [t for t in plan['tasks'] if t['milestone'] == ms]
+    dropped = dropped_tasks(root, pid) - set(merged)   # left out of the Brief by the human (hands-off mode)
+    tasks = [t for t in plan['tasks'] if t['milestone'] == ms and t['id'] not in dropped]
     tst_id = next(p['id'] for p in plan['parents'] if p['id'].startswith('TST-'))
     tst = yaml.safe_load(open(find_artifact(root, tst_id), encoding='utf-8'))
     tst_ver = tst.get('version')
@@ -188,7 +189,7 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
         sid = f'{spec_id}/{story}' if not ac.startswith(spec_id) else ac.rsplit('.', 1)[0]
         line = (spec_items_.get(ac.split('/', 1)[-1]) or {}).get('line', '')
         m = SOURCE.search(_plain(line))
-        acc_cases = sorted((cid for cid, c in cases.items() if ac in (c.get('verifies') or [])), key=case_key)
+        acc_cases = sorted((cid for cid, c in cases.items() if ac in (c.get('verifies') or []) and impl.get(cid) not in dropped), key=case_key)
         for cid in acc_cases:
             if later_ms(cid):
                 entries.setdefault(cid, {'id': cid, 'level': cases[cid].get('level'), 'result': 'later',
@@ -234,6 +235,7 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
                                'evidence': review_refs(root, pid, t['id'], merged) + [c['id'] for c in own]})
 
     unmerged = [t['id'] for t in tasks if t['id'] not in merged]
+    left_out = [t['id'] for t in plan['tasks'] if t['milestone'] == ms and t['id'] in dropped]
     counts = {'passed': 0, 'failed': 0, 'quarantined': 0, 'not_run': 0, 'later': 0}
     key = {'pass': 'passed', 'fail': 'failed', 'quarantined': 'quarantined', 'not_run': 'not_run', 'later': 'later'}
     for e in entries.values():
@@ -314,7 +316,7 @@ def build(plan_path, ms, merged, runs, previous=None, quarantine=None, root=None
         'runs': [{k: r.get(k) for k in ('id', 'url', 'workflow', 'commit', 'conclusion')} for r in runs],
         'summary': {
             'stories_accepted': sum(s['status'] == 'accepted' for s in story_list), 'stories_total': len(story_list),
-            'cases': counts, 'tasks_not_merged': unmerged,
+            'cases': counts, 'tasks_not_merged': unmerged, **({'tasks_dropped': left_out} if left_out else {}),
             'inferred_acs': [ac['id'] for st in story_list for ac in st['acceptance_criteria'] if ac['source'] == 'inferred'],
             'automation': f"{round(100 * auto / max(len(cases), 1))}% of {tst_id}'s {len(cases)} cases",
             'nfr_checks': nfr_checks, 'decisions_to_confirm': len(dig), 'usage_to_date': usage},

@@ -15,8 +15,8 @@ Exit code 1 on any error."""
 import argparse, re, sys
 from sdlc_lib import matches
 
-FRAMEWORK = ['sdlc/conventions.md', 'sdlc/README.md', 'sdlc/run', 'sdlc/templates/**', 'sdlc/tools/**',
-             'sdlc/agents/**', 'sdlc/ci/**', 'adapters/**']
+FRAMEWORK = ['sdlc/conventions.md', 'sdlc/README.md', 'sdlc/run', 'sdlc/framework', 'sdlc/templates/**', 'sdlc/tools/**',
+             'sdlc/agents/**', 'sdlc/ci/**', 'adapters/**', '.claude/skills/sdlc/**']
 FOLD_AFTER = 10
 LOG_HEADING = re.compile(r'^## Log\s*$', re.M)
 ENTRY = re.compile(r'^- \*\*(L-\d{3})\*\* \((\d{4}-\d{2}-\d{2})\) \S', re.M)
