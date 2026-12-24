@@ -53,9 +53,13 @@ workout is in progress.
   15 seconds up or down. Each time a set is logged, the app records the time and starts a new countdown. At zero it
   notifies the user: with a flashing animation on the screen when the app is open, and possibly with a notification when
   it isn't.
-- New to the product: a set has no "logged" moment today. Sets are typed into fields and the whole workout is saved at
-  the end, so the Brief must decide what logs a set, for example a "Done" button on each set. Adding the next set
+- What starts the countdown, as Tibi would like it: no "Done" button. Ideally the rest starts by itself once a set has
+  both its reps and its weight; the other option is a "Start pause" button. This is new to the product: a set has no
+  "logged" moment today, since sets are typed into fields and the whole workout is saved at the end. Adding the next set
   automatically (item 5) could happen at the same moment.
+- Proposals for starting it by itself, to settle in the Brief: wait until the user leaves the field or closes the
+  keyboard, so that the "1" on the way to "12" doesn't start it; don't restart it when an earlier set is edited; and
+  give the running countdown restart and skip controls, which also cover what a "Start pause" button would do.
 - A set holds only reps and weight today, so recording its time adds to the data and the API.
 - The rest timer doesn't have to wait for push notifications (item 8) on Android and iOS: the phone can schedule the
   notification itself when the countdown starts, without a server or a connection. It needs the user's permission. On
@@ -67,7 +71,7 @@ workout is in progress.
 - The flash must stay within the product's accessibility level (CP-001/NFR-7, WCAG 2.1 AA): no more than three flashes a
   second, unless they are small or faint.
 - Questions for the Brief: the shortest and longest rest; whether the rest time can change during the workout or per
-  exercise, and is remembered for the next one; whether the user can pause, skip or extend a countdown; whether timing is
+  exercise, and is remembered for the next one; whether the user can pause or extend a countdown; whether timing is
   optional; whether sound or vibration goes with the flash; whether the recorded time is only when the set was logged or
   also how long the rest took, and where it is shown; and that no countdown starts between drop sets (item 5) or when a
   past workout is entered or edited.
