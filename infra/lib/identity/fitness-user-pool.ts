@@ -41,10 +41,8 @@ export interface FitnessUserPoolProps {
   readonly environmentName: EnvironmentName;
   /** Both stacks: Cognito calls this pre-sign-up trigger, which rejects a sign-up without the privacy-notice attribute (D-7). */
   readonly preSignUp?: IFunction;
-  /** Dev stack only: Cognito calls this trigger instead of sending emails (DES-001 §10). Neither dev nor the other stacks use SES. */
+  /** Dev stack only: Cognito calls this trigger instead of sending emails (DES-001 §10). Prod sends through SES as Fiare (ARCH-003 D-5). */
   readonly customEmailSender?: CustomEmailSender;
-  /** Prod stack only (ARCH-003 D-5): send the account emails through SES as "Fiare". Without it the pool uses Cognito's built-in email. */
-  readonly sesSender?: boolean;
 }
 
 /**
@@ -87,7 +85,7 @@ export class FitnessUserPool extends Construct {
         requireSymbols: false,
       },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
-      email: props.sesSender ? UserPoolEmail.withSES(SES_SENDER) : UserPoolEmail.withCognito(),
+      email: props.environmentName === 'prod' ? UserPoolEmail.withSES(SES_SENDER) : UserPoolEmail.withCognito(),
       ...(props.customEmailSender && { customSenderKmsKey: props.customEmailSender.key }),
       lambdaTriggers: {
         ...(props.preSignUp && { preSignUp: props.preSignUp }),

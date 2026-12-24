@@ -84,8 +84,6 @@ export class FitnessStack extends Stack {
     this.identity = new FitnessUserPool(this, 'Identity', {
       environmentName: props.environmentName,
       preSignUp: this.preSignUp.function,
-      // ARCH-003 D-5: prod sends through SES as Fiare; dev keeps its custom sender.
-      sesSender: props.environmentName === 'prod',
       customEmailSender: this.codeCatcher && { function: this.codeCatcher.function, key: this.codeCatcher.key },
     });
     this.webHosting = new FitnessWebHosting(this, 'WebHosting', {
