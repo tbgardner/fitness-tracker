@@ -1,0 +1,20 @@
+Stack fitness-dev-edge
+There were no differences
+
+Stack fitness-dev
+There were no differences
+
+Stack fitness-prod-edge
+There were no differences
+
+Stack fitness-prod
+Resources
+[~] AWS::Cognito::UserPool Identity/UserPool IdentityUserPool96FE3B9B
+ └─ [~] EmailConfiguration
+     └─ [~] .From:
+         ├─ [-] Old <a@b.c>
+         └─ [+] Fiare <no-reply@fiare.app>
+
+Stack fitness-account
+There were no differences
+

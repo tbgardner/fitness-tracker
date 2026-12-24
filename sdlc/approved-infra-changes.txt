@@ -1,0 +1,3 @@
+# Changes to stored data or to the account-wide stack that the tech lead approved (CON/P-13). The pull-request pipeline
+# (.github/scripts/check-cdk-diff.py) refuses every other one. Only a human adds a line, in a change request of its own, and
+# removes it once the change is deployed. One per line: <stack> <logical id, or * for the whole stack>   # who, when, why

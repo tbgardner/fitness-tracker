@@ -14,7 +14,7 @@ components:
             'app/src/wasmJsTest/**']
   COMP-4:                    # Identity (Cognito)
     paths: ['infra/lib/identity/**', 'infra/test/identity/**']
-    review: human            # identity, account deletion, permissions → always human review (Review rule 6)
+    review: human            # identity, account deletion, permissions → human review; two AI reviewers in a hands-off Brief (CON/P-13)
   COMP-5:                    # API gateway
     paths: ['infra/lib/api/**', 'infra/test/api/**']
   COMP-6:                    # API service (Lambda)
@@ -38,7 +38,7 @@ components:
   COMP-9:                    # Email (Cognito built-in; ARCH-003: SES and the mail forwarder)
     paths: ['infra/lib/identity/email/**',
             'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/mailforwarder/**']   # the forwarder's code (ARCH-003 D-6)
-    review: human            # CON/P-13: every change to email → always human review
+    review: human            # CON/P-13: every change to email → human review; two AI reviewers in a hands-off Brief
   COMP-10:                   # Observability & cost
     paths: ['infra/lib/observability/**', 'infra/test/observability/**']
   COMP-12:                   # Domain (ARCH-003: hosted zone reference, CloudFront certificates)
@@ -75,5 +75,7 @@ protected:                   # no Plan task may change these
   - 'sdlc/agents/**'
   - 'sdlc/conventions.md'
   - 'sdlc/constitution.md'
+  - 'sdlc/approved-infra-changes.txt'   # the human's approvals of changes to stored data (CON/P-13)
+  - '.github/scripts/check-cdk-diff.py'
   - 'sdlc/reviews/**'
   - 'sdlc/usage/**'

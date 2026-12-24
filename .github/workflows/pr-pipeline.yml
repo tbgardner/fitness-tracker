@@ -330,7 +330,15 @@ jobs:
       - if: >-
           needs.changes.outputs.infra == 'true' && github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository
-        run: npx cdk diff
+        shell: bash   # with pipefail: a diff that fails must fail the step
+        run: npx cdk diff 2>&1 | tee "$RUNNER_TEMP/cdk-diff.txt"
+      # CON/P-13: in a hands-off Brief no human reads a change before it merges, so the pipeline refuses what a revert can't bring back.
+      - name: No stored data is deleted, replaced or less protected
+        if: >-
+          needs.changes.outputs.infra == 'true' && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: .
+        run: .github/scripts/check-cdk-diff.py "$RUNNER_TEMP/cdk-diff.txt" --approved sdlc/approved-infra-changes.txt
 
   # PLAN-001/TASK-12: gate on the test results per case (Test design rules 8, 9, 13). A case is required when its implementing task
   # is merged (a title in main's history) or is this change request's task (--current, from the title).
@@ -398,6 +406,8 @@ jobs:
         run: |
           .github/scripts/check-deploy-gate.py structure .github/workflows/deploy.yml
           .github/scripts/test-check-deploy-gate.sh
+      - name: Stored-data check of the CDK diff (fixtures)
+        run: .github/scripts/test-check-cdk-diff.py
 
   # FLC-018 (conventions: pipeline and release changes are proven in the pipeline): the release lanes on both release runners,
   # with the Ruby and the locked gems of release.yml. No secrets, no environment, no upload keystore.

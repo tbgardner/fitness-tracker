@@ -1,0 +1,43 @@
+Stack fitness-dev-edge
+There were no differences
+
+Stack fitness-dev
+There were no differences
+
+Stack fitness-prod-edge
+There were no differences
+
+Stack fitness-prod
+Resources
+[~] AWS::DynamoDB::GlobalTable Database/Table DatabaseTableF104A135
+ ├─ [~] Replicas
+ │   └─ @@ -9,7 +9,6 @@
+ │      [ ]       "PointInTimeRecoveryEnabled": true,
+ │      [ ]       "RecoveryPeriodInDays": 28
+ │      [ ]     },
+ │      [-]     "Region": "eu-central-1",
+ │      [-]     "DeletionProtectionEnabled": false
+ │      [+]     "Region": "eu-central-1"
+ │      [ ]   }
+ │      [ ] ]
+ └─ [~] DeletionPolicy
+     ├─ [-] Snapshot
+     └─ [+] Retain
+[~] AWS::S3::Bucket MailForwarder/Bucket MailForwarderBucketA577FB90
+ └─ [~] LifecycleConfiguration
+     └─ [~] .Rules:
+         └─ @@ -1,6 +1,6 @@
+            [ ] [
+            [ ]   {
+            [-]     "ExpirationInDays": 30,
+            [+]     "ExpirationInDays": 14,
+            [ ]     "Id": "expire-received-mail",
+            [ ]     "Status": "Enabled"
+            [ ]   }
+[~] AWS::Cognito::UserPool Identity/UserPool IdentityUserPool96FE3B9B
+ └─ [-] DeletionProtection
+     └─ ACTIVE
+
+Stack fitness-account
+There were no differences
+
