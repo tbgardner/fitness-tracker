@@ -16,6 +16,8 @@ to change the priorities; remove an item once its Brief is approved.
 | 8 | [Send feedback from the app](#8-send-feedback-from-the-app) | Idea |
 | 9 | [Push notifications](#9-push-notifications) | Idea |
 | 10 | [Schedule workouts and get reminders](#10-schedule-workouts-and-get-reminders) | Idea |
+| 11 | [Weekly and monthly recap](#11-weekly-and-monthly-recap) | Idea |
+| 12 | [Leaderboards](#12-leaderboards) | Idea |
 
 ## 1. Custom domain for the web app
 
@@ -184,8 +186,9 @@ Let the server send notifications to the user's devices, as a shared base for th
 2026-12-24). Today the app has no notifications of any kind.
 
 - Who may need it: workout reminders (item 10), if the phone can't set them itself, and rest timer alerts on the web
-  (item 3). The rest timer on Android and iOS can do without it. Pick this item up together with the first feature that
-  really needs a server, so that it isn't built for nothing.
+  (item 3). The rest timer on Android and iOS can do without it. The leaderboard results (item 12) do need a server, and
+  the recap (item 11) may. Pick this item up together with the first feature that really needs a server, so that it isn't
+  built for nothing.
 - Involves: Firebase Cloud Messaging for Android and Apple's push service for iOS, a place on the server for each user's
   devices, asking for permission, a way to turn notifications off, and a check of the privacy notice.
 - Questions for the Brief: whether the web app gets them too (on an iPhone only after the user adds it to the Home
@@ -207,3 +210,51 @@ Plan a workout for a coming day, with its exercises and sets, and get a push not
 - Questions for the reminders: whether the phone can set them itself or a server has to send them (item 9), whether
   the web app gets them too, how long before the workout they come, and how the user turns them off.
 - Related: the unfinished workout of item 2 and the calendar changes of item 5, which are better settled first.
+
+## 11. Weekly and monthly recap
+
+A "wrapped" at the end of each week and month: a few screens that sum up the user's own training and new records, with a
+notification when it is ready (Tibi, 2026-12-24). Kept apart from the leaderboards (item 12) because it uses only the
+user's own data, so it works from the first user on and shows nothing to anyone else.
+
+- What it could show, all from data the app already has: the number of workouts, the total volume (weight × reps, added
+  up) and the volume per muscle group, the heaviest set, the new PRs, and the change from the week or month before. Every
+  exercise already has a main muscle group, so "chest volume" needs no new data from the user.
+- The recap itself doesn't need push notifications (item 9): it can be a screen that opens from the app. A notification
+  that only says the recap is ready could perhaps be set by the phone; one with results in it, such as "3 new PRs this
+  week", more likely needs a server.
+- If leaderboards are built, the user's ranks become one more screen of the recap, and one notification covers both.
+- Close to extras that the visual refresh left for a later Brief: the month's workout count and "muscle groups this
+  week" (BRF-003 Q-2).
+- Questions for the Brief: whether the month gets one too (Tibi's idea was the end of the week), and what happens when
+  both end together; when a week ends, in the user's own time zone; whether the recap changes when a workout is added or edited afterwards; what
+  someone who didn't train sees, and whether they are notified at all; whether earlier recaps can be opened again;
+  whether it can be shared as an image; and how the user turns the notification off.
+
+## 12. Leaderboards
+
+Weekly and monthly rankings against other users, with a push notification at the end of the period, such as "You ranked
+8th in bench press weight and 3rd in chest volume" (Tibi, 2026-12-24). Ranked last because a ranking means little until
+enough people use the app, and because it builds on push notifications (item 9) and the recap (item 11).
+
+- Changes an approved decision: each user sees only their own data (BRF-001 CAP-1), and social features, with
+  leaderboards named, are out of scope (BRF-001 non-goals, CP-001).
+- Privacy comes first: a leaderboard shows one user's training to others. Proposal, to settle in the Brief: nobody
+  appears on one until they choose to join, and leaving, or deleting the account, removes them. The privacy notice, which
+  today covers training data only for the user's own service, has to change before launch.
+- Users have no public name: an account holds only an email, which must never be shown. Joining needs a nickname, with
+  rules for offensive names, or the user sees only their own rank and nobody else's name.
+- Weights are typed in by hand and only checked to be at most 1000 kg (CP-001/BR-4), so anyone can enter a winning
+  number. The Brief has to say how much that matters and what is done about it, such as hiding unlikely values, letting
+  users report an entry, or ranking only among friends.
+- Absolute weight favours heavier people. Ranking relative to body weight, or in classes, is fairer, but the app doesn't
+  store body weight or sex, and asking for them means more personal data.
+- What is ranked: "bench press" is several exercises in the catalogue (barbell, incline, decline, dumbbell), so each
+  ranking names one exercise or a defined group. Custom exercises can't be ranked by name, since they are visible only to
+  the user who made them (CP-001/BR-6), though they could count towards a muscle group's volume.
+- Workouts are stored per user and records are calculated when they are read, so ranking across users needs new stored
+  totals on the server and a job that closes each period.
+- Questions for the Brief: everyone or only friends; which rankings there are, and whether weight means the heaviest set
+  or the PR's set score (CP-001/BR-1); whether an exercise's secondary muscle group counts towards volume; how many
+  people a ranking needs before it is shown; when a period closes for users in different time zones, and whether workouts
+  added or edited after that count; and which ranks are worth a notification, so that a low one doesn't discourage.
