@@ -4,7 +4,7 @@ id: FLC-067
 version: 1
 type: bug                  # the forwarded mail's From has no name, against ARCH-003 D-6
 title: "Show the original sender's name on mail forwarded from the contact address"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 origin: >
   The PM's test of the contact address (PLAN-003/TASK-25, 2026-12-24). The mail arrived, but its sender is plain contact@fiare.app
   and not "<original sender> via Fiare" (ARCH-003 D-6). The forwarder writes that name in the From header of the raw message and also
@@ -56,7 +56,7 @@ task:
     - "After the prod deploy, a new test mail to the contact address shows \"<original sender> via Fiare\" in its From header"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-24 }   # always
   # pm: not needed for a bug without a new test case
 
 links:
