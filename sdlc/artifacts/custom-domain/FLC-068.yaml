@@ -6,7 +6,7 @@ id: FLC-068
 version: 1
 type: maintenance          # documentation only: no product, infrastructure or test behaviour changes
 title: "Name the domain addresses in the API contract and the roadmap"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-003/Q-TASK-29-1]
 origin: >
   ARCH-003/Q-4, answer (a), and PLAN-003/Q-1: a fast-lane change makes the contract and the roadmap stop naming generated addresses
@@ -66,7 +66,7 @@ task:
     - "Q-TASK-29-1 is closed on PLAN-003/TASK-29 as resolved by FLC-068"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-24 }   # always
   # pm: not needed for maintenance
 
 links:
