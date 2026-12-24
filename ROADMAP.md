@@ -21,8 +21,8 @@ to change the priorities; remove an item once its Brief is approved.
 
 ## 1. Custom domain for the web app
 
-Serve the web app at the product's own domain instead of its CloudFront address (`*.cloudfront.net`), so there is an
-address worth sharing and bookmarking.
+Serve the web app at the product's own domain, https://fiare.app, instead of the address AWS generated for it, so there
+is an address worth sharing and bookmarking.
 
 - Already planned as BRF-002, the "own domain" Brief ([constitution Q-1](sdlc/constitution.md#q-1)).
 - A domain also unlocks a named sender ("Fiare") for the account emails through Amazon SES, which was deferred to
