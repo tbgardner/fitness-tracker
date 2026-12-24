@@ -25,10 +25,14 @@ and headers (show only the domain), and never paste a password, code or token.
 4. Take the screenshots.
 
 ## Record
+Evidence, from Tiberiu's screenshots of 2026-12-24:
+- App Store Connect, App Privacy page: [evidence/TC-2.3.1-app-store-connect-2026-12-24.png](evidence/TC-2.3.1-app-store-connect-2026-12-24.png). The version shows as "1.0 Prepare for Submission".
+- Google Play Console, the "App content" change "Set Privacy policy URL": [evidence/TC-2.3.1-play-console-2026-12-24.png](evidence/TC-2.3.1-play-console-2026-12-24.png). It does not show whether the change was sent for review.
+
 | Store | URL read | Is https://fiare.app/privacy |
 |---|---|---|
-| Google Play Console | | |
-| App Store Connect | | |
+| Google Play Console | https://fiare.app/privacy | yes |
+| App Store Connect | https://fiare.app/privacy | yes |
 
 ## Result
 Where the PM records it: this file (Outputs table of the TASK-30 runbook: "Sign-off of TC-2.3.1").
