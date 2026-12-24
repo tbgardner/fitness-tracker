@@ -167,5 +167,6 @@ Plan a workout for a coming day, with its exercises and sets, and get a push not
 - Questions for scheduling: whether a planned set needs both reps and weight, whether a workout can repeat weekly or be
   planned from an earlier one (close to routines, which BRF-001 Q-8 left out), how the calendar tells it apart from a
   logged one, how the planned sets become the logged ones when the user trains, and what happens to one that is missed.
-- Questions for the reminders: whether the phone can set them itself or a server has to send them (item 8), whether the web app gets them too, how long before the workout they come, and how the user turns them off.
+- Questions for the reminders: whether the phone can set them itself or a server has to send them (item 8), whether
+  the web app gets them too, how long before the workout they come, and how the user turns them off.
 - Related: the unfinished workout of item 2 and the calendar changes of item 5, which are better settled first.
