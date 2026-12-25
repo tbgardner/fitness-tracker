@@ -4,6 +4,7 @@ import io.github.tbgardner.fitness.backend.api.ApiError
 import io.github.tbgardner.fitness.backend.api.Caller
 import io.github.tbgardner.fitness.backend.api.Operation
 import io.github.tbgardner.fitness.backend.api.jsonResponse
+import io.github.tbgardner.fitness.backend.profile.AccountDirectory
 import io.github.tbgardner.fitness.shared.api.AccountDeletionAcceptedDto
 import io.github.tbgardner.fitness.shared.api.AccountDeletionRequestDto
 import io.github.tbgardner.fitness.shared.api.ApiJson
@@ -78,6 +79,13 @@ class RequestAccountDeletion(
     private val starter: DeletionStarter,
     private val log: (String) -> Unit = ::println,
 ) {
+    /**
+     * The constructor from before ARCH-004 D-5, kept only so that the acceptance stand-in (tests/acceptance-helper, COMP-11) still
+     * compiles: the account directory is not read any more. Remove it with the stand-in's change (Q-TASK-17-1).
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(accounts: AccountDirectory, disabler: AccountDisabler, starter: DeletionStarter) : this(disabler, starter)
+
     fun operation() = Operation("requestAccountDeletion", "POST /profile/deletion") { request ->
         val confirmation = confirmationOf(request.body)
         if (!isDeletionConfirmed(confirmation)) {
