@@ -1,0 +1,83 @@
+id: REV-TASK-10-r1
+type: review
+task: PLAN-004/TASK-10
+change_request: "pull request #706"
+commit: "f206ce4e32a2e4817a21d5b10d379659dfd99a4a"
+round: 1
+date: 2026-12-25
+packet: "67c7d3a41315db941f8de85d916b04a1852d0d8af87ab78146c37975569fa6f2"
+agents:
+  author: "implementation-test@7 (sdlc/run)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # the task has no tests or writes_tests; acceptance gate success
+  contract: pass           # "Acceptance gate (unit, contract, ui, infra)": success
+  security_scan: pass      # "pr-pipeline": success
+  scope: pass              # only tests/acceptance/src/** (COMP-11) changed; this is a test task
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # covers is empty
+  test_cases: []           # tests and writes_tests are empty
+  retired_cases:
+    - { id: TST-001/TC-1.5.1, verdict: retired, evidence: ["tests/acceptance/src/e2eBrowser/.../SignUpE2eTest.kt: tc_1_5_1 removed", "grep for tc_1_5_1 and TC-1.5.1 in tests/acceptance/src finds only tst_003_tc_1_5_1 in ProdAddressesE2eProdTest.kt:99, which is TST-003"] }
+    - { id: TST-001/TC-3.2.1, verdict: retired, evidence: ["tests/acceptance/src/ui/.../account/AccountDeletionUiTest.kt deleted", "grep for tc_3_2_1 finds only tst_002_tc_3_2_1 (CalendarButtonAndDotsUiTest.kt) and TST-003 TC-3.2.1 (domain-gate-mail.test.ts)"] }
+    - { id: TST-001/TC-3.2.2, verdict: retired, evidence: ["AccountDeletionUiTest.kt deleted; grep for tc_3_2_2 and TC-3.2.2 finds no matches"] }
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/integration/.../support/ApiUser.kt:33-41 requestDeletion(typed) POSTs {\"confirmation\":\"<typed>\"} as JSON with the user's bearer token through java.net.http and returns the status. It takes any text, as TASK-11 and TASK-24 need."
+        - "ApiUser.kt:90 the fresh-account clean-up uses requestDeletion(\"DELETE\"). If deletion is refused, the fixture's admin delete is still the fallback."
+        - "tests/acceptance/src/ui/.../support/AccountScreens.kt:79-86 the fake API reads body.confirmation and accepts DELETE in any case with no trimming. Anything else gets 422 CONFIRMATION_MISMATCH. This matches D-5."
+        - "AccountScreens.kt:37, AccountJourney.kt:17, ios/AccountE2eTest.kt:33, android/AccountE2eTest.kt:25: the field label is \"Type DELETE to confirm\" (ARCH-004 §3.2)"
+        - "e2eBrowser AccountE2eTest.kt:35, ios/AccountE2eTest.kt:99, android/AccountE2eTest.kt:91: DELETE is typed. The other TC-3.1.1 steps and assertions are unchanged."
+        - "DeletedAccountTokenTest.kt:17 (TC-3.1.2): only the deletion step changed. The later 404 assertions are unchanged."
+        - "grep of tests/acceptance/src for AccountDeletionRequestDto, confirmEmail, EMAIL_MISMATCH, \"Confirm your email\" and CONFIRM_EMAIL_FIELD: no matches. No acceptance code depends on the shared DTO before or after TASK-17."
+  definition_of_done:
+    - { item: "Retired tests removed", verdict: met, evidence: ["see retired_cases"] }
+    - { item: "Other deletion tests moved to DELETE, steps and assertions kept", verdict: met, evidence: ["see D-5 evidence; F-1"] }
+    - { item: "No reference to the DTO, confirmEmail, EMAIL_MISMATCH or the old label; every level compiles", verdict: met, evidence: ["grep: no matches", "Acceptance tests (compile all levels, helper, ui): success"] }
+    - { item: "ApiUser.kt helper for {\"confirmation\":\"<typed text>\"}", verdict: met, evidence: ["ApiUser.kt:33"] }
+    - { item: "No other acceptance test changes", verdict: met, evidence: ["only a comment in Journey.kt:307, a failure-message label in ProdAddressesE2eProdTest.kt:102 and a comment in domain-gate-mail.test.ts:10 changed. No step, data or assertion changed; see F-2"] }
+    - { item: "Pull-request pipeline green", verdict: met, evidence: ["pr-pipeline: success"] }
+    - { item: "Lint, type checks, existing tests", verdict: met, evidence: ["Kotlin lint (ktlint, Android lint): success", "Kotlin unit tests: success"] }
+    - { item: "sdlc validators", verdict: met, evidence: ["sdlc validators: success"] }
+  findings:
+    - id: F-1
+      severity: note
+      about: "DeletedAccountTokenTest.kt:17 (TST-001/TC-3.1.2)"
+      text: "The given step now asserts status 202. Before, it relied on successOrThrow (FitnessApiClient.kt:65), which accepts any 2xx. The contract answers 202, so the step proves the same thing. It does not add an expectation the case doesn't state."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "Journey.kt:307, ProdAddressesE2eProdTest.kt:102, domain-gate-mail.test.ts:10"
+      text: "These are edits outside the deletion tests: two comments and one assertion-message label. check_change.py reads bare retired numbers as TST-001 mentions, and the author changed them so it would pass. The edits change no step, data or assertion, so the DoD item \"No other acceptance test changes\" still holds in substance. The author listed them under noticed."
+      suggestion: "None needed. If bare numbers from other Test designs keep tripping the retirement check, the framework could make check_change.py read IDs scoped to their Test design."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "SignUpE2eTest.kt"
+      text: "The hand-over says fixedEmail, prepareFixed and seeOffer may have no caller left. fixedEmail and prepareFixed are still used in CustomDomainE2eTest.kt:41, HarnessSmokeE2eTest.kt:23, LogWorkoutE2eTest.kt:33 and elsewhere, so nothing is dead there."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TST-001/TC-3.1.1, TC-3.1.2 against dev"
+      text: "As the task states (Q-5), these fail against dev until TASK-17 is merged and deployed. The backend still wants confirmEmail, and the dialog still shows the old field. Until then, the fresh-account clean-up in ApiUser.kt:90 gets a 422 without throwing, and the fixture's admin delete removes the user, as before."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
