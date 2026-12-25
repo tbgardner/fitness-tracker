@@ -165,3 +165,16 @@ entries:
     the tech lead is for sdlc/run to decide.'
   link: sdlc/reviews/gates/PLAN-004-v1-r4.yaml
   status: to_confirm
+- id: D-13
+  at: '2026-12-25T11:28:44Z'
+  kind: gate_approval
+  subject: TST-004 v3 (strategy)
+  text: 'approved by the AI gate in place of the tech_lead: Checked the v2 to v3 diff (ea34b51) against ARCH-004 v2 (approved
+    by the tech lead: D-2, COMP-4, COMP-12, §8, §9, §11, §13, Q-7, Q-10), the TST rules and the test-design card''s revision
+    rules. Only the strategy changed: levels.infra now asserts the custom domains with their alias records, no prefix domain,
+    and eu-central-1 with the edge stacks'' certificates as the one exception (D-2); the dev environment names auth.dev.fiare.app.
+    No old prefix domain is left. Cases, levels, verifies and examples are unchanged; approvals.cases is kept, approvals.strategy
+    is reset, the ARCH parent is v2, one changelog entry. check_test.py passes (40 of 42 automated, 95%). §11.2 is unchanged
+    and the strategy adds no paid service, account, secret or change to identity. Two minor points and a note, none blocking.'
+  link: sdlc/reviews/gates/TST-004-v3-strategy-r1.yaml
+  status: to_confirm
