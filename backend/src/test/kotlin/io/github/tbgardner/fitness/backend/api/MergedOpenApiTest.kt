@@ -14,8 +14,11 @@ class MergedOpenApiTest {
     fun operationOfTheDeltaReplacesTheProductOne() {
         val operation = merged.path("paths").path("/profile/deletion").path("post")
         assertEquals("requestAccountDeletion", operation.path("operationId").asText())
-        assertEquals("AccountDeletionRequest", operation.path("requestBody").path("content").path("application/json").path("schema")
-            .path("\$ref").asText().substringAfterLast('/'))
+        assertEquals(
+            "AccountDeletionRequest",
+            operation.path("requestBody").path("content").path("application/json").path("schema")
+                .path("\$ref").asText().substringAfterLast('/'),
+        )
         assertTrue(merged.path("components").path("schemas").path("AccountDeletionRequest").path("properties").has("confirmation"))
         assertTrue(merged.path("paths").path("/profile/privacy-notice").has("put"))
     }

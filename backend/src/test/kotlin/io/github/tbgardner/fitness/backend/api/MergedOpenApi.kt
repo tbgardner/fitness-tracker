@@ -12,7 +12,8 @@ import java.io.File
  * (schemas, responses, security schemes) replace those of the same name and add the new ones. The delta's info and servers win.
  * Read through the system properties fitness.openapi and fitness.openapi.arch004 (set in the module's build file).
  */
-fun mergedOpenApiDocument(): JsonNode = mergeOpenApi(readYaml(requiredFile("fitness.openapi")), readYaml(requiredFile("fitness.openapi.arch004")))
+fun mergedOpenApiDocument(): JsonNode =
+    mergeOpenApi(readYaml(requiredFile("fitness.openapi")), readYaml(requiredFile("fitness.openapi.arch004")))
 
 /** [base] with [delta] merged over it; neither argument is changed. */
 fun mergeOpenApi(base: JsonNode, delta: JsonNode): JsonNode {
