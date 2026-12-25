@@ -19,14 +19,14 @@ The calendar is shown in 30 seconds or less, for Apple and for Google.
 | Google | calendar shown in ≤ 30 s |
 
 ## Evidence to attach
-- For each provider, a screen recording of the whole run with a stopwatch or the phone's clock in view, from the tap on "Continue with Apple" or "Continue with Google" to the calendar.
+- For each provider, a screen recording of the whole run with a stopwatch or the phone's clock in view, from the moment the sign-up screen is shown to the calendar.
 - The time read from it, in seconds, for each provider.
 - A screenshot of the phone's settings that shows it is signed in to that provider (Apple account or Google account) before the run, with the account name and address hidden (show only the domain).
 No real personal address or data in the evidence: hide the PM's own address and name in screenshots and recordings, and never paste a password, code or token.
 
 ## Steps
-1. Use the dev build on a real phone that is already signed in to the provider. Use a provider account that has no Fiare account in the dev pool yet (delete the old one first if it has one).
-2. Open the app on the sign-up screen and start the recording and the stopwatch.
+1. Use the dev build with `testProviders` off (the real providers, as in `runbooks/TASK-39.md`) on a real phone that is already signed in to the provider. Use a provider account that has no Fiare account in the dev pool yet (delete the old one first if it has one).
+2. Open the app on the sign-up screen. Start the recording and the stopwatch with the sign-up screen shown, before any tap.
 3. Tap "Continue with Apple". Go through the provider's page and the notice step ("One more step", "I accept the privacy notice", "Continue") to the calendar.
 4. Stop the stopwatch when the calendar is shown. Write down the time.
 5. Repeat the run with "Continue with Google", with a Google account that has no Fiare account.
