@@ -51,7 +51,7 @@ For the e2e cases of TST-004 (social sign-in) the harness drives the stand-in pr
 - **Android**: `ProviderSheet.kt` in `src/e2eAndroidBlackbox` (UiAutomator, the Custom Tab). It compiles with the module; its first run is the
   post-deployment job's.
 - **Accounts and texts** (`client/.../ProviderAccounts.kt`, shared by every level): the page's words, and the accounts of TST-004 test_data: the fixed ones
-  (ids and emails made as the integration level's `FixedProviderAccount` makes them: the nine accounts are ten ids, `both@example.com` has a Google and an
+  (ids and emails made as the integration level's `FixedProviderAccount` makes them, with no run slot: one set for every level and slot; the nine accounts are ten ids, `both@example.com` has a Google and an
   Apple id) and the six new-user ones (`newuser-<key>`, `user+newuser-<key>@example.com`).
 - **Access code**: `AcceptanceHelper.testProviderAccessCode()`. Against dev the helper reads `fiare/dev/test-provider` (field `accessCode`; secret name in
   `TEST_PROVIDER_SECRET_NAME`) with the test role; the local stand-in makes its own at start. It is a secret: type it, never print it.

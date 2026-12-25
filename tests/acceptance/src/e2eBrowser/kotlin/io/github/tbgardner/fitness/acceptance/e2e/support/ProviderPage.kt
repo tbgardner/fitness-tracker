@@ -3,14 +3,10 @@ package io.github.tbgardner.fitness.acceptance.e2e.support
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.options.AriaRole
-import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.helper.ProviderSignInForm
 import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
 import kotlin.test.fail
 import io.github.tbgardner.fitness.acceptance.helper.TestProviderPageText as Text
-
-/** The run slot of the fixed provider accounts (FLC-046): acceptance.accountSlot, or "web". */
-val providerAccountSlot: String get() = DevStack.ACCOUNT_SLOT.ifEmpty { "web" }
 
 /**
  * Drives the stand-in provider's page (ARCH-004 D-8, §3.2 "Test provider page") in a browser, the way a user does: by the page's

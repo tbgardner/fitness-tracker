@@ -4,7 +4,6 @@ import com.microsoft.playwright.Playwright
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.support.ProviderPage
 import io.github.tbgardner.fitness.acceptance.e2e.support.launchSelectedBrowser
-import io.github.tbgardner.fitness.acceptance.e2e.support.providerAccountSlot
 import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
 import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
 import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
@@ -36,7 +35,7 @@ class ProviderPageSmokeE2eTest {
             if (DevStack.AUTH_DOMAIN.isEmpty() || DevStack.WEB_APP_URL.isEmpty()) {
                 fail("the dev stack has no AuthDomain or web address (acceptance.authDomain, acceptance.webAppUrl)")
             }
-            val account = ProviderAccounts.returningGoogle // a fixed account, one id per run slot (Q-TASK-9-3)
+            val account = ProviderAccounts.returningGoogle // the shared returning-google account: no billed user beyond the ten fixed ones
             val callback = DevStack.WEB_APP_URL.trimEnd('/') + "/"
             val state = randomToken()
             val verifier = randomToken()
@@ -65,7 +64,7 @@ class ProviderPageSmokeE2eTest {
                         page.navigate(address)
                         provider.awaitShown(StandInProvider.GOOGLE)
                         evidence(page, "page")
-                        provider.signIn(account.form(providerAccountSlot), accessCode)
+                        provider.signIn(account.form(), accessCode)
                         provider.awaitCallback(callback)
                     }
                     evidence(page, "callback")

@@ -29,7 +29,7 @@ data class ProviderSignInForm(val accountId: String, val email: String, val emai
 /**
  * One provider account of the stand-in's (TST-004 test_data, ARCH-004 D-8), as the e2e levels use it. The ids and emails are made the
  * way the integration level makes them (`FixedProviderAccount`), so both levels meet the same accounts: the email is
- * `<case local>+fixed-<slot>-<key>@example.com` and the account id is that local part with the `+` turned into a `.`. A new-user account
+ * `<case local>+fixed-<key>@example.com` and the account id is that local part with the `+` turned into a `.`. A new-user account
  * (their own job, `dev-destructive`) has the id `newuser-<key>` and the email `user+newuser-<key>@example.com`. Every email is on
  * example.com; the hidden Apple address is `<id>@privaterelay.example.com`.
  */
@@ -41,19 +41,19 @@ class ProviderAccount(
     private val hideEmail: Boolean = false,
     val newUser: Boolean = false,
 ) {
-    /** The email typed on the page, tagged for the run [slot] (`web`, `android`, ...). */
-    fun email(slot: String): String = if (newUser) {
+    /** The email typed on the page. A fixed account has no run slot: one set is shared by every level and slot (Q-TASK-9-3). */
+    fun email(): String = if (newUser) {
         "user+newuser-$key@example.com"
     } else {
-        caseEmail.substringBefore('@') + "+fixed-$slot-$key@" + caseEmail.substringAfter('@')
+        caseEmail.substringBefore('@') + "+fixed-$key@" + caseEmail.substringAfter('@')
     }
 
-    fun accountId(slot: String): String = if (newUser) "newuser-$key" else email(slot).substringBefore('@').replace('+', '.')
+    fun accountId(): String = if (newUser) "newuser-$key" else email().substringBefore('@').replace('+', '.')
 
     /** The email Cognito gets from the provider: the typed one, or for "Hide my email" the relay address. */
-    fun shownEmail(slot: String): String = if (hideEmail) "${accountId(slot)}@privaterelay.example.com" else email(slot)
+    fun shownEmail(): String = if (hideEmail) "${accountId()}@privaterelay.example.com" else email()
 
-    fun form(slot: String) = ProviderSignInForm(accountId(slot), email(slot), emailVerified, hideEmail)
+    fun form() = ProviderSignInForm(accountId(), email(), emailVerified, hideEmail)
 }
 
 /** The accounts of the stand-in (TST-004 test_data). The nine fixed accounts are ten ids: `both@example.com` has a Google and an Apple id. */
