@@ -6,7 +6,7 @@ id: TST-004
 type: test
 title: "Fiare — sign in with Apple and Google"
 version: 2
-status: draft
+status: approved
 parents:
   - id: CP-004
     version: 2   # cases are written from this
@@ -18,7 +18,7 @@ created: 2026-12-25
 updated: 2026-12-25
 approvals:
   cases: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }       # PM
-  strategy: { by: null, at: null }    # tech lead
+  strategy: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }    # tech lead
 
 strategy:
   levels:
