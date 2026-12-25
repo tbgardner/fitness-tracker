@@ -1,18 +1,18 @@
-# PLAN-004 v1 — Fiare — sign in with Apple and Google
+# PLAN-004 v2 — Fiare — sign in with Apple and Google
 
-> Generated from `PLAN-004.yaml` — do not edit. Status: **approved**. Parent: ARCH-004 v1, TST-004 v2, UXD-004 v1.
+> Generated from `PLAN-004.yaml` — do not edit. Status: **draft**. Parent: ARCH-004 v2, TST-004 v3, UXD-004 v1.
 
 **40 tasks** — 37 agent, 3 human — in 13 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
 
 ## MS-1: Walking skeleton
 
-The providers, the Cognito domain and the dev stand-in are deployed, the four test harnesses are proven, and a new Google user signs in on the web through the stand-in on dev, accepts the privacy notice and sees the calendar.
+The providers, Fiare's sign-in address and the dev stand-in are deployed, the four test harnesses are proven, and a new Google user signs in on the web through the stand-in on dev, accepts the privacy notice and sees the calendar.
 
 | Task | Title | Who | Size | Review | Wave | Depends on | ACs |
 |---|---|---|---|---|---|---|---|
 | TASK-1 | Create the Apple and Google records and the two secrets | human | M | none | 1 | — | 0 |
-| TASK-2 | Add the stand-in provider, the federation package and contracts/ to sdlc/scope.yaml | agent | S | two_ai | 1 | — | 0 |
-| TASK-3 | Add the Apple and Google providers, the Cognito domain and OAuth to the user pool | agent | M | two_ai | 2 | TASK-1, TASK-2 | 0 |
+| TASK-2 | Add the new paths to sdlc/scope.yaml, and the certificate and setting of the sign-in address | agent | M | two_ai | 1 | — | 0 |
+| TASK-3 | Add the Apple and Google providers, the sign-in address and OAuth to the user pool | agent | M | two_ai | 2 | TASK-1, TASK-2 | 0 |
 | TASK-4 | Build the stand-in provider for tests (dev only) | agent | M | two_ai | 2 | TASK-2 | 0 |
 | TASK-5 | Add TestApple and TestGoogle to the dev pool, and prove prod has none | agent | S | two_ai | 3 | TASK-3, TASK-4 | 0 |
 | TASK-6 | Extend the infra harness: privacy page and app constant | agent | S | ai | 1 | — | 0 |

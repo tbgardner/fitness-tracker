@@ -1,25 +1,25 @@
 id: PLAN-004
 type: plan
 title: Fiare — sign in with Apple and Google
-version: 1
-status: approved
+version: 2
+status: draft
 parents:
 - id: ARCH-004
-  version: 1
-- id: TST-004
   version: 2
+- id: TST-004
+  version: 3
 - id: UXD-004
   version: 1
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: '2026-12-25'
 updated: '2026-12-25'
-approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
-approved_at: 2026-12-25
+approved_by: null
+approved_at: null
 milestones:
 - id: MS-1
   name: Walking skeleton
-  goal: The providers, the Cognito domain and the dev stand-in are deployed, the four test harnesses are proven, and a new Google user signs in
+  goal: The providers, Fiare's sign-in address and the dev stand-in are deployed, the four test harnesses are proven, and a new Google user signs in
     on the web through the stand-in on dev, accepts the privacy notice and sees the calendar.
 - id: MS-2
   name: 'Accounts: join, return, delete'
@@ -39,14 +39,15 @@ tasks:
   verify:
   - aws secretsmanager describe-secret --region eu-central-1 --secret-id fiare/identity/google --query Name --output text
   - aws secretsmanager describe-secret --region eu-central-1 --secret-id fiare/identity/apple --query Name --output text
-  - test "$(aws cognito-idp describe-user-pool-domain --region eu-central-1 --domain fiare-dev-auth --query DomainDescription.UserPoolId --output
+  - test "$(aws cognito-idp describe-user-pool-domain --region eu-central-1 --domain auth.dev.fiare.app --query DomainDescription.UserPoolId --output
     text)" = "None"
-  - test "$(aws cognito-idp describe-user-pool-domain --region eu-central-1 --domain fiare-prod-auth --query DomainDescription.UserPoolId --output
+  - test "$(aws cognito-idp describe-user-pool-domain --region eu-central-1 --domain auth.fiare.app --query DomainDescription.UserPoolId --output
     text)" = "None"
   size: M
   description: 'Human task, before any agent starts: create the Apple Services ID app.fiare.signin, the Apple key and the Fiare email source,
     the Google project, consent screen and OAuth client, and the two AWS secrets fiare/identity/google and fiare/identity/apple, with the exact
-    names of ARCH-004 §10.1. Check that the Cognito domain prefixes are free.'
+    names of ARCH-004 §10.1. Register the redirect addresses of auth.fiare.app and
+    auth.dev.fiare.app in both consoles, and no amazoncognito.com address.'
   covers: []
   implements:
     operations: []
@@ -69,49 +70,60 @@ tasks:
   definition_of_done:
   - Every item of the Outputs table in runbooks/TASK-1.md is filled in, with no secret value written in it
   - The two secrets exist in eu-central-1 under the exact names fiare/identity/google and fiare/identity/apple
-  - The prefixes fiare-dev-auth and fiare-prod-auth are free in eu-central-1, or a changed name is written in the Outputs table
+  - The two consoles list the redirect addresses of auth.fiare.app and auth.dev.fiare.app and no amazoncognito.com address; no other pool uses
+    the two addresses
 - id: TASK-2
-  title: Add the stand-in provider, the federation package and contracts/ to sdlc/scope.yaml
+  title: Add the new paths to sdlc/scope.yaml, and the certificate and setting of the sign-in address
   milestone: MS-1
   type: infra
   executor: agent
-  size: S
+  size: M
   review: two_ai
   description: 'Add COMP-13 to sdlc/scope.yaml with the paths of ARCH-004 §3 (infra/lib/identity/test-provider/**, infra/test/identity/test-provider/**
     and the backend package testprovider), and the backend package federation to COMP-6. Keep COMP-13 apart from COMP-4 so a task of the stand-in
     is not reviewed as identity code, unless the overlap of globs forces the narrower form (SA-7). Also add contracts/** to COMP-11''s paths:
-    no component owns contracts/ today, and TASK-15 changes it (the second contract copy).'
+    no component owns contracts/ today, and TASK-15 changes it (the second contract copy). For the sign-in address (D-2) add authHost to
+    ADDRESSES in infra/lib/config.ts (dev auth.dev.fiare.app, prod auth.fiare.app), and to each edge stack a second DNS-validated certificate with
+    authHost as its main name, which the edge stack exposes for TASK-3. The web address''s certificate does not change.'
   covers: []
   implements:
     operations: []
     access_patterns: []
     rules: []
     decisions:
+    - D-2
     - D-8
   verifies_nfr: []
   components:
   - COMP-11
+  - COMP-12
   tests: []
   writes_tests: []
   depends_on: []
   context:
   - ARCH-004 §3
+  - ARCH-004 §4 D-2
   - ARCH-004 §4 D-8
   definition_of_done:
   - sdlc/scope.yaml lists COMP-13 with the three paths, federation under COMP-6 and contracts/** under COMP-11
   - check_change.py accepts a change that touches only the new paths under COMP-13
+  - 'CDK assertion tests: each edge stack has two certificates, the unchanged one of the web address and one for authHost with DNS validation, in
+    us-east-1, and still no data store'
+  - The cdk diff shows no change to the web address's certificate
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
   - sdlc validators pass
 - id: TASK-3
-  title: Add the Apple and Google providers, the Cognito domain and OAuth to the user pool
+  title: Add the Apple and Google providers, the sign-in address and OAuth to the user pool
   milestone: MS-1
   type: infra
   executor: agent
   size: M
   review: two_ai
   description: In the CDK identity stack add the identity providers SignInWithApple and Google with the scopes and the attribute mapping of D-2,
-    read their keys from the secrets by name with dynamic references, add the domain prefix fiare-dev-auth or fiare-prod-auth, turn on the authorization
+    read their keys from the secrets by name with dynamic references, add the custom domain authHost (classic hosted pages,
+    branding version 1, no prefix domain) with the certificate of the edge stack (TASK-2) by cross-region reference, its alias A record to the
+    domain resource's attribute CloudFrontDistribution, and the domain's dependency on the web address's A record, turn on the authorization
     code grant on the mobile and web app clients with the scopes of D-1 and only the providers as supported identity providers, and export AuthDomain.
     The user pool is updated in place, never replaced.
   covers: []
@@ -127,6 +139,7 @@ tasks:
   - CP-004/NFR-4
   components:
   - COMP-4
+  - COMP-11
   tests: []
   writes_tests: []
   depends_on:
@@ -139,10 +152,11 @@ tasks:
   - ARCH-004 §4 D-9
   - ARCH-004 §13
   definition_of_done:
-  - 'CDK assertion tests: both providers, the domain, the OAuth settings and the AuthDomain output exist in each stack; every new resource is
-    in eu-central-1'
+  - 'CDK assertion tests: both providers, the custom domain with its alias record (and no prefix domain), the OAuth settings and the AuthDomain output exist in each stack; every new
+    resource of the environment stacks is in eu-central-1'
   - 'CDK assertion test: the pool is not replaced and its Schema, sign-in alias and name are unchanged'
   - cdk synth and the cdk diff check pass; no key or secret value appears in the template or the repository
+  - The sign-in address of dev answers over HTTPS after the dev deploy (after merge; a new domain can take up to an hour)
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
   - sdlc validators pass
@@ -556,8 +570,8 @@ tasks:
   size: S
   review: two_ai
   description: Make the deploy workflows read the stack outputs AuthDomain and TestProviderUrl as they read ApiUrl, pass them with the redirect
-    addresses of D-7 to the app builds as build configuration, and add the dev-only build setting testProviders. Add the AuthDomain and redirect
-    configuration to infra/lib/config.ts.
+    addresses of D-7 to the app builds as build configuration, and add the dev-only build setting testProviders. Add
+    the redirect addresses to infra/lib/config.ts (authHost is there from TASK-2).
   covers: []
   implements:
     operations: []
@@ -1749,7 +1763,8 @@ tasks:
   size: S
   description: 'Human task, after the PM has started the production deployment: check that no stand-in, test provider or OpenID Connect provider
     exists in the prod pool, count the accounts with an accepted privacy-notice version there (BRF-004/M-6), and read Cost Explorer for the added
-    cost of Secrets Manager and Cognito (ARCH-004 §11).'
+    cost of Secrets Manager and Cognito (ARCH-004 §11). Then have Google
+    verify the brand, so that its page shows the name Fiare (ARCH-004 §10.2).'
   covers: []
   implements:
     operations: []
@@ -1772,6 +1787,7 @@ tasks:
   definition_of_done:
   - The prod pool has only the Apple and Google providers, and the count of accounts with an accepted version is recorded
   - The added monthly cost is read and is within the $10 of CP-001/NFR-4
+  - Google's brand verification is requested and its result, or Google's reason for refusing, is recorded
   - Every item of the Outputs table in runbooks/TASK-40.md is filled in
 renumbered: []
 open_questions:
@@ -1788,7 +1804,7 @@ open_questions:
     smoke test to run the way the cases run; the e2e harness also commits the local fake for work before review.'
 - id: Q-2
   question: 'The setup task cannot read the Apple and Google consoles with a read-only command. Options: (a) verify only what AWS can show (the
-    two secrets exist, the two domain prefixes are free) and let the human confirm the console items; (b) ask for a test sign-in as verify, which
+    two secrets exist, the two sign-in addresses are free) and let the human confirm the console items; (b) ask for a test sign-in as verify, which
     is not read-only.'
   raised_by: planning
   affects:
@@ -1847,3 +1863,11 @@ changelog:
   date: '2026-12-25'
   author: AI (planning agent)
   change: Initial plan from ARCH-004 v1, TST-004 v2 and UXD-004 v1
+- version: 2
+  date: '2026-12-25'
+  author: AI (Claude, project thread)
+  change: 'Follows ARCH-004 v2 and TST-004 v3 (sign-in addresses auth.fiare.app and auth.dev.fiare.app instead of Cognito prefix domains). TASK-1:
+    the redirect addresses and the verify commands. TASK-2: authHost in config.ts and the second certificate of each edge stack (now also COMP-12).
+    TASK-3: the custom domain, its DNS record and a check that it answers on dev (now also COMP-11). TASK-14: config.ts already has authHost. TASK-40: Google''s brand verification. Runbooks
+    of TASK-1 and TASK-40 with them. No task added, removed or renumbered, and no dependency, case or acceptance criterion moved. v1 was approved
+    by the AI gate on 2026-12-25; no task had started'
