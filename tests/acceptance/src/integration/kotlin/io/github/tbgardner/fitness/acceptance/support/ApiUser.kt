@@ -2,12 +2,19 @@ package io.github.tbgardner.fitness.acceptance.support
 
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
-import io.github.tbgardner.fitness.shared.api.AccountDeletionRequestDto
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.AuthResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.fail
@@ -17,7 +24,23 @@ import kotlin.time.Duration.Companion.minutes
  * A verified, logged-in test user with a client of the HTTP API (DES-001.openapi.yaml), built through the public interfaces
  * (TST-001 test_data: verified account, then login with the COMP-1 Cognito client).
  */
-class ApiUser(val email: String, val app: App, val api: FitnessApiClient)
+class ApiUser(val email: String, val app: App, val api: FitnessApiClient) {
+    /**
+     * requestAccountDeletion with [typed] as the confirmation text (ARCH-004/D-5): POST /profile/deletion with the body
+     * {"confirmation":"<typed>"}, written as JSON here and sent with the user's token through the test's own HTTP client, so no
+     * acceptance code refers to the shared request type. Returns the HTTP status; the caller asserts on it.
+     */
+    suspend fun requestDeletion(typed: String): Int = withContext(Dispatchers.IO) {
+        val token = (app.client.accessToken() as? AuthResult.Success)?.value?.value ?: fail("no access token for the deletion request")
+        val body = buildJsonObject { put("confirmation", typed) }.toString()
+        val request = HttpRequest.newBuilder(URI.create(DevStack.API_URL.trimEnd('/') + "/profile/deletion"))
+            .header("Authorization", "Bearer $token")
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body))
+            .build()
+        HttpClient.newHttpClient().use { it.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() }
+    }
+}
 
 /** Fails unless [block] is rejected by the API with [status]. Returns the exception, so a test can look at it. */
 suspend fun expectRejected(status: Int, what: String, block: suspend () -> Unit): ApiException {
@@ -58,12 +81,13 @@ internal fun apiTestAs(caseEmail: String, fresh: Boolean, testKey: String, block
                 DevStack.API_URL,
                 AccessTokenProvider { (app.client.accessToken() as? AuthResult.Success)?.value?.value },
             )
+            val user = ApiUser(email, app, api)
             try {
-                ApiUser(email, app, api).block()
+                user.block()
             } finally {
                 if (fresh) {
                     try {
-                        api.requestAccountDeletion(AccountDeletionRequestDto(email))
+                        user.requestDeletion("DELETE")
                     } catch (_: Exception) {
                         // The fixture's admin delete removes the user instead.
                     }

@@ -4,7 +4,6 @@ import io.github.tbgardner.fitness.acceptance.support.apiTest
 import io.github.tbgardner.fitness.acceptance.support.create
 import io.github.tbgardner.fitness.acceptance.support.customExercises
 import io.github.tbgardner.fitness.acceptance.support.expectRejected
-import io.github.tbgardner.fitness.shared.api.AccountDeletionRequestDto
 import io.github.tbgardner.fitness.shared.api.ErrorCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +14,7 @@ class DeletedAccountTokenTest {
     @Test
     fun tc_3_1_2_stillValidTokenAfterAccountDeletionIsRefusedAsNotFound() = apiTest(fresh = true) {
         // Given a user who confirmed account deletion and still holds the access token they had before
-        api.requestAccountDeletion(AccountDeletionRequestDto(email))
+        assertEquals(202, requestDeletion("DELETE"), "given: the deletion request is accepted")
 
         // When they request their profile and then create the custom exercise "Sled Push" (Legs) with that token
         val profile = expectRejected(404, "getProfile with the token held before deletion") { api.getProfile() }

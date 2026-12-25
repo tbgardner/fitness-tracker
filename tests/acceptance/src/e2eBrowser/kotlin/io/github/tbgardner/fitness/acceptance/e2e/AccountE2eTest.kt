@@ -32,7 +32,7 @@ class AccountE2eTest {
             visitor.screenshot("before-deletion")
 
             // When they confirm account deletion
-            visitor.deleteAccount(email)
+            visitor.deleteAccount("DELETE")
 
             // Then they are logged out
             visitor.assertNotLoggedIn()
