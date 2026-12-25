@@ -4,7 +4,7 @@ id: FLC-075
 version: 1
 type: maintenance          # build configuration only; nothing reads the new values yet, so no product behaviour changes
 title: "Add the sign-in address, redirect address and testProviders to the app's build configuration"
-status: approved                    # draft | in_review | approved | done | rejected
+status: done                        # draft | in_review | approved | done | rejected — done 2026-12-25: #757 merged (1d40cae)
 resolves_questions: [PLAN-004/Q-TASK-14-1]
 origin: >
   PLAN-004/TASK-14's Q-TASK-14-1 (needs_change_in COMP-2 and COMP-3, blocking: yes). TASK-14 passes the stack output AuthDomain, the

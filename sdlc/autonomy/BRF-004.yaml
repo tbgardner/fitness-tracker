@@ -634,3 +634,16 @@ entries:
   link: sdlc/reviews/gates/FLC-075-v1-r1.yaml
   status: to_confirm
   task: TASK-14
+- id: D-48
+  at: '2026-12-25T21:35:15Z'
+  kind: flc_done
+  subject: FLC-075
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: BuildConfigurationTest passes in :app:wasmJsBrowserTest,
+    without TASK-14''s work; The generated BuildConfigurationValues.kt holds TEST_PROVIDERS = "true" with -Pfitness.testProviders=true,
+    and "false" with another value or without the property; The generated file holds the values of -Pfitness.authDomain and
+    -Pfitness.redirectUrl, and "" without them; Lint and all existing tests pass; sdlc validators pass; With main merged into
+    TASK-14''s branch, BuildConfigurationTest still passes there, and TASK-14 meets its item "a prod build has no testProviders
+    setting; a dev build can set it" by pointing at BuildConfigurationTest and at the line of its own dev-stack-properties.sh
+    that passes the property; Q-TASK-14-1 is closed on PLAN-004/TASK-14''s change request as resolved by FLC-075'
+  link: '#757 merged (1d40cae)'
+  status: to_confirm
