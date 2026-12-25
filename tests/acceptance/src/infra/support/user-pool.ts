@@ -61,7 +61,8 @@ export function verificationTemplateFields(template: Template): VerificationTemp
 /**
  * The template fields as they are before PLAN-002 (recorded from the unchanged app, DES-002 D-9 and TST-002 test_data).
  * A later task that sets the subject to "Verify your new Fiare account" changes `emailSubject` and
- * `emailVerificationSubject` only: every other field stays as it is here.
+ * `emailVerificationSubject` only: every other field stays as it is here, except the prod stack's sender fields, which
+ * PLAN-003/TASK-26 changed (PROD_SENDER_FIELDS).
  */
 export const BEFORE_BRIEF_VERIFICATION_FIELDS: VerificationTemplateFields = {
   emailSubject: 'Verify your new account',
@@ -73,4 +74,13 @@ export const BEFORE_BRIEF_VERIFICATION_FIELDS: VerificationTemplateFields = {
   emailSendingAccount: 'COGNITO_DEFAULT',
   from: undefined,
   replyToEmailAddress: undefined,
+};
+
+/**
+ * The prod stack's sender fields since PLAN-003/TASK-26: prod sends through SES as "Fiare" (ARCH-003 D-5, and the Sender row
+ * of §3.1). `DEVELOPER` is Cognito's name for sending through the account's own SES. Dev has none of it.
+ */
+export const PROD_SENDER_FIELDS: Pick<VerificationTemplateFields, 'emailSendingAccount' | 'from'> = {
+  emailSendingAccount: 'DEVELOPER',
+  from: 'Fiare <no-reply@fiare.app>',
 };

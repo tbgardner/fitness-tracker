@@ -1,5 +1,7 @@
 import {
   BEFORE_BRIEF_VERIFICATION_FIELDS,
+  PROD_SENDER_FIELDS,
+  VerificationTemplateFields,
   synthesisedTemplates,
   verificationTemplateFields,
 } from './support/user-pool';
@@ -58,11 +60,15 @@ describe('Infra harness: check-visual-refresh.sh fixtures', () => {
 describe('Infra harness: user pool assertion', () => {
   test('harness: the verification message template fields are the recorded fields with the Fiare subject', () => {
     const subject = 'Verify your new Fiare account';
-    const expected = { ...BEFORE_BRIEF_VERIFICATION_FIELDS, emailSubject: subject, emailVerificationSubject: subject };
+    const dev = { ...BEFORE_BRIEF_VERIFICATION_FIELDS, emailSubject: subject, emailVerificationSubject: subject };
+    const expected: Record<string, VerificationTemplateFields> = {
+      'fitness-dev': dev,
+      'fitness-prod': { ...dev, ...PROD_SENDER_FIELDS },
+    };
     const all = synthesisedTemplates();
     expect(Object.keys(all).sort()).toEqual(['fitness-dev', 'fitness-prod']);
     for (const [stack, template] of Object.entries(all)) {
-      expect([stack, verificationTemplateFields(template)]).toEqual([stack, expected]);
+      expect([stack, verificationTemplateFields(template)]).toEqual([stack, expected[stack]]);
     }
   });
 });
