@@ -55,47 +55,46 @@ object AppleFederationEvents {
         email: String = "$appleUserId@example.com",
         providerType: String = "SignInWithApple",
         region: String = userPoolId.substringBefore('_'),
-    ): JsonObject =
-        buildJsonObject {
-            put("version", JsonPrimitive("1"))
-            put("triggerSource", JsonPrimitive("InboundFederation_ExternalProvider"))
-            put("region", JsonPrimitive(region))
-            put("userPoolId", JsonPrimitive(userPoolId))
-            put("userName", JsonPrimitive("SignInWithApple_$appleUserId"))
-            put(
-                "callerContext",
-                buildJsonObject {
-                    put("awsSdkVersion", JsonPrimitive("synthetic"))
-                    put("clientId", JsonPrimitive("synthetic"))
-                },
-            )
-            put(
-                "request",
-                buildJsonObject {
-                    put(
-                        "providerName",
-                        JsonPrimitive(providerType),
-                    )
-                    put("providerType", JsonPrimitive(providerType))
-                    put(
-                        "attributes",
-                        buildJsonObject {
-                            put(
-                                "tokenResponse",
-                                buildJsonObject {
-                                    put("refresh_token", JsonPrimitive(refreshToken))
-                                    put("token_type", JsonPrimitive("Bearer"))
-                                    put("expires_in", JsonPrimitive("3600"))
-                                },
-                            )
-                            put("sub", JsonPrimitive(appleUserId))
-                            put("email", JsonPrimitive(email))
-                            put("email_verified", JsonPrimitive("true"))
-                        },
-                    )
-                    put("idToken", buildJsonObject { put("sub", JsonPrimitive(appleUserId)) })
-                },
-            )
-            put("response", buildJsonObject {})
-        }
+    ): JsonObject = buildJsonObject {
+        put("version", JsonPrimitive("1"))
+        put("triggerSource", JsonPrimitive("InboundFederation_ExternalProvider"))
+        put("region", JsonPrimitive(region))
+        put("userPoolId", JsonPrimitive(userPoolId))
+        put("userName", JsonPrimitive("SignInWithApple_$appleUserId"))
+        put(
+            "callerContext",
+            buildJsonObject {
+                put("awsSdkVersion", JsonPrimitive("synthetic"))
+                put("clientId", JsonPrimitive("synthetic"))
+            },
+        )
+        put(
+            "request",
+            buildJsonObject {
+                put(
+                    "providerName",
+                    JsonPrimitive(providerType),
+                )
+                put("providerType", JsonPrimitive(providerType))
+                put(
+                    "attributes",
+                    buildJsonObject {
+                        put(
+                            "tokenResponse",
+                            buildJsonObject {
+                                put("refresh_token", JsonPrimitive(refreshToken))
+                                put("token_type", JsonPrimitive("Bearer"))
+                                put("expires_in", JsonPrimitive("3600"))
+                            },
+                        )
+                        put("sub", JsonPrimitive(appleUserId))
+                        put("email", JsonPrimitive(email))
+                        put("email_verified", JsonPrimitive("true"))
+                    },
+                )
+                put("idToken", buildJsonObject { put("sub", JsonPrimitive(appleUserId)) })
+            },
+        )
+        put("response", buildJsonObject {})
+    }
 }

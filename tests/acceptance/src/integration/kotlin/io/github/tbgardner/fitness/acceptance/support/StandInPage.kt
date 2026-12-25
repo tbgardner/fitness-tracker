@@ -25,12 +25,7 @@ enum class PageAction(val value: String) { SIGN_IN("signin"), CANCEL("cancel"), 
  * What a tester types on the stand-in's page (ARCH-004 D-8): the account id, the email, "Email is verified" and, for Apple, "Hide my
  * email" (then the page returns `<id>@privaterelay.example.com`).
  */
-data class StandInAccount(
-    val accountId: String,
-    val email: String,
-    val emailVerified: Boolean = true,
-    val hideEmail: Boolean = false,
-) {
+data class StandInAccount(val accountId: String, val email: String, val emailVerified: Boolean = true, val hideEmail: Boolean = false) {
     /** Never shows the email: CI logs are public (CP-004/NFR-2). */
     override fun toString(): String = "StandInAccount(accountId=$accountId)"
 }
@@ -107,7 +102,10 @@ class StandInPageDriver {
         val builder = HttpRequest.newBuilder(uri)
         when (method) {
             Method.Get -> builder.GET()
-            is Method.Post -> builder.header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(method.body))
+            is Method.Post -> builder.header(
+                "Content-Type",
+                "application/x-www-form-urlencoded",
+            ).POST(HttpRequest.BodyPublishers.ofString(method.body))
         }
         return http.send(builder.build(), HttpResponse.BodyHandlers.ofString())
     }

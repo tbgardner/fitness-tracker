@@ -3,7 +3,6 @@ package io.github.tbgardner.fitness.acceptance.support
 import io.github.tbgardner.fitness.acceptance.DevStack
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
@@ -45,13 +44,12 @@ object ProviderAccounts {
     private const val PRIVACY_VERSION = "custom:privacy_version"
 
     /** The account named [username] (the email for a password account, `TestGoogle_<id>` or `TestApple_<id>` for a provider one), or null. */
-    fun read(username: String): PoolUser? =
-        try {
-            val user = DevPool.cognito.adminGetUser { it.userPoolId(DevPool.cognitoConfig.userPoolId).username(username) }
-            PoolUser(user.username(), user.userAttributes().associate { it.name() to it.value() })
-        } catch (_: UserNotFoundException) {
-            null
-        }
+    fun read(username: String): PoolUser? = try {
+        val user = DevPool.cognito.adminGetUser { it.userPoolId(DevPool.cognitoConfig.userPoolId).username(username) }
+        PoolUser(user.username(), user.userAttributes().associate { it.name() to it.value() })
+    } catch (_: UserNotFoundException) {
+        null
+    }
 
     /** The provider user a stand-in sign-in of [account] makes. */
     fun providerUser(provider: io.github.tbgardner.fitness.shared.auth.SignInProvider, account: StandInAccount): PoolUser? =
@@ -73,21 +71,19 @@ object ProviderAccounts {
     }
 
     /** The profile item of [sub], or null. */
-    fun profileItem(sub: String): Map<String, AttributeValue>? =
-        DevPool.dynamoDb.getItem {
-            it.tableName(DevStack.DATA_TABLE_NAME)
-                .key(mapOf("PK" to AttributeValue.fromS("USER#$sub"), "SK" to AttributeValue.fromS("PROFILE")))
-                .consistentRead(true)
-        }.item().takeIf { it.isNotEmpty() }
+    fun profileItem(sub: String): Map<String, AttributeValue>? = DevPool.dynamoDb.getItem {
+        it.tableName(DevStack.DATA_TABLE_NAME)
+            .key(mapOf("PK" to AttributeValue.fromS("USER#$sub"), "SK" to AttributeValue.fromS("PROFILE")))
+            .consistentRead(true)
+    }.item().takeIf { it.isNotEmpty() }
 
     /** The items of Apple's refresh token for [appleUserId] (`APPLETOKEN#<id>`, ARCH-004 AP-8): empty when none is left. */
-    fun appleTokenItems(appleUserId: String): List<Map<String, AttributeValue>> =
-        DevPool.dynamoDb.query {
-            it.tableName(DevStack.DATA_TABLE_NAME)
-                .keyConditionExpression("PK = :pk")
-                .expressionAttributeValues(mapOf(":pk" to AttributeValue.fromS("APPLETOKEN#$appleUserId")))
-                .consistentRead(true)
-        }.items()
+    fun appleTokenItems(appleUserId: String): List<Map<String, AttributeValue>> = DevPool.dynamoDb.query {
+        it.tableName(DevStack.DATA_TABLE_NAME)
+            .keyConditionExpression("PK = :pk")
+            .expressionAttributeValues(mapOf(":pk" to AttributeValue.fromS("APPLETOKEN#$appleUserId")))
+            .consistentRead(true)
+    }.items()
 }
 
 /**
