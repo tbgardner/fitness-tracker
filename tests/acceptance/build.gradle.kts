@@ -49,6 +49,7 @@ val devStackProperties =
         "WEB_APP_CLIENT_ID" to "acceptance.webAppClientId",
         "API_URL" to "acceptance.apiUrl",
         "WEB_APP_URL" to "acceptance.webAppUrl",
+        "AUTH_DOMAIN" to "acceptance.authDomain",
     )
 val devStackValues = devStackProperties.map { (constant, property) -> constant to providers.gradleProperty(property).orElse("") }
 
@@ -314,6 +315,8 @@ kotlin {
                 implementation(project.dependencies.platform(libs.awssdk.bom))
                 implementation(libs.awssdk.dynamodb)
                 implementation(libs.awssdk.cognitoidentityprovider)
+                // The stand-in's access code, through the test role (ARCH-004 D-8).
+                implementation(libs.awssdk.secretsmanager)
             }
         }
 

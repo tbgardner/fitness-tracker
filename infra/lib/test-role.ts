@@ -53,6 +53,8 @@ export interface TestRoleProps {
  *   account's data before a test (TST-001 test_data, FLC-046). Dev holds only test data (DES-001 §5.2); BatchWriteItem also allows
  *   puts, which IAM can't separate, and the acceptance helper only deletes.
  * - read the stand-in provider's secret (`secretsmanager:GetSecretValue`), for its access code (ARCH-004 D-8).
+ * - dev only (ARCH-004 §9, D-8): `cognito-idp:AdminDeleteUserAttributes` on the dev user pool and `dynamodb:DeleteItem` on the dev
+ *   data table, to reset a fixed provider account to "not accepted" (removes `custom:privacy_version` and the profile item).
  * No managed policies; nothing else.
  */
 export class TestRole extends Construct {
@@ -92,13 +94,13 @@ export class TestRole extends Construct {
             new PolicyStatement({
               sid: 'ReadAndRemoveTestUsers',
               effect: Effect.ALLOW,
-              actions: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser'],
+              actions: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser', 'cognito-idp:AdminDeleteUserAttributes'],
               resources: [props.userPool.userPoolArn],
             }),
             new PolicyStatement({
               sid: 'ResetFixedTestAccountData',
               effect: Effect.ALLOW,
-              actions: ['dynamodb:Query', 'dynamodb:BatchWriteItem'],
+              actions: ['dynamodb:Query', 'dynamodb:BatchWriteItem', 'dynamodb:DeleteItem'],
               resources: [props.dataTable.tableArn],
             }),
             ...(props.testProviderSecret

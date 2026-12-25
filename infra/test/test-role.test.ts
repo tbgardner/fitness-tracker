@@ -27,7 +27,12 @@ function oidcRoles(template: Template): Record<string, { [key: string]: any }> {
 
 // PLAN-001/TASK-28 (Q-TASK-28-1): who else may read DynamoDB or make Cognito admin calls is checked by resource.
 const TABLE_READS = ['dynamodb:Query', 'dynamodb:GetItem', 'dynamodb:Scan', 'dynamodb:BatchGetItem'];
-const ADMIN_CALLS = ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser', 'cognito-idp:AdminDeleteUser'];
+const ADMIN_CALLS = [
+  'cognito-idp:AdminGetUser',
+  'cognito-idp:AdminDisableUser',
+  'cognito-idp:AdminDeleteUser',
+  'cognito-idp:AdminDeleteUserAttributes',
+];
 
 type Statement = { Effect: string; Action?: string | string[]; NotAction?: unknown; Resource?: unknown; NotResource?: unknown };
 type Grant = { roles: string[]; statement: Statement };
@@ -139,7 +144,7 @@ describe('dev stack test role', () => {
     });
   });
 
-  test('allows only dynamodb:Query on fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool, Query and BatchWriteItem on fitness-dev (FLC-046), and GetSecretValue on the secret of the stand-in provider (ARCH-004 D-8)', () => {
+  test('allows only dynamodb:Query on fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool, Query and BatchWriteItem on fitness-dev (FLC-046), AdminDeleteUserAttributes on the dev user pool and DeleteItem on fitness-dev (ARCH-004 D-8 reset), and GetSecretValue on the secret of the stand-in provider (ARCH-004 D-8)', () => {
     const [role] = Object.values(roles);
     expect(role.Properties.ManagedPolicyArns).toBeUndefined();
     expect(role.Properties.PermissionsBoundary).toBeUndefined();
@@ -158,13 +163,13 @@ describe('dev stack test role', () => {
             {
               Sid: 'ReadAndRemoveTestUsers',
               Effect: 'Allow',
-              Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser'],
+              Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser', 'cognito-idp:AdminDeleteUserAttributes'],
               Resource: { 'Fn::GetAtt': [logicalId(s, s.identity.userPool), 'Arn'] },
             },
             {
               Sid: 'ResetFixedTestAccountData',
               Effect: 'Allow',
-              Action: ['dynamodb:Query', 'dynamodb:BatchWriteItem'],
+              Action: ['dynamodb:Query', 'dynamodb:BatchWriteItem', 'dynamodb:DeleteItem'],
               Resource: { 'Fn::GetAtt': [logicalId(s, s.table.table), 'Arn'] },
             },
             {
