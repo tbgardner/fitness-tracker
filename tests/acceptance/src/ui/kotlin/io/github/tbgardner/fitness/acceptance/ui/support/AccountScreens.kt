@@ -34,7 +34,7 @@ object AccountTexts {
 
     // Proposals (Q-TASK-25-1)
     const val DELETE_ACCOUNT = "Delete account" // on the Profile screen: starts the deletion and opens the confirmation dialog
-    const val CONFIRM_FIELD = "Type DELETE to confirm" // in the dialog: the field where the user types the confirmation word (ARCH-004 §3.2)
+    const val CONFIRM_FIELD = "Type DELETE to confirm" // in the dialog: where the user types the word (ARCH-004 §3.2)
     const val CONFIRM_DELETION = "Confirm deletion" // in the dialog: the button that deletes the account
 }
 
@@ -75,7 +75,8 @@ class FakeAccountApi(private val email: String) {
                             headers = json,
                         )
                         path == "/profile/deletion" && request.method == HttpMethod.Post -> {
-                            val typed = ApiJson.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject["confirmation"]?.jsonPrimitive?.content
+                            val text = request.body.toByteArray().decodeToString()
+                            val typed = ApiJson.parseToJsonElement(text).jsonObject["confirmation"]?.jsonPrimitive?.content
                             deletions += typed.orEmpty()
                             if (typed.equals("DELETE", ignoreCase = true)) {
                                 accepted += typed.orEmpty()
