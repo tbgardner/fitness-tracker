@@ -25,6 +25,8 @@
     <string name="auth_info_session_expired">Your session has expired. Please log in again.</string>
     <string name="auth_error_network">Cannot connect. Please check your connection and try again.</string>
     <string name="auth_error_unexpected">Something went wrong. Please try again.</string>
+    <string name="auth_error_provider_cancelled">The sign-in was cancelled.</string>
+    <string name="auth_error_provider_failed">The sign-in failed. Please try again, or use email and password.</string>
     <string name="sign_up_password_hint">Use 8 or more characters, with a letter and a digit.</string>
     <string name="sign_up_privacy_required">Please accept it to sign up.</string>
     <string name="code_entry_hint">Enter the 6-digit code we sent to your email.</string>

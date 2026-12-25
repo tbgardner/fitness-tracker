@@ -1,0 +1,42 @@
+id: GATE-FLC-071-v1-r1
+type: gate
+artifact: FLC-071
+version: 1
+part: null
+round: 1
+date: 2026-12-25
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Checked the record against the FLC rules (conventions: Fast lane 1, 2, 5, 6) and the fastlane card''s Musts, and
+  its change (git diff origin/main...HEAD) line by line against `change`. The type `maintenance` holds: the two AuthError
+  cases and their strings come from approved ARCH-004 §3.1 and UXD-004 §5, nothing produces them until PLAN-004/TASK-16, and
+  no behaviour changes. Every eligibility check holds; artifact_changes is empty and pm stays commented out. The diff touches
+  only COMP-1 and COMP-2 paths, neither of which has review: human, and changes no identity infrastructure, permissions, cost,
+  account or secret. The words match UXD-004 §5 exactly, the keys match ARCH-004 §3.1, the `when` stays exhaustive without
+  an else branch, and auth_error_account_exists is unchanged. `./gradlew :app:compileKotlinWasmJs :shared:jvmTest` passes
+  here. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: definition_of_done items 5 and 6
+  text: 'Items 5 and 6 (TASK-16''s tests passing with main merged, and closing Q-TASK-16-1 on TASK-16''s change request) can
+    only be met after this change merges, on TASK-16''s branch. That is what the fastlane card asks a definition of done to
+    name; it is for `sdlc/run done FLC-071`, not this gate.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: checks
+  text: 'This gate ran `:app:compileKotlinWasmJs` and `:shared:jvmTest` (pass). Android targets and lint couldn''t run here
+    (no Android SDK in the worktree); the pipeline runs them. The change adds no logic those would judge differently.
+
+    '
+  fix: None needed.
+earlier_findings: []
+needs_human: null

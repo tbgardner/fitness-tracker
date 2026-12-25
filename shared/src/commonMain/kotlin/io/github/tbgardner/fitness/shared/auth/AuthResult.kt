@@ -35,6 +35,18 @@ enum class AuthError {
 
     /** Any other Cognito answer. */
     Unexpected,
+
+    /**
+     * The user closed the provider's sheet or page, or the callback has error=access_denied or user_cancelled_authorize
+     * (ARCH-004 §3.1).
+     */
+    ProviderCancelled,
+
+    /**
+     * The provider sign-in failed: the sheet can't open, no network, another state, the token call failed, or any other callback error
+     * (ARCH-004 §3.1, D-3).
+     */
+    ProviderFailed,
 }
 
 /**
