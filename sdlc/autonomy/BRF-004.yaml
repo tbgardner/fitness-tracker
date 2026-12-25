@@ -601,3 +601,20 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/748
   status: to_confirm
   risk: unsettled question
+- id: D-46
+  at: '2026-12-25T20:54:40Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-2
+  text: 'MS-2 on dev: TC-1.4.1 fails: tst_004_tc_1_4_1_aProviderAccountHasNoPasswordSoALoginWithOneFailsGenerically[jvm] [fail]
+    (run 51839086783); TC-1.5.1 fails: tst_004_tc_1_5_1_onlyTheEmailAndTheProvidersIdAreStoredFromAGoogleAccount[jvm] [fail]
+    (run 51839086783); TC-1.5.2 fails: tst_004_tc_1_5_2_onlyTheEmailApplesIdAndApplesRefreshTokenAreStoredFromAnAppleAccount[jvm]
+    [fail] (run 51839086783); TC-4.6.2 fails: tst_004_tc_4_6_2_aPasswordSignUpForAProviderAccountsEmailIsRefusedWithAccountExists[jvm]
+    [fail] (run 51839086783); TC-4.7.1 fails: tst_004_tc_4_7_1_aResetForAProviderEmailGivesTheSameConfirmationAndSendsNothing[jvm]
+    [fail] (run 51839086783); TC-6.3.2 fails: tst_004_tc_6_3_2_afterDeletionFiareNoLongerStoresARefreshTokenForTheAppleAccount[jvm]
+    [fail] (run 51839086783); TC-6.5.1 fails: tst_004_tc_6_5_1_theAccountIsDeletedAnywayWhenAppleDoesNotAcceptTheEndOfAccess[jvm]
+    [fail] (run 51839086783); TC-7.2.1 fails: tst_004_tc_7_2_1_aHiddenEmailAccountIsDeletedWithOnlyDelete[jvm] [fail] (run
+    51839086783); no result: TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1, TC-3.1.1, TC-3.2.1, TC-3.3.1, TC-3.4.1, TC-3.4.2, TC-3.5.1,
+    TC-4.3.1, TC-4.4.1, TC-4.4.2, TC-4.6.1, TC-5.5.1, TC-6.4.1, TC-7.1.1, TC-7.3.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/51839086783
+  status: to_confirm
+  risk: failing tests
