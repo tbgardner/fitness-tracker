@@ -19,8 +19,8 @@ The providers, the Cognito domain and the dev stand-in are deployed, the four te
 | TASK-7 | Extend the ui harness: provider buttons, faked client results and string resources | agent | M | ai | 1 | — | 0 |
 | TASK-8 | Extend the integration harness: the stand-in's page, Cognito reads, resets and a fake revoker | agent | M | two_ai | 4 | TASK-5 | 0 |
 | TASK-9 | Extend the e2e harness: drive the stand-in's page in the browser and on Android | agent | M | ai | 4 | TASK-5 | 0 |
-| TASK-10 | Retire the tests of the superseded cases | agent | S | ai | 1 | — | 0 |
-| TASK-11 | Write the integration cases of the notice gate, data isolation and the deletion confirmation | agent | S | ai | 5 | TASK-8 | 0 |
+| TASK-10 | Retire the tests of the superseded cases and move the other deletion tests to the word DELETE | agent | M | ai | 1 | — | 0 |
+| TASK-11 | Write the integration cases of the notice gate, data isolation and the deletion confirmation | agent | S | ai | 5 | TASK-8, TASK-10 | 0 |
 | TASK-12 | Write the ui cases of the buttons, messages and notice step | agent | M | ai | 2 | TASK-7 | 0 |
 | TASK-13 | Write the e2e cases of signing up and logging in with Apple and Google | agent | M | ai | 5 | TASK-9 | 0 |
 | TASK-14 | Pass the new stack outputs and the testProviders setting to the deploy and the app builds | agent | S | two_ai | 4 | TASK-3, TASK-5 | 0 |
@@ -40,8 +40,8 @@ Apple and Google work on Android, iOS and the web for new and returning users, a
 |---|---|---|---|---|---|---|---|
 | TASK-22 | Write the integration cases of provider accounts, stored data and refusals | agent | M | ai | 5 | TASK-8 | 0 |
 | TASK-23 | Write the integration cases of joining accounts | agent | M | ai | 5 | TASK-8 | 0 |
-| TASK-24 | Write the integration cases of account deletion | agent | M | ai | 5 | TASK-8 | 0 |
-| TASK-25 | Write the e2e cases of cancel, failure, leaving the notice step and deletion | agent | M | ai | 5 | TASK-9 | 0 |
+| TASK-24 | Write the integration cases of account deletion | agent | M | ai | 5 | TASK-8, TASK-10 | 0 |
+| TASK-25 | Write the e2e cases of cancel, failure, leaving the notice step and deletion | agent | M | ai | 5 | TASK-9, TASK-10 | 0 |
 | TASK-26 | Write the checklists of the manual cases | agent | S | ai | 1 | — | 0 |
 | TASK-27 | Pre-sign-up trigger: provider sign-in joins, refuses an unverified email or makes a new account | agent | M | two_ai | 6 | TASK-5, TASK-22, TASK-23 | 6 |
 | TASK-28 | Pre-sign-up trigger: drop an unverified sign-up, refuse a password sign-up for a provider email | agent | M | two_ai | 7 | TASK-10, TASK-27, TASK-22, TASK-23 | 4 |

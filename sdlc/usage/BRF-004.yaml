@@ -382,3 +382,39 @@ entries:
   cost: 1.1483239000000003
   unit: usd_estimate
   outcome: done
+- kind: agent
+  at: '2026-12-25T11:00:34Z'
+  phase: planning
+  subject: PLAN-004
+  round: null
+  role: gate-reviewer@3
+  runtime: Claude Code 2.1.358
+  packet: 7f98f97a3e32603925fe6bdfad6b1395bdfb393cac5536449844b2a28b810201
+  duration_s: 152
+  models:
+    claude-opus-5-5:
+      input: 42
+      output: 13897
+      cache_read: 1591844
+      cache_write: 72724
+  cost: 1.1782688000000001
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-25T11:04:18Z'
+  phase: planning
+  subject: BRF-004
+  round: null
+  role: planning@9
+  runtime: Claude Code 2.1.358
+  packet: edd2b628f7048ae101f35a9632dbff005f2af18ffe0c3d2734f6d0cb80ba6f11
+  duration_s: 91
+  models:
+    claude-sonnet-5-5:
+      input: 21
+      output: 12042
+      cache_read: 1938619
+      cache_write: 178685
+  cost: 1.0290639
+  unit: usd_estimate
+  outcome: done
