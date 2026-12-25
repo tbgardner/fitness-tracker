@@ -9,7 +9,7 @@ import java.io.File
 /**
  * PLAN-004/TASK-15: the product's contract with the delta of ARCH-004 §6 merged over it. An operation of the delta replaces the
  * product's operation with the same path and method; the other operations keep their definitions. Components of the delta
- * (schemas, responses, security schemes) replace those of the same name and add the new ones. The delta's info and servers win.
+ * (schemas, responses, security schemes) replace those of the same name and add the new ones. The delta's info, servers and security win.
  * Read through the system properties fitness.openapi and fitness.openapi.arch004 (set in the module's build file).
  */
 fun mergedOpenApiDocument(): JsonNode =
