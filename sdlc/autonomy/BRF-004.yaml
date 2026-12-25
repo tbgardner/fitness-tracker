@@ -618,3 +618,19 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51839086783
   status: to_confirm
   risk: failing tests
+- id: D-47
+  at: '2026-12-25T21:30:01Z'
+  kind: gate_approval
+  subject: FLC-075 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the record against the Fast lane rules 1–7, the fastlane
+    card''s Musts and the template. I checked the diff (app/build.gradle.kts, TestProviders.kt, BuildConfigurationTest.kt)
+    line by line against task.change. All three files are in the paths of COMP-2 and COMP-3, and neither component is review:
+    human. The type, maintenance, is right: nothing reads the new values yet and there are no artifact changes. Every eligibility
+    check holds, because ARCH-004 §3.1, D-7 and D-8 already name AuthDomain, the redirect addresses and testProviders. The
+    values come from stack outputs, not secrets, so the change adds no cost, account, secret or platform setting. Verified
+    here: the generated BuildConfigurationValues.kt holds "true" only for -Pfitness.testProviders=true ("false" for TRUE or
+    no property) and holds the given authDomain and redirectUrl values, or "" without them. BuildConfigurationTest passes
+    on iosSimulatorArm64Test (2 tests, 0 failures). Approved.'
+  link: sdlc/reviews/gates/FLC-075-v1-r1.yaml
+  status: to_confirm
+  task: TASK-14
