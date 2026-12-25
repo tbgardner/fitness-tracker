@@ -77,8 +77,7 @@ enum class ProviderButton(val text: String) {
 }
 
 /** The string resource with [key]: found in the app's resources by name, so a missing key fails the test with a clear message. */
-fun messageResource(key: String): StringResource =
-    Res.allStringResources[key] ?: error("the app has no string resource \"$key\" yet")
+fun messageResource(key: String): StringResource = Res.allStringResources[key] ?: error("the app has no string resource \"$key\" yet")
 
 /** The value of the message with [key]. */
 suspend fun messageText(key: String): String = getString(messageResource(key))
@@ -124,12 +123,9 @@ fun ComposeUiTest.touchTargetSize(text: String): Pair<Dp, Dp> =
  * PRIVACY_NOTICE_REQUIRED until acceptPrivacyNotice is called; [appleAccessRemoved] is the deletion's answer; the deletion
  * is refused with 422 CONFIRMATION_MISMATCH unless the confirmation is DELETE in any capitalisation, untrimmed.
  */
-class FakeProviderApi(
-    private val email: String,
-    var noticeAccepted: Boolean = true,
-    var appleAccessRemoved: Boolean = true,
-) {
+class FakeProviderApi(private val email: String, var noticeAccepted: Boolean = true, var appleAccessRemoved: Boolean = true) {
     val requests = mutableListOf<Pair<HttpMethod, String>>()
+
     /** The confirmations the deletion requests carried, as typed. */
     val deletions = mutableListOf<String>()
     val acceptedVersions = mutableListOf<String>()
