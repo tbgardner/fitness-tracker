@@ -370,20 +370,33 @@ tasks:
   - Lint, type checks and existing tests pass
   - sdlc validators pass
 - id: TASK-10
-  title: Retire the tests of the superseded cases
+  title: Retire the tests of the superseded cases and move the other deletion tests to the word DELETE
   milestone: MS-1
   type: test
   executor: agent
-  size: S
+  size: M
   review: ai
-  description: 'Remove, or rewrite under the new TST-004 case, the executable tests of the three cases that CP-004 supersedes: TST-001/TC-1.5.1
-    (sign-up with an email that has an account) and TST-001/TC-3.2.1 and TST-001/TC-3.2.2 (deletion confirmed with the email).'
+  description: 'Two jobs, so that the acceptance module compiles at every merge (the pull-request pipeline compiles every acceptance level) and
+    TASK-17 can change AccountDeletionRequestDto. (1) Remove, or rewrite under the new TST-004 case, the executable tests of the three cases that
+    CP-004 supersedes: TST-001/TC-1.5.1 (sign-up with an email that has an account) and TST-001/TC-3.2.1 and TST-001/TC-3.2.2 (deletion confirmed
+    with the email; the ui tests of AccountDeletionUiTest.kt). (2) Move every other acceptance use of the old deletion to the confirmation word
+    DELETE, keeping the steps and assertions of TST-001/TC-3.1.1 and TST-001/TC-3.1.2 otherwise unchanged: in tests/acceptance/src/integration
+    ApiUser.kt (the clean-up call) and account/DeletedAccountTokenTest.kt (TC-3.1.2); in tests/acceptance/src/ui support/AccountScreens.kt (the
+    fake API decodes body.confirmEmail, and the field name "Confirm your email"); in tests/acceptance/src/e2eBrowser e2e/support/AccountJourney.kt
+    and e2e/AccountE2eTest.kt (TC-3.1.1 on the web); in tests/acceptance/src/e2e e2e/ios/AccountE2eTest.kt and tests/acceptance/src/e2eAndroid
+    e2e/android/AccountE2eTest.kt (TC-3.1.1; the field is in the test files themselves). The field becomes "Type DELETE to confirm" and the text
+    typed is DELETE (ARCH-004 §3.2). The request body is written as JSON, {"confirmation":"DELETE"}, by a helper in ApiUser.kt that sends it with
+    the user''s token through the test''s own HTTP client; no acceptance code refers to the shared AccountDeletionRequestDto, so the module
+    compiles before and after TASK-17. The helper also takes any other typed text, for TC-6.2.1 (TASK-11) and the deletion cases (TASK-24).
+    Until TASK-17 is merged and deployed, TC-3.1.1 and TC-3.1.2 fail against dev (the backend still wants confirmEmail and the dialog still has
+    the old field), as any test written before its implementation does (Q-5).'
   covers: []
   implements:
     operations: []
     access_patterns: []
     rules: []
-    decisions: []
+    decisions:
+    - D-5
   verifies_nfr: []
   components:
   - COMP-11
@@ -396,10 +409,18 @@ tasks:
   depends_on: []
   context:
   - TST-004 strategy
+  - ARCH-004 §3.2
+  - ARCH-004 §4 D-5
   - CP-004/US-4
   - CP-004/US-6
   definition_of_done:
   - The tests of TST-001/TC-1.5.1, TC-3.2.1 and TC-3.2.2 are removed, or rewritten under TST-004 cases
+  - 'The other deletion tests move to the word DELETE and keep their steps and assertions: DeletedAccountTokenTest.kt and ApiUser.kt (integration),
+    AccountScreens.kt (ui), AccountJourney.kt and AccountE2eTest.kt (web e2e), and the AccountE2eTest.kt files of iOS and Android; the dialog field
+    is "Type DELETE to confirm" and DELETE is typed'
+  - No acceptance code refers to AccountDeletionRequestDto, confirmEmail, EMAIL_MISMATCH or "Confirm your email", and every acceptance level compiles
+    (:acceptance:compileAcceptanceTests) before and after TASK-17
+  - ApiUser.kt has a helper that sends {"confirmation":"<typed text>"} as JSON, for TASK-11 and TASK-24
   - No other acceptance test changes
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
@@ -413,7 +434,8 @@ tasks:
   review: ai
   description: 'Turn the integration cases of the notice gate into executable tests in tests/acceptance/src/integration: acceptance of the notice
     records the version, a provider account that has not accepted is refused on data operations and sees the notice step again, and data of one
-    provider account is isolated from another, and a deletion with a wrong confirmation is refused and the account stays.'
+    provider account is isolated from another, and a deletion with a wrong confirmation is refused and the account stays. TC-6.2.1 sends its body through the JSON helper of TASK-10, not
+    through the shared AccountDeletionRequestDto, which still has confirmEmail when this task merges.'
   covers: []
   implements:
     operations: []
@@ -431,6 +453,7 @@ tasks:
   - TC-6.2.1
   depends_on:
   - TASK-8
+  - TASK-10
   context:
   - TST-004 strategy
   - TST-004 cases in writes_tests
@@ -440,6 +463,7 @@ tasks:
   - 'Every case in writes_tests has an executable test named after it, with the prefix TST-004 (conventions: case IDs across Test designs): TC-5.3.1,
     TC-5.4.1, TC-2.4.2, TC-6.2.1'
   - The tests fail for the right reason before the implementation exists
+  - TC-6.2.1 does not refer to AccountDeletionRequestDto, and the acceptance module compiles before and after TASK-17
   - Lint, type checks and existing tests pass
   - sdlc validators pass
 - id: TASK-12
@@ -1017,7 +1041,8 @@ tasks:
   review: ai
   description: 'Turn the integration cases of deletion into executable tests: Apple''s token item is gone after deletion, deletion goes through
     when Apple refuses the revoke, and a hidden-email account is deleted with only DELETE. They use the fake AppleAccessRevoker and the synthetic
-    federation event of the harness, and the new-user ids that run only in the dev-destructive job.'
+    federation event of the harness, and the new-user ids that run only in the dev-destructive job. They send the deletion body through the JSON helper of TASK-10, not through
+    the shared AccountDeletionRequestDto, which TASK-17 changes.'
   covers: []
   implements:
     operations: []
@@ -1034,6 +1059,7 @@ tasks:
   - TC-7.2.1
   depends_on:
   - TASK-8
+  - TASK-10
   context:
   - TST-004 strategy
   - TST-004 cases in writes_tests
@@ -1044,6 +1070,7 @@ tasks:
   - 'Every case in writes_tests has an executable test named after it, with the prefix TST-004 (conventions: case IDs across Test designs): TC-6.3.2,
     TC-6.5.1, TC-7.2.1'
   - Each test deletes only its own new-user account id and none of the fixed accounts
+  - No test refers to AccountDeletionRequestDto, and the acceptance module compiles before and after TASK-17
   - Lint, type checks and existing tests pass
   - sdlc validators pass
 - id: TASK-25
@@ -1056,7 +1083,8 @@ tasks:
   description: 'Turn the e2e cases into executable tests: cancel and fail on the stand-in''s page from login and sign-up, "Already have an account?
     Log in with your email" on the notice step, deleting a Google account and signing in again to a new account, and an Apple user who hides their
     email logging a workout and logging in again. The cases that need a new or re-created user are tagged for the dev-destructive job (TC-5.5.1,
-    TC-6.4.1).'
+    TC-6.4.1). Deletion goes through the dialog field "Type DELETE to confirm" and the helper of TASK-10 in AccountJourney.kt and the iOS and
+    Android test files.'
   covers: []
   implements:
     operations: []
@@ -1075,6 +1103,7 @@ tasks:
   - TC-7.1.1
   depends_on:
   - TASK-9
+  - TASK-10
   context:
   - TST-004 strategy
   - TST-004 cases in writes_tests
@@ -1795,6 +1824,24 @@ open_questions:
     contract tests stay on contracts/openapi.yaml, because the delta drops EMAIL_MISMATCH and changes the deletion body, and the exact-equality
     contract tests would fail the moment the code differs from the document they read. Each test moves to the merged document in the task that
     changes its code: TASK-17 (shared ContractTest, ErrorCode, deletion body and answer, in one step), TASK-18 (getProfile, acceptPrivacyNotice).'
+- id: Q-5
+  question: 'TASK-17 changes the deletion body and the dialog field, but acceptance code that no case retires (TST-001/TC-3.1.1 and TC-3.1.2, the
+    ui, integration and e2e support) uses the old body and the field "Confirm your email", and the pull-request pipeline compiles every acceptance
+    level. Who moves them, and when? Options: (a) TASK-10, before TASK-17, writing the body as JSON with no shared DTO, so the module compiles at
+    every merge, with TC-3.1.1 and TC-3.1.2 failing on dev between TASK-10 and TASK-17 like any test written before its code; (b) a task after
+    TASK-17 (the module would not compile between them); (c) a dual body that both the old and the new backend accept (not possible: the new
+    backend refuses the old body).'
+  raised_by: planning
+  affects:
+  - TASK-10
+  - TASK-11
+  - TASK-17
+  - TASK-24
+  - TASK-25
+  status: answered
+  answer: 'Decided by the agent (to confirm): (a). Options: (a) TASK-10 before TASK-17, (b) a task after TASK-17, (c) a dual body. Why: only (a)
+    keeps :acceptance:compileAcceptanceTests green at every merge; the window on dev is the same test-first state TASK-11 and the other test tasks
+    create. TASK-11, TASK-24 and TASK-25 depend on TASK-10 and use its JSON helper, so no test written before TASK-17 refers to the shared DTO.'
 changelog:
 - version: 1
   date: '2026-12-25'
