@@ -7,6 +7,8 @@ import io.github.tbgardner.fitness.app.resources.auth_error_invalid_code
 import io.github.tbgardner.fitness.app.resources.auth_error_invalid_credentials
 import io.github.tbgardner.fitness.app.resources.auth_error_network
 import io.github.tbgardner.fitness.app.resources.auth_error_password_rule
+import io.github.tbgardner.fitness.app.resources.auth_error_provider_cancelled
+import io.github.tbgardner.fitness.app.resources.auth_error_provider_failed
 import io.github.tbgardner.fitness.app.resources.auth_error_too_many_attempts
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
@@ -25,4 +27,6 @@ internal val AuthError.message: StringResource
         AuthError.SessionExpired -> Res.string.auth_info_session_expired
         AuthError.Network -> Res.string.auth_error_network
         AuthError.Unexpected -> Res.string.auth_error_unexpected
+        AuthError.ProviderCancelled -> Res.string.auth_error_provider_cancelled
+        AuthError.ProviderFailed -> Res.string.auth_error_provider_failed
     }
