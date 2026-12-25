@@ -349,10 +349,17 @@ def load_scope(root):
     return yaml.safe_load(open(p)) if os.path.isfile(p) else None
 
 
+REVIEW_MODES = ('ai', 'two_ai', 'human')   # the values of a Plan task's `review` (Review rule 6)
+FIRST_TASK = 'first implementing task of '
+
+
 def effective_review(plan, task, scope):
-    """Review rule 6. Returns (mode, reason)."""
+    """Review rule 6. Returns (mode, reason). For `two_ai` the reason is what the task would need a human for without it."""
     if task['executor'] == 'human':
         return 'none', 'human task: the human confirms its definition of done'
+    if task.get('review') == 'two_ai':
+        mode, why = effective_review(plan, {**task, 'review': None}, scope)
+        return 'two_ai', why if mode == 'human' and not why.startswith(FIRST_TASK) else 'the Plan asks for two AI reviewers'
     if task.get('review'):
         return task['review'], 'set in the plan'
     if task['type'] in ('infra', 'release'):
@@ -366,7 +373,7 @@ def effective_review(plan, task, scope):
         if t['executor'] == 'agent' and t['type'] != 'test':
             firsts.setdefault(t['milestone'], t['id'])
     if firsts.get(task['milestone']) == task['id']:
-        return 'human', f"first implementing task of {task['milestone']}"
+        return 'human', f"{FIRST_TASK}{task['milestone']}"
     if not scope:
         return 'ai', 'default; unverified for identity/deletion/permissions because sdlc/scope.yaml does not exist yet'
     return 'ai', 'default'

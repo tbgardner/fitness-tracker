@@ -21,7 +21,8 @@ out = [f"# {p['id']} v{p['version']} — {p['title']}", '',
        f"**{len(tasks)} tasks** — {sum(t['executor']=='agent' for t in tasks.values())} agent, "
        f"{sum(t['executor']=='human' for t in tasks.values())} human — in {max(wave.values())} waves "
        "(tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults "
-       "(human for infra, release and the first implementing task of a milestone); `none` for human tasks.", '']
+       "(human for infra, release and the first implementing task of a milestone); `none` for human tasks."
+       + (" `two_ai`: two AI reviewers, no human." if any(t.get('review') == 'two_ai' for t in tasks.values()) else ''), '']
 for m in p['milestones']:
     ts = [t for t in p['tasks'] if t['milestone'] == m['id']]
     out += [f"## {m['id']}: {m['name']}", '', m['goal'], '',

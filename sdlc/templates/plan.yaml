@@ -56,7 +56,8 @@ tasks:
     # verify: ["aws ssm get-parameter --name /site/prod/x --query Parameter.Name"]   # setup tasks: read-only commands that
                            #   fail while an output is missing; they never print a secret's value
     size: M                # S (≤ 2 h of agent work, small diff) | M (≤ half a day); L is not allowed
-    review: ai             # ai | human — see the Review rules for the default when absent
+    review: ai             # ai | two_ai | human — the default when absent: Review rule 6. two_ai = two AI
+                           #   reviewers, no human: for hands-off Plans, which never use human (Plan rule 19)
     description: >
       What to build, in 2–4 sentences, in the Architecture's words. No new behaviour.
     covers:                # Change proposal ACs this task delivers (fully or its part of them)

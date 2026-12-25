@@ -10,10 +10,10 @@ Plan rule 17: a feature with a UX design lists it in parents, and its agent task
 `context`; an Architecture with UI components and no UX design gets a warning.
 Plan rule 19: in a Plan of a Brief that runs hands-off (sdlc/run.yaml → autonomy), every human task is `when: setup` (depends on
 no agent task, has its runbook) or `when: final` (no agent task depends on it, in the last milestone), so the agents never wait
-for a person once they have started.
+for a person once they have started. Its agent tasks say `review: two_ai` where a human would review (Review rule 6).
 Exit code 1 on any error."""
 import os, re, sys, yaml
-from sdlc_lib import run_mode, find_root, load_scope, matches, overlaps, context_form_ok, retired_cases
+from sdlc_lib import FIRST_TASK, REVIEW_MODES, effective_review, run_mode, find_root, load_scope, matches, overlaps, context_form_ok, retired_cases
 plan_p, spec_p, des_p, api_p, tst_p = sys.argv[1:6]
 plan = yaml.safe_load(open(plan_p)); S, D = open(spec_p).read(), open(des_p).read()
 api = yaml.safe_load(open(api_p)); tst = yaml.safe_load(open(tst_p))
@@ -123,7 +123,10 @@ for t in plan['tasks']:
     elif t.get('when') and t['executor'] != 'human': err.append(f"{t['id']}: when is for human tasks only (Plan rule 19)")
     if t.get('verify') and (t['executor'] != 'human' or not all(isinstance(c, str) for c in t['verify'])):
         err.append(f"{t['id']}: verify is a human task's list of commands (Plan rule 19)")
-if run_mode(find_root(os.path.dirname(os.path.abspath(plan_p))), plan['id']) == 'hands_off':
+    if t.get('review') not in (None, *REVIEW_MODES):
+        err.append(f"{t['id']}: review must be one of {', '.join(REVIEW_MODES)} (Review rule 6)")
+plan_root = find_root(os.path.dirname(os.path.abspath(plan_p)))
+if run_mode(plan_root, plan['id']) == 'hands_off':
     human = {t['id']: t.get('when') for t in plan['tasks'] if t['executor'] == 'human'}
     last_ms = plan['milestones'][-1]['id']
     for t in plan['tasks']:
@@ -131,6 +134,10 @@ if run_mode(find_root(os.path.dirname(os.path.abspath(plan_p))), plan['id']) == 
         if tid not in human:
             err += [f'{tid}: an agent task depends on {d}, a human task that is not setup (Plan rule 19)' for d in deps
                     if d in human and human[d] != 'setup']
+            mode, why = effective_review(plan, t, load_scope(plan_root))
+            if mode == 'human':   # nobody would do it: the label says who really reviews the task
+                err.append(f"{tid}: its review is human ({why}), but no human reviews a task of a hands-off Plan: set "
+                           f"`review: {'ai' if why.startswith(FIRST_TASK) else 'two_ai'}` (Plan rule 19)")
             if t['type'] == 'release':
                 err.append(f'{tid}: a release task in a hands-off Plan: agents never touch prod or a store (Plan rule 19)')
             if re.search(r'\b(to|in|on|against) (the )?prod(uction)?\b', f"{t['title']} {' '.join(map(str, t.get('definition_of_done') or []))}", re.I):

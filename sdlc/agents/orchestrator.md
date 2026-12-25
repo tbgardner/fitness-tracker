@@ -1,6 +1,6 @@
 ---
 card: orchestrator
-version: 13
+version: 14
 step: 5–7 (implementation, review, hand-off to acceptance)
 status: ready
 ---
@@ -73,7 +73,8 @@ Use the task's `review` field. If it's absent, the mode is `human` for:
 - tasks touching a component marked `review: human` in `sdlc/scope.yaml` (identity, account deletion, permissions);
 - the first non-test agent task of each milestone, in plan order (not in Autonomous mode).
 
-Every other task is `ai`. `build_context.py` prints the effective mode in the packet header. Run settings can add human gates, never remove these.
+Every other task is `ai`. `two_ai` means two AI reviewers and no human. It is only ever set in the Plan and works only in
+Hands-off mode; in every other mode such a task waits for a human, as with `human`. `build_context.py` prints the effective mode in the packet header. Run settings can add human gates, never remove these.
 
 ## Stop and ask the human when
 - An agent raises an open question. Pause that task and pass the question on to the human, quoting the agent's words. A question about an approved artifact goes to the step that owns it: Change proposal, Test design, Architecture or Plan. Start the agent of that step (planning, design, test design) only when the human says so. One exception: a question marked `changes_artifact` with the Plan, the Architecture or the Test design (`_shared.md` §2). The human's answer to it is the go-ahead for their owning agents to **draft** the new versions (`sdlc/run revise TASK-n`, revision mode of the design, test-design and planning cards), in that order, as one change request; the Plan always comes along, because it pins the other two. The architecture agent only amends the sections the answer needs; a real design decision comes back as `needs_architecture_step` for the human to run in full. Approving and merging stays with the human (`sdlc/run revise TASK-n --approve`, one checklist per artifact). Until it is merged, the task waits: no review, no merge. After it, merge the protected branch into the task branch and have the task's agent check the task against the new versions before the review. Change proposal versions are still started by the human (the PM). The same holds for a blocking question with `needs_change_in: [COMP-n]`: the answer is the go-ahead for the fast-lane agent to draft the record and its change (`sdlc/run flc TASK-n`); approving, merging and marking it done stay with the human (`sdlc/run flc TASK-n --approve`, which ends with `sdlc/run done`). Then the task's agent merges the protected branch and closes the question before the pipeline runs again.
@@ -124,7 +125,7 @@ twice: for the setup before the first agent task, and for one approval at the en
 
    | Where the autonomous mode stops | Hands-off mode |
    |---|---|
-   | Human review of a sensitive component, of `infra` and `release` tasks, of a harness fix | A second, fresh review agent, told to look for security, data loss, cost and weakened tests; both have to approve. The merge is a digest entry with a risk |
+   | Human review of a sensitive component, of `infra` and `release` tasks, of a harness fix | `review: two_ai`: a second, fresh review agent, told to look for security, data loss, cost and weakened tests; both have to approve. The merge is a digest entry with a risk |
    | A question still blocking after the agent's own picks | The deciding agent (`agents/decider.md`, another model), inside the approved documents: `sdlc/run decide`. At most 2 times per task |
    | A revision or fast-lane record its gate doesn't approve | Its author fixes the findings, at most twice (`sdlc/run redraft`). Two gate reviewers for changed acceptance tests and sensitive components |
    | An escalated review, a pipeline still failing after 2 fixes, a step that breaks twice | The task starts over once with fresh agents, which read what went wrong the first time; then it is set aside |

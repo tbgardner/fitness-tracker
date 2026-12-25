@@ -1,6 +1,6 @@
 ---
 card: fastlane
-version: 2
+version: 3
 step: — (fast lane)
 status: extracted   # from conventions (Fast lane), templates/fastlane.yaml and FLC-001…FLC-010, written by hand so far
 ---
@@ -18,7 +18,8 @@ human answered: the fix lies in paths another component owns (a harness or build
 
 ## Output
 - `sdlc/artifacts/<product>/FLC-NNN.yaml` from `templates/fastlane.yaml`, `status: draft`, with `resolves_questions`
-  naming the question(s) as `PLAN-NNN/Q-TASK-n-m`. Its one task: `FLC-NNN/TASK-1`, `executor: agent`, `review: human`.
+  naming the question(s) as `PLAN-NNN/Q-TASK-n-m`. Its one task: `FLC-NNN/TASK-1`, `executor: agent`, and the `review`
+  your packet gives: `human`, or in the hands-off run mode `two_ai` or `ai` (Review rule 6).
 - The change itself, on the same branch, inside the record's component paths only.
 - Commits: the record first, then the change. `sdlc/run flc` opens one change request titled `FLC-NNN/TASK-1: …`.
   The human's approval is written into the record on that change request (`sdlc/run flc TASK-n --approve`), and

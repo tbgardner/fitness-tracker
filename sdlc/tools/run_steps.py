@@ -1,7 +1,7 @@
 """sdlc/run's task steps S1–S7 (sdlc/tools/run.py): status, start, implement, pr, adopt, review, fix, merge, records and
 rerun. `sdlc/run task` (run_task.py) runs them in order."""
 import datetime, glob, json, os, re, shlex, subprocess, sys, tempfile, time, yaml
-from sdlc_lib import brief_of, load_scope, matches, task_from_title
+from sdlc_lib import FIRST_TASK, brief_of, load_scope, matches, task_from_title
 from run_core import (AUTO, BASE, BRANCH_RULE, CFG, PLAN, PLAN_ID, PLAN_PATH, PLAN_REL, QID, REMOTE, ROOT, STATE_DIR,
     TASKS, _await_head, _decided_items, _digest_add, _digest_count, _finish_bookkeeping, _local_check, _timing,
     _usage_entries, _wait_pipeline, autonomy_for, card_version, changed_paths, drop_pending, git_hint, hands_off_for, load_state, merged_tasks, need_state,
@@ -68,6 +68,25 @@ def cmd_status(_):
 
 
 # ---------------------------------------------------------------- S1 start
+def _review_mode(task, packet):
+    """(mode, relaxed, second) of a task from its context packet's text: the review mode as it runs now, the human review the
+    autonomous mode relaxed to an AI one, and why the change needs two AI reviewers. `two_ai` exists only in the hands-off
+    mode: there it also stands in for `human`, and in every other mode a human reviews the task."""
+    found = re.search(r'review_mode: (\w+)', packet)
+    mode, reason = (found.group(1) if found else None), re.search(r"review_mode: '?\w+ \((.*)\)'?\s*$", packet, re.M)
+    why = reason.group(1) if reason else 'the Plan asks for it'
+    if mode not in ('human', 'two_ai'):
+        return mode, None, None
+    if mode == 'human' and why.startswith(FIRST_TASK) and autonomy_for(f'{PLAN_ID}/{task}'):   # orchestrator card: Autonomous mode
+        return 'ai', why, None
+    return ('two_ai', None, why) if hands_off_for(f'{PLAN_ID}/{task}') else ('human', None, None)
+
+
+def _human_reviews(st, task):
+    """Whether a human has to review the task's change: `two_ai` counts as `human` once the hands-off mode is off."""
+    return st.get('review_mode') in ('human', 'two_ai') and not hands_off_for(f'{PLAN_ID}/{task}')
+
+
 def cmd_start(a):
     """S1: start a task.
 
@@ -120,16 +139,7 @@ def cmd_start(a):
         report(f'S1 Start failed — build_context.py could not build the packet for {a.task}.',
                found=[l for l in (out.stderr + out.stdout).splitlines() if l.strip()][-10:], ok=False)
     phash = re.search(r'packet_hash (\w+)', out.stdout).group(1)
-    ptext = open(packet, encoding='utf-8').read()
-    review = re.search(r'review_mode: (\w+)', ptext)
-    mode, relaxed = (review.group(1) if review else None), None
-    why = re.search(r'review_mode: human \((first implementing task of [^)]*)\)', ptext)
-    if mode == 'human' and why and autonomy_for(f'{PLAN_ID}/{a.task}'):   # orchestrator card: Autonomous mode
-        mode, relaxed = 'ai', why.group(1)
-    second = None
-    if mode == 'human' and hands_off_for(f'{PLAN_ID}/{a.task}'):   # two AI reviews instead (orchestrator card: Hands-off mode)
-        why = re.search(r'review_mode: human \((.*)\)\s*$', ptext, re.M)
-        mode, second = 'ai', why.group(1) if why else 'the Plan asks for a human review'
+    mode, relaxed, second = _review_mode(a.task, open(packet, encoding='utf-8').read())
     save_state(a.task, {'task': a.task, 'plan_version': PLAN.get('version'), 'executor': 'agent', 'branch': branch, 'worktree': worktree,
                         'role': f'{role}@{card_version(role)}', 'packet': packet, 'packet_hash': phash,
                         'review_mode': mode, 'review_relaxed': relaxed, 'review_second': second, 'agent_session': None,
@@ -138,8 +148,9 @@ def cmd_start(a):
            f"             branch {branch} from {REMOTE}/{BASE}, worktree {os.path.relpath(worktree, ROOT)}\n"
            f"             packet {os.path.relpath(packet, ROOT)} (role {role}, hash {phash[:12]}…), "
            f"review mode {mode or '?'}" + (f" (autonomous mode: AI review instead of the human one for the {relaxed})"
-                                           if relaxed else f' (hands-off mode: two AI reviews instead of the human one: {second})'
-                                           if second else ''),
+                                           if relaxed else f' (two AI reviewers, no human: {second})'
+                                           if second else ' (two_ai needs the hands-off mode, which is off for this Brief)'
+                                           if mode == 'human' and t.get('review') == 'two_ai' else ''),
            nxt=f'sdlc/run implement {a.task} — runs the {role} agent headless; its usage is logged',
            waiting='your go')
 
@@ -365,13 +376,13 @@ def cmd_adopt(a):
     out = sh([sys.executable, os.path.join(ROOT, 'sdlc', 'tools', 'build_context.py'), PLAN_PATH, a.task,
               '--role', role, '-o', packet])
     phash = re.search(r'packet_hash (\w+)', out.stdout).group(1)
-    review = re.search(r'review_mode: (\w+)', open(packet, encoding='utf-8').read())
+    mode, relaxed, second = _review_mode(a.task, open(packet, encoding='utf-8').read())
     rounds = [{'n': n, 'commit': None, 'outcome': 'changes_requested', 'file': None, 'adopted': True}
               for n in range(1, a.round + 1)]
     passed, checks = _wait_pipeline(plat, cr['number'], a.task, appear_timeout_s=10)
     st = {'task': a.task, 'plan_version': PLAN.get('version'), 'executor': 'agent', 'branch': cr['branch'], 'worktree': worktree,
           'role': f'{role}@{card_version(role)}', 'packet': packet, 'packet_hash': phash,
-          'review_mode': review.group(1) if review else None, 'agent_session': None, 'change_request': cr,
+          'review_mode': mode, 'review_relaxed': relaxed, 'review_second': second, 'agent_session': None, 'change_request': cr,
           'rounds': rounds, 'adopted': True, 'steps': ['S1', 'S2', 'S3' if passed else 'S3-failed'],
           'pipeline': {'passed': passed, 'sha': cr['sha'], 'checks': [{'name': n, 'result': r, 'link': l} for n, r, l in checks]}}
     save_state(a.task, st)
@@ -407,7 +418,7 @@ def _changes_since(wt, prev, head):
 SECOND_REVIEW = """
 
 ## You are the second reviewer
-No human reviews this change, because the task runs in the hands-off mode, and a human would have ({why}). A first reviewer
+No human reviews this change: the task runs in the hands-off mode and needs two AI reviewers ({why}). A first reviewer
 approved this commit; you judge it again, on your own, and both of you have to approve. Fill the complete record. Look hardest
 at what a human would look for here, and make it a `blocking` finding when it is real:
 - security: who may do this, tokens and secrets, input that reaches a query or a command, what an attacker could reach;
@@ -433,6 +444,8 @@ def second_review_reason(st, t):
         return None
     if st.get('review_second'):
         return st['review_second']
+    if st.get('review_mode') in ('human', 'two_ai'):   # started before the hands-off mode was on
+        return 'the Plan asks for it'
     harness = _harness_fixes(st, t)
     if harness:
         return f"it changes acceptance-test support code: {', '.join(harness)}"
@@ -598,10 +611,10 @@ def cmd_review(a):
     save_state(a.task, st)
     progress(f"Review round {n} of {a.task}: {outcome.replace('_', ' ')}")
     print('\n----- review record -----\n' + s['result'] + '\n-------------------------')
-    mode = st.get('review_mode')
+    human = _human_reviews(st, a.task)
     if outcome == 'approved':
-        nxt = (f'sdlc/run merge {a.task}' + (' — review mode is human: your review and approval on the change request first' if mode == 'human' else ''))
-        waiting = 'your review and approval on the change request' if mode == 'human' else 'your go'
+        nxt = (f'sdlc/run merge {a.task}' + (' — review mode is human: your review and approval on the change request first' if human else ''))
+        waiting = 'your review and approval on the change request' if human else 'your go'
     elif outcome == 'escalated':
         nxt, waiting = ('you decide: the record could not be checked (see Found); read it, then `sdlc/run merge '
                         f'{a.task} --approve` or `sdlc/run fix {a.task}`' if not readable else
@@ -929,10 +942,10 @@ def cmd_merge(a):
     if hands_off and last['outcome'] == 'approved' and second_review_reason(st, t) and not last.get('second'):
         report(f"nothing: {a.task} needs a second reviewer, because {second_review_reason(st, t)}, and the last round had only one.",
                nxt=f'`sdlc/run pr {a.task}`, then `sdlc/run review {a.task}`', ok=False)
-    human = ((st.get('review_mode') == 'human' or bool(harness)) and not hands_off or gate == 'per_change_request' and not hands_off
+    human = (_human_reviews(st, a.task) or bool(harness) and not hands_off or gate == 'per_change_request' and not hands_off
              or last['outcome'] == 'escalated')
     if human and not a.approve:
-        why = ('the review mode is human' if st.get('review_mode') == 'human' else
+        why = ('the review mode is human' if _human_reviews(st, a.task) else
                'the outcome is escalated' if last['outcome'] == 'escalated' else
                f"it changes acceptance-test support code (harness fixes: {', '.join(harness)})" if harness and not hands_off else
                'the gate is per_change_request')

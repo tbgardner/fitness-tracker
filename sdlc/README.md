@@ -274,7 +274,7 @@ The same command, with you only at both ends of the implementation. Planning is 
 
 1. **Setup:** `auto` stops once, with every setup runbook the Plan needs. Do them, `sdlc/run confirm TASK-n` for each (it checks
    what a machine can), and start `auto` again.
-2. **Agents work alone:** two AI reviewers where you would have reviewed, a deciding agent for open questions, a fresh start for
+2. **Agents work alone:** two AI reviewers where you would have reviewed (`review: two_ai` in the Plan), a deciding agent for open questions, a fresh start for
    a task that got stuck, the milestone's tests on dev, a revert when a merge breaks the protected branch. What no agent may do (money,
    accounts, secrets, production, stored data, weaker tests) sets its task aside; the others go on.
 3. **One approval at the end:** `auto` stops, with a notification on a Mac, and leads you through it:

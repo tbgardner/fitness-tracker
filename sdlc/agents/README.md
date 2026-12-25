@@ -21,8 +21,8 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 | 3a / 3c | [test-design](test-design.md) | extracted v3 | check_test; revision mode: `sdlc/run revise` checks (cases unchanged) |
 | 3d | [ux](ux.md) | ready v1 | check_ux, checklinks; mockups on a design canvas, 2–3 directions for a product's first theme |
 | 3b | [architecture](architecture.md) | extracted v3 | check_architecture, checklinks; revision mode: `sdlc/run revise` checks (declared sections only) |
-| 4 | [planning](planning.md) | extracted v6 | check_plan, build_context (all tasks); revision mode: `sdlc/run revise` checks |
-| 5–7 | [orchestrator](orchestrator.md) | **ready v13** | merge rules, run log, usage ledger; Autonomous mode, Hands-off mode |
+| 4 | [planning](planning.md) | extracted v9 | check_plan, build_context (all tasks); revision mode: `sdlc/run revise` checks |
+| 5–7 | [orchestrator](orchestrator.md) | **ready v14** | merge rules, run log, usage ledger; Autonomous mode, Hands-off mode |
 | 2–4 gates | [gate-reviewer](gate-reviewer.md) | ready v3 | gate record fields and outcome (`sdlc/run approve --agent`); autonomous and hands-off run modes |
 | 5–6 | [decider](decider.md) | ready v1 | its `decisions:` block is read by `sdlc/run decide`; hands-off run mode only |
 | 5 | [implementation-test](implementation-test.md) | **ready v7** | check_change, the suite compiles and runs |
@@ -31,7 +31,7 @@ Instructions for every agent role in the framework, as plain Markdown. Any agent
 | 7 | [acceptance](acceptance.md) | stub | — |
 | 8 | [release](release.md) | ready v1 | `build_release.py --check`; `sdlc/run release` refuses a change outside the record |
 | 9 | [feedback](feedback.md) | stub | — |
-| — | [fastlane](fastlane.md) | extracted v1 | `sdlc/run flc` checks (record fields, eligibility, paths, validators, local checks) |
+| — | [fastlane](fastlane.md) | extracted v3 | `sdlc/run flc` checks (record fields, eligibility, paths, validators, local checks) |
 
 *Extracted* = written from the template instructions after steps 0–4 were run informally on the fitness tracker. They get validated on the next feature. *Stub* = purpose, inputs and outputs only; written in full when the step first runs.
 

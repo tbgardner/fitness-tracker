@@ -30,7 +30,7 @@ the setup tasks, agents build, review, decide and fix everything without a human
 - Architecture: fix the exact name and place of everything a human must create (accounts, records, secrets, parameters) here,
   so that it can exist before any code does. Name what needs prod, a real mailbox, a store console or human eyes.
 - Test design: a case that needs a person, prod or a real mailbox is `level: manual`; every other case runs on dev.
-- Plan: Plan rule 19. Settle here what would otherwise become a question during the implementation.
+- Plan: Plan rule 19. `review: two_ai`, never `human`, on the tasks a human would otherwise review. Settle here what would otherwise become a question during the implementation.
 """
 QUESTIONS_SPEC = """Open questions: the Change proposal's gate is the PM's in every mode. Anything you can't trace to the Brief or
 an answer goes into Open questions with the options you see and your recommendation, status `open`; the PM answers
