@@ -120,6 +120,12 @@ kover {
                 classes(
                     "io.github.tbgardner.fitness.shared.validation.ValidatorsKt",
                     "io.github.tbgardner.fitness.shared.validation.PasswordRuleKt",
+                    "io.github.tbgardner.fitness.shared.validation.ConfirmationWordKt",
+                    "io.github.tbgardner.fitness.shared.auth.DefaultProviderSignIn",
+                    "io.github.tbgardner.fitness.shared.auth.DefaultProviderSignInKt",
+                    "io.github.tbgardner.fitness.shared.auth.ProviderSignInKt",
+                    "io.github.tbgardner.fitness.shared.auth.InMemoryPendingProviderSignInStorage",
+                    "io.github.tbgardner.fitness.shared.auth.PendingProviderSignIn",
                     "io.github.tbgardner.fitness.shared.calculation.CalculationsKt",
                     "io.github.tbgardner.fitness.shared.calculation.PersonalRecord",
                 )
