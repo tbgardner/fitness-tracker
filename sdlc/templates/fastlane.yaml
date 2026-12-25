@@ -58,7 +58,7 @@ task:                      # one task, same fields as a Plan task
   type: backend
   executor: agent
   size: S
-  review: ai               # ai | human — human if the defaults in the Review rules say so
+  review: ai               # ai | two_ai | human — human if the defaults in the Review rules say so (two_ai: hands-off only)
   covers: []
   tests: []                # must include the case that fails before the fix
   writes_tests: []

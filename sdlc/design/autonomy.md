@@ -159,7 +159,8 @@ human approves once at the end. The rules are in the orchestrator card (Hands-of
 - **Set aside instead of stop.** One task that needs the human shouldn't stop the others, and the list of what no agent may do
   (money, accounts, secrets, production, stored data, weaker tests) stays as short and as hard as in the other modes.
 - **Two reviewers instead of the human's.** The second is told what the human would look for, and judges on
-  its own. It costs one review per sensitive change, not per change.
+  its own. It costs one review per sensitive change, not per change. The Plan names it `two_ai`, not `human`, so that nobody
+  reading the Plan expects to review the task (L-086).
 - **A deciding agent instead of a third pick.** The asking agent already failed to settle the question twice. Another model, that
   only reads, decides, and may name another component or artifact than the question did.
 - **Start over once.** After three rounds the agent and its context are often the problem. The second try gets a summary of the

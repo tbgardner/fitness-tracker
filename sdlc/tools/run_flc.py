@@ -256,6 +256,8 @@ def _flc_packet(task, pending, fid, branch):
         asked.append("### Your earlier questions, answered by the human\n\nAn earlier draft stopped with these questions "
                      "(its report is in .sdlc/tasks/). Apply the answers; don't ask them again.\n\n" +
                      ''.join(f'- **{d}**\n' for d in decided))
+    sensitive = any(c == 'acceptance_tests' or ((scope.get('components') or {}).get(c) or {}).get('review') == 'human' for c in comps)
+    review = 'human' if not hands_off_for(f'{PLAN_ID}/{task}') else 'two_ai' if sensitive else 'ai'   # who really approves it
     qrefs = ', '.join(f"{PLAN_ID}/{r['question']}" for r in pending)
     task_cr = ((load_state(task) or {}).get('change_request') or {}).get('url') or '(none yet)'
     shared = open(os.path.join(ROOT, 'sdlc', 'agents', '_shared.md'), encoding='utf-8').read().rstrip()
@@ -287,7 +289,7 @@ and make its change, in this worktree.
 2. Write `{rel}`: `id: {fid}`, `version: 1`, `status: draft`, `created: {datetime.date.today().isoformat()}`,
    `drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"`, `resolves_questions: [{qrefs}]`, an
    `origin` that names the question, the answer and the evidence from the entry, every `eligibility` check, and one
-   `task` with `id: {fid}/TASK-1`, `executor: agent`, `review: human`, the component(s) above, the exact `change` and
+   `task` with `id: {fid}/TASK-1`, `executor: agent`, `review: {review}`, the component(s) above, the exact `change` and
    a `definition_of_done` that includes closing the question(s) on {task}'s change request. `approvals.tech_lead` stays
    `{{ by: null, at: null }}`; keep `pm` only when the type needs it (small_change, or a new test case).
 3. Make the change the record describes, inside the component paths above (and nowhere else), and run the checks your
