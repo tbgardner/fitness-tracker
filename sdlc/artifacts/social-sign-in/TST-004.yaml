@@ -1,6 +1,6 @@
 # TST-004 — acceptance test design for sign in with Apple and Google
 # Cases part (run 3a), written from CP-004 v2 only (black-box). The strategy part and each case's `level` are added by
-# run 3c, after the Architecture is approved.
+# run 3c, from ARCH-004 v1.
 
 id: TST-004
 type: test
@@ -10,6 +10,8 @@ status: draft
 parents:
   - id: CP-004
     version: 2   # cases are written from this
+  - id: ARCH-004
+    version: 1   # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test-design agent)"
 created: 2026-12-25
@@ -18,12 +20,158 @@ approvals:
   cases: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }       # PM
   strategy: { by: null, at: null }    # tech lead
 
+strategy:
+  levels:
+    unit: >
+      Shared module tests (COMP-1, commonTest) on every pull request, as in TST-001: the confirmation-word validator
+      (ARCH-004/D-5: DELETE in any capitalisation, no trimming, nothing else; TC-6.1.1 with its four rows), the provider
+      sign-in client's address building, `state` and PKCE checks, and the mapping of callbacks to ProviderCancelled and
+      ProviderFailed (ARCH-004 §3.1), and the pre-sign-up trigger's decisions against a faked Cognito (join, drop,
+      refuse; ARCH-004/D-3). Those tests carry no case ID except TC-6.1.1. The shared module keeps its 100% coverage rule.
+    contract: >
+      Every request and response of getProfile, acceptPrivacyNotice and requestAccountDeletion, and the shared 403
+      `PRIVACY_NOTICE_REQUIRED` and 422 `CONFIRMATION_MISMATCH` answers, checked against ARCH-004.openapi.yaml merged
+      over ARCH-001.openapi.yaml, on every pull request, as in TST-001. No case has this level: the cases that touch
+      these operations assert behaviour at integration level, and the contract tests prove only the shapes (SA-5).
+    integration: >
+      Against the deployed dev stack with the test role, as in TST-001: the API over HTTP with real tokens, and the COMP-1
+      clients driven in the test JVM. A provider sign-in without a browser: the test calls beginProviderSignIn, follows
+      Cognito's redirects over HTTP to the stand-in's page (ARCH-004/COMP-13), submits its form like a user does
+      (account id, email, "Email is verified", "Hide my email", access code from the test secret), and passes the callback
+      to completeProviderSignIn. It asserts on the client's results and tokens, on AdminGetUser of the accounts (`sub`,
+      `identities`, `custom:privacy_version`, the attribute list), on the profile item and on the table's `APPLETOKEN#`
+      items. "No second account" is asserted as the same `sub` for the password account and for the account the provider
+      sign-in lands in, never as a count (Q-2). Cases that need Apple's side run the backend handler in the test JVM
+      against the dev pool and table with a fake AppleAccessRevoker (ARCH-004/D-6): TC-6.3.2 (a revoker that succeeds, the
+      token item seeded through the federation trigger with a synthetic Apple event) and TC-6.5.1 (a revoker that fails).
+      TC-1.5.2 calls the federation trigger with a synthetic Apple event the same way. The first call of each pinned Cognito
+      behaviour of ARCH-004 §13 is one of these tests.
+    ui: >
+      Compose UI tests on the shared screens (COMP-2, COMP-3) with the API and the COMP-1 clients faked by their public
+      results, on every pull request, as in TST-001. They find elements by the words of ARCH-004 §3.2 ("Continue with
+      Apple", "Continue with Google", "or", "One more step", "I accept the privacy notice", "Read the notice", "Continue",
+      "Already have an account? Log in with your email", "Type DELETE to confirm") and by string-resource key for the
+      messages (`auth_error_provider_cancelled`, `auth_error_provider_failed`, `auth_error_account_exists`,
+      `account_info_remove_apple_access`): the shown text and accessibility label equal the resource's value. The
+      automated accessibility scan runs in every ui run (CP-004/NFR-5). Android, iOS and web share this code, so one run
+      covers the three examples. The sentence that the Apple and Google buttons can be used (TC-4.6.1) is checked on the
+      AccountExists screen; TC-4.6.2's refusal is proven at integration, and both use the same resource (SA-5).
+    e2e: >
+      The full app against the dev deployment with a dev build that has `testProviders` on (ARCH-004 §3.1), signing in
+      through the stand-in's page (ARCH-004/D-8): a browser and the Android emulator in every post-deployment run, which the
+      tech lead starts by hand from main (FLC-054), as in TST-001. They drive the stand-in's page by its texts ("Account
+      id", "Email", "Access code", "Email is verified", "Hide my email", "Sign in", "Cancel", "Fail"). The iOS simulator
+      run (nightly-ios-e2e) runs on demand only, is not part of milestone acceptance (FLC-034), and cannot drive the
+      sheet: the iOS rows of the examples are confirmed by the PM's manual real-account check (Q-3). Each run saves a
+      screenshot per case. The cases that need a new or re-created user (TC-5.5.1, TC-6.4.1, TC-7.2.1) run only in the
+      `dev-destructive` job; the others use the fixed accounts.
+    infra: >
+      On every pull request, no running app needed: a read of `web/privacy/privacy.html` for TC-5.6.1 (the version date
+      is new and the same as `PRIVACY_NOTICE_VERSION`, the section "Signing in with Apple or Google" and its paragraph
+      are present), as in TST-003; and CDK assertion tests that are not cases: region of every new resource, no stand-in,
+      test provider, OpenID Connect provider or its secret in the prod stack, the grants of each new role by pool and
+      table key, the Cognito domains, the pool is not replaced.
+    manual: >
+      What needs a real Apple or Google account, a person with a phone and a stopwatch, or Apple's own settings
+      (ARCH-004 §10.2): the timed run of TC-1.3.2 and the check that Fiare is gone from the Apple account's settings after
+      deletion (TC-6.3.1), each with a manual_reason and confirmed with evidence by the PM through the human `final` task.
+      The same task also does the real sign-ins on Android, iOS and the web and the checks of NFR-5 and M-6 that have no
+      case (nfr_approach).
+  environments:
+    - >-
+      pull request — unit, contract, ui and infra tests and the pipeline checks (secret scan, `check-cdk-diff.py`); never
+      against dev or prod
+    - >-
+      dev (`fitness-dev`: pool, domain `fiare-dev-auth`, the stand-in) — integration and e2e tests in the post-deployment
+      job of a deploy run started by hand from `main`, with the test role, as in TST-001; the new-user cases in the
+      `dev-destructive` job (weekly on the first four Mondays of a month, plus one reserve run by hand a month); the real
+      Apple and Google providers stay in the dev pool for the manual checks
+    - >-
+      prod (`fitness-prod`) — no automated test signs in or uses an account; the PM's manual acceptance and the count of
+      accounts with an accepted version (BRF-004/M-6) after the prod deployment, by hand
+    - >-
+      real devices and accounts (an iPhone, an Android phone, a browser; the PM's Apple and Google accounts) — the manual
+      cases, on dev first
+  paid_services:
+    - { service: "Cognito (dev), OpenID Connect users of the stand-in", levels: [integration, e2e], per_run: "billed users a month <= 45 (9 fixed accounts + 6 ids of the new-user cases + 6 per dev-destructive run x at most 5 runs), inside the 50 free, $0; a post-deployment run adds none, one dev-destructive run adds 6; the stand-in refuses a sign-in past 45 (ARCH-004 §11.2)" }
+    - { service: "Cognito (dev), password and real-provider users", levels: [integration, e2e], per_run: "the existing fixed accounts and the sign-up cap of FLC-046 and FLC-047; $0, no increase" }
+    - { service: "Secrets Manager", levels: [integration, e2e], per_run: "three named secrets, $1.20 a month in all, none created by a run (ARCH-004 §11.2)" }
+    - { service: "Apple, Google, Cognito (prod)", levels: [manual], per_run: "real accounts by hand at acceptance, <= 10 users, $0; never from a test or a pipeline job" }
+  test_data: >
+    Accounts and codes follow TST-001's strategy: a fixed account per test or group of tests, with the case's email made
+    stable by a tag (user+fixed-<slot>-<key>@example.com), codes from the dev code catcher for password accounts, the
+    monthly sign-up cap (FLC-047). Provider accounts are the stand-in's, with account ids that carry the same tag; every
+    email is on example.com, and the hidden Apple address is `<id>@privaterelay.example.com`, never a real
+    appleid.com address (the case texts' `privaterelay.appleid.com` is an example of the form). The nine fixed provider
+    accounts and what each serves are those of ARCH-004/D-8: new.provider1 (TC-1.1.1, TC-1.3.1, TC-1.4.1, TC-1.5.1,
+    TC-4.6.2, TC-4.7.1, TC-5.x; Google, notice step), new.apple (TC-1.2.1, TC-1.5.2; Apple, notice step),
+    returning.google (TC-2.1.1, TC-2.3.1, TC-2.4.1, TC-2.4.2), returning.apple (TC-2.2.1, TC-2.4.2), the hidden-email
+    Apple account (TC-7.1.1, TC-7.3.1), joined@example.com joined to Google (TC-3.1.1, TC-3.3.1, TC-4.6.1, TC-6.2.1), a
+    password account joined to Apple (TC-3.2.1), both@example.com (Google, then Apple; TC-3.5.1) and the Google
+    account with an unverified email, unverified@example.com (TC-4.5.1). Tests that share a fixed account run one after
+    the other in one group. Before a test, its fixture removes the account's workouts and custom exercises, and for the
+    notice-step cases resets it to "not accepted" (the test role removes `custom:privacy_version` and the profile item;
+    ARCH-004/D-8), never deleting it. Workouts are the cases': Bench Press 3 x 5 at 60 kg, Squat 3 x 5 at 80 kg, Deadlift
+    1 x 5 at 100 kg, Overhead Press 3 x 5 at 40 kg; exercise names come from ARCH-001-catalogue.yaml. New-user cases
+    (TC-3.4.1/TC-3.4.2 with victim@example.com and the password 'Attacker-Pass-1', TC-5.5.1, TC-6.3.2, TC-6.4.1,
+    TC-6.5.1, TC-7.2.1): six stand-in account ids in all, each reused every run; the run begins by deleting what the last
+    left (the deletion of a test user is also counted, ARCH-004/D-8), and the job reads the count first and does not
+    start when fewer than 6 units are left. TC-3.4.1's unverified sign-up is a password sign-up that is never
+    confirmed, as in TST-001. The Apple refresh token of TC-1.5.2 and TC-6.3.2 is a made-up string in a synthetic event;
+    the stand-in gives none. TC-1.5.1 gives the stand-in's page the claims name "Test Provider" and a picture address,
+    and asserts neither is stored. Time-dependent cases need no clock. Nothing here is a real person's data; no
+    token, code or secret is printed or committed (CP-004/NFR-2).
+  ownership: >
+    Cases at integration, ui, e2e and infra level are turned into executable tests by a test agent in
+    `tests/acceptance/` (and the infra test in `infra/test/`); implementing agents may not change them: a needed change
+    becomes an open question. Unit-level case TC-6.1.1 is written by the implementing agent in the same task as the
+    validator. The test agent also writes the stand-in's page driver and the dev-destructive job's fixtures as acceptance
+    support code (`sdlc/scope.yaml` -> acceptance_support), which an implementing task may fix as a harness fix. Manual
+    cases are confirmed by the PM through the human `final` task that holds them. Every executable test is named after its
+    case and, because TST-001 also has TC-1.1.1 and others with the same numbers, starts with its Test design:
+    `TST-004 TC-3.1.1 a verified password account is joined` (L-041).
+  nfr_approach:
+    CP-004/NFR-1: >-
+      Cost estimate in ARCH-004 §11 and Cost Explorer review after the first dev run; at test time the stand-in's cap of 45
+      billed users a month (9 + 6 + 6 x 5) and the rule that new-user cases run only in `dev-destructive`, which reads the
+      count before it starts. No case verifies it.
+    CP-004/NFR-2: >-
+      The secret-check script in the pull-request pipeline (`check-secrets.sh` with its fixture test), a log inspection
+      after an integration run (no token, code, secret, Apple refresh token or email in the trigger, gate and deletion
+      logs), and two review agents. No case verifies it.
+    CP-004/NFR-3: >-
+      Named integration cases against a real pool and the real trigger: TC-3.4.1 and TC-3.4.2 (unverified password sign-up
+      never a way in), TC-3.1.1 (a verified join), TC-4.5.1 (unverified provider email refused); two review agents.
+    CP-004/NFR-4: >-
+      CDK assertions on the region of every new resource; the attribute-list test of TC-1.5.1 and TC-1.5.2; the check
+      of the stored token item after a deletion in TC-6.3.2 (and after a refused sign-in, which the same trigger test
+      covers).
+    CP-004/NFR-5: >-
+      The automated accessibility scan in every ui run (TC-4.1.1, TC-4.2.1: touch targets >= 48 dp, labels); the buttons
+      against Apple's and Google's design rules and a screen-reader pass on the notice step are manual checks by the PM
+      before release, with no case (human_judgement).
+    CP-004/NFR-6: >-
+      TC-1.3.2, manual, once per provider with real accounts on a phone already signed in, timed from the sign-up
+      screen to the calendar.
+    CP-004/NFR-7: >-
+      The e2e cases TC-1.1.1, TC-1.2.1, TC-2.1.1 and TC-2.2.1 run with the stand-in on the browser and Android emulator
+      (the browser leg also in the release matrix on Chrome, Firefox, Safari and Edge), and the PM signs in with real
+      accounts on iOS 16+ and Android 8.0+ in the manual check of ARCH-004 §10.2.
+  automation_target: 95
+  automation_exception: null
+  exit_criteria:
+    - A story is accepted when all its cases pass: unit, ui and infra cases on the pull-request pipeline, integration and e2e cases on dev.
+    - The dev-destructive cases (TC-3.4.1, TC-3.4.2, TC-5.5.1, TC-6.3.2, TC-6.4.1, TC-6.5.1, TC-7.2.1) pass in the most recent run of that job.
+    - A milestone is accepted when all its stories are accepted, its NFR checks pass and the PM signs off; the manual cases (TC-1.3.2, TC-6.3.1) are confirmed with their evidence, and the iOS rows of the examples with the PM's real-account check.
+    - No case is quarantined.
+    - 40 of 42 cases are automated (95.2%), meeting the target.
+
 test_cases:
   # ---- US-1: create an account with Apple or Google ----
   - id: TC-1.1.1
     verifies: [CP-004/US-1.AC-1]
     kind: positive
-    level: null
+    level: e2e
     given: "A visitor with no Fiare account, on the sign-up screen. The Google account is new.provider1@example.com, which has no Fiare account."
     when: "They choose Google and finish Google's page with that account."
     then: "They are back in Fiare on the notice step, and at no point were they asked for a password or a code."
@@ -34,7 +182,7 @@ test_cases:
   - id: TC-1.2.1
     verifies: [CP-004/US-1.AC-2]
     kind: positive
-    level: null
+    level: e2e
     given: "A visitor with no Fiare account, on the sign-up screen. The Apple account is new.provider2@example.com, which has no Fiare account."
     when: "They choose Apple and finish Apple's page with that account."
     then: "They are back in Fiare on the notice step, and at no point were they asked for a password or a code."
@@ -45,14 +193,15 @@ test_cases:
   - id: TC-1.3.1
     verifies: [CP-004/US-1.AC-3]
     kind: positive
-    level: null
+    level: e2e
     given: "A new user on the notice step after a Google sign-in with new.provider1@example.com."
     when: "They check the privacy-notice box and continue."
     then: "The calendar is shown and the account is usable (they can log a workout). From the sign-up screen on, the user typed no password and no code."
   - id: TC-1.3.2
     verifies: [CP-004/US-1.AC-3, CP-004/NFR-6]
     kind: boundary
-    level: null
+    level: manual
+    manual_reason: physical_device_or_service
     given: "A phone already signed in to the provider, and a visitor with no Fiare account on the sign-up screen. The test is done once with Apple and once with Google."
     when: "They go from the sign-up screen, through the provider's page and the notice step, to the calendar, timed."
     then: "The calendar is shown in 30 seconds or less, for Apple and for Google."
@@ -62,21 +211,21 @@ test_cases:
   - id: TC-1.4.1
     verifies: [CP-004/US-1.AC-4]
     kind: negative
-    level: null
+    level: integration
     given: "A provider account made with Google for new.provider1@example.com. It has no password."
     when: "Someone logs in with the email new.provider1@example.com and the password 'Correct-Horse-9' on the login form."
     then: "Login fails with the generic error of CP-001/US-2.AC-2, the same as for a wrong password, and nobody is logged in."
   - id: TC-1.5.1
     verifies: [CP-004/US-1.AC-5, CP-004/NFR-4]
     kind: positive
-    level: null
+    level: integration
     given: "A new user whose Google account has the name 'Test Provider' and a profile photo, and the email new.provider1@example.com."
     when: "They finish the sign-in and accept the notice step, so the account is created."
     then: "The only things stored about the user from the provider are the email address and the provider's id for the user: the name and the photo are not stored anywhere in the account's records."
   - id: TC-1.5.2
     verifies: [CP-004/US-1.AC-5, CP-004/NFR-4]
     kind: positive
-    level: null
+    level: integration
     given: "A new user who signs in with Apple and shares the email new.apple@example.com."
     when: "They accept the notice step, so the account is created."
     then: "The only things stored about the user from Apple are the email address, Apple's id for the user and Apple's refresh token."
@@ -85,7 +234,7 @@ test_cases:
   - id: TC-2.1.1
     verifies: [CP-004/US-2.AC-1]
     kind: positive
-    level: null
+    level: e2e
     given: "A Google provider account (returning.google@example.com) that accepted the notice and logged one workout, Bench Press 3 sets of 5 at 60 kg. A client where nobody is logged in."
     when: "The user chooses Google on the login screen and finishes Google's page with the same Google account."
     then: "They are logged in and see the same workout, calendar and PR."
@@ -96,7 +245,7 @@ test_cases:
   - id: TC-2.2.1
     verifies: [CP-004/US-2.AC-2]
     kind: positive
-    level: null
+    level: e2e
     given: "An Apple provider account (returning.apple@example.com) that accepted the notice and logged one workout, Squat 3 sets of 5 at 80 kg. A client where nobody is logged in."
     when: "The user chooses Apple on the login screen and finishes Apple's page with the same Apple account."
     then: "They are logged in and see the same workout, calendar and PR."
@@ -107,21 +256,21 @@ test_cases:
   - id: TC-2.3.1
     verifies: [CP-004/US-2.AC-3]
     kind: positive
-    level: null
+    level: ui
     given: "The Google provider account returning.google@example.com, which accepted the privacy notice."
     when: "The user logs in with Google again."
     then: "The calendar is shown and the notice step is not shown."
   - id: TC-2.4.1
     verifies: [CP-004/US-2.AC-4]
     kind: positive
-    level: null
+    level: e2e
     given: "A user who logged in with Google and then logged out."
     when: "They open a screen with user data, such as the calendar."
     then: "Login is required again."
   - id: TC-2.4.2
     verifies: [CP-004/US-2.AC-4]
     kind: negative
-    level: null
+    level: integration
     given: "Two provider accounts, returning.google@example.com (one logged workout) and returning.apple@example.com (no workouts), and the second one logged in."
     when: "The second user reads the workouts, calendar and PRs."
     then: "None of the first user's data is shown or returned (CP-001/US-2.AC-4 holds for provider accounts)."
@@ -130,42 +279,42 @@ test_cases:
   - id: TC-3.1.1
     verifies: [CP-004/US-3.AC-1, CP-004/NFR-3]
     kind: positive
-    level: null
+    level: integration
     given: "A password account joined@example.com with a verified email and one logged workout (Deadlift 1 set of 5 at 100 kg). A Google account with the verified email joined@example.com."
     when: "The user signs in with Google."
     then: "They are logged in to that password account and see the Deadlift workout, no second account exists for joined@example.com, and no notice step is shown."
   - id: TC-3.2.1
     verifies: [CP-004/US-3.AC-2]
     kind: positive
-    level: null
+    level: integration
     given: "A password account joined@example.com with a verified email and one logged workout. An Apple account whose email is joined@example.com, not hidden."
     when: "The user signs in with Apple."
     then: "They are logged in to that password account and see its workout, and no second account exists for joined@example.com."
   - id: TC-3.3.1
     verifies: [CP-004/US-3.AC-3]
     kind: positive
-    level: null
+    level: integration
     given: "The password account joined@example.com after it was joined by a Google sign-in."
     when: "The user logs in with joined@example.com and their password."
     then: "They are logged in to the same account, with the same workout."
   - id: TC-3.4.1
     verifies: [CP-004/US-3.AC-4, CP-004/NFR-3]
     kind: negative
-    level: null
+    level: integration
     given: "Someone signed up with the password 'Attacker-Pass-1' and the email victim@example.com but never entered the 6-digit code, so that email is unverified. The real owner has a Google account with the verified email victim@example.com."
     when: "The owner signs in with Google."
     then: "The unverified sign-up is dropped, the Google sign-in does not get into it, and the owner is taken to the notice step of a new account."
   - id: TC-3.4.2
     verifies: [CP-004/US-3.AC-4, CP-004/NFR-3]
     kind: negative
-    level: null
+    level: integration
     given: "The state after TC-3.4.1: the unverified sign-up of victim@example.com was dropped."
     when: "Someone logs in with victim@example.com and 'Attacker-Pass-1', or enters the 6-digit code that the dropped sign-up was sent."
     then: "Neither lets anyone in, to the new account or to any other."
   - id: TC-3.5.1
     verifies: [CP-004/US-3.AC-5]
     kind: positive
-    level: null
+    level: integration
     given: "A provider account made with Google for both@example.com (verified), with one logged workout. An Apple account with the same verified address both@example.com, not hidden."
     when: "The user signs in with Apple."
     then: "They are logged in to the same account, with the same workout, and no second account exists."
@@ -174,7 +323,7 @@ test_cases:
   - id: TC-4.1.1
     verifies: [CP-004/US-4.AC-1, CP-004/NFR-5]
     kind: positive
-    level: null
+    level: ui
     given: "The login screen."
     when: "It is shown, and then a user with a password account logs in with the email and password."
     then: "A button for Apple and a button for Google are above the email and password form, and login with the email and password works as before."
@@ -185,7 +334,7 @@ test_cases:
   - id: TC-4.2.1
     verifies: [CP-004/US-4.AC-2, CP-004/NFR-5]
     kind: positive
-    level: null
+    level: ui
     given: "The sign-up screen."
     when: "It is shown, and then a visitor signs up with the email and password and enters the 6-digit code (CP-001/US-1.AC-1)."
     then: "A button for Apple and a button for Google are above the email and password form, and signing up with an email and a password works as before."
@@ -196,7 +345,7 @@ test_cases:
   - id: TC-4.3.1
     verifies: [CP-004/US-4.AC-3]
     kind: negative
-    level: null
+    level: e2e
     given: "A visitor on the login screen who chose Google (the same for Apple, and from the sign-up screen)."
     when: "They cancel in the provider's page."
     then: "They are back on the screen they started from, a message says the sign-in was cancelled, no account is created and nobody is logged in."
@@ -208,42 +357,42 @@ test_cases:
   - id: TC-4.4.1
     verifies: [CP-004/US-4.AC-4]
     kind: negative
-    level: null
+    level: e2e
     given: "A visitor on the login screen who chose Google."
     when: "The provider's page finishes with an error."
     then: "They are back on the login screen, a message says the sign-in failed and to try again or to use email and password, no account is created and nobody is logged in."
   - id: TC-4.4.2
     verifies: [CP-004/US-4.AC-4]
     kind: negative
-    level: null
+    level: ui
     given: "A visitor on the sign-up screen with no network connection."
     when: "They choose Apple, so the provider's page cannot be opened."
     then: "They are back on the sign-up screen, a message says the sign-in failed and to try again or to use email and password, no account is created and nobody is logged in."
   - id: TC-4.5.1
     verifies: [CP-004/US-4.AC-5]
     kind: negative
-    level: null
+    level: integration
     given: "A Google account whose email, unverified@example.com, Google does not report as verified."
     when: "The visitor signs in with Google."
     then: "The sign-in is refused with the sign-in-failed message of US-4.AC-4, no account is created, and nobody is logged in."
   - id: TC-4.6.1
     verifies: [CP-004/US-4.AC-6]
     kind: negative
-    level: null
+    level: ui
     given: "A password account joined@example.com."
     when: "A visitor tries to sign up with joined@example.com and the password 'Another-Pass-2'."
     then: "No second account is created, and the visitor is offered \"Log in\" and \"Forgot password\" and is told that they can use the Apple and Google buttons."
   - id: TC-4.6.2
     verifies: [CP-004/US-4.AC-6]
     kind: negative
-    level: null
+    level: integration
     given: "A provider account made with Google for new.provider1@example.com."
     when: "A visitor tries to sign up with new.provider1@example.com and the password 'Another-Pass-2'."
     then: "No second account is created and no password is added to the account, and the visitor is offered \"Log in\" and \"Forgot password\" and is told that they can use the Apple and Google buttons."
   - id: TC-4.7.1
     verifies: [CP-004/US-4.AC-7]
     kind: negative
-    level: null
+    level: integration
     given: "A provider account made with Google for new.provider1@example.com, and a password account joined@example.com."
     when: "A visitor asks to reset the password for new.provider1@example.com, and then for joined@example.com."
     then: "The same confirmation is shown for both, no email is sent for new.provider1@example.com, and the account stays without a password (a login with any password still fails)."
@@ -252,28 +401,28 @@ test_cases:
   - id: TC-5.1.1
     verifies: [CP-004/US-5.AC-1]
     kind: positive
-    level: null
+    level: ui
     given: "A new user after a first Google sign-in."
     when: "The notice step is shown."
     then: "It has the privacy-notice checkbox with the same text and link as the sign-up form (CP-001/US-1.AC-2), and a way to continue."
   - id: TC-5.2.1
     verifies: [CP-004/US-5.AC-2]
     kind: negative
-    level: null
+    level: ui
     given: "The notice step of a new provider account, with the box unchecked."
     when: "The user continues."
     then: "They do not continue, the checkbox is highlighted, and the account cannot be used."
   - id: TC-5.3.1
     verifies: [CP-004/US-5.AC-3]
     kind: positive
-    level: null
+    level: integration
     given: "The notice step of a new Google provider account, showing privacy-notice version V."
     when: "The user checks the box and continues."
     then: "The account can be used, and version V is recorded for it, the same as for a password account."
   - id: TC-5.4.1
     verifies: [CP-004/US-5.AC-4]
     kind: negative
-    level: null
+    level: integration
     given: "A new user who signed in with Google and is on the notice step."
     when: "They close the app (or the page) without accepting, then sign in again with the same Google account, and, before accepting, a request is made to read or write a workout."
     then: "The notice step is shown again, and the request to read or write data is refused: no workout or other data of theirs can be read or written until they accept."
@@ -283,14 +432,14 @@ test_cases:
   - id: TC-5.5.1
     verifies: [CP-004/US-5.AC-5]
     kind: positive
-    level: null
+    level: e2e
     given: "The notice step."
     when: "It is shown, and the user chooses to log in with their email."
     then: "It says \"Already have an account? Log in with your email\", and choosing that leaves the step, creates nothing and shows the login screen."
   - id: TC-5.6.1
     verifies: [CP-004/US-5.AC-6]
     kind: positive
-    level: null
+    level: infra
     given: "The privacy notice at its address."
     when: "A user opens it."
     then: "It is a new version with a new date, and it names Apple and Google and says what they are used for: signing in, and that Fiare takes only the email address and the provider's id from them, and from Apple also a token that it keeps only to end its access to the user's Apple account when they delete their Fiare account."
@@ -299,7 +448,7 @@ test_cases:
   - id: TC-6.1.1
     verifies: [CP-004/US-6.AC-1]
     kind: positive
-    level: null
+    level: unit
     given: "A logged-in user who started account deletion, and the confirmation dialog is shown."
     when: "They type the confirmation word."
     then: "Deletion proceeds, in any capitalisation of the word."
@@ -311,7 +460,7 @@ test_cases:
   - id: TC-6.2.1
     verifies: [CP-004/US-6.AC-2]
     kind: negative
-    level: null
+    level: integration
     given: "A logged-in password account joined@example.com, with the confirmation dialog shown."
     when: "The user types something other than the confirmation word."
     then: "Deletion does not proceed and the account stays."
@@ -322,28 +471,29 @@ test_cases:
   - id: TC-6.3.1
     verifies: [CP-004/US-6.AC-3]
     kind: positive
-    level: null
+    level: manual
+    manual_reason: physical_device_or_service
     given: "A logged-in user with an Apple account (returning.apple@example.com, one logged workout) who typed DELETE."
     when: "The deletion completes."
     then: "The user is logged out and can no longer log in to that account. Their account, workout and custom exercises are no longer retrievable by anyone, and Fiare no longer appears in the apps the user has signed in to with Apple."
   - id: TC-6.3.2
     verifies: [CP-004/US-6.AC-3, CP-004/NFR-4]
     kind: positive
-    level: null
+    level: integration
     given: "A logged-in user with an Apple account (returning.apple@example.com), whose Apple refresh token Fiare stores, who typed DELETE."
     when: "The deletion completes."
     then: "Fiare no longer stores a refresh token for that Apple account."
   - id: TC-6.4.1
     verifies: [CP-004/US-6.AC-4]
     kind: positive
-    level: null
+    level: e2e
     given: "A logged-in user with a Google account (returning.google@example.com, one logged workout) who typed DELETE."
     when: "The deletion completes, and then they sign in with the same Google account again."
     then: "They were logged out by the deletion, their account, workout and custom exercises are no longer retrievable by anyone, and the new sign-in makes a new account with no workouts, which starts on the notice step."
   - id: TC-6.5.1
     verifies: [CP-004/US-6.AC-5]
     kind: negative
-    level: null
+    level: integration
     given: "A logged-in Apple user who typed DELETE, and Apple does not accept the end of Fiare's access (Apple is down, or it refuses the request)."
     when: "The deletion runs."
     then: "The account and its data are deleted anyway, and the app says that the user can remove Fiare in their Apple account settings."
@@ -352,26 +502,57 @@ test_cases:
   - id: TC-7.1.1
     verifies: [CP-004/US-7.AC-1]
     kind: positive
-    level: null
+    level: e2e
     given: "A visitor with no Fiare account who signs in with Apple and chooses to hide their email address, so Fiare gets a hidden address (such as abc123@privaterelay.appleid.com)."
     when: "They accept the notice step, log a workout (Overhead Press 3 sets of 5 at 40 kg), then log out and log in again with Apple."
     then: "An account is created with the hidden email. The workout shows on the calendar and its PR is shown, and the second login with Apple is to the same account."
   - id: TC-7.2.1
     verifies: [CP-004/US-7.AC-2]
     kind: positive
-    level: null
+    level: e2e
     given: "A logged-in user whose account has a hidden email, which they do not know."
     when: "They delete their account and type only DELETE."
     then: "Deletion completes as in US-6.AC-3: logged out, no login to that account, data no longer retrievable, and Fiare removed from their Apple apps."
   - id: TC-7.3.1
     verifies: [CP-004/US-7.AC-3]
     kind: positive
-    level: null
+    level: integration
     given: "A password account joined@example.com with one logged workout. The same person signs in with Apple and hides their email."
     when: "They accept the notice step."
     then: "A second account with no workouts is created, and the password account joined@example.com stays as it was, with its workout."
 
-open_questions: []
+open_questions:
+  - id: Q-1
+    question: >-
+      The fixed accounts that are joined (ARCH-004/D-8 accounts 4, 5 and 6) can be joined only once: Cognito lets a
+      provider identity be linked only before its first sign-in, and the dev test role has no call to unlink it. So
+      TC-3.1.1, TC-3.2.1 and TC-3.5.1 prove the join on the first run on a pool, and on later runs prove signing in to
+      the account that was joined. Options: (a) accept this; (b) add a dev-only grant to unlink (AdminDisableProviderForUser)
+      to the test role, so every run joins again (an Architecture change); (c) a new user per run (6 more billed users
+      a month, outside the cap).
+    raised_by: test-design
+    affects: [TC-3.1.1, TC-3.2.1, TC-3.5.1]
+    status: answered
+    answer: "Decided by the agent (to confirm): (a). Options: (b), (c). Why: no change to the approved Architecture or to the billed-user cap; the decisions of the join are also unit-tested against a faked Cognito on every pull request, and a fresh dev pool or the first run proves the real join once."
+  - id: Q-2
+    question: >-
+      How is "no second account exists" asserted? Options: (a) the same `sub` for the password account and the account a
+      provider sign-in lands in, read with AdminGetUser and the API; (b) a ListUsers count by email, which the test role
+      is not granted in ARCH-004 §9.
+    raised_by: test-design
+    affects: [TC-3.1.1, TC-3.2.1, TC-3.5.1]
+    status: answered
+    answer: "Decided by the agent (to confirm): (a). Options: (b). Why: a second account would have another `sub`, and it needs no new permission."
+  - id: Q-3
+    question: >-
+      Cases with an iOS example (TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1, TC-4.1.1, TC-4.2.1) can't be driven on iOS in the
+      pipeline: the on-demand simulator run can't drive the provider's sheet and is not part of acceptance (FLC-034).
+      Options: (a) the shared ui and e2e runs cover Android and the web, and the iOS rows are confirmed by the PM's
+      real-account check on an iPhone; (b) leave the iOS rows untested.
+    raised_by: test-design
+    affects: [TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1]
+    status: answered
+    answer: "Decided by the agent (to confirm): (a), as TST-001 covers iOS by the PM's demo (FLC-034, FLC-035). Options: (b). Why: ARCH-004 §10.2 already holds a real sign-in on iOS in the final human task."
 
 changelog:
   - version: 1
@@ -382,3 +563,7 @@ changelog:
     date: 2026-12-25
     author: "AI (Claude, project thread)"
     change: Follows CP-004 v2 (Apple's refresh token may be stored) - TC-1.5.2 and TC-6.3.2 are new, TC-5.6.1 has the notice's new text; TC-6.5.1 drops the revoked token, which Apple's revoke call accepts
+  - version: 2
+    date: 2026-12-25
+    author: "AI (test-design agent)"
+    change: Strategy part from ARCH-004 v1 (levels, environments, paid services, test data, NFR approach, a level for every case). Cases are unchanged (given, when, then, data and verifies untouched)
