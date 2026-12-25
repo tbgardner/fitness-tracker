@@ -26,8 +26,10 @@ strategy:
       Shared module tests (COMP-1, commonTest) on every pull request, as in TST-001: the confirmation-word validator
       (ARCH-004/D-5: DELETE in any capitalisation, no trimming, nothing else; TC-6.1.1 with its four rows), the provider
       sign-in client's address building, `state` and PKCE checks, and the mapping of callbacks to ProviderCancelled and
-      ProviderFailed (ARCH-004 §3.1), and the pre-sign-up trigger's decisions against a faked Cognito (join, drop,
-      refuse; ARCH-004/D-3). Those tests carry no case ID except TC-6.1.1. The shared module keeps its 100% coverage rule.
+      ProviderFailed (ARCH-004 §3.1). The shared module keeps its 100% coverage rule. Separately, backend unit tests
+      (COMP-6, package `presignup`, JVM test source set) on every pull request cover the pre-sign-up trigger's join, drop
+      and refuse decisions against a faked Cognito (ARCH-004/D-3). Unit tests of either kind carry no case ID except
+      TC-6.1.1.
     contract: >
       Every request and response of getProfile, acceptPrivacyNotice and requestAccountDeletion, and the shared 403
       `PRIVACY_NOTICE_REQUIRED` and 422 `CONFIRMATION_MISMATCH` answers, checked against ARCH-004.openapi.yaml merged
@@ -43,7 +45,10 @@ strategy:
       items. "No second account" is asserted as the same `sub` for the password account and for the account the provider
       sign-in lands in, never as a count (Q-2). Cases that need Apple's side run the backend handler in the test JVM
       against the dev pool and table with a fake AppleAccessRevoker (ARCH-004/D-6): TC-6.3.2 (a revoker that succeeds, the
-      token item seeded through the federation trigger with a synthetic Apple event) and TC-6.5.1 (a revoker that fails).
+      token item seeded through the federation trigger with a synthetic Apple event), TC-6.5.1 (a revoker that fails) and
+      TC-7.2.1 (a revoker that succeeds, on the hidden-email account: the test sends only DELETE, asserts the 202 with
+      `appleAccessRemoved: true`, that the account can no longer sign in, that its data is not retrievable and that no
+      token item is left; "logged out" is the client's part and is shown by TC-6.4.1 at e2e).
       TC-1.5.2 calls the federation trigger with a synthetic Apple event the same way. The first call of each pinned Cognito
       behaviour of ARCH-004 §13 is one of these tests.
     ui: >
@@ -53,6 +58,9 @@ strategy:
       "Already have an account? Log in with your email", "Type DELETE to confirm") and by string-resource key for the
       messages (`auth_error_provider_cancelled`, `auth_error_provider_failed`, `auth_error_account_exists`,
       `account_info_remove_apple_access`): the shown text and accessibility label equal the resource's value. The
+      server part of TC-6.5.1 (`appleAccessRemoved: false`, account deleted anyway) is proven at integration; the
+      message that the user can remove Fiare in their Apple account settings is shown in a ui test with the API faked to
+      `appleAccessRemoved: false` (SA-5). The
       automated accessibility scan runs in every ui run (CP-004/NFR-5). Android, iOS and web share this code, so one run
       covers the three examples. The sentence that the Apple and Google buttons can be used (TC-4.6.1) is checked on the
       AccountExists screen; TC-4.6.2's refusal is proven at integration, and both use the same resource (SA-5).
@@ -63,8 +71,11 @@ strategy:
       id", "Email", "Access code", "Email is verified", "Hide my email", "Sign in", "Cancel", "Fail"). The iOS simulator
       run (nightly-ios-e2e) runs on demand only, is not part of milestone acceptance (FLC-034), and cannot drive the
       sheet: the iOS rows of the examples are confirmed by the PM's manual real-account check (Q-3). Each run saves a
-      screenshot per case. The cases that need a new or re-created user (TC-5.5.1, TC-6.4.1, TC-7.2.1) run only in the
-      `dev-destructive` job; the others use the fixed accounts.
+      screenshot per case. The cases that need a new or re-created user (TC-5.5.1, TC-6.4.1) run only in the
+      `dev-destructive` job; the others use the fixed accounts. No e2e case asserts that Fiare is removed from the user's
+      Apple apps: the `TestApple_` stand-in gives no refresh token, so the real revoker would find none and the app would
+      show the `account_info_remove_apple_access` note (the US-6.AC-5 outcome); that clause is proven by TC-6.3.2 and
+      TC-7.2.1 with the fake revoker, and by TC-6.3.1 by hand (SA-5).
     infra: >
       On every pull request, no running app needed: a read of `web/privacy/privacy.html` for TC-5.6.1 (the version date
       is new and the same as `PRIVACY_NOTICE_VERSION`, the section "Signing in with Apple or Google" and its paragraph
@@ -104,7 +115,8 @@ strategy:
     email is on example.com, and the hidden Apple address is `<id>@privaterelay.example.com`, never a real
     appleid.com address (the case texts' `privaterelay.appleid.com` is an example of the form). The nine fixed provider
     accounts and what each serves are those of ARCH-004/D-8: new.provider1 (TC-1.1.1, TC-1.3.1, TC-1.4.1, TC-1.5.1,
-    TC-4.6.2, TC-4.7.1, TC-5.x; Google, notice step), new.apple (TC-1.2.1, TC-1.5.2; Apple, notice step),
+    TC-4.6.2, TC-4.7.1, TC-5.x; Google, notice step), new.apple (TC-1.2.1, TC-1.5.2; Apple, notice step; its email is
+    new.apple@example.com, the address of TC-1.5.2, and TC-1.2.1's new.provider2@example.com is mapped to it by the tag),
     returning.google (TC-2.1.1, TC-2.3.1, TC-2.4.1, TC-2.4.2), returning.apple (TC-2.2.1, TC-2.4.2), the hidden-email
     Apple account (TC-7.1.1, TC-7.3.1), joined@example.com joined to Google (TC-3.1.1, TC-3.3.1, TC-4.6.1, TC-6.2.1), a
     password account joined to Apple (TC-3.2.1), both@example.com (Google, then Apple; TC-3.5.1) and the Google
@@ -114,7 +126,13 @@ strategy:
     ARCH-004/D-8), never deleting it. Workouts are the cases': Bench Press 3 x 5 at 60 kg, Squat 3 x 5 at 80 kg, Deadlift
     1 x 5 at 100 kg, Overhead Press 3 x 5 at 40 kg; exercise names come from ARCH-001-catalogue.yaml. New-user cases
     (TC-3.4.1/TC-3.4.2 with victim@example.com and the password 'Attacker-Pass-1', TC-5.5.1, TC-6.3.2, TC-6.4.1,
-    TC-6.5.1, TC-7.2.1): six stand-in account ids in all, each reused every run; the run begins by deleting what the last
+    TC-6.5.1, TC-7.2.1): six stand-in account ids in all, each with its own email and each reused every run. The
+    emails are tagged `user+newuser-<key>@example.com`: victim (TC-3.4.x), notice-delete (TC-5.5.1), apple-delete
+    (TC-6.3.2), google-delete (TC-6.4.1), apple-refused (TC-6.5.1) and hidden-delete (TC-7.2.1, hidden form
+    `<id>@privaterelay.example.com`). None equals the email of a fixed account, so a new-user sign-in never joins a
+    fixed account (ARCH-004/D-3(c)) and a deletion never removes one. TC-6.3.2 and TC-6.4.1 use their own slots, not
+    fixed accounts 1 and 2: the case texts' returning.apple@example.com and returning.google@example.com are mapped to
+    the apple-delete and google-delete addresses the way the hidden-address example is. The run begins by deleting what the last
     left (the deletion of a test user is also counted, ARCH-004/D-8), and the job reads the count first and does not
     start when fewer than 6 units are left. TC-3.4.1's unverified sign-up is a password sign-up that is never
     confirmed, as in TST-001. The Apple refresh token of TC-1.5.2 and TC-6.3.2 is a made-up string in a synthetic event;
@@ -136,9 +154,10 @@ strategy:
       billed users a month (9 + 6 + 6 x 5) and the rule that new-user cases run only in `dev-destructive`, which reads the
       count before it starts. No case verifies it.
     CP-004/NFR-2: >-
-      The secret-check script in the pull-request pipeline (`check-secrets.sh` with its fixture test), a log inspection
-      after an integration run (no token, code, secret, Apple refresh token or email in the trigger, gate and deletion
-      logs), and two review agents. No case verifies it.
+      The secret-check script in the pull-request pipeline (`check-secrets.sh` with its fixture test), log assertions in
+      the integration tests of the trigger, the gate and the deletion (ARCH-004 §8): each test captures the function's
+      log output and fails when it holds a token, code, secret, Apple refresh token or email; and two review agents. No
+      case verifies it.
     CP-004/NFR-3: >-
       Named integration cases against a real pool and the real trigger: TC-3.4.1 and TC-3.4.2 (unverified password sign-up
       never a way in), TC-3.1.1 (a verified join), TC-4.5.1 (unverified provider email refused); two review agents.
@@ -509,7 +528,7 @@ test_cases:
   - id: TC-7.2.1
     verifies: [CP-004/US-7.AC-2]
     kind: positive
-    level: e2e
+    level: integration
     given: "A logged-in user whose account has a hidden email, which they do not know."
     when: "They delete their account and type only DELETE."
     then: "Deletion completes as in US-6.AC-3: logged out, no login to that account, data no longer retrievable, and Fiare removed from their Apple apps."
@@ -550,7 +569,7 @@ open_questions:
       Options: (a) the shared ui and e2e runs cover Android and the web, and the iOS rows are confirmed by the PM's
       real-account check on an iPhone; (b) leave the iOS rows untested.
     raised_by: test-design
-    affects: [TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1]
+    affects: [TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1, TC-4.1.1, TC-4.2.1]
     status: answered
     answer: "Decided by the agent (to confirm): (a), as TST-001 covers iOS by the PM's demo (FLC-034, FLC-035). Options: (b). Why: ARCH-004 §10.2 already holds a real sign-in on iOS in the final human task."
 
