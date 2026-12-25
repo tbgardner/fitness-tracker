@@ -139,39 +139,39 @@ export class FitnessUserPool extends Construct {
     });
 
     const signIn = props.signIn;
+    let providers: IDependable[] = [];
     if (signIn) {
-      this.addProviders();
+      providers = this.addProviders();
       this.domain = this.addSignInAddress(signIn);
     }
-    this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`, signIn && [MOBILE_CALLBACK_URL]);
-    this.webClient = this.addAppClient('WebClient', `fitness-${props.environmentName}-web`, signIn && [signIn.webCallbackUrl]);
+    this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`, signIn && [MOBILE_CALLBACK_URL], providers);
+    this.webClient = this.addAppClient('WebClient', `fitness-${props.environmentName}-web`, signIn && [signIn.webCallbackUrl], providers);
   }
 
   /**
    * ARCH-004 D-2: `Google` (scopes `openid email`, mapping `email` and `email_verified`) and `SignInWithApple` (scope `email`, no
    * `name`, mapping `email`). Nothing else is mapped. The keys are dynamic references to the secrets of D-9.
    */
-  private addProviders(): void {
-    this.userPool.registerIdentityProvider(
-      new UserPoolIdentityProviderGoogle(this, 'GoogleProvider', {
-        userPool: this.userPool,
-        clientId: secretField(GOOGLE_SECRET_NAME, 'clientId').unsafeUnwrap(),
-        clientSecretValue: secretField(GOOGLE_SECRET_NAME, 'clientSecret'),
-        scopes: ['openid', 'email'],
-        attributeMapping: { email: ProviderAttribute.GOOGLE_EMAIL, emailVerified: ProviderAttribute.GOOGLE_EMAIL_VERIFIED },
-      }),
-    );
-    this.userPool.registerIdentityProvider(
-      new UserPoolIdentityProviderApple(this, 'AppleProvider', {
-        userPool: this.userPool,
-        clientId: secretField(APPLE_SECRET_NAME, 'servicesId').unsafeUnwrap(),
-        teamId: secretField(APPLE_SECRET_NAME, 'teamId').unsafeUnwrap(),
-        keyId: secretField(APPLE_SECRET_NAME, 'keyId').unsafeUnwrap(),
-        privateKeyValue: secretField(APPLE_SECRET_NAME, 'privateKey'),
-        scopes: ['email'],
-        attributeMapping: { email: ProviderAttribute.APPLE_EMAIL },
-      }),
-    );
+  private addProviders(): IDependable[] {
+    const google = new UserPoolIdentityProviderGoogle(this, 'GoogleProvider', {
+      userPool: this.userPool,
+      clientId: secretField(GOOGLE_SECRET_NAME, 'clientId').unsafeUnwrap(),
+      clientSecretValue: secretField(GOOGLE_SECRET_NAME, 'clientSecret'),
+      scopes: ['openid', 'email'],
+      attributeMapping: { email: ProviderAttribute.GOOGLE_EMAIL, emailVerified: ProviderAttribute.GOOGLE_EMAIL_VERIFIED },
+    });
+    const apple = new UserPoolIdentityProviderApple(this, 'AppleProvider', {
+      userPool: this.userPool,
+      clientId: secretField(APPLE_SECRET_NAME, 'servicesId').unsafeUnwrap(),
+      teamId: secretField(APPLE_SECRET_NAME, 'teamId').unsafeUnwrap(),
+      keyId: secretField(APPLE_SECRET_NAME, 'keyId').unsafeUnwrap(),
+      privateKeyValue: secretField(APPLE_SECRET_NAME, 'privateKey'),
+      scopes: ['email'],
+      attributeMapping: { email: ProviderAttribute.APPLE_EMAIL },
+    });
+    this.userPool.registerIdentityProvider(google);
+    this.userPool.registerIdentityProvider(apple);
+    return [google, apple];
   }
 
   /**
@@ -199,8 +199,8 @@ export class FitnessUserPool extends Construct {
    * A public app client (no secret) with SRP sign-in, refresh-token revocation (D-11, §3.1). With callback addresses it also has
    * the authorization code grant and only the providers as identity providers (ARCH-004 D-1): no password form on the hosted page.
    */
-  private addAppClient(id: string, name: string, callbackUrls?: string[]): UserPoolClient {
-    return this.userPool.addClient(id, {
+  private addAppClient(id: string, name: string, callbackUrls: string[] | undefined, providers: IDependable[]): UserPoolClient {
+    const client = this.userPool.addClient(id, {
       userPoolClientName: name,
       generateSecret: false,
       authFlows: { userSrp: true },
@@ -217,5 +217,8 @@ export class FitnessUserPool extends Construct {
           }
         : { disableOAuth: true }),
     });
+    // The clients name the providers, so CloudFormation must create the providers first (CDK aws-cognito README).
+    for (const provider of providers) client.node.addDependency(provider);
+    return client;
   }
 }

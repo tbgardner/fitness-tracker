@@ -83,6 +83,14 @@ describe.each(ENVIRONMENTS)('%s sign-in with Apple and Google', (env) => {
     expect(callbacks[`fitness-${env}-web`]).toEqual([`https://${ADDRESSES[env].webHost}/`]);
   });
 
+  test('D-1: both app clients wait for both providers', () => {
+    const providers = Object.keys(template.findResources('AWS::Cognito::UserPoolIdentityProvider'));
+    expect(providers).toHaveLength(2);
+    const clients = Object.values(template.findResources('AWS::Cognito::UserPoolClient')) as { DependsOn?: string[] }[];
+    expect(clients).toHaveLength(2);
+    for (const client of clients) expect(client.DependsOn).toEqual(expect.arrayContaining(providers));
+  });
+
   test('the AuthDomain output is the host of the sign-in address', () => {
     expect(template.toJSON().Outputs.AuthDomain).toEqual({ Value: authHost });
   });
