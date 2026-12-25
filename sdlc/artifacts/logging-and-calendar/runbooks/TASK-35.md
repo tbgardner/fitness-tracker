@@ -7,6 +7,7 @@ Definition of done (PLAN-005): the Outputs table is filled in, and logging one e
 1. **Demo on dev**, on an iPhone, an Android phone and a desktop browser. Start a workout with Pull-Up and Lat Pulldown, mark a drop, close the app and come back: "Continue workout" opens it. Save it: the calendar is back at once and shows the sets.
 2. Switch to flight mode and save another workout: the day says "Not saved". Switch the connection on and choose "Try again": the workout is there once.
 3. **Time it** as in runbooks/TASK-1.md, three times, on the same phone.
+   Then **log a real workout** the way you train: enter each set right after you did it, lock the phone or use another app in the rests, and close the app once in the middle. Expected after up to an hour: every set is still there, and the next empty set is ready without "Add set".
 4. **Screen reader** (VoiceOver or TalkBack): the picker's cards, a drop, "Saving workout…" and "Not saved" are read as words.
 5. **Earlier data:** open a workout with Weighted Pull-Up from before the change. It says Pull-Up, with the same sets.
 6. **Production:** `gh workflow run deploy.yml --ref main -f deploy_prod=true`, and approve the run after its tests. Look at step 5 again on production.
@@ -19,6 +20,7 @@ Definition of done (PLAN-005): the Outputs table is filled in, and logging one e
 |---|---|---|
 | Times in seconds, next to those of TASK-1 | to fill in | this table |
 | iPhone, Android and browser demo | date and result, to fill in | this table |
+| Real workout, logged set by set | date, length and findings, to fill in | this table |
 | Screen-reader pass | date and findings, to fill in | this table |
 | Production deployment | run and date, to fill in | this table |
 | New test builds | version numbers, to fill in | Play internal testing, TestFlight |
