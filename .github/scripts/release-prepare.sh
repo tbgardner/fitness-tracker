@@ -34,7 +34,7 @@ case "${1:?step}" in
       (select(.authDomain | safe) | "fitness.authDomain=\(.authDomain)"),
       (select(.mobileRedirectUrl | safe) | "fitness.redirectUrl=\(.mobileRedirectUrl)")
     ' "$stack" >> "$HOME/.gradle/gradle.properties"
-    for key in userPoolId appClientId apiUrl; do
+    for key in userPoolId appClientId apiUrl authDomain redirectUrl; do
       grep -q "^fitness\.$key=" "$HOME/.gradle/gradle.properties" || { echo "::error::$key is missing from the prod stack configuration."; exit 1; }
     done
     { echo "VERSION_NAME=$version"; echo "BUILD_NUMBER=$GITHUB_RUN_NUMBER"; } >> "$GITHUB_ENV"

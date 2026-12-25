@@ -23,7 +23,7 @@ import {
 import { ARecord, IHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { Construct, IDependable } from 'constructs';
-import { DOMAIN, EnvironmentName, REGION } from '../config';
+import { DOMAIN, EnvironmentName, MOBILE_REDIRECT_ADDRESS, REGION } from '../config';
 import { TEST_PROVIDER_CLIENT_ID, TestProvider } from './test-provider/test-provider';
 
 /**
@@ -49,7 +49,7 @@ export const GOOGLE_SECRET_NAME = 'fiare/identity/google';
 export const APPLE_SECRET_NAME = 'fiare/identity/apple';
 
 /** ARCH-004 D-7: where a mobile sign-in returns to (Android and iOS). The web app returns to its own root address. */
-export const MOBILE_CALLBACK_URL = 'fiare://auth/callback';
+export const MOBILE_CALLBACK_URL = MOBILE_REDIRECT_ADDRESS;
 
 /**
  * A field of a secret as a Secrets Manager dynamic reference (`{{resolve:secretsmanager:name:SecretString:field::}}`).

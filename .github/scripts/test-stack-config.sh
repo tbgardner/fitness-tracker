@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Pull-request check for the configuration the deploy passes to the app builds (ARCH-004 §3.1, D-7; PLAN-004/TASK-14): runs
+# bin/app-redirects.ts, stack-config.sh, dev-stack-properties.sh and release-prepare.sh on sample CDK outputs. No secrets.
+# Run from the repository root, after `npm ci` in infra/.
+set -euo pipefail
+
+root="$(pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+fail() { echo "FAIL: $*" >&2; exit 1; }
+has() { grep -qxF -- "$2" "$1" || fail "$1 lacks: $2"; }
+lacks() { if grep -q -- "$2" "$1"; then fail "$1 has: $2"; fi; }
+
+cat > "$work/outputs.json" <<'J'
+{
+  "fitness-dev": {"UserPoolId": "eu-central-1_dev", "MobileAppClientId": "mobiledev", "WebAppClientId": "webdev", "ApiUrl": "https://api.dev.example.com/", "WebAppUrl": "https://dev.example.com", "AuthDomain": "auth.dev.example.com", "TestProviderUrl": "https://stand-in.example.com/"},
+  "fitness-prod": {"UserPoolId": "eu-central-1_prod", "MobileAppClientId": "mobileprod", "WebAppClientId": "webprod", "ApiUrl": "https://api.example.com/", "WebAppUrl": "https://example.com", "AuthDomain": "auth.example.com"}
+}
+J
+
+# The redirect addresses (ARCH-004 D-7).
+(cd infra && npx ts-node --prefer-ts-exts bin/app-redirects.ts dev) > "$work/redirects-dev.json"
+[ "$(jq -r .webRedirectUrl "$work/redirects-dev.json")" = "https://dev.fiare.app/" ] || fail "dev web redirect"
+[ "$(jq -r .mobileRedirectUrl "$work/redirects-dev.json")" = "fiare://auth/callback" ] || fail "mobile redirect"
+(cd infra && npx ts-node --prefer-ts-exts bin/app-redirects.ts prod) | jq -e '.webRedirectUrl == "https://fiare.app/"' > /dev/null || fail "prod web redirect"
+if (cd infra && npx ts-node --prefer-ts-exts bin/app-redirects.ts nowhere) 2> /dev/null; then fail "an unknown environment must fail"; fi
+
+# The stack files.
+.github/scripts/stack-config.sh dev "$work/outputs.json" "$work/dev-stack.json"
+.github/scripts/stack-config.sh prod "$work/outputs.json" "$work/prod-stack.json"
+jq -e '.authDomain == "auth.dev.example.com" and .testProviderUrl == "https://stand-in.example.com/" and .mobileRedirectUrl == "fiare://auth/callback" and .webRedirectUrl == "https://dev.fiare.app/"' "$work/dev-stack.json" > /dev/null || fail "dev-stack.json"
+jq -e '.authDomain == "auth.example.com" and .mobileRedirectUrl == "fiare://auth/callback" and .webRedirectUrl == "https://fiare.app/" and (has("testProviderUrl") | not)' "$work/prod-stack.json" > /dev/null || fail "prod-stack.json"
+
+# The dev apps under test: testProviders on.
+.github/scripts/dev-stack-properties.sh "$work/dev-stack.json" > "$work/dev.properties"
+has "$work/dev.properties" "-Pfitness.authDomain=auth.dev.example.com"
+has "$work/dev.properties" "-Pfitness.redirectUrl=fiare://auth/callback"
+has "$work/dev.properties" "-Pfitness.testProviders=true"
+
+# The store builds: no testProviders, and the sign-in settings are required.
+export GITHUB_REF_NAME=v1.2.3 GITHUB_RUN_NUMBER=7 GITHUB_ENV="$work/env" GITHUB_REPOSITORY=example/repo
+HOME="$work/home" mkdir -p "$work/home"
+HOME="$work/home" .github/scripts/release-prepare.sh gradle-properties "$work/prod-stack.json"
+props="$work/home/.gradle/gradle.properties"
+has "$props" "fitness.authDomain=auth.example.com"
+has "$props" "fitness.redirectUrl=fiare://auth/callback"
+lacks "$props" "testProviders"
+jq 'del(.authDomain)' "$work/prod-stack.json" > "$work/old-prod-stack.json"
+rm -rf "$work/home"; mkdir -p "$work/home"
+if HOME="$work/home" .github/scripts/release-prepare.sh gradle-properties "$work/old-prod-stack.json" 2> /dev/null; then fail "a prod stack file without authDomain must stop the release"; fi
+cd "$root"
+echo "stack configuration checks passed"
