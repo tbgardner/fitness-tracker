@@ -19,6 +19,8 @@ export function buildApp(app: App = new App()): App {
       crossRegionReferences: true,
       // Each environment is served at its own web host (ARCH-003 D-3).
       webCertificate: edge.certificate,
+      // ARCH-004 D-2: the sign-in address's certificate, for the Cognito custom domain.
+      authCertificate: edge.authCertificate,
     });
   }
   return app;

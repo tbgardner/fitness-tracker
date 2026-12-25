@@ -1,15 +1,26 @@
 import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { IKey } from 'aws-cdk-lib/aws-kms';
+import { SecretValue } from 'aws-cdk-lib';
+import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import {
   AccountRecovery,
   FeaturePlan,
+  ManagedLoginVersion,
+  OAuthScope,
+  ProviderAttribute,
   StringAttribute,
   UserPool,
   UserPoolClient,
+  UserPoolClientIdentityProvider,
+  UserPoolDomain,
   UserPoolEmail,
+  UserPoolIdentityProviderApple,
+  UserPoolIdentityProviderGoogle,
   VerificationEmailStyle,
 } from 'aws-cdk-lib/aws-cognito';
-import { Construct } from 'constructs';
+import { ARecord, IHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
+import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
+import { Construct, IDependable } from 'constructs';
 import { DOMAIN, EnvironmentName, REGION } from '../config';
 
 /**
@@ -30,6 +41,33 @@ export const VERIFICATION_EMAIL_SUBJECT = 'Verify your new Fiare account';
 /** ARCH-003 D-5: the prod account emails come from this address and name, sent through SES. */
 export const SES_SENDER = { fromEmail: `no-reply@${DOMAIN}`, fromName: 'Fiare', sesRegion: REGION, sesVerifiedDomain: DOMAIN } as const;
 
+/** ARCH-004 D-9: the two secrets made by hand in Secrets Manager (eu-central-1), referred to by name only. JSON fields: see below. */
+export const GOOGLE_SECRET_NAME = 'fiare/identity/google';
+export const APPLE_SECRET_NAME = 'fiare/identity/apple';
+
+/** ARCH-004 D-7: where a mobile sign-in returns to (Android and iOS). The web app returns to its own root address. */
+export const MOBILE_CALLBACK_URL = 'fiare://auth/callback';
+
+/**
+ * A field of a secret as a Secrets Manager dynamic reference (`{{resolve:secretsmanager:name:SecretString:field::}}`).
+ * CloudFormation reads it at deploy time; the template and the repository never hold the value (ARCH-004 D-9).
+ */
+function secretField(name: string, field: string): SecretValue {
+  return SecretValue.secretsManager(name, { jsonField: field });
+}
+
+export interface SignInAddress {
+  /** ARCH-004 D-2: the host of the custom domain (`ADDRESSES[env].authHost`). */
+  readonly host: string;
+  /** Its certificate from the edge stack (us-east-1), by cross-region reference. */
+  readonly certificate: ICertificate;
+  readonly zone: IHostedZone;
+  /** The web address's A record: Cognito creates the domain only when the parent name resolves (D-2). */
+  readonly after?: IDependable;
+  /** The web app's callback address (D-7): the web host's root. */
+  readonly webCallbackUrl: string;
+}
+
 export interface CustomEmailSender {
   /** The custom email-sender trigger (the dev code catcher, DES-001 §10). */
   readonly function: IFunction;
@@ -43,6 +81,11 @@ export interface FitnessUserPoolProps {
   readonly preSignUp?: IFunction;
   /** Dev stack only: Cognito calls this trigger instead of sending emails (DES-001 §10). Prod sends through SES as Fiare (ARCH-003 D-5). */
   readonly customEmailSender?: CustomEmailSender;
+  /**
+   * ARCH-004 D-1, D-2: the Apple and Google providers, the sign-in address and OAuth on the two app clients. Without it the
+   * pool has none of them (only the stand-alone unit tests of the pool).
+   */
+  readonly signIn?: SignInAddress;
 }
 
 /**
@@ -55,6 +98,8 @@ export class FitnessUserPool extends Construct {
   readonly userPool: UserPool;
   readonly mobileClient: UserPoolClient;
   readonly webClient: UserPoolClient;
+  /** The custom domain, the sign-in address (ARCH-004 D-2). Only with `signIn`. */
+  readonly domain?: UserPoolDomain;
 
   constructor(scope: Construct, id: string, props: FitnessUserPoolProps) {
     super(scope, id);
@@ -93,19 +138,87 @@ export class FitnessUserPool extends Construct {
       },
     });
 
-    this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`);
-    this.webClient = this.addAppClient('WebClient', `fitness-${props.environmentName}-web`);
+    const signIn = props.signIn;
+    let providers: IDependable[] = [];
+    if (signIn) {
+      providers = this.addProviders();
+      this.domain = this.addSignInAddress(signIn);
+    }
+    this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`, signIn && [MOBILE_CALLBACK_URL], providers);
+    this.webClient = this.addAppClient('WebClient', `fitness-${props.environmentName}-web`, signIn && [signIn.webCallbackUrl], providers);
   }
 
-  /** A public app client (no secret) with SRP sign-in, refresh-token revocation, no hosted UI or OAuth (D-11, §3.1). */
-  private addAppClient(id: string, name: string): UserPoolClient {
-    return this.userPool.addClient(id, {
+  /**
+   * ARCH-004 D-2: `Google` (scopes `openid email`, mapping `email` and `email_verified`) and `SignInWithApple` (scope `email`, no
+   * `name`, mapping `email`). Nothing else is mapped. The keys are dynamic references to the secrets of D-9.
+   */
+  private addProviders(): IDependable[] {
+    const google = new UserPoolIdentityProviderGoogle(this, 'GoogleProvider', {
+      userPool: this.userPool,
+      clientId: secretField(GOOGLE_SECRET_NAME, 'clientId').unsafeUnwrap(),
+      clientSecretValue: secretField(GOOGLE_SECRET_NAME, 'clientSecret'),
+      scopes: ['openid', 'email'],
+      attributeMapping: { email: ProviderAttribute.GOOGLE_EMAIL, emailVerified: ProviderAttribute.GOOGLE_EMAIL_VERIFIED },
+    });
+    const apple = new UserPoolIdentityProviderApple(this, 'AppleProvider', {
+      userPool: this.userPool,
+      clientId: secretField(APPLE_SECRET_NAME, 'servicesId').unsafeUnwrap(),
+      teamId: secretField(APPLE_SECRET_NAME, 'teamId').unsafeUnwrap(),
+      keyId: secretField(APPLE_SECRET_NAME, 'keyId').unsafeUnwrap(),
+      privateKeyValue: secretField(APPLE_SECRET_NAME, 'privateKey'),
+      scopes: ['email'],
+      attributeMapping: { email: ProviderAttribute.APPLE_EMAIL },
+    });
+    this.userPool.registerIdentityProvider(google);
+    this.userPool.registerIdentityProvider(apple);
+    return [google, apple];
+  }
+
+  /**
+   * ARCH-004 D-2: the custom domain (classic hosted pages, branding version 1, no prefix domain) with the edge stack's
+   * certificate, and its alias A record to the distribution Cognito makes for it. The domain waits for the web address's A record.
+   */
+  private addSignInAddress(signIn: SignInAddress): UserPoolDomain {
+    const domain = this.userPool.addDomain('AuthDomain', {
+      customDomain: { domainName: signIn.host, certificate: signIn.certificate },
+      managedLoginVersion: ManagedLoginVersion.CLASSIC_HOSTED_UI,
+    });
+    if (signIn.after) domain.node.addDependency(signIn.after);
+    new ARecord(this, 'AuthAliasA', {
+      zone: signIn.zone,
+      recordName: signIn.host,
+      // The domain resource's attribute CloudFrontDistribution (not the deprecated custom resource of UserPoolDomainTarget).
+      target: RecordTarget.fromAlias({
+        bind: () => ({ hostedZoneId: CloudFrontTarget.getHostedZoneId(this), dnsName: domain.cloudFrontEndpoint }),
+      }),
+    });
+    return domain;
+  }
+
+  /**
+   * A public app client (no secret) with SRP sign-in, refresh-token revocation (D-11, §3.1). With callback addresses it also has
+   * the authorization code grant and only the providers as identity providers (ARCH-004 D-1): no password form on the hosted page.
+   */
+  private addAppClient(id: string, name: string, callbackUrls: string[] | undefined, providers: IDependable[]): UserPoolClient {
+    const client = this.userPool.addClient(id, {
       userPoolClientName: name,
       generateSecret: false,
       authFlows: { userSrp: true },
       preventUserExistenceErrors: true,
       enableTokenRevocation: true,
-      disableOAuth: true,
+      ...(callbackUrls
+        ? {
+            oAuth: {
+              flows: { authorizationCodeGrant: true },
+              scopes: [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.COGNITO_ADMIN],
+              callbackUrls,
+            },
+            supportedIdentityProviders: [UserPoolClientIdentityProvider.GOOGLE, UserPoolClientIdentityProvider.APPLE],
+          }
+        : { disableOAuth: true }),
     });
+    // The clients name the providers, so CloudFormation must create the providers first (CDK aws-cognito README).
+    for (const provider of providers) client.node.addDependency(provider);
+    return client;
   }
 }
