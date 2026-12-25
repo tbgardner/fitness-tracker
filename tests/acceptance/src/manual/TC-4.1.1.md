@@ -24,9 +24,11 @@ and headers (show only the domain), and never paste a password, code or token.
 4. Take the screenshots.
 
 ## Record
+Evidence, from Tiberiu's screenshot of 2026-12-25: the sign-up email, received at 07:23 (UTC+2): [evidence/TC-4.1.1-sign-up-email-2026-12-25.png](evidence/TC-4.1.1-sign-up-email-2026-12-25.png). The code is hidden in the copy kept here; the original shows 6 digits. The other three actions are still to be done.
+
 | Action | Sender is "Fiare" <no-reply@fiare.app> | Subject names "Fiare", not "Fitness tracker" | 6-digit code | Rest as in CP-001 |
 |---|---|---|---|---|
-| Sign up | | | | |
+| Sign up | yes | yes, "Verify your new Fiare account" | yes | yes, the body is Cognito's standard text "The verification code to your new account is" and the code |
 | New code on the code entry shown after sign-up | | | | |
 | New code in "Verify your email" for a pending account | | | | |
 | Password reset code | | | | |

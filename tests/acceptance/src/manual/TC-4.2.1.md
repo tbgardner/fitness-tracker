@@ -25,11 +25,15 @@ and headers (show only the domain), and never paste a password, code or token.
 4. Check that the user is logged in. Take the screenshots.
 
 ## Record
+Evidence, from Tiberiu's screenshots of 2026-12-25:
+- The sign-up email, received at 07:23 (UTC+2): [evidence/TC-4.1.1-sign-up-email-2026-12-25.png](evidence/TC-4.1.1-sign-up-email-2026-12-25.png).
+- The app logged in, on the Calendar, with a workout saved at 07:24: [evidence/TASK-31-saved-workout-2026-12-25.png](evidence/TASK-31-saved-workout-2026-12-25.png). It does not show the web address, which account is logged in, or whether the app was restarted before the code was entered.
+
 | Check | Result |
 |---|---|
-| Address was not an SES identity before | |
-| Email arrived | |
-| Account verified, user logged in, no restart | |
+| Address was not an SES identity before | not checked yet |
+| Email arrived | yes, on 2026-12-25 at 07:23 (UTC+2) |
+| Account verified, user logged in, no restart | a user is logged in; that it is this account, on prod and with no restart, is still to be confirmed by Tiberiu |
 
 ## Result
 Where the PM records it: this file (Outputs table of the TASK-31 runbook: "Sign-off of TC-4.2.1").
