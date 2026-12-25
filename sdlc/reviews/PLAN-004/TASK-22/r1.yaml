@@ -1,0 +1,102 @@
+id: REV-TASK-22-r1
+type: review
+task: PLAN-004/TASK-22
+change_request: "pull request #748"
+commit: "87ce4465d4da1ad419bfd91be8b9fba4d8a0da7d"
+round: 1
+date: 2026-12-25
+packet: "161ab0b1d2fdc0adcd7097cca8a4eaf57dce32d598dd8a5760bb4559420fecc3"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass          # Android and web builds; Acceptance tests (compile all levels, helper, ui): success
+  tests: pass          # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate (unit, contract, ui, infra): success. The integration cases run in the dev post-deployment job, not on the pull request
+  cases: pass          # Acceptance gate: success
+  contract: pass       # Acceptance gate (contract): success
+  security_scan: pass  # pr-pipeline: success
+  scope: pass          # the diff touches only tests/acceptance/src/integration/** (COMP-11 and acceptance_support); no implementation code
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # the task's covers is empty
+  test_cases:
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_4_1_aProviderAccountHasNoPasswordSoALoginWithOneFailsGenerically (ProviderAccountsTest.kt:53)"
+        - "fixed account NEW_PROVIDER1 (Google, notice step), password 'Correct-Horse-9', asserts AuthError.InvalidCredentials (the generic error of CP-001/US-2.AC-2), no tokens and signed out, sub unchanged"
+    - id: TC-1.5.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_5_1_onlyTheEmailAndTheProvidersIdAreStoredFromAGoogleAccount (ProviderAccountsTest.kt:71)"
+        - "posts name 'Test Provider' and a picture address (StandInPage.kt:131-132, FLC-074); checks the attribute list against D-2 (ProviderCases.kt:22,43), the email and the identities userId, and that neither value appears in any attribute or any USER#<sub> item (ProviderAccountsTest.kt:88, ProviderCases.kt:25)"
+    - id: TC-1.5.2
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_5_2_onlyTheEmailApplesIdAndApplesRefreshTokenAreStoredFromAnAppleAccount (ProviderAccountsTest.kt:98)"
+        - "NEW_APPLE account; synthetic Apple event with a made-up refresh token run through FederationTrigger with log capture (ProviderAccountsTest.kt:114-120); attribute list, email, Apple id, exactly one APPLETOKEN# item with keys {PK, SK, refreshToken} (ARCH-004 §5 line 181). Red until PLAN-004/TASK-29 connects FederationTrigger (ProviderCases.kt:55), as TASK-29's depends_on and tests foresee"
+    - id: TC-4.5.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_4_5_1_aGoogleEmailThatIsNotVerifiedIsRefusedAndNoAccountIsMade (ProviderAccountsTest.kt:139)"
+        - "UNVERIFIED fixed account (emailVerified=false); asserts AuthError.ProviderFailed (ProviderAccountsTest.kt:149), no provider user, no password user, nobody logged in"
+    - id: TC-4.6.2
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_4_6_2_aPasswordSignUpForAProviderAccountsEmailIsRefusedWithAccountExists (ProviderAccountsTest.kt:157)"
+        - "password 'Another-Pass-2'; asserts AuthError.AccountExists, no password account for the email (line 171), same sub and identities, and the new password does not log in; the screen's offer is proven at ui by TC-4.6.1 with the same resource (TST-004 strategy ui, SA-5)"
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_4_7_1_aResetForAProviderEmailGivesTheSameConfirmationAndSendsNothing (ProviderAccountsTest.kt:194)"
+        - "same CodeSent result for both, waits for joined's reset code and then checks that no new code is stored for the provider email (line 210), login fails, no password account. See F-1 for how the joined@example.com account is made"
+  architecture_conformance:
+    - id: D-2
+      verdict: met
+      evidence: ["ProviderCases.kt:22 allows only sub, email, email_verified, identities, custom:privacy_version", "ProviderAccountsTest.kt:84-90"]
+    - id: D-3
+      verdict: met
+      evidence: ["TC-4.5.1 refused-unverified to ProviderFailed (ProviderAccountsTest.kt:149)", "TC-4.6.2 password sign-up refused with ACCOUNT_EXISTS to AccountExists (ProviderAccountsTest.kt:168)"]
+    - id: D-6
+      verdict: met
+      evidence: ["TC-1.5.2 checks the APPLETOKEN#<id>/TOKEN item with refreshToken (ProviderAccountsTest.kt:127-130)", "log has no token or email (ProviderAccountsTest.kt:115-120)"]
+    - id: ARCH-004 §13
+      verdict: met
+      evidence: ["(6) a reset for a provider-only email sends nothing: first call in TC-4.7.1 (ProviderAccountsTest.kt:204-210)", "(4) a not-verified email reaches the trigger and is refused: TC-4.5.1 (ProviderAccountsTest.kt:146-149). The other pinned behaviours belong to other tasks' cases"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-4.7.1, ProviderAccountsTest.kt:194-197"
+      text: "The password account joined@example.com is a brand-new user on every run: signUpTest plus verifiedAccount signs up a tagged email, then the fixture deletes it. Approved TST-004 says otherwise. Its test_data says accounts follow TST-001's strategy, with 'a fixed account per test or group of tests'. Its paid_services entry for Cognito password users says 'the existing fixed accounts ... no increase'. And _shared.md §9a says to 'Reuse fixed test accounts and data instead of creating new ones per run'. With this test, each post-deployment run adds one billed Cognito user and one unit of the FLC-047 sign-up cap. It also deletes a test user outside dev-destructive."
+      suggestion: "Use the fixed-account path that apiTest already uses (ApiUser.kt:81): FixedAccounts.email(\"joined@example.com\", FixedAccounts.callerKey()) followed by FixedAccounts.prepare(email, CASE_PASSWORD), inside runBlocking/withTimeout, with no SignUpFixture. The reset code is still caught by ResetCodeCatcher."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-1.5.2, ProviderCases.kt:55 and ProviderAccountsTest.kt:114-125"
+      text: "FederationTrigger.invoke returns Unit, so the test can't check the trigger's response. D-6 says the trigger returns an empty userAttributesToMap. The attribute check after the call (line 124) can't catch a trigger that maps more, because an in-JVM call's response is never applied to the pool."
+      suggestion: "Have invoke return the handler's response, and assert that response.userAttributesToMap is empty (or absent), so TASK-29's connection is checked against D-6."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-4.6.2, ProviderAccountsTest.kt:173"
+      text: "The message says 'the provider sign-in still lands in the same account', but the test reads the account by user name and doesn't sign in again. The strategy's 'same sub' form fits only partly here, because no password account should exist. The current assertions (no user named by the email, sub and identities unchanged) are enough."
+      suggestion: "Reword the message, or sign in once more with the stand-in and compare the session's sub."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "AppleFederation.kt (not in this diff)"
+      text: "The KDoc of AppleFederationEvents says idToken and userInfo sit inside request.attributes. The code puts idToken directly under request. The trigger task should confirm the event's shape, as the KDoc already plans."
+      suggestion: "None for this task. Mention it to PLAN-004/TASK-29."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -548,3 +548,56 @@ entries:
     is closed on PLAN-004/TASK-22''s change request, citing FLC-074 and the class comment of ProviderAccountsTest'
   link: '#746 merged (3b91c38)'
   status: to_confirm
+- id: D-44
+  at: '2026-12-25T19:21:19Z'
+  kind: decision
+  subject: PLAN-004/TASK-22
+  text: 'Q-TASK-22-2: - **Q-TASK-22-2** (status: open, blocking: yes, needs_change_in: [COMP-13]): The stand-in ignores the
+    `name` and `picture` that TC-1.5.1 sends, so its Given is never created. Options: (1, recommended) a fast-lane change
+    makes the stand-in put the posted `name` and `picture` into the code claims, the userInfo/ID token answer and `claims_supported`
+    (`TestProvider.kt:185-190`, `236-254`); (2) leave it, and TC-1.5.1 stays not proven. — decided: Option 1, as a fast-lane
+    change in COMP-13 (backend/src/main/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProvider.kt). In the authorize
+    sign-in handler (around lines 156-190), read two optional form fields, `name` and `picture`. Trim each one. Ignore it
+    when it is empty, and refuse the sign-in with the existing 400 "Sign-in refused" page when it is longer than 256 characters.
+    When a field is present, put it in the signed code claims as `name` and `picture`. In the token handler (around lines
+    236-254), copy each claim the code holds into the ID token and into the user-info answer (the access-token claims get
+    it too if the user-info answer is built from them). Add "name" and "picture" to `claims_supported` (line 106), and add
+    "profile" to `scopes_supported`. The page gets no new visible field, so the texts of ARCH-004 §3.2 don''t change: only
+    the page driver posts these fields. Never log either value. Add a COMP-13 unit test showing that a posted name and picture
+    reach the ID token and the user-info answer, and that they are left out when they aren''t posted. No change to TC-1.5.1''s
+    test, which already posts them (StandInPage.kt:131-132). The Cognito attribute mapping stays as D-2 says, which is what
+    TC-1.5.1 checks.. Why: TST-004''s test_data says "TC-1.5.1 gives the stand-in''s page the claims name ''Test Provider''
+    and a picture address, and asserts neither is stored". The approved design already expects the stand-in to take these
+    claims, and without them the case''s Given is never created. It is a small dev-only change that can be undone, with no
+    cost or new resource. Rejected: Option 2 (leave it) leaves TC-1.5.1''s name and photo clause unable to fail, so a case
+    would check less than it says. Adding visible name and photo fields to the page was rejected because it would add screen
+    texts to §3.2 that no case needs.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/748
+  status: to_confirm
+  risk: unsettled question
+- id: D-45
+  at: '2026-12-25T19:21:19Z'
+  kind: decision
+  subject: PLAN-004/TASK-22
+  text: 'Q-TASK-22-3: - **Q-TASK-22-3** (status: open, blocking: yes): Do the NFR-2 log assertions also cover the deployed
+    pre-sign-up trigger (TC-1.5.1, TC-4.5.1, TC-4.6.2)? Options: (1) no, only functions run in the test JVM, and the deployed
+    trigger''s logs are covered by the secret check and the review agents; (2) the test role gets `logs:FilterLogEvents` on
+    the dev pre-sign-up trigger''s log group (needs_change_in: [COMP-4], `changes_artifact: [PLAN-004]` if a task must add
+    the grant), and the three tests read it and fail on the tagged email, the stand-in account id or a token. — decided: Option
+    1. The NFR-2 log assertions of this task cover the functions the tests run in the test JVM, which here is only TC-1.5.2.
+    The tests of TC-1.5.1, TC-4.5.1 and TC-4.6.2 do not read the deployed pre-sign-up trigger''s logs, and the test role gets
+    no logs:FilterLogEvents. The trigger''s own logging is checked where its code runs in the JVM: the pre-sign-up handler
+    tests (backend PreSignUpHandlerTest, owned by the trigger tasks, which already assert that no email is logged) prove it
+    once, as SA-5 says. The existing class comment at ProviderAccountsTest.kt:44-46 already states this reading. The agent
+    only adds to that comment that the deployed trigger''s log is covered by its handler tests, the secret check and the two
+    review agents. F-2 is then settled, and no other file changes.. Why: ARCH-004 §5 lists every grant of the dev test role
+    and has no CloudWatch Logs read, so option 2 would need a new Architecture version, a new Plan task and a new dev IAM
+    permission. The deployed trigger runs the same code whose logs the handler tests already check (PreSignUpHandlerTest.kt:27-31).
+    NFR-2''s measure ("log review in the tests, review by two review agents") is still met, and option 2 can still be added
+    later if the human wants it. Rejected: Option 2 (a logs:FilterLogEvents grant for the test role on the dev trigger''s
+    log group, read by the three tests) needs an Architecture change (ARCH-004 §5 IAM) and a Plan change (a task to add the
+    grant in COMP-4) for a property already proven at a cheaper level. It also makes the three tests depend on how quickly
+    log events arrive.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/748
+  status: to_confirm
+  risk: unsettled question
