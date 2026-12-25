@@ -11,6 +11,9 @@
 # FLC-032 (D-12, D-10): job `changes` classifies the push. A push that changes only records (sdlc/, adapters/, Markdown, .gitignore)
 # runs no other job. A push that changes only records and acceptance tests skips the build and both deployments, and runs the
 # post-deployment tests against the dev deployment already there. Anything else, and every manual run, is code and runs in full.
+# FLC-072 (D-12): a push that changes only the app (app/, iosApp/) deploys nothing either, as long as nothing but the app changed since the
+# newest deployment of main to dev: after a failed deployment the next push of the app deploys. Dev's web app then lags behind main
+# until the next deployment; a manual run always builds and deploys the newest one before its tests.
 # FLC-020 (D-12): deploy-prod needs acceptance-dev and runs only if it passed, or in a manual run from main with an override reason.
 # FLC-054 (D-12): a push to main builds and deploys to dev only. The acceptance tests against dev and the prod deployment run
 # only in a run started by hand from main ("Run workflow"), which builds, deploys to dev, runs the tests and, if they pass and
@@ -53,6 +56,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # the dev-stack artifact names the commit of the newest dev deployment (FLC-072)
     outputs:
       class: ${{ steps.diff.outputs.class }}
     steps:
@@ -62,6 +68,7 @@ jobs:
       - id: diff
         env:
           BEFORE_SHA: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           class=code
           if [ "$GITHUB_EVENT_NAME" != push ]; then
@@ -71,14 +78,29 @@ jobs:
           elif ! git cat-file -e "$BEFORE_SHA^{commit}" 2> /dev/null; then
             reason="the previous head is not in the history (a force push)"
           else
-            class="$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" | .github/scripts/classify-paths.sh)"
+            # --no-renames: a file moved into app/ also counts at its old path.
+            class="$(git diff --name-only --no-renames "$BEFORE_SHA" "$GITHUB_SHA" | .github/scripts/classify-paths.sh --app)"
             reason="the paths changed between ${BEFORE_SHA:0:12} and ${GITHUB_SHA:0:12}"
+            # FLC-072: skip only if dev already has everything but the app. deploy-dev uploads dev-stack as its last step, so the
+            # newest one from main names the commit dev was last deployed from. Unknown, or anything else pending: deploy.
+            if [ "$class" = app ]; then
+              deployed="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dev-stack&per_page=50" \
+                --jq '[.artifacts[] | select(.workflow_run.head_branch == "main")][0].workflow_run.head_sha // empty')" || deployed=""
+              if [ -z "$deployed" ] || ! git cat-file -e "$deployed^{commit}" 2> /dev/null; then
+                class=code
+                reason="only the app changed, but the commit of the newest dev deployment is unknown"
+              elif [ "$(git diff --name-only --no-renames "$deployed" "$GITHUB_SHA" | .github/scripts/classify-paths.sh --app)" = code ]; then
+                class=code
+                reason="only the app changed, but dev still lacks other changes since its newest deployment, ${deployed:0:12}"
+              fi
+            fi
           fi
           echo "class=$class" >> "$GITHUB_OUTPUT"
           {
             echo "### Change class: \`$class\` ($reason)"
             case "$class" in
               records) echo "Only records changed: nothing is built or deployed." ;;
+              app) echo "Only the app changed: nothing is built or deployed. Dev's web app follows with the next deployment; start this workflow by hand to deploy it now (FLC-072)." ;;
               tests) echo "Only records and acceptance tests changed: nothing is built or deployed. Start this workflow by hand to run the acceptance tests (FLC-054)." ;;
               *)
                 if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then

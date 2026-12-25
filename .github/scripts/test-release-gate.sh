@@ -61,10 +61,10 @@ expect_override 1 passed.json none.json '' 'override_ios_e2e'
 expect_override 0 passed.json passed.json 'unneeded' ''
 rm -f "$summary"
 # The path classes the deploy workflow and the gate share (FLC-032).
-classify() { # <expected class> <paths, newline separated>
+classify() { # <expected class> <paths, newline separated> [--app]
   local got
-  got="$(printf '%s' "$2" | ./classify-paths.sh)"
-  if [ "$got" != "$1" ]; then echo "FAIL: classify '$2': $got (want $1)"; fail=1; else echo "ok: classify -> $1"; fi
+  got="$(printf '%s' "$2" | ./classify-paths.sh ${3:+"$3"})"
+  if [ "$got" != "$1" ]; then echo "FAIL: classify ${3:-} '$2': $got (want $1)"; fail=1; else echo "ok: classify ${3:-} -> $1"; fi
 }
 classify records $'sdlc/artifacts/x.yaml\nREADME.md\n.gitignore\nadapters/a.py'
 classify tests $'sdlc/x.yaml\ntests/acceptance/src/a.kt\ntests/acceptance-android/b.kt\ntests/acceptance-helper/c.kt'
@@ -72,4 +72,19 @@ classify code $'tests/acceptance/a.kt\nbackend/a.kt'
 classify code '.github/workflows/deploy.yml'
 classify code 'tests/unit/a.kt'
 classify code ''
+# FLC-072: only the deploy workflow (--app) tells an app change from code; for the gate it stays code.
+classify code 'app/src/a.kt'
+classify code $'sdlc/x.yaml\niosApp/a.swift'
+classify app 'app/src/a.kt' --app
+classify app $'app/src/a.kt\ntests/acceptance/a.kt\nsdlc/x.yaml' --app
+classify app $'tests/acceptance/a.kt\niosApp/a.swift' --app
+classify code $'app/src/a.kt\nshared/src/a.kt' --app
+classify code $'app/src/a.kt\nbackend/a.kt' --app
+classify code $'app/src/a.kt\ninfra/lib/a.ts' --app
+classify code $'app/src/a.kt\nweb/privacy/index.html' --app
+classify code $'app/src/a.kt\n.github/workflows/deploy.yml' --app
+classify code 'app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt' --app
+classify tests $'sdlc/x.yaml\ntests/acceptance/a.kt' --app
+classify records 'README.md' --app
+classify code '' --app
 exit "$fail"
