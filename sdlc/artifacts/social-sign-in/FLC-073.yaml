@@ -1,0 +1,73 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-9's Q-TASK-9-1.
+
+id: FLC-073
+version: 1
+type: maintenance          # a response header of the dev-only test provider; no AC, rule or NFR states it and no product behaviour changes
+title: "Let the test provider's page redirect to the fiare: callback"
+status: draft                 # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-004/Q-TASK-9-1]
+origin: >
+  PLAN-004/TASK-9's Q-TASK-9-1 (needs_change_in COMP-13, blocking: no). The test provider's page (ARCH-004 D-8) is sent with the content
+  security policy `form-action 'self' https:`. TASK-9's agent reports that in Chromium this blocked the redirect that follows the page's
+  form to an http callback, and that on Android the callback `fiare://auth/callback` (ARCH-004 D-7) may be blocked the same way. The
+  Android case is a risk the question names, not a measured failure.
+  The human's answer: option (a), as a fast-lane change in COMP-13. html() in TestProvider.kt adds `fiare:` to form-action and keeps
+  everything else; the unit test of the page's headers asserts that form-action allows exactly 'self', https: and fiare:. TASK-9's local
+  stand-in (ProviderStandIn.kt) keeps its own http://127.0.0.1:* relaxation. It replaces the text "form-action 'self' https:" in the
+  policy, which the new value still contains, so it works before and after this change.
+created: 2026-12-25
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # a header value of the dev-only stand-in, which the API contract doesn't hold
+  no_data_model_change: true
+  no_new_component_or_decision: true        # D-7 already returns the mobile apps to fiare://auth/callback; D-8 names no policy
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one header value and its unit test
+
+artifact_changes: []
+
+task:
+  id: FLC-073/TASK-1
+  title: "Let the test provider's page redirect to the fiare: callback"
+  type: backend
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-13]
+  context:
+    - "ARCH-004 D-7 (Where the sheet returns to) and D-8 (A stand-in provider for automated tests, in the dev stack only)"
+    - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProvider.kt: html()"
+  change: >
+    1. backend/src/main/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProvider.kt, html(): the value of
+    content-security-policy becomes "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https: fiare:; frame-ancestors
+    'none'" (one line in the code, moved below its key for the 140-character limit). The other directives and headers stay as they are.
+    2. backend/src/test/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProviderTest.kt: a new unit test,
+    theAuthorizePageLetsItsFormGoToItselfHttpsAndTheAppsCallbackOnly, reads the form-action directive of the page's policy and asserts
+    that its sources are exactly 'self', https: and fiare:. Nothing else changes.
+  definition_of_done:
+    - "The policy html() sends is the value above, and the page's other headers are unchanged"
+    - "The new unit test fails with the old policy and passes with the new one"
+    - "Lint and all existing tests pass, without TASK-9's work"
+    - "sdlc validators pass"
+    - "With main merged into TASK-9's branch, TASK-9's tests against its local stand-in pass there, with its http://127.0.0.1:* relaxation unchanged"
+    - "Q-TASK-9-1 is closed on PLAN-004/TASK-9's change request as resolved by FLC-073"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
