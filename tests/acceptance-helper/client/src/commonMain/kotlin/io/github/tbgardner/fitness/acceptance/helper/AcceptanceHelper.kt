@@ -109,6 +109,12 @@ class AcceptanceHelper(private val host: String = defaultHelperHost, private val
         return response.count ?: throw AcceptanceHelperException("no count in the response")
     }
 
+    /** The access code of the stand-in provider's page (ARCH-004 D-8). A secret: type it into the page, never print it. */
+    suspend fun testProviderAccessCode(): String {
+        val response = call(HelperRequest(HelperProtocol.OP_TEST_PROVIDER_ACCESS_CODE))
+        return response.code ?: throw AcceptanceHelperException("no access code in the response")
+    }
+
     private suspend fun call(request: HelperRequest): HelperResponse {
         val line = exchange(HelperProtocol.json.encodeToString(HelperRequest.serializer(), request))
         val response = HelperProtocol.json.decodeFromString(HelperResponse.serializer(), line)

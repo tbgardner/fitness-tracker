@@ -35,6 +35,12 @@ object HelperProtocol {
     /** The month's count of sign-ups in the dev pool (FLC-047): the code catcher's counter, `SIGNUPS` / `yyyy-MM` in UTC. */
     const val OP_SIGN_UPS_THIS_MONTH = "signUpsThisMonth"
 
+    /**
+     * The access code of the stand-in provider's page (ARCH-004 D-8): against dev the helper reads it from the secret
+     * `fiare/dev/test-provider` with the test role; the local stand-in makes one at start-up. The answer is in `code`. Never printed.
+     */
+    const val OP_TEST_PROVIDER_ACCESS_CODE = "testProviderAccessCode"
+
     /** The default monthly cap on new test users (FLC-047, TST-001 test_data: Monthly cap). */
     const val DEFAULT_SIGN_UP_CAP = 9000
 
