@@ -49,6 +49,9 @@ class FakeCognitoClient : CognitoClient {
     var providerOutcome: ProviderOutcome = ProviderOutcome.Success
 
     var signUpResult: AuthResult<AuthSuccess.PendingVerification> = AuthResult.Success(AuthSuccess.PendingVerification)
+
+    /** The result of the code entry after a sign-up; a failure by default, as before; a success signs the user in (TC-4.2.1). */
+    var confirmSignUpAndSignInResult: AuthResult<AuthSuccess.SignUpConfirmation> = AuthResult.Failure(AuthError.InvalidCode)
     var signInResult: AuthResult<AuthSuccess.SignedIn> = AuthResult.Success(AuthSuccess.SignedIn)
     var startPasswordResetResult: AuthResult<AuthSuccess.CodeSent> = AuthResult.Success(AuthSuccess.CodeSent)
     var confirmPasswordResetResult: AuthResult<AuthSuccess.PasswordChanged> = AuthResult.Success(AuthSuccess.PasswordChanged)
@@ -72,7 +75,8 @@ class FakeCognitoClient : CognitoClient {
         password: String,
     ): AuthResult<AuthSuccess.SignUpConfirmation> {
         calls += Call("confirmSignUpAndSignIn", email, password, code)
-        return AuthResult.Failure(AuthError.InvalidCode)
+        if (confirmSignUpAndSignInResult == AuthResult.Success(AuthSuccess.SignedIn)) state.value = SessionState.SignedIn("user-1", email)
+        return confirmSignUpAndSignInResult
     }
 
     override suspend fun confirmSignUp(email: String, code: String): AuthResult<AuthSuccess.Verified> {
