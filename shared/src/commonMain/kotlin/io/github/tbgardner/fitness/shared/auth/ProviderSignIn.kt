@@ -150,10 +150,7 @@ class ProviderSignIn internal constructor(
      * or null when the sheet can't open or is closed (then the result is [AuthError.ProviderFailed]). The user sees nothing of it.
      * [open] is required, so that no caller can skip the retry.
      */
-    suspend fun completeProviderSignIn(
-        callback: String,
-        open: suspend (address: String) -> String?,
-    ): AuthResult<AuthSuccess.SignedIn> {
+    suspend fun completeProviderSignIn(callback: String, open: suspend (address: String) -> String?): AuthResult<AuthSuccess.SignedIn> {
         val first = step(callback)
         if (first !is Step.Retry) return (first as Step.Done).result
         val next = open(begin(first.providerName).address) ?: return failed.result
