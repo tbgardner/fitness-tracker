@@ -4,7 +4,7 @@ id: FLC-070
 version: 1
 type: maintenance          # one harness test's expectation; no product or infrastructure change
 title: "Expect the SES sender for prod in the infra harness test"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-25: #700 merged (3643f95)
 resolves_questions: [PLAN-004/Q-TASK-6-1]
 origin: >
   PLAN-004/TASK-6's Q-TASK-6-1 (needs_change_in acceptance_tests): the smoke test "harness: the verification message template fields

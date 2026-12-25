@@ -250,3 +250,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-6
+- id: D-17
+  at: '2026-12-25T12:17:23Z'
+  kind: flc_done
+  subject: FLC-070
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The harness test failed before the change,
+    on fitness-prod''s emailSendingAccount and from only, and passes after it; BEFORE_BRIEF_VERIFICATION_FIELDS has the same
+    values as before; Every infra acceptance test passes (npm run test:acceptance in infra/), without TASK-6''s work; sdlc
+    validators pass; With main merged into TASK-6''s branch, every existing infra acceptance test passes there; Q-TASK-6-1
+    is closed on PLAN-004/TASK-6''s change request as resolved by FLC-070'
+  link: '#700 merged (3643f95)'
+  status: to_confirm
