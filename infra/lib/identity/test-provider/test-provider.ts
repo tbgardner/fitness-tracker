@@ -9,7 +9,10 @@ import { LOG_RETENTION } from '../../observability/log-retention';
 
 /** ARCH-004 D-8, §11.1: the secret with the access code (made here) and the signing key (made by the stand-in at its first use). */
 export const TEST_PROVIDER_SECRET_NAME = 'fiare/dev/test-provider';
-/** The secret's JSON field with the access code; Cognito's client secret for `TestApple` and `TestGoogle` is the same value. */
+/**
+ * The secret's JSON field with the access code. It is never given to Cognito (an identity provider's client secret can be read
+ * with DescribeIdentityProvider): the providers `TestApple` and `TestGoogle` use the client id below and a placeholder as secret.
+ */
 export const TEST_PROVIDER_ACCESS_CODE_FIELD = 'accessCode';
 /** The client id the stand-in accepts (the same constant in the backend's package testprovider). */
 export const TEST_PROVIDER_CLIENT_ID = 'fiare-test-provider';

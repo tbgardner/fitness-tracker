@@ -23,8 +23,9 @@ class ProviderSecret(val accessCode: String, val signingKey: SigningKey) {
 
     companion object {
         /**
-         * Reads the secret. When it has no signing key yet, makes one, writes it with the other fields kept, and reads again, so
-         * that two first uses at the same moment end up with the key that was stored last.
+         * Reads the secret. When it has no signing key yet, makes one, writes it with the other fields kept, and reads again to use
+         * what was stored. Two first uses at the very same moment can each keep their own key (the last write wins in the secret,
+         * the other instance keeps the one it wrote): a token signed by the loser fails once, and the next cold start agrees.
          */
         fun load(store: SecretStore, generate: () -> SigningKey = SigningKey::generate): ProviderSecret {
             var fields = parse(store.read())

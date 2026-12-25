@@ -186,7 +186,7 @@ class TestProviderTest {
     fun hideMyEmailGivesAPrivateRelayAddressOnApple() {
         val answer = location(signIn("apple", "Apple-Acct.1", "real@example.com", extra = mapOf("hide" to "on")))
         val id = key.verify(json(exchange("apple", answer.getValue("code"))).string("id_token")!!)!!
-        assertEquals("apple-acct.1@privaterelay.example.com", id.string("email"))
+        assertEquals("Apple-Acct.1@privaterelay.example.com", id.string("email"))
         assertEquals(JsonPrimitive(true), id["is_private_email"])
         assertEquals(JsonPrimitive(true), id["email_verified"])
         assertEquals(setOf("SEEN#TestApple_Apple-Acct.1"), store.items.getValue("2026-12"))
@@ -222,9 +222,13 @@ class TestProviderTest {
     }
 
     @Test
-    fun theTokenEndpointRefusesAWrongClientSecretAWrongProviderAndAnotherRedirect() {
+    fun theTokenEndpointRefusesAWrongClientIdAWrongProviderAndAnotherRedirect() {
         val code = location(signIn("google", "acct-4", "x@example.com")).getValue("code")
-        assertEquals(401, exchange("google", code, secret = "wrong").status)
+        val wrongClient = "Basic " + Base64.getEncoder().encodeToString("other:anything".toByteArray())
+        val form = mapOf("grant_type" to "authorization_code", "code" to code, "redirect_uri" to redirect)
+        assertEquals(401, post("/google/token", form, mapOf("authorization" to wrongClient)).status)
+        // The client secret is not the access code and is not checked.
+        assertEquals(200, exchange("google", code, secret = "placeholder").status)
         assertEquals(400, exchange("apple", code).status)
         assertEquals(
             400,
@@ -306,7 +310,7 @@ class TestProviderTest {
         val code = location(signIn("apple", "acct-7", "private.person@example.com")).getValue("code")
         val tokens = json(exchange("apple", code))
         get("/apple/userinfo", headers = mapOf("authorization" to "Bearer " + tokens.string("access_token")))
-        exchange("apple", code, secret = "wrong-secret-value")
+        post("/apple/token", mapOf("grant_type" to "authorization_code", "code" to code, "client_id" to "wrong-client-value"))
         post(
             "/apple/authorize",
             mapOf(
@@ -324,10 +328,22 @@ class TestProviderTest {
         assertTrue(logs.isNotEmpty())
         val secrets =
             listOf(
-                accessCode, "wrong-secret-value", "wrong-access-code", code, tokens.string("access_token")!!, tokens.string("id_token")!!,
+                accessCode, "wrong-client-value", "wrong-access-code", code, tokens.string("access_token")!!, tokens.string("id_token")!!,
                 "private.person", "other.person", "@example.com", "acct-7",
             )
         for (line in logs) for (secret in secrets) assertFalse(line.contains(secret), "a log line holds $secret: $line")
+    }
+
+    @Test
+    fun aMalformedFormBodyIsABadRequest() {
+        val response = provider.handle(HttpRequest("POST", "/google/token", host, emptyMap(), emptyMap(), "code=%zz"))
+        assertEquals(400, response.status)
+    }
+
+    @Test
+    fun theAccessCodeIsNotTheClientSecret() {
+        val code = location(signIn("google", "acct-9", "x@example.com")).getValue("code")
+        assertEquals(200, exchange("google", code, secret = "not-the-access-code").status)
     }
 
     @Test

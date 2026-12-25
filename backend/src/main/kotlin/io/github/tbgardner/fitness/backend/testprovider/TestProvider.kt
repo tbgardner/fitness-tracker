@@ -45,7 +45,10 @@ class HttpResponse(val status: Int, val headers: Map<String, String>, val body: 
  * the issuer is built from the host of the request, since a function URL's host is not known before it is created.
  *
  * The authorization code and the access token are signed, short-lived and self-contained (the stand-in's role can't read or
- * delete items), so a code could be used twice within its 5 minutes. The client secret Cognito sends is the access code.
+ * delete items), so a code could be used twice within its 5 minutes. The token endpoint checks the client id and the signed code, not
+ * the client secret: a code can only be had from the page, behind the access code, so the secret would add nothing, and the access
+ * code must never be given to Cognito, which shows an identity provider's client secret to anyone who may describe it (D-8). The
+ * identity providers use any non-empty client secret, a placeholder that is not a secret.
  * Logs: the route and the outcome only, never an access code, a token, a code or an email address.
  */
 class TestProvider(
@@ -59,20 +62,27 @@ class TestProvider(
         val kind = Kind.ofPath(segments.firstOrNull().orEmpty()) ?: return notFound()
         val route = segments.drop(1).joinToString("/")
         val method = request.method.uppercase()
-        return when {
-            route == ".well-known/openid-configuration" && method == "GET" -> discovery(kind, request)
-            route == ".well-known/jwks.json" && method == "GET" -> json(
-                200,
-                buildJsonObject {
-                    put("keys", JsonArray(listOf(secret().signingKey.jwk())))
-                },
-            )
-            route == "authorize" && method == "GET" -> authorizePage(kind, request)
-            route == "authorize" && method == "POST" -> answer(kind, request)
-            route == "token" && method == "POST" -> token(kind, request)
-            route == "userinfo" && (method == "GET" || method == "POST") -> userInfo(kind, request)
-            else -> notFound()
+        return try {
+            route(kind, route, method, request)
+        } catch (e: IllegalArgumentException) {
+            // A malformed percent-escape in a form body.
+            error400("The request is not valid.")
         }
+    }
+
+    private fun route(kind: Kind, route: String, method: String, request: HttpRequest): HttpResponse = when {
+        route == ".well-known/openid-configuration" && method == "GET" -> discovery(kind, request)
+        route == ".well-known/jwks.json" && method == "GET" -> json(
+            200,
+            buildJsonObject {
+                put("keys", JsonArray(listOf(secret().signingKey.jwk())))
+            },
+        )
+        route == "authorize" && method == "GET" -> authorizePage(kind, request)
+        route == "authorize" && method == "POST" -> answer(kind, request)
+        route == "token" && method == "POST" -> token(kind, request)
+        route == "userinfo" && (method == "GET" || method == "POST") -> userInfo(kind, request)
+        else -> notFound()
     }
 
     private fun issuer(kind: Kind, request: HttpRequest) = "https://${request.host}/${kind.path}"
@@ -167,7 +177,7 @@ class TestProvider(
             is Admission.Allowed -> log("test provider: ${kind.path} sign-in allowed${if (admission.counted) ", counted" else ""}")
         }
         val hide = kind == Kind.APPLE && form.containsKey("hide")
-        val shownEmail = if (hide) accountId.lowercase().replace(Regex("[^a-z0-9.-]"), "-") + "@" + PRIVATE_RELAY_DOMAIN else email
+        val shownEmail = if (hide) "$accountId@$PRIVATE_RELAY_DOMAIN" else email
         // Apple's relay addresses are always verified.
         val verified = hide || form.containsKey("verified")
         val code = provider.signingKey.sign(
@@ -197,8 +207,8 @@ class TestProvider(
     private fun token(kind: Kind, request: HttpRequest): HttpResponse {
         val form = parseForm(request.body)
         val provider = secret()
-        val (clientId, clientSecret) = clientCredentials(request, form)
-        if (clientId != TEST_PROVIDER_CLIENT_ID || !sameText(clientSecret, provider.accessCode)) {
+        val clientId = clientId(request, form)
+        if (clientId != TEST_PROVIDER_CLIENT_ID) {
             log("test provider: ${kind.path} token refused, client not accepted")
             return json(401, error("invalid_client"))
         }
@@ -256,8 +266,8 @@ class TestProvider(
         )
     }
 
-    /** Client id and secret from the Basic header, or from the form (`client_secret_post`). */
-    private fun clientCredentials(request: HttpRequest, form: Map<String, String>): Pair<String, String> {
+    /** The client id from the Basic header, or from the form (`client_secret_post`). */
+    private fun clientId(request: HttpRequest, form: Map<String, String>): String {
         val header = request.headers["authorization"]
         if (header != null && header.startsWith("Basic ", ignoreCase = true)) {
             val decoded = try {
@@ -265,10 +275,9 @@ class TestProvider(
             } catch (e: IllegalArgumentException) {
                 ""
             }
-            val (id, secret) = decoded.split(':', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-            return URLDecoder.decode(id, UTF_8) to URLDecoder.decode(secret, UTF_8)
+            return URLDecoder.decode(decoded.substringBefore(':'), UTF_8)
         }
-        return form["client_id"].orEmpty() to form["client_secret"].orEmpty()
+        return form["client_id"].orEmpty()
     }
 
     private fun userInfo(kind: Kind, request: HttpRequest): HttpResponse {
