@@ -103,7 +103,8 @@ export class FitnessStack extends Stack {
         host: ADDRESSES[props.environmentName].authHost,
         certificate: props.authCertificate,
         zone: domainHostedZone(this, 'AuthZone'),
-        after: this.webHosting.aliasA,
+        // The web address's A record (COMP-8 names it `AliasA`); there is none without a web certificate.
+        after: this.webHosting.node.tryFindChild('AliasA'),
         webCallbackUrl: `${this.webHosting.origin}/`,
       },
     });

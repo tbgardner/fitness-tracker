@@ -88,8 +88,6 @@ export class FitnessWebHosting extends Construct {
   readonly distribution: Distribution;
   /** The web app's origin, the web host, or the distribution's generated address: the only origin the HTTP API's CORS configuration allows (DES-001 §9). */
   readonly origin: string;
-  /** Only with a web address: its A record, which the sign-in address's domain waits for (ARCH-004 D-2). */
-  readonly aliasA?: ARecord;
   /** Only when the stack was built with a web app folder. */
   readonly deployment?: BucketDeployment;
 
@@ -129,7 +127,7 @@ export class FitnessWebHosting extends Construct {
     if (props.domain) {
       const zone = domainHostedZone(this);
       const target = RecordTarget.fromAlias(new CloudFrontTarget(this.distribution));
-      this.aliasA = new ARecord(this, 'AliasA', { zone, recordName: props.domain.webHost, target });
+      new ARecord(this, 'AliasA', { zone, recordName: props.domain.webHost, target });
       new AaaaRecord(this, 'AliasAaaa', { zone, recordName: props.domain.webHost, target });
       redirectHosts.forEach((host, index) => {
         new ARecord(this, `RedirectAliasA${index}`, { zone, recordName: host, target });
