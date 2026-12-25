@@ -647,3 +647,36 @@ entries:
     that passes the property; Q-TASK-14-1 is closed on PLAN-004/TASK-14''s change request as resolved by FLC-075'
   link: '#757 merged (1d40cae)'
   status: to_confirm
+- id: D-49
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-1 — SA-4 — kept the old constructor of RequestAccountDeletion (it ignores `accounts`),
+    so that tests/acceptance-helper's stand-in compiles. A fast-lane change should move it to the new constructor and then
+    remove the old one.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-50
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-2 — SA-3 — the 202 answer carries appleAccessRemoved:false until PLAN-004/TASK-30 adds
+    the revoker.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-51
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-3 — SA-2 — the 422 CONFIRMATION_MISMATCH message is "Invalid input"; the Architecture
+    gives no specific message.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-52
+  at: '2026-12-25T22:16:08Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-17
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+  risk: sensitive code
