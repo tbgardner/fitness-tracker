@@ -25,6 +25,11 @@ export interface FitnessStackProps extends StackProps {
    * environment's web host (D-3, §3.1); otherwise at the distribution's own generated address.
    */
   readonly webCertificate?: ICertificate;
+  /**
+   * The environment's certificate for the sign-in address from its edge stack (ARCH-004 D-2). When given, the pool gets the
+   * Apple and Google providers, the custom domain `authHost` and OAuth on both app clients (D-1).
+   */
+  readonly authCertificate?: ICertificate;
 }
 
 /**
@@ -81,17 +86,25 @@ export class FitnessStack extends Stack {
     }
     // Both stacks: rejects a sign-up without the privacy-notice attribute (DES-001 D-7, PLAN-001/TASK-59).
     this.preSignUp = new PreSignUp(this, 'PreSignUp', { code: backendLambdaCode(this) });
-    this.identity = new FitnessUserPool(this, 'Identity', {
-      environmentName: props.environmentName,
-      preSignUp: this.preSignUp.function,
-      customEmailSender: this.codeCatcher && { function: this.codeCatcher.function, key: this.codeCatcher.key },
-    });
+    // Before the user pool: the sign-in address's domain waits for the web address's A record (ARCH-004 D-2).
     this.webHosting = new FitnessWebHosting(this, 'WebHosting', {
       webAppDir: this.node.tryGetContext(webAppDirContextKey(props.environmentName)),
       domain: props.webCertificate && {
         webHost: ADDRESSES[props.environmentName].webHost,
         redirectHosts: ADDRESSES[props.environmentName].redirectHosts,
         certificate: props.webCertificate,
+      },
+    });
+    this.identity = new FitnessUserPool(this, 'Identity', {
+      environmentName: props.environmentName,
+      preSignUp: this.preSignUp.function,
+      customEmailSender: this.codeCatcher && { function: this.codeCatcher.function, key: this.codeCatcher.key },
+      signIn: props.authCertificate && {
+        host: ADDRESSES[props.environmentName].authHost,
+        certificate: props.authCertificate,
+        zone: domainHostedZone(this, 'AuthZone'),
+        after: this.webHosting.aliasA,
+        webCallbackUrl: `${this.webHosting.origin}/`,
       },
     });
     this.httpApi = new FitnessHttpApi(this, 'Api', {
@@ -136,6 +149,8 @@ export class FitnessStack extends Stack {
     new CfnOutput(this, 'UserPoolId', { value: this.identity.userPool.userPoolId });
     new CfnOutput(this, 'MobileAppClientId', { value: this.identity.mobileClient.userPoolClientId });
     new CfnOutput(this, 'WebAppClientId', { value: this.identity.webClient.userPoolClientId });
+    // ARCH-004 §3.1: the host of the sign-in address (D-2), for the app builds.
+    if (this.identity.domain) new CfnOutput(this, 'AuthDomain', { value: ADDRESSES[props.environmentName].authHost });
     new CfnOutput(this, 'ApiUrl', { value: this.httpApi.url });
     // The web app's address (COMP-8), where the browser e2e tests open it.
     new CfnOutput(this, 'WebAppUrl', { value: this.webHosting.origin });

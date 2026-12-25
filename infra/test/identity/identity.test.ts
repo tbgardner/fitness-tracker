@@ -121,7 +121,7 @@ describe.each(ENVIRONMENTS)('%s user pool (D-7)', (env) => {
     });
   });
 
-  test('two public app clients, mobile and web: SRP, prevent user existence errors, token revocation, no OAuth', () => {
+  test('two public app clients, mobile and web: SRP, prevent user existence errors, token revocation (OAuth: see social-sign-in.test.ts)', () => {
     template.resourceCountIs('AWS::Cognito::UserPoolClient', 2);
     for (const client of ['mobile', 'web']) {
       template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
@@ -131,8 +131,6 @@ describe.each(ENVIRONMENTS)('%s user pool (D-7)', (env) => {
         ExplicitAuthFlows: ['ALLOW_USER_SRP_AUTH', 'ALLOW_REFRESH_TOKEN_AUTH'],
         PreventUserExistenceErrors: 'ENABLED',
         EnableTokenRevocation: true,
-        AllowedOAuthFlows: Match.absent(),
-        CallbackURLs: Match.absent(),
       });
     }
   });
