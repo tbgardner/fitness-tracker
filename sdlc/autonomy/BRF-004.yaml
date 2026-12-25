@@ -351,3 +351,14 @@ entries:
   link: sdlc/reviews/gates/FLC-071-v1-r1.yaml
   status: to_confirm
   task: TASK-16
+- id: D-25
+  at: '2026-12-25T13:39:50Z'
+  kind: flc_done
+  subject: FLC-071
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: AuthError has the two new cases, and
+    the app compiles with an exhaustive `when` that has no else branch; The values of the two strings are the words of UXD-004
+    §5, and auth_error_account_exists is unchanged; Lint and all existing tests pass, without TASK-16''s work; sdlc validators
+    pass; With main merged into TASK-16''s branch, completeProviderSignIn returns the two cases as AuthError and TASK-16''s
+    tests pass there; Q-TASK-16-1 is closed on PLAN-004/TASK-16''s change request as resolved by FLC-071'
+  link: '#714 merged (0875534)'
+  status: to_confirm
