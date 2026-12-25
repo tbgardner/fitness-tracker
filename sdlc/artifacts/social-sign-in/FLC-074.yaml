@@ -4,7 +4,7 @@ id: FLC-074
 version: 1
 type: maintenance          # test tooling of the dev stack only; no AC, rule or NFR states it and no product behaviour changes
 title: "Let the test provider pass on a posted name and picture"
-status: draft                    # draft | in_review | approved | done | rejected
+status: approved                    # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-004/Q-TASK-22-2, PLAN-004/Q-TASK-22-3]
 origin: >
   PLAN-004/TASK-22's Q-TASK-22-2 (needs_change_in COMP-13, blocking: no). TC-1.5.1 needs a Google account with the name 'Test Provider'
@@ -81,7 +81,7 @@ task:
     - "Q-TASK-22-3 is closed on PLAN-004/TASK-22's change request, citing FLC-074 and the class comment of ProviderAccountsTest"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }   # always
   # pm: not needed for maintenance
 
 links:
