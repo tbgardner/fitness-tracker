@@ -1,0 +1,25 @@
+# PLAN-005/TASK-35 — runbook: try the result, time it, accept production
+
+Executor: human (Tiberiu, PM and tech lead), `when: final`. Depends on every agent task. No agent runs the production deployment.
+Definition of done (PLAN-005): the Outputs table is filled in, and logging one exercise with 3 sets takes at most 45 seconds on a phone.
+
+## Steps
+1. **Demo on dev**, on an iPhone, an Android phone and a desktop browser. Start a workout with Pull-Up and Lat Pulldown, mark a drop, close the app and come back: "Continue workout" opens it. Save it: the calendar is back at once and shows the sets.
+2. Switch to flight mode and save another workout: the day says "Not saved". Switch the connection on and choose "Try again": the workout is there once.
+3. **Time it** as in runbooks/TASK-1.md, three times, on the same phone.
+4. **Screen reader** (VoiceOver or TalkBack): the picker's cards, a drop, "Saving workout…" and "Not saved" are read as words.
+5. **Earlier data:** open a workout with Weighted Pull-Up from before the change. It says Pull-Up, with the same sets.
+6. **Production:** `gh workflow run deploy.yml --ref main -f deploy_prod=true`, and approve the run after its tests. Look at step 5 again on production.
+7. **Test builds:** make new Android and iPhone test builds. The ones from before this change can't show the exercise list any more (ARCH-005 §13).
+8. In the following month, read the AWS bill: the product stays within $10.
+9. `sdlc/run --plan PLAN-005 confirm TASK-35`.
+
+## Outputs
+| What | Name | Where |
+|---|---|---|
+| Times in seconds, next to those of TASK-1 | to fill in | this table |
+| iPhone, Android and browser demo | date and result, to fill in | this table |
+| Screen-reader pass | date and findings, to fill in | this table |
+| Production deployment | run and date, to fill in | this table |
+| New test builds | version numbers, to fill in | Play internal testing, TestFlight |
+| AWS cost of the month after | amount, to fill in | this table |
