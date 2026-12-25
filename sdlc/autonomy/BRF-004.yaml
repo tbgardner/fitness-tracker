@@ -453,3 +453,31 @@ entries:
     If the pinned text differs, the linking task changes this constant.'
   link: https://github.com/tbgardner/fitness-tracker/pull/732
   status: to_confirm
+- id: D-36
+  at: '2026-12-25T16:52:20Z'
+  kind: decision
+  subject: PLAN-004/TASK-8
+  text: '(standing answer) **Q-TASK-8-2** (status: answered, blocking: no, answer: "SA-7: the stack output `TestProviderUrl`
+    is not read; the tests reach the stand-in''s page by following Cognito''s redirects, and CDK gives that output a hashed
+    name that is not stable. Only `AuthDomain` was added to dev-stack.json").'
+  link: https://github.com/tbgardner/fitness-tracker/pull/735
+  status: to_confirm
+- id: D-37
+  at: '2026-12-25T16:52:20Z'
+  kind: decision
+  subject: PLAN-004/TASK-8
+  text: '(agent) **Q-TASK-8-1** (status: answered, blocking: no): COMP-6 has no `AppleAccessRevoker` interface or `federation`
+    package yet, so `FakeAppleAccessRevoker` and the synthetic events are standalone. Options: (a) the later test task that
+    writes TC-6.3.2, TC-6.5.1 and TC-7.2.1 adapts the fake to the interface once COMP-6 has it. It also adds `projects.backend`
+    to `tests/acceptance/build.gradle.kts`, which COMP-11 owns. (b) A separate harness task at that point. Pick: (a). The
+    interface and the cases that need it arrive together, so a separate task would add nothing.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/735
+  status: to_confirm
+- id: D-38
+  at: '2026-12-25T16:52:20Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-8
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/735
+  status: to_confirm
+  risk: sensitive code

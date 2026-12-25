@@ -1,0 +1,147 @@
+id: REV-TASK-8-r1
+type: review
+task: PLAN-004/TASK-8
+change_request: "pull request #735"
+commit: "71c487d97b1de8df5f26d852d4c0cdb51fde46d2"
+round: 1
+date: 2026-12-25
+packet: "06f76f1a11a92f1dbcdcb17625aa89f278805bd87d65b85281c6f719e002ba4f"
+agents:
+  author: "implementation-test@7 (Claude Code / Claude Opus 5.5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; Android and web builds; Kotlin unit tests; CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui); integration runs post-deployment, not here
+  cases: pass              # no cases assigned (tests: [], writes_tests: [])
+  contract: pass
+  security_scan: pass
+  scope: pass              # only COMP-11 paths plus infra test role, deploy.yml dev-stack.json step and acceptance build file
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: []
+  test_cases: []           # task tests: [] and writes_tests: []
+  architecture_conformance:
+    - id: "ARCH-004 §3.1 provider sheet"
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/support/ProviderApp.kt:30 RedirectFollowerSheet implements ProviderSheet"
+        - "ProviderApp.kt:58-70 ProviderSignIn built with the sheet as a required argument"
+        - "ProviderApp.kt:80-92 beginProviderSignIn, drive the redirects and the page, completeProviderSignIn"
+    - id: "ARCH-004 D-8 stand-in page driven like a user"
+      verdict: met
+      evidence:
+        - "support/StandInPage.kt:113-126 fills accountId, email, accessCode, verified, hide and action; matches backend/src/main/kotlin/io/github/tbgardner/fitness/backend/testprovider/Page.kt renderAuthorizePage field names and button values signin/cancel/fail"
+        - "support/StandInPage.kt:36-50 access code read from fiare/dev/test-provider, never printed"
+    - id: "ARCH-004 D-8 fixed accounts (nine, each one user a month)"
+      verdict: not_met
+      evidence: ["F-1"]
+    - id: "ARCH-004 D-8 reset to not accepted"
+      verdict: met
+      evidence:
+        - "support/PoolUsers.kt:60-70 AdminDeleteUserAttributes custom:privacy_version and DeleteItem USER#<sub>/PROFILE; account kept"
+    - id: "ARCH-004 §9 IAM test role dev-only grants"
+      verdict: met
+      evidence:
+        - "infra/lib/test-role.ts:97 AdminDeleteUserAttributes on the dev pool ARN only"
+        - "infra/lib/test-role.ts:103 DeleteItem on the dev data table ARN"
+        - "infra/test/test-role.test.ts:30-35 ADMIN_CALLS includes AdminDeleteUserAttributes; the by-resource check at test-role.test.ts:274-276 allows it only to the test role (and the API and deletion roles)"
+        - "infra/test/test-role.test.ts:284-286 prod stack has no test role"
+    - id: "TST-004 nfr_approach CP-004/NFR-2 log capture"
+      verdict: met
+      evidence:
+        - "support/LogCapture.kt:21-38 tees System.out and System.err; backend logs through println (backend/.../deletion/RequestAccountDeletion.kt:75, testprovider/TestProviderHandler.kt:52)"
+        - "LogCapture.kt:44-48 failure names the entry, never the value"
+    - id: "ARCH-004 D-6 fake AppleAccessRevoker and synthetic Apple events"
+      verdict: met
+      evidence:
+        - "support/AppleFederation.kt:21-35 FakeAppleAccessRevoker with REMOVED / NOT_REMOVED"
+        - "support/AppleFederation.kt:43-99 InboundFederation_ExternalProvider event, refresh_token in request.attributes.tokenResponse, made-up token"
+  findings:
+    - id: F-1
+      severity: major
+      about: "ARCH-004 D-8 fixed accounts; TST-004 paid_services (Cognito OIDC users <= 45); support/PoolUsers.kt:126; harness/ProviderHarnessSmokeTest.kt:30"
+      text: >-
+        fixedStandInAccount derives the stand-in account id from a hash of a per-test key (FixedAccounts.email), and the smoke
+        test, which shows 'the way the integration cases will run', passes FixedAccounts.callerKey(). As a result every test, and
+        every slot, gets its own TestGoogle_/TestApple_ user. D-8 names nine fixed provider accounts in all, each serving a group
+        of cases (TST-004 test_data: new.provider1 serves TC-1.1.1, TC-1.3.1, TC-1.4.1, TC-1.5.1, TC-4.6.2, TC-4.7.1 and TC-5.x),
+        and the budget 9 + 6 + 6 x 5 = 45 is exact. Followed as shown, the case tasks would make roughly one billed user per
+        case and reach the stand-in's cap of 45. The smoke test alone already adds a 10th fixed user, 'smoke.google', in every
+        post-deployment run. TST-004 says such a run 'adds none', and with it the month's reserve dev-destructive run no longer
+        has 6 units left. Under _shared.md §9a, more units than the §11.2 estimate is not allowed. The author noted this under
+        Noticed but did not fix it, and the fix is inside the task's paths.
+      suggestion: >-
+        Give the harness the nine D-8 accounts as named fixed accounts, with stable account ids and emails that don't depend on
+        the calling test (for example an enum keyed by the D-8 number and the TST-004 case email, tagged with the slot only).
+        Let fixedStandInAccount take one of them instead of a per-test key. Have the smoke test use one of the nine, for example
+        (7), the TestGoogle notice-step account new.provider1, whose reset is exactly what it exercises. Then the smoke test adds
+        no billed user.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "support/LogCapture.kt:23"
+      text: >-
+        `synchronized(lock) { }` is an empty block, so nothing serialises captures. Two captures that overlap would restore each
+        other's streams wrongly, while the KDoc says 'one capture at a time'.
+      suggestion: "Hold a Mutex (kotlinx.coroutines.sync) for the whole capture, or fail fast when a capture is already active."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "support/AppleFederation.kt:85-95"
+      text: >-
+        The synthetic event puts `idToken` under `request` and `sub`, `email` and `email_verified` straight under
+        `request.attributes`. D-6 pins only `request.attributes.tokenResponse` and Apple's id as `idToken.sub`. Cognito's
+        inbound-federation event, as I understand it, nests `idToken` and `userInfo` inside `request.attributes`; I could not check
+        the AWS documentation in this run. If the COMP-6 trigger follows the real shape, TC-1.5.2 and TC-6.3.2 would start from an
+        event it doesn't read.
+      suggestion: >-
+        Put idToken (and userInfo) under request.attributes as the real event does, or note in the KDoc that the first pinned
+        test of ARCH-004 §13 confirms the shape and that the case task adjusts it.
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "support/ProviderApp.kt:44"
+      text: >-
+        RedirectFollowerSheet maps only StandInException to CouldNotOpen. A network failure (IOException from HttpClient.send)
+        escapes the sheet instead of becoming CouldNotOpen, the result §3.1 gives a sheet that can't open.
+      suggestion: "Also catch java.io.IOException there and return CouldNotOpen."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "infra/lib/test-role.ts:103"
+      text: >-
+        DeleteItem is granted on the whole dev table, not only on the profile item that §9 names. IAM can't restrict by sort key,
+        and the existing BatchWriteItem grant already allows the same deletes, so nothing new is exposed. Dev holds only test data.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Q-TASK-8-1, Q-TASK-8-2"
+      text: >-
+        Q-TASK-8-2 (SA-7: read AuthDomain, not TestProviderUrl) is an internal choice inside the task's paths and fits SA-7.
+        Q-TASK-8-1 (a standalone fake revoker until COMP-6 has the interface) is reasonable. Its option (a) leaves the later case
+        task to add projects.backend to the acceptance build, which COMP-11 owns, so that is consistent.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Definition of done: the smoke test on dev and every existing integration test"
+      text: >-
+        Not provable in the pull-request pipeline. These run in the post-deployment job from main. The driver was checked by
+        reading it against the stand-in's real page (Page.kt, TestProvider.kt answer()): hidden fields, field names, the
+        accountId character set ('smoke.google.fixed-integration-<hash>' fits [A-Za-z0-9._-]{1,64}), and the 302 to Cognito's
+        idpresponse, then to fiare://auth/callback.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
