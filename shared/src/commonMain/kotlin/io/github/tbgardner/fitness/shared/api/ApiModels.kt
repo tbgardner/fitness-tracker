@@ -36,9 +36,20 @@ data class ProfileDto(
     val privacyAcceptedAt: Instant,
 )
 
-/** Schema `AccountDeletionRequest`. [confirmEmail] must equal the account's email (SPEC-001/US-3.AC-2). */
+/** Schema `AccountDeletionRequest` (ARCH-004 D-5). [confirmation] must be the word DELETE in any capitalisation (CP-004/BR-6). */
 @Serializable
-data class AccountDeletionRequestDto(val confirmEmail: String)
+data class AccountDeletionRequestDto(val confirmation: String)
+
+/**
+ * Schema `AccountDeletionAccepted` (ARCH-004 D-5). [appleAccessRemoved] is false only for an Apple account whose access Apple did
+ * not end, so the app tells the user to remove Fiare in their Apple account settings (CP-004/US-6.AC-5).
+ */
+@Serializable
+data class AccountDeletionAcceptedDto(val appleAccessRemoved: Boolean)
+
+/** Schema `AcceptPrivacyNoticeRequest` (ARCH-004 D-4). [privacyNoticeVersion] is the version the user was shown. */
+@Serializable
+data class AcceptPrivacyNoticeRequestDto(val privacyNoticeVersion: String)
 
 /** Schema `Exercise`. */
 @Serializable
@@ -142,6 +153,9 @@ enum class ErrorCode {
     @SerialName("DUPLICATE_NAME")
     DUPLICATE_NAME,
 
-    @SerialName("EMAIL_MISMATCH")
-    EMAIL_MISMATCH,
+    @SerialName("CONFIRMATION_MISMATCH")
+    CONFIRMATION_MISMATCH,
+
+    @SerialName("PRIVACY_NOTICE_REQUIRED")
+    PRIVACY_NOTICE_REQUIRED,
 }

@@ -1,13 +1,14 @@
 package io.github.tbgardner.fitness.backend.deletion
 
 import io.github.tbgardner.fitness.backend.api.ApiError
-import io.github.tbgardner.fitness.backend.api.ApiResponse
 import io.github.tbgardner.fitness.backend.api.Caller
 import io.github.tbgardner.fitness.backend.api.Operation
-import io.github.tbgardner.fitness.backend.profile.AccountDirectory
+import io.github.tbgardner.fitness.backend.api.jsonResponse
+import io.github.tbgardner.fitness.shared.api.AccountDeletionAcceptedDto
 import io.github.tbgardner.fitness.shared.api.AccountDeletionRequestDto
 import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.ErrorCode
+import io.github.tbgardner.fitness.shared.validation.isDeletionConfirmed
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -21,7 +22,7 @@ import kotlinx.serialization.json.putJsonObject
 /** For a rejected input for which SPEC-001 and DES-001 give no message. */
 private const val INVALID_INPUT_MESSAGE = "Invalid input"
 
-/** Reads the request body. `AccountDeletionRequest` allows other properties (DES-001.openapi.yaml), so they are ignored. */
+/** Reads the request body. `AccountDeletionRequest` allows other properties (ARCH-004.openapi.yaml), so they are ignored. */
 private val RequestJson = Json(from = ApiJson) { ignoreUnknownKeys = true }
 
 /** The metric of DES-001 §9 "Failed account deletions", in CloudWatch's embedded metric format; the alarm of COMP-10 watches it. */
@@ -63,25 +64,30 @@ fun interface DeletionStarter {
 }
 
 /**
- * `requestAccountDeletion` — POST /profile/deletion (DES-001 AP-8, §9): when `confirmEmail` is the account's email
- * (SPEC-001/US-3.AC-2), the account is disabled and then the deletion function is started, both before the 202 answer. The email
- * is read from the user pool, because the access token carries none. A repeated request, with a token that is still valid, starts
- * the deletion again, which is harmless. An account that no longer exists has no email to match.
+ * `requestAccountDeletion` — POST /profile/deletion (ARCH-004 D-5, CP-004/BR-6): when `confirmation` is the word DELETE in any
+ * capitalisation, compared as typed (the validator of COMP-1), the account is disabled and then the deletion function is
+ * started, both before the 202 answer. Anything else is 422 `CONFIRMATION_MISMATCH`; a body that is not an
+ * `AccountDeletionRequest`, the old `confirmEmail` body included, is 422 `VALIDATION_ERROR`. The email is not read. A repeated
+ * request, with a token that is still valid, starts the deletion again, which is harmless.
+ *
+ * The answer is `{"appleAccessRemoved": false}` until the task that ends an Apple account's access (PLAN-004/TASK-30) adds the
+ * revoker and with it the real value; no Apple access is ended here, so the value is not true (SA-3).
  */
 class RequestAccountDeletion(
-    private val accounts: AccountDirectory,
     private val disabler: AccountDisabler,
     private val starter: DeletionStarter,
     private val log: (String) -> Unit = ::println,
 ) {
     fun operation() = Operation("requestAccountDeletion", "POST /profile/deletion") { request ->
-        request(request.caller, confirmEmailOf(request.body))
-        ApiResponse(202, "")
+        val confirmation = confirmationOf(request.body)
+        if (!isDeletionConfirmed(confirmation)) {
+            throw ApiError(422, ErrorCode.CONFIRMATION_MISMATCH, INVALID_INPUT_MESSAGE, "$.confirmation")
+        }
+        start(request.caller)
+        jsonResponse(202, AccountDeletionAcceptedDto.serializer(), AccountDeletionAcceptedDto(appleAccessRemoved = false))
     }
 
-    private fun request(caller: Caller, confirmEmail: String) {
-        val email = accounts.find(caller.username)?.email
-        if (email != confirmEmail) throw ApiError(422, ErrorCode.EMAIL_MISMATCH, INVALID_INPUT_MESSAGE, "$.confirmEmail")
+    private fun start(caller: Caller) {
         disabler.disable(caller.username)
         val deletion = AccountDeletion(caller.userId, caller.username)
         try {
@@ -94,8 +100,8 @@ class RequestAccountDeletion(
         }
     }
 
-    private fun confirmEmailOf(body: String?): String = try {
-        RequestJson.decodeFromString(AccountDeletionRequestDto.serializer(), body.orEmpty()).confirmEmail
+    private fun confirmationOf(body: String?): String = try {
+        RequestJson.decodeFromString(AccountDeletionRequestDto.serializer(), body.orEmpty()).confirmation
     } catch (e: SerializationException) {
         throw ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE)
     }
