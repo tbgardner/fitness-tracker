@@ -130,3 +130,39 @@ entries:
   cost: 0.4023834
   unit: usd_estimate
   outcome: done
+- kind: agent
+  at: '2026-12-25T10:00:14Z'
+  phase: architecture
+  subject: ARCH-004
+  round: null
+  role: gate-reviewer@3
+  runtime: Claude Code 2.1.358
+  packet: f042cd42be0857d8317d3c9092ded7ed5b6f8259bd6a3f330308d6aa15a6fdf3
+  duration_s: 141
+  models:
+    claude-opus-5-5:
+      input: 19
+      output: 13759
+      cache_read: 660634
+      cache_write: 89568
+  cost: 1.1239268
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-25T10:06:26Z'
+  phase: architecture
+  subject: BRF-004
+  round: null
+  role: architecture@4
+  runtime: Claude Code 2.1.358
+  packet: 6052be33dd1c20df84e3e229863cb75bd15095ec943274553a63ae00005555f7
+  duration_s: 126
+  models:
+    claude-sonnet-5-5:
+      input: 12
+      output: 16481
+      cache_read: 602885
+      cache_write: 117850
+  cost: 0.6965224999999999
+  unit: usd_estimate
+  outcome: done
