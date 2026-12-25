@@ -24,16 +24,24 @@ and headers (show only the domain), and never paste a password, code or token.
 4. Take the screenshots.
 
 ## Record
+Evidence, from Tiberiu's screenshots of 2026-12-25; codes and addresses are hidden in the copies kept here:
+- The sign-up email, received at 07:23 (UTC+2): [evidence/TC-4.1.1-sign-up-email-2026-12-25.png](evidence/TC-4.1.1-sign-up-email-2026-12-25.png). The original shows 6 digits.
+- The new code asked for on the code entry shown after sign-up, received at 07:38 (UTC+2): [evidence/TC-4.1.1-new-code-after-sign-up-2026-12-25.png](evidence/TC-4.1.1-new-code-after-sign-up-2026-12-25.png), whose original shows 6 digits, and Gmail's summary of its headers with the subject: [evidence/TC-4.1.1-new-code-after-sign-up-headers-2026-12-25.png](evidence/TC-4.1.1-new-code-after-sign-up-headers-2026-12-25.png).
+- The new code in "Verify your email", received at 07:40 (UTC+2): [evidence/TC-4.1.1-new-code-verify-your-email-2026-12-25.png](evidence/TC-4.1.1-new-code-verify-your-email-2026-12-25.png). The original shows 6 digits. Tiberiu sent it in reply to the request for this step, without naming the step.
+- The password reset code, received at 07:41 (UTC+2): [evidence/TC-4.1.1-password-reset-2026-12-25.png](evidence/TC-4.1.1-password-reset-2026-12-25.png). The original shows 6 digits.
+
+The last two screenshots don't show the subject. Tiberiu read it and confirmed that all the code emails come from no-reply@fiare.app with the subject "Verify your new Fiare account".
+
 | Action | Sender is "Fiare" <no-reply@fiare.app> | Subject names "Fiare", not "Fitness tracker" | 6-digit code | Rest as in CP-001 |
 |---|---|---|---|---|
-| Sign up | | | | |
-| New code on the code entry shown after sign-up | | | | |
-| New code in "Verify your email" for a pending account | | | | |
-| Password reset code | | | | |
+| Sign up | yes | yes, "Verify your new Fiare account" | yes | yes, the body is Cognito's standard text "The verification code to your new account is" and the code |
+| New code on the code entry shown after sign-up | yes | yes, "Verify your new Fiare account" | yes | yes, same body as the sign-up email |
+| New code in "Verify your email" for a pending account | yes | yes, "Verify your new Fiare account" | yes | yes, same body as the sign-up email |
+| Password reset code | yes | yes, "Verify your new Fiare account" | yes | yes, same body as the sign-up email |
 
 ## Result
 Where the PM records it: this file (Outputs table of the TASK-31 runbook: "Sign-off of TC-4.1.1").
 
-- Result (confirmed / not confirmed): 
-- PM name: 
-- Date: 
+- Result (confirmed / not confirmed): confirmed
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-25

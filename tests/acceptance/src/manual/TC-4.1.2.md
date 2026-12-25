@@ -25,15 +25,17 @@ and headers (show only the domain), and never paste a password, code or token.
 4. Save the lines as evidence.
 
 ## Record
+Evidence, from Tiberiu's screenshot of 2026-12-25: Gmail's summary of the headers of the sign-up email received at 07:23 (UTC+2), with the recipient hidden: [evidence/TC-4.1.2-headers-2026-12-25.png](evidence/TC-4.1.2-headers-2026-12-25.png).
+
 | Check | Value in the headers | pass |
 |---|---|---|
-| SPF | | |
-| DKIM | | |
-| DMARC | | |
+| SPF | PASS, IP 69.169.224.5 | yes |
+| DKIM | PASS, domain fiare.app | yes |
+| DMARC | PASS | yes |
 
 ## Result
 Where the PM records it: this file (Outputs table of the TASK-31 runbook: "Sign-off of TC-4.1.2").
 
-- Result (confirmed / not confirmed): 
-- PM name: 
-- Date: 
+- Result (confirmed / not confirmed): confirmed
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-25

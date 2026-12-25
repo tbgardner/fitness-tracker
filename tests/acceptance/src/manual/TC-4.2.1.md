@@ -25,15 +25,20 @@ and headers (show only the domain), and never paste a password, code or token.
 4. Check that the user is logged in. Take the screenshots.
 
 ## Record
+Evidence, from Tiberiu's screenshots of 2026-12-25:
+- The sign-up email, received at 07:23 (UTC+2): [evidence/TC-4.1.1-sign-up-email-2026-12-25.png](evidence/TC-4.1.1-sign-up-email-2026-12-25.png).
+- The app logged in, on the Calendar, with a workout saved at 07:24: [evidence/TASK-31-saved-workout-2026-12-25.png](evidence/TASK-31-saved-workout-2026-12-25.png). Tiberiu confirmed the same day what it does not show: the sign-up was on https://fiare.app, the code was entered without reloading the page, and the workout was saved from that same account.
+- The SES identities list, read about ten minutes after the sign-up: [evidence/TC-4.2.1-ses-identities-2026-12-25.png](evidence/TC-4.2.1-ses-identities-2026-12-25.png). Its only entry is the domain fiare.app; no email address is listed.
+
 | Check | Result |
 |---|---|
-| Address was not an SES identity before | |
-| Email arrived | |
-| Account verified, user logged in, no restart | |
+| Address was not an SES identity before | yes, the list holds no email address, only the domain fiare.app |
+| Email arrived | yes, on 2026-12-25 at 07:23 (UTC+2) |
+| Account verified, user logged in, no restart | yes |
 
 ## Result
 Where the PM records it: this file (Outputs table of the TASK-31 runbook: "Sign-off of TC-4.2.1").
 
-- Result (confirmed / not confirmed): 
-- PM name: 
-- Date: 
+- Result (confirmed / not confirmed): confirmed
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-25
