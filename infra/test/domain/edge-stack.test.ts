@@ -10,14 +10,26 @@ describe.each(ENVIRONMENTS)('edge stack of %s', (environmentName) => {
     env: { account: '111111111111', region: EDGE_REGION },
   });
   const template = Template.fromStack(stack);
-  const { webHost, redirectHosts } = ADDRESSES[environmentName];
+  const { webHost, redirectHosts, authHost } = ADDRESSES[environmentName];
 
   test('is in us-east-1', () => {
     expect(stack.region).toBe('us-east-1');
   });
 
-  test('has one DNS-validated certificate for the web host (and the redirect hosts)', () => {
-    template.resourceCountIs('AWS::CertificateManager::Certificate', 1);
+  test('has two certificates: the web host\'s and the sign-in address\'s', () => {
+    template.resourceCountIs('AWS::CertificateManager::Certificate', 2);
+  });
+
+  test('has a DNS-validated certificate for the sign-in address, with authHost as its main name (ARCH-004 D-2)', () => {
+    template.hasResourceProperties('AWS::CertificateManager::Certificate', {
+      DomainName: authHost,
+      ValidationMethod: 'DNS',
+      DomainValidationOptions: [Match.objectLike({ DomainName: authHost, HostedZoneId: HOSTED_ZONE_ID })],
+    });
+    expect(stack.authCertificate).toBeDefined();
+  });
+
+  test('has an unchanged DNS-validated certificate for the web host (and the redirect hosts)', () => {
     template.hasResourceProperties('AWS::CertificateManager::Certificate', {
       DomainName: webHost,
       ValidationMethod: 'DNS',
@@ -48,4 +60,6 @@ test('dev certificate is for dev.fiare.app only; prod has fiare.app with www.fia
   expect(ADDRESSES.dev.redirectHosts).toEqual([]);
   expect(ADDRESSES.prod.webHost).toBe('fiare.app');
   expect(ADDRESSES.prod.redirectHosts).toEqual(['www.fiare.app']);
+  expect(ADDRESSES.dev.authHost).toBe('auth.dev.fiare.app');
+  expect(ADDRESSES.prod.authHost).toBe('auth.fiare.app');
 });
