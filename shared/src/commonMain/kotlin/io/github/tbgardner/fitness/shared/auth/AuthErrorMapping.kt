@@ -26,6 +26,10 @@ private const val NOT_AUTHORIZED = "NotAuthorizedException"
 private const val USER_NOT_FOUND = "UserNotFoundException"
 private const val INVALID_PARAMETER = "InvalidParameterException"
 private const val EXPIRED_CODE = "ExpiredCodeException"
+private const val LAMBDA_VALIDATION = "UserLambdaValidationException"
+
+/** The message the pre-sign-up trigger refuses a password sign-up with when the email has a provider account (ARCH-004 D-3). */
+private const val ACCOUNT_EXISTS_MESSAGE = "ACCOUNT_EXISTS"
 
 /**
  * True when resendCode or startPasswordReset must answer *code sent*, so that the result never reveals whether the email has an
@@ -38,6 +42,8 @@ internal fun meansCodeSent(operation: CognitoOperation, code: String): Boolean =
 /** The auth error of a Cognito exception [code] in [operation]. */
 internal fun authErrorOf(operation: CognitoOperation, code: String, message: String = ""): AuthError {
     when (operation) {
+        CognitoOperation.SignUp ->
+            if (code == LAMBDA_VALIDATION && ACCOUNT_EXISTS_MESSAGE in message) return AuthError.AccountExists
         CognitoOperation.SignIn ->
             when (code) {
                 NOT_AUTHORIZED ->
