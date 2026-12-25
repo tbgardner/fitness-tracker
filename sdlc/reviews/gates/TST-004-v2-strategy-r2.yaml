@@ -1,0 +1,64 @@
+id: GATE-TST-004-v2-strategy-r2
+type: gate
+artifact: TST-004
+version: 2
+part: strategy
+round: 2
+date: 2026-12-25
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: test-design@4
+outcome: approve
+summary: Re-checked the strategy part against the TST rules, the test-design card's run 3c Musts, ARCH-004 v1 (D-3, D-6, D-8,
+  §3.2, §8, §11.2) and CP-004 v2, and the round-2 diff (b722333) against each round-1 finding. G-1 to G-7 are all resolved.
+  TC-7.2.1 is now at integration with a fake revoker that succeeds, as TC-6.3.2 is. The six new-user ids have their own `user+newuser-<key>`
+  emails, apart from the fixed accounts. The cases' given/when/then are unchanged; only TC-7.2.1's level moved. It is still
+  40 of 42 automated (95.2%). Paid services and the cap of 45 match §11.2, and no new cost, secret, account or identity change
+  is added. Two minor points are left, and neither blocks.
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: strategy.levels.integration / TC-7.2.1
+  text: TC-7.2.1 asserts "no token item is left". Unlike TC-6.3.2, the strategy doesn't seed an `APPLETOKEN#` item for the
+    hidden-delete account, and the stand-in gives none (ARCH-004/D-6, D-8). So the assertion holds even when deletion leaves
+    the item behind.
+  fix: Seed the token item for the hidden-delete account with a synthetic Apple event, as TC-6.3.2 does. Or drop the "no token
+    item is left" clause from TC-7.2.1's strategy text and leave that proof to TC-6.3.2.
+- id: G-2
+  severity: note
+  where: strategy.levels.integration / TC-7.2.1
+  text: TC-7.2.1's "logged out" clause is left to TC-6.4.1, a Google deletion at e2e. The client's logout after a 202 does
+    not depend on the provider, so this is sound (SA-5). The test agent should name that link in the test's comment.
+  fix: None needed.
+earlier_findings:
+- id: GATE-TST-004-v2-strategy-r1/G-1
+  resolved: true
+  evidence: 'TC-7.2.1 level is integration. levels.integration runs it with a fake AppleAccessRevoker that succeeds, sending
+    only DELETE and asserting `appleAccessRemoved: true`, no sign-in and no data. levels.e2e says that no e2e case asserts
+    the Apple clause, and why (fix option a).'
+- id: GATE-TST-004-v2-strategy-r1/G-2
+  resolved: true
+  evidence: test_data gives the six new-user ids their own `user+newuser-<key>@example.com` emails, which never equal a fixed
+    account's email (D-3(c)). TC-6.3.2 and TC-6.4.1 are mapped to apple-delete and google-delete, not to fixed accounts 1
+    and 2.
+- id: GATE-TST-004-v2-strategy-r1/G-3
+  resolved: true
+  evidence: levels.unit names the backend unit tests (COMP-6, package `presignup`) for the trigger's join, drop and refuse
+    decisions, apart from the COMP-1 tests.
+- id: GATE-TST-004-v2-strategy-r1/G-4
+  resolved: true
+  evidence: 'nfr_approach NFR-2: the integration tests of the trigger, gate and deletion capture the log output and fail on
+    a token, code, secret, Apple refresh token or email (ARCH-004 §8).'
+- id: GATE-TST-004-v2-strategy-r1/G-5
+  resolved: true
+  evidence: 'levels.ui: TC-6.5.1''s server part is at integration, and the message is shown in a ui test with the API faked
+    to `appleAccessRemoved: false`.'
+- id: GATE-TST-004-v2-strategy-r1/G-6
+  resolved: true
+  evidence: 'test_data: the new.apple account''s email is new.apple@example.com, and TC-1.2.1''s new.provider2@example.com
+    is mapped to it by the tag.'
+- id: GATE-TST-004-v2-strategy-r1/G-7
+  resolved: true
+  evidence: Q-3 affects now lists all six cases, TC-4.1.1 and TC-4.2.1 included.
+needs_human: null

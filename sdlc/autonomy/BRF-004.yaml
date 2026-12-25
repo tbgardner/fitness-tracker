@@ -32,3 +32,52 @@ entries:
     with two minor findings.'
   link: sdlc/reviews/gates/TST-004-v2-cases-r1.yaml
   status: to_confirm
+- id: D-3
+  at: '2026-12-25T10:22:50Z'
+  kind: decision
+  subject: TST-004 v2 (Q-1)
+  text: 'The fixed accounts that are joined (ARCH-004/D-8 accounts 4, 5 and 6) can be joined only once: Cognito lets a provider
+    identity be linked only before its first sign-in, and the dev test role has no call to unlink it. So TC-3.1.1, TC-3.2.1
+    and TC-3.5.1 prove the join on the first run on a pool, and on later runs prove signing in to the account that was joined.
+    Options: (a) accept this; (b) add a dev-only grant to unlink (AdminDisableProviderForUser) to the test role, so every
+    run joins again (an Architecture change); (c) a new user per run (6 more billed users a month, outside the cap). — Decided
+    by the agent (to confirm): (a). Options: (b), (c). Why: no change to the approved Architecture or to the billed-user cap;
+    the decisions of the join are also unit-tested against a faked Cognito on every pull request, and a fresh dev pool or
+    the first run proves the real join once.'
+  link: sdlc/artifacts/social-sign-in/TST-004.yaml
+  status: to_confirm
+- id: D-4
+  at: '2026-12-25T10:22:50Z'
+  kind: decision
+  subject: TST-004 v2 (Q-2)
+  text: 'How is "no second account exists" asserted? Options: (a) the same `sub` for the password account and the account
+    a provider sign-in lands in, read with AdminGetUser and the API; (b) a ListUsers count by email, which the test role is
+    not granted in ARCH-004 §9. — Decided by the agent (to confirm): (a). Options: (b). Why: a second account would have another
+    `sub`, and it needs no new permission.'
+  link: sdlc/artifacts/social-sign-in/TST-004.yaml
+  status: to_confirm
+- id: D-5
+  at: '2026-12-25T10:22:50Z'
+  kind: decision
+  subject: TST-004 v2 (Q-3)
+  text: 'Cases with an iOS example (TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1, TC-4.1.1, TC-4.2.1) can''t be driven on iOS in
+    the pipeline: the on-demand simulator run can''t drive the provider''s sheet and is not part of acceptance (FLC-034).
+    Options: (a) the shared ui and e2e runs cover Android and the web, and the iOS rows are confirmed by the PM''s real-account
+    check on an iPhone; (b) leave the iOS rows untested. — Decided by the agent (to confirm): (a), as TST-001 covers iOS by
+    the PM''s demo (FLC-034, FLC-035). Options: (b). Why: ARCH-004 §10.2 already holds a real sign-in on iOS in the final
+    human task.'
+  link: sdlc/artifacts/social-sign-in/TST-004.yaml
+  status: to_confirm
+- id: D-6
+  at: '2026-12-25T10:22:50Z'
+  kind: gate_approval
+  subject: TST-004 v2 (strategy)
+  text: 'approved by the AI gate in place of the tech_lead: Re-checked the strategy part against the TST rules, the test-design
+    card''s run 3c Musts, ARCH-004 v1 (D-3, D-6, D-8, §3.2, §8, §11.2) and CP-004 v2, and the round-2 diff (b722333) against
+    each round-1 finding. G-1 to G-7 are all resolved. TC-7.2.1 is now at integration with a fake revoker that succeeds, as
+    TC-6.3.2 is. The six new-user ids have their own `user+newuser-<key>` emails, apart from the fixed accounts. The cases''
+    given/when/then are unchanged; only TC-7.2.1''s level moved. It is still 40 of 42 automated (95.2%). Paid services and
+    the cap of 45 match §11.2, and no new cost, secret, account or identity change is added. Two minor points are left, and
+    neither blocks.'
+  link: sdlc/reviews/gates/TST-004-v2-strategy-r2.yaml
+  status: to_confirm
