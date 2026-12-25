@@ -5,11 +5,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The confirmation word of CP-004/BR-6 and ARCH-004 D-5. `tc_6_1_1_…` is TC-6.1.1 (dots are not valid in a method name on every target). */
+/** The confirmation word of CP-004/BR-6 and ARCH-004 D-5. `tst_004_tc_6_1_1_…` is TST-004 TC-6.1.1 (dots are not valid in a method name on every target). */
 class ConfirmationWordTest {
     /** TC-6.1.1: the four rows of the case, with their exact data. The account type makes no difference to the validator. */
     @Test
-    fun tc_6_1_1_theWordIsAcceptedInAnyCapitalisation() {
+    fun tst_004_tc_6_1_1_theWordIsAcceptedInAnyCapitalisation() {
         val rows =
             listOf(
                 "password account" to "DELETE",
