@@ -5,20 +5,20 @@
 id: TST-004
 type: test
 title: "Fiare — sign in with Apple and Google"
-version: 3
-status: approved
+version: 4
+status: draft
 parents:
   - id: CP-004
     version: 2   # cases are written from this
   - id: ARCH-004
-    version: 2   # strategy and levels are based on this
+    version: 4   # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test-design agent)"
 created: 2026-12-25
 updated: 2026-12-25
 approvals:
   cases: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }       # PM
-  strategy: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }    # tech lead
+  strategy: { by: null, at: null }    # tech lead
 
 strategy:
   levels:
@@ -105,17 +105,25 @@ strategy:
       real devices and accounts (an iPhone, an Android phone, a browser; the PM's Apple and Google accounts) — the manual
       cases, on dev first
   paid_services:
-    - { service: "Cognito (dev), OpenID Connect users of the stand-in", levels: [integration, e2e], per_run: "billed users a month <= 45 (9 fixed accounts + 6 ids of the new-user cases + 6 per dev-destructive run x at most 5 runs), inside the 50 free, $0; a post-deployment run adds none, one dev-destructive run adds 6; the stand-in refuses a sign-in past 45 (ARCH-004 §11.2)" }
+    - { service: "Cognito (dev), OpenID Connect users of the stand-in", levels: [integration, e2e], per_run: "billed users a month <= 45 (10 fixed provider ids + 6 ids of the new-user cases + 6 per dev-destructive run x 4 planned runs = 40), inside the 50 free, $0; a reserve fifth run starts only when the count shows at least 6 units left; a post-deployment run adds none, one dev-destructive run adds 6; the stand-in refuses a sign-in past 45 (ARCH-004 §11.2)" }
     - { service: "Cognito (dev), password and real-provider users", levels: [integration, e2e], per_run: "the existing fixed accounts and the sign-up cap of FLC-046 and FLC-047; $0, no increase" }
     - { service: "Secrets Manager", levels: [integration, e2e], per_run: "three named secrets, $1.20 a month in all, none created by a run (ARCH-004 §11.2)" }
     - { service: "Apple, Google, Cognito (prod)", levels: [manual], per_run: "real accounts by hand at acceptance, <= 10 users, $0; never from a test or a pipeline job" }
   test_data: >
     Accounts and codes follow TST-001's strategy: a fixed account per test or group of tests, with the case's email made
     stable by a tag (user+fixed-<slot>-<key>@example.com), codes from the dev code catcher for password accounts, the
-    monthly sign-up cap (FLC-047). Provider accounts are the stand-in's, with account ids that carry the same tag; every
+    monthly sign-up cap (FLC-047). Provider accounts are the stand-in's. The fixed provider accounts are one set shared by
+    every level and run slot, with the tag `user+fixed-<key>@example.com` and no slot; the account id is the tagged local
+    part. Tests that reset or clean a shared fixed account (notice-step resets, removing workouts) must not run at the
+    same time as another run that uses the same account. The task that adds such cases to an overlapping pipeline run
+    (the release-matrix browser jobs, post-deployment acceptance-dev, the integration level) runs them one after
+    another, for example with `max-parallel: 1` for the jobs that run provider cases. A concurrency group is not
+    enough, because it cancels queued jobs beyond one. A password account joined to a provider identity (ARCH-004/D-8
+    accounts 4 and 5) has the provider's email, so it takes the same slotless tag; password accounts that are not
+    linked keep their slot tag, as they are not billed provider users. Every
     email is on example.com, and the hidden Apple address is `<id>@privaterelay.example.com`, never a real
-    appleid.com address (the case texts' `privaterelay.appleid.com` is an example of the form). The nine fixed provider
-    accounts and what each serves are those of ARCH-004/D-8: new.provider1 (TC-1.1.1, TC-1.3.1, TC-1.4.1, TC-1.5.1,
+    appleid.com address (the case texts' `privaterelay.appleid.com` is an example of the form). The ten fixed provider
+    accounts (nine accounts; both@example.com has a Google id and an Apple id) and what each serves are those of ARCH-004/D-8: new.provider1 (TC-1.1.1, TC-1.3.1, TC-1.4.1, TC-1.5.1,
     TC-4.6.2, TC-4.7.1, TC-5.x; Google, notice step), new.apple (TC-1.2.1, TC-1.5.2; Apple, notice step; its email is
     new.apple@example.com, the address of TC-1.5.2, and TC-1.2.1's new.provider2@example.com is mapped to it by the tag),
     returning.google (TC-2.1.1, TC-2.3.1, TC-2.4.1, TC-2.4.2), returning.apple (TC-2.2.1, TC-2.4.2), the hidden-email
@@ -594,3 +602,13 @@ changelog:
       Strategy only, for ARCH-004 v2 (the sign-in addresses auth.fiare.app and auth.dev.fiare.app instead of Cognito prefix
       domains) - the infra checks of regions and domains, and the name of dev's address. The cases and their levels are
       unchanged. v2 was approved by the AI gate on 2026-12-25
+  - version: 4
+    date: 2026-12-25
+    author: "Claude (test design agent, sdlc/run revise), for the tech lead"
+    change: >-
+      Strategy only, for ARCH-004 v4 and the answers to TASK-9's Q-TASK-9-2 and Q-TASK-9-3: the paid-services count is
+      10 fixed provider ids + 6 new-user ids + 6 per dev-destructive run x 4 planned runs = 40 of the cap of 45, with a
+      reserve fifth run only when at least 6 units are left; test_data names the ten fixed provider accounts as one set
+      shared by every level and run slot (tag user+fixed-<key>@example.com, no slot) and says that tests that reset or
+      clean a shared account run one after another. The cases are unchanged. v3 was approved on cases: 2026-12-25 by AI
+      gate (gate-reviewer@3, claude-opus-5-5); strategy: 2026-12-25 by AI gate (gate-reviewer@3, claude-opus-5-5)
