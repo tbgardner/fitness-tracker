@@ -148,10 +148,11 @@ class ProviderSignIn internal constructor(
      * Completes the sign-in from the [callback] address: signed in, [AuthError.ProviderCancelled] or [AuthError.ProviderFailed].
      * For the one silent retry of D-3 the sign-in address is opened again through [open], which gives the next callback address,
      * or null when the sheet can't open or is closed (then the result is [AuthError.ProviderFailed]). The user sees nothing of it.
+     * [open] is required, so that no caller can skip the retry.
      */
     suspend fun completeProviderSignIn(
         callback: String,
-        open: suspend (address: String) -> String? = { null },
+        open: suspend (address: String) -> String?,
     ): AuthResult<AuthSuccess.SignedIn> {
         val first = step(callback)
         if (first !is Step.Retry) return (first as Step.Done).result
@@ -171,7 +172,11 @@ class ProviderSignIn internal constructor(
             } catch (e: Exception) {
                 return failed
             }
-        if (parameters["state"] != pending.state) return failed
+        if (parameters["state"] != pending.state) {
+            // A stray callback must not end the sign-in in progress: keep it for the real one.
+            store.save(pending)
+            return failed
+        }
         val error = parameters["error"]
         if (error != null) return failureOf(error, parameters["error_description"].orEmpty(), pending)
         val code = parameters["code"] ?: return failed

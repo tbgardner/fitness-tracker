@@ -34,6 +34,8 @@ class ProviderSignInTest {
 
     private fun rig(status: HttpStatusCode = HttpStatusCode.OK, body: String = TOKENS) = Rig(config, status, body)
 
+    private suspend fun ProviderSignIn.complete(callback: String) = completeProviderSignIn(callback) { null }
+
     private fun callback(vararg parameters: Pair<String, String>) =
         "fiare://auth/callback?" + parameters.joinToString("&") { (name, value) -> "$name=$value" }
 
@@ -83,7 +85,7 @@ class ProviderSignInTest {
         val start = rig.client.beginProviderSignIn(IdentityProvider.Google)
         val challenge = Url(start.address).parameters["code_challenge"]
 
-        assertEquals(signedIn, rig.client.completeProviderSignIn(callback("code" to "abc%2B1", "state" to start.state)))
+        assertEquals(signedIn, rig.client.complete(callback("code" to "abc%2B1", "state" to start.state)))
 
         val (url, body) = rig.requests.single()
         assertEquals("https://auth.example.com/oauth2/token", url)
@@ -101,32 +103,33 @@ class ProviderSignInTest {
     fun aCallbackWithAnotherStateIsProviderFailedAndStoresNothing() = runTest {
         val rig = rig()
         rig.client.beginProviderSignIn(IdentityProvider.Apple)
-        assertEquals(failed, rig.client.completeProviderSignIn(callback("code" to "abc", "state" to "other")))
+        assertEquals(failed, rig.client.complete(callback("code" to "abc", "state" to "other")))
         assertTrue(rig.requests.isEmpty())
         assertTrue(rig.stored.isEmpty())
     }
 
     @Test
-    fun aCallbackWithoutAStateOrWithoutAPendingSignInIsProviderFailed() = runTest {
+    fun aCallbackWithoutAStateIsProviderFailedAndKeepsTheSignInInProgress() = runTest {
         val rig = rig()
         val start = rig.client.beginProviderSignIn(IdentityProvider.Apple)
-        assertEquals(failed, rig.client.completeProviderSignIn(callback("code" to "abc")))
-        // The pending sign-in is used up: a callback with the right state, later, is refused too.
-        assertEquals(failed, rig.client.completeProviderSignIn(callback("code" to "abc", "state" to start.state)))
-        assertTrue(rig.requests.isEmpty())
-        assertTrue(rig.stored.isEmpty())
+        assertEquals(failed, rig.client.complete(callback("code" to "abc")))
+        // A stray callback does not use up the sign-in in progress: the real callback still signs in.
+        assertEquals(signedIn, rig.client.complete(callback("code" to "abc", "state" to start.state)))
+        // A completed sign-in is used up: the same callback again is refused.
+        assertEquals(failed, rig.client.complete(callback("code" to "abc", "state" to start.state)))
+        assertEquals(1, rig.requests.size)
     }
 
     @Test
     fun anAddressThatIsNotAnAddressIsProviderFailed() = runTest {
         val rig = rig()
         rig.client.beginProviderSignIn(IdentityProvider.Apple)
-        assertEquals(failed, rig.client.completeProviderSignIn("http://[::1"))
+        assertEquals(failed, rig.client.complete("http://[::1"))
     }
 
     private suspend fun errorResult(vararg extra: Pair<String, String>, rig: Rig = rig()): AuthResult<AuthSuccess.SignedIn> {
         val start = rig.client.beginProviderSignIn(IdentityProvider.Google)
-        return rig.client.completeProviderSignIn(callback("state" to start.state, *extra))
+        return rig.client.complete(callback("state" to start.state, *extra))
     }
 
     @Test
@@ -192,7 +195,7 @@ class ProviderSignInTest {
         val rig = rig()
         val first = rig.client.beginProviderSignIn(IdentityProvider.Google)
         // No way to open the sheet (the default): ProviderFailed.
-        assertEquals(failed, rig.client.completeProviderSignIn(callback("state" to first.state, *linkedError)))
+        assertEquals(failed, rig.client.complete(callback("state" to first.state, *linkedError)))
         val second = rig.client.beginProviderSignIn(IdentityProvider.Google)
         val result =
             rig.client.completeProviderSignIn(callback("state" to second.state, *linkedError)) { address ->
@@ -205,7 +208,7 @@ class ProviderSignInTest {
     fun aTokenCallThatFailsIsProviderFailedAndStoresNothing() = runTest {
         suspend fun result(rig: Rig): AuthResult<AuthSuccess.SignedIn> {
             val start = rig.client.beginProviderSignIn(IdentityProvider.Google)
-            return rig.client.completeProviderSignIn(callback("code" to "c", "state" to start.state))
+            return rig.client.complete(callback("code" to "c", "state" to start.state))
         }
         val bad =
             listOf(
@@ -228,7 +231,7 @@ class ProviderSignInTest {
         val engine = MockEngine { error("offline") }
         val client = ProviderSignIn(config, InMemoryPendingProviderSignInStore(), engine) { error("no tokens expected") }
         val start = client.beginProviderSignIn(IdentityProvider.Google)
-        assertEquals(failed, client.completeProviderSignIn(callback("code" to "c", "state" to start.state)))
+        assertEquals(failed, client.complete(callback("code" to "c", "state" to start.state)))
     }
 
     @Test
@@ -236,7 +239,7 @@ class ProviderSignInTest {
         val idToken = token("""{"sub":"$USER_ID"}""")
         val rig = rig(body = """{"access_token":"$ACCESS","id_token":"$idToken","refresh_token":"r"}""")
         val start = rig.client.beginProviderSignIn(IdentityProvider.Apple)
-        assertEquals(signedIn, rig.client.completeProviderSignIn(callback("code" to "c", "state" to start.state)))
+        assertEquals(signedIn, rig.client.complete(callback("code" to "c", "state" to start.state)))
         assertEquals("", rig.stored.single().email)
     }
 
@@ -257,7 +260,7 @@ class ProviderSignInTest {
         val provider = ProviderSignIn(config, client, InMemoryPendingProviderSignInStore(), engine)
         assertEquals(SessionState.SignedOut, client.session.value)
         val start = provider.beginProviderSignIn(IdentityProvider.Google)
-        assertEquals(signedIn, provider.completeProviderSignIn(callback("code" to "c", "state" to start.state)))
+        assertEquals(signedIn, provider.complete(callback("code" to "c", "state" to start.state)))
         assertEquals(SessionState.SignedIn(USER_ID, EMAIL), client.session.value)
         assertEquals(StoredTokens(ACCESS, ID_TOKEN, "refresh-1", USER_ID, EMAIL), storage.read())
     }
