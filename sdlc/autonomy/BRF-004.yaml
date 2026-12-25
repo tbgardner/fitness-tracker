@@ -298,3 +298,15 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/702
   status: to_confirm
   risk: unsettled question
+- id: D-20
+  at: '2026-12-25T12:55:07Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-10
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/e2e/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ios/AccountE2eTest.kt,
+    tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/AccountE2eTest.kt, tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/AccountE2eTest.kt,
+    tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/SignUpE2eTest.kt, tests/acceptance/src/e2eProd/kotlin/io/github/tbgardner/fitness/acceptance/e2eprod/ProdAddressesE2eProdTest.kt,
+    tests/acceptance/src/infra/domain-gate-mail.test.ts, tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/account/DeletedAccountTokenTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/account/AccountDeletionUiTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/706
+  status: to_confirm
+  risk: changed tests

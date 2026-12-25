@@ -1,0 +1,80 @@
+id: REV-TASK-10-r1
+type: review
+task: PLAN-004/TASK-10
+change_request: "pull request #706"
+commit: "f206ce4e32a2e4817a21d5b10d379659dfd99a4a"
+round: 1
+date: 2026-12-25
+packet: "67c7d3a41315db941f8de85d916b04a1852d0d8af87ab78146c37975569fa6f2"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend); Kotlin (iOS) skipped
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate; no case assigned to this task
+  contract: pass           # Acceptance gate (contract)
+  security_scan: pass      # pr-pipeline success (secret scan in the pipeline)
+  scope: pass              # sdlc validators / check_change.py: only COMP-11 paths under tests/acceptance/src
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # covers is empty
+  test_cases: []           # tests and writes_tests are empty
+  retired_cases:
+    - { id: TST-001/TC-1.5.1, verdict: retired, evidence: ["tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/SignUpE2eTest.kt: tc_1_5_1 removed; a grep for tc_1_5_1 or a bare TC-1.5.1 finds only TST-003's tst_003_tc_1_5_1 (ProdAddressesE2eProdTest.kt:99)"] }
+    - { id: TST-001/TC-3.2.1, verdict: retired, evidence: ["tests/acceptance/src/ui/.../ui/account/AccountDeletionUiTest.kt deleted; tc_3_2_x is found only as tst_002_tc_3_2_1 (CalendarButtonAndDotsUiTest.kt:115), a TST-002 case"] }
+    - { id: TST-001/TC-3.2.2, verdict: retired, evidence: ["AccountDeletionUiTest.kt deleted (same file as TC-3.2.1)"] }
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/integration/.../support/ApiUser.kt:33-42: requestDeletion(typed) POSTs {\"confirmation\":\"<typed>\"} as JSON with the user's bearer token, built with buildJsonObject, with no shared DTO"
+        - "ApiUser.kt:90: the fresh-account clean-up sends DELETE"
+        - "DeletedAccountTokenTest.kt:17: TC-3.1.2 deletes with DELETE and asserts 202, the contract's status; the steps and assertions after it are unchanged against origin/main"
+        - "ui/support/AccountScreens.kt:37 \"Type DELETE to confirm\"; AccountScreens.kt:78-90: the fake accepts DELETE ignoring case, otherwise 422 CONFIRMATION_MISMATCH"
+        - "e2eBrowser/.../support/AccountJourney.kt:17,36-39 and e2eBrowser/.../AccountE2eTest.kt:35; e2e/ios/AccountE2eTest.kt:33,99; e2eAndroid/android/AccountE2eTest.kt:25,91: the field is \"Type DELETE to confirm\" and DELETE is typed; the other TC-3.1.1 steps and assertions are unchanged"
+        - "grep of tests/acceptance/src: no AccountDeletionRequestDto, confirmEmail, EMAIL_MISMATCH or \"Confirm your email\""
+  definition_of_done:
+    - { item: "TC-1.5.1, TC-3.2.1, TC-3.2.2 removed", verdict: met, evidence: ["see retired_cases"] }
+    - { item: "Other deletion tests move to DELETE, steps and assertions kept", verdict: met, evidence: ["see D-5 evidence; diff of the six files changes only the confirmation step"] }
+    - { item: "No reference to the old deletion; every level compiles", verdict: met, evidence: ["grep: no matches", "pipeline: Acceptance tests (compile all levels, helper, ui) success"] }
+    - { item: "ApiUser.kt helper for any typed text", verdict: met, evidence: ["ApiUser.kt:33 requestDeletion(typed: String): Int"] }
+    - { item: "No other acceptance test changes", verdict: met, evidence: ["ProdAddressesE2eProdTest.kt:102 (a failure-message label only), domain-gate-mail.test.ts:10 (a comment), Journey.kt:307 (a comment): no assertion or data changed; needed so that check_change.py does not read them as the retired TST-001 cases"] }
+    - { item: "Pull-request pipeline green; lint, type checks, existing tests; sdlc validators", verdict: met, evidence: ["pr-pipeline success; Kotlin lint success; sdlc validators success"] }
+  findings:
+    - id: F-1
+      severity: note
+      about: "tests/acceptance/src/integration/.../support/ApiUser.kt:85-94"
+      text: "The clean-up deletion now returns a status and no longer throws on a non-2xx answer. A 422 is ignored silently, as the caught exception was before. The fixture's Cognito admin delete (SignUpFixture.close, SignUpFixture.kt:128) still removes the fresh user, so no account is left behind, even against dev before TASK-17."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/e2eBrowser/.../e2e/SignUpE2eTest.kt"
+      text: "As the author noted, fixedEmail, prepareFixed and seeOffer may have no caller now that tc_1_5_1 is gone. TST-004's TC-4.6.1 (TASK-24 or later) may reuse seeOffer."
+      suggestion: "Leave them for the task that writes the TST-004 account-exists e2e test."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/ui/.../support/AccountScreens.kt:78-80"
+      text: "The fake API throws instead of answering 422 VALIDATION_ERROR when the body is not JSON, or when confirmation is not a primitive. The shared client always sends JSON, so no ui test reaches this path today."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TST-001/TC-3.1.1, TC-3.1.2"
+      text: "These fail against dev until TASK-17 is merged and deployed, as the task states (Q-5). The post-deployment job is started by hand from main, so no automatic run is broken by this merge alone."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
