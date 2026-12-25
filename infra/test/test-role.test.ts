@@ -139,7 +139,7 @@ describe('dev stack test role', () => {
     });
   });
 
-  test('allows only dynamodb:Query on fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool, and Query and BatchWriteItem on fitness-dev (FLC-046)', () => {
+  test('allows only dynamodb:Query on fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool, Query and BatchWriteItem on fitness-dev (FLC-046), and GetSecretValue on the secret of the stand-in provider (ARCH-004 D-8)', () => {
     const [role] = Object.values(roles);
     expect(role.Properties.ManagedPolicyArns).toBeUndefined();
     expect(role.Properties.PermissionsBoundary).toBeUndefined();
@@ -166,6 +166,12 @@ describe('dev stack test role', () => {
               Effect: 'Allow',
               Action: ['dynamodb:Query', 'dynamodb:BatchWriteItem'],
               Resource: { 'Fn::GetAtt': [logicalId(s, s.table.table), 'Arn'] },
+            },
+            {
+              Sid: 'ReadTestProviderAccessCode',
+              Effect: 'Allow',
+              Action: 'secretsmanager:GetSecretValue',
+              Resource: { Ref: logicalId(s, s.testProvider!.secret as never) },
             },
           ],
         },

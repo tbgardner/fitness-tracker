@@ -11,6 +11,7 @@ import { FitnessUserPool } from './identity/fitness-user-pool';
 import { MailForwarder } from './identity/email/mail-forwarder';
 import { SenderIdentity } from './identity/email/sender-identity';
 import { PreSignUp } from './identity/pre-sign-up';
+import { TestProvider } from './identity/test-provider/test-provider';
 import { LOG_RETENTION, LogRetentionAspect } from './observability/log-retention';
 import { AccountDeletionFunction } from './service/account-deletion-function';
 import { API_HANDLER, ApiFunction } from './service/api-function';
@@ -45,8 +46,8 @@ export function webAppDirContextKey(environmentName: EnvironmentName): string {
  * One stack per environment (DES-001 D-9, §10): the DynamoDB table (COMP-7), the Cognito user pool and its app clients (COMP-4,
  * COMP-9, PLAN-001/TASK-9), the HTTP API with a JWT authorizer for that pool (COMP-5) and 14-day retention on every log group
  * (COMP-10), and the web hosting (COMP-8, PLAN-001/TASK-11) whose CloudFront address is the API's only CORS origin (DES-001 §9).
- * The dev stack also has the dev code catcher (DES-001 §10) and the test role that reads its codes (§9, PLAN-001/TASK-12);
- * the prod stack never has either (§9).
+ * The dev stack also has the dev code catcher (DES-001 §10) and the test role that reads its codes (§9, PLAN-001/TASK-12), and the
+ * stand-in provider for tests with its secret (ARCH-004 D-8, PLAN-004/TASK-4); the prod stack never has any of them (§9).
  * Behind the API is the one API function (COMP-6, lib/service, PLAN-001/TASK-28), which starts the account-deletion function
  * asynchronously (DES-001 D-4, AP-8, PLAN-001/TASK-32).
  */
@@ -63,6 +64,8 @@ export class FitnessStack extends Stack {
   readonly codeCatcher?: CodeCatcher;
   /** Dev stack only. */
   readonly testRole?: TestRole;
+  /** Dev stack only (ARCH-004 D-8, COMP-13): the stand-in provider for tests, its function URL and its secret. */
+  readonly testProvider?: TestProvider;
   /** Prod stack only (ARCH-003 D-7): the SES identity and the sender authentication records. */
   readonly senderIdentity?: SenderIdentity;
   /** Prod stack only (ARCH-003 D-6): inbound mail, its bucket and the forwarder function. */
@@ -75,6 +78,7 @@ export class FitnessStack extends Stack {
 
     if (props.environmentName === 'dev') {
       this.codeCatcher = new CodeCatcher(this, 'CodeCatcher', { code: backendLambdaCode(this) });
+      this.testProvider = new TestProvider(this, 'TestProvider', { code: backendLambdaCode(this), dataTable: this.table.table });
     }
     if (props.environmentName === 'prod') {
       this.senderIdentity = new SenderIdentity(this, 'SenderIdentity', { zone: domainHostedZone(this, 'SenderZone') });
@@ -143,6 +147,7 @@ export class FitnessStack extends Stack {
         codeTable: this.codeCatcher.table,
         userPool: this.identity.userPool,
         dataTable: this.table.table,
+        testProviderSecret: this.testProvider?.secret,
       });
     }
 
