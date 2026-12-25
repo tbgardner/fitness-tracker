@@ -481,3 +481,18 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/735
   status: to_confirm
   risk: sensitive code
+- id: D-39
+  at: '2026-12-25T16:57:44Z'
+  kind: gate_approval
+  subject: FLC-073 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the FLC rules 1, 2, 5 and 6 and the
+    template, and its change (git diff origin/main...HEAD) against the record. Type maintenance fits: one CSP header value
+    of the dev-only test provider (COMP-13, ARCH-004 D-8), no AC, rule or NFR, and no product behaviour changes. Every eligibility
+    check holds. The diff stays in COMP-13''s paths (TestProvider.kt html() and TestProviderTest.kt) and does exactly what
+    `task.change` says: it adds `fiare:` (the scheme of ARCH-004 D-7''s callback) to form-action and leaves the other directives
+    and headers alone. The new test asserts the exact source set, so it fails with the old policy. TestProviderTest (21 tests)
+    and ktlintCheck pass locally. COMP-13 is not `review: human`, and the change adds no cost, account, secret or platform
+    setting.'
+  link: sdlc/reviews/gates/FLC-073-v1-r1.yaml
+  status: to_confirm
+  task: TASK-9

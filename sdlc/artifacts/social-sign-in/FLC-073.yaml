@@ -4,7 +4,7 @@ id: FLC-073
 version: 1
 type: maintenance          # a response header of the dev-only test provider; no AC, rule or NFR states it and no product behaviour changes
 title: "Let the test provider's page redirect to the fiare: callback"
-status: draft                 # draft | in_review | approved | done | rejected
+status: approved                 # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-004/Q-TASK-9-1]
 origin: >
   PLAN-004/TASK-9's Q-TASK-9-1 (needs_change_in COMP-13, blocking: no). The test provider's page (ARCH-004 D-8) is sent with the content
@@ -65,7 +65,7 @@ task:
     - "Q-TASK-9-1 is closed on PLAN-004/TASK-9's change request as resolved by FLC-073"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }   # always
   # pm: not needed for maintenance
 
 links:
