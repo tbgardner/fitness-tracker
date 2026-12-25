@@ -304,7 +304,7 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
         tickPrivacyNotice()
         screenshot("sign-up-filled")
         click(Texts.SIGN_UP)
-        // No wait for a screen here: with an email that has an account the form stays open with an error (TC-1.5.1).
+        // No wait for a screen here: with an email that has an account the form stays open with an error (the account-exists message).
         screenshot("sign-up-submitted")
     }
 

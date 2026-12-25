@@ -22,7 +22,7 @@ import kotlin.test.assertEquals
 private object AccountTexts {
     const val PROFILE = "Profile" // DES-001 §3.2
     const val DELETE_ACCOUNT = "Delete account"
-    const val CONFIRM_EMAIL_FIELD = "Confirm your email"
+    const val CONFIRM_FIELD = "Type DELETE to confirm"
     const val CONFIRM_DELETION = "Confirm deletion"
 }
 
@@ -88,7 +88,7 @@ class AccountE2eTest {
                 // When they confirm account deletion
                 tap(AccountTexts.PROFILE)
                 tap(AccountTexts.DELETE_ACCOUNT)
-                app.typeInto(AccountTexts.CONFIRM_EMAIL_FIELD, account.email)
+                app.typeInto(AccountTexts.CONFIRM_FIELD, "DELETE")
                 app.screenshot("TC-3.1.1", "android-deletion-confirmation")
                 tap(AccountTexts.CONFIRM_DELETION)
 

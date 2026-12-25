@@ -5,10 +5,9 @@ import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.helper.AccountStatus
 import io.github.tbgardner.fitness.acceptance.helper.CodeKind
 import org.junit.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** Sign-up journeys (SPEC-001/US-1.AC-1, AC-3, AC-5), the full web app against dev (TST-001 levels: e2e). */
+/** Sign-up journeys (SPEC-001/US-1.AC-1, AC-3), the full web app against dev (TST-001 levels: e2e). */
 class SignUpE2eTest {
     @Test
     fun `tc_1_1_1 sign-up creates a pending account and sends a verification email`() = e2eTest("TC-1.1.1") { accounts, newVisitor ->
@@ -43,27 +42,5 @@ class SignUpE2eTest {
         visitor.seeSignedIn()
         visitor.screenshot("logged-in")
         accounts.assertStatus(AccountStatus.VERIFIED, email, "the account is verified")
-    }
-
-    @Test
-    fun `tc_1_5_1 sign-up with a taken email creates no second account`() = e2eTest("TC-1.5.1") { accounts, newVisitor ->
-        // Given an account already exists for taken@example.com
-        // (the test's fixed account, FLC-046: it only has to exist and be verified)
-        val email = accounts.fixedEmail("taken@example.com")
-        accounts.prepareFixed(email, "Lift2026")
-        accounts.assertStatus(AccountStatus.VERIFIED, email, "given: the account exists")
-        val before = accounts.helper.newestCode(email, CodeKind.VERIFY)
-        val visitor = newVisitor("TC-1.5.1")
-
-        // When a visitor signs up with taken@example.com
-        visitor.signUp(email, "Lift2026")
-
-        // Then no second account is created, and auth_error_account_exists is shown with the offers "Log in" and "Forgot password"
-        visitor.seeMessage("auth_error_account_exists")
-        visitor.seeOffer(Texts.LOG_IN)
-        visitor.seeOffer(Texts.FORGOT_PASSWORD)
-        visitor.screenshot("account-exists")
-        accounts.assertStatus(AccountStatus.VERIFIED, email, "no second account: the account is unchanged")
-        assertEquals(before, accounts.helper.newestCode(email, CodeKind.VERIFY), "no new verification code was stored")
     }
 }

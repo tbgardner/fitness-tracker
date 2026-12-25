@@ -7,7 +7,7 @@ import { Resource, resourcesOf, synthesisedStacks } from './support/stacks';
 import { flatten } from './support/domain';
 
 // Infra level of TST-003 (PLAN-003/TASK-9): the deploy gate for prod (TC-6.3.1, TC-6.3.2), the mail resources and their
-// regions (TC-3.1.2), the privacy page's contact (TC-3.2.1) and the runbook (TC-5.4.1). Each test says which job, stack or file
+// regions (TC-3.1.2), the privacy page's contact (TST-003 TC-3.2.1) and the runbook (TC-5.4.1). Each test says which job, stack or file
 // it read when it fails.
 
 const CONTACT = 'contact@fiare.app';

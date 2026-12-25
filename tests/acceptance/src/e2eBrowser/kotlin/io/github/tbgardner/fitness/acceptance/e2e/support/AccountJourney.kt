@@ -14,7 +14,7 @@ import kotlin.test.fail
  */
 object AccountTexts {
     const val DELETE_ACCOUNT = "Delete account" // on the Profile screen
-    const val CONFIRM_EMAIL_FIELD = "Confirm your email" // in the dialog
+    const val CONFIRM_FIELD = "Type DELETE to confirm" // in the dialog (ARCH-004 §3.2)
     const val CONFIRM_DELETION = "Confirm deletion" // in the dialog
 }
 
@@ -32,11 +32,11 @@ fun Visitor.logWorkoutWithNewCustomExercise(name: String, reps: Int, weightKg: S
     saveWorkout()
 }
 
-/** From a signed-in screen: the Profile screen, "Delete account", the email typed in the dialog, and "Confirm deletion". */
-fun Visitor.deleteAccount(confirmEmail: String) {
+/** From a signed-in screen: the Profile screen, "Delete account", the word typed in the dialog, and "Confirm deletion". */
+fun Visitor.deleteAccount(typed: String = "DELETE") {
     click(Texts.PROFILE)
     click(AccountTexts.DELETE_ACCOUNT)
-    fill(AccountTexts.CONFIRM_EMAIL_FIELD, confirmEmail)
+    fill(AccountTexts.CONFIRM_FIELD, typed)
     screenshot("deletion-confirmation")
     click(AccountTexts.CONFIRM_DELETION)
 }

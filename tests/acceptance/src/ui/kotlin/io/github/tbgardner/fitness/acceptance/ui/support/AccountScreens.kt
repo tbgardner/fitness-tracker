@@ -5,7 +5,6 @@ package io.github.tbgardner.fitness.acceptance.ui.support
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
-import io.github.tbgardner.fitness.shared.api.AccountDeletionRequestDto
 import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.ProfileDto
@@ -20,6 +19,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -33,7 +34,7 @@ object AccountTexts {
 
     // Proposals (Q-TASK-25-1)
     const val DELETE_ACCOUNT = "Delete account" // on the Profile screen: starts the deletion and opens the confirmation dialog
-    const val CONFIRM_EMAIL_FIELD = "Confirm your email" // in the dialog: the field where the user types their email
+    const val CONFIRM_FIELD = "Type DELETE to confirm" // in the dialog: where the user types the word (ARCH-004 §3.2)
     const val CONFIRM_DELETION = "Confirm deletion" // in the dialog: the button that deletes the account
 }
 
@@ -43,10 +44,10 @@ object AccountTexts {
  */
 class FakeAccountApi(private val email: String) {
     val requests = mutableListOf<Pair<HttpMethod, String>>()
-    val deletions = mutableListOf<AccountDeletionRequestDto>()
+    val deletions = mutableListOf<String>()
 
-    /** The deletions the API accepted (answered 202). The contract answers 422 when confirmEmail differs from the account's email. */
-    val accepted = mutableListOf<AccountDeletionRequestDto>()
+    /** The deletions the API accepted (answered 202). The contract answers 422 CONFIRMATION_MISMATCH when the text is not DELETE. */
+    val accepted = mutableListOf<String>()
 
     private val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
 
@@ -74,14 +75,15 @@ class FakeAccountApi(private val email: String) {
                             headers = json,
                         )
                         path == "/profile/deletion" && request.method == HttpMethod.Post -> {
-                            val body = ApiJson.decodeFromString<AccountDeletionRequestDto>(request.body.toByteArray().decodeToString())
-                            deletions += body
-                            if (body.confirmEmail == email) {
-                                accepted += body
+                            val text = request.body.toByteArray().decodeToString()
+                            val typed = ApiJson.parseToJsonElement(text).jsonObject["confirmation"]?.jsonPrimitive?.content
+                            deletions += typed.orEmpty()
+                            if (typed.equals("DELETE", ignoreCase = true)) {
+                                accepted += typed.orEmpty()
                                 respond("", HttpStatusCode.Accepted)
                             } else {
                                 respond(
-                                    """{"code":"VALIDATION_ERROR","message":"confirmEmail does not match"}""",
+                                    """{"code":"CONFIRMATION_MISMATCH","message":"confirmation does not match"}""",
                                     HttpStatusCode.UnprocessableEntity,
                                     json,
                                 )
