@@ -71,15 +71,16 @@ tasks:
   - The two secrets exist in eu-central-1 under the exact names fiare/identity/google and fiare/identity/apple
   - The prefixes fiare-dev-auth and fiare-prod-auth are free in eu-central-1, or a changed name is written in the Outputs table
 - id: TASK-2
-  title: Add the stand-in provider and the federation package to sdlc/scope.yaml
+  title: Add the stand-in provider, the federation package and contracts/ to sdlc/scope.yaml
   milestone: MS-1
   type: infra
   executor: agent
   size: S
   review: two_ai
-  description: Add COMP-13 to sdlc/scope.yaml with the paths of ARCH-004 §3 (infra/lib/identity/test-provider/**, infra/test/identity/test-provider/**
+  description: 'Add COMP-13 to sdlc/scope.yaml with the paths of ARCH-004 §3 (infra/lib/identity/test-provider/**, infra/test/identity/test-provider/**
     and the backend package testprovider), and the backend package federation to COMP-6. Keep COMP-13 apart from COMP-4 so a task of the stand-in
-    is not reviewed as identity code, unless the overlap of globs forces the narrower form (SA-7).
+    is not reviewed as identity code, unless the overlap of globs forces the narrower form (SA-7). Also add contracts/** to COMP-11''s paths:
+    no component owns contracts/ today, and TASK-15 changes it (the second contract copy).'
   covers: []
   implements:
     operations: []
@@ -97,7 +98,7 @@ tasks:
   - ARCH-004 §3
   - ARCH-004 §4 D-8
   definition_of_done:
-  - sdlc/scope.yaml lists COMP-13 with the three paths and federation under COMP-6
+  - sdlc/scope.yaml lists COMP-13 with the three paths, federation under COMP-6 and contracts/** under COMP-11
   - check_change.py accepts a change that touches only the new paths under COMP-13
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
@@ -560,29 +561,79 @@ tasks:
   - Lint, type checks and existing tests pass
   - sdlc validators pass
 - id: TASK-15
-  title: Add the provider sign-in client to the shared module
+  title: Bring the ARCH-004 contract into contracts/ and read it in the contract tests
   milestone: MS-1
   type: shared
   executor: agent
-  size: M
+  size: S
   review: ai
-  description: In the shared module add beginProviderSignIn and completeProviderSignIn of ARCH-004 §3.1 (authorize address with PKCE and state,
-    token call, mapping of callbacks to ProviderCancelled and ProviderFailed, the one silent retry of D-3), the new error cases and the message
-    keys, the AccountExists mapping of ACCOUNT_EXISTS, and the API client's calls for acceptPrivacyNotice and the 403 PRIVACY_NOTICE_REQUIRED
-    answer. The password sign-in is not changed.
+  description: 'Copy ARCH-004.openapi.yaml to contracts/ARCH-004.openapi.yaml and list it in contracts/sources.yaml as a second copy next to openapi.yaml
+    (the delta of ARCH-004 §6: its operations replace those of ARCH-001 with the same method and path, the others keep their definitions), and
+    add it to the table of contracts/README.md. Change the backend and shared contract tests (their build files and the contract-test loader)
+    to read both files and merge the delta over openapi.yaml. check-contracts.py needs no change: it already checks every copy that sources.yaml
+    names. The copy and sources.yaml are COMP-11 paths from TASK-2 on.'
   covers: []
   implements:
     operations: []
     access_patterns: []
     rules: []
     decisions:
-    - D-1
-    - D-3
-    - D-7
+    - D-4
+    - D-5
   verifies_nfr: []
   components:
   - COMP-1
+  - COMP-6
+  - COMP-11
   tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-2
+  context:
+  - ARCH-004 §6
+  - ARCH-004 §4 D-4
+  - ARCH-004 §4 D-5
+  - ARCH-004.openapi.yaml
+  definition_of_done:
+  - contracts/ARCH-004.openapi.yaml equals ARCH-004.openapi.yaml and is named in contracts/sources.yaml and in the table of contracts/README.md;
+    check-contracts.py passes
+  - The backend and shared contract tests load contracts/openapi.yaml and contracts/ARCH-004.openapi.yaml and merge the second over the first;
+    a test of the loader shows an operation of the delta replacing the product one and an untouched operation keeping its definition
+  - Every existing contract test still passes
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-16
+  title: Add the provider sign-in client and the deletion confirmation to the shared module
+  milestone: MS-1
+  type: shared
+  executor: agent
+  size: M
+  review: ai
+  description: 'In the shared module add beginProviderSignIn and completeProviderSignIn of ARCH-004 §3.1 (authorize address with PKCE and state,
+    token call, mapping of callbacks to ProviderCancelled and ProviderFailed, the one silent retry of D-3), the new error cases and the message
+    keys, the AccountExists mapping of ACCOUNT_EXISTS, and the API client''s calls for acceptPrivacyNotice and the 403 PRIVACY_NOTICE_REQUIRED
+    answer. Also add what D-5 puts in the shared module: the error codes CONFIRMATION_MISMATCH and PRIVACY_NOTICE_REQUIRED in the shared ErrorCode
+    enum (ApiModels.kt), the new deletion request body {confirmation}, and the confirmation-word validator (DELETE in any capitalisation, no trimming)
+    used by the dialog and the backend. The old confirmEmail body and EMAIL_MISMATCH stay for now, so the backend and the app still build; TASK-31
+    removes them once nothing uses them. The password sign-in is not changed.'
+  covers:
+  - CP-004/US-6.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-004/BR-6
+    decisions:
+    - D-1
+    - D-3
+    - D-7
+    - D-5
+  verifies_nfr: []
+  components:
+  - COMP-1
+  tests:
+  - TC-6.1.1
   writes_tests: []
   depends_on: []
   context:
@@ -590,13 +641,21 @@ tasks:
   - ARCH-004 §4 D-1
   - ARCH-004 §4 D-7
   - ARCH-004.openapi.yaml#/paths/~1profile~1privacy-notice
+  - ARCH-004 §4 D-5
+  - ARCH-004.openapi.yaml#/paths/~1profile~1deletion
+  - CP-004/US-6
+  - CP-004/BR-6
   definition_of_done:
+  - 'Test cases pass: TC-6.1.1'
   - 'Unit tests: the address has the parameters of §3.1; a callback with another state is ProviderFailed and stores nothing; access_denied and
     user_cancelled_authorize are ProviderCancelled; any other callback error is ProviderFailed'
   - Unit tests keep the shared module at 100% line and branch coverage
+  - The unit test of TC-6.1.1 has the four rows of the case; the validator refuses DELET, an email address and an empty text, and does not trim
+  - ErrorCode has CONFIRMATION_MISMATCH and PRIVACY_NOTICE_REQUIRED, and the request body {confirmation} exists next to the old one, which still
+    compiles
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-16
+- id: TASK-17
   title: Implement acceptPrivacyNotice and the notice gate
   milestone: MS-1
   type: backend
@@ -604,9 +663,9 @@ tasks:
   size: M
   review: two_ai
   description: 'Add PUT /profile/privacy-notice and its route, and the gate in the API router of D-4: an account that exists, is enabled and has
-    no accepted version gets 403 PRIVACY_NOTICE_REQUIRED on every operation except acceptPrivacyNotice and requestAccountDeletion. acceptPrivacyNotice
-    sets custom:privacy_version, creates the profile and is idempotent. Give the API function AdminUpdateUserAttributes on its stack''s pool and
-    extend the CDK test of admin actions by resource.'
+    no accepted version gets 403 PRIVACY_NOTICE_REQUIRED (the enum value of TASK-16) on every operation except acceptPrivacyNotice and requestAccountDeletion.
+    acceptPrivacyNotice sets custom:privacy_version, creates the profile and is idempotent. Give the API function AdminUpdateUserAttributes on
+    its stack''s pool and extend the CDK test of admin actions by resource.'
   covers:
   - CP-004/US-5.AC-3
   - CP-004/US-5.AC-4
@@ -634,6 +693,8 @@ tasks:
   depends_on:
   - TASK-5
   - TASK-11
+  - TASK-15
+  - TASK-16
   context:
   - ARCH-004 §4 D-4
   - ARCH-004 §5.3 AP-1
@@ -644,13 +705,14 @@ tasks:
   - CP-004/BR-5
   definition_of_done:
   - 'Test cases pass: TC-5.3.1, TC-5.4.1, TC-2.4.2'
-  - Contract tests for getProfile and acceptPrivacyNotice pass against ARCH-004.openapi.yaml, and every other operation accepts the shared 403
+  - Contract tests for getProfile and acceptPrivacyNotice pass against contracts/ARCH-004.openapi.yaml merged over contracts/openapi.yaml (TASK-15),
+    and every other operation accepts the shared 403
   - A joined or password account never gets the 403 (existing integration tests pass)
   - The CDK test of Cognito admin actions by resource lists the new grant
   - The gate logs no email, token or code
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-17
+- id: TASK-18
   title: Add the Apple and Google buttons and the messages to the login and sign-up screens
   milestone: MS-1
   type: mobile
@@ -686,7 +748,7 @@ tasks:
   depends_on:
   - TASK-10
   - TASK-12
-  - TASK-15
+  - TASK-16
   context:
   - UXD-004 §3
   - UXD-004 §5
@@ -702,7 +764,7 @@ tasks:
   - The dependency added for the font is named in gradle/libs.versions.toml with a comment naming this task (CON/P-3)
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-18
+- id: TASK-19
   title: Add the notice step and the Signing in screen
   milestone: MS-1
   type: mobile
@@ -734,9 +796,9 @@ tasks:
   writes_tests: []
   depends_on:
   - TASK-12
-  - TASK-15
   - TASK-16
   - TASK-17
+  - TASK-18
   context:
   - UXD-004 §3
   - UXD-004 §5
@@ -752,7 +814,7 @@ tasks:
   - The accessibility scan has no violation
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-19
+- id: TASK-20
   title: 'Web: redirect to Cognito and complete the sign-in on return'
   milestone: MS-1
   type: web
@@ -780,9 +842,9 @@ tasks:
   depends_on:
   - TASK-13
   - TASK-14
-  - TASK-15
-  - TASK-17
+  - TASK-16
   - TASK-18
+  - TASK-19
   context:
   - UXD-004 §3
   - UXD-004 §5
@@ -797,7 +859,7 @@ tasks:
   - A second use of the same callback address signs nobody in
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-20
+- id: TASK-21
   title: Write the integration cases of provider accounts, stored data and refusals
   milestone: MS-2
   type: test
@@ -840,7 +902,7 @@ tasks:
   - The first call of each pinned Cognito behaviour of ARCH-004 §13 is one of these tests
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-21
+- id: TASK-22
   title: Write the integration cases of joining accounts
   milestone: MS-2
   type: test
@@ -883,7 +945,7 @@ tasks:
   - The cases use the fixed accounts and the victim account id of TST-004 test_data
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-22
+- id: TASK-23
   title: Write the integration cases of account deletion
   milestone: MS-2
   type: test
@@ -923,7 +985,7 @@ tasks:
   - Each test deletes only its own new-user account id and none of the fixed accounts
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-23
+- id: TASK-24
   title: Write the e2e cases of cancel, failure, leaving the notice step and deletion
   milestone: MS-2
   type: test
@@ -963,7 +1025,7 @@ tasks:
   - TC-5.5.1 and TC-6.4.1 can be run apart from the others, by name
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-24
+- id: TASK-25
   title: Write the checklists of the manual cases
   milestone: MS-2
   type: test
@@ -995,7 +1057,7 @@ tasks:
   - Each checklist names its evidence, has a result and date line and uses no real address or personal data
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-25
+- id: TASK-26
   title: 'Pre-sign-up trigger: provider sign-in joins, refuses an unverified email or makes a new account'
   milestone: MS-2
   type: backend
@@ -1038,8 +1100,8 @@ tasks:
   writes_tests: []
   depends_on:
   - TASK-5
-  - TASK-20
   - TASK-21
+  - TASK-22
   context:
   - ARCH-004 §4 D-3
   - ARCH-004 §5.3 AP-3
@@ -1057,7 +1119,7 @@ tasks:
   - The CDK test of Cognito admin actions by resource lists the new grants by role and pool
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-26
+- id: TASK-27
   title: 'Pre-sign-up trigger: drop an unverified sign-up, refuse a password sign-up for a provider email'
   milestone: MS-2
   type: backend
@@ -1094,9 +1156,9 @@ tasks:
   writes_tests: []
   depends_on:
   - TASK-10
-  - TASK-25
-  - TASK-20
+  - TASK-26
   - TASK-21
+  - TASK-22
   context:
   - ARCH-004 §4 D-3
   - ARCH-004 §5.3 AP-5
@@ -1111,7 +1173,7 @@ tasks:
   - The trigger logs no email, password or code
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-27
+- id: TASK-28
   title: 'Inbound federation trigger: keep Apple''s refresh token'
   milestone: MS-2
   type: backend
@@ -1144,9 +1206,9 @@ tasks:
   writes_tests: []
   depends_on:
   - TASK-5
-  - TASK-16
-  - TASK-20
-  - TASK-26
+  - TASK-17
+  - TASK-21
+  - TASK-27
   context:
   - ARCH-004 §4 D-6
   - ARCH-004 §5.1
@@ -1160,17 +1222,16 @@ tasks:
   - 'CDK assertion tests: the trigger is wired in both stacks with the grants limited to APPLETOKEN#*'
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-28
+- id: TASK-29
   title: 'requestAccountDeletion: the confirmation word and the new error codes'
   milestone: MS-2
   type: backend
   executor: agent
   size: M
   review: two_ai
-  description: 'Change requestAccountDeletion to the body {"confirmation": ...} as D-5 says: accept DELETE in any capitalisation, no trimming;
-    answer 422 CONFIRMATION_MISMATCH otherwise and 422 VALIDATION_ERROR for any other body, including the old confirmEmail; replace EMAIL_MISMATCH
-    by CONFIRMATION_MISMATCH and add PRIVACY_NOTICE_REQUIRED in the shared enum. The validator is the one of the shared module. Deletion still
-    works for an account that has not accepted the notice.'
+  description: 'Change requestAccountDeletion to the body {"confirmation": ...} as D-5 says: accept DELETE in any capitalisation, no trimming,
+    with the validator and the request body of the shared module (TASK-16); answer 422 CONFIRMATION_MISMATCH otherwise and 422 VALIDATION_ERROR
+    for any other body, including the old confirmEmail. Deletion still works for an account that has not accepted the notice.'
   covers:
   - CP-004/US-6.AC-2
   implements:
@@ -1190,7 +1251,9 @@ tasks:
   writes_tests: []
   depends_on:
   - TASK-10
-  - TASK-22
+  - TASK-23
+  - TASK-15
+  - TASK-16
   context:
   - ARCH-004 §4 D-5
   - ARCH-004.openapi.yaml#/paths/~1profile~1deletion
@@ -1198,11 +1261,11 @@ tasks:
   - CP-004/BR-6
   definition_of_done:
   - 'Test cases pass: TC-6.2.1'
-  - Contract test for requestAccountDeletion passes against ARCH-004.openapi.yaml
+  - Contract test for requestAccountDeletion passes against contracts/ARCH-004.openapi.yaml merged over contracts/openapi.yaml (TASK-15)
   - The old body is refused with 422 VALIDATION_ERROR (a test, not a case)
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-29
+- id: TASK-30
   title: Deletion ends Apple's access and removes the stored token
   milestone: MS-2
   type: backend
@@ -1236,9 +1299,9 @@ tasks:
   - TC-7.2.1
   writes_tests: []
   depends_on:
-  - TASK-22
-  - TASK-27
+  - TASK-23
   - TASK-28
+  - TASK-29
   context:
   - ARCH-004 §4 D-6
   - ARCH-004 §5.3 AP-6
@@ -1254,18 +1317,18 @@ tasks:
   - The CDK test of grants lists them by role, key and secret
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-30
+- id: TASK-31
   title: The Delete account dialog asks for the word DELETE and shows the Apple note
   milestone: MS-2
   type: mobile
   executor: agent
   size: M
   review: two_ai
-  description: In the shared module add the confirmation-word validator and the new requestAccountDeletion body; change the dialog to the field
-    "Type DELETE to confirm" with "Confirm deletion" disabled until the word is typed, and show the string resource account_info_remove_apple_access
-    on Log in after a deletion that returns appleAccessRemoved false, as UXD-004 §3 says. After a deletion the app logs out.
+  description: Change the dialog to the field "Type DELETE to confirm" with "Confirm deletion" disabled until the word is typed (the validator
+    and the request body are those of TASK-16), and show the string resource account_info_remove_apple_access on Log in after a deletion that
+    returns appleAccessRemoved false, as UXD-004 §3 says. After a deletion the app logs out. Remove the old confirmEmail body and EMAIL_MISMATCH
+    from the shared module, now that the backend (TASK-29) and the app no longer use them.
   covers:
-  - CP-004/US-6.AC-1
   - CP-004/US-6.AC-4
   implements:
     operations: []
@@ -1280,15 +1343,15 @@ tasks:
   - COMP-2
   - COMP-3
   tests:
-  - TC-6.1.1
   - TC-6.4.1
   writes_tests: []
   depends_on:
   - TASK-10
-  - TASK-18
-  - TASK-23
-  - TASK-28
+  - TASK-19
+  - TASK-24
   - TASK-29
+  - TASK-30
+  - TASK-16
   context:
   - UXD-004 §3
   - UXD-004 §5
@@ -1298,13 +1361,13 @@ tasks:
   - CP-004/US-6
   - CP-004/BR-6
   definition_of_done:
-  - 'Test cases pass: TC-6.1.1, TC-6.4.1'
-  - The unit test of TC-6.1.1 has the four rows of the case
+  - 'Test cases pass: TC-6.4.1'
+  - The old confirmEmail body and EMAIL_MISMATCH are gone from the shared module and nothing refers to them
   - Every colour, size, spacing and corner comes from the theme file
   - The shared module keeps 100% line and branch coverage
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-31
+- id: TASK-32
   title: The notice step's "Log in with your email" removes the new account
   milestone: MS-2
   type: mobile
@@ -1331,10 +1394,10 @@ tasks:
   - TC-5.5.1
   writes_tests: []
   depends_on:
-  - TASK-18
-  - TASK-23
-  - TASK-28
-  - TASK-30
+  - TASK-19
+  - TASK-24
+  - TASK-29
+  - TASK-31
   context:
   - UXD-004 §3
   - UXD-004 §5
@@ -1348,7 +1411,7 @@ tasks:
   - A unit test shows that the call is never made for an account that accepted
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-32
+- id: TASK-33
   title: 'Android and iOS: the browser sheet, the callback and the shared handling of cancel and failure'
   milestone: MS-2
   type: mobile
@@ -1392,9 +1455,9 @@ tasks:
   depends_on:
   - TASK-13
   - TASK-14
-  - TASK-19
-  - TASK-23
-  - TASK-25
+  - TASK-20
+  - TASK-24
+  - TASK-26
   context:
   - UXD-004 §3
   - UXD-004 §5
@@ -1413,7 +1476,7 @@ tasks:
   - The iOS app builds (the pull-request pipeline job, when started by hand)
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-33
+- id: TASK-34
   title: Write the infra case of the privacy notice
   milestone: MS-3
   type: test
@@ -1445,16 +1508,18 @@ tasks:
   - The test fails before the page is changed
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-34
+- id: TASK-35
   title: Add Apple and Google to the privacy notice and bump its version
   milestone: MS-3
   type: web
   executor: agent
   size: S
-  review: two_ai
+  review: ai
   description: 'Change web/privacy/privacy.html: the version date in the meta tag and the "Version" line becomes the day the task is written,
-    and the section "Signing in with Apple or Google" is added with the paragraph of ARCH-004 §3.2. Make PRIVACY_NOTICE_VERSION in the app and
-    the one in infra/lib/identity/fitness-user-pool.ts the same date. Nothing else in the notice changes.'
+    and the section "Signing in with Apple or Google" is added with the paragraph of ARCH-004 §3.2. Make PRIVACY_NOTICE_VERSION in app/src/commonMain/.../auth/SignUpScreen.kt
+    the same date and update its unit test (PrivacyNoticeLinkTest.kt). infra/test/web-hosting/fitness-web-hosting.test.ts (COMP-8) already checks
+    that the page''s date is well formed and the same in the meta tag and the text; keep it passing. Nothing else in the notice changes, and no
+    identity code is touched.'
   covers:
   - CP-004/US-5.AC-6
   implements:
@@ -1467,12 +1532,11 @@ tasks:
   components:
   - COMP-8
   - COMP-2
-  - COMP-4
   tests:
   - TC-5.6.1
   writes_tests: []
   depends_on:
-  - TASK-33
+  - TASK-34
   context:
   - ARCH-004 §4 D-10
   - ARCH-004 §3.2
@@ -1480,11 +1544,11 @@ tasks:
   - UXD-004 §3
   definition_of_done:
   - 'Test cases pass: TC-5.6.1'
-  - The page and both constants carry the same date
+  - The page (meta tag and Version line) and PRIVACY_NOTICE_VERSION carry the same date
   - The existing privacy-link tests pass
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-35
+- id: TASK-36
   title: Add the secret scan to the pull-request pipeline
   milestone: MS-3
   type: infra
@@ -1517,7 +1581,7 @@ tasks:
   - No real key or secret is in a fixture
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-36
+- id: TASK-37
   title: Alarm when the stand-in's monthly cap is reached
   milestone: MS-3
   type: infra
@@ -1549,7 +1613,7 @@ tasks:
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-37
+- id: TASK-38
   title: Add the dev-destructive job
   milestone: MS-3
   type: infra
@@ -1576,11 +1640,11 @@ tasks:
   depends_on:
   - TASK-4
   - TASK-5
-  - TASK-21
   - TASK-22
   - TASK-23
-  - TASK-29
+  - TASK-24
   - TASK-30
+  - TASK-31
   context:
   - ARCH-004 §4 D-8
   - ARCH-004 §11
@@ -1592,7 +1656,7 @@ tasks:
   - The deploy workflow does not run these cases
   - Lint, type checks and existing tests pass
   - sdlc validators pass
-- id: TASK-38
+- id: TASK-39
   title: Check the real sign-ins on dev with real Apple and Google accounts
   milestone: MS-3
   type: setup
@@ -1621,20 +1685,20 @@ tasks:
   - TC-6.3.1
   writes_tests: []
   depends_on:
-  - TASK-24
-  - TASK-30
-  - TASK-32
-  - TASK-34
-  - TASK-37
+  - TASK-25
+  - TASK-31
+  - TASK-33
+  - TASK-35
+  - TASK-38
   context:
-  - runbooks/TASK-38.md
+  - runbooks/TASK-39.md
   - ARCH-004 §10
   - TST-004 strategy
   definition_of_done:
   - Test cases confirmed (TC-1.3.2, TC-6.3.1), with their checklists filled in
   - The real sign-ins of ARCH-004 §10.2 on Android, iOS and the web are recorded with evidence
-  - Every item of the Outputs table in runbooks/TASK-38.md is filled in
-- id: TASK-39
+  - Every item of the Outputs table in runbooks/TASK-39.md is filled in
+- id: TASK-40
   title: Accept the production deployment and review the bill
   milestone: MS-3
   type: setup
@@ -1658,15 +1722,15 @@ tasks:
   tests: []
   writes_tests: []
   depends_on:
-  - TASK-38
+  - TASK-39
   context:
-  - runbooks/TASK-39.md
+  - runbooks/TASK-40.md
   - ARCH-004 §11
   - ARCH-004 §10
   definition_of_done:
   - The prod pool has only the Apple and Google providers, and the count of accounts with an accepted version is recorded
   - The added monthly cost is read and is within the $10 of CP-001/NFR-4
-  - Every item of the Outputs table in runbooks/TASK-39.md is filled in
+  - Every item of the Outputs table in runbooks/TASK-40.md is filled in
 renumbered: []
 open_questions:
 - id: Q-1
@@ -1689,16 +1753,33 @@ open_questions:
   - TASK-1
   status: answered
   answer: 'Decided by the agent (to confirm): (a). Options: (a) AWS-visible outputs only, (b) a test sign-in. Why: Plan rule 19 asks for commands
-    that only read; the first real sign-in on dev in TASK-38 shows a wrong console value.'
+    that only read; the first real sign-in on dev in TASK-39 shows a wrong console value.'
 - id: Q-3
-  question: 'PRIVACY_NOTICE_VERSION lives in the app (COMP-2, COMP-3) and in infra/lib/identity/fitness-user-pool.ts (COMP-4), and the page in
-    COMP-8. Options: (a) one task (TASK-34) changes all three, with the pool file in may_change; (b) three tasks.'
+  question: 'The privacy notice''s version date lives in web/privacy/privacy.html (COMP-8) and in PRIVACY_NOTICE_VERSION in the app (COMP-2, SignUpScreen.kt,
+    with its unit test PrivacyNoticeLinkTest.kt). Options: (a) one task (TASK-35) changes both; (b) two tasks.'
   raised_by: planning
   affects:
-  - TASK-34
+  - TASK-35
   status: answered
-  answer: 'Decided by the agent (to confirm): (a). Options: (a) one task, (b) three tasks. Why: the three values must be the same date and ARCH-004
-    D-10 says one task changes them; the review is two AI reviewers because it touches identity code.'
+  answer: 'Decided by the agent (to confirm): (a). Options: (a) one task, (b) two tasks. Why: the two values must be the same date and ARCH-004
+    D-10 names only the page and the app constant. infra/lib/identity/fitness-user-pool.ts holds only the attribute name privacy_version, not
+    a date, so COMP-4 is not in the task. infra/test/web-hosting/fitness-web-hosting.test.ts (COMP-8) reads the page and checks its date; the
+    task keeps it passing. The review is ai: the task touches no identity code.'
+- id: Q-4
+  question: 'How does the delta contract ARCH-004.openapi.yaml reach the contract tests, which read contracts/openapi.yaml (a copy of ARCH-001.openapi.yaml)?
+    Options: (a) a second copy, contracts/ARCH-004.openapi.yaml, listed in contracts/sources.yaml and merged over openapi.yaml by the contract
+    tests; (b) merge the delta into openapi.yaml, which would make it differ from its source and fail check-contracts.py.'
+  raised_by: planning
+  affects:
+  - TASK-15
+  - TASK-17
+  - TASK-29
+  status: answered
+  answer: 'Decided by the agent (to confirm): (a), as TASK-15 (components COMP-1, COMP-6 and COMP-11). Options: (a) second copy, (b) merged copy.
+    Why: check-contracts.py already checks every copy sources.yaml names, so no change outside the Plan''s power is needed. contracts/ is outside
+    every component of sdlc/scope.yaml and check_plan.py refuses may_change on an unowned path, so TASK-2, which already changes sdlc/scope.yaml,
+    adds contracts/** to COMP-11, and TASK-15 depends on it. The loading of the two files is in the build files and test support of COMP-1 and
+    COMP-6. Both contract-test tasks depend on TASK-15.'
 changelog:
 - version: 1
   date: '2026-12-25'
