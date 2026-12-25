@@ -1,0 +1,36 @@
+id: GATE-TST-004-v2-cases-r1
+type: gate
+artifact: TST-004
+version: 2
+part: cases
+round: 1
+date: 2026-12-25
+stands_in_for: pm
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: 'test-design@4 (changelog: AI, Claude, project thread)'
+outcome: approve
+summary: 'Checked the cases part of TST-004 v2 against CP-004 v2 (human-approved), the TST rules 1-9 for the cases part and
+  the test-design card''s run 3a Musts. v2 changes only what CP-004 v2 changed: TC-1.5.2 (Apple stores email, id and refresh
+  token; US-1.AC-5, NFR-4), TC-6.3.2 (no refresh token left after deletion; NFR-4, BR-4), TC-5.6.1 (the notice''s new text,
+  copied from US-5.AC-6) and TC-6.5.1''s example of a refusal. check_test.py: 42 cases, ACs covered 35/35; its only errors
+  are the empty levels and nfr_approach, which belong to the strategy part. Every case ID matches its first verifies entry,
+  levels are empty, no case states a result CP-004 v2 doesn''t, no open questions. The cases describe deletion and stored
+  data but decide nothing about them: CP-004 v2''s PM approval did. Approve, with two minor findings.'
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: TC-1.5.2
+  text: US-1.AC-5's Given is a provider account that has a name and a photo. TC-1.5.2's Given gives the Apple user no name,
+    so the Apple case doesn't show that a shared name is left out. Its `then` ("the only things stored ...") still excludes
+    it, and TC-1.5.1 proves it for Google.
+  fix: 'Optional: give the Apple user a shared name (''Test Provider'') in the Given, as TC-1.5.1 does.'
+- id: G-2
+  severity: minor
+  where: TC-6.3.2 / TC-6.5.1
+  text: NFR-4 asks for 0 refresh tokens left of a deleted account and BR-4 says the token is deleted with the account. TC-6.3.2
+    checks this only when Apple accepts the revoke. TC-6.5.1's "the account and its data are deleted anyway" covers the token
+    only implicitly when Apple refuses.
+  fix: 'Optional: add ''and no refresh token is stored for it'' to TC-6.5.1''s then, or a second example row to TC-6.3.2.'
+earlier_findings: []
+needs_human: null
