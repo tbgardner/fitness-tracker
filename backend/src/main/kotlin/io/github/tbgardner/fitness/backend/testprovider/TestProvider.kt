@@ -1,6 +1,7 @@
 package io.github.tbgardner.fitness.backend.testprovider
 
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -49,7 +50,7 @@ class HttpResponse(val status: Int, val headers: Map<String, String>, val body: 
  * the client secret: a code can only be had from the page, behind the access code, so the secret would add nothing, and the access
  * code must never be given to Cognito, which shows an identity provider's client secret to anyone who may describe it (D-8). The
  * identity providers use any non-empty client secret, a placeholder that is not a secret.
- * Logs: the route and the outcome only, never an access code, a token, a code or an email address.
+ * Logs: the route and the outcome only, never an access code, a token, a code, an email address, a name or a picture.
  */
 class TestProvider(
     private val secret: () -> ProviderSecret,
@@ -101,9 +102,12 @@ class TestProvider(
                 put("response_types_supported", strings("code"))
                 put("subject_types_supported", strings("public"))
                 put("id_token_signing_alg_values_supported", strings("RS256"))
-                put("scopes_supported", strings("openid", "email"))
+                put("scopes_supported", strings("openid", "email", "profile"))
                 put("token_endpoint_auth_methods_supported", strings("client_secret_basic", "client_secret_post"))
-                put("claims_supported", strings("sub", "email", "email_verified", "iss", "aud", "exp", "iat", "nonce"))
+                put(
+                    "claims_supported",
+                    strings("sub", "email", "email_verified", "iss", "aud", "exp", "iat", "nonce", "name", "picture"),
+                )
             },
         )
     }
@@ -155,7 +159,12 @@ class TestProvider(
         }
         val accountId = form["accountId"].orEmpty().trim()
         val email = form["email"].orEmpty().trim()
-        if (!ACCOUNT_ID.matches(accountId) || !EMAIL.matches(email) || email.length > 254) {
+        val profile = postedProfile(form)
+        if (!ACCOUNT_ID.matches(accountId) ||
+            !EMAIL.matches(email) ||
+            email.length > 254 ||
+            profile.values.any { it.length > PROFILE_MAX_LENGTH }
+        ) {
             return html(
                 400,
                 messagePage(
@@ -188,6 +197,7 @@ class TestProvider(
                 put("email", JsonPrimitive(shownEmail))
                 put("email_verified", JsonPrimitive(verified))
                 put("private", JsonPrimitive(hide))
+                profile.forEach { (name, value) -> put(name, JsonPrimitive(value)) }
                 put("redirect_uri", JsonPrimitive(authorize.redirectUri))
                 authorize.nonce?.let { put("nonce", JsonPrimitive(it)) }
                 put("exp", JsonPrimitive(clock.instant().epochSecond + CODE_SECONDS))
@@ -242,6 +252,7 @@ class TestProvider(
                 ) {
                     put("is_private_email", JsonPrimitive(true))
                 }
+                profileClaims(claims).forEach { (name, value) -> put(name, value) }
             },
         )
         val accessToken = provider.signingKey.sign(
@@ -251,6 +262,7 @@ class TestProvider(
                 put("sub", JsonPrimitive(sub))
                 put("email", JsonPrimitive(email))
                 put("email_verified", JsonPrimitive(verified))
+                profileClaims(claims).forEach { (name, value) -> put(name, value) }
                 put("exp", JsonPrimitive(now + TOKEN_SECONDS))
             },
         )
@@ -302,11 +314,19 @@ class TestProvider(
                 put("sub", claims["sub"]!!)
                 put("email", claims["email"]!!)
                 put("email_verified", claims["email_verified"]!!)
+                profileClaims(claims).forEach { (name, value) -> put(name, value) }
             },
         )
     }
 
     // ---- helpers
+
+    /** The optional name and picture of a sign-in, trimmed, without an empty one. The page has no field for them; a test posts them. */
+    private fun postedProfile(form: Map<String, String>): Map<String, String> =
+        PROFILE_CLAIMS.associateWith { form[it].orEmpty().trim() }.filterValues { it.isNotEmpty() }
+
+    /** The name and the picture that a signed code or an access token holds. */
+    private fun profileClaims(claims: JsonObject): Map<String, JsonElement> = claims.filterKeys { it in PROFILE_CLAIMS }
 
     private fun error(code: String): JsonObject = buildJsonObject { put("error", JsonPrimitive(code)) }
 
@@ -335,6 +355,8 @@ class TestProvider(
     companion object {
         private val ACCOUNT_ID = Regex("[A-Za-z0-9._-]{1,64}")
         private val EMAIL = Regex("[^@\\s]+@[^@\\s]+")
+        private val PROFILE_CLAIMS = listOf("name", "picture")
+        private const val PROFILE_MAX_LENGTH = 256
 
         fun parseForm(body: String): Map<String, String> = if (body.isEmpty()) {
             emptyMap()

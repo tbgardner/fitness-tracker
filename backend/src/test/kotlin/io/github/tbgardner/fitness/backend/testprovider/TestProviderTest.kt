@@ -183,6 +183,66 @@ class TestProviderTest {
         assertEquals(setOf("SEEN#TestGoogle_acct-1"), store.items.getValue("TESTPROVIDER#2026-12".removePrefix("TESTPROVIDER#")))
     }
 
+    /** The claims of the ID token and the user-info answer of a sign-in. */
+    private fun idTokenAndUserInfo(kind: String, id: String, extra: Map<String, String>): List<JsonObject> {
+        val code = location(signIn(kind, id, "x@example.com", extra)).getValue("code")
+        val tokens = json(exchange(kind, code))
+        val info = get("/$kind/userinfo", headers = mapOf("authorization" to "Bearer " + tokens.string("access_token")))
+        assertEquals(200, info.status)
+        return listOf(assertNotNull(key.verify(tokens.string("id_token")!!)), json(info))
+    }
+
+    // The page has no such fields: only the page driver of the acceptance tests posts them (TST-004 TC-1.5.1, FLC-074).
+    @Test
+    fun aPostedNameAndPictureReachTheIdTokenAndTheUserInfoAnswerAndNoLogLine() {
+        val name = "Test Provider"
+        val picture = "https://photos.example.com/test-provider.png"
+        for (kind in listOf("google", "apple")) {
+            for (claims in idTokenAndUserInfo(kind, "acct-profile", mapOf("name" to "  $name ", "picture" to " $picture "))) {
+                assertEquals(name, claims.string("name"))
+                assertEquals(picture, claims.string("picture"))
+            }
+        }
+        assertTrue(logs.isNotEmpty())
+        for (line in logs) for (value in listOf(name, picture)) assertFalse(line.contains(value), "a log line holds $value: $line")
+    }
+
+    @Test
+    fun aNameAndPictureThatAreNotPostedOrAreBlankAreLeftOut() {
+        for (extra in listOf(emptyMap(), mapOf("name" to "", "picture" to "   "))) {
+            for (claims in idTokenAndUserInfo("google", "acct-plain", extra)) {
+                assertFalse("name" in claims)
+                assertFalse("picture" in claims)
+            }
+        }
+        // Each field stands on its own.
+        for (claims in idTokenAndUserInfo("google", "acct-plain", mapOf("name" to "Test Provider"))) {
+            assertEquals("Test Provider", claims.string("name"))
+            assertFalse("picture" in claims)
+        }
+    }
+
+    @Test
+    fun aNameOrPictureLongerThan256CharactersIsRefusedAndCountsNothing() {
+        for (field in listOf("name", "picture")) {
+            val refused = signIn("google", "acct-long", "x@example.com", extra = mapOf(field to "a".repeat(257)))
+            assertEquals(400, refused.status)
+            assertContains(refused.body, "Sign-in refused")
+        }
+        assertTrue(store.items.isEmpty())
+        for (field in listOf("name", "picture")) {
+            assertEquals(302, signIn("google", "acct-long", "x@example.com", extra = mapOf(field to "a".repeat(256))).status)
+        }
+    }
+
+    @Test
+    fun discoveryNamesTheProfileScopeAndTheNameAndPictureClaims() {
+        val doc = json(get("/google/.well-known/openid-configuration"))
+        fun values(field: String) = doc.getValue(field).jsonArray.map { (it as JsonPrimitive).content }
+        assertEquals(listOf("openid", "email", "profile"), values("scopes_supported"))
+        assertTrue(values("claims_supported").containsAll(listOf("sub", "email", "email_verified", "name", "picture")))
+    }
+
     @Test
     fun anUnverifiedEmailIsReportedUnverified() {
         val answer = location(signIn("google", "acct-2", "x@example.com", extra = emptyMap()))

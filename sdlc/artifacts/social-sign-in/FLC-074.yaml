@@ -1,0 +1,89 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-22's Q-TASK-22-2 and Q-TASK-22-3.
+
+id: FLC-074
+version: 1
+type: maintenance          # test tooling of the dev stack only; no AC, rule or NFR states it and no product behaviour changes
+title: "Let the test provider pass on a posted name and picture"
+status: approved                    # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-004/Q-TASK-22-2, PLAN-004/Q-TASK-22-3]
+origin: >
+  PLAN-004/TASK-22's Q-TASK-22-2 (needs_change_in COMP-13, blocking: no). TC-1.5.1 needs a Google account with the name 'Test Provider'
+  and a photo, and asserts that neither is stored. Its page driver (StandInPage.kt on TASK-22's branch) posts the form fields name and
+  picture, but the test provider (ARCH-004 D-8) ignores them: answer() in TestProvider.kt reads neither, and no token or user-info
+  answer holds them. So Cognito never receives a name or a photo, and the case would pass without showing that Fiare leaves them out.
+  The human's answer: option 1, as a fast-lane change in COMP-13. The sign-in handler reads the two optional fields, trims them, ignores
+  an empty one and refuses one longer than 256 characters with the existing 400 "Sign-in refused" page; the claims go through the signed
+  code to the ID token and the user-info answer; discovery names them. The page gets no new visible field, so the texts of ARCH-004 §3.2
+  don't change. Neither value is logged. TC-1.5.1's test and the Cognito attribute mapping (D-2) stay as they are.
+  PLAN-004/TASK-22's Q-TASK-22-3 asked whether the NFR-2 log assertions also cover the deployed pre-sign-up trigger. The human's answer:
+  option 1, no: they cover only functions run in the test JVM (TC-1.5.2), and the test role gets no logs:FilterLogEvents. It needs no
+  change in this record: its only edit is the class comment of ProviderAccountsTest, on TASK-22's own branch. It is listed here so that
+  the two answers are closed together.
+created: 2026-12-25
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # two optional form fields of the dev-only stand-in, which the API contract doesn't hold
+  no_data_model_change: true                # the values travel in signed codes and tokens only; nothing is stored
+  no_new_component_or_decision: true        # COMP-13 and D-8 exist; D-2's scopes and attribute mapping are unchanged
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one file and its unit tests
+
+artifact_changes: []
+
+task:
+  id: FLC-074/TASK-1
+  title: "Let the test provider pass on a posted name and picture"
+  type: backend
+  executor: agent
+  size: S
+  review: two_ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-13]
+  context:
+    - "ARCH-004 D-2 (The two providers in the pool, with the least they can give) and D-8 (A stand-in provider for automated tests)"
+    - "TST-004 TC-1.5.1"
+    - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProvider.kt: discovery(), answer(), token(), userInfo()"
+  change: >
+    1. backend/src/main/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProvider.kt:
+    (a) answer(), for the action signin: read the optional form fields name and picture, trim each, and ignore one that is empty. One
+    longer than 256 characters after trimming is refused with the existing 400 "Sign-in refused" page, its text unchanged, in the same
+    check as the account id and the email, so before the sign-in is counted. A field that is present goes into the signed code as the
+    claim name or picture.
+    (b) token(): copy each of the two claims the code holds into the ID token and into the access token, from which the user-info
+    answer is built.
+    (c) userInfo(): copy each of the two claims the access token holds into the answer.
+    (d) discovery(): scopes_supported becomes openid, email, profile; claims_supported gets name and picture at its end.
+    (e) The class comment says that a name and a picture are never logged. Two private helpers and constants for (a) to (c) are allowed.
+    No log line changes, and the page (Page.kt) doesn't change.
+    2. backend/src/test/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProviderTest.kt: new unit tests: a posted name and
+    picture, trimmed, reach the ID token and the user-info answer, for both providers, and neither value is in a log line; they are left
+    out when they are not posted or are blank; 256 characters are accepted, and 257 are refused with the 400 page and count nothing;
+    discovery names the scope and the two claims. Nothing else changes.
+  definition_of_done:
+    - "The new unit tests fail with the old TestProvider.kt and pass with the new one"
+    - "No log line holds a posted name or picture"
+    - "The authorize page, the Cognito scopes and the attribute mapping are unchanged"
+    - "Lint and all existing tests pass, without TASK-22's work"
+    - "sdlc validators pass"
+    - "With main merged into TASK-22's branch and this change deployed to dev, TC-1.5.1 passes there with its test unchanged, or fails for another reason"
+    - "Q-TASK-22-2 is closed on PLAN-004/TASK-22's change request as resolved by FLC-074"
+    - "Q-TASK-22-3 is closed on PLAN-004/TASK-22's change request, citing FLC-074 and the class comment of ProviderAccountsTest"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
