@@ -1,0 +1,76 @@
+id: REV-TASK-2-r1
+type: review
+task: PLAN-004/TASK-2
+change_request: "pull request #708"
+commit: "ac9ac6506c9857c7497310e7ea7c25d27d8415f1"
+round: 1
+date: 2026-12-25
+packet: "4eec9f823c491813dc936fb0236d36fffe26a95592e74fd0387ef6a5debefe54"
+agents:
+  author: "coder@7 (packet 93092468ae24ea725c0a2ccbb9088e0b8a25828900200cb90108b8627c8077df)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "CDK synth and diff": success
+  tests: pass              # "Kotlin unit tests", "Acceptance gate (unit, contract, ui, infra)": success; reviewer re-ran infra jest test/domain: 15/15 pass
+  cases: pass              # the task has no cases; acceptance gate success
+  contract: pass           # acceptance gate (contract): success; no contract change
+  security_scan: "not run: the pipeline results list no separate security scan job"
+  scope: pass              # "Which parts changed" success; diff touches COMP-11 (sdlc/scope.yaml, infra/lib/config.ts) and COMP-12 (infra/lib/domain/**, infra/test/domain/**) only
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: []
+  test_cases: []           # task tests: [] and writes_tests: []
+  architecture_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "infra/lib/config.ts:38 authHost in AddressSettings; :46 dev auth.dev.fiare.app; :51 prod auth.fiare.app (ADDRESSES, the only place with host names)"
+        - "infra/lib/domain/edge-certificate.ts:24-27 second Certificate 'AuthCertificate', domainName authHost (main name), CertificateValidation.fromDns(zone); in the edge stack (us-east-1)"
+        - "infra/lib/domain/edge-certificate.ts:20-23 web Certificate keeps id 'Certificate', same domainName, SANs and DNS validation; the hosted-zone reference keeps scope and id 'HostedZone' (hosted-zone.ts:6), so the construct path and logical ID don't change"
+        - "infra/lib/domain/edge-stack.ts:18,25 EdgeStack.authCertificate exposed for TASK-3; crossRegionReferences already on"
+        - "infra/test/domain/edge-stack.test.ts:19-30 two certificates, auth one with DomainName authHost, DNS validation, HostedZoneId; :32-41 web certificate as before; :51-55 no data store; :63-64 authHost values"
+        - "pipeline job 'CDK synth and diff': success"
+    - id: D-8
+      verdict: met
+      evidence:
+        - "sdlc/scope.yaml COMP-13 paths: infra/lib/identity/test-provider/**, infra/test/identity/test-provider/**, backend/src/*/kotlin/io/github/tbgardner/fitness/backend/testprovider/** (exactly ARCH-004 §3)"
+        - "sdlc/tools/sdlc_lib.py:160-178 glob_re/matches: these globs match e.g. infra/lib/identity/test-provider/x.ts and backend/src/main/kotlin/.../testprovider/X.kt, so check_change.py:200 accepts a COMP-13-only change for a task with COMP-13 in its components (PLAN-004 TASK-4)"
+        - "sdlc/scope.yaml COMP-6 gains backend/.../federation/** (ARCH-004 §3 COMP-6); COMP-11 gains contracts/** (task description, TASK-15)"
+        - "sdlc/tools/sdlc_lib.py:356-379 effective_review uses the task's components only, so a COMP-13 task is not given COMP-4's review: human; same pattern as COMP-9's infra/lib/identity/email/** under COMP-4"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "sdlc/scope.yaml (COMP-11 paths)"
+      text: "The trailing comment 'JVM helper for codes and admin calls in device and browser e2e (PLAN-001 Q-TASK-12-3)' was on the tests/acceptance-helper/** line and now sits after 'contracts/**', so it reads as if it describes contracts/**. The contracts comment hangs on its own line below. No effect on behaviour."
+      suggestion: "Put the helper comment back on the tests/acceptance-helper/** line and the contracts comment on the contracts/** line."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "infra/test/domain/edge-stack.test.ts:32"
+      text: "The test named 'unchanged' checks the web certificate's properties, not its logical ID. Today the construct path is unchanged, and the pipeline's CDK diff job, which passed, guards against replacement. A test that pins the logical ID would catch a later rename without AWS access."
+      suggestion: "Optional: assert the logical ID of the web certificate (for example via template.findResources) in a later task of COMP-12."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Definition of done: check_change.py accepts a change that touches only COMP-13 paths"
+      text: "The author didn't run this separately. The reviewer confirmed it by reading the glob code (sdlc_lib.py:160-178 and check_change.py:188-207). The reviewer couldn't run it either: no Python with yaml here. TASK-4's own check_change run will be the first live proof."
+      suggestion: "None needed."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Security, data and cost"
+      text: "The new resource is one public ACM certificate per edge stack, with DNS validation records in the existing hosted zone. ACM public certificates are free. There are no secrets, no data store, no IAM change, and no change to any stored data or to the web certificate. The SA-7 choices (COMP-13 kept apart under COMP-4's globs; one shared hosted-zone reference) are inside the task's paths, not seen outside it, and match SA-7."
+      suggestion: "None."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

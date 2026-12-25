@@ -310,3 +310,29 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/706
   status: to_confirm
   risk: changed tests
+- id: D-21
+  at: '2026-12-25T13:19:05Z'
+  kind: decision
+  subject: PLAN-004/TASK-2
+  text: '(standing answer) SA-7 (other choices): COMP-13''s globs sit under COMP-4''s `infra/lib/identity/**` and `infra/test/identity/**`.
+    I kept COMP-13 as a separate component with the three paths as written. Review mode comes from a task''s components (`effective_review`),
+    so a COMP-13 task is not reviewed as COMP-4 identity code. The overlap does mean a COMP-4 task may also touch the `test-provider`
+    folders. The globs have no exclusion form to avoid that.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/708
+  status: to_confirm
+- id: D-22
+  at: '2026-12-25T13:19:05Z'
+  kind: decision
+  subject: PLAN-004/TASK-2
+  text: '(standing answer) SA-7 (other choices): the two certificates share one hosted-zone reference. A second `domainHostedZone`
+    call in the same scope threw a duplicate-construct error.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/708
+  status: to_confirm
+- id: D-23
+  at: '2026-12-25T13:19:05Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-2
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/708
+  status: to_confirm
+  risk: sensitive code
