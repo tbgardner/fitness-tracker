@@ -178,3 +178,28 @@ entries:
     and the strategy adds no paid service, account, secret or change to identity. Two minor points and a note, none blocking.'
   link: sdlc/reviews/gates/TST-004-v3-strategy-r1.yaml
   status: to_confirm
+- id: D-14
+  at: '2026-12-25T11:31:38Z'
+  kind: decision
+  subject: PLAN-004 v2 (Q-2)
+  text: 'The setup task cannot read the Apple and Google consoles with a read-only command. Options: (a) verify only what
+    AWS can show (the two secrets exist, the two sign-in addresses are free) and let the human confirm the console items;
+    (b) ask for a test sign-in as verify, which is not read-only. — Decided by the agent (to confirm): (a). Options: (a) AWS-visible
+    outputs only, (b) a test sign-in. Why: Plan rule 19 asks for commands that only read; the first real sign-in on dev in
+    TASK-39 shows a wrong console value.'
+  link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
+  status: to_confirm
+- id: D-15
+  at: '2026-12-25T11:31:38Z'
+  kind: gate_approval
+  subject: PLAN-004 v2
+  text: 'approved by the AI gate in place of the tech_lead: I checked PLAN-004 v2 against the PLAN rules, the planning card,
+    ARCH-004 v2, TST-004 v3, UXD-004 v1, sdlc/scope.yaml, the constitution and the infra code. I read the diff from v1 (approved
+    at 4922e6f) and the changed runbooks of TASK-1 and TASK-40. v2 follows only the ARCH-004 v2 change: the sign-in addresses
+    are now auth.fiare.app and auth.dev.fiare.app, not Cognito prefix domains. TASK-2 adds authHost and the second us-east-1
+    certificate (COMP-12). TASK-3 adds the custom domain, its alias record and the check that dev''s address answers. TASK-1,
+    TASK-14 and TASK-40 and their runbooks follow ARCH-004 §10.1, §10.2 and §13. No task, dependency, case or AC moved, so
+    coverage and order are the same as in v1. The widened CON/P-8 exception, the identity change and the $0 cost come from
+    ARCH-004 v2, which the tech lead approved. The Plan adds nothing to them. Two minor findings, nothing blocking. Approve.'
+  link: sdlc/reviews/gates/PLAN-004-v2-r1.yaml
+  status: to_confirm

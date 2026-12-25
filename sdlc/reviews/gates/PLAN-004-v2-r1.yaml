@@ -1,0 +1,42 @@
+id: GATE-PLAN-004-v2-r1
+type: gate
+artifact: PLAN-004
+version: 2
+part: null
+round: 1
+date: 2026-12-25
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: planning@9 (v2 drafted by AI (Claude, project thread))
+outcome: approve
+summary: 'I checked PLAN-004 v2 against the PLAN rules, the planning card, ARCH-004 v2, TST-004 v3, UXD-004 v1, sdlc/scope.yaml,
+  the constitution and the infra code. I read the diff from v1 (approved at 4922e6f) and the changed runbooks of TASK-1 and
+  TASK-40. v2 follows only the ARCH-004 v2 change: the sign-in addresses are now auth.fiare.app and auth.dev.fiare.app, not
+  Cognito prefix domains. TASK-2 adds authHost and the second us-east-1 certificate (COMP-12). TASK-3 adds the custom domain,
+  its alias record and the check that dev''s address answers. TASK-1, TASK-14 and TASK-40 and their runbooks follow ARCH-004
+  §10.1, §10.2 and §13. No task, dependency, case or AC moved, so coverage and order are the same as in v1. The widened CON/P-8
+  exception, the identity change and the $0 cost come from ARCH-004 v2, which the tech lead approved. The Plan adds nothing
+  to them. Two minor findings, nothing blocking. Approve.'
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: TASK-3 definition_of_done ("The sign-in address of dev answers over HTTPS after the dev deploy (after merge …)")
+  text: ARCH-004 §13 says the task that adds the domain checks that the address answers "before any harness task uses it".
+    The check is an after-merge item, and TASK-5, TASK-8 and TASK-9 can start as soon as TASK-3 is merged. A harness smoke
+    test that runs against dev within the hour may fail because of DNS, not because of a defect. This is not a fault in the
+    order. TASK-8 and TASK-9 come two waves later and depend on TASK-5's deploy. Both have a local stand-in for work before
+    review.
+  fix: At the next revision, optionally have TASK-8 and TASK-9 retry, or wait for the address, when it doesn't answer yet.
+    No change is needed now.
+- id: G-2
+  severity: minor
+  where: Q-5 answer; TASK-10 description (last sentence)
+  text: GATE-PLAN-004-v1-r4/G-7 asked for a rewording at the next revision. v2 doesn't make it. Q-5 still says TST-001/TC-3.1.1
+    and TC-3.1.2 fail on dev "as any test written before its implementation does". They are REQUIRED cases, not pending ones.
+    A manual acceptance run against dev between TASK-10 and TASK-17 fails the case gate. The order is sound. Only the stated
+    reason is wrong.
+  fix: 'Reword it at the next revision: TC-3.1.1 and TC-3.1.2 stay required, and no manual acceptance run against dev should
+    start until TASK-17 is merged and deployed.'
+earlier_findings: []
+needs_human: null
