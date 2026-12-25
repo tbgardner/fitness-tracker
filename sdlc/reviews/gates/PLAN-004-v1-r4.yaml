@@ -1,0 +1,67 @@
+id: GATE-PLAN-004-v1-r4
+type: gate
+artifact: PLAN-004
+version: 1
+part: null
+round: 4
+date: 2026-12-25
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: planning@9
+outcome: approve
+summary: 'I checked the round-3 revision of PLAN-004 v1 (commit 79562df: TASK-10, TASK-11, TASK-24, TASK-25 and the new Q-5)
+  against the PLAN rules, the planning card, ARCH-004 v1, TST-004 v2, UXD-004 v1, sdlc/scope.yaml, the acceptance code, the
+  PR pipeline, deploy.yml and acceptance-gate.sh. G-6 is fixed. TASK-10 now moves every acceptance use of the old deletion
+  that isn''t retired to the word DELETE, through a JSON helper that doesn''t use the shared DTO. TASK-17, TASK-11, TASK-24
+  and TASK-25 depend on it, so :acceptance:compileAcceptanceTests stays green at every merge. A grep of tests/ finds no use
+  outside the files TASK-10 names. G-1 to G-5 stay resolved. Q-5 stays inside ARCH-004 §3.2 and D-5 and adds nothing to the
+  Brief, CP or UXD. One minor finding about Q-5''s reasoning. Nothing needs a human. Note: this is round 4, past max_gate_rounds
+  2. Whether this approval stands or the draft goes to the tech lead is for sdlc/run to decide.'
+checklist: []
+findings:
+- id: G-7
+  severity: minor
+  where: Q-5 answer; TASK-10 description (last sentence)
+  text: 'Q-5 calls the window between TASK-10 and TASK-17 "the same test-first state TASK-11 and the other test tasks create".
+    It isn''t the same. TST-001/TC-3.1.1 and TC-3.1.2 are REQUIRED cases for acceptance-gate.sh / check_cases.py, because
+    their implementing PLAN-001 tasks are merged. TASK-11''s new cases are PENDING. So an acceptance-dev run started in that
+    window fails the case gate, and it blocks deploy-prod unless the run gives an override reason. In practice nothing breaks:
+    since FLC-054, acceptance-dev runs only from a manual workflow_dispatch. No agent task deploys to prod in hands-off mode.
+    TASK-10 and TASK-17 are both in MS-1, so milestone acceptance comes after the window closes. The ordering is sound. Only
+    the stated reason is wrong.'
+  fix: At the next revision of the Plan, reword Q-5's "Why" and TASK-10's last sentence. TC-3.1.1 and TC-3.1.2 stay required.
+    A manual acceptance run against dev fails on them until TASK-17 is merged and deployed, so don't start one in that window.
+    No blocking change is needed now.
+earlier_findings:
+- id: GATE-PLAN-004-v1-r1/G-1
+  resolved: true
+  evidence: Unchanged since round 3. TASK-16 (COMP-1) holds the validator. TASK-17 (COMP-1, COMP-2, COMP-3, COMP-6) changes
+    ErrorCode, the deletion body, the new models and the client together. No backend task uses a shared type before the task
+    that adds it.
+- id: GATE-PLAN-004-v1-r1/G-2
+  resolved: true
+  evidence: Unchanged. TASK-2 gives contracts/** to COMP-11. TASK-15 copies ARCH-004.openapi.yaml into contracts/ and lists
+    it in sources.yaml. TASK-17 and TASK-18 depend on TASK-15.
+- id: GATE-PLAN-004-v1-r1/G-3
+  resolved: true
+  evidence: Unchanged. TASK-35 (COMP-8, COMP-2) names the page, PRIVACY_NOTICE_VERSION and their tests, and touches no identity
+    code.
+- id: GATE-PLAN-004-v1-r1/G-4
+  resolved: true
+  evidence: Unchanged. TASK-30 lists COMP-6 and COMP-4. The 100% shared-module coverage items are in TASK-16 and TASK-17.
+- id: GATE-PLAN-004-v1-r2/G-5
+  resolved: true
+  evidence: Unchanged. TASK-15 only adds the fitness.openapi.arch004 loader. TASK-17 moves the shared ContractTest and the
+    requestAccountDeletion contract test in one step. TASK-18 moves getProfile and acceptPrivacyNotice. Q-4 records the order.
+- id: GATE-PLAN-004-v1-r3/G-6
+  resolved: true
+  evidence: 'TASK-10 (test, COMP-11, so it may change tests/acceptance/src/**) now names every file a grep of tests/ finds
+    with AccountDeletionRequestDto, confirmEmail, EMAIL_MISMATCH or "Confirm your email": the integration ApiUser.kt:5,66
+    and DeletedAccountTokenTest.kt:7,18, the ui AccountScreens.kt, the web AccountJourney.kt and AccountE2eTest.kt, and the
+    iOS and Android AccountE2eTest.kt. AccountScreens'' deletion fake is used only by AccountDeletionUiTest.kt (TC-3.2.1/3.2.2),
+    which TASK-10 retires. TASK-10 writes the body as JSON {"confirmation": ...} and refers to no shared DTO. Its definition
+    of done says every level compiles before and after TASK-17, and that TC-3.1.1 and TC-3.1.2 keep their steps and assertions.
+    TASK-17 depends on TASK-10. TASK-11 (TC-6.2.1), TASK-24 and TASK-25 depend on TASK-10 and say they don''t use the shared
+    DTO. The fresh-user cleanup in ApiUser falls back to the fixture''s admin delete when the old backend refuses the new
+    body, so no test user is left behind in the window. See G-7 for Q-5''s reasoning.'
+needs_human: null
