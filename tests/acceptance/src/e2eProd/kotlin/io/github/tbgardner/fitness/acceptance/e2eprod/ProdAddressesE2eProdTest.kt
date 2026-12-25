@@ -99,7 +99,7 @@ class ProdAddressesE2eProdTest {
     fun `tst_003_tc_1_5_1 www redirects keep the path and the query`() {
         val expected = "https://fiare.app/privacy?from=link"
         for (address in listOf("https://www.fiare.app/privacy?from=link", "http://www.fiare.app/privacy?from=link")) {
-            assertRedirectedTo(address, expected, "TC-1.5.1")
+            assertRedirectedTo(address, expected, "TST-003 TC-1.5.1")
         }
     }
 
