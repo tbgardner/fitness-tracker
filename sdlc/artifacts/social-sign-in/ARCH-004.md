@@ -3,7 +3,7 @@ id: ARCH-004
 type: architecture
 title: "Fiare — sign in with Apple and Google"
 version: 1
-status: draft
+status: approved
 parents:
   - id: CP-004
     version: 2
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (architecture agent)"
 created: 2026-12-25
 updated: 2026-12-25
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu"
+approved_at: 2026-12-25
 ---
 
 # Fiare — sign in with Apple and Google — Architecture
@@ -328,14 +328,14 @@ Prices as known when drafting, not read from AWS today ([Q-8](#q-8)); without VA
 | <a id="q-9"></a>Q-9 | Can Cognito give Fiare the Apple tokens that the revoke call needs (the check chosen in [Q-1](#q-1))? Who runs it, and where is the result recorded? Options: (a) the tech lead reads the AWS documentation and tries in a dev pool with a real Apple test account, and records the result here; (b) the first task of [COMP-6](#comp-6) does it as a pinned integration test like those of §13. If yes, [D-6](#d-6) is filled in with the way to read the token and the revoker is built. If no, [Q-1](#q-1) falls back to option 2 (or 1), which needs a new CP-004 version and the PM. Recommendation: (a), before approval, because a no changes [CP-004/US-6.AC-3](CP-004.md#us-6-ac-3). | Architecture agent | [D-6](#d-6), [CP-004/US-6.AC-3](CP-004.md#us-6-ac-3), §12, §13 | answered | Yes. Checked on 2026-12-25 with a real Apple sign-in in a temporary Cognito pool (Lite plan, eu-central-1). The inbound federation trigger (LambdaConfig InboundFederation, V1_0) received refresh_token in request.attributes.tokenResponse. Apple's /auth/revoke answered 200, and the token was then refused with invalid_grant. Applied in [D-6](#d-6); needs CP-004 version 2 (approved). (Tiberiu Gradinariu, 2026-12-25) |
 
 ## 15. Approval checklist
-- [ ] Decisions accepted (tech lead)
-- [ ] Every Change proposal acceptance criterion covered (§6 operations + §12)
-- [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
-- [ ] Every business rule and NFR has an implementation and verification (§7, §8)
-- [ ] Cost estimate within the Change proposal's cost NFR
-- [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
-- [ ] Data files approved by their owner (e.g. PM for product content): none in this Architecture
-- [ ] No open questions remain
+- [x] Decisions accepted (tech lead)
+- [x] Every Change proposal acceptance criterion covered (§6 operations + §12)
+- [x] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
+- [x] Every business rule and NFR has an implementation and verification (§7, §8)
+- [x] Cost estimate within the Change proposal's cost NFR
+- [x] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+- [x] Data files approved by their owner (e.g. PM for product content): none in this Architecture
+- [x] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
