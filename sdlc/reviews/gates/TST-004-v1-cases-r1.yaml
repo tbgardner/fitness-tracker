@@ -1,0 +1,56 @@
+id: GATE-TST-004-v1-cases-r1
+type: gate
+artifact: TST-004
+version: 1
+part: cases
+round: 1
+date: 2026-12-25
+stands_in_for: pm
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: test-design@4
+outcome: approve
+summary: 'Checked the 40 cases of TST-004 v1 against CP-004 v1, Test design rules 2, 3, 4 (kind) and 6, and the Musts of run
+  3a. Every CP-004 AC has at least one case: US-1.AC-1..5, US-2.AC-1..4, US-3.AC-1..5, US-4.AC-1..7, US-5.AC-1..6, US-6.AC-1..5
+  and US-7.AC-1..3. Every case ID matches its first `verifies` entry, IDs are unique, and every `level` is empty. Each expected
+  result traces to its AC, to a CP-004 business rule (BR-3 in TC-4.6.2 and TC-4.7.1) or NFR, or to the CP-001 item the AC
+  names. No case adds behaviour. There are no open questions. The identity and deletion behaviour was approved by the PM in
+  CP-004 v1, and the cases don''t change it. They add no cost, account, secret or permission change of their own (see G-3
+  for the strategy part). Approved.'
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: TC-2.4.1, TC-4.1.1, TC-4.2.1, TC-5.1.1, TC-5.2.1, TC-5.5.1
+  text: These cases give no concrete account or values (for example "a user with a password account", "signs up with the email
+    and password"). Run 3a asks for concrete data (rule 6). Their outcome doesn't depend on the values, and the rest of the
+    design gives concrete addresses, passwords and workouts, so this doesn't block.
+  fix: 'Optional, in a later version: name the account and values, for example password.user@example.com.'
+- id: G-2
+  severity: note
+  where: TC-2.4.2
+  text: The case tests data isolation between two provider accounts, not logging in again after logging out. It verifies US-2.AC-4,
+    but its source is US-2's edge case ("CP-001/US-2.AC-4 applies to provider accounts unchanged"). CP-004 has no AC of its
+    own for isolation, so this is the closest trace. The expected result stays inside the parents.
+  fix: None needed.
+- id: G-3
+  severity: note
+  where: TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1, TC-6.3.1, TC-6.4.1, TC-7.1.1 and the other provider sign-in cases
+  text: These cases need real Apple and Google sign-ins and new accounts. In the strategy part (run 3c), choose levels and
+    test data that keep CP-004/NFR-1 ($0 identity-service charges per test run) and Test design rule 14. Real provider test
+    accounts are a human task (_shared §9). This is not a cases issue.
+  fix: 'For run 3c: use fixed test accounts or a stand-in, list any paid service in strategy.paid_services.'
+- id: G-4
+  severity: note
+  where: TC-2.2.1, TC-2.4.2, TC-6.3.1
+  text: returning.apple@example.com has a Squat workout in TC-2.2.1, no workouts in TC-2.4.2 and one workout in TC-6.3.1.
+    Each case sets up its own `given`, so the cases are consistent on their own. The shared test data in run 3c must handle
+    this.
+  fix: 'For run 3c: set up the data per case, or use separate accounts.'
+- id: G-5
+  severity: note
+  where: TC-4.1.1, TC-4.2.1
+  text: They list CP-004/NFR-5 in `verifies`, but their `then` asserts nothing about accessibility or the providers' button
+    rules. NFR-5 is tested through `strategy.nfr_approach` (rule 5), so this doesn't block.
+  fix: 'For run 3c: cover NFR-5 in nfr_approach (accessibility scan, 48 dp targets, manual check of the button rules).'
+earlier_findings: []
+needs_human: null
