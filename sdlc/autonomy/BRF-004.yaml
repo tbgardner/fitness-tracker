@@ -81,3 +81,87 @@ entries:
     neither blocks.'
   link: sdlc/reviews/gates/TST-004-v2-strategy-r2.yaml
   status: to_confirm
+- id: D-7
+  at: '2026-12-25T11:07:34Z'
+  kind: decision
+  subject: PLAN-004 v1 (Q-1)
+  text: 'The integration and e2e harnesses prove themselves by a sign-in through the stand-in on dev, so they need the pool
+    providers and the stand-in deployed first. Options: (a) the two harness tasks depend on the infra tasks TASK-3 to TASK-5,
+    which then have no cases of their own; (b) a local fake only, which would not prove the harness against Cognito. — Decided
+    by the agent (to confirm): (a). Options: (a) harnesses after the infra tasks, (b) local fake only. Why: Plan rule 14 asks
+    the smoke test to run the way the cases run; the e2e harness also commits the local fake for work before review.'
+  link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
+  status: to_confirm
+- id: D-8
+  at: '2026-12-25T11:07:34Z'
+  kind: decision
+  subject: PLAN-004 v1 (Q-2)
+  text: 'The setup task cannot read the Apple and Google consoles with a read-only command. Options: (a) verify only what
+    AWS can show (the two secrets exist, the two domain prefixes are free) and let the human confirm the console items; (b)
+    ask for a test sign-in as verify, which is not read-only. — Decided by the agent (to confirm): (a). Options: (a) AWS-visible
+    outputs only, (b) a test sign-in. Why: Plan rule 19 asks for commands that only read; the first real sign-in on dev in
+    TASK-39 shows a wrong console value.'
+  link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
+  status: to_confirm
+- id: D-9
+  at: '2026-12-25T11:07:34Z'
+  kind: decision
+  subject: PLAN-004 v1 (Q-3)
+  text: 'The privacy notice''s version date lives in web/privacy/privacy.html (COMP-8) and in PRIVACY_NOTICE_VERSION in the
+    app (COMP-2, SignUpScreen.kt, with its unit test PrivacyNoticeLinkTest.kt). Options: (a) one task (TASK-35) changes both;
+    (b) two tasks. — Decided by the agent (to confirm): (a). Options: (a) one task, (b) two tasks. Why: the two values must
+    be the same date and ARCH-004 D-10 names only the page and the app constant. infra/lib/identity/fitness-user-pool.ts holds
+    only the attribute name privacy_version, not a date, so COMP-4 is not in the task. infra/test/web-hosting/fitness-web-hosting.test.ts
+    (COMP-8) reads the page and checks its date; the task keeps it passing. The review is ai: the task touches no identity
+    code.'
+  link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
+  status: to_confirm
+- id: D-10
+  at: '2026-12-25T11:07:34Z'
+  kind: decision
+  subject: PLAN-004 v1 (Q-4)
+  text: 'How does the delta contract ARCH-004.openapi.yaml reach the contract tests, which read contracts/openapi.yaml (a
+    copy of ARCH-001.openapi.yaml)? Options: (a) a second copy, contracts/ARCH-004.openapi.yaml, listed in contracts/sources.yaml
+    and merged over openapi.yaml by the contract tests; (b) merge the delta into openapi.yaml, which would make it differ
+    from its source and fail check-contracts.py. — Decided by the agent (to confirm): (a), as TASK-15 (components COMP-1,
+    COMP-6 and COMP-11). Options: (a) second copy, (b) merged copy. Why: check-contracts.py already checks every copy sources.yaml
+    names, so no change outside the Plan''s power is needed. contracts/ is outside every component of sdlc/scope.yaml and
+    check_plan.py refuses may_change on an unowned path, so TASK-2, which already changes sdlc/scope.yaml, adds contracts/**
+    to COMP-11, and TASK-15 depends on it. TASK-15 only makes the merged document loadable (a second system property); the
+    existing contract tests stay on contracts/openapi.yaml, because the delta drops EMAIL_MISMATCH and changes the deletion
+    body, and the exact-equality contract tests would fail the moment the code differs from the document they read. Each test
+    moves to the merged document in the task that changes its code: TASK-17 (shared ContractTest, ErrorCode, deletion body
+    and answer, in one step), TASK-18 (getProfile, acceptPrivacyNotice).'
+  link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
+  status: to_confirm
+- id: D-11
+  at: '2026-12-25T11:07:34Z'
+  kind: decision
+  subject: PLAN-004 v1 (Q-5)
+  text: 'TASK-17 changes the deletion body and the dialog field, but acceptance code that no case retires (TST-001/TC-3.1.1
+    and TC-3.1.2, the ui, integration and e2e support) uses the old body and the field "Confirm your email", and the pull-request
+    pipeline compiles every acceptance level. Who moves them, and when? Options: (a) TASK-10, before TASK-17, writing the
+    body as JSON with no shared DTO, so the module compiles at every merge, with TC-3.1.1 and TC-3.1.2 failing on dev between
+    TASK-10 and TASK-17 like any test written before its code; (b) a task after TASK-17 (the module would not compile between
+    them); (c) a dual body that both the old and the new backend accept (not possible: the new backend refuses the old body).
+    — Decided by the agent (to confirm): (a). Options: (a) TASK-10 before TASK-17, (b) a task after TASK-17, (c) a dual body.
+    Why: only (a) keeps :acceptance:compileAcceptanceTests green at every merge; the window on dev is the same test-first
+    state TASK-11 and the other test tasks create. TASK-11, TASK-24 and TASK-25 depend on TASK-10 and use its JSON helper,
+    so no test written before TASK-17 refers to the shared DTO.'
+  link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
+  status: to_confirm
+- id: D-12
+  at: '2026-12-25T11:07:34Z'
+  kind: gate_approval
+  subject: PLAN-004 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the round-3 revision of PLAN-004 v1 (commit 79562df:
+    TASK-10, TASK-11, TASK-24, TASK-25 and the new Q-5) against the PLAN rules, the planning card, ARCH-004 v1, TST-004 v2,
+    UXD-004 v1, sdlc/scope.yaml, the acceptance code, the PR pipeline, deploy.yml and acceptance-gate.sh. G-6 is fixed. TASK-10
+    now moves every acceptance use of the old deletion that isn''t retired to the word DELETE, through a JSON helper that
+    doesn''t use the shared DTO. TASK-17, TASK-11, TASK-24 and TASK-25 depend on it, so :acceptance:compileAcceptanceTests
+    stays green at every merge. A grep of tests/ finds no use outside the files TASK-10 names. G-1 to G-5 stay resolved. Q-5
+    stays inside ARCH-004 §3.2 and D-5 and adds nothing to the Brief, CP or UXD. One minor finding about Q-5''s reasoning.
+    Nothing needs a human. Note: this is round 4, past max_gate_rounds 2. Whether this approval stands or the draft goes to
+    the tech lead is for sdlc/run to decide.'
+  link: sdlc/reviews/gates/PLAN-004-v1-r4.yaml
+  status: to_confirm
