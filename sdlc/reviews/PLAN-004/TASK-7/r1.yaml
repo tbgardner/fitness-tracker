@@ -1,0 +1,88 @@
+id: REV-TASK-7-r1
+type: review
+task: PLAN-004/TASK-7
+change_request: "pull request #704"
+commit: "a0bcefb1038fd06720b19fe4754004de3b92ce38"
+round: 1
+date: 2026-12-25
+packet: "09f30c7d462ad8ded4e62487039ce36f57cecb82faee52fc5b636a4b4c1a156e"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # no cases assigned (harness task); acceptance gate success
+  contract: pass           # acceptance gate (contract level): success
+  security_scan: pass      # pr-pipeline success (secret check part of it)
+  scope: pass              # 3 files, all under tests/acceptance/src/ui/**/support/** (acceptance_support); test task; no case test or assertion changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers nothing
+  test_cases: []           # task has no tests and no writes_tests
+  architecture_conformance:
+    - id: "ARCH-004 §3.2"
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/ProviderScreens.kt:49-60 (ProviderTexts: every §3.2 word the TST-004 ui strategy lists, plus 'Signing you in', each verbatim)"
+    - id: "ARCH-004 §3.1"
+      verdict: met
+      evidence:
+        - "ProviderScreens.kt:63-68 (message keys auth_error_provider_cancelled, auth_error_provider_failed, auth_error_account_exists, account_info_remove_apple_access)"
+        - "ProviderScreens.kt:80-90 (messageResource looks the key up in Res.allStringResources; shown text and accessibility label both compared with getString, through AuthScreens.kt:125-138)"
+        - "ProviderScreens.kt:71 and FakeCognitoClient.kt:45-49 (ProviderOutcome stands in for the client results that COMP-1 doesn't have yet; documented as a later SA-6 harness fix)"
+    - id: "TST-004 strategy ui"
+      verdict: met
+      evidence:
+        - "ProviderScreens.kt:122-196 (FakeProviderApi: getProfile 403 PRIVACY_NOTICE_REQUIRED, acceptPrivacyNotice, requestAccountDeletion with {confirmation}, DELETE in any capitalisation and untrimmed (ARCH-004/D-5), 422 CONFIRMATION_MISMATCH, 202 with appleAccessRemoved settable)"
+        - "ARCH-004.openapi.yaml:181-183 (required: [confirmation]) matches the parsed field"
+        - "ProviderScreens.kt:198-246 (startLoginScreen, startSignUpScreen, startNoticeStep, startDeletionDialog)"
+        - "ProviderScreens.kt:104-119 (touch-target reading); scanAccessibility from UiHarness.kt:159 runs on every click and in the smoke test"
+  definition_of_done:
+    - item: "smoke test opens the login screen with the faked client and finds 'Log in' and fields"
+      evidence: "ProviderHarnessSmokeTest.kt:17-26, 'provider harness smoke test login screen with the faked provider client' (no case id): button(AuthTexts.LOG_IN), field(EMAIL), field(PASSWORD), accessibility scan, 48 dp check, resource-key lookup"
+    - item: "every existing ui test still passes"
+      evidence: "pipeline job 'Acceptance tests (compile all levels, helper, ui)' success at a0bcefb; diff only adds a field to FakeCognitoClient and two new files"
+    - item: "the pull-request pipeline runs the ui level and is green"
+      evidence: ".github/workflows/pr-pipeline.yml:217 runs :acceptance:uiTest; job success at a0bcefb"
+    - item: "lint, type checks and existing tests pass"
+      evidence: "'Kotlin lint (ktlint, Android lint)' success; compile of all levels success; unit tests success"
+    - item: "sdlc validators pass"
+      evidence: "'sdlc validators' success"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "ProviderScreens.kt:98-101 (pressProviderButton)"
+      text: "providerButton finds the button by its text or its accessibility label. pressProviderButton instead calls click(which.text), and that matches hasText only (AuthScreens.kt:72). A provider button that carries its words only as an accessibility label, for example an icon button, would be found but could not be pressed. The doc comment says the two behave the same."
+      suggestion: "Call providerButton(which).performClick(), then waitForIdle() and scanAccessibility()."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "FakeCognitoClient.kt:45-49, ProviderHarnessSmokeTest.kt:19"
+      text: "Nothing reads providerOutcome yet, so the smoke test's assertEquals on it only checks that a value was stored. NoticeRequired is not one of the provider client's results in ARCH-004 §3.1: the notice step comes from getProfile's 403 (D-4), which FakeProviderApi already fakes. The task description asks for this outcome, so it is not a deviation. The task that adds beginProviderSignIn and completeProviderSignIn must wire it (SA-6), as the change request says."
+      suggestion: "When wiring it, map NoticeRequired to a successful sign-in plus noticeAccepted = false on the API, not to a client result."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "ProviderScreens.kt:157 (profile(\"1\"))"
+      text: "The faked profile's privacyNoticeVersion is \"1\". The app's versions are dates (SignUpScreen.kt:36 \"2026-12-25\"; ARCH-004/D-10). Nothing compares them today, but a case that reads the version would see a value the server never sends."
+      suggestion: "Use a date-shaped version, for example the app's PRIVACY_NOTICE_VERSION."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ProviderScreens.kt:121-122 (touchTargetSize)"
+      text: "touchTargetSize is unused for now; it is kept for cases that assert a size of their own. That's fine for a harness."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
