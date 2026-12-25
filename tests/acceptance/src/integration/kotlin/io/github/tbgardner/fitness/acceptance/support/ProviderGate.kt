@@ -53,6 +53,8 @@ fun ProviderApp.api(): FitnessApiClient =
 suspend fun FixedProviderAccount.resetToNoticeStep() {
     val result = ProviderApp().signIn(provider, standIn)
     assertIs<AuthResult.Success<*>>(result, "given: the provider sign-in of the fixed account")
+    val user = assertNotNull(ProviderAccounts.read(userName), "given: the fixed account exists")
+    FixedAccounts.clearData(user.sub)
     ProviderAccounts.resetToNotAccepted(userName)
 }
 

@@ -28,10 +28,11 @@ class DeletionConfirmationTest(private val row: Row) {
     fun tst_004_tc_6_2_1_aDeletionWithAWrongConfirmationIsRefusedAndTheAccountStays() = apiTest("joined@example.com") {
         // Given a logged-in password account joined@example.com, with the confirmation dialog shown
         // When the user types something other than the confirmation word
-        val status = requestDeletion(row.typed ?: email)
+        val answer = requestDeletionAnswer(row.typed ?: email)
 
         // Then deletion does not proceed (422 CONFIRMATION_MISMATCH) and the account stays
-        assertEquals(422, status, "requestAccountDeletion with the row's text")
+        assertEquals(422, answer.status, "requestAccountDeletion with the row's text")
+        assertEquals("CONFIRMATION_MISMATCH", answer.errorCode, "the refusal is for the wrong word, not for a body that can't be read")
         assertEquals(AccountStatus.VERIFIED, UserPoolAdmin.status(email), "the account still exists")
         assertIs<AuthResult.Success<*>>(App().client.signIn(email, CASE_PASSWORD), "the account can still log in")
         api.listWorkouts(LocalDate(2025, 3, 10), LocalDate(2025, 3, 10))
