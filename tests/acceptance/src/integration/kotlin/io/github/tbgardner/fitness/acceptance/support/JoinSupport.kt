@@ -7,7 +7,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
 import java.util.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -63,13 +62,4 @@ suspend fun assertInAccountWithWorkout(
     assertEquals(sub, client.sessionSub(), "$what: the session is in the same account (the same sub)")
     val workouts = api.listWorkouts(JOIN_WORKOUT_DAY, JOIN_WORKOUT_DAY)
     assertTrue(workouts.any { "Deadlift" in it.exerciseNames }, "$what: the Deadlift workout is shown: $workouts")
-}
-
-/** Removes the Cognito user named [username] when it exists (the stand-in's user of an earlier run: the new-user cases begin by deleting what the last left, ARCH-004 D-8). */
-fun ProviderAccounts.deleteIfExists(username: String) {
-    try {
-        DevPool.cognito.adminDeleteUser { it.userPoolId(DevPool.cognitoConfig.userPoolId).username(username) }
-    } catch (_: UserNotFoundException) {
-        // Nothing left by the last run.
-    }
 }

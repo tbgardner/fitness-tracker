@@ -10,12 +10,12 @@ import io.github.tbgardner.fitness.acceptance.support.ProviderApp
 import io.github.tbgardner.fitness.acceptance.support.SignUpCap
 import io.github.tbgardner.fitness.acceptance.support.StandInAccount
 import io.github.tbgardner.fitness.acceptance.support.UserPoolAdmin
-import io.github.tbgardner.fitness.acceptance.support.deleteIfExists
 import io.github.tbgardner.fitness.acceptance.support.raw
 import io.github.tbgardner.fitness.acceptance.support.sessionSub
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.SignInProvider
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -27,7 +27,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.fail
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 private const val ATTACKER_PASSWORD = "Attacker-Pass-1"
 
@@ -51,6 +54,34 @@ class DroppedSignUpTest {
             state ?: build().also { state = it }
         }
 
+        /**
+         * Deletes the stand-in user the last run left through requestAccountDeletion, never with AdminDeleteUser: in dev the deletion
+         * function writes the `DELETED#<id>#<sub>` unit under `TESTPROVIDER#<yyyy-MM>` (ARCH-004 AP-7, built by PLAN-004/TASK-30), so the
+         * stand-in's count never falls below what Cognito bills (ARCH-004 D-8). A direct delete of a TestGoogle_ or TestApple_ user
+         * would not be counted, so there is no fallback to one: when the sign-in or the deletion fails, the run fails.
+         */
+        private suspend fun deleteLeftoverOwner() {
+            val userName = "TestGoogle_$ACCOUNT_ID"
+            if (ProviderAccounts.read(userName) == null) return
+            val app = ProviderApp()
+            assertIs<AuthResult.Success<*>>(
+                app.signIn(SignInProvider.Google, owner),
+                "cleanup: the leftover stand-in user could not sign in, so it cannot be deleted through the product (no direct delete)",
+            )
+            // D-4 exempts the deletion from the notice gate
+            val answer = app.raw("POST", "/profile/deletion", """{"confirmation":"DELETE"}""")
+            assertEquals(202, answer.status, "cleanup: requestAccountDeletion of the leftover stand-in user")
+            val start = TimeSource.Monotonic.markNow()
+            while (ProviderAccounts.read(userName) != null) {
+                if (start.elapsedNow() >
+                    2.minutes
+                ) {
+                    fail("cleanup: the leftover stand-in user still exists 2 minutes after its deletion was accepted")
+                }
+                delay(1.seconds)
+            }
+        }
+
         private suspend fun build(): VictimState {
             // New-user case (ARCH-004 D-8, §11.2): deleting and re-creating the stand-in user bills a new Cognito user each run, so it
             // runs only in the dev-destructive job, which sets ACCEPTANCE_DEV_DESTRUCTIVE=true (PLAN-004/TASK-38 turns it on). The deploy
@@ -59,8 +90,9 @@ class DroppedSignUpTest {
                 "new-user case: runs only in the dev-destructive job (ACCEPTANCE_DEV_DESTRUCTIVE=true)",
                 System.getenv("ACCEPTANCE_DEV_DESTRUCTIVE") == "true",
             )
-            // The run begins by deleting what the last left (ARCH-004 D-8): the owner's provider user, then the sign-up
-            ProviderAccounts.deleteIfExists("TestGoogle_$ACCOUNT_ID")
+            // The run begins by deleting what the last left (ARCH-004 D-8): the owner's provider user, through the product's own
+            // deletion, then the sign-up
+            deleteLeftoverOwner()
             UserPoolAdmin.delete(EMAIL)
             SignUpCap.requireRoom()
             // Given someone signed up with the password and the email but never entered the 6-digit code
