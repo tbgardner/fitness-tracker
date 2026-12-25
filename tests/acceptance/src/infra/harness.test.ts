@@ -6,6 +6,7 @@ import {
   verificationTemplateFields,
 } from './support/user-pool';
 import { readRepoFile } from './support/repo';
+import { appPrivacyNoticeVersion, privacyPage } from './support/pages';
 import {
   androidLauncherFiles,
   androidManifestLabel,
@@ -95,5 +96,17 @@ describe('Infra harness: resource readers', () => {
   test('harness: the web size baseline and store ids are recorded', () => {
     expect(readRepoFile('.github', 'web-size-baseline.txt').trim()).toMatch(/^\d+$/);
     expect(readRepoFile('.github', 'store-ids.txt')).toContain('android.applicationId=io.github.tbgardner.fitness');
+  });
+});
+
+describe('Infra harness: privacy page and app constant readers', () => {
+  test('harness: the readers return the page version, its sections and the app constant', () => {
+    const page = privacyPage();
+    expect(page.version).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(page.versionLine).toBe(page.version);
+    expect(Object.keys(page.sections)).toEqual(expect.arrayContaining(['Who is responsible', 'Your rights']));
+    expect(page.sections['Who is responsible'].length).toBeGreaterThan(0);
+    expect(page.sections['Who is responsible'][0]).not.toMatch(/[<>]/);
+    expect(appPrivacyNoticeVersion()).toBe(page.version);
   });
 });
