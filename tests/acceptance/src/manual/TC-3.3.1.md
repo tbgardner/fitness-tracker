@@ -24,14 +24,20 @@ and headers (show only the domain), and never paste a password, code or token.
 3. Take the screenshots.
 
 ## Record
+Evidence, read by Claude in both consoles on 2026-12-24, for Tiberiu to confirm:
+- Google Play Console, "Store listing contact details", which Play shows to users: [evidence/TASK-30-play-contact-details-2026-12-24.jpg](evidence/TASK-30-play-contact-details-2026-12-24.jpg).
+- App Store Connect, the version's product page fields: [evidence/TASK-30-app-store-support-url-2026-12-24.jpg](evidence/TASK-30-app-store-support-url-2026-12-24.jpg). They are the support and marketing URLs; no contact email field for users was found in the record. The App Review contact email is for Apple's reviewers only; it is contact@fiare.app too (saved later the same day).
+
+Play has no draft state for the contact details: its only save button is "Save and publish". Tiberiu approved using it, and Play answered "Change published". The app itself is still an unpublished draft, and nothing was sent for review.
+
 | Store | Field | Value read | Is the contact address |
 |---|---|---|---|
-| Google Play Console | | | |
-| App Store Connect | | | |
+| Google Play Console | Store listing contact details, email address | contact@fiare.app | yes |
+| App Store Connect | none that users can see | not applicable | not applicable |
 
 ## Result
 Where the PM records it: this file (Outputs table of the TASK-30 runbook: "Sign-off of TC-3.3.1").
 
-- Result (confirmed / not confirmed): 
-- PM name: 
-- Date: 
+- Result (confirmed / not confirmed): confirmed
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-24
