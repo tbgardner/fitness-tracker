@@ -1,0 +1,42 @@
+id: GATE-TST-004-v3-strategy-r1
+type: gate
+artifact: TST-004
+version: 3
+part: strategy
+round: 1
+date: 2026-12-25
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: test-design@4
+outcome: approve
+summary: 'Checked the v2 to v3 diff (ea34b51) against ARCH-004 v2 (approved by the tech lead: D-2, COMP-4, COMP-12, §8, §9,
+  §11, §13, Q-7, Q-10), the TST rules and the test-design card''s revision rules. Only the strategy changed: levels.infra
+  now asserts the custom domains with their alias records, no prefix domain, and eu-central-1 with the edge stacks'' certificates
+  as the one exception (D-2); the dev environment names auth.dev.fiare.app. No old prefix domain is left. Cases, levels, verifies
+  and examples are unchanged; approvals.cases is kept, approvals.strategy is reset, the ARCH parent is v2, one changelog entry.
+  check_test.py passes (40 of 42 automated, 95%). §11.2 is unchanged and the strategy adds no paid service, account, secret
+  or change to identity. Two minor points and a note, none blocking.'
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: strategy.nfr_approach / CP-004/NFR-4
+  text: NFR-4's entry still says "CDK assertions on the region of every new resource", without the exception that levels.infra
+    and ARCH-004 §8 now give (the edge stacks' sign-in certificates are in us-east-1, D-2). Read alone, it asks for an assertion
+    that would fail.
+  fix: Add "with the edge stacks' certificates as the one exception (ARCH-004/D-2)" to the NFR-4 entry.
+- id: G-2
+  severity: minor
+  where: strategy.levels.integration / TC-7.2.1
+  text: 'Carried from GATE-TST-004-v2-strategy-r2/G-1 and not changed in v3: TC-7.2.1 asserts that no token item is left,
+    but no `APPLETOKEN#` item is seeded for the hidden-delete account, so the assertion holds even if deletion leaves one.'
+  fix: Seed the item with a synthetic Apple event as TC-6.3.2 does, or leave that proof to TC-6.3.2.
+- id: G-3
+  severity: note
+  where: strategy.environments / dev
+  text: ARCH-004 §13 adds the risk that a new custom domain takes up to an hour to answer, mitigated by the task that adds
+    the domain checking auth.dev.fiare.app answers before any harness task uses it. That is a Plan matter (PLAN-004 v2), not
+    the strategy's; no change needed here.
+  fix: None needed.
+earlier_findings: []
+needs_human: null
