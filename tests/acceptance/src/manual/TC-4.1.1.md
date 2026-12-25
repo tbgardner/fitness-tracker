@@ -24,12 +24,14 @@ and headers (show only the domain), and never paste a password, code or token.
 4. Take the screenshots.
 
 ## Record
-Evidence, from Tiberiu's screenshot of 2026-12-25: the sign-up email, received at 07:23 (UTC+2): [evidence/TC-4.1.1-sign-up-email-2026-12-25.png](evidence/TC-4.1.1-sign-up-email-2026-12-25.png). The code is hidden in the copy kept here; the original shows 6 digits. The other three actions are still to be done.
+Evidence, from Tiberiu's screenshots of 2026-12-25; codes are hidden in the copies kept here:
+- The sign-up email, received at 07:23 (UTC+2): [evidence/TC-4.1.1-sign-up-email-2026-12-25.png](evidence/TC-4.1.1-sign-up-email-2026-12-25.png). The original shows 6 digits.
+- The new code asked for on the code entry shown after sign-up, received at 07:38 (UTC+2), as Gmail's summary of its headers: [evidence/TC-4.1.1-new-code-after-sign-up-headers-2026-12-25.png](evidence/TC-4.1.1-new-code-after-sign-up-headers-2026-12-25.png). It does not show the body.
 
 | Action | Sender is "Fiare" <no-reply@fiare.app> | Subject names "Fiare", not "Fitness tracker" | 6-digit code | Rest as in CP-001 |
 |---|---|---|---|---|
 | Sign up | yes | yes, "Verify your new Fiare account" | yes | yes, the body is Cognito's standard text "The verification code to your new account is" and the code |
-| New code on the code entry shown after sign-up | | | | |
+| New code on the code entry shown after sign-up | yes | yes, "Verify your new Fiare account" | | |
 | New code in "Verify your email" for a pending account | | | | |
 | Password reset code | | | | |
 
