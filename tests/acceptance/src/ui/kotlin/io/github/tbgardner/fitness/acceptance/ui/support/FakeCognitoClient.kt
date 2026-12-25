@@ -42,6 +42,12 @@ class FakeCognitoClient : CognitoClient {
     /** The versions the sign-ups sent, in order. */
     fun privacyNoticeVersionsSent(): List<String> = callsOf("signUp").mapNotNull { it.privacyNoticeVersion }
 
+    /**
+     * The result the shared provider client (beginProviderSignIn, completeProviderSignIn) gives next (PLAN-004/TASK-7). The COMP-1
+     * operations are not built yet, so nothing reads it: the task that adds them maps it to their results here (SA-6).
+     */
+    var providerOutcome: ProviderOutcome = ProviderOutcome.Success
+
     var signUpResult: AuthResult<AuthSuccess.PendingVerification> = AuthResult.Success(AuthSuccess.PendingVerification)
     var signInResult: AuthResult<AuthSuccess.SignedIn> = AuthResult.Success(AuthSuccess.SignedIn)
     var startPasswordResetResult: AuthResult<AuthSuccess.CodeSent> = AuthResult.Success(AuthSuccess.CodeSent)
