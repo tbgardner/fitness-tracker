@@ -1,13 +1,13 @@
 package io.github.tbgardner.fitness.acceptance.support
 
 import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.shared.auth.SessionState
 import kotlinx.serialization.json.JsonObject
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
-import io.github.tbgardner.fitness.shared.auth.SessionState
 
 /** "Nobody is logged in" after a provider sign-in or a login (TST-001 test_data, Q-TASK-39-3): no tokens stored, session signed out. */
 suspend fun assertNobodyLoggedIn(app: ProviderApp) {

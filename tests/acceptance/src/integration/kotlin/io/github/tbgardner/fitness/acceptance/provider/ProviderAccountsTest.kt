@@ -1,9 +1,11 @@
 package io.github.tbgardner.fitness.acceptance.provider
 
+import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.support.AccountStatus
 import io.github.tbgardner.fitness.acceptance.support.App
 import io.github.tbgardner.fitness.acceptance.support.AppleFederationEvents
 import io.github.tbgardner.fitness.acceptance.support.CASE_PASSWORD
+import io.github.tbgardner.fitness.acceptance.support.DevPool
 import io.github.tbgardner.fitness.acceptance.support.FederationTrigger
 import io.github.tbgardner.fitness.acceptance.support.FixedProviderAccount
 import io.github.tbgardner.fitness.acceptance.support.LogCapture
@@ -12,7 +14,6 @@ import io.github.tbgardner.fitness.acceptance.support.ProviderAccounts
 import io.github.tbgardner.fitness.acceptance.support.ProviderApp
 import io.github.tbgardner.fitness.acceptance.support.ResetCodeCatcher
 import io.github.tbgardner.fitness.acceptance.support.SignUpCap
-import io.github.tbgardner.fitness.acceptance.support.StandInAccount
 import io.github.tbgardner.fitness.acceptance.support.UserPoolAdmin
 import io.github.tbgardner.fitness.acceptance.support.acceptNotice
 import io.github.tbgardner.fitness.acceptance.support.assertNoTokensAndSignedOut
@@ -109,7 +110,7 @@ class ProviderAccountsTest {
                 val user = assertNotNull(ProviderAccounts.read(apple.userName), "the account")
                 appleId = user.identities.single().userId
                 // (the stand-in gives no refresh token: the federation trigger runs with a synthetic Apple event, TST-004 strategy)
-                val event = AppleFederationEvents.event(io.github.tbgardner.fitness.acceptance.DevStack.USER_POOL_ID, appleId, refreshToken, apple.email)
+                val event = AppleFederationEvents.event(DevStack.USER_POOL_ID, appleId, refreshToken, apple.email)
                 val log = LogCapture.capture { FederationTrigger.invoke(event) }
                 LogCapture.assertHolds(
                     log,
@@ -131,8 +132,8 @@ class ProviderAccountsTest {
                 ProviderAccounts.resetToNotAccepted(apple.userName)
                 appleId?.let {
                     runCatching {
-                        io.github.tbgardner.fitness.acceptance.support.DevPool.dynamoDb.deleteItem { r ->
-                            r.tableName(io.github.tbgardner.fitness.acceptance.DevStack.DATA_TABLE_NAME)
+                        DevPool.dynamoDb.deleteItem { r ->
+                            r.tableName(DevStack.DATA_TABLE_NAME)
                                 .key(mapOf("PK" to AttributeValue.fromS("APPLETOKEN#$it"), "SK" to AttributeValue.fromS("TOKEN")))
                         }
                     }
