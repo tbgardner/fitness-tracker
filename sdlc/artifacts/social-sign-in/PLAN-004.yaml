@@ -1,0 +1,1706 @@
+id: PLAN-004
+type: plan
+title: Fiare — sign in with Apple and Google
+version: 1
+status: draft
+parents:
+- id: ARCH-004
+  version: 1
+- id: TST-004
+  version: 2
+- id: UXD-004
+  version: 1
+owner: Tiberiu (tech lead)
+drafted_by: AI (planning agent)
+created: '2026-12-25'
+updated: '2026-12-25'
+approved_by: null
+approved_at: null
+milestones:
+- id: MS-1
+  name: Walking skeleton
+  goal: The providers, the Cognito domain and the dev stand-in are deployed, the four test harnesses are proven, and a new Google user signs in
+    on the web through the stand-in on dev, accepts the privacy notice and sees the calendar.
+- id: MS-2
+  name: 'Accounts: join, return, delete'
+  goal: Apple and Google work on Android, iOS and the web for new and returning users, a verified password account is joined and an unverified
+    one never is, and deletion with the word DELETE ends Apple's access and removes every stored token.
+- id: MS-3
+  name: Notice text, hardening and manual checks
+  goal: The privacy notice names Apple and Google, the secret scan, the cap alarm and the dev-destructive job are in place, and the PM has checked
+    the real sign-ins and the cost.
+tasks:
+- id: TASK-1
+  title: Create the Apple and Google records and the two secrets
+  milestone: MS-1
+  type: setup
+  executor: human
+  when: setup
+  verify:
+  - aws secretsmanager describe-secret --region eu-central-1 --secret-id fiare/identity/google --query Name --output text
+  - aws secretsmanager describe-secret --region eu-central-1 --secret-id fiare/identity/apple --query Name --output text
+  - test "$(aws cognito-idp describe-user-pool-domain --region eu-central-1 --domain fiare-dev-auth --query DomainDescription.UserPoolId --output
+    text)" = "None"
+  - test "$(aws cognito-idp describe-user-pool-domain --region eu-central-1 --domain fiare-prod-auth --query DomainDescription.UserPoolId --output
+    text)" = "None"
+  size: M
+  description: 'Human task, before any agent starts: create the Apple Services ID app.fiare.signin, the Apple key and the Fiare email source,
+    the Google project, consent screen and OAuth client, and the two AWS secrets fiare/identity/google and fiare/identity/apple, with the exact
+    names of ARCH-004 §10.1. Check that the Cognito domain prefixes are free.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-2
+    - D-9
+  verifies_nfr: []
+  components:
+  - COMP-4
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - runbooks/TASK-1.md
+  - ARCH-004 §10
+  - ARCH-004 §4 D-2
+  - ARCH-004 §4 D-9
+  definition_of_done:
+  - Every item of the Outputs table in runbooks/TASK-1.md is filled in, with no secret value written in it
+  - The two secrets exist in eu-central-1 under the exact names fiare/identity/google and fiare/identity/apple
+  - The prefixes fiare-dev-auth and fiare-prod-auth are free in eu-central-1, or a changed name is written in the Outputs table
+- id: TASK-2
+  title: Add the stand-in provider and the federation package to sdlc/scope.yaml
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: S
+  review: two_ai
+  description: Add COMP-13 to sdlc/scope.yaml with the paths of ARCH-004 §3 (infra/lib/identity/test-provider/**, infra/test/identity/test-provider/**
+    and the backend package testprovider), and the backend package federation to COMP-6. Keep COMP-13 apart from COMP-4 so a task of the stand-in
+    is not reviewed as identity code, unless the overlap of globs forces the narrower form (SA-7).
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-8
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - ARCH-004 §3
+  - ARCH-004 §4 D-8
+  definition_of_done:
+  - sdlc/scope.yaml lists COMP-13 with the three paths and federation under COMP-6
+  - check_change.py accepts a change that touches only the new paths under COMP-13
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-3
+  title: Add the Apple and Google providers, the Cognito domain and OAuth to the user pool
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: M
+  review: two_ai
+  description: In the CDK identity stack add the identity providers SignInWithApple and Google with the scopes and the attribute mapping of D-2,
+    read their keys from the secrets by name with dynamic references, add the domain prefix fiare-dev-auth or fiare-prod-auth, turn on the authorization
+    code grant on the mobile and web app clients with the scopes of D-1 and only the providers as supported identity providers, and export AuthDomain.
+    The user pool is updated in place, never replaced.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-1
+    - D-2
+    - D-9
+  verifies_nfr:
+  - CP-004/NFR-4
+  components:
+  - COMP-4
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-1
+  - TASK-2
+  context:
+  - runbooks/TASK-1.md
+  - ARCH-004 §4 D-1
+  - ARCH-004 §4 D-2
+  - ARCH-004 §4 D-9
+  - ARCH-004 §13
+  definition_of_done:
+  - 'CDK assertion tests: both providers, the domain, the OAuth settings and the AuthDomain output exist in each stack; every new resource is
+    in eu-central-1'
+  - 'CDK assertion test: the pool is not replaced and its Schema, sign-in alias and name are unchanged'
+  - cdk synth and the cdk diff check pass; no key or secret value appears in the template or the repository
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-4
+  title: Build the stand-in provider for tests (dev only)
+  milestone: MS-1
+  type: backend
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Build COMP-13: a Lambda function with a function URL in the dev stack only that serves OpenID Connect discovery, JWKS, the authorize
+    page with the texts of ARCH-004 §3.2, the token and the user-info endpoints, guarded by the access code from the secret fiare/dev/test-provider
+    (made by CDK, with the signing key created at first use). It counts billed users per month in the dev table (AP-7) and refuses a sign-in past
+    45, and logs a line when it does.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns:
+    - AP-7
+    rules: []
+    decisions:
+    - D-8
+  verifies_nfr:
+  - CP-004/NFR-1
+  components:
+  - COMP-13
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-2
+  context:
+  - ARCH-004 §4 D-8
+  - ARCH-004 §5.3 AP-7
+  - ARCH-004 §3.2
+  - ARCH-004 §11
+  definition_of_done:
+  - 'Unit tests of the cap: the 46th billed user is refused; a repeated sign-in of one account id in a month counts once; a deletion adds one'
+  - 'CDK assertion tests: the function, its URL and its secret exist in fitness-dev and none of them in fitness-prod'
+  - Its role has only the PutItem and Query grant on the leading key TESTPROVIDER#* and its own secret
+  - The stand-in logs no access code, token or email
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-5
+  title: Add TestApple and TestGoogle to the dev pool, and prove prod has none
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: S
+  review: two_ai
+  description: In the dev stack only add two OpenID Connect identity providers, TestApple and TestGoogle, that point at the stand-in, with the
+    attribute mapping of D-2 and the stand-in's "Hide my email" address form. The real providers stay in the dev pool. Add the CDK test that the
+    fitness-prod stack has no test provider, stand-in, secret or OpenID Connect provider.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-8
+  verifies_nfr: []
+  components:
+  - COMP-4
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-3
+  - TASK-4
+  context:
+  - ARCH-004 §4 D-8
+  - ARCH-004 §9
+  definition_of_done:
+  - 'CDK assertion tests: the two OpenID Connect providers exist in the dev stack and in no other stack'
+  - 'CDK assertion test: the fitness-prod stack has no test provider, no stand-in function, no stand-in secret and no OpenID Connect provider'
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-6
+  title: 'Extend the infra harness: privacy page and app constant'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: Extend the infra-level support code (tests/acceptance/src/infra/support) with a reader of the privacy page version (meta tag and
+    "Version" line), the section headings and paragraphs of web/privacy/privacy.html, and of the PRIVACY_NOTICE_VERSION constant of the app. Prove
+    it with one smoke test.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - infra
+  depends_on: []
+  context:
+  - TST-004 strategy
+  - ARCH-004 §4 D-10
+  definition_of_done:
+  - One smoke test (a harness smoke test, no case id) reads the page version and sections and the app constant the way TC-5.6.1 will
+  - Every existing infra acceptance test still passes
+  - The pull-request pipeline runs the infra level and is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-7
+  title: 'Extend the ui harness: provider buttons, faked client results and string resources'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Extend the ui-level support code (tests/acceptance/src/ui) with what TST-004 needs: starting the login, sign-up, notice step and
+    deletion screens with the API and the shared provider client faked by their public results (success, cancelled, failed, account exists, notice
+    required), finding the buttons and the messages by their words and string-resource keys, reading touch-target sizes and running the accessibility
+    scan. Prove it with one smoke test on the login screen.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - ui
+  depends_on: []
+  context:
+  - TST-004 strategy
+  - ARCH-004 §3.1
+  - ARCH-004 §3.2
+  definition_of_done:
+  - One smoke test (no case id) opens the login screen with the faked client and finds the existing "Log in" button and fields, the way the ui
+    cases will run
+  - Every existing ui test still passes
+  - The pull-request pipeline runs the ui level and is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-8
+  title: 'Extend the integration harness: the stand-in''s page, Cognito reads, resets and a fake revoker'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Extend the integration support code with: a provider sign-in without a browser (beginProviderSignIn, follow Cognito''s redirects
+    to the stand-in''s page, submit its form, pass the callback to completeProviderSignIn), reading accounts with AdminGetUser, resetting a fixed
+    account to "not accepted" through the dev test role, reading the stand-in''s monthly count, a fake AppleAccessRevoker and synthetic Apple
+    events for the federation trigger, and a capture of a function''s log output. The test role gets the dev-only grants of D-8. Prove it with
+    one smoke test.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - integration
+  depends_on:
+  - TASK-5
+  context:
+  - TST-004 strategy
+  - ARCH-004 §3.1
+  - ARCH-004 §4 D-8
+  - ARCH-004 §9
+  definition_of_done:
+  - One smoke test (no case id) signs in through TestGoogle on dev with a fixed account and gets Cognito tokens, then resets the account, the
+    way the integration cases will run
+  - The test role has only the dev-only grants of D-8, checked by the CDK assertion test of admin actions by resource
+  - Every existing integration test still passes
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-9
+  title: 'Extend the e2e harness: drive the stand-in''s page in the browser and on Android'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Extend the e2e support code (browser and Android) with a driver for the stand-in's page by its texts ("Account id", "Email", "Access
+    code", "Email is verified", "Hide my email", "Sign in", "Cancel", "Fail"), the dev build setting testProviders, the fixed accounts of TST-004
+    test_data, and a local stand-in of Cognito's authorize and token endpoints and the provider page so that cases can run before review. Prove
+    it with one smoke test that follows Cognito's authorize address in a browser through the stand-in's page to the callback address, without
+    the app.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - e2e
+  depends_on:
+  - TASK-5
+  context:
+  - TST-004 strategy
+  - ARCH-004 §3.1
+  - ARCH-004 §3.2
+  - ARCH-004 §4 D-8
+  definition_of_done:
+  - One smoke test (no case id) drives the stand-in's page in a browser to the callback address with a code, the way the e2e cases will run, on
+    the local stand-in and on dev
+  - Every existing e2e test still passes
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-10
+  title: Retire the tests of the superseded cases
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: 'Remove, or rewrite under the new TST-004 case, the executable tests of the three cases that CP-004 supersedes: TST-001/TC-1.5.1
+    (sign-up with an email that has an account) and TST-001/TC-3.2.1 and TST-001/TC-3.2.2 (deletion confirmed with the email).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  retires_tests:
+  - TST-001/TC-1.5.1
+  - TST-001/TC-3.2.1
+  - TST-001/TC-3.2.2
+  depends_on: []
+  context:
+  - TST-004 strategy
+  - CP-004/US-4
+  - CP-004/US-6
+  definition_of_done:
+  - The tests of TST-001/TC-1.5.1, TC-3.2.1 and TC-3.2.2 are removed, or rewritten under TST-004 cases
+  - No other acceptance test changes
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-11
+  title: Write the integration cases of the notice gate and data isolation
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: 'Turn the integration cases of the notice gate into executable tests in tests/acceptance/src/integration: acceptance of the notice
+    records the version, a provider account that has not accepted is refused on data operations and sees the notice step again, and data of one
+    provider account is isolated from another.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-5.3.1
+  - TC-5.4.1
+  - TC-2.4.2
+  depends_on:
+  - TASK-8
+  context:
+  - TST-004 strategy
+  - TST-004 cases in writes_tests
+  - ARCH-004 §4 D-4
+  - CP-004/US-5
+  definition_of_done:
+  - 'Every case in writes_tests has an executable test named after it, with the prefix TST-004 (conventions: case IDs across Test designs): TC-5.3.1,
+    TC-5.4.1, TC-2.4.2'
+  - The tests fail for the right reason before the implementation exists
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-12
+  title: Write the ui cases of the buttons, messages and notice step
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Turn the ui cases into executable tests in tests/acceptance/src/ui: the Apple and Google buttons above the form on login and sign-up
+    with the email flows unchanged, the failed message with no network, the account-exists sentence, the notice step with its checkbox, the highlighted
+    checkbox when not accepted, and no notice step for an account that accepted. The accessibility scan runs in each.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-2.3.1
+  - TC-4.1.1
+  - TC-4.2.1
+  - TC-4.4.2
+  - TC-4.6.1
+  - TC-5.1.1
+  - TC-5.2.1
+  depends_on:
+  - TASK-7
+  context:
+  - TST-004 strategy
+  - TST-004 cases in writes_tests
+  - ARCH-004 §3.2
+  - UXD-004 §3
+  definition_of_done:
+  - 'Every case in writes_tests has an executable test named after it, with the prefix TST-004 (conventions: case IDs across Test designs): TC-2.3.1,
+    TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1, TC-5.1.1, TC-5.2.1'
+  - The tests fail for the right reason before the screens exist
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-13
+  title: Write the e2e cases of signing up and logging in with Apple and Google
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Turn the e2e cases into executable tests in tests/acceptance/src/e2e: a new Google user, a new Apple user, accepting the notice
+    and logging a workout, a returning Google and Apple user with the same workouts, and login after logout, on the browser and the Android emulator,
+    with a screenshot per case. The iOS rows are the PM''s manual check (TST-004/Q-3).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.1.1
+  - TC-1.2.1
+  - TC-1.3.1
+  - TC-2.1.1
+  - TC-2.2.1
+  - TC-2.4.1
+  depends_on:
+  - TASK-9
+  context:
+  - TST-004 strategy
+  - TST-004 cases in writes_tests
+  - ARCH-004 §3.2
+  - CP-004/US-1
+  - CP-004/US-2
+  definition_of_done:
+  - 'Every case in writes_tests has an executable test named after it, with the prefix TST-004 (conventions: case IDs across Test designs): TC-1.1.1,
+    TC-1.2.1, TC-1.3.1, TC-2.1.1, TC-2.2.1, TC-2.4.1'
+  - The tests use only the fixed accounts of the strategy and read the access code from the test secret, never print it
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-14
+  title: Pass the new stack outputs and the testProviders setting to the deploy and the app builds
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: S
+  review: two_ai
+  description: Make the deploy workflows read the stack outputs AuthDomain and TestProviderUrl as they read ApiUrl, pass them with the redirect
+    addresses of D-7 to the app builds as build configuration, and add the dev-only build setting testProviders. Add the AuthDomain and redirect
+    configuration to infra/lib/config.ts.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-7
+    - D-1
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-3
+  - TASK-5
+  context:
+  - ARCH-004 §3.1
+  - ARCH-004 §4 D-7
+  - ARCH-004 §10
+  definition_of_done:
+  - actionlint passes on the changed workflows, in the pull-request pipeline
+  - A prod build has no testProviders setting; a dev build can set it (unit test of the build configuration)
+  - The values come from stack outputs, not from secrets
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-15
+  title: Add the provider sign-in client to the shared module
+  milestone: MS-1
+  type: shared
+  executor: agent
+  size: M
+  review: ai
+  description: In the shared module add beginProviderSignIn and completeProviderSignIn of ARCH-004 §3.1 (authorize address with PKCE and state,
+    token call, mapping of callbacks to ProviderCancelled and ProviderFailed, the one silent retry of D-3), the new error cases and the message
+    keys, the AccountExists mapping of ACCOUNT_EXISTS, and the API client's calls for acceptPrivacyNotice and the 403 PRIVACY_NOTICE_REQUIRED
+    answer. The password sign-in is not changed.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-1
+    - D-3
+    - D-7
+  verifies_nfr: []
+  components:
+  - COMP-1
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - ARCH-004 §3.1
+  - ARCH-004 §4 D-1
+  - ARCH-004 §4 D-7
+  - ARCH-004.openapi.yaml#/paths/~1profile~1privacy-notice
+  definition_of_done:
+  - 'Unit tests: the address has the parameters of §3.1; a callback with another state is ProviderFailed and stores nothing; access_denied and
+    user_cancelled_authorize are ProviderCancelled; any other callback error is ProviderFailed'
+  - Unit tests keep the shared module at 100% line and branch coverage
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-16
+  title: Implement acceptPrivacyNotice and the notice gate
+  milestone: MS-1
+  type: backend
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Add PUT /profile/privacy-notice and its route, and the gate in the API router of D-4: an account that exists, is enabled and has
+    no accepted version gets 403 PRIVACY_NOTICE_REQUIRED on every operation except acceptPrivacyNotice and requestAccountDeletion. acceptPrivacyNotice
+    sets custom:privacy_version, creates the profile and is idempotent. Give the API function AdminUpdateUserAttributes on its stack''s pool and
+    extend the CDK test of admin actions by resource.'
+  covers:
+  - CP-004/US-5.AC-3
+  - CP-004/US-5.AC-4
+  - CP-004/US-2.AC-4
+  implements:
+    operations:
+    - getProfile
+    - acceptPrivacyNotice
+    access_patterns:
+    - AP-1
+    - AP-2
+    rules:
+    - CP-004/BR-5
+    decisions:
+    - D-4
+  verifies_nfr: []
+  components:
+  - COMP-5
+  - COMP-6
+  tests:
+  - TC-5.3.1
+  - TC-5.4.1
+  - TC-2.4.2
+  writes_tests: []
+  depends_on:
+  - TASK-5
+  - TASK-11
+  context:
+  - ARCH-004 §4 D-4
+  - ARCH-004 §5.3 AP-1
+  - ARCH-004 §5.3 AP-2
+  - ARCH-004.openapi.yaml#/paths/~1profile~1privacy-notice
+  - ARCH-004.openapi.yaml#/paths/~1profile
+  - CP-004/US-5
+  - CP-004/BR-5
+  definition_of_done:
+  - 'Test cases pass: TC-5.3.1, TC-5.4.1, TC-2.4.2'
+  - Contract tests for getProfile and acceptPrivacyNotice pass against ARCH-004.openapi.yaml, and every other operation accepts the shared 403
+  - A joined or password account never gets the 403 (existing integration tests pass)
+  - The CDK test of Cognito admin actions by resource lists the new grant
+  - The gate logs no email, token or code
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-17
+  title: Add the Apple and Google buttons and the messages to the login and sign-up screens
+  milestone: MS-1
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: On the login and sign-up screens add the two provider buttons, the "or" divider and the cancelled, failed and account-exists messages
+    as UXD-004 §3 and ARCH-004 §3.2 give them, with the theme block provider_buttons and the bundled title font of UXD-004 §6, and the busy state.
+    The buttons start beginProviderSignIn through a platform-neutral call that the platform tasks fill in. Email and password work as before.
+  covers:
+  - CP-004/US-4.AC-1
+  - CP-004/US-4.AC-2
+  - CP-004/US-4.AC-4
+  - CP-004/US-4.AC-6
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-004/BR-7
+    decisions:
+    - D-1
+  verifies_nfr:
+  - CP-004/NFR-5
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-4.1.1
+  - TC-4.2.1
+  - TC-4.4.2
+  - TC-4.6.1
+  writes_tests: []
+  depends_on:
+  - TASK-10
+  - TASK-12
+  - TASK-15
+  context:
+  - UXD-004 §3
+  - UXD-004 §5
+  - UXD-004-theme.yaml
+  - ARCH-004 §3.2
+  - ARCH-004 §4 D-1
+  - CP-004/US-4
+  - CP-004/BR-7
+  definition_of_done:
+  - 'Test cases pass: TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1'
+  - Every colour, size, spacing and corner comes from the theme file; the screens write none of their own
+  - Touch targets are at least 48 dp and the accessibility scan has no violation
+  - The dependency added for the font is named in gradle/libs.versions.toml with a comment naming this task (CON/P-3)
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-18
+  title: Add the notice step and the Signing in screen
+  milestone: MS-1
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: 'Add the screens "Signing you in" and the notice step with their texts and states from UXD-004 §3 to §5, and the routing: after
+    a provider sign-in the app calls getProfile; on 403 PRIVACY_NOTICE_REQUIRED it shows the notice step; continuing with the box checked calls
+    acceptPrivacyNotice and shows the calendar; without the box the checkbox is highlighted. An account that has accepted goes straight to the
+    calendar.'
+  covers:
+  - CP-004/US-2.AC-3
+  - CP-004/US-5.AC-1
+  - CP-004/US-5.AC-2
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-4
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-2.3.1
+  - TC-5.1.1
+  - TC-5.2.1
+  writes_tests: []
+  depends_on:
+  - TASK-12
+  - TASK-15
+  - TASK-16
+  - TASK-17
+  context:
+  - UXD-004 §3
+  - UXD-004 §5
+  - UXD-004-theme.yaml
+  - ARCH-004 §3.2
+  - ARCH-004 §4 D-4
+  - CP-004/US-5
+  - CP-004/US-2
+  definition_of_done:
+  - 'Test cases pass: TC-2.3.1, TC-5.1.1, TC-5.2.1'
+  - The step has no back button and no navigation bar; the phone's back action leaves it for Log in without accepting
+  - Every colour, size, spacing and corner comes from the theme file
+  - The accessibility scan has no violation
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-19
+  title: 'Web: redirect to Cognito and complete the sign-in on return'
+  milestone: MS-1
+  type: web
+  executor: agent
+  size: M
+  review: ai
+  description: 'On the web app navigate the whole page to the address of beginProviderSignIn, keep state and verifier in session storage, and
+    when the app starts with code and state in its address complete the sign-in, show "Signing you in" and remove the parameters. With this, a
+    new Google user signs in through the stand-in on dev, accepts the notice and sees the calendar: the walking skeleton.'
+  covers:
+  - CP-004/US-1.AC-3
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-7
+    - D-1
+  verifies_nfr: []
+  components:
+  - COMP-3
+  tests:
+  - TC-1.3.1
+  writes_tests: []
+  depends_on:
+  - TASK-13
+  - TASK-14
+  - TASK-15
+  - TASK-17
+  - TASK-18
+  context:
+  - UXD-004 §3
+  - UXD-004 §5
+  - UXD-004-theme.yaml
+  - ARCH-004 §3.2
+  - ARCH-004 §4 D-7
+  - ARCH-004 §3.1
+  - CP-004/US-1
+  definition_of_done:
+  - 'Test cases pass: TC-1.3.1 on the browser leg, on dev'
+  - The address has no code or state after the sign-in
+  - A second use of the same callback address signs nobody in
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-20
+  title: Write the integration cases of provider accounts, stored data and refusals
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Turn the integration cases into executable tests: a provider account has no password, only the email and provider id (and Apple''s
+    refresh token) are stored, an unverified Google email is refused, a password sign-up for a provider account''s email is refused with the account-exists
+    answer, and a reset for a provider email sends nothing. Each test that logs captures the function''s log output and fails on a token, code,
+    secret or email.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.4.1
+  - TC-1.5.1
+  - TC-1.5.2
+  - TC-4.5.1
+  - TC-4.6.2
+  - TC-4.7.1
+  depends_on:
+  - TASK-8
+  context:
+  - TST-004 strategy
+  - TST-004 cases in writes_tests
+  - ARCH-004 §4 D-2
+  - ARCH-004 §4 D-3
+  - ARCH-004 §4 D-6
+  - ARCH-004 §13
+  definition_of_done:
+  - 'Every case in writes_tests has an executable test named after it, with the prefix TST-004 (conventions: case IDs across Test designs): TC-1.4.1,
+    TC-1.5.1, TC-1.5.2, TC-4.5.1, TC-4.6.2, TC-4.7.1'
+  - The first call of each pinned Cognito behaviour of ARCH-004 §13 is one of these tests
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-21
+  title: Write the integration cases of joining accounts
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Turn the integration cases of joining into executable tests: a verified password account joined by Google and by Apple, login
+    with the password afterwards, an unconfirmed sign-up dropped and its password and code useless, Google then Apple on one verified email, and
+    a hidden Apple email making a second account. "No second account" is asserted as the same sub (TST-004/Q-2), and the join cases run on the
+    first run of a pool and then check the already joined account (TST-004/Q-1).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-3.1.1
+  - TC-3.2.1
+  - TC-3.3.1
+  - TC-3.4.1
+  - TC-3.4.2
+  - TC-3.5.1
+  - TC-7.3.1
+  depends_on:
+  - TASK-8
+  context:
+  - TST-004 strategy
+  - TST-004 cases in writes_tests
+  - ARCH-004 §4 D-3
+  - ARCH-004 §4 D-8
+  - CP-004/BR-1
+  definition_of_done:
+  - 'Every case in writes_tests has an executable test named after it, with the prefix TST-004 (conventions: case IDs across Test designs): TC-3.1.1,
+    TC-3.2.1, TC-3.3.1, TC-3.4.1, TC-3.4.2, TC-3.5.1, TC-7.3.1'
+  - The cases use the fixed accounts and the victim account id of TST-004 test_data
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-22
+  title: Write the integration cases of account deletion
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Turn the integration cases of deletion into executable tests: a wrong confirmation is refused and the account stays, Apple''s
+    token item is gone after deletion, deletion goes through when Apple refuses the revoke, and a hidden-email account is deleted with only DELETE.
+    They use the fake AppleAccessRevoker and the synthetic federation event of the harness, and the new-user ids that run only in the dev-destructive
+    job.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-6.2.1
+  - TC-6.3.2
+  - TC-6.5.1
+  - TC-7.2.1
+  depends_on:
+  - TASK-8
+  context:
+  - TST-004 strategy
+  - TST-004 cases in writes_tests
+  - ARCH-004 §4 D-5
+  - ARCH-004 §4 D-6
+  - ARCH-004 §4 D-8
+  definition_of_done:
+  - 'Every case in writes_tests has an executable test named after it, with the prefix TST-004 (conventions: case IDs across Test designs): TC-6.2.1,
+    TC-6.3.2, TC-6.5.1, TC-7.2.1'
+  - Each test deletes only its own new-user account id and none of the fixed accounts
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-23
+  title: Write the e2e cases of cancel, failure, leaving the notice step and deletion
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Turn the e2e cases into executable tests: cancel and fail on the stand-in''s page from login and sign-up, "Already have an account?
+    Log in with your email" on the notice step, deleting a Google account and signing in again to a new account, and an Apple user who hides their
+    email logging a workout and logging in again. The cases that need a new or re-created user are tagged for the dev-destructive job (TC-5.5.1,
+    TC-6.4.1).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-4.3.1
+  - TC-4.4.1
+  - TC-5.5.1
+  - TC-6.4.1
+  - TC-7.1.1
+  depends_on:
+  - TASK-9
+  context:
+  - TST-004 strategy
+  - TST-004 cases in writes_tests
+  - ARCH-004 §3.2
+  - ARCH-004 §4 D-8
+  definition_of_done:
+  - 'Every case in writes_tests has an executable test named after it, with the prefix TST-004 (conventions: case IDs across Test designs): TC-4.3.1,
+    TC-4.4.1, TC-5.5.1, TC-6.4.1, TC-7.1.1'
+  - TC-5.5.1 and TC-6.4.1 can be run apart from the others, by name
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-24
+  title: Write the checklists of the manual cases
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: 'Write one checklist per manual case in tests/acceptance/src/manual (TC-n.n.n.md): the case text, the steps, the evidence to attach
+    (a screenshot, the Apple account settings, a stopwatch time) and a result and date line, as the checklists of earlier Plans do. The human
+    tasks fill them in.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.3.2
+  - TC-6.3.1
+  depends_on: []
+  context:
+  - TST-004 strategy
+  - ARCH-004 §10
+  definition_of_done:
+  - 'One checklist exists for each of: TC-1.3.2, TC-6.3.1'
+  - Each checklist names its evidence, has a result and date line and uses no real address or personal data
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-25
+  title: 'Pre-sign-up trigger: provider sign-in joins, refuses an unverified email or makes a new account'
+  milestone: MS-2
+  type: backend
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Extend the pre-sign-up trigger for PreSignUp_ExternalProvider as D-3 case 2 says: refuse an unverified provider email, refuse
+    a match that is disabled, link the provider identity to a confirmed password account (or an earlier provider account) with a verified email,
+    ignore other matches, and otherwise let Cognito make the account. Give the trigger''s role ListUsers, AdminLinkProviderForUser and AdminDeleteUser
+    on its stack''s pool only, as a separate policy. The table of provider prefixes includes the test ones only when the stack has the stand-in.'
+  covers:
+  - CP-004/US-3.AC-1
+  - CP-004/US-3.AC-2
+  - CP-004/US-3.AC-3
+  - CP-004/US-3.AC-5
+  - CP-004/US-4.AC-5
+  - CP-004/US-7.AC-3
+  implements:
+    operations: []
+    access_patterns:
+    - AP-3
+    - AP-4
+    rules:
+    - CP-004/BR-1
+    - CP-004/BR-2
+    decisions:
+    - D-3
+  verifies_nfr:
+  - CP-004/NFR-3
+  components:
+  - COMP-6
+  - COMP-4
+  tests:
+  - TC-4.5.1
+  - TC-3.1.1
+  - TC-3.2.1
+  - TC-3.3.1
+  - TC-3.5.1
+  - TC-7.3.1
+  writes_tests: []
+  depends_on:
+  - TASK-5
+  - TASK-20
+  - TASK-21
+  context:
+  - ARCH-004 §4 D-3
+  - ARCH-004 §5.3 AP-3
+  - ARCH-004 §5.3 AP-4
+  - ARCH-004 §9
+  - ARCH-004 §13
+  - CP-004/US-3
+  - CP-004/BR-1
+  definition_of_done:
+  - 'Test cases pass: TC-4.5.1, TC-3.1.1, TC-3.2.1, TC-3.3.1, TC-3.5.1, TC-7.3.1'
+  - 'Unit tests against a faked Cognito cover every branch of D-3 case 2, including: unverified refused, disabled refused, unconfirmed account
+    not a destination'
+  - Each pinned behaviour of ARCH-004 §13 that this task uses is shown by its first integration test, or a blocking question is raised
+  - The trigger logs the case taken and no email or provider id
+  - The CDK test of Cognito admin actions by resource lists the new grants by role and pool
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-26
+  title: 'Pre-sign-up trigger: drop an unverified sign-up, refuse a password sign-up for a provider email'
+  milestone: MS-2
+  type: backend
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Finish the trigger: for PreSignUp_ExternalProvider delete a matching UNCONFIRMED password account (AP-5) before the provider account
+    is made, and for PreSignUp_SignUp refuse with ACCOUNT_EXISTS when an account with the email belongs to a provider or is disabled. A provider
+    account keeps no password, and a reset for its email sends nothing, as the pinned behaviour (6) of ARCH-004 §13 shows.'
+  covers:
+  - CP-004/US-3.AC-4
+  - CP-004/US-4.AC-6
+  - CP-004/US-4.AC-7
+  - CP-004/US-1.AC-4
+  implements:
+    operations: []
+    access_patterns:
+    - AP-5
+    rules:
+    - CP-004/BR-3
+    decisions:
+    - D-3
+  verifies_nfr:
+  - CP-004/NFR-3
+  components:
+  - COMP-6
+  - COMP-4
+  tests:
+  - TC-3.4.1
+  - TC-3.4.2
+  - TC-4.6.2
+  - TC-4.7.1
+  - TC-1.4.1
+  writes_tests: []
+  depends_on:
+  - TASK-10
+  - TASK-25
+  - TASK-20
+  - TASK-21
+  context:
+  - ARCH-004 §4 D-3
+  - ARCH-004 §5.3 AP-5
+  - ARCH-004 §13
+  - CP-004/US-3
+  - CP-004/US-4
+  - CP-004/BR-3
+  definition_of_done:
+  - 'Test cases pass: TC-3.4.1, TC-3.4.2, TC-4.6.2, TC-4.7.1, TC-1.4.1'
+  - 'Unit tests against a faked Cognito: an unconfirmed password account is dropped and a confirmed one never is'
+  - The password sign-in and sign-up of CP-001 still pass their existing tests
+  - The trigger logs no email, password or code
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-27
+  title: 'Inbound federation trigger: keep Apple''s refresh token'
+  milestone: MS-2
+  type: backend
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Add the inbound federation trigger (package federation) to both pools: for SignInWithApple store the refresh token from request.attributes.tokenResponse
+    under APPLETOKEN#<Apple user id> in the environment table, replacing the older one, and return an empty userAttributesToMap; do nothing for
+    another provider; a failed store never blocks the sign-in. The pre-sign-up trigger deletes the token item when it refuses a sign-in. Grants:
+    PutItem for the trigger and DeleteItem for the refusal, both on the leading key APPLETOKEN#*.'
+  covers:
+  - CP-004/US-1.AC-5
+  implements:
+    operations: []
+    access_patterns:
+    - AP-8
+    rules:
+    - CP-004/BR-4
+    decisions:
+    - D-6
+    - D-2
+  verifies_nfr:
+  - CP-004/NFR-4
+  components:
+  - COMP-6
+  - COMP-4
+  tests:
+  - TC-1.5.1
+  - TC-1.5.2
+  writes_tests: []
+  depends_on:
+  - TASK-5
+  - TASK-16
+  - TASK-20
+  - TASK-26
+  context:
+  - ARCH-004 §4 D-6
+  - ARCH-004 §5.1
+  - ARCH-004 §5.3 AP-8
+  - ARCH-004 §9
+  - CP-004/BR-4
+  definition_of_done:
+  - 'Test cases pass: TC-1.5.1, TC-1.5.2'
+  - 'Unit tests: the token is stored for Apple only, replaces the older one, and a store error does not fail the sign-in'
+  - No token is logged or returned by an operation or put in a Cognito attribute
+  - 'CDK assertion tests: the trigger is wired in both stacks with the grants limited to APPLETOKEN#*'
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-28
+  title: 'requestAccountDeletion: the confirmation word and the new error codes'
+  milestone: MS-2
+  type: backend
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Change requestAccountDeletion to the body {"confirmation": ...} as D-5 says: accept DELETE in any capitalisation, no trimming;
+    answer 422 CONFIRMATION_MISMATCH otherwise and 422 VALIDATION_ERROR for any other body, including the old confirmEmail; replace EMAIL_MISMATCH
+    by CONFIRMATION_MISMATCH and add PRIVACY_NOTICE_REQUIRED in the shared enum. The validator is the one of the shared module. Deletion still
+    works for an account that has not accepted the notice.'
+  covers:
+  - CP-004/US-6.AC-2
+  implements:
+    operations:
+    - requestAccountDeletion
+    access_patterns: []
+    rules:
+    - CP-004/BR-6
+    decisions:
+    - D-5
+  verifies_nfr: []
+  components:
+  - COMP-6
+  - COMP-5
+  tests:
+  - TC-6.2.1
+  writes_tests: []
+  depends_on:
+  - TASK-10
+  - TASK-22
+  context:
+  - ARCH-004 §4 D-5
+  - ARCH-004.openapi.yaml#/paths/~1profile~1deletion
+  - CP-004/US-6
+  - CP-004/BR-6
+  definition_of_done:
+  - 'Test cases pass: TC-6.2.1'
+  - Contract test for requestAccountDeletion passes against ARCH-004.openapi.yaml
+  - The old body is refused with 422 VALIDATION_ERROR (a test, not a case)
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-29
+  title: Deletion ends Apple's access and removes the stored token
+  milestone: MS-2
+  type: backend
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'In requestAccountDeletion add the AppleAccessRevoker of D-6: read Apple''s id from the account''s identities (AP-6), read the
+    stored token, sign the client secret from fiare/identity/apple and call Apple''s revoke endpoint; the 202 body says appleAccessRemoved true
+    or false; any failure never stops the deletion; the token item is deleted with the account in both cases. In dev the deletion function also
+    records a DELETED item for a test-provider user (AP-7). Grants as ARCH-004 §9 lists them.'
+  covers:
+  - CP-004/US-6.AC-3
+  - CP-004/US-6.AC-5
+  - CP-004/US-7.AC-2
+  implements:
+    operations: []
+    access_patterns:
+    - AP-6
+    rules: []
+    decisions:
+    - D-6
+    - D-5
+  verifies_nfr:
+  - CP-004/NFR-4
+  components:
+  - COMP-6
+  - COMP-4
+  tests:
+  - TC-6.3.2
+  - TC-6.5.1
+  - TC-7.2.1
+  writes_tests: []
+  depends_on:
+  - TASK-22
+  - TASK-27
+  - TASK-28
+  context:
+  - ARCH-004 §4 D-6
+  - ARCH-004 §5.3 AP-6
+  - ARCH-004 §5.3 AP-7
+  - ARCH-004 §9
+  - ARCH-004.openapi.yaml#/paths/~1profile~1deletion
+  - CP-004/US-6
+  definition_of_done:
+  - 'Test cases pass: TC-6.3.2, TC-6.5.1, TC-7.2.1'
+  - 'Unit tests of the revoker with a faked Apple: 200 is removed, a missing token or an error is not removed, and the token item is deleted in
+    both cases'
+  - No token, client secret or email is logged
+  - The CDK test of grants lists them by role, key and secret
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-30
+  title: The Delete account dialog asks for the word DELETE and shows the Apple note
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  review: two_ai
+  description: In the shared module add the confirmation-word validator and the new requestAccountDeletion body; change the dialog to the field
+    "Type DELETE to confirm" with "Confirm deletion" disabled until the word is typed, and show the string resource account_info_remove_apple_access
+    on Log in after a deletion that returns appleAccessRemoved false, as UXD-004 §3 says. After a deletion the app logs out.
+  covers:
+  - CP-004/US-6.AC-1
+  - CP-004/US-6.AC-4
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-004/BR-6
+    decisions:
+    - D-5
+  verifies_nfr: []
+  components:
+  - COMP-1
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-6.1.1
+  - TC-6.4.1
+  writes_tests: []
+  depends_on:
+  - TASK-10
+  - TASK-18
+  - TASK-23
+  - TASK-28
+  - TASK-29
+  context:
+  - UXD-004 §3
+  - UXD-004 §5
+  - UXD-004-theme.yaml
+  - ARCH-004 §3.2
+  - ARCH-004 §4 D-5
+  - CP-004/US-6
+  - CP-004/BR-6
+  definition_of_done:
+  - 'Test cases pass: TC-6.1.1, TC-6.4.1'
+  - The unit test of TC-6.1.1 has the four rows of the case
+  - Every colour, size, spacing and corner comes from the theme file
+  - The shared module keeps 100% line and branch coverage
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-31
+  title: The notice step's "Log in with your email" removes the new account
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: S
+  review: two_ai
+  description: On the notice step make "Already have an account? Log in with your email" send requestAccountDeletion with the confirmation word
+    itself, with no dialog and only for an account that has not accepted, then sign out and show Log in. The app never does it for an account
+    that has accepted.
+  covers:
+  - CP-004/US-5.AC-5
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-5
+    - D-4
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-5.5.1
+  writes_tests: []
+  depends_on:
+  - TASK-18
+  - TASK-23
+  - TASK-28
+  - TASK-30
+  context:
+  - UXD-004 §3
+  - UXD-004 §5
+  - UXD-004-theme.yaml
+  - ARCH-004 §3.2
+  - ARCH-004 §4 D-4
+  - ARCH-004 §4 D-5
+  - CP-004/US-5
+  definition_of_done:
+  - 'Test cases pass: TC-5.5.1'
+  - A unit test shows that the call is never made for an account that accepted
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-32
+  title: 'Android and iOS: the browser sheet, the callback and the shared handling of cancel and failure'
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: On Android open the authorize address in a Custom Tab (androidx.browser, added with a comment in gradle/libs.versions.toml) and
+    receive the fiare://auth/callback through an intent filter; on iOS use ASWebAuthenticationSession with the scheme fiare, not ephemeral, and
+    register the scheme in Info.plist. Closing the sheet is ProviderCancelled on both. Cancel and failure return to the screen the user started
+    from with the messages of §3.2 on all platforms.
+  covers:
+  - CP-004/US-1.AC-1
+  - CP-004/US-1.AC-2
+  - CP-004/US-2.AC-1
+  - CP-004/US-2.AC-2
+  - CP-004/US-4.AC-3
+  - CP-004/US-4.AC-4
+  - CP-004/US-7.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-7
+    - D-1
+  verifies_nfr:
+  - CP-004/NFR-7
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-1.1.1
+  - TC-1.2.1
+  - TC-2.1.1
+  - TC-2.2.1
+  - TC-2.4.1
+  - TC-4.3.1
+  - TC-4.4.1
+  - TC-7.1.1
+  writes_tests: []
+  depends_on:
+  - TASK-13
+  - TASK-14
+  - TASK-19
+  - TASK-23
+  - TASK-25
+  context:
+  - UXD-004 §3
+  - UXD-004 §5
+  - UXD-004-theme.yaml
+  - ARCH-004 §3.2
+  - ARCH-004 §4 D-7
+  - ARCH-004 §3.1
+  - CP-004/US-1
+  - CP-004/US-2
+  - CP-004/US-4
+  - CP-004/US-7
+  definition_of_done:
+  - 'Test cases pass: TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1, TC-2.4.1, TC-4.3.1, TC-4.4.1, TC-7.1.1'
+  - The cases pass on the browser and on the Android emulator, with a screenshot per case; the iOS rows are the PM's manual check (TST-004/Q-3)
+  - The dependency is named with a comment naming this task (CON/P-3)
+  - The iOS app builds (the pull-request pipeline job, when started by hand)
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-33
+  title: Write the infra case of the privacy notice
+  milestone: MS-3
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: 'Turn TC-5.6.1 into an executable infra test: the notice''s version date is new and equal to PRIVACY_NOTICE_VERSION, the section
+    "Signing in with Apple or Google" and its paragraph are present.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-5.6.1
+  depends_on:
+  - TASK-6
+  context:
+  - TST-004 strategy
+  - TST-004 cases in writes_tests
+  - ARCH-004 §4 D-10
+  definition_of_done:
+  - 'Every case in writes_tests has an executable test named after it, with the prefix TST-004 (conventions: case IDs across Test designs): TC-5.6.1'
+  - The test fails before the page is changed
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-34
+  title: Add Apple and Google to the privacy notice and bump its version
+  milestone: MS-3
+  type: web
+  executor: agent
+  size: S
+  review: two_ai
+  description: 'Change web/privacy/privacy.html: the version date in the meta tag and the "Version" line becomes the day the task is written,
+    and the section "Signing in with Apple or Google" is added with the paragraph of ARCH-004 §3.2. Make PRIVACY_NOTICE_VERSION in the app and
+    the one in infra/lib/identity/fitness-user-pool.ts the same date. Nothing else in the notice changes.'
+  covers:
+  - CP-004/US-5.AC-6
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-10
+  verifies_nfr: []
+  components:
+  - COMP-8
+  - COMP-2
+  - COMP-4
+  tests:
+  - TC-5.6.1
+  writes_tests: []
+  depends_on:
+  - TASK-33
+  context:
+  - ARCH-004 §4 D-10
+  - ARCH-004 §3.2
+  - CP-004/US-5
+  - UXD-004 §3
+  definition_of_done:
+  - 'Test cases pass: TC-5.6.1'
+  - The page and both constants carry the same date
+  - The existing privacy-link tests pass
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-35
+  title: Add the secret scan to the pull-request pipeline
+  milestone: MS-3
+  type: infra
+  executor: agent
+  size: S
+  review: two_ai
+  description: 'Add .github/scripts/check-secrets.sh and its fixture test, and run it in the pull-request pipeline: it fails when a tracked file
+    holds a PEM private-key header, a Google client secret (GOCSPX-…), an Apple key id next to a private key, or a JWT. The fixtures are made
+    of text, never of real keys.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-9
+  verifies_nfr:
+  - CP-004/NFR-2
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - ARCH-004 §4 D-9
+  - ARCH-004 §8
+  definition_of_done:
+  - The fixture test shows each of the four patterns failing the script and clean files passing
+  - actionlint passes on the changed workflow; the script runs in the pull-request pipeline and is green on this repository
+  - No real key or secret is in a fixture
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-36
+  title: Alarm when the stand-in's monthly cap is reached
+  milestone: MS-3
+  type: infra
+  executor: agent
+  size: S
+  review: two_ai
+  description: 'Add the one alarm of COMP-10: a metric filter on the stand-in''s cap log line and a CloudWatch alarm in the dev stack, wired like
+    the existing alarms, so the tech lead hears it before a test run bills.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-8
+  verifies_nfr:
+  - CP-004/NFR-1
+  components:
+  - COMP-10
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-4
+  context:
+  - ARCH-004 §4 D-8
+  - ARCH-004 §11
+  definition_of_done:
+  - 'CDK assertion test: the metric filter and the alarm exist in fitness-dev only'
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-37
+  title: Add the dev-destructive job
+  milestone: MS-3
+  type: infra
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Add .github/workflows/dev-destructive.yml: it runs on the first four Mondays of a month and by hand, first reads the count of
+    the stand-in and does not start when fewer than 6 units are left, deletes what the last run left of the six new-user ids, then runs by name
+    the cases TC-3.4.1, TC-3.4.2, TC-5.5.1, TC-6.3.2, TC-6.4.1, TC-6.5.1 and TC-7.2.1 against dev. The deploy job runs none of them. It never
+    targets the real production environment.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-8
+  verifies_nfr:
+  - CP-004/NFR-1
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-4
+  - TASK-5
+  - TASK-21
+  - TASK-22
+  - TASK-23
+  - TASK-29
+  - TASK-30
+  context:
+  - ARCH-004 §4 D-8
+  - ARCH-004 §11
+  - TST-004 strategy
+  definition_of_done:
+  - actionlint passes on the workflow, in the pull-request pipeline
+  - The job reads the count first and stops with an error when fewer than 6 units are left (a test of the script with a fake count)
+  - The seven cases pass in one run of the job on dev after merge (after merge)
+  - The deploy workflow does not run these cases
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-38
+  title: Check the real sign-ins on dev with real Apple and Google accounts
+  milestone: MS-3
+  type: setup
+  executor: human
+  when: final
+  size: M
+  description: 'Human task, after the last agent task: on dev, sign in with real Apple and Google accounts on Android, iOS and the web (new account,
+    returning, cancel, failure, hidden email, a join), time the new-user path once per provider, delete an Apple account and look for Fiare in
+    the Apple account settings, delete a Google account and sign in again, check the buttons against Apple''s and Google''s rules and do a screen-reader
+    pass on the notice step (ARCH-004 §10.2).'
+  covers:
+  - CP-004/US-1.AC-3
+  - CP-004/US-6.AC-3
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr:
+  - CP-004/NFR-5
+  - CP-004/NFR-6
+  components:
+  - COMP-4
+  tests:
+  - TC-1.3.2
+  - TC-6.3.1
+  writes_tests: []
+  depends_on:
+  - TASK-24
+  - TASK-30
+  - TASK-32
+  - TASK-34
+  - TASK-37
+  context:
+  - runbooks/TASK-38.md
+  - ARCH-004 §10
+  - TST-004 strategy
+  definition_of_done:
+  - Test cases confirmed (TC-1.3.2, TC-6.3.1), with their checklists filled in
+  - The real sign-ins of ARCH-004 §10.2 on Android, iOS and the web are recorded with evidence
+  - Every item of the Outputs table in runbooks/TASK-38.md is filled in
+- id: TASK-39
+  title: Accept the production deployment and review the bill
+  milestone: MS-3
+  type: setup
+  executor: human
+  when: final
+  size: S
+  description: 'Human task, after the PM has started the production deployment: check that no stand-in, test provider or OpenID Connect provider
+    exists in the prod pool, count the accounts with an accepted privacy-notice version there (BRF-004/M-6), and read Cost Explorer for the added
+    cost of Secrets Manager and Cognito (ARCH-004 §11).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-2
+  verifies_nfr:
+  - CP-004/NFR-1
+  components:
+  - COMP-4
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-38
+  context:
+  - runbooks/TASK-39.md
+  - ARCH-004 §11
+  - ARCH-004 §10
+  definition_of_done:
+  - The prod pool has only the Apple and Google providers, and the count of accounts with an accepted version is recorded
+  - The added monthly cost is read and is within the $10 of CP-001/NFR-4
+  - Every item of the Outputs table in runbooks/TASK-39.md is filled in
+renumbered: []
+open_questions:
+- id: Q-1
+  question: 'The integration and e2e harnesses prove themselves by a sign-in through the stand-in on dev, so they need the pool providers and
+    the stand-in deployed first. Options: (a) the two harness tasks depend on the infra tasks TASK-3 to TASK-5, which then have no cases of their
+    own; (b) a local fake only, which would not prove the harness against Cognito.'
+  raised_by: planning
+  affects:
+  - TASK-8
+  - TASK-9
+  status: answered
+  answer: 'Decided by the agent (to confirm): (a). Options: (a) harnesses after the infra tasks, (b) local fake only. Why: Plan rule 14 asks the
+    smoke test to run the way the cases run; the e2e harness also commits the local fake for work before review.'
+- id: Q-2
+  question: 'The setup task cannot read the Apple and Google consoles with a read-only command. Options: (a) verify only what AWS can show (the
+    two secrets exist, the two domain prefixes are free) and let the human confirm the console items; (b) ask for a test sign-in as verify, which
+    is not read-only.'
+  raised_by: planning
+  affects:
+  - TASK-1
+  status: answered
+  answer: 'Decided by the agent (to confirm): (a). Options: (a) AWS-visible outputs only, (b) a test sign-in. Why: Plan rule 19 asks for commands
+    that only read; the first real sign-in on dev in TASK-38 shows a wrong console value.'
+- id: Q-3
+  question: 'PRIVACY_NOTICE_VERSION lives in the app (COMP-2, COMP-3) and in infra/lib/identity/fitness-user-pool.ts (COMP-4), and the page in
+    COMP-8. Options: (a) one task (TASK-34) changes all three, with the pool file in may_change; (b) three tasks.'
+  raised_by: planning
+  affects:
+  - TASK-34
+  status: answered
+  answer: 'Decided by the agent (to confirm): (a). Options: (a) one task, (b) three tasks. Why: the three values must be the same date and ARCH-004
+    D-10 says one task changes them; the review is two AI reviewers because it touches identity code.'
+changelog:
+- version: 1
+  date: '2026-12-25'
+  author: AI (planning agent)
+  change: Initial plan from ARCH-004 v1, TST-004 v2 and UXD-004 v1

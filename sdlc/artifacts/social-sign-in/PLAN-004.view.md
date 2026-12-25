@@ -1,0 +1,65 @@
+# PLAN-004 v1 — Fiare — sign in with Apple and Google
+
+> Generated from `PLAN-004.yaml` — do not edit. Status: **draft**. Parent: ARCH-004 v1, TST-004 v2, UXD-004 v1.
+
+**39 tasks** — 36 agent, 3 human — in 13 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
+
+## MS-1: Walking skeleton
+
+The providers, the Cognito domain and the dev stand-in are deployed, the four test harnesses are proven, and a new Google user signs in on the web through the stand-in on dev, accepts the privacy notice and sees the calendar.
+
+| Task | Title | Who | Size | Review | Wave | Depends on | ACs |
+|---|---|---|---|---|---|---|---|
+| TASK-1 | Create the Apple and Google records and the two secrets | human | M | none | 1 | — | 0 |
+| TASK-2 | Add the stand-in provider and the federation package to sdlc/scope.yaml | agent | S | two_ai | 1 | — | 0 |
+| TASK-3 | Add the Apple and Google providers, the Cognito domain and OAuth to the user pool | agent | M | two_ai | 2 | TASK-1, TASK-2 | 0 |
+| TASK-4 | Build the stand-in provider for tests (dev only) | agent | M | two_ai | 2 | TASK-2 | 0 |
+| TASK-5 | Add TestApple and TestGoogle to the dev pool, and prove prod has none | agent | S | two_ai | 3 | TASK-3, TASK-4 | 0 |
+| TASK-6 | Extend the infra harness: privacy page and app constant | agent | S | ai | 1 | — | 0 |
+| TASK-7 | Extend the ui harness: provider buttons, faked client results and string resources | agent | M | ai | 1 | — | 0 |
+| TASK-8 | Extend the integration harness: the stand-in's page, Cognito reads, resets and a fake revoker | agent | M | two_ai | 4 | TASK-5 | 0 |
+| TASK-9 | Extend the e2e harness: drive the stand-in's page in the browser and on Android | agent | M | ai | 4 | TASK-5 | 0 |
+| TASK-10 | Retire the tests of the superseded cases | agent | S | ai | 1 | — | 0 |
+| TASK-11 | Write the integration cases of the notice gate and data isolation | agent | S | ai | 5 | TASK-8 | 0 |
+| TASK-12 | Write the ui cases of the buttons, messages and notice step | agent | M | ai | 2 | TASK-7 | 0 |
+| TASK-13 | Write the e2e cases of signing up and logging in with Apple and Google | agent | M | ai | 5 | TASK-9 | 0 |
+| TASK-14 | Pass the new stack outputs and the testProviders setting to the deploy and the app builds | agent | S | two_ai | 4 | TASK-3, TASK-5 | 0 |
+| TASK-15 | Add the provider sign-in client to the shared module | agent | M | ai | 1 | — | 0 |
+| TASK-16 | Implement acceptPrivacyNotice and the notice gate | agent | M | two_ai | 6 | TASK-5, TASK-11 | 3 |
+| TASK-17 | Add the Apple and Google buttons and the messages to the login and sign-up screens | agent | M | ai | 3 | TASK-10, TASK-12, TASK-15 | 4 |
+| TASK-18 | Add the notice step and the Signing in screen | agent | M | ai | 7 | TASK-12, TASK-15, TASK-16, TASK-17 | 3 |
+| TASK-19 | Web: redirect to Cognito and complete the sign-in on return | agent | M | ai | 8 | TASK-13, TASK-14, TASK-15, TASK-17, TASK-18 | 1 |
+
+## MS-2: Accounts: join, return, delete
+
+Apple and Google work on Android, iOS and the web for new and returning users, a verified password account is joined and an unverified one never is, and deletion with the word DELETE ends Apple's access and removes every stored token.
+
+| Task | Title | Who | Size | Review | Wave | Depends on | ACs |
+|---|---|---|---|---|---|---|---|
+| TASK-20 | Write the integration cases of provider accounts, stored data and refusals | agent | M | ai | 5 | TASK-8 | 0 |
+| TASK-21 | Write the integration cases of joining accounts | agent | M | ai | 5 | TASK-8 | 0 |
+| TASK-22 | Write the integration cases of account deletion | agent | M | ai | 5 | TASK-8 | 0 |
+| TASK-23 | Write the e2e cases of cancel, failure, leaving the notice step and deletion | agent | M | ai | 5 | TASK-9 | 0 |
+| TASK-24 | Write the checklists of the manual cases | agent | S | ai | 1 | — | 0 |
+| TASK-25 | Pre-sign-up trigger: provider sign-in joins, refuses an unverified email or makes a new account | agent | M | two_ai | 6 | TASK-5, TASK-20, TASK-21 | 6 |
+| TASK-26 | Pre-sign-up trigger: drop an unverified sign-up, refuse a password sign-up for a provider email | agent | M | two_ai | 7 | TASK-10, TASK-25, TASK-20, TASK-21 | 4 |
+| TASK-27 | Inbound federation trigger: keep Apple's refresh token | agent | M | two_ai | 8 | TASK-5, TASK-16, TASK-20, TASK-26 | 1 |
+| TASK-28 | requestAccountDeletion: the confirmation word and the new error codes | agent | M | two_ai | 6 | TASK-10, TASK-22 | 1 |
+| TASK-29 | Deletion ends Apple's access and removes the stored token | agent | M | two_ai | 9 | TASK-22, TASK-27, TASK-28 | 3 |
+| TASK-30 | The Delete account dialog asks for the word DELETE and shows the Apple note | agent | M | two_ai | 10 | TASK-10, TASK-18, TASK-23, TASK-28, TASK-29 | 2 |
+| TASK-31 | The notice step's "Log in with your email" removes the new account | agent | S | two_ai | 11 | TASK-18, TASK-23, TASK-28, TASK-30 | 1 |
+| TASK-32 | Android and iOS: the browser sheet, the callback and the shared handling of cancel and failure | agent | M | ai | 9 | TASK-13, TASK-14, TASK-19, TASK-23, TASK-25 | 7 |
+
+## MS-3: Notice text, hardening and manual checks
+
+The privacy notice names Apple and Google, the secret scan, the cap alarm and the dev-destructive job are in place, and the PM has checked the real sign-ins and the cost.
+
+| Task | Title | Who | Size | Review | Wave | Depends on | ACs |
+|---|---|---|---|---|---|---|---|
+| TASK-33 | Write the infra case of the privacy notice | agent | S | ai | 2 | TASK-6 | 0 |
+| TASK-34 | Add Apple and Google to the privacy notice and bump its version | agent | S | two_ai | 3 | TASK-33 | 1 |
+| TASK-35 | Add the secret scan to the pull-request pipeline | agent | S | two_ai | 1 | — | 0 |
+| TASK-36 | Alarm when the stand-in's monthly cap is reached | agent | S | two_ai | 3 | TASK-4 | 0 |
+| TASK-37 | Add the dev-destructive job | agent | M | two_ai | 11 | TASK-4, TASK-5, TASK-21, TASK-22, TASK-23, TASK-29, TASK-30 | 0 |
+| TASK-38 | Check the real sign-ins on dev with real Apple and Google accounts | human | M | none | 12 | TASK-24, TASK-30, TASK-32, TASK-34, TASK-37 | 2 |
+| TASK-39 | Accept the production deployment and review the bill | human | S | none | 13 | TASK-38 | 0 |
