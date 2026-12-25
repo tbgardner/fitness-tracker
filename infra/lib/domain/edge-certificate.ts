@@ -9,14 +9,21 @@ import { domainHostedZone } from './hosted-zone';
  */
 export class EdgeCertificate extends Construct {
   readonly certificate: ICertificate;
+  /** ARCH-004 D-2: the sign-in address's certificate, with `authHost` as its main name (Cognito requires it). */
+  readonly authCertificate: ICertificate;
 
   constructor(scope: Construct, id: string, props: { environmentName: EnvironmentName }) {
     super(scope, id);
-    const { webHost, redirectHosts } = ADDRESSES[props.environmentName];
+    const { webHost, redirectHosts, authHost } = ADDRESSES[props.environmentName];
+    const zone = domainHostedZone(this);
     this.certificate = new Certificate(this, 'Certificate', {
       domainName: webHost,
       subjectAlternativeNames: redirectHosts.length > 0 ? [...redirectHosts] : undefined,
-      validation: CertificateValidation.fromDns(domainHostedZone(this)),
+      validation: CertificateValidation.fromDns(zone),
+    });
+    this.authCertificate = new Certificate(this, 'AuthCertificate', {
+      domainName: authHost,
+      validation: CertificateValidation.fromDns(zone),
     });
   }
 }

@@ -34,6 +34,8 @@ export interface AddressSettings {
   /** Hosts that only redirect to the web host (prod: `www`). */
   readonly redirectHosts: readonly string[];
   readonly apiHost: string;
+  /** ARCH-004 D-2: host of the Cognito custom domain, the sign-in address (and its certificate's main name). */
+  readonly authHost: string;
   /** Prod only. */
   readonly contactAddress?: string;
   /** Prod only. */
@@ -41,11 +43,12 @@ export interface AddressSettings {
 }
 
 export const ADDRESSES: Record<EnvironmentName, AddressSettings> = {
-  dev: { webHost: `dev.${DOMAIN}`, redirectHosts: [], apiHost: `api.dev.${DOMAIN}` },
+  dev: { webHost: `dev.${DOMAIN}`, redirectHosts: [], apiHost: `api.dev.${DOMAIN}`, authHost: `auth.dev.${DOMAIN}` },
   prod: {
     webHost: DOMAIN,
     redirectHosts: [`www.${DOMAIN}`],
     apiHost: `api.${DOMAIN}`,
+    authHost: `auth.${DOMAIN}`,
     contactAddress: `contact@${DOMAIN}`,
     sender: `Fiare <no-reply@${DOMAIN}>`,
   },
