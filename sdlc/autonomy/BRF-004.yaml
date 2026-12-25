@@ -18,3 +18,17 @@ entries:
     account, secret or permission change of their own (see G-3 for the strategy part). Approved.'
   link: sdlc/reviews/gates/TST-004-v1-cases-r1.yaml
   status: to_confirm
+- id: D-2
+  at: '2026-12-25T10:13:18Z'
+  kind: gate_approval
+  subject: TST-004 v2 (cases)
+  text: 'approved by the AI gate in place of the tech_lead: Checked the cases part of TST-004 v2 against CP-004 v2 (human-approved),
+    the TST rules 1-9 for the cases part and the test-design card''s run 3a Musts. v2 changes only what CP-004 v2 changed:
+    TC-1.5.2 (Apple stores email, id and refresh token; US-1.AC-5, NFR-4), TC-6.3.2 (no refresh token left after deletion;
+    NFR-4, BR-4), TC-5.6.1 (the notice''s new text, copied from US-5.AC-6) and TC-6.5.1''s example of a refusal. check_test.py:
+    42 cases, ACs covered 35/35; its only errors are the empty levels and nfr_approach, which belong to the strategy part.
+    Every case ID matches its first verifies entry, levels are empty, no case states a result CP-004 v2 doesn''t, no open
+    questions. The cases describe deletion and stored data but decide nothing about them: CP-004 v2''s PM approval did. Approve,
+    with two minor findings.'
+  link: sdlc/reviews/gates/TST-004-v2-cases-r1.yaml
+  status: to_confirm
