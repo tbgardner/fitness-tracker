@@ -3,8 +3,10 @@ package io.github.tbgardner.fitness.acceptance.deletion
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.support.AccountDeletionHandler
 import io.github.tbgardner.fitness.acceptance.support.AppleFederationEvents
+import io.github.tbgardner.fitness.acceptance.support.DeletionAnswer
 import io.github.tbgardner.fitness.acceptance.support.FakeAppleAccessRevoker
 import io.github.tbgardner.fitness.acceptance.support.FederationTrigger
+import io.github.tbgardner.fitness.acceptance.support.LogCapture
 import io.github.tbgardner.fitness.acceptance.support.NewUserAccount
 import io.github.tbgardner.fitness.acceptance.support.PRIVACY_NOTICE_VERSION
 import io.github.tbgardner.fitness.acceptance.support.PoolUser
@@ -14,6 +16,7 @@ import io.github.tbgardner.fitness.acceptance.support.RevokeOutcome
 import io.github.tbgardner.fitness.acceptance.support.acceptNotice
 import io.github.tbgardner.fitness.acceptance.support.api
 import io.github.tbgardner.fitness.acceptance.support.awaitDeleted
+import io.github.tbgardner.fitness.acceptance.support.recordTexts
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.ExerciseInputDto
 import io.github.tbgardner.fitness.shared.auth.AccessToken
@@ -38,7 +41,7 @@ import kotlin.time.Duration.Companion.minutes
  */
 class AccountDeletionTest {
     /** Signs the new user in, accepts the notice, adds data and seeds Apple's token item through the federation trigger. */
-    private suspend fun givenAppleUser(account: NewUserAccount, app: ProviderApp): Pair<PoolUser, String> {
+    private suspend fun givenAppleUser(account: NewUserAccount, app: ProviderApp): Given {
         account.requireRoom()
         account.removeLeftover()
         assertIs<AuthResult.Success<*>>(app.signIn(account.provider, account.standIn), "given: the Apple sign-in")
@@ -46,9 +49,31 @@ class AccountDeletionTest {
         app.api().use { it.createExercise(ExerciseInputDto("Sled Push", MuscleGroup.LEGS, null)) }
         val user = assertNotNull(ProviderAccounts.read(account.userName), "given: the account")
         val appleId = user.identities.single().userId
-        FederationTrigger.invoke(AppleFederationEvents.event(DevStack.USER_POOL_ID, appleId, email = account.email))
+        val refreshToken = AppleFederationEvents.madeUpRefreshToken()
+        val email = assertNotNull(user.attributes["email"], "given: the account has an email")
+        val triggerLog = LogCapture.capture {
+            FederationTrigger.invoke(AppleFederationEvents.event(DevStack.USER_POOL_ID, appleId, refreshToken, email))
+        }
+        LogCapture.assertHolds(triggerLog, "a refresh token" to refreshToken, "an email" to email)
         assertEquals(1, ProviderAccounts.appleTokenItems(appleId).size, "given: Fiare stores Apple's refresh token")
-        return user to appleId
+        return Given(user, appleId, refreshToken, email)
+    }
+
+    private class Given(val user: PoolUser, val appleId: String, val refreshToken: String, val email: String)
+
+    /** The deletion handler with its log captured (CP-004/NFR-2): the log holds no token, Apple's refresh token or email. */
+    private suspend fun delete(app: ProviderApp, given: Given, revoker: FakeAppleAccessRevoker): DeletionAnswer {
+        val accessToken = tokenOf(app)
+        val log = LogCapture.capture { AccountDeletionHandler.request(accessToken, "DELETE", revoker) }
+        LogCapture.assertHolds(log, "an access token" to accessToken, "a refresh token" to given.refreshToken, "an email" to given.email)
+        return log.result
+    }
+
+    /** "The account and its data are deleted": nothing is left in the user's partition of the table, and no pool user. */
+    private fun assertAccountAndDataGone(account: NewUserAccount, sub: String) {
+        assertNull(ProviderAccounts.read(account.userName), "the account")
+        assertNull(ProviderAccounts.profileItem(sub), "the profile")
+        assertEquals(emptyList(), ProviderAccounts.recordTexts(sub), "the items left in the user's partition")
     }
 
     private fun tokenOf(app: ProviderApp): String = runBlocking {
@@ -62,6 +87,13 @@ class AccountDeletionTest {
         } catch (e: ApiException) {
             assertEquals(404, e.status, "getProfile after deletion")
         }
+        // The custom exercise is not retrievable either (as TST-001 TC-3.1.2): refused as not found, or not listed.
+        try {
+            val exercises = app.api().use { it.listExercises() }
+            assertTrue(exercises.none { it.name == "Sled Push" }, "\"Sled Push\" is retrievable")
+        } catch (e: ApiException) {
+            assertEquals(404, e.status, "listExercises after deletion")
+        }
     }
 
     @Test
@@ -71,10 +103,11 @@ class AccountDeletionTest {
             val app = ProviderApp()
             val revoker = FakeAppleAccessRevoker(RevokeOutcome.REMOVED)
             // Given a logged-in user with an Apple account, whose Apple refresh token Fiare stores, who typed DELETE
-            val (user, appleId) = givenAppleUser(account, app)
+            val given = givenAppleUser(account, app)
+            val (user, appleId) = given.user to given.appleId
 
             // When the deletion completes
-            val answer = AccountDeletionHandler.request(tokenOf(app), "DELETE", revoker)
+            val answer = delete(app, given, revoker)
             assertEquals(202, answer.status, "the deletion is accepted")
             awaitDeleted(account, user.sub)
 
@@ -90,16 +123,16 @@ class AccountDeletionTest {
             val app = ProviderApp()
             // Given a logged-in Apple user who typed DELETE, and Apple does not accept the end of Fiare's access
             val revoker = FakeAppleAccessRevoker(RevokeOutcome.NOT_REMOVED)
-            val (user, _) = givenAppleUser(account, app)
+            val given = givenAppleUser(account, app)
+            val user = given.user
 
             // When the deletion runs
-            val answer = AccountDeletionHandler.request(tokenOf(app), "DELETE", revoker)
+            val answer = delete(app, given, revoker)
 
             // Then the account and its data are deleted anyway
             assertEquals(202, answer.status, "the deletion is accepted")
             awaitDeleted(account, user.sub)
-            assertNull(ProviderAccounts.read(account.userName), "the account")
-            assertNull(ProviderAccounts.profileItem(user.sub), "the profile")
+            assertAccountAndDataGone(account, user.sub)
             assertDataNotRetrievable(app)
             // And the answer tells the app to say that the user can remove Fiare in their Apple account settings
             assertEquals(false, answer.appleAccessRemoved, "appleAccessRemoved")
@@ -114,14 +147,15 @@ class AccountDeletionTest {
             val app = ProviderApp()
             val revoker = FakeAppleAccessRevoker(RevokeOutcome.REMOVED)
             // Given a logged-in user whose account has a hidden email, which they do not know
-            val (user, appleId) = givenAppleUser(account, app)
+            val given = givenAppleUser(account, app)
+            val (user, appleId) = given.user to given.appleId
             assertTrue(
-                assertNotNull(user.attributes["email"], "given: the account has an email").endsWith("@privaterelay.example.com"),
+                given.email.endsWith("@privaterelay.example.com"),
                 "given: the email is the hidden one",
             )
 
             // When they delete their account and type only DELETE
-            val answer = AccountDeletionHandler.request(tokenOf(app), "DELETE", revoker)
+            val answer = delete(app, given, revoker)
 
             // Then deletion completes as in US-6.AC-3: accepted, with Fiare removed from their Apple apps
             assertEquals(202, answer.status, "the deletion is accepted")
@@ -129,8 +163,7 @@ class AccountDeletionTest {
             assertEquals(listOf(FakeAppleAccessRevoker.Call(appleId, true)), revoker.revoked, "Apple was asked to end Fiare's access")
             awaitDeleted(account, user.sub)
             // And there is no login to that account, its data is not retrievable and no token item is left
-            assertNull(ProviderAccounts.read(account.userName), "the account")
-            assertNull(ProviderAccounts.profileItem(user.sub), "the profile")
+            assertAccountAndDataGone(account, user.sub)
             assertDataNotRetrievable(app)
             assertEquals(emptyList(), ProviderAccounts.appleTokenItems(appleId), "Apple's token items after the deletion")
         }

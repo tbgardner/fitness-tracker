@@ -1,10 +1,13 @@
 package io.github.tbgardner.fitness.acceptance.support
 
+import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.SignInProvider
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.AssumptionViolatedException
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
-import software.amazon.awssdk.services.dynamodb.model.AttributeValue
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -30,33 +33,45 @@ enum class NewUserAccount(val provider: SignInProvider, val key: String, private
     /** The user name Cognito makes for it, for AdminGetUser. */
     val userName: String get() = STAND_IN_USER_NAME_PREFIX.getValue(provider) + standIn.accountId
 
-    /** One unit for the first sign-in of the month and one for the deletion (ARCH-004 D-8). */
-    private val unitsNeeded = 2
+    /**
+     * Units a run of one case can add: one for the first sign-in of the month and one for the deletion (ARCH-004 D-8). A leftover of
+     * the last run is removed through the deployed deletion, so that the deletion function records its `DELETED#` unit (AP-7); that
+     * adds up to two more (the deletion, and the sign-in if it is the month's first for the id).
+     */
+    private fun unitsNeeded(): Int = 2 + if (ProviderAccounts.read(userName) != null) 2 else 0
 
     /** Skips the test when fewer units are left under the stand-in's cap than the case needs (the job reads the count before it starts). */
     fun requireRoom() {
         val left = StandInUsage.unitsLeft()
-        if (left < unitsNeeded) {
-            throw AssumptionViolatedException("the stand-in's monthly cap is nearly reached ($left units left): no new-user case runs")
+        val needed = unitsNeeded()
+        if (left < needed) {
+            throw AssumptionViolatedException(
+                "the stand-in's monthly cap is nearly reached ($left units left, $needed needed): no new-user case runs",
+            )
         }
     }
 
     /**
-     * Begins the run by deleting what the last one left (ARCH-004 D-8): the pool user, its data and profile. The test role may not
-     * delete Apple's token item; the next sign-in's federation trigger replaces it.
+     * Begins the run by deleting what the last one left (ARCH-004 D-8): signs in to the existing id (the same user, so no new billed
+     * user) and sends DELETE to the deployed requestAccountDeletion, so the deletion function records its unit of the stand-in's count
+     * and removes the user, its data and Apple's token item. Never AdminDeleteUser, which would leave the count below what Cognito bills.
      */
-    fun removeLeftover() {
+    suspend fun removeLeftover() {
         val user = ProviderAccounts.read(userName) ?: return
-        FixedAccounts.clearData(user.sub)
-        DevPool.dynamoDb.deleteItem {
-            it.tableName(io.github.tbgardner.fitness.acceptance.DevStack.DATA_TABLE_NAME)
-                .key(mapOf("PK" to AttributeValue.fromS("USER#${user.sub}"), "SK" to AttributeValue.fromS("PROFILE")))
-        }
-        try {
-            DevPool.cognito.adminDeleteUser { it.userPoolId(DevPool.cognitoConfig.userPoolId).username(userName) }
-        } catch (_: UserNotFoundException) {
-            // Already gone.
-        }
+        val app = ProviderApp()
+        assertIs<AuthResult.Success<*>>(app.signIn(provider, standIn), "given: the leftover user signs in")
+        assertEquals(
+            202,
+            app.raw(
+                "POST",
+                "/profile/deletion",
+                buildJsonObject {
+                    put("confirmation", "DELETE")
+                }.toString(),
+            ).status,
+            "given: the leftover is deleted",
+        )
+        awaitDeleted(this, user.sub)
     }
 }
 
