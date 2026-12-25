@@ -1,11 +1,11 @@
 id: PLAN-004
 type: plan
 title: Fiare — sign in with Apple and Google
-version: 2
-status: approved
+version: 3
+status: draft
 parents:
 - id: ARCH-004
-  version: 2
+  version: 3
 - id: TST-004
   version: 3
 - id: UXD-004
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: '2026-12-25'
 updated: '2026-12-25'
-approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
-approved_at: 2026-12-25
+approved_by: null
+approved_at: null
 milestones:
 - id: MS-1
   name: Walking skeleton
@@ -312,7 +312,8 @@ tasks:
   size: M
   review: two_ai
   description: 'Extend the integration support code with: a provider sign-in without a browser (beginProviderSignIn, follow Cognito''s redirects
-    to the stand-in''s page, submit its form, pass the callback to completeProviderSignIn), reading accounts with AdminGetUser, resetting a fixed
+    to the stand-in''s page, submit its form, pass the callback to completeProviderSignIn; the support code creates ProviderSignIn with a
+    ProviderSheet that is a redirect follower, as ARCH-004 §3.1 requires), reading accounts with AdminGetUser, resetting a fixed
     account to "not accepted" through the dev test role, reading the stand-in''s monthly count, a fake AppleAccessRevoker and synthetic Apple
     events for the federation trigger, and a capture of a function''s log output. The test role gets the dev-only grants of D-8. Prove it with
     one smoke test.'
@@ -654,7 +655,9 @@ tasks:
   review: ai
   description: 'In the shared module add beginProviderSignIn and completeProviderSignIn of ARCH-004 §3.1 (authorize address with PKCE and state,
     token call, mapping of callbacks to ProviderCancelled and ProviderFailed, the one silent retry of D-3), the new auth error cases and the message
-    keys, and the AccountExists mapping of ACCOUNT_EXISTS. Also add the confirmation-word validator of D-5 (DELETE in any capitalisation, no trimming),
+    keys, the public ProviderSheet interface (open(address) returns the next callback address, or null when the sheet can''t open or is closed;
+    the platform supplies it) as a required argument of the ProviderSignIn factory and its internal constructor, with no default, and the
+    retry flag of PendingProviderSignIn that keeps the D-3 retry at one even when the page reloads, and the AccountExists mapping of ACCOUNT_EXISTS. Also add the confirmation-word validator of D-5 (DELETE in any capitalisation, no trimming),
     as new code that nothing calls yet. This task adds only new code: ErrorCode, the API models, the API client and the shared contract test are
     not changed here (TASK-17 does that with the move to the new contract), so every shared contract test stays green on contracts/openapi.yaml.
     The password sign-in is not changed.'
@@ -688,6 +691,8 @@ tasks:
   - 'Test cases pass: TC-6.1.1'
   - 'Unit tests: the address has the parameters of §3.1; a callback with another state is ProviderFailed and stores nothing; access_denied and
     user_cancelled_authorize are ProviderCancelled; any other callback error is ProviderFailed'
+  - 'Unit tests: the test rig passes a fake ProviderSheet; the one silent retry uses the same provider name, a null or cancelled retry ends as
+    before, and a linked-sign-in error on a pending sign-in whose retry is true is ProviderFailed, not another retry'
   - Unit tests keep the shared module at 100% line and branch coverage
   - The unit test of TC-6.1.1 has the four rows of the case; the validator refuses DELET, an email address and an empty text, and does not trim
   - ErrorCode, the API models and the API client are unchanged, and the shared contract test still reads contracts/openapi.yaml and passes
@@ -923,7 +928,7 @@ tasks:
   size: M
   review: ai
   description: 'On the web app navigate the whole page to the address of beginProviderSignIn, keep state and verifier in session storage, and
-    when the app starts with code and state in its address complete the sign-in, show "Signing you in" and remove the parameters. With this, a
+    when the app starts with code and state in its address complete the sign-in, show "Signing you in" and remove the parameters. The web app creates ProviderSignIn with a redirect follower as its ProviderSheet: the next callback reaches a new completeProviderSignIn call. With this, a
     new Google user signs in through the stand-in on dev, accepts the notice and sees the calendar: the walking skeleton.'
   covers:
   - CP-004/US-1.AC-3
@@ -1476,7 +1481,7 @@ tasks:
   review: ai
   description: On Android open the authorize address in a Custom Tab (androidx.browser, added with a comment in gradle/libs.versions.toml) and
     receive the fiare://auth/callback through an intent filter; on iOS use ASWebAuthenticationSession with the scheme fiare, not ephemeral, and
-    register the scheme in Info.plist. Closing the sheet is ProviderCancelled on both. Cancel and failure return to the screen the user started
+    register the scheme in Info.plist. Each platform passes its sheet (the Custom Tab or ASWebAuthenticationSession) as the ProviderSheet when it creates ProviderSignIn. Closing the sheet is ProviderCancelled on both. Cancel and failure return to the screen the user started
     from with the messages of §3.2 on all platforms.
   covers:
   - CP-004/US-1.AC-1
@@ -1871,3 +1876,12 @@ changelog:
     TASK-3: the custom domain, its DNS record and a check that it answers on dev (now also COMP-11). TASK-14: config.ts already has authHost. TASK-40: Google''s brand verification. Runbooks
     of TASK-1 and TASK-40 with them. No task added, removed or renumbered, and no dependency, case or acceptance criterion moved. v1 was approved
     by the AI gate on 2026-12-25; no task had started'
+- version: 3
+  date: '2026-12-25'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: 'Parent ARCH-004 v2 -> v3, from TASK-16''s Q-TASK-16-1. The answer: ProviderSheet is a required argument of ProviderSignIn and
+    completeProviderSignIn keeps the callback address as its only input; PendingProviderSignIn gets a retry flag so the D-3 retry stays at one
+    when the page reloads. TASK-16: description and definition of done (ProviderSheet, retry flag, unit tests). TASK-8: its support code passes
+    a redirect follower. TASK-21 and TASK-33: the web app and the platform sheets pass their sheet when they create ProviderSignIn. TASK-9 and
+    TASK-14 do not create ProviderSignIn and are unchanged. No task added, removed or renumbered, and no dependency, case, scope or acceptance
+    criterion moved. v2 was approved on 2026-12-25 by AI gate (gate-reviewer@3, claude-opus-5-5)'
