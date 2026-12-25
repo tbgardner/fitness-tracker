@@ -96,7 +96,7 @@ fun handler(
             GetProfile(ensureProfile),
             ListExercises(catalogue, exercises),
             CreateExercise(catalogue, exercises, ensureProfile),
-            RequestAccountDeletion(accounts, disabler, starter),
+            RequestAccountDeletion(disabler, starter),
             CreateWorkout(visibleExercises, workouts, ensureProfile, fixedClock),
             GetWorkout(visibleExercises, workouts),
             UpdateWorkout(visibleExercises, workouts, ensureProfile, fixedClock),

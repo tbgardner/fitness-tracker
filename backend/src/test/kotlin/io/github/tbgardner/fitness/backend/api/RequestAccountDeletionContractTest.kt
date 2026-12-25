@@ -19,10 +19,10 @@ import kotlin.test.assertTrue
 
 private const val ROUTE = "POST /profile/deletion"
 
-// PLAN-001/TASK-32: the contract test of requestAccountDeletion: its route, its declared statuses, their schemas and error codes,
-// and what happens to the account before the 202 answer (DES-001 AP-8, §9).
+// PLAN-001/TASK-32, moved to the merged contract by PLAN-004/TASK-17 (ARCH-004 D-5): the contract test of requestAccountDeletion:
+// its route, its declared statuses, their schemas and error codes, and what happens to the account before the 202 answer.
 class RequestAccountDeletionContractTest {
-    private val document: JsonNode = openApiDocument()
+    private val document: JsonNode = mergedOpenApiDocument()
     private val operation: JsonNode = document.path("paths").path("/profile/deletion").path("post")
 
     /** What was done to the account, in order. */
@@ -30,34 +30,45 @@ class RequestAccountDeletionContractTest {
     private val disabler = AccountDisabler { calls += "disable $it" }
     private val starter = DeletionStarter { calls += "start ${it.userId} ${it.username}" }
 
-    private fun body(confirmEmail: String) = ApiJson.encodeToString(AccountDeletionRequestDto(confirmEmail))
+    private fun body(confirmation: String) = ApiJson.encodeToString(AccountDeletionRequestDto(confirmation))
 
     private fun ApiHandler.delete(body: String?) = call(event(routeKey = ROUTE, body = body))
 
     @Test
-    fun theAccountsEmailIsAcceptedWith202AfterTheAccountIsDisabledAndTheDeletionStarted() {
+    fun theWordDeleteIsAcceptedWith202AfterTheAccountIsDisabledAndTheDeletionStarted() {
         assertEquals("requestAccountDeletion", operation.path("operationId").asText())
 
-        val answer = handler(disabler = disabler, starter = starter).delete(body(EMAIL))
+        val answer = handler(disabler = disabler, starter = starter).delete(body("DELETE"))
 
         assertEquals(202, answer.status)
-        assertTrue(!operation.path("responses").path("202").isMissingNode)
-        // The contract declares no body for 202.
-        assertTrue(operation.path("responses").path("202").path("content").isMissingNode)
-        assertEquals("", answer.body)
+        document.assertMatchesResponse(operation, "202", answer)
+        // Until the revoker of PLAN-004/TASK-30, no Apple access is ended.
+        assertEquals("""{"appleAccessRemoved":false}""", answer.body)
         assertEquals(listOf("disable $USER_ID", "start $USER_ID $USER_ID"), calls)
         assertTrue(""""operation":"requestAccountDeletion"""" in answer.log)
         assertTrue(EMAIL !in answer.log)
     }
 
     @Test
-    fun anotherEmailIsEmailMismatchAndNothingHappens() {
-        for (typed in listOf("other@example.com", "", " $EMAIL", EMAIL.uppercase())) {
+    fun theWordIsAcceptedInAnyCapitalisation() {
+        for (typed in listOf("delete", "Delete", "dElEtE")) {
+            calls.clear()
+
+            val answer = handler(disabler = disabler, starter = starter).delete(body(typed))
+
+            assertEquals(202, answer.status, typed)
+            assertEquals(2, calls.size, typed)
+        }
+    }
+
+    @Test
+    fun anythingElseIsConfirmationMismatchAndNothingHappens() {
+        for (typed in listOf("DELET", "DELETED", "", " DELETE", "DELETE ", EMAIL, "other@example.com")) {
             val answer = handler(disabler = disabler, starter = starter).delete(body(typed))
 
             assertEquals(422, answer.status, typed)
             document.assertMatchesResponse(operation, "422", answer)
-            assertTrue(""""code":"EMAIL_MISMATCH"""" in answer.body, answer.body)
+            assertTrue(""""code":"CONFIRMATION_MISMATCH"""" in answer.body, answer.body)
             assertTrue(EMAIL !in answer.body && EMAIL !in answer.log)
         }
         assertEquals(emptyList<String>(), calls)
@@ -65,7 +76,7 @@ class RequestAccountDeletionContractTest {
 
     @Test
     fun aBodyThatIsNotAnAccountDeletionRequestIsAValidationError() {
-        for (body in listOf(null, "", "{", "[]", "{}", """{"confirmEmail":null}""", """{"confirmEmail":5}""")) {
+        for (body in listOf(null, "", "{", "[]", "{}", """{"confirmation":null}""", """{"confirmation":5}""")) {
             val answer = handler(disabler = disabler, starter = starter).delete(body)
 
             assertEquals(422, answer.status, "body $body")
@@ -75,9 +86,22 @@ class RequestAccountDeletionContractTest {
         assertEquals(emptyList<String>(), calls)
     }
 
+    /** ARCH-004 D-5: the old body is refused, not read as a second way to confirm (a test, not a case). */
+    @Test
+    fun theOldConfirmEmailBodyIsAValidationError() {
+        for (body in listOf("""{"confirmEmail":"$EMAIL"}""", """{"confirmEmail":"DELETE"}""")) {
+            val answer = handler(disabler = disabler, starter = starter).delete(body)
+
+            assertEquals(422, answer.status, body)
+            document.assertMatchesResponse(operation, "422", answer)
+            assertTrue(""""code":"VALIDATION_ERROR"""" in answer.body, answer.body)
+        }
+        assertEquals(emptyList<String>(), calls)
+    }
+
     @Test
     fun otherPropertiesAreIgnored() {
-        val answer = handler(disabler = disabler, starter = starter).delete("""{"confirmEmail":"$EMAIL","other":1}""")
+        val answer = handler(disabler = disabler, starter = starter).delete("""{"confirmation":"DELETE","other":1}""")
 
         assertEquals(202, answer.status)
     }
@@ -86,23 +110,15 @@ class RequestAccountDeletionContractTest {
     fun anAccountThatIsAlreadyDisabledCanBeDeletedAgain() {
         val accounts = FakeAccounts(mutableMapOf(USER_ID to Account(false, EMAIL, "2026-11-01", SIGNED_UP_AT)))
 
-        val answer = handler(accounts = accounts, disabler = disabler, starter = starter).delete(body(EMAIL))
+        val answer = handler(accounts = accounts, disabler = disabler, starter = starter).delete(body("DELETE"))
 
         assertEquals(202, answer.status)
         assertEquals(listOf("disable $USER_ID", "start $USER_ID $USER_ID"), calls)
     }
 
     @Test
-    fun anAccountThatNoLongerExistsHasNoEmailToMatch() {
-        val answer = handler(accounts = FakeAccounts(mutableMapOf()), disabler = disabler, starter = starter).delete(body(EMAIL))
-
-        assertEquals(422, answer.status)
-        assertEquals(emptyList<String>(), calls)
-    }
-
-    @Test
     fun nothingIsStartedForAnAccountThatCouldNotBeDisabled() {
-        val answer = handler(disabler = { error("unavailable") }, starter = starter).delete(body(EMAIL))
+        val answer = handler(disabler = { error("unavailable") }, starter = starter).delete(body("DELETE"))
 
         assertEquals(500, answer.status)
         assertEquals(emptyList<String>(), calls)
@@ -110,7 +126,7 @@ class RequestAccountDeletionContractTest {
 
     @Test
     fun aDeletionThatCouldNotBeStartedIsNotAccepted() {
-        val answer = handler(disabler = disabler, starter = { error("unavailable") }).delete(body(EMAIL))
+        val answer = handler(disabler = disabler, starter = { error("unavailable") }).delete(body("DELETE"))
 
         assertEquals(500, answer.status)
     }
@@ -118,10 +134,10 @@ class RequestAccountDeletionContractTest {
     @Test
     fun aDeletionThatCouldNotBeStartedLogsTheMetricWithTheUserIdAndUsernameButNoEmail() {
         val lines = mutableListOf<String>()
-        val request = RequestAccountDeletion(FakeAccounts(), disabler, { error("unavailable") }, { lines += it })
+        val request = RequestAccountDeletion(disabler, { error("unavailable") }, { lines += it })
 
         val failure = runCatching {
-            request.operation().handle(ApiRequest(Caller(USER_ID, USER_ID), body(EMAIL), emptyMap(), emptyMap()))
+            request.operation().handle(ApiRequest(Caller(USER_ID, USER_ID), body("DELETE"), emptyMap(), emptyMap()))
         }.exceptionOrNull()
 
         assertTrue(failure is IllegalStateException)
@@ -142,8 +158,8 @@ class RequestAccountDeletionContractTest {
     fun aDeletionThatStartsLogsNoMetric() {
         val lines = mutableListOf<String>()
 
-        RequestAccountDeletion(FakeAccounts(), disabler, starter, { lines += it })
-            .operation().handle(ApiRequest(Caller(USER_ID, USER_ID), body(EMAIL), emptyMap(), emptyMap()))
+        RequestAccountDeletion(disabler, starter, { lines += it })
+            .operation().handle(ApiRequest(Caller(USER_ID, USER_ID), body("DELETE"), emptyMap(), emptyMap()))
 
         assertEquals(emptyList<String>(), lines)
     }
@@ -164,7 +180,7 @@ class RequestAccountDeletionContractTest {
                 starter = { started += it },
             )
         assertEquals(200, api.call().status)
-        assertEquals(202, api.delete(body(EMAIL)).status)
+        assertEquals(202, api.delete(body("DELETE")).status)
         // The deletion function's first step.
         profiles.items.remove(started.single().userId)
 
