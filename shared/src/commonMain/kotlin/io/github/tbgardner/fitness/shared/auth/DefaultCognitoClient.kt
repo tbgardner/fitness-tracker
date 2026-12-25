@@ -130,6 +130,14 @@ internal class DefaultCognitoClient(
         AuthSuccess.SignedIn
     }
 
+    /** Stores the tokens of a provider sign-in (ARCH-004 §3.1) and signs the session in, as signIn does. */
+    internal suspend fun signedInWith(received: StoredTokens) {
+        tokens.withLock {
+            tokenStorage.write(received)
+            state.value = signedIn(received)
+        }
+    }
+
     override suspend fun signOut(): AuthResult<AuthSuccess.SignedOut> = tokens.withLock {
         revokeStoredToken()
         try {
