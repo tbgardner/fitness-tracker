@@ -1,0 +1,97 @@
+id: REV-TASK-8-r2
+type: review
+task: PLAN-004/TASK-8
+change_request: "pull request #735"
+commit: "cb2129d0ea48618fde4ee5bff9c973413bd39a34"
+round: 2
+date: 2026-12-25
+packet: "06f76f1a11a92f1dbcdcb17625aa89f278805bd87d65b85281c6f719e002ba4f"
+agents:
+  author: "implementation-test@7 (Claude Code / Claude Opus 5.5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; Android and web builds; Kotlin unit tests; CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui); integration runs post-deployment, not here
+  cases: pass              # no cases assigned (tests: [], writes_tests: [])
+  contract: pass
+  security_scan: pass
+  scope: pass              # COMP-11 paths plus infra test role and its test, deploy.yml dev-stack.json step, acceptance build file
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: []
+  test_cases: []           # task tests: [] and writes_tests: []
+  architecture_conformance:
+    - id: "ARCH-004 §3.1 provider sheet"
+      verdict: met
+      evidence:
+        - "support/ProviderApp.kt:30 RedirectFollowerSheet implements ProviderSheet; ProviderApp.kt:44-48 StandInException and IOException map to CouldNotOpen"
+        - "ProviderApp.kt:58-70 ProviderSignIn built with the sheet as a required argument"
+    - id: "ARCH-004 D-8 stand-in page driven like a user"
+      verdict: met
+      evidence:
+        - "support/StandInPage.kt:113-126 fields accountId, email, accessCode, verified, hide, action; access code from fiare/dev/test-provider (StandInPage.kt:36-50)"
+    - id: "ARCH-004 D-8 fixed accounts (nine, each one user a month)"
+      verdict: met
+      evidence:
+        - "support/PoolUsers.kt:126-172 enum FixedProviderAccount with the nine D-8 accounts (1)-(9); id and email depend only on the account and FixedAccounts.slot (FixedAccounts.kt:26, default 'integration'), not on the calling test"
+        - "harness/ProviderHarnessSmokeTest.kt:30 the smoke test uses NEW_PROVIDER1, account (7), so it adds no billed user"
+        - "longest id 'returning.google.fixed-<24-char slot>-returning-google' is 64 characters, inside the page's 1-64 limit"
+    - id: "ARCH-004 D-8 reset to not accepted"
+      verdict: met
+      evidence:
+        - "support/PoolUsers.kt:60-70 AdminDeleteUserAttributes custom:privacy_version and DeleteItem USER#<sub>/PROFILE; account kept; smoke test asserts both at ProviderHarnessSmokeTest.kt:46-49"
+    - id: "ARCH-004 §9 IAM test role dev-only grants"
+      verdict: met
+      evidence:
+        - "infra/lib/test-role.ts:97 AdminDeleteUserAttributes on the dev pool ARN; test-role.ts:103 DeleteItem on the dev table ARN"
+        - "infra/test/test-role.test.ts:30-35 ADMIN_CALLS includes AdminDeleteUserAttributes for the by-resource check"
+    - id: "TST-004 nfr_approach CP-004/NFR-2 log capture"
+      verdict: met
+      evidence:
+        - "support/LogCapture.kt:21-23 Mutex.withLock around the whole capture; LogCapture.kt:48-52 failure names the entry, never the value"
+    - id: "ARCH-004 D-6 fake AppleAccessRevoker and synthetic Apple events"
+      verdict: met
+      evidence:
+        - "support/AppleFederation.kt:21-35 FakeAppleAccessRevoker; AppleFederation.kt:81-91 refresh_token in request.attributes.tokenResponse (the part D-6 pins); shape question in F-3 (minor)"
+  findings:
+    - id: F-3
+      severity: minor
+      about: "support/AppleFederation.kt:41-42 and :96"
+      text: >-
+        Carried over from round 1, not resolved. The new KDoc says `idToken` and `userInfo` sit inside `request.attributes`.
+        The code still puts `idToken` under `request`, outside `attributes` (line 96). It has no `userInfo` and puts `sub`,
+        `email` and `email_verified` straight under `request.attributes`. The comment now contradicts the code, and the change
+        request description repeats the claim. I still could not check AWS's documentation (permission not granted).
+      suggestion: >-
+        Make the code match the KDoc: nest idToken (and a userInfo object with sub, email, email_verified) inside
+        request.attributes. Or correct the KDoc and the description so they say what the event holds.
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "support/PoolUsers.kt:163 (email tagged with FixedAccounts.slot)"
+      text: >-
+        Each slot is a separate stand-in user. The integration level has one slot ('integration'), so it makes nine users,
+        as D-8 says. The release matrix gives each browser and API level its own slot. If the later e2e tasks reuse
+        FixedProviderAccount under those slots, every slot adds nine billed users. The e2e tasks need to keep the nine accounts
+        to one slot, or the human approves the extra users in §11.2.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Definition of done: the smoke test on dev and every existing integration test"
+      text: >-
+        Not provable in the pull-request pipeline. These run in the post-deployment job from main, as in round 1.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-4]
