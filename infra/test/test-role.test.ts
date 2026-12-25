@@ -204,10 +204,15 @@ describe('dev stack test role', () => {
       ...Object.keys(template.findResources('AWS::DynamoDB::GlobalTable')),
     ],
     userPool: logicalId(s, s.identity.userPool),
-    // The API function reads the caller's account (getProfile, PLAN-001/TASK-28) and disables it (requestAccountDeletion); the
+    // The API function reads the caller's account (getProfile, PLAN-001/TASK-28), disables it (requestAccountDeletion) and sets its
+    // privacy-notice version (acceptPrivacyNotice, ARCH-004 D-4, PLAN-004/TASK-18); the
     // deletion function deletes it (PLAN-001/TASK-32, DES-001 §9).
     adminCalls: {
-      [logicalId(s, s.apiFunction.function.role!)]: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser'],
+      [logicalId(s, s.apiFunction.function.role!)]: [
+        'cognito-idp:AdminGetUser',
+        'cognito-idp:AdminDisableUser',
+        'cognito-idp:AdminUpdateUserAttributes',
+      ],
       [logicalId(s, s.accountDeletion.function.role!)]: ['cognito-idp:AdminDeleteUser'],
     },
   });
@@ -240,6 +245,9 @@ describe('dev stack test role', () => {
       grant(deletionRole, 'cognito-idp:AdminDisableUser', pool),
       grant(deletionRole, 'cognito-idp:AdminDeleteUser', '*'),
       grant('OtherRole', 'cognito-idp:AdminDisableUser', pool),
+      grant('OtherRole', 'cognito-idp:AdminUpdateUserAttributes', pool),
+      grant(deletionRole, 'cognito-idp:AdminUpdateUserAttributes', pool),
+      grant(apiRole, 'cognito-idp:AdminUpdateUserAttributes', '*'),
     ];
     expect(forbidden(bad, a)).toEqual(bad);
   });
@@ -258,9 +266,13 @@ describe.each(['dev', 'prod'])('%s stack Cognito calls', (env) => {
       .map((g) => g.statement)
       .filter((statement) => JSON.stringify(statement.Action).includes('cognito'));
 
-  test("the API function's role may call only AdminGetUser and AdminDisableUser, on this stack's user pool", () => {
+  test("the API function's role may call only AdminGetUser, AdminDisableUser and AdminUpdateUserAttributes, on this stack's user pool", () => {
     expect(cognitoStatements(apiRole)).toEqual([
-      { Effect: 'Allow', Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser'], Resource: pool },
+      {
+        Effect: 'Allow',
+        Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser', 'cognito-idp:AdminUpdateUserAttributes'],
+        Resource: pool,
+      },
     ]);
   });
 
