@@ -36,7 +36,7 @@ class ProviderPageSmokeE2eTest {
             if (DevStack.AUTH_DOMAIN.isEmpty() || DevStack.WEB_APP_URL.isEmpty()) {
                 fail("the dev stack has no AuthDomain or web address (acceptance.authDomain, acceptance.webAppUrl)")
             }
-            val account = ProviderAccounts.returningGoogle // a fixed account: it adds no billed user
+            val account = ProviderAccounts.returningGoogle // a fixed account, but one id per run slot (Q-TASK-9-3): it is a unit of the stand-in's count in its own slot
             val callback = DevStack.WEB_APP_URL.trimEnd('/') + "/"
             val state = randomToken()
             val verifier = randomToken()
@@ -60,7 +60,7 @@ class ProviderPageSmokeE2eTest {
                 try {
                     val page = browser.newContext().newPage()
                     val provider = ProviderPage(page)
-                    provider.holdCallback(callback)
+                    provider.watchCallback(callback)
                     val result = withTimeout(2.minutes) {
                         page.navigate(address)
                         provider.awaitShown(StandInProvider.GOOGLE)

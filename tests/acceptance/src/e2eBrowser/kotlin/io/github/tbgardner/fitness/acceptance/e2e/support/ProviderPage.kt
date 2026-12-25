@@ -6,6 +6,7 @@ import com.microsoft.playwright.options.AriaRole
 import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.helper.ProviderSignInForm
 import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
+import kotlin.test.fail
 import io.github.tbgardner.fitness.acceptance.helper.TestProviderPageText as Text
 
 /** The run slot of the fixed provider accounts (FLC-046): acceptance.accountSlot, or "web". */
@@ -44,18 +45,31 @@ class ProviderPage(private val page: Page) {
     fun fail() = button(Text.FAIL).click()
 
     /**
-     * Waits for the browser to arrive at the callback address that starts with [prefix] and returns the whole address. The request
-     * to it is answered with an empty page, so no app is loaded and nothing removes the parameters from the address.
+     * Waits until a redirect leads to the callback address that starts with [prefix] and returns that address, read from the
+     * redirect's `Location` header (the last hop of the chain, which a page route would not see). The page the address opens is
+     * not waited for, so an app that handles `?code=` on load cannot change what is returned.
      */
     fun awaitCallback(prefix: String): String {
-        page.waitForURL { it.startsWith(prefix) }
-        return page.url()
+        val deadline = System.currentTimeMillis() + CALLBACK_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            callback.get()?.let { return it }
+            page.waitForTimeout(POLL_MS)
+        }
+        fail("no redirect led to the callback address within ${CALLBACK_TIMEOUT_MS / 1000} s")
     }
 
-    /** Keeps the app out of the callback: answers the navigation to [prefix] with an empty page. Call before the first navigation. */
-    fun holdCallback(prefix: String) {
-        page.route({ it.startsWith(prefix) }) { route ->
-            route.fulfill(com.microsoft.playwright.Route.FulfillOptions().setStatus(200).setContentType("text/html").setBody("callback"))
+    private val callback = java.util.concurrent.atomic.AtomicReference<String?>(null)
+
+    /** Starts listening for the redirect to [prefix]. Call before the first navigation. */
+    fun watchCallback(prefix: String) {
+        page.onResponse { response ->
+            val location = response.headers()["location"]
+            if (location != null && location.startsWith(prefix)) callback.compareAndSet(null, location)
         }
+    }
+
+    private companion object {
+        const val CALLBACK_TIMEOUT_MS = 60_000L
+        const val POLL_MS = 100.0
     }
 }
