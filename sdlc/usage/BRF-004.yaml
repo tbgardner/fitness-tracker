@@ -1,0 +1,24 @@
+# Usage ledger — generated and appended by sdlc/tools/usage_log.py; do not edit by hand.
+# Format: sdlc/templates/usage.yaml. Report: sdlc/tools/usage_report.py BRF-004
+brief: BRF-004
+title: Fiare — sign in with Apple and Google
+not_measured: []
+entries:
+- kind: agent
+  at: '2026-12-25T07:43:46Z'
+  phase: proposal
+  subject: BRF-004
+  round: null
+  role: proposal@6
+  runtime: Claude Code 2.1.358
+  packet: c1c8914fe64472355e9df3243f27f484bfbad750e86a83d5dd62c35a32f48c80
+  duration_s: 122
+  models:
+    claude-sonnet-5-5:
+      input: 14
+      output: 18408
+      cache_read: 499967
+      cache_write: 87323
+  cost: 0.5833967000000001
+  unit: usd_estimate
+  outcome: done
