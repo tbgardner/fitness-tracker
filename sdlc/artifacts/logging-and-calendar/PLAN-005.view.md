@@ -1,6 +1,6 @@
 # PLAN-005 v1 — Fiare — quicker workout logging and a clearer calendar
 
-> Generated from `PLAN-005.yaml` — do not edit. Status: **draft**. Parent: ARCH-005 v1, TST-005 v1, UXD-005 v1.
+> Generated from `PLAN-005.yaml` — do not edit. Status: **approved**. Parent: ARCH-005 v1, TST-005 v1, UXD-005 v1.
 
 **35 tasks** — 33 agent, 2 human — in 14 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
 
