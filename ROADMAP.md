@@ -8,10 +8,10 @@ to change the priorities; remove an item once its Brief is approved.
 |---|---|---|
 | 1 | [Custom domain for the web app](#1-custom-domain-for-the-web-app) | Brief [BRF-002](sdlc/artifacts/custom-domain/BRF-002.md) in draft |
 | 2 | [Sign in with Apple and Google](#2-sign-in-with-apple-and-google) | Brief [BRF-004](sdlc/artifacts/social-sign-in/BRF-004.md) in review |
-| 3 | [Keep a workout that isn't saved yet](#3-keep-a-workout-that-isnt-saved-yet) | Part of Brief [BRF-005](sdlc/artifacts/logging-and-calendar/BRF-005.md) in review |
+| 3 | [Keep a workout that isn't saved yet](#3-keep-a-workout-that-isnt-saved-yet) | Part of Brief [BRF-005](sdlc/artifacts/logging-and-calendar/BRF-005.md) approved |
 | 4 | [Timed workouts with a rest timer](#4-timed-workouts-with-a-rest-timer) | Idea |
 | 5 | [Import workouts from a handwritten notebook with the camera](#5-import-workouts-from-a-handwritten-notebook-with-the-camera) | Idea |
-| 6 | [Improve workout logging and the calendar](#6-improve-workout-logging-and-the-calendar) | Brief [BRF-005](sdlc/artifacts/logging-and-calendar/BRF-005.md) in review |
+| 6 | [Improve workout logging and the calendar](#6-improve-workout-logging-and-the-calendar) | Brief [BRF-005](sdlc/artifacts/logging-and-calendar/BRF-005.md) approved |
 | 7 | [Show progress while logging in](#7-show-progress-while-logging-in) | Idea |
 | 8 | [Send feedback from the app](#8-send-feedback-from-the-app) | Idea |
 | 9 | [Push notifications](#9-push-notifications) | Idea |
