@@ -38,7 +38,8 @@ class FakeAppleAccessRevoker(val outcome: RevokeOutcome) {
  * A synthetic event of Cognito's inbound federation trigger (ARCH-004 D-6, checked 2026-12-25: `triggerSource`
  * `InboundFederation_ExternalProvider`, the token response in `request.attributes.tokenResponse`, Apple's user id in `idToken.sub`),
  * for TC-1.5.2 and the cases that seed the token item (TC-6.3.2). The refresh token is made up, as the stand-in gives none
- * (TST-004 test_data).
+ * (TST-004 test_data). D-6 pins only `request.attributes.tokenResponse` and `idToken.sub`; `idToken` and `userInfo` sit inside
+ * `request.attributes` as in Cognito's event. The first pinned test of ARCH-004 §13 confirms the shape, and the case task adjusts it.
  */
 object AppleFederationEvents {
     /** A made-up refresh token that is different every call. Never printed. */

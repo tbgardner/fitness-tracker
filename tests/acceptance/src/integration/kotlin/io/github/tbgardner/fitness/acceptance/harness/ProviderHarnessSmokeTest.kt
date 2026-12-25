@@ -1,10 +1,9 @@
 package io.github.tbgardner.fitness.acceptance.harness
 
-import io.github.tbgardner.fitness.acceptance.support.FixedAccounts
+import io.github.tbgardner.fitness.acceptance.support.FixedProviderAccount
 import io.github.tbgardner.fitness.acceptance.support.ProviderAccounts
 import io.github.tbgardner.fitness.acceptance.support.ProviderApp
 import io.github.tbgardner.fitness.acceptance.support.StandInUsage
-import io.github.tbgardner.fitness.acceptance.support.fixedStandInAccount
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.SignInProvider
 import kotlinx.coroutines.runBlocking
@@ -27,7 +26,8 @@ class ProviderHarnessSmokeTest {
     @Test
     fun `provider harness smoke test sign in through TestGoogle with a fixed account then reset it`() = runBlocking {
         withTimeout(5.minutes) {
-            val account = fixedStandInAccount("smoke.google@example.com", FixedAccounts.callerKey())
+            // Fixed account (7) of ARCH-004 D-8, the notice-step account, whose reset this exercises: the smoke test adds no billed user.
+            val account = FixedProviderAccount.NEW_PROVIDER1.standIn
             val app = ProviderApp()
 
             val result = app.signIn(SignInProvider.Google, account)

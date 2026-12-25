@@ -43,6 +43,8 @@ class RedirectFollowerSheet(private val driver: StandInPageDriver) : ProviderShe
             ProviderSheetResult.Callback(driver.drive(address, who, action))
         } catch (_: StandInException) {
             ProviderSheetResult.CouldNotOpen
+        } catch (_: java.io.IOException) {
+            ProviderSheetResult.CouldNotOpen
         }
     }
 }

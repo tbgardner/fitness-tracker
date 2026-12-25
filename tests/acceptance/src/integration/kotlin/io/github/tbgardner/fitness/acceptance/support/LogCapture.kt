@@ -1,5 +1,7 @@
 package io.github.tbgardner.fitness.acceptance.support
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.io.PrintStream
@@ -13,14 +15,15 @@ class CapturedLog<T>(val result: T, val text: String) {
 /**
  * A capture of a function's log output (TST-004 nfr_approach CP-004/NFR-2): a backend handler that runs in the test JVM writes its
  * log to standard output (Lambda's log) and standard error; this keeps what it wrote while [block] runs, and still passes it on.
- * One capture at a time: tests that capture run one after the other (they set the process's output streams).
+ * One capture at a time: a mutex holds a second capture back until the first is done (they set the process's output streams).
  */
 object LogCapture {
-    private val lock = Any()
+    private val lock = Mutex()
 
-    suspend fun <T> capture(block: suspend () -> T): CapturedLog<T> {
+    suspend fun <T> capture(block: suspend () -> T): CapturedLog<T> = lock.withLock { captureNow(block) }
+
+    private suspend fun <T> captureNow(block: suspend () -> T): CapturedLog<T> {
         val buffer = ByteArrayOutputStream()
-        synchronized(lock) { }
         val out = System.out
         val err = System.err
         val tee = PrintStream(Tee(out, buffer), true)

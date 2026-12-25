@@ -119,11 +119,54 @@ object StandInUsage {
 }
 
 /**
- * The stand-in account of a fixed account (ARCH-004 D-8): the email is the case's email with the stable tag of [FixedAccounts.email],
- * and the account id carries the same tag (TST-004 test_data), in the letters the page takes: `user+fixed-<slot>-<key>` becomes
- * `user.fixed-<slot>-<key>`.
+ * The nine fixed provider accounts of ARCH-004 D-8, never deleted, each one billed user a month and shared by the cases that D-8 and
+ * TST-004 test_data name for it. The account id and the email depend only on the account and the run slot (`user+fixed-<slot>-<key>`;
+ * in the id `+` is a dot, the letters the page takes), never on the calling test, so a test that uses one adds no user. Tests that
+ * share an account run one after the other in one group.
  */
-fun fixedStandInAccount(caseEmail: String, testKey: String, hideEmail: Boolean = false, emailVerified: Boolean = true): StandInAccount {
-    val email = FixedAccounts.email(caseEmail, testKey)
-    return StandInAccount(email.substringBefore('@').replace('+', '.'), email, emailVerified, hideEmail)
+enum class FixedProviderAccount(
+    val number: Int,
+    val provider: io.github.tbgardner.fitness.shared.auth.SignInProvider,
+    caseEmailLocal: String,
+    val key: String,
+    private val hideEmail: Boolean = false,
+    private val emailVerified: Boolean = true,
+) {
+    /** (1) TestGoogle returning account, with workouts: TC-2.1.1, TC-2.3.1, TC-2.4.1, TC-2.4.2. */
+    RETURNING_GOOGLE(1, io.github.tbgardner.fitness.shared.auth.SignInProvider.Google, "returning.google", "returning-google"),
+
+    /** (2) TestApple returning account: TC-2.2.1, TC-2.4.2. */
+    RETURNING_APPLE(2, io.github.tbgardner.fitness.shared.auth.SignInProvider.Apple, "returning.apple", "returning-apple"),
+
+    /** (3) TestApple account with a hidden email: TC-7.1.1, TC-7.3.1. */
+    HIDDEN_EMAIL_APPLE(3, io.github.tbgardner.fitness.shared.auth.SignInProvider.Apple, "hidden.apple", "hidden-apple", hideEmail = true),
+
+    /** (4) a password account joined to a TestGoogle identity: TC-3.1.1, TC-3.3.1, TC-4.6.1, TC-6.2.1. */
+    JOINED_GOOGLE(4, io.github.tbgardner.fitness.shared.auth.SignInProvider.Google, "joined", "joined-google"),
+
+    /** (5) a password account joined to a TestApple identity: TC-3.2.1. */
+    JOINED_APPLE(5, io.github.tbgardner.fitness.shared.auth.SignInProvider.Apple, "joined.apple", "joined-apple"),
+
+    /** (6) a TestGoogle account joined to a TestApple identity: TC-3.5.1. */
+    BOTH(6, io.github.tbgardner.fitness.shared.auth.SignInProvider.Google, "both", "both"),
+
+    /** (7) a TestGoogle account for the notice step: new.provider1 (TC-1.1.1, TC-1.3.1, TC-1.4.1, TC-1.5.1, TC-4.6.2, TC-4.7.1, TC-5.x). */
+    NEW_PROVIDER1(7, io.github.tbgardner.fitness.shared.auth.SignInProvider.Google, "new.provider1", "new-provider1"),
+
+    /** (8) a TestApple account for the notice step: new.apple (TC-1.2.1, TC-1.5.2). */
+    NEW_APPLE(8, io.github.tbgardner.fitness.shared.auth.SignInProvider.Apple, "new.apple", "new-apple"),
+
+    /** (9) a TestGoogle id whose email is unverified, which Cognito never makes a user of: TC-4.5.1. */
+    UNVERIFIED(9, io.github.tbgardner.fitness.shared.auth.SignInProvider.Google, "unverified", "unverified", emailVerified = false),
+    ;
+
+    /** The tagged email: the case's email with the stable tag, on example.com. */
+    val email: String = "$caseEmailLocal+fixed-${FixedAccounts.slot}-$key@example.com"
+
+    /** What a tester types on the stand-in's page for this account. */
+    val standIn: StandInAccount =
+        StandInAccount(email.substringBefore('@').replace('+', '.'), email, emailVerified, hideEmail)
+
+    /** The user name Cognito makes for it (`TestGoogle_<id>` or `TestApple_<id>`), for AdminGetUser. */
+    val userName: String get() = STAND_IN_USER_NAME_PREFIX.getValue(provider) + standIn.accountId
 }
