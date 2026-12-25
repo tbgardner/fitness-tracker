@@ -507,3 +507,18 @@ entries:
     closed on PLAN-004/TASK-9''s change request as resolved by FLC-073'
   link: '#737 merged (26e072b)'
   status: to_confirm
+- id: D-41
+  at: '2026-12-25T18:43:18Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-1
+  text: 'MS-1 on dev: TC-2.4.2 fails: tst_004_tc_2_4_2_aProviderAccountSeesNoneOfAnotherProviderAccountsData[jvm] [fail] (run
+    51824396005); TC-5.4.1 fails: tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[choose to go
+    back, sign in again][jvm] [fail] (run 51824396005); tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[close
+    the app, sign in again][jvm] [fail] (run 51824396005); TC-6.2.1 fails: tst_004_tc_6_2_1_aDeletionWithAWrongConfirmationIsRefusedAndTheAccountStays[(empty)][jvm]
+    [fail] (run 51824396005); tst_004_tc_6_2_1_aDeletionWithAWrongConfirmationIsRefusedAndTheAccountStays[DELET][jvm] [fail]
+    (run 51824396005); tst_004_tc_6_2_1_aDeletionWithAWrongConfirmationIsRefusedAndTheAccountStays[joined@example.com][jvm]
+    [fail] (run 51824396005); no result: TC-1.3.1, TC-2.3.1, TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1, TC-5.1.1, TC-5.2.1, TC-5.3.1,
+    TC-6.1.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/51824396005
+  status: to_confirm
+  risk: failing tests
