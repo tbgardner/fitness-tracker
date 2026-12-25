@@ -496,3 +496,14 @@ entries:
   link: sdlc/reviews/gates/FLC-073-v1-r1.yaml
   status: to_confirm
   task: TASK-9
+- id: D-40
+  at: '2026-12-25T17:02:34Z'
+  kind: flc_done
+  subject: FLC-073
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The policy html() sends is the value
+    above, and the page''s other headers are unchanged; The new unit test fails with the old policy and passes with the new
+    one; Lint and all existing tests pass, without TASK-9''s work; sdlc validators pass; With main merged into TASK-9''s branch,
+    TASK-9''s tests against its local stand-in pass there, with its http://127.0.0.1:* relaxation unchanged; Q-TASK-9-1 is
+    closed on PLAN-004/TASK-9''s change request as resolved by FLC-073'
+  link: '#737 merged (26e072b)'
+  status: to_confirm
