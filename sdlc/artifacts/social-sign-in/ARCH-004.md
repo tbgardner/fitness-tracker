@@ -2,8 +2,8 @@
 id: ARCH-004
 type: architecture
 title: "Fiare — sign in with Apple and Google"
-version: 2
-status: approved
+version: 3
+status: draft
 parents:
   - id: CP-004
     version: 2
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (architecture agent)"
 created: 2026-12-25
 updated: 2026-12-25
-approved_by: "Tiberiu Gradinariu (tech lead)"
-approved_at: 2026-12-25
+approved_by: null
+approved_at: null
 ---
 
 # Fiare — sign in with Apple and Google — Architecture
@@ -53,8 +53,10 @@ Apple and Google are added to the existing Cognito user pool as identity provide
 
 | Operation | Input | Success | Behaviour |
 |---|---|---|---|
-| beginProviderSignIn | provider (`apple` or `google`) | an address to open, plus the state to keep until the callback | Builds `https://<auth domain>/oauth2/authorize?response_type=code&client_id=…&redirect_uri=…&scope=openid email aws.cognito.signin.user.admin&identity_provider=<Cognito name of the provider>&state=…&code_challenge=…&code_challenge_method=S256`. The state and the PKCE verifier are random, kept in memory (mobile) or in session storage (web) until the callback |
-| completeProviderSignIn | the callback address | signed in, or one of the results below | Checks `state`; when the callback has `code`, trades it at `https://<auth domain>/oauth2/token` (`grant_type=authorization_code`, PKCE verifier, no secret: the clients are public) and stores the tokens through the token storage, so the session becomes *signed in* as after `signIn`. Then the app calls getProfile ([D-4](#d-4)) |
+| beginProviderSignIn | provider (`apple` or `google`) | an address to open, plus the state to keep until the callback | Builds `https://<auth domain>/oauth2/authorize?response_type=code&client_id=…&redirect_uri=…&scope=openid email aws.cognito.signin.user.admin&identity_provider=<Cognito name of the provider>&state=…&code_challenge=…&code_challenge_method=S256`. The state and the PKCE verifier are random, kept in memory (mobile) or in session storage (web) until the callback. The saved state also holds `retry` (false at first; true when the begin was made for the one silent retry of [D-3](#d-3)), so the retry stays one even when the page reloads, as on the web |
+| completeProviderSignIn | the callback address | signed in, or one of the results below | Checks `state`; when the callback has `code`, trades it at `https://<auth domain>/oauth2/token` (`grant_type=authorization_code`, PKCE verifier, no secret: the clients are public) and stores the tokens through the token storage, so the session becomes *signed in* as after `signIn`. Then the app calls getProfile ([D-4](#d-4)). For the one silent retry of [D-3](#d-3) it begins a new sign-in with the same provider, marked `retry`, and opens its address through the provider sheet; a sheet that can't open or is closed (no next callback) is ProviderFailed. A linked-sign-in error on a sign-in already marked `retry` is ProviderFailed, not another retry |
+
+**The provider sheet.** The platform supplies the browser sheet to [COMP-1](#comp-1), as it supplies the token storage and the saved sign-in state: a `ProviderSheet` with one call, `open(address)`, that opens the address and returns the next callback address, or nothing when the sheet can't open or is closed. It is a required argument when the provider sign-in client is created, with no default, so no client can skip the retry. [COMP-2](#comp-2) passes the Custom Tabs or `ASWebAuthenticationSession` sheet, [COMP-3](#comp-3) a redirect follower (the next callback reaches a new completeProviderSignIn call), and tests a fake
 
 Results are two new cases in the closed set of auth errors ([ARCH-001 §3.1 "Auth errors"](../../archive/fitness-tracker/ARCH-001.md#d-11)): **ProviderCancelled** (the user closed the sheet or the page, or the callback has `error=access_denied` or an `error_description` containing `user_cancelled_authorize`) and **ProviderFailed** (the sheet can't open, no network, `state` differs, the token call fails, or any other callback error, including the trigger's refusal, [D-3](#d-3)). `AccountExists` also comes from a refused password sign-up ([D-3](#d-3)). Message resource keys: `auth_error_provider_cancelled`, `auth_error_provider_failed`; `auth_error_account_exists` now also points to the Apple and Google buttons ([CP-004/US-4.AC-6](CP-004.md#us-4-ac-6)).
 
@@ -336,19 +338,21 @@ Prices as known when drafting, not read from AWS today ([Q-8](#q-8)); without VA
 | <a id="q-8"></a>Q-8 | The AWS documentation couldn't be read while drafting. How are the Cognito behaviours that the Brief's §8 doesn't cite, and the prices of §11, checked? | Architecture agent | §13, §11 | answered | Decided by the agent (to confirm): assume them as §13 lists, and pin each with the first integration test of its task, before anything is built on it; a failure is a blocking question on that task. Options: hold the draft until they are read. Why: a "no" changes one decision and comes back before the code depends on it. |
 | <a id="q-9"></a>Q-9 | Can Cognito give Fiare the Apple tokens that the revoke call needs (the check chosen in [Q-1](#q-1))? Who runs it, and where is the result recorded? Options: (a) the tech lead reads the AWS documentation and tries in a dev pool with a real Apple test account, and records the result here; (b) the first task of [COMP-6](#comp-6) does it as a pinned integration test like those of §13. If yes, [D-6](#d-6) is filled in with the way to read the token and the revoker is built. If no, [Q-1](#q-1) falls back to option 2 (or 1), which needs a new CP-004 version and the PM. Recommendation: (a), before approval, because a no changes [CP-004/US-6.AC-3](CP-004.md#us-6-ac-3). | Architecture agent | [D-6](#d-6), [CP-004/US-6.AC-3](CP-004.md#us-6-ac-3), §12, §13 | answered | Yes. Checked on 2026-12-25 with a real Apple sign-in in a temporary Cognito pool (Lite plan, eu-central-1). The inbound federation trigger (LambdaConfig InboundFederation, V1_0) received refresh_token in request.attributes.tokenResponse. Apple's /auth/revoke answered 200, and the token was then refused with invalid_grant. Applied in [D-6](#d-6); needs CP-004 version 2 (approved). (Tiberiu Gradinariu, 2026-12-25) |
 | <a id="q-10"></a>Q-10 | [Q-7](#q-7) names the sign-in address of prod. Which one does dev get? | Architecture agent | [D-2](#d-2), §10.1 | answered | Decided by the agent (to confirm): `auth.dev.fiare.app`. Options: `auth-dev.fiare.app`; Amazon's prefix domain for dev only. Why: it follows `dev.fiare.app` and `api.dev.fiare.app`; an Amazon address on the shared Google client would block Google's brand verification. |
+| <a id="q-11"></a>Q-11 | (TASK-16's Q-TASK-16-1) How does [COMP-1](#comp-1) open the address of the one silent retry of [D-3](#d-3), when completeProviderSignIn has only the callback address as input? | Coding agent (PLAN-004/TASK-16) | §3.1, [D-3](#d-3) | answered | The sheet is a required argument when the client is created; completeProviderSignIn keeps the callback address as its only input; the saved state's `retry` keeps the retry at one when the page reloads. (Tiberiu Gradinariu, 2026-12-25) |
 
 ## 15. Approval checklist
-- [x] Decisions accepted (tech lead)
-- [x] Every Change proposal acceptance criterion covered (§6 operations + §12)
-- [x] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
-- [x] Every business rule and NFR has an implementation and verification (§7, §8)
-- [x] Cost estimate within the Change proposal's cost NFR
-- [x] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
-- [x] Data files approved by their owner (e.g. PM for product content): none in this Architecture
-- [x] No open questions remain
+- [ ] Decisions accepted (tech lead)
+- [ ] Every Change proposal acceptance criterion covered (§6 operations + §12)
+- [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
+- [ ] Every business rule and NFR has an implementation and verification (§7, §8)
+- [ ] Cost estimate within the Change proposal's cost NFR
+- [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+- [ ] Data files approved by their owner (e.g. PM for product content): none in this Architecture
+- [ ] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-12-25 | AI (architecture agent) | Initial draft from CP-004 v2 (it allows Apple's refresh token, [CP-004/BR-4](CP-004.md#br-4)), as a delta on ARCH-001, ARCH-002 and ARCH-003. [D-6](#d-6) applies the answers to [Q-1](#q-1) (option 3: check whether Cognito gives Apple's tokens) and [Q-9](#q-9) (yes: the inbound federation trigger receives the refresh token, checked 2026-12-25) |
 | 2 | 2026-12-25 | AI (Claude, project thread) | The tech lead's answer to [Q-7](#q-7), "let's use auth.fiare.app": Fiare's own sign-in addresses instead of Cognito prefix domains. Changed: §1, §2, §3 ([COMP-4](#comp-4), [COMP-12](#comp-12)), §3.1 (the value of `AuthDomain`), [D-1](#d-1) and [D-2](#d-2) (certificates in the edge stacks, a wider exception to CON/P-8), §8, §10, §10.1 (steps 1, 4 and 6; Google's rule for the support email), §10.2 (Google's brand verification), §11.1, §13, [Q-7](#q-7), new [Q-10](#q-10). Unchanged: every other decision, the contract, the data model, the screen texts and the secrets. v1 was approved by Tiberiu Gradinariu on 2026-12-25 |
+| 3 | 2026-12-25 | Claude (architecture agent, sdlc/run revise), for the tech lead | The answer to TASK-16's Q-TASK-16-1: the browser sheet is a required argument when the provider sign-in client is created, and completeProviderSignIn keeps the callback address as its only input; the saved sign-in state gets `retry`, so the one silent retry of [D-3](#d-3) holds when the page reloads. Changed: §3.1 (both rows, new paragraph on the provider sheet), new [Q-11](#q-11). Unchanged: components, decisions, API contract, data model, screen texts, costs. v2 was approved on 2026-12-25 by Tiberiu Gradinariu (tech lead) |
