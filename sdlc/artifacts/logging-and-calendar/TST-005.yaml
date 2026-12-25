@@ -1,6 +1,5 @@
 # TST-005 — acceptance test design for quicker workout logging and a clearer calendar
-# Cases part (run 3a), written from CP-005 v1 only (black-box). The strategy part and each case's `level` are added by
-# run 3c, after the Architecture is approved.
+# Cases part (run 3a), written from CP-005 v1 only (black-box). Strategy part and levels (run 3c) from ARCH-005 v1.
 # "5 × 100" means 5 reps with 100 kg. For a bodyweight exercise the second number is the added weight.
 
 id: TST-005
@@ -11,6 +10,8 @@ status: draft
 parents:
   - id: CP-005
     version: 1   # cases are written from this
+  - id: ARCH-005
+    version: 1   # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-25
@@ -19,13 +20,76 @@ approvals:
   cases: { by: null, at: null }       # PM
   strategy: { by: null, at: null }    # tech lead
 
-strategy: {}   # run 3c
+strategy:
+  levels:
+    unit: >
+      Shared module tests (COMP-1, commonTest) on every pull request, as in TST-001: the weight rule per exercise kind, empty
+      sets, drops after a removal, the PR order, the text of a set and the draft store's model (ARCH-005 D-2 to D-5). The
+      module keeps its 100% coverage rule for validators and calculations. Unit tests carry no case ID except TC-4.9.1.
+    contract: >
+      Every request and response of the operations in ARCH-005.openapi.yaml, merged over the product's contract and
+      ARCH-004's, on every pull request, as in TST-001. No case has this level: it proves shapes only, such as `drop` and
+      `bodyweight` left out when false.
+    integration: >
+      Against the deployed dev stack with the test role, as in TST-001: the API over HTTP with real tokens of fixed accounts.
+      TC-3.5.1 sends createWorkout twice with one id and asserts one workout and one PR. TC-4.5.1, TC-4.5.2 and TC-5.2.2 first
+      put workout and performance items in the form of before this change (copied from the store's code of today, without
+      `drop`) and read them through the API. "Shown" at this level is the API's answer; the words on the screen are proven by
+      the ui cases of the same story.
+    ui: >
+      Compose UI tests on the shared screens with the API faked (a success, an error, no connection, an answer that never
+      comes) and an in-memory draft store that outlives the app's composition, on every pull request. "Closes and opens the
+      app" is a new composition on the same store; two users on one device are two sessions on one store. The clock is fixed at
+      2026-12-25 18:05. They find elements by the words of ARCH-005 §3.2. The wide cases set the test window to 1280 x 800 dp.
+      Android, iOS and web share this code, so one run covers the examples per platform. The accessibility scan runs in every
+      ui run (CP-005/NFR-5).
+    e2e: >
+      The full app against dev, in a browser and on the Android emulator, in the post-deployment run that is started by hand
+      from main, as in TST-001. TC-1.1.1 really closes the app or the tab; on the web the test then logs in again, as the
+      session ends with the tab (ARCH-005 D-5). The iOS rows of the examples are confirmed by the PM's demo (FLC-034).
+    infra: >
+      No case: this change has no new AWS resource (ARCH-005 §1).
+    manual: >
+      No case. The timed run of CP-005/NFR-1 and the screen-reader pass of CP-005/NFR-5 are checks of the PM at acceptance.
+  environments:
+    - "pull-request pipeline: unit, contract and ui, without AWS"
+    - "dev (`fitness-dev`): integration and e2e, in a deploy run started by hand from main, with the test role"
+    - "prod: no automated test"
+  paid_services:
+    - { service: "Cognito (dev), password users", levels: [integration, e2e], per_run: "the fixed accounts that exist, no new sign-up, $0 (ARCH-005 §11.2)" }
+    - { service: "Lambda, API Gateway, DynamoDB (dev)", levels: [integration, e2e], per_run: "a few hundred requests, < $0.01 (ARCH-005 §11.2)" }
+  test_data: >
+    Accounts follow TST-001's strategy: a fixed account per group of tests, and its fixture removes the account's workouts and
+    custom exercises before each test. No case signs up or deletes a real account: TC-1.8.1 runs at ui level with a faked API.
+    Dates are those of the cases; at integration and e2e level a date of the cases is moved to the same distance from the day
+    of the run, so that none is in the future. Exercises come from ARCH-005-catalogue.yaml; Barbell Bench Press, Back Squat, Lat
+    Pulldown and Cable Crunch are in it under these names. TC-4.11.1 and TC-4.11.2 need a custom exercise "Pull-Up", which the
+    API refuses after this change: TC-4.11.2's fixture puts its items into the table, and TC-4.11.1 fakes the list.
+  ownership: >
+    Cases at integration, ui and e2e level are turned into tests by a test agent in `tests/acceptance/`; implementing agents
+    may not change them: a needed change becomes an open question. TC-4.9.1 is written by the implementing agent in the task
+    that changes the PR order. Every test is named after its Test design and case, for example
+    `TST-005 TC-3.5.1 a repeated save makes one workout` (L-041).
+  nfr_approach:
+    CP-005/NFR-1: "Timed by the PM on a phone, once before the first task and once at acceptance. No case."
+    CP-005/NFR-2: "TC-3.1.1: a ui test whose API never answers asserts the calendar within 1 second."
+    CP-005/NFR-3: "TC-4.5.1 and TC-5.2.2 at integration level: items of the old form are read back with the same date, exercises, reps and weights."
+    CP-005/NFR-4: "TC-1.6.1, TC-1.7.1 and TC-1.8.1 read the draft store afterwards; every ui test of US-1 also asserts that no request with the workout was sent before \"Save workout\"."
+    CP-005/NFR-5: "The accessibility scan in every ui run; TC-3.1.1, TC-5.1.1, TC-6.1.1, TC-6.4.1 and TC-8.1.2 assert the words or labels. A screen-reader pass by the PM before release."
+    CP-005/NFR-6: "The estimate of ARCH-005 §11 and the monthly cost review; no test signs up a user. No case."
+  automation_target: 95
+  automation_exception: null
+  exit_criteria:
+    - "A story is accepted when all its cases pass: unit and ui cases on the pull-request pipeline, integration and e2e cases on dev."
+    - "A milestone is accepted when its stories are accepted, its NFR checks pass and the PM signs off, with the iOS rows confirmed in the demo."
+    - "No case is quarantined."
+    - "89 of 89 cases are automated."
 
 test_cases:
   - id: TC-1.1.1
     verifies: [CP-005/US-1.AC-1]
     kind: positive
-    level: null
+    level: e2e
     given: "A new workout dated 2026-12-25 18:05 with Back Squat, 5 × 100 and 5 × 105, not saved."
     when: "The user leaves it in the way shown and returns to the calendar on the same device."
     then: "The button says \"Continue workout\". Choosing it opens the workout with the date and time 2026-12-25 18:05, Back Squat and the sets 5 × 100 and 5 × 105."
@@ -36,28 +100,28 @@ test_cases:
   - id: TC-1.1.2
     verifies: [CP-005/US-1.AC-1]
     kind: boundary
-    level: null
+    level: ui
     given: "A new workout with Back Squat, whose set 1 has reps 5 and an empty weight, not saved."
     when: "The user opens PRs, returns to the calendar and chooses \"Continue workout\"."
     then: "The workout opens with Back Squat and set 1 with reps 5 and an empty weight."
   - id: TC-1.1.3
     verifies: [CP-005/US-1.AC-1]
     kind: positive
-    level: null
+    level: ui
     given: "A new workout on a device that loses its connection. The user then enters Back Squat, 5 × 100."
     when: "They close the app and open it again on the same device, and choose \"Continue workout\"."
     then: "The workout opens with Back Squat, 5 × 100: keeping it needed no connection."
   - id: TC-1.1.4
     verifies: [CP-005/US-1.AC-1]
     kind: positive
-    level: null
+    level: ui
     given: "A logged-in user with an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05, and a saved workout of 2026-12-22 with Back Squat, 5 × 95. No other workouts."
     when: "They look at the calendar, at the PRs and at the previous performance of Back Squat."
     then: "The day 2026-12-25 has no dots, the Back Squat PR is 5 × 95 and the previous performance is that of 2026-12-22: the unfinished workout counts nowhere (BR-1)."
   - id: TC-1.2.1
     verifies: [CP-005/US-1.AC-2]
     kind: positive
-    level: null
+    level: ui
     given: "A logged-in user without an unfinished workout on Calendar. Now is 2026-12-25 18:05, and the calendar shows the month of the selected day."
     when: "They choose \"Log workout\"."
     then: "A new workout opens with the date and time shown in the table."
@@ -68,70 +132,70 @@ test_cases:
   - id: TC-1.2.2
     verifies: [CP-005/US-1.AC-2]
     kind: positive
-    level: null
+    level: ui
     given: "A logged-in user with an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05. 2026-12-08 is selected on the calendar."
     when: "They choose \"Continue workout\"."
     then: "The unfinished workout opens with its own date and time, 2026-12-25 18:05."
   - id: TC-1.2.3
     verifies: [CP-005/US-1.AC-2]
     kind: boundary
-    level: null
+    level: ui
     given: "A logged-in user without an unfinished workout who selected 2026-12-08 and then went to November 2026, where no day is selected. Now is 2026-12-25 18:05."
     when: "They choose \"Log workout\"."
     then: "A new workout opens with 2026-12-25 18:05, as the selected day is not in the month shown."
   - id: TC-1.3.1
     verifies: [CP-005/US-1.AC-3]
     kind: negative
-    level: null
+    level: ui
     given: "A new workout opened from \"Log workout\", in which nothing was entered or changed."
     when: "The user leaves it for the calendar."
     then: "The calendar says \"Log workout\", and choosing it opens a new workout without exercises."
   - id: TC-1.4.1
     verifies: [CP-005/US-1.AC-4]
     kind: positive
-    level: null
+    level: ui
     given: "An unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05, open."
     when: "The user chooses \"Discard workout\" and confirms."
     then: "The calendar says \"Log workout\", the workout is not on the device any more, and the server has no workout of 2026-12-25."
   - id: TC-1.4.2
     verifies: [CP-005/US-1.AC-4]
     kind: negative
-    level: null
+    level: ui
     given: "An unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05, open."
     when: "The user chooses \"Discard workout\" and cancels the confirmation."
     then: "The workout is still open with Back Squat, 5 × 100 and 5 × 105."
   - id: TC-1.5.1
     verifies: [CP-005/US-1.AC-5]
     kind: positive
-    level: null
+    level: ui
     given: "A saved workout of 2026-12-08 with one set, 5 × 100, which the user changed to 5 × 105 without saving."
     when: "They leave it and select 2026-12-08 on the calendar."
     then: "The day shows 5 × 100 and says that the workout has unsaved changes."
   - id: TC-1.5.2
     verifies: [CP-005/US-1.AC-5]
     kind: positive
-    level: null
+    level: ui
     given: "The unsaved change of TC-1.5.1: 5 × 100 changed to 5 × 105."
     when: "The user opens the workout of 2026-12-08."
     then: "It shows 5 × 105, with \"Save workout\" and \"Discard changes\"."
   - id: TC-1.5.3
     verifies: [CP-005/US-1.AC-5]
     kind: positive
-    level: null
+    level: ui
     given: "The unsaved change of TC-1.5.1, with the workout open."
     when: "The user chooses \"Discard changes\", confirms if asked, and selects 2026-12-08 on the calendar."
     then: "The day shows 5 × 100 and no longer says that there are unsaved changes."
   - id: TC-1.5.4
     verifies: [CP-005/US-1.AC-5]
     kind: positive
-    level: null
+    level: ui
     given: "The unsaved change of TC-1.5.1."
     when: "The user deletes the workout of 2026-12-08."
     then: "The workout is gone from the calendar and its changes are gone from the device: no day says that there are unsaved changes."
   - id: TC-1.6.1
     verifies: [CP-005/US-1.AC-6, CP-005/NFR-4]
     kind: positive
-    level: null
+    level: ui
     given: "A logged-in user with the entries shown in the table."
     when: "They choose \"Log out\" and confirm that it will be discarded."
     then: "They are logged out. After logging in again on the same device, nothing of the entries is there."
@@ -141,63 +205,63 @@ test_cases:
   - id: TC-1.6.2
     verifies: [CP-005/US-1.AC-6]
     kind: negative
-    level: null
+    level: ui
     given: "A logged-in user with an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05."
     when: "They choose \"Log out\" and cancel."
     then: "They are still logged in, and \"Continue workout\" opens the workout as entered."
   - id: TC-1.7.1
     verifies: [CP-005/US-1.AC-7, CP-005/NFR-4]
     kind: negative
-    level: null
+    level: ui
     given: "User A has an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05. User A's session ended without \"Log out\"."
     when: "User B logs in on the same device."
     then: "User B's calendar says \"Log workout\", and user A's workout is shown nowhere."
   - id: TC-1.7.2
     verifies: [CP-005/US-1.AC-7]
     kind: positive
-    level: null
+    level: ui
     given: "The device of TC-1.7.1, after user B logged out."
     when: "User A logs in there again and chooses \"Continue workout\"."
     then: "The workout opens with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05."
   - id: TC-1.8.1
     verifies: [CP-005/US-1.AC-8, CP-005/NFR-4]
     kind: positive
-    level: null
+    level: ui
     given: "A user with an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05 and unsaved changes to the workout of 2026-12-08."
     when: "They delete their account on that device."
     then: "Neither the unfinished workout nor the unsaved changes are on the device any more."
   - id: TC-1.9.1
     verifies: [CP-005/US-1.AC-9]
     kind: positive
-    level: null
+    level: ui
     given: "An unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05, and a saved workout of 2026-12-08 with 5 × 100."
     when: "The user changes the set of 2026-12-08 to 5 × 105 and leaves it without saving."
     then: "\"Continue workout\" opens the unfinished workout with 5 × 100 and 5 × 105, and 2026-12-08 says that its workout has unsaved changes."
   - id: TC-1.10.1
     verifies: [CP-005/US-1.AC-10]
     kind: boundary
-    level: null
+    level: ui
     given: "Unsaved changes to the workout of 2026-12-08 (5 × 100 changed to 5 × 105), and a saved workout of 2026-12-10 with 8 × 60."
     when: "The user changes the set of 2026-12-10 to 8 × 65."
     then: "They are asked to save or discard the changes to the workout of 2026-12-08 first. Until they choose, 2026-12-08 keeps its unsaved 5 × 105 and 2026-12-10 is still 8 × 60."
   - id: TC-2.1.1
     verifies: [CP-005/US-2.AC-1]
     kind: positive
-    level: null
+    level: ui
     given: "Back Squat with one set: reps 5, and 100 typed in the weight field."
     when: "The user leaves the weight field."
     then: "Set 2 appears below set 1, with empty reps and an empty weight."
   - id: TC-2.2.1
     verifies: [CP-005/US-2.AC-2]
     kind: positive
-    level: null
+    level: ui
     given: "Pull-Up with one set, and 8 typed in the reps field."
     when: "The user leaves the reps field."
     then: "An empty set 2 appears below, and set 1 has added weight 0."
   - id: TC-2.3.1
     verifies: [CP-005/US-2.AC-3]
     kind: negative
-    level: null
+    level: ui
     given: "Back Squat with one set that holds the values shown."
     when: "The user leaves the field."
     then: "No set appears."
@@ -208,28 +272,28 @@ test_cases:
   - id: TC-2.4.1
     verifies: [CP-005/US-2.AC-4]
     kind: negative
-    level: null
+    level: ui
     given: "Back Squat with 5 × 100, 5 × 100 and 5 × 100, and an empty set 4."
     when: "The user corrects set 1 to 6 × 100 and leaves the field."
     then: "There are still four sets, and set 4 is empty."
   - id: TC-2.5.1
     verifies: [CP-005/US-2.AC-5]
     kind: boundary
-    level: null
+    level: ui
     given: "Back Squat with 49 filled sets and an empty set 50."
     when: "The user enters 5 × 100 in set 50 and leaves the field."
     then: "There are 50 sets, and no message is shown."
   - id: TC-2.5.2
     verifies: [CP-005/US-2.AC-5]
     kind: boundary
-    level: null
+    level: ui
     given: "Back Squat with 48 filled sets and an empty set 49."
     when: "The user enters 5 × 100 in set 49 and leaves the field."
     then: "An empty set 50 appears."
   - id: TC-2.6.1
     verifies: [CP-005/US-2.AC-6]
     kind: negative
-    level: null
+    level: ui
     given: "A workout with one set that holds the values shown and is not an empty set."
     when: "The user chooses \"Save workout\"."
     then: "The wrong field shows an error and the workout is not saved."
@@ -246,7 +310,7 @@ test_cases:
   - id: TC-2.6.2
     verifies: [CP-005/US-2.AC-6]
     kind: boundary
-    level: null
+    level: integration
     given: "A workout with one set that holds the values shown."
     when: "The user chooses \"Save workout\"."
     then: "The workout is saved with that set."
@@ -259,28 +323,28 @@ test_cases:
   - id: TC-2.7.1
     verifies: [CP-005/US-2.AC-7]
     kind: positive
-    level: null
+    level: ui
     given: "Back Squat with 5 × 100, 5 × 105 and an empty set 3."
     when: "The user saves the workout."
     then: "The workout is saved with two sets, 5 × 100 and 5 × 105, and no error is shown for set 3."
   - id: TC-2.7.2
     verifies: [CP-005/US-2.AC-7]
     kind: boundary
-    level: null
+    level: ui
     given: "Back Squat with 5 × 100, an empty set 2 and 5 × 105 as set 3."
     when: "The user saves the workout and opens it again."
     then: "It has set 1, 5 × 100, and set 2, 5 × 105 (BR-3)."
   - id: TC-2.7.3
     verifies: [CP-005/US-2.AC-7]
     kind: boundary
-    level: null
+    level: ui
     given: "Pull-Up with 8 reps and added weight 0, then a set 2 with empty reps and added weight 0."
     when: "The user saves the workout."
     then: "The workout is saved with one set of 8 reps: a set with no reps and no added weight is an empty set."
   - id: TC-2.8.1
     verifies: [CP-005/US-2.AC-8]
     kind: negative
-    level: null
+    level: ui
     given: "A workout with the exercise shown, which holds only empty sets."
     when: "The user saves the workout."
     then: "Saving is blocked with the message for an exercise with no sets, and nothing is stored."
@@ -291,28 +355,28 @@ test_cases:
   - id: TC-2.9.1
     verifies: [CP-005/US-2.AC-9]
     kind: positive
-    level: null
+    level: ui
     given: "A new workout with Back Squat and one empty set."
     when: "The user looks at \"Add set\" and \"Add exercise\", and then chooses \"Add set\"."
     then: "Both have a plus icon and the shape of a button, and an empty set 2 appears."
   - id: TC-3.1.1
     verifies: [CP-005/US-3.AC-1, CP-005/NFR-2, CP-005/NFR-5]
     kind: positive
-    level: null
+    level: ui
     given: "A valid workout dated today, and a server that does not answer."
     when: "The user chooses \"Save workout\"."
     then: "Within 1 second the calendar is shown, and today's cell shows that a workout is being saved with a mark or words, not by colour alone."
   - id: TC-3.2.1
     verifies: [CP-005/US-3.AC-2]
     kind: positive
-    level: null
+    level: e2e
     given: "A workout of 2026-12-25 with Back Squat, 5 × 100, that is being saved."
     when: "The server confirms it."
     then: "The saving mark goes, 2026-12-25 shows the dot for legs and the set 5 × 100, and the button says \"Log workout\"."
   - id: TC-3.3.1
     verifies: [CP-005/US-3.AC-3]
     kind: negative
-    level: null
+    level: ui
     given: "A new workout of 2026-12-25 with Back Squat, 5 × 100, and the fault shown."
     when: "The user saves it."
     then: "2026-12-25 shows \"Not saved\", with \"Try again\" and \"Open workout\". \"Open workout\" shows Back Squat, 5 × 100, with a message that it was not saved."
@@ -322,14 +386,14 @@ test_cases:
   - id: TC-3.3.2
     verifies: [CP-005/US-3.AC-3]
     kind: negative
-    level: null
+    level: ui
     given: "A workout that passes the checks on the device, but whose date the server refuses as in the future."
     when: "The user saves it, and then chooses \"Open workout\"."
     then: "The day shows \"Not saved\", and the workout opens with the message about the date and everything entered."
   - id: TC-3.3.3
     verifies: [CP-005/US-3.AC-3]
     kind: negative
-    level: null
+    level: ui
     given: "A new workout with the mistake shown."
     when: "The user chooses \"Save workout\"."
     then: "The workout screen stays open with the error, and the calendar is not shown."
@@ -339,21 +403,21 @@ test_cases:
   - id: TC-3.4.1
     verifies: [CP-005/US-3.AC-4]
     kind: positive
-    level: null
+    level: ui
     given: "A workout of 2026-12-25 with 5 × 100 that is \"Not saved\". The connection is back."
     when: "The user chooses \"Try again\"."
     then: "2026-12-25 shows that the workout is being saved, and then the saved workout with 5 × 100."
   - id: TC-3.5.1
     verifies: [CP-005/US-3.AC-5]
     kind: boundary
-    level: null
+    level: integration
     given: "A user without other workouts saves a workout of 2026-12-25 with Back Squat, 5 × 100. The server stores it, but its answer is lost, so it is \"Not saved\"."
     when: "They choose \"Try again\"."
     then: "2026-12-25 has exactly one workout, with 5 × 100, and Back Squat is in the PRs once (BR-6)."
   - id: TC-3.6.1
     verifies: [CP-005/US-3.AC-6]
     kind: boundary
-    level: null
+    level: ui
     given: "A workout of 2026-12-25 with 5 × 100 that is being saved. The app is closed before the answer, in the situation shown."
     when: "The user opens the app again."
     then: "The workout is there, exactly once, in the state shown, with 5 × 100."
@@ -363,56 +427,56 @@ test_cases:
   - id: TC-3.7.1
     verifies: [CP-005/US-3.AC-7]
     kind: negative
-    level: null
+    level: ui
     given: "A new workout that is being saved, while the server does not answer."
     when: "The user looks at the \"Log workout\" button and chooses it."
     then: "The button is disabled, and no workout opens."
   - id: TC-3.7.2
     verifies: [CP-005/US-3.AC-7]
     kind: positive
-    level: null
+    level: ui
     given: "A new workout with 5 × 100 whose save failed."
     when: "The user chooses the button at the bottom right."
     then: "It says \"Continue workout\" and opens the workout that is \"Not saved\", with 5 × 100."
   - id: TC-3.8.1
     verifies: [CP-005/US-3.AC-8]
     kind: negative
-    level: null
+    level: ui
     given: "A saved workout of 2026-12-08 with 5 × 100, changed to 5 × 105. The device has no connection."
     when: "The user saves the changes."
     then: "2026-12-08 still shows 5 × 100, marked \"Not saved\", with \"Try again\" and \"Open workout\"."
   - id: TC-3.8.2
     verifies: [CP-005/US-3.AC-8]
     kind: positive
-    level: null
+    level: ui
     given: "The workout of TC-3.8.1. The connection is back."
     when: "The user chooses \"Try again\"."
     then: "2026-12-08 shows 5 × 105, without the \"Not saved\" mark."
   - id: TC-3.9.1
     verifies: [CP-005/US-3.AC-9]
     kind: positive
-    level: null
+    level: ui
     given: "A logged-in user. Today is 2026-12-25."
     when: "They open Calendar."
     then: "December 2026 is shown, weeks start on Monday, and there are controls for the previous and the next month and a colour legend."
   - id: TC-3.9.2
     verifies: [CP-005/US-3.AC-9]
     kind: positive
-    level: null
+    level: ui
     given: "A valid workout dated 2026-11-20. Today is 2026-12-25."
     when: "The user saves it."
     then: "The calendar shows November 2026 with 2026-11-20 selected and the state of the save on that day, weeks start on Monday, and there are controls for the previous and the next month and a colour legend."
   - id: TC-4.1.1
     verifies: [CP-005/US-4.AC-1]
     kind: positive
-    level: null
+    level: integration
     given: "Any logged-in user."
     when: "They open the exercise picker."
     then: "Pull-Up, Chin-Up, Dip and Push-Up are listed. Weighted Pull-Up, Weighted Chin-Up and Weighted Dip are not."
   - id: TC-4.1.2
     verifies: [CP-005/US-4.AC-1]
     kind: negative
-    level: null
+    level: integration
     given: "A logged-in user without custom exercises."
     when: "They create a custom exercise with the name shown."
     then: "It is refused with the message for a name that exists already."
@@ -424,21 +488,21 @@ test_cases:
   - id: TC-4.2.1
     verifies: [CP-005/US-4.AC-2]
     kind: positive
-    level: null
+    level: integration
     given: "A new workout with Pull-Up."
     when: "The user enters 8 reps, leaves added weight as it is, and saves."
     then: "The workout is saved with one Pull-Up set of 8 reps and added weight 0."
   - id: TC-4.3.1
     verifies: [CP-005/US-4.AC-3]
     kind: positive
-    level: null
+    level: e2e
     given: "A new workout with Pull-Up."
     when: "The user enters 6 reps with added weight 10, and saves."
     then: "The set is saved and shown as \"6 × 10\"."
   - id: TC-4.4.1
     verifies: [CP-005/US-4.AC-4]
     kind: positive
-    level: null
+    level: ui
     given: "A saved Pull-Up set of 8 reps with added weight 0."
     when: "The user looks at it in the place shown."
     then: "It reads \"8 reps\", with no weight."
@@ -449,7 +513,7 @@ test_cases:
   - id: TC-4.5.1
     verifies: [CP-005/US-4.AC-5, CP-005/NFR-3]
     kind: positive
-    level: null
+    level: integration
     given: "A user who logged the exercise shown with 5 × 20 on 2026-12-01, before this change."
     when: "They open that workout."
     then: "The set is still 5 × 20, and its exercise has the name shown."
@@ -460,14 +524,14 @@ test_cases:
   - id: TC-4.5.2
     verifies: [CP-005/US-4.AC-5]
     kind: positive
-    level: null
+    level: integration
     given: "A user whose only sets are Weighted Pull-Up, 5 × 20, of 2026-12-01, logged before this change."
     when: "They add Pull-Up to a new workout, and then open the PR dashboard."
     then: "The previous performance is 5 × 20 of 2026-12-01, and the Pull-Up PR is 5 × 20 (score 100)."
   - id: TC-4.6.1
     verifies: [CP-005/US-4.AC-6]
     kind: negative
-    level: null
+    level: ui
     given: "A new workout with the exercise shown."
     when: "The user enters 5 reps and weight 0, and saves."
     then: "The weight field shows an error and the workout is not saved."
@@ -477,21 +541,21 @@ test_cases:
   - id: TC-4.7.1
     verifies: [CP-005/US-4.AC-7]
     kind: positive
-    level: null
+    level: integration
     given: "A user whose only Pull-Up sets are 8 reps and 12 reps, both with added weight 0."
     when: "They open the PR dashboard."
     then: "The Pull-Up PR is the set of 12 reps."
   - id: TC-4.8.1
     verifies: [CP-005/US-4.AC-8]
     kind: positive
-    level: null
+    level: integration
     given: "A user whose only Pull-Up sets are 12 reps with added weight 0 and 5 reps with added weight 10."
     when: "They open the PR dashboard."
     then: "The Pull-Up PR is 5 reps with 10 kg (score 50)."
   - id: TC-4.9.1
     verifies: [CP-005/US-4.AC-9]
     kind: boundary
-    level: null
+    level: unit
     given: "A user whose sets of an exercise are those shown, all with the same highest score."
     when: "The PR is determined."
     then: "The PR is the set shown."
@@ -503,35 +567,35 @@ test_cases:
   - id: TC-4.10.1
     verifies: [CP-005/US-4.AC-10]
     kind: positive
-    level: null
+    level: ui
     given: "A user whose best Back Squat set is 5 × 105, of 2026-12-22, and whose only Pull-Up set is 12 reps with added weight 0, of 2026-12-11."
     when: "They open the PR dashboard."
     then: "Back Squat shows 105 kg, 5 reps, the score 525 and 22 December 2026. Pull-Up shows \"12 reps\" and 11 December 2026, without a weight and a score."
   - id: TC-4.11.1
     verifies: [CP-005/US-4.AC-11]
     kind: positive
-    level: null
+    level: ui
     given: "A user with a custom exercise \"Pull-Up\" and the set 5 × 15 of 2026-12-01, both from before this change."
     when: "They open the exercise picker."
     then: "Their own Pull-Up and the catalogue's Pull-Up are both listed and can be told apart."
   - id: TC-4.11.2
     verifies: [CP-005/US-4.AC-11]
     kind: boundary
-    level: null
+    level: integration
     given: "The user of TC-4.11.1, who now logs 8 reps with added weight 0 for the catalogue's Pull-Up."
     when: "They open the PR dashboard, and add each of the two exercises to a new workout."
     then: "Their own Pull-Up has the PR 5 × 15 and the previous performance 5 × 15. The catalogue's Pull-Up has the PR 8 reps and the previous performance \"8 reps\"."
   - id: TC-5.1.1
     verifies: [CP-005/US-5.AC-1, CP-005/NFR-5]
     kind: positive
-    level: null
+    level: ui
     given: "Lat Pulldown with 8 × 60 and 6 × 40."
     when: "The user marks set 2 as a drop."
     then: "The two sets are shown together as a drop set, numbered 1 and 2, and not by colour alone."
   - id: TC-5.2.1
     verifies: [CP-005/US-5.AC-2]
     kind: positive
-    level: null
+    level: e2e
     given: "Lat Pulldown with 8 × 60 and its drops 6 × 40 and 5 × 30, saved."
     when: "The user looks at the workout in the place shown."
     then: "The three sets are shown together as a drop set, in the order 8 × 60, 6 × 40, 5 × 30."
@@ -541,49 +605,49 @@ test_cases:
   - id: TC-5.2.2
     verifies: [CP-005/US-5.AC-2, CP-005/NFR-3]
     kind: boundary
-    level: null
+    level: integration
     given: "A workout saved before this change with 8 × 60 and 6 × 40."
     when: "The user opens it."
     then: "The two sets are shown as sets of their own, with no drop."
   - id: TC-5.3.1
     verifies: [CP-005/US-5.AC-3]
     kind: positive
-    level: null
+    level: ui
     given: "8 × 60 and its drop 6 × 40."
     when: "The user takes the mark off set 2."
     then: "Set 2 is a set of its own with 6 × 40."
   - id: TC-5.4.1
     verifies: [CP-005/US-5.AC-4]
     kind: negative
-    level: null
+    level: ui
     given: "Lat Pulldown with one set, 8 × 60."
     when: "The user looks at set 1."
     then: "There is no way to mark it as a drop."
   - id: TC-5.5.1
     verifies: [CP-005/US-5.AC-5]
     kind: positive
-    level: null
+    level: ui
     given: "A drop set of 8 × 60, 6 × 40 and 5 × 30."
     when: "The user removes set 2."
     then: "The sets are 8 × 60 and, as set 2 and a drop of set 1, 5 × 30."
   - id: TC-5.6.1
     verifies: [CP-005/US-5.AC-6]
     kind: boundary
-    level: null
+    level: ui
     given: "A drop set of 8 × 60, 6 × 40 and 5 × 30."
     when: "The user removes set 1."
     then: "Set 1 is 6 × 40 and no drop. Set 2 is 5 × 30 and a drop of it."
   - id: TC-5.7.1
     verifies: [CP-005/US-5.AC-7]
     kind: positive
-    level: null
+    level: integration
     given: "A user whose only Lat Pulldown sets are 5 × 60 and its drop 10 × 40."
     when: "They open the PR dashboard."
     then: "The PR is 10 × 40 (score 400)."
   - id: TC-5.8.1
     verifies: [CP-005/US-5.AC-8]
     kind: boundary
-    level: null
+    level: integration
     given: "A set of 8 × 60, followed by the set shown."
     when: "The user marks the second set as a drop and saves."
     then: "The workout is saved with the second set as a drop."
@@ -593,7 +657,7 @@ test_cases:
   - id: TC-6.1.1
     verifies: [CP-005/US-6.AC-1, CP-005/NFR-5]
     kind: positive
-    level: null
+    level: ui
     given: "A logged-in user."
     when: "They open the exercise picker."
     then: "The exercises are cards with the name, the main muscle group in words and a muscle picture, as shown."
@@ -603,14 +667,14 @@ test_cases:
   - id: TC-6.2.1
     verifies: [CP-005/US-6.AC-2]
     kind: positive
-    level: null
+    level: ui
     given: "A custom exercise \"My Row\" with main muscle group back and secondary muscle group arms."
     when: "The exercise picker lists it."
     then: "Its card has the muscle picture with back filled in and arms lighter."
   - id: TC-6.3.1
     verifies: [CP-005/US-6.AC-3]
     kind: positive
-    level: null
+    level: ui
     given: "The exercise picker, with cards."
     when: "The user does what is shown."
     then: "The cards are filtered as shown."
@@ -620,7 +684,7 @@ test_cases:
   - id: TC-6.4.1
     verifies: [CP-005/US-6.AC-4, CP-005/NFR-5]
     kind: positive
-    level: null
+    level: ui
     given: "A user with a screen reader, on the exercise picker."
     when: "They reach the card shown."
     then: "It reads the text shown, and nothing more for the picture."
@@ -630,7 +694,7 @@ test_cases:
   - id: TC-7.1.1
     verifies: [CP-005/US-7.AC-1]
     kind: positive
-    level: null
+    level: e2e
     given: "A workout of 2026-12-22 18:30 with Back Squat, 5 × 100 and 5 × 105, on the platform shown."
     when: "The user selects 2026-12-22."
     then: "The workout is listed with 18:30, Back Squat and the sets 5 × 100 and 5 × 105 in this order, and can be opened."
@@ -642,28 +706,28 @@ test_cases:
   - id: TC-7.1.2
     verifies: [CP-005/US-7.AC-1]
     kind: positive
-    level: null
+    level: ui
     given: "Two workouts on 2026-12-22, at 07:30 with Back Squat, 5 × 100, and at 18:30 with Barbell Bench Press, 8 × 70."
     when: "The user selects the day, and opens the one of 18:30."
     then: "Both are listed, each with its own time, exercise and set, and the workout with Barbell Bench Press opens."
   - id: TC-7.1.3
     verifies: [CP-005/US-7.AC-1]
     kind: boundary
-    level: null
+    level: ui
     given: "A workout of 2026-12-22 with 40 exercises of 3 sets each."
     when: "The user selects the day."
     then: "All 40 exercises with all their sets can be reached by scrolling."
   - id: TC-7.2.1
     verifies: [CP-005/US-7.AC-2]
     kind: negative
-    level: null
+    level: ui
     given: "A workout of 2026-12-22 with Back Squat, whose sets cannot be loaded."
     when: "The user selects the day."
     then: "The workout is listed with Back Squat, an error message is shown, and the workout can still be opened."
   - id: TC-8.1.1
     verifies: [CP-005/US-8.AC-1]
     kind: positive
-    level: null
+    level: ui
     given: "The calendar shows December 2026."
     when: "The user looks at the header, and chooses the arrow shown."
     then: "\"December 2026\" stands between two arrow buttons without the words \"Previous month\" and \"Next month\". The arrow opens the month shown."
@@ -673,28 +737,28 @@ test_cases:
   - id: TC-8.1.2
     verifies: [CP-005/US-8.AC-1, CP-005/NFR-5]
     kind: positive
-    level: null
+    level: ui
     given: "The calendar shows December 2026, and the user has a screen reader."
     when: "They reach the two arrow buttons."
     then: "They are read as \"Previous month\" and \"Next month\"."
   - id: TC-8.2.1
     verifies: [CP-005/US-8.AC-2]
     kind: positive
-    level: null
+    level: ui
     given: "A user without a workout in March 2027."
     when: "The calendar shows March 2027."
     then: "\"No workouts this month\" is shown without a button of its own, and the screen has exactly one \"Log workout\" button."
   - id: TC-8.3.1
     verifies: [CP-005/US-8.AC-3]
     kind: positive
-    level: null
+    level: ui
     given: "A user without a workout in March 2027."
     when: "The calendar shows March 2027."
     then: "The days 1 to 31, the weekday headers from Monday, \"March 2027\", the two arrow buttons and the legend are shown."
   - id: TC-8.4.1
     verifies: [CP-005/US-8.AC-4]
     kind: positive
-    level: null
+    level: ui
     given: "A user in the wide layout, without a workout on the day shown."
     when: "They select that day."
     then: "The day panel says that the day has no workout, without a button of its own, and the screen has exactly one \"Log workout\" button."
@@ -704,7 +768,7 @@ test_cases:
   - id: TC-8.5.1
     verifies: [CP-005/US-8.AC-5]
     kind: positive
-    level: null
+    level: ui
     given: "A selected day with enough exercises that the content scrolls, on the layout shown."
     when: "The user scrolls from the top to the end."
     then: "The one \"Log workout\" button stays at the bottom right, and at the end the last line is clear of it."
@@ -714,28 +778,28 @@ test_cases:
   - id: TC-8.5.2
     verifies: [CP-005/US-8.AC-5]
     kind: boundary
-    level: null
+    level: ui
     given: "A user with an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05."
     when: "They look at the calendar."
     then: "There is exactly one button, and it says \"Continue workout\" in place of \"Log workout\"."
   - id: TC-9.1.1
     verifies: [CP-005/US-9.AC-1]
     kind: positive
-    level: null
+    level: ui
     given: "A browser window of 1280 × 800 px, and a workout with 2 exercises of 3 sets each."
     when: "The user opens the workout."
     then: "Both exercises with all 6 sets are visible without scrolling, in the wide layout for workouts."
   - id: TC-9.2.1
     verifies: [CP-005/US-9.AC-2]
     kind: positive
-    level: null
+    level: ui
     given: "A browser window of 1280 × 800 px on Calendar, and a day with a workout of 5 exercises with 3 sets each."
     when: "The user selects the day."
     then: "The whole month and the whole workout are visible side by side without scrolling, and no empty column beside them is wider than 80 px."
   - id: TC-9.3.1
     verifies: [CP-005/US-9.AC-3]
     kind: boundary
-    level: null
+    level: ui
     given: "A new workout with Back Squat, 5 × 100, being entered in a window 1280 px wide."
     when: "The user makes the window as wide as shown."
     then: "The layout shown is used, and Back Squat, 5 × 100, is still there."
@@ -751,3 +815,7 @@ changelog:
     date: 2026-12-25
     author: "AI (Claude, project thread)"
     change: Initial test cases from CP-005 v1 (cases part; strategy and levels follow the Architecture)
+  - version: 1
+    date: 2026-12-25
+    author: "AI (Claude, project thread)"
+    change: Strategy part from ARCH-005 v1 (levels, test data, NFR approach, a level for every case). Cases are unchanged

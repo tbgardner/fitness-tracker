@@ -5,9 +5,9 @@
 # before the change belongs to it without a migration (CP-005/US-4.AC-5, ARCH-005 D-3).
 artifact: ARCH-005
 version: 1
-status: draft
-approved_by: null
-approved_at: null
+status: approved
+approved_by: "Tiberiu Gradinariu (PM)"
+approved_at: 2026-12-25
 
 exercises:
   # chest (11)
