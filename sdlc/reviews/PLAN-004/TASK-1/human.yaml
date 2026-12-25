@@ -1,0 +1,23 @@
+# PLAN-004/TASK-1, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-1
+type: human_task_confirm
+task: PLAN-004/TASK-1
+date: '2026-12-25'
+plan_version: 2
+runbook: sdlc/artifacts/social-sign-in/runbooks/TASK-1.md
+definition_of_done:
+- item: Every item of the Outputs table in runbooks/TASK-1.md is filled in, with no
+    secret value written in it
+  confirmed: true
+- item: The two secrets exist in eu-central-1 under the exact names fiare/identity/google
+    and fiare/identity/apple
+  confirmed: true
+- item: The two consoles list the redirect addresses of auth.fiare.app and auth.dev.fiare.app
+    and no amazoncognito.com address; no other pool uses the two addresses
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-25T12:05:43Z'
