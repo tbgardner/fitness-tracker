@@ -370,3 +370,48 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/720
   status: to_confirm
   risk: sensitive code
+- id: D-27
+  at: '2026-12-25T15:19:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-4
+  text: '(standing answer) Q-TASK-4-3 — SA-7 — internal choices: user name as `<id>` in the count, redirect restricted to
+    `https://<host>/oauth2/idpresponse`, Cancel and Fail need no access code, codes and tokens are signed and short-lived,
+    and the issuer comes from the request host. (The client-secret choice has moved to the next section after F-1.)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/724
+  status: to_confirm
+- id: D-28
+  at: '2026-12-25T15:19:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-4
+  text: '(agent) Q-TASK-4-1 — `backend/build.gradle.kts` belongs to COMP-6, so `check_change.py` rejects the dependency line
+    there. Options: (a) declare it in the root `build.gradle.kts`; (b) a fast-lane change widens the paths. Pick: (a), because
+    it stays inside the task''s paths.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/724
+  status: to_confirm
+- id: D-29
+  at: '2026-12-25T15:19:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-4
+  text: '(agent) Q-TASK-4-2 — in `DELETED#<id>#<sub>`, `<id>` is the full Cognito user name (`TestApple_…`). Options: (a)
+    the full user name; (b) the bare account id. Pick: (a), because the count is never lower than what Cognito bills. The
+    deletion function''s task must follow the same form.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/724
+  status: to_confirm
+- id: D-30
+  at: '2026-12-25T15:19:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-4
+  text: '(agent) Q-TASK-4-4 (from F-1) — the Cognito client secret of the test providers. Options: (a) the access code, which
+    Cognito then shows to anyone who may call DescribeIdentityProvider; (b) a second generated field, which needs a fourth
+    secret and changes §11.2''s three-secret cost table; (c) no client-secret check at the token endpoint. Pick: (c). A code
+    can only be had from the page, behind the access code, so the check added nothing.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/724
+  status: to_confirm
+- id: D-31
+  at: '2026-12-25T15:19:22Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-4
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/724
+  status: to_confirm
+  risk: sensitive code
