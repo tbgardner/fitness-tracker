@@ -319,7 +319,8 @@ class TestProvider(
         mapOf(
             "content-type" to "text/html; charset=utf-8",
             "cache-control" to "no-store",
-            "content-security-policy" to "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https:; frame-ancestors 'none'",
+            "content-security-policy" to
+                "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https: fiare:; frame-ancestors 'none'",
             "x-content-type-options" to "nosniff",
         ),
         body,

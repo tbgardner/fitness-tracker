@@ -124,6 +124,14 @@ class TestProviderTest {
         assertFalse(google.contains("Hide my email"))
     }
 
+    // A browser checks form-action on the redirects that follow the form too, up to the app's callback (ARCH-004 D-7, FLC-073).
+    @Test
+    fun theAuthorizePageLetsItsFormGoToItselfHttpsAndTheAppsCallbackOnly() {
+        val policy = page("google").headers.getValue("content-security-policy")
+        val formAction = policy.split(';').map { it.trim() }.single { it.startsWith("form-action ") }
+        assertEquals(setOf("'self'", "https:", "fiare:"), formAction.split(' ').drop(1).toSet())
+    }
+
     @Test
     fun theAuthorizePageRefusesARedirectAddressThatIsNotCognitos() {
         val bad =
