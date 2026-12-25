@@ -4,7 +4,7 @@ id: FLC-072
 version: 1
 type: maintenance          # delivery only: no product, infrastructure or test behaviour changes
 title: "Deploy nothing to dev when a merge changes only the app"
-status: in_review          # draft | in_review | approved | done | rejected
+status: approved           # draft | in_review | approved | done | rejected
 origin: >
   The tech lead asked on 2026-12-25 whether dev needs a deployment after each merge, and agreed to skip it for changes to the app
   only. The hands-off run waits for the workflows on main after each task: measured that day, about 12 minutes with the deployment
@@ -64,8 +64,8 @@ task:
     - "sdlc validators pass"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
-  pm: { by: null, at: null }          # feature_changes (Fast lane rule 7)
+  tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-25 }   # always
+  pm: { by: "Tiberiu Gradinariu", at: 2026-12-25 }          # feature_changes (Fast lane rule 7)
 
 links:
   reviews: []
