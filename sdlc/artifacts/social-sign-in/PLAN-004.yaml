@@ -655,7 +655,7 @@ tasks:
   review: ai
   description: 'In the shared module add beginProviderSignIn and completeProviderSignIn of ARCH-004 §3.1 (authorize address with PKCE and state,
     token call, mapping of callbacks to ProviderCancelled and ProviderFailed, the one silent retry of D-3), the new auth error cases and the message
-    keys, the public ProviderSheet interface (open(address) returns the next callback address, or null when the sheet can''t open or is closed;
+    keys, the public ProviderSheet interface (open(address) returns Callback(address), Closed or CouldNotOpen, used for the retry only;
     the platform supplies it) as a required argument of the ProviderSignIn factory and its internal constructor, with no default, and the
     retry flag of PendingProviderSignIn that keeps the D-3 retry at one even when the page reloads, and the AccountExists mapping of ACCOUNT_EXISTS. Also add the confirmation-word validator of D-5 (DELETE in any capitalisation, no trimming),
     as new code that nothing calls yet. This task adds only new code: ErrorCode, the API models, the API client and the shared contract test are
@@ -691,8 +691,7 @@ tasks:
   - 'Test cases pass: TC-6.1.1'
   - 'Unit tests: the address has the parameters of §3.1; a callback with another state is ProviderFailed and stores nothing; access_denied and
     user_cancelled_authorize are ProviderCancelled; any other callback error is ProviderFailed'
-  - 'Unit tests: the test rig passes a fake ProviderSheet; the one silent retry uses the same provider name, a null or cancelled retry ends as
-    before, and a linked-sign-in error on a pending sign-in whose retry is true is ProviderFailed, not another retry'
+  - 'Unit tests: the test rig passes a fake ProviderSheet; the one silent retry uses the same provider name, a Closed retry is ProviderCancelled, a CouldNotOpen retry is ProviderFailed, and a callback is handled as usual, and a linked-sign-in error on a pending sign-in whose retry is true is ProviderFailed, not another retry'
   - Unit tests keep the shared module at 100% line and branch coverage
   - The unit test of TC-6.1.1 has the four rows of the case; the validator refuses DELET, an email address and an empty text, and does not trim
   - ErrorCode, the API models and the API client are unchanged, and the shared contract test still reads contracts/openapi.yaml and passes
