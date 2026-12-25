@@ -103,7 +103,6 @@ export class FitnessStack extends Stack {
       environmentName: props.environmentName,
       preSignUp: this.preSignUp.function,
       customEmailSender: this.codeCatcher && { function: this.codeCatcher.function, key: this.codeCatcher.key },
-      testProviderUrl: props.authCertificate ? this.testProvider?.functionUrl.url : undefined,
       signIn: props.authCertificate && {
         host: ADDRESSES[props.environmentName].authHost,
         certificate: props.authCertificate,

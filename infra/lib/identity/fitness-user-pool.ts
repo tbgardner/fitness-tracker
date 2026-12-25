@@ -1,6 +1,6 @@
 import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { IKey } from 'aws-cdk-lib/aws-kms';
-import { Fn, SecretValue } from 'aws-cdk-lib';
+import { Fn, SecretValue, Stack } from 'aws-cdk-lib';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import {
   AccountRecovery,
@@ -24,7 +24,7 @@ import { ARecord, IHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { Construct, IDependable } from 'constructs';
 import { DOMAIN, EnvironmentName, REGION } from '../config';
-import { TEST_PROVIDER_CLIENT_ID } from './test-provider/test-provider';
+import { TEST_PROVIDER_CLIENT_ID, TestProvider } from './test-provider/test-provider';
 
 /**
  * The custom attribute with the accepted privacy-notice version (DES-001 D-7); Cognito names it `custom:privacy_version`.
@@ -95,11 +95,6 @@ export interface FitnessUserPoolProps {
    * pool has none of them (only the stand-alone unit tests of the pool).
    */
   readonly signIn?: SignInAddress;
-  /**
-   * Dev stack only (ARCH-004 D-8): the stand-in's function URL (ends with `/`). Adds the OpenID Connect providers `TestApple` and
-   * `TestGoogle` next to the real ones. Needs `signIn`. Prod never gets it.
-   */
-  readonly testProviderUrl?: string;
 }
 
 /**
@@ -154,10 +149,13 @@ export class FitnessUserPool extends Construct {
 
     const signIn = props.signIn;
     let providers: IDependable[] = [];
-    const testNames = signIn && props.testProviderUrl ? [TEST_APPLE_PROVIDER_NAME, TEST_GOOGLE_PROVIDER_NAME] : [];
+    // ARCH-004 D-8 (SA-4: the wiring belongs in the stack, COMP-11): the stand-in exists in the dev stack only, as the child
+    // `TestProvider`; with it (and `signIn`) the pool adds the OpenID Connect providers `TestApple` and `TestGoogle`.
+    const testProvider = signIn ? (Stack.of(this).node.tryFindChild('TestProvider') as TestProvider | undefined) : undefined;
+    const testNames = testProvider ? [TEST_APPLE_PROVIDER_NAME, TEST_GOOGLE_PROVIDER_NAME] : [];
     if (signIn) {
       providers = this.addProviders();
-      if (props.testProviderUrl) providers.push(...this.addTestProviders(props.testProviderUrl));
+      if (testProvider) providers.push(...this.addTestProviders(testProvider.functionUrl.url));
       this.domain = this.addSignInAddress(signIn);
     }
     this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`, signIn && [MOBILE_CALLBACK_URL], providers, testNames);
