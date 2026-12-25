@@ -1,0 +1,80 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-16's Q-TASK-16-1.
+
+id: FLC-071
+version: 1
+type: maintenance          # two approved error cases and their approved words; nothing produces them yet, so no behaviour changes
+title: "Add the auth errors ProviderCancelled and ProviderFailed with their messages"
+status: draft              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-004/Q-TASK-16-1]
+origin: >
+  PLAN-004/TASK-16's Q-TASK-16-1 (needs_change_in COMP-1 and COMP-2). ARCH-004 §3.1 adds two cases to the closed set of auth errors,
+  ProviderCancelled and ProviderFailed. TASK-16 may change the shared module (COMP-1) only, but the app's AuthMessages.kt (COMP-2)
+  maps every AuthError to a message in a `when` without an else branch, so the cases need their messages in the same change.
+  The human's answer (2026-12-25): neither (a) nor (b); one fast-lane change adds the two cases, the two branches and the two strings
+  of UXD-004 §5 now, and TASK-16 finishes on top of it. auth_error_account_exists is not changed here: the task that adds the
+  provider buttons does that.
+  Measured on main at 519cea2: with only the two enum cases added, `./gradlew :app:compileKotlinWasmJs` fails at AuthMessages.kt:18,
+  "'when' expression must be exhaustive. Add the 'ProviderCancelled', 'ProviderFailed' branches or an 'else' branch."
+  Until TASK-16 is merged, nothing returns the two cases and no screen shows the two messages.
+created: 2026-12-25
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []    # CP-004/US-4.AC-3 and AC-4 are delivered by the Plan's tasks, not here
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true          # the cases and messages are ARCH-004 §3.1 and UXD-004 §5, already approved
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: three files
+
+artifact_changes: []
+
+task:
+  id: FLC-071/TASK-1
+  title: "Add the auth errors ProviderCancelled and ProviderFailed with their messages"
+  type: shared
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-1, COMP-2]
+  context:
+    - "ARCH-004 §3.1 (Results are two new cases in the closed set of auth errors) and §4 D-3"
+    - "UXD-004 §5 (Words of the new messages)"
+    - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/AuthMessages.kt: AuthError.message"
+  change: >
+    1. shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/auth/AuthResult.kt: enum AuthError gets two cases after
+    Unexpected. ProviderCancelled, KDoc "The user closed the provider's sheet or page, or the callback has error=access_denied or
+    user_cancelled_authorize (ARCH-004 §3.1)."; ProviderFailed, KDoc "The provider sign-in failed: the sheet can't open, no network,
+    another state, the token call failed, or any other callback error (ARCH-004 §3.1, D-3).". Both KDocs are wrapped for the
+    140-character limit.
+    2. app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/AuthMessages.kt: the two imports and the two branches
+    AuthError.ProviderCancelled -> Res.string.auth_error_provider_cancelled and
+    AuthError.ProviderFailed -> Res.string.auth_error_provider_failed. The `when` stays exhaustive, with no else branch.
+    3. app/src/commonMain/composeResources/values/strings.xml: after auth_error_unexpected, auth_error_provider_cancelled "The sign-in
+    was cancelled." and auth_error_provider_failed "The sign-in failed. Please try again, or use email and password.", the words of
+    UXD-004 §5. auth_error_account_exists keeps its value. Nothing else changes.
+  definition_of_done:
+    - "AuthError has the two new cases, and the app compiles with an exhaustive `when` that has no else branch"
+    - "The values of the two strings are the words of UXD-004 §5, and auth_error_account_exists is unchanged"
+    - "Lint and all existing tests pass, without TASK-16's work"
+    - "sdlc validators pass"
+    - "With main merged into TASK-16's branch, completeProviderSignIn returns the two cases as AuthError and TASK-16's tests pass there"
+    - "Q-TASK-16-1 is closed on PLAN-004/TASK-16's change request as resolved by FLC-071"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
