@@ -17,7 +17,7 @@ drafted_by: "AI (Claude, project thread)"
 created: 2026-12-25
 updated: 2026-12-25
 approvals:
-  cases: { by: null, at: null }       # PM
+  cases: { by: "Tiberiu Gradinariu", at: 2026-12-25 }       # PM
   strategy: { by: null, at: null }    # tech lead
 
 strategy:
