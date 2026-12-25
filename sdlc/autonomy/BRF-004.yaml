@@ -423,3 +423,33 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/728
   status: to_confirm
   risk: sensitive code
+- id: D-33
+  at: '2026-12-25T16:07:16Z'
+  kind: decision
+  subject: PLAN-004/TASK-16
+  text: '(standing answer) Q-TASK-16-1 — SA-7: `PendingProviderSignInStorage` (with an in-memory version), `ProviderSignInConfig`
+    and the `SignInProvider` enum are new. The factory is `ProviderSignIn(cognito, config, pendingStorage, sheet)`. The default
+    Cognito provider names are `SignInWithApple` and `Google`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/732
+  status: to_confirm
+- id: D-34
+  at: '2026-12-25T16:07:16Z'
+  kind: decision
+  subject: PLAN-004/TASK-16
+  text: '(standing answer) Q-TASK-16-2 — SA-7: `ProviderSignIn` needs the client made by `CognitoClient(...)`, because it
+    signs that client''s session in through an internal `adoptTokens` hook. Any other client gets an `IllegalArgumentException`.
+    The public `CognitoClient` interface is unchanged.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/732
+  status: to_confirm
+- id: D-35
+  at: '2026-12-25T16:07:16Z'
+  kind: decision
+  subject: PLAN-004/TASK-16
+  text: '(agent) **Q-TASK-16-3** (status: answered, blocking: no). ARCH-004 D-3 limits the silent retry to "that one error
+    text", and no source gives the text. Options: (a) keep the constant `LINKED_SIGN_IN_ERROR_TEXT = "Already found an entry
+    for username"` and let the first integration test of the linking task pin it, as ARCH-004 §13 risk 2 says; (b) the architecture
+    agent states the text in a new ARCH-004 version. Pick: (a). The value is inside the task''s paths, flagged as an assumption
+    in code, and changing it later is a one-line edit with no contract change. Real Cognito has to confirm it either way.
+    If the pinned text differs, the linking task changes this constant.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/732
+  status: to_confirm
