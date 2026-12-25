@@ -1,0 +1,76 @@
+id: REV-TASK-3-r2
+type: review
+task: PLAN-004/TASK-3
+change_request: "pull request #720"
+commit: "e87abb6ae0555db2d85632400cf12be56bed493c"
+round: 2
+date: 2026-12-25
+packet: "3e5bfd9eb6f9b0415cfced601674226f52ee795461dd2dff888844340aef9c51"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline at e87abb6: Android and web builds, CDK synth and diff: success
+  tests: pass              # Kotlin unit tests, acceptance gate (unit, contract, ui, infra): success; local jest test/identity: 5 suites, 76 tests pass
+  cases: pass              # the task has no cases (tests: [], writes_tests: []); acceptance gate: success
+  contract: pass           # acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # diff touches infra/lib/identity/**, infra/test/identity/** (COMP-4), infra/lib/fitness-stack.ts, infra/bin/fitness.ts (COMP-11); no file under tests/acceptance/src changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no cases in tests or writes_tests
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:202-224: only authorizationCodeGrant; scopes OPENID, EMAIL, COGNITO_ADMIN; SupportedIdentityProviders [Google, SignInWithApple] (no COGNITO); SRP kept; GenerateSecret false; ClientName unchanged, so update in place"
+        - "infra/lib/identity/fitness-user-pool.ts:222: client.node.addDependency(provider) for both providers; synthesized fitness-dev: MobileClient39F6AFD5 and WebClient274C53C4 DependsOn [IdentityAppleProviderCF8C7D2A, IdentityGoogleProvider46A6E3F3]"
+        - "infra/test/identity/social-sign-in.test.ts 'D-1: both app clients have the code grant, the three scopes and only the providers' and 'D-1: both app clients wait for both providers' (dev and prod)"
+    - id: D-2
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:157-175: Google scopes 'openid email', mapping email and email_verified; Apple scope 'email', mapping email only"
+        - "infra/lib/identity/fitness-user-pool.ts:182-197: custom domain authHost, CLASSIC_HOSTED_UI (ManagedLoginVersion 1), edge certificate by cross-region reference, DependsOn WebHostingAliasAC4064F46 (verified in synth), alias A record to Fn::GetAtt [domain, CloudFrontDistribution]"
+        - "infra/lib/fitness-stack.ts:98-110: host from ADDRESSES[env].authHost; infra/lib/fitness-stack.ts:154 AuthDomain output"
+        - "Pool unchanged: no change to the pool block; synth shows IdentityUserPool96FE3B9B with the same logical id, DeletionPolicy/UpdateReplacePolicy Retain; social-sign-in.test.ts 'NFR-4: the pool is updated in place ...'; pipeline 'CDK synth and diff' (check-cdk-diff.py) success"
+        - "No prefix domain: social-sign-in.test.ts 'D-2: the custom domain is the sign-in address ...' (one UserPoolDomain, no 'amazoncognito')"
+    - id: D-9
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:45-57: secrets fiare/identity/google and fiare/identity/apple by name with SecretValue.secretsManager jsonField; the fields are as D-9 names them"
+        - "social-sign-in.test.ts 'D-9: no key or secret value is in the template': no PEM, GOCSPX- or JWT; exactly 6 dynamic references"
+  findings:
+    - id: F-5
+      severity: note
+      about: "infra/test/identity/identity.test.ts:124-136"
+      text: >-
+        The existing infra unit test drops the assertions AllowedOAuthFlows absent and CallbackURLs absent. It must: D-1 turns
+        OAuth on. The new social-sign-in.test.ts asserts the new values exactly, so the clients are checked more closely than
+        before. This is a CDK assertion test inside COMP-4, not an acceptance test under tests/acceptance/src.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "data, security and cost (second-reviewer check)"
+      text: >-
+        Data: the pool keeps its logical id and Retain policies. The clients are updated in place, and moving the web hosting
+        before the pool changes no logical id. Security: no secret value is in the template; the client id, team id and key id
+        are only dynamic references; the callback addresses are D-7's, with no localhost. Cost: Cognito's custom domain is
+        free; the two secrets ($0.80 a month) are accepted in D-9. Until the TASK-1 secrets exist, a deploy fails (the author
+        noted this). It doesn't lose data.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1

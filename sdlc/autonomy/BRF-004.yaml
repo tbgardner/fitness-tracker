@@ -362,3 +362,11 @@ entries:
     tests pass there; Q-TASK-16-1 is closed on PLAN-004/TASK-16''s change request as resolved by FLC-071'
   link: '#714 merged (0875534)'
   status: to_confirm
+- id: D-26
+  at: '2026-12-25T14:32:46Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-3
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/720
+  status: to_confirm
+  risk: sensitive code

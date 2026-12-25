@@ -1,0 +1,73 @@
+id: REV-TASK-3-r2
+type: review
+task: PLAN-004/TASK-3
+change_request: "pull request #720"
+commit: "e87abb6ae0555db2d85632400cf12be56bed493c"
+round: 2
+date: 2026-12-25
+packet: "3e5bfd9eb6f9b0415cfced601674226f52ee795461dd2dff888844340aef9c51"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline at e87abb6: Android and web builds, CDK synth and diff: success
+  tests: pass              # Kotlin unit tests, acceptance gate (unit, contract, ui, infra): success; jest test/identity rerun locally: 5 suites, 76 tests pass
+  cases: pass              # Acceptance gate: success; the task has no cases (tests: [], writes_tests: [])
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # changes since r1 touch only infra/lib/identity/fitness-user-pool.ts and infra/test/identity/social-sign-in.test.ts (COMP-4); no acceptance test changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no cases in tests or writes_tests
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:202-223: authorizationCodeGrant only, scopes OPENID, EMAIL, COGNITO_ADMIN, SupportedIdentityProviders [Google, SignInWithApple], SRP kept, GenerateSecret false"
+        - "infra/lib/identity/fitness-user-pool.ts:141-148, 221-222: addProviders returns both providers and each client calls node.addDependency on both (resolves F-1)"
+        - "infra/test/identity/social-sign-in.test.ts 'D-1: both app clients have the code grant, the three scopes and only the providers' and 'D-1: both app clients wait for both providers' (DependsOn holds both provider logical ids, dev and prod): pass"
+    - id: D-2
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:156-174: Google scopes 'openid email', mapping email and email_verified; Apple scope 'email', mapping email only"
+        - "infra/lib/identity/fitness-user-pool.ts:180-196: custom domain authHost, CLASSIC_HOSTED_UI, edge certificate by cross-region reference, DependsOn the web address's A record, alias A record to Fn::GetAtt [domain, CloudFrontDistribution]"
+        - "infra/lib/fitness-stack.ts:98-110, 153-154: host from ADDRESSES[env].authHost; AuthDomain output"
+        - "social-sign-in.test.ts: the domain, alias record, no-prefix-domain, pool-in-place tests; pipeline 'CDK synth and diff' (check-cdk-diff.py): success"
+    - id: D-9
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:45-57: secrets fiare/identity/google and fiare/identity/apple by name with the jsonField values D-9 names"
+        - "social-sign-in.test.ts 'D-9: no key or secret value is in the template' (exactly 6 dynamic references)"
+  findings:
+    - id: F-2
+      severity: note
+      about: "infra/lib/fitness-stack.ts:107"
+      text: "Carried over from r1. The web A record is found through COMP-8's internal id 'AliasA'. A test guards it."
+      suggestion: "None needed now."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "CP-004/NFR-4 region test"
+      text: "Carried over from r1. The test checks the stack's region, which is enough because every new resource is in the environment stack."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "D-7 callback addresses"
+      text: "Carried over from r1. fiare://auth/callback and https://<webHost>/ match ARCH-004 D-7."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
