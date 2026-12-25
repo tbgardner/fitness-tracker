@@ -1,0 +1,1693 @@
+id: PLAN-005
+type: plan
+title: Fiare — quicker workout logging and a clearer calendar
+version: 1
+status: draft
+parents:
+- id: ARCH-005
+  version: 1
+- id: TST-005
+  version: 1
+- id: UXD-005
+  version: 1
+owner: Tiberiu (tech lead)
+drafted_by: AI (Claude, project thread)
+created: '2026-12-25'
+updated: '2026-12-25'
+approved_by: null
+approved_at: null
+milestones:
+- id: MS-1
+  name: 'Walking skeleton: rules and API'
+  goal: The harnesses are proven, and on dev the API stores a bodyweight set, a drop set and a repeated save correctly, with every earlier workout
+    unchanged.
+- id: MS-2
+  name: Faster entry
+  goal: On the workout screen the next set appears by itself, drops can be marked, bodyweight exercises can be logged, and exercises are picked
+    from cards with a muscle picture.
+- id: MS-3
+  name: A clearer calendar
+  goal: The calendar has one button and shows the sets of the selected day on every platform; the PR list shows records without weight.
+- id: MS-4
+  name: Nothing entered is lost
+  goal: An unfinished workout and unsaved changes are kept on the device, and saving happens behind the calendar.
+- id: MS-5
+  name: Wide window and the PM's checks
+  goal: The web uses a wide window for logging, and the PM has tried the result, timed it and read the cost.
+tasks:
+- id: TASK-1
+  title: Time how long logging an exercise takes today
+  milestone: MS-1
+  type: setup
+  executor: human
+  when: setup
+  verify:
+  - test "$(grep -c "not measured yet" sdlc/artifacts/logging-and-calendar/runbooks/TASK-1.md)" = "0"
+  size: S
+  description: 'Human task, before any agent starts: time the logging of one exercise with 3 sets on a phone with the app of today, three times,
+    and write the times into the runbook. It is the baseline that TASK-35 compares with (CP-005/NFR-1).'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr:
+  - CP-005/NFR-1
+  components:
+  - COMP-2
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - runbooks/TASK-1.md
+  - CP-005/NFR-1
+  definition_of_done:
+  - The Outputs table of runbooks/TASK-1.md holds three times, the phone and the app version
+- id: TASK-2
+  title: Bring the ARCH-005 contract into contracts/ and merge it in the loader
+  milestone: MS-1
+  type: shared
+  executor: agent
+  size: S
+  review: ai
+  description: Copy ARCH-005.openapi.yaml to contracts/, name it in contracts/sources.yaml and let the loader of the merged contract (added for
+    ARCH-004) merge it last. No code reads the new properties yet; each contract test moves to them in the task that changes its code (TASK-9,
+    TASK-12, TASK-13).
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-1
+    - D-2
+    - D-3
+  verifies_nfr: []
+  components:
+  - COMP-1
+  - COMP-6
+  - COMP-11
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - ARCH-005 §6
+  - ARCH-005.openapi.yaml
+  definition_of_done:
+  - check-contracts.py passes with the new copy
+  - 'A unit test loads the merged document: createWorkout has CreateWorkoutInput, Set has drop, and requestAccountDeletion is still that of ARCH-004'
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-3
+  title: Copy the UXD-005 theme and generate the muscle picture values
+  milestone: MS-1
+  type: infra
+  executor: agent
+  size: S
+  review: two_ai
+  description: Copy UXD-005-theme.yaml to contracts/theme.yaml, name it in contracts/sources.yaml and extend .github/scripts/generate-theme.py
+    with the block muscle_picture (height, neutral, secondary_opacity). Every other generated value stays as it is.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-8
+  verifies_nfr: []
+  components:
+  - COMP-11
+  - COMP-2
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - UXD-005 §6
+  - UXD-005-theme.yaml
+  - ARCH-005 §4 D-8
+  definition_of_done:
+  - The generated theme has the three new values, and no other generated value changed
+  - The generator's own tests cover the new block, also a missing value
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-4
+  title: Add the draft store to the shared module and hand it to the app
+  milestone: MS-1
+  type: shared
+  executor: agent
+  size: M
+  review: ai
+  description: 'Add the draft model and the store of ARCH-005 §3.1 with its four operations: Android in the no-backup folder, iOS in Application
+    Support without backup, web in localStorage, and InMemoryDraftStore for tests. A document with an unknown format or one that can''t be read
+    is ignored and removed; a write that fails is not an error for the caller. App() gets the store as a parameter with the platform''s store
+    as its default; no screen uses it yet.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-5
+  verifies_nfr:
+  - CP-005/NFR-4
+  components:
+  - COMP-1
+  - COMP-2
+  - COMP-3
+  tests: []
+  writes_tests: []
+  depends_on: []
+  context:
+  - ARCH-005 §3.1
+  - ARCH-005 §4 D-5
+  - ARCH-005 §9
+  - UXD-005 §4
+  - CP-005/BR-1
+  definition_of_done:
+  - 'Unit tests: at most one draft of each kind per user; clear removes only that user''s; an unreadable document is removed; a full or switched-off
+    localStorage does not throw'
+  - Nothing of a draft is logged
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-5
+  title: 'Extend the ui harness: drafts, a silent API, two users and the window size'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Extend the ui support code with: starting App() again on the same InMemoryDraftStore, sessions of two users on one store, an API
+    fake that succeeds, fails, has no connection or never answers and counts its requests, the clock at 2026-12-25 18:05, and a test window of
+    a given width. Support code finds controls by words that exist before and after this change wherever both exist.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - ui
+  depends_on:
+  - TASK-4
+  context:
+  - TST-005 strategy
+  - ARCH-005 §3.1
+  - ARCH-005 §3.2
+  definition_of_done:
+  - One smoke test (no case id) starts the app twice on one store, saves a workout against the API that never answers and reads the store, the
+    way the ui cases will run
+  - Every existing ui test still passes
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-6
+  title: 'Extend the integration harness: items of the old form'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: S
+  review: two_ai
+  description: Extend the integration support code so that a test can put workout, performance and custom-exercise items of the form of before
+    this change into the dev table for a fixed account, and send a createWorkout body as JSON. If the dev test role lacks the write on the dev
+    table, add it for the partitions of the fixed accounts only.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - integration
+  depends_on: []
+  context:
+  - TST-005 strategy
+  - ARCH-005 §5.2
+  - ARCH-005 §9
+  definition_of_done:
+  - One smoke test (no case id) puts an old-form workout for a fixed account and reads it back through getWorkout on dev
+  - The form of the items is copied from the store's code before TASK-12, with a comment that says so
+  - A new grant of the test role, if any, exists only in the dev stack and only for those partitions, checked by a CDK assertion test
+  - No sign-up is added
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-7
+  title: 'Extend the e2e harness: close the app or the tab and come back'
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Extend the e2e support code for the browser and Android: close the app or the tab and open it again (on the web with a new log-in
+    to the same fixed account), read a day''s sets on the calendar and the drop button by the words of ARCH-005 §3.2. The local browser stand-in
+    run supports the same steps.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  harness_for:
+  - e2e
+  depends_on: []
+  context:
+  - TST-005 strategy
+  - ARCH-005 §3.2
+  - ARCH-005 §4 D-5
+  definition_of_done:
+  - One smoke test (no case id) per platform closes and reopens the app and finds the calendar, the way the e2e cases will run
+  - The local browser run passes the same smoke test
+  - Every existing e2e test still passes
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-8
+  title: Retire the tests of the superseded cases
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: 'Remove or rewrite the tests of the 14 cases that CP-005 supersedes, and move shared support code away from what they relied on:
+    the second "Log workout" button of an empty month or day, and waiting on the workout screen for the answer of a save. The tests of the unit
+    cases in the shared module stay until TASK-9 replaces them. Every other test keeps its case and its meaning.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests: []
+  retires_tests:
+  - TST-001/TC-4.4.1
+  - TST-001/TC-4.4.2
+  - TST-001/TC-4.4.3
+  - TST-001/TC-4.7.1
+  - TST-001/TC-8.3.1
+  - TST-001/TC-8.4.1
+  - TST-001/TC-9.1.1
+  - TST-001/TC-9.3.1
+  - TST-001/TC-9.3.2
+  - TST-002/TC-3.2.1
+  - TST-002/TC-5.3.1
+  - TST-002/TC-5.3.2
+  - TST-002/TC-5.5.1
+  - TST-002/TC-6.6.1
+  depends_on:
+  - TASK-5
+  context:
+  - TST-005 strategy
+  - ARCH-005 §2
+  - CP-005/US-3
+  - CP-005/US-8
+  definition_of_done:
+  - No acceptance test names one of the retired cases
+  - No test of a case that is not retired was removed or weakened
+  - The acceptance module compiles and every remaining test passes against the code of today
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-9
+  title: Add the rules for bodyweight, empty sets, drops and the PR order
+  milestone: MS-1
+  type: shared
+  executor: agent
+  size: M
+  review: ai
+  description: 'In the shared module: the weight check with the exercise''s kind, the function that leaves out empty sets and puts the drop marks
+    right, the PR order with reps at score 0, the text of a set ("5 × 105", "8 reps", "1 rep"), and the optional properties drop, bodyweight and
+    the workout''s id in the API models. Callers that pass no kind behave as today.'
+  covers:
+  - CP-005/US-4.AC-9
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-005/BR-2
+    - CP-005/BR-3
+    - CP-005/BR-4
+    - CP-005/BR-5
+    decisions:
+    - D-2
+    - D-3
+    - D-4
+  verifies_nfr: []
+  components:
+  - COMP-1
+  tests:
+  - TC-4.9.1
+  writes_tests: []
+  depends_on:
+  - TASK-2
+  - TASK-8
+  context:
+  - ARCH-005 §4 D-2
+  - ARCH-005 §4 D-3
+  - ARCH-005 §4 D-4
+  - ARCH-005 §7
+  - CP-005/BR-2
+  - CP-005/BR-3
+  - CP-005/BR-4
+  - CP-005/BR-5
+  definition_of_done:
+  - 'Test cases pass: TC-4.9.1'
+  - The unit tests of the retired cases TST-001/TC-4.4.1, TC-4.4.2, TC-9.3.1 and TC-9.3.2 are replaced by tests of the new rules
+  - The contract tests of the shared models read the merged contract; drop and bodyweight are left out of the JSON when false
+  - Line and branch coverage of validators and calculations stays 100%
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-10
+  title: Write the integration cases of the bodyweight exercises
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the eight integration cases of US-4 and the valid limits of TC-2.6.2 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-2.6.2
+  - TC-4.1.1
+  - TC-4.1.2
+  - TC-4.2.1
+  - TC-4.5.1
+  - TC-4.5.2
+  - TC-4.7.1
+  - TC-4.8.1
+  - TC-4.11.2
+  depends_on:
+  - TASK-6
+  - TASK-9
+  context:
+  - TST-005 strategy
+  - TST-005 cases in writes_tests
+  - CP-005/US-4
+  - ARCH-005 §4 D-3
+  - ARCH-005-catalogue.yaml
+  definition_of_done:
+  - Each case is an executable test named after TST-005 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - No test signs up a user
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-11
+  title: Write the integration cases of repeated saves and drops
+  milestone: MS-1
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: 'Turn TC-3.5.1, TC-5.2.2, TC-5.7.1 and TC-5.8.1 into tests, and add one isolation test without a case id: user B creates a workout
+    with the id of one of user A''s.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-3.5.1
+  - TC-5.2.2
+  - TC-5.7.1
+  - TC-5.8.1
+  depends_on:
+  - TASK-6
+  - TASK-9
+  context:
+  - TST-005 strategy
+  - TST-005 cases in writes_tests
+  - CP-005/US-5
+  - ARCH-005 §4 D-1
+  - ARCH-005 §4 D-2
+  - ARCH-005 §9
+  definition_of_done:
+  - Each case is an executable test named after TST-005 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The isolation test asserts that user A's workout is unchanged and user B has one of their own
+  - No test signs up a user
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-12
+  title: 'Backend: the new catalogue and added weight'
+  milestone: MS-1
+  type: backend
+  executor: agent
+  size: M
+  review: ai
+  description: Replace contracts/catalogue.yaml by ARCH-005-catalogue.yaml, read its bodyweight mark, return it with exercises and workout exercises,
+    and check weights with the kind from the bundled catalogue. PRs use the new order.
+  covers:
+  - CP-005/US-2.AC-6
+  - CP-005/US-4.AC-1
+  - CP-005/US-4.AC-2
+  - CP-005/US-4.AC-5
+  - CP-005/US-4.AC-7
+  - CP-005/US-4.AC-8
+  - CP-005/US-4.AC-11
+  implements:
+    operations:
+    - listExercises
+    - getPreviousPerformance
+    - listPersonalRecords
+    access_patterns:
+    - AP-4
+    - AP-5
+    - AP-6
+    rules:
+    - CP-005/BR-2
+    - CP-005/BR-4
+    decisions:
+    - D-3
+    - D-4
+  verifies_nfr:
+  - CP-005/NFR-3
+  components:
+  - COMP-6
+  - COMP-11
+  tests:
+  - TC-2.6.2
+  - TC-4.1.1
+  - TC-4.1.2
+  - TC-4.2.1
+  - TC-4.5.1
+  - TC-4.5.2
+  - TC-4.7.1
+  - TC-4.8.1
+  - TC-4.11.2
+  writes_tests: []
+  depends_on:
+  - TASK-9
+  - TASK-10
+  context:
+  - ARCH-005 §4 D-3
+  - ARCH-005 §4 D-4
+  - ARCH-005-catalogue.yaml
+  - ARCH-005.openapi.yaml#/paths/~1exercises
+  - ARCH-005 §5.3
+  - CP-005/US-4
+  definition_of_done:
+  - 'Test cases pass: TC-2.6.2, TC-4.1.1, TC-4.1.2, TC-4.2.1, TC-4.5.1, TC-4.5.2, TC-4.7.1, TC-4.8.1, TC-4.11.2'
+  - Contract tests of listExercises, getPreviousPerformance and listPersonalRecords pass against the merged contract
+  - A unit test shows that weight 0 with a custom exercise named "Pull-Up" is refused
+  - No id in the catalogue changed, checked by a test against ARCH-001-catalogue.yaml
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-13
+  title: 'Backend: the workout''s id from the client, and drops'
+  milestone: MS-1
+  type: backend
+  executor: agent
+  size: M
+  review: ai
+  description: 'createWorkout takes the optional id: it creates the workout under it, or replaces the caller''s own workout with that id through
+    the path of updateWorkout, and answers 201 either way. Store and return drop on sets, written only when true, and refuse it on a first set.
+    The table and its index stay as they are.'
+  covers:
+  - CP-005/US-3.AC-5
+  - CP-005/US-5.AC-2
+  - CP-005/US-5.AC-7
+  - CP-005/US-5.AC-8
+  implements:
+    operations:
+    - createWorkout
+    - getWorkout
+    - updateWorkout
+    access_patterns:
+    - AP-1
+    - AP-2
+    - AP-3
+    rules:
+    - CP-005/BR-5
+    - CP-005/BR-6
+    decisions:
+    - D-1
+    - D-2
+  verifies_nfr:
+  - CP-005/NFR-3
+  components:
+  - COMP-6
+  - COMP-7
+  tests:
+  - TC-3.5.1
+  - TC-5.2.2
+  - TC-5.7.1
+  - TC-5.8.1
+  writes_tests: []
+  depends_on:
+  - TASK-11
+  - TASK-12
+  context:
+  - ARCH-005 §4 D-1
+  - ARCH-005 §4 D-2
+  - ARCH-005 §5.2
+  - ARCH-005 §5.3
+  - ARCH-005.openapi.yaml#/paths/~1workouts
+  - ARCH-005.openapi.yaml#/paths/~1workouts~1{workoutId}
+  - CP-005/BR-5
+  - CP-005/BR-6
+  definition_of_done:
+  - 'Test cases pass: TC-3.5.1, TC-5.2.2, TC-5.7.1, TC-5.8.1'
+  - Contract tests of createWorkout, getWorkout and updateWorkout pass against the merged contract
+  - 'Unit tests: a repeated id replaces also when another request changes the workout in between; an id that is no UUID and a drop on a first
+    set answer 422; a create for an account that is being deleted still answers 404'
+  - No file in infra/lib/database changed
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-14
+  title: Write the ui cases of the set rows
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of US-2 and TC-4.6.1 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-2.1.1
+  - TC-2.2.1
+  - TC-2.3.1
+  - TC-2.4.1
+  - TC-2.5.1
+  - TC-2.5.2
+  - TC-2.6.1
+  - TC-2.7.1
+  - TC-2.7.2
+  - TC-2.7.3
+  - TC-2.8.1
+  - TC-2.9.1
+  - TC-4.6.1
+  depends_on:
+  - TASK-5
+  - TASK-8
+  - TASK-9
+  context:
+  - TST-005 strategy
+  - TST-005 cases in writes_tests
+  - CP-005/US-2
+  - ARCH-005 §3.2
+  definition_of_done:
+  - Each case is an executable test named after TST-005 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-15
+  title: Write the ui cases of the drops and the exercise cards
+  milestone: MS-2
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of US-5 and US-6 and TC-4.11.1 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-4.11.1
+  - TC-5.1.1
+  - TC-5.3.1
+  - TC-5.4.1
+  - TC-5.5.1
+  - TC-5.6.1
+  - TC-6.1.1
+  - TC-6.2.1
+  - TC-6.3.1
+  - TC-6.4.1
+  depends_on:
+  - TASK-5
+  - TASK-8
+  - TASK-9
+  context:
+  - TST-005 strategy
+  - TST-005 cases in writes_tests
+  - CP-005/US-5
+  - CP-005/US-6
+  - ARCH-005 §3.2
+  definition_of_done:
+  - Each case is an executable test named after TST-005 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-16
+  title: Draw the set rows and the add buttons as designed
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: 'Restyle the workout screen: rows with number, previous performance, reps and weight, column headings with "+ kg" for a bodyweight
+    exercise, fields without a drawn caption but with their full accessibility names, "Add set" and "Add exercise" as buttons with a plus icon,
+    previous performance through the text of a set. A bodyweight exercise accepts 0 and starts with it.'
+  covers:
+  - CP-005/US-2.AC-6
+  - CP-005/US-2.AC-9
+  - CP-005/US-4.AC-6
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-005/BR-2
+    decisions:
+    - D-3
+    - D-4
+  verifies_nfr:
+  - CP-005/NFR-5
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-2.6.1
+  - TC-2.9.1
+  - TC-4.6.1
+  writes_tests: []
+  depends_on:
+  - TASK-3
+  - TASK-12
+  - TASK-14
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-2
+  - CP-005/US-4
+  - CP-005/BR-2
+  definition_of_done:
+  - 'Test cases pass: TC-2.6.1, TC-2.9.1, TC-4.6.1'
+  - At 360 dp previous performance, reps and weight are visible without sideways scrolling (CP-002/US-4.AC-4)
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-17
+  title: Let the next set appear and leave out empty sets
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: When a field of the last set is left and that set is complete, add an empty set below it, unless the exercise has 50. Leaving out
+    empty sets happens when the request is built, with the shared function. Neither the focus nor the scroll position moves.
+  covers:
+  - CP-005/US-2.AC-1
+  - CP-005/US-2.AC-2
+  - CP-005/US-2.AC-3
+  - CP-005/US-2.AC-4
+  - CP-005/US-2.AC-5
+  - CP-005/US-2.AC-7
+  - CP-005/US-2.AC-8
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-005/BR-3
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-2.1.1
+  - TC-2.2.1
+  - TC-2.3.1
+  - TC-2.4.1
+  - TC-2.5.1
+  - TC-2.5.2
+  - TC-2.7.1
+  - TC-2.7.2
+  - TC-2.7.3
+  - TC-2.8.1
+  writes_tests: []
+  depends_on:
+  - TASK-16
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-2
+  - CP-005/BR-3
+  definition_of_done:
+  - 'Test cases pass: TC-2.1.1, TC-2.2.1, TC-2.3.1, TC-2.4.1, TC-2.5.1, TC-2.5.2, TC-2.7.1, TC-2.7.2, TC-2.7.3, TC-2.8.1'
+  - A ui test without a case id shows that focus and scroll position stay when a set appears
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-18
+  title: Add the drop button and the drop set
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: S
+  review: ai
+  description: From set 2 on a row has the "Drop" button with an on/off state; a drop has the accent border and the line to the set above. Removing
+    a set puts the marks right with the shared function.
+  covers:
+  - CP-005/US-5.AC-1
+  - CP-005/US-5.AC-3
+  - CP-005/US-5.AC-4
+  - CP-005/US-5.AC-5
+  - CP-005/US-5.AC-6
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-005/BR-5
+    decisions:
+    - D-2
+  verifies_nfr:
+  - CP-005/NFR-5
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-5.1.1
+  - TC-5.3.1
+  - TC-5.4.1
+  - TC-5.5.1
+  - TC-5.6.1
+  writes_tests: []
+  depends_on:
+  - TASK-13
+  - TASK-15
+  - TASK-17
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-5
+  - ARCH-005 §4 D-2
+  - CP-005/BR-5
+  definition_of_done:
+  - 'Test cases pass: TC-5.1.1, TC-5.3.1, TC-5.4.1, TC-5.5.1, TC-5.6.1'
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-19
+  title: Show the exercises as cards with a muscle picture
+  milestone: MS-2
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: Draw the muscle picture from shapes with the theme's values and show each exercise in the picker as a card with the picture, name,
+    muscle groups in words, "Custom" for the user's own, and the details button as an icon. Search and filters work as before.
+  covers:
+  - CP-005/US-4.AC-11
+  - CP-005/US-6.AC-1
+  - CP-005/US-6.AC-2
+  - CP-005/US-6.AC-3
+  - CP-005/US-6.AC-4
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-8
+  verifies_nfr:
+  - CP-005/NFR-5
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-4.11.1
+  - TC-6.1.1
+  - TC-6.2.1
+  - TC-6.3.1
+  - TC-6.4.1
+  writes_tests: []
+  depends_on:
+  - TASK-3
+  - TASK-12
+  - TASK-15
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-6
+  - ARCH-005 §4 D-8
+  definition_of_done:
+  - 'Test cases pass: TC-4.11.1, TC-6.1.1, TC-6.2.1, TC-6.3.1, TC-6.4.1'
+  - A unit test covers all six groups as main and as secondary group, front and back
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-20
+  title: Write the ui cases of the calendar and the PR list
+  milestone: MS-3
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of US-7 and US-8 (without TC-8.5.2), TC-3.9.1, TC-4.4.1 and TC-4.10.1 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-3.9.1
+  - TC-4.4.1
+  - TC-4.10.1
+  - TC-7.1.2
+  - TC-7.1.3
+  - TC-7.2.1
+  - TC-8.1.1
+  - TC-8.1.2
+  - TC-8.2.1
+  - TC-8.3.1
+  - TC-8.4.1
+  - TC-8.5.1
+  depends_on:
+  - TASK-5
+  - TASK-8
+  - TASK-9
+  context:
+  - TST-005 strategy
+  - TST-005 cases in writes_tests
+  - CP-005/US-7
+  - CP-005/US-8
+  - ARCH-005 §3.2
+  definition_of_done:
+  - Each case is an executable test named after TST-005 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-21
+  title: Write the e2e cases of a day's sets
+  milestone: MS-3
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: Turn TC-4.3.1, TC-5.2.1 and TC-7.1.1 into tests for the browser (both widths) and Android; the iOS row is the PM's demo.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-4.3.1
+  - TC-5.2.1
+  - TC-7.1.1
+  depends_on:
+  - TASK-7
+  - TASK-8
+  - TASK-9
+  context:
+  - TST-005 strategy
+  - TST-005 cases in writes_tests
+  - CP-005/US-5
+  - CP-005/US-7
+  - ARCH-005 §3.2
+  definition_of_done:
+  - Each case is an executable test named after TST-005 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The tests use fixed accounts and no sign-up
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-22
+  title: 'Calendar: month between two arrows and one button'
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: The header has the month between two arrow buttons; the empty month and the empty day have a text and no button; the one "Log workout"
+    button is at the bottom right on both layouts, and the content can be scrolled clear of it.
+  covers:
+  - CP-005/US-3.AC-9
+  - CP-005/US-8.AC-1
+  - CP-005/US-8.AC-2
+  - CP-005/US-8.AC-3
+  - CP-005/US-8.AC-4
+  - CP-005/US-8.AC-5
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr:
+  - CP-005/NFR-5
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-3.9.1
+  - TC-8.1.1
+  - TC-8.1.2
+  - TC-8.2.1
+  - TC-8.3.1
+  - TC-8.4.1
+  - TC-8.5.1
+  writes_tests: []
+  depends_on:
+  - TASK-3
+  - TASK-20
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-8
+  definition_of_done:
+  - 'Test cases pass: TC-3.9.1, TC-8.1.1, TC-8.1.2, TC-8.2.1, TC-8.3.1, TC-8.4.1, TC-8.5.1'
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-23
+  title: 'Calendar: the sets of the selected day on every layout'
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: Load each workout of the selected day with getWorkout on phones too, keep it in memory until a save or deletion changes it, and
+    show time, exercises and sets as tiles with drops joined. A workout whose sets can't be loaded keeps its exercise names, shows the error and
+    still opens.
+  covers:
+  - CP-005/US-4.AC-3
+  - CP-005/US-4.AC-4
+  - CP-005/US-5.AC-2
+  - CP-005/US-7.AC-1
+  - CP-005/US-7.AC-2
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-4
+    - D-7
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-4.3.1
+  - TC-4.4.1
+  - TC-5.2.1
+  - TC-7.1.1
+  - TC-7.1.2
+  - TC-7.1.3
+  - TC-7.2.1
+  writes_tests: []
+  depends_on:
+  - TASK-13
+  - TASK-18
+  - TASK-21
+  - TASK-22
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-7
+  - ARCH-005 §4 D-4
+  - ARCH-005 §4 D-7
+  definition_of_done:
+  - 'Test cases pass: TC-4.3.1, TC-4.4.1, TC-5.2.1, TC-7.1.1, TC-7.1.2, TC-7.1.3, TC-7.2.1'
+  - Selecting the same day again sends no second request
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-24
+  title: 'PR list: a record without weight'
+  milestone: MS-3
+  type: mobile
+  executor: agent
+  size: S
+  review: ai
+  description: A PR with added weight 0 shows its reps and date, without weight and score.
+  covers:
+  - CP-005/US-4.AC-10
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-4
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-4.10.1
+  writes_tests: []
+  depends_on:
+  - TASK-12
+  - TASK-20
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-4
+  - ARCH-005 §4 D-4
+  definition_of_done:
+  - 'Test cases pass: TC-4.10.1'
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-25
+  title: Write the ui cases of an unfinished workout
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of US-1 about a new workout and TC-8.5.2 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.1.2
+  - TC-1.1.3
+  - TC-1.1.4
+  - TC-1.2.1
+  - TC-1.2.2
+  - TC-1.2.3
+  - TC-1.3.1
+  - TC-1.4.1
+  - TC-1.4.2
+  - TC-8.5.2
+  depends_on:
+  - TASK-5
+  - TASK-8
+  - TASK-9
+  context:
+  - TST-005 strategy
+  - TST-005 cases in writes_tests
+  - CP-005/US-1
+  - CP-005/BR-1
+  - ARCH-005 §3.2
+  definition_of_done:
+  - Each case is an executable test named after TST-005 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - Every test asserts that no request with the workout was sent before "Save workout"
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-26
+  title: Write the ui cases of saving in the background
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of US-3 about a new workout into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-3.1.1
+  - TC-3.3.1
+  - TC-3.3.2
+  - TC-3.3.3
+  - TC-3.4.1
+  - TC-3.6.1
+  - TC-3.7.1
+  - TC-3.7.2
+  - TC-3.9.2
+  depends_on:
+  - TASK-5
+  - TASK-8
+  - TASK-9
+  context:
+  - TST-005 strategy
+  - TST-005 cases in writes_tests
+  - CP-005/US-3
+  - ARCH-005 §3.2
+  - ARCH-005 §4 D-6
+  definition_of_done:
+  - Each case is an executable test named after TST-005 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - TC-3.1.1 measures the second with the API that never answers
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-27
+  title: Write the ui cases of unsaved changes, log-out and two users
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: M
+  review: ai
+  description: Turn the ui cases of unsaved changes to a saved workout, "Log out", two users on one device and account deletion into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.5.1
+  - TC-1.5.2
+  - TC-1.5.3
+  - TC-1.5.4
+  - TC-1.6.1
+  - TC-1.6.2
+  - TC-1.7.1
+  - TC-1.7.2
+  - TC-1.8.1
+  - TC-1.9.1
+  - TC-1.10.1
+  - TC-3.8.1
+  - TC-3.8.2
+  depends_on:
+  - TASK-5
+  - TASK-8
+  - TASK-9
+  context:
+  - TST-005 strategy
+  - TST-005 cases in writes_tests
+  - CP-005/US-1
+  - CP-005/US-3
+  - CP-005/BR-1
+  - ARCH-005 §3.2
+  definition_of_done:
+  - Each case is an executable test named after TST-005 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - 'TC-1.8.1 fakes the API: no real account is deleted'
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-28
+  title: Write the e2e cases of coming back and saving
+  milestone: MS-4
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: Turn TC-1.1.1 and TC-3.2.1 into tests for the browser and Android.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-1.1.1
+  - TC-3.2.1
+  depends_on:
+  - TASK-7
+  - TASK-8
+  - TASK-9
+  context:
+  - TST-005 strategy
+  - TST-005 cases in writes_tests
+  - CP-005/US-1
+  - CP-005/US-3
+  - ARCH-005 §3.2
+  - ARCH-005 §4 D-5
+  definition_of_done:
+  - Each case is an executable test named after TST-005 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The tests use fixed accounts and no sign-up
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-29
+  title: Keep an unfinished workout
+  milestone: MS-4
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: 'Add the workout keeper above the screens with the draft of a new workout: made with its id at the first entry, written as D-5
+    says, removed when it equals its start. The start button says "Continue workout" while there is one and opens it; "Discard workout" asks and
+    removes it. Saving still works as before this task.'
+  covers:
+  - CP-005/US-1.AC-1
+  - CP-005/US-1.AC-2
+  - CP-005/US-1.AC-3
+  - CP-005/US-1.AC-4
+  - CP-005/US-8.AC-5
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-005/BR-1
+    - CP-005/BR-6
+    decisions:
+    - D-1
+    - D-5
+  verifies_nfr:
+  - CP-005/NFR-4
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-1.1.1
+  - TC-1.1.2
+  - TC-1.1.3
+  - TC-1.1.4
+  - TC-1.2.1
+  - TC-1.2.2
+  - TC-1.2.3
+  - TC-1.3.1
+  - TC-1.4.1
+  - TC-1.4.2
+  - TC-8.5.2
+  writes_tests: []
+  depends_on:
+  - TASK-4
+  - TASK-17
+  - TASK-18
+  - TASK-22
+  - TASK-25
+  - TASK-28
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-1
+  - ARCH-005 §4 D-1
+  - ARCH-005 §4 D-5
+  - ARCH-005 §4 D-6
+  - CP-005/BR-1
+  definition_of_done:
+  - 'Test cases pass: TC-1.1.1, TC-1.1.2, TC-1.1.3, TC-1.1.4, TC-1.2.1, TC-1.2.2, TC-1.2.3, TC-1.3.1, TC-1.4.1, TC-1.4.2, TC-8.5.2'
+  - A change is in the store at most 250 ms after it was made, and at once when the app goes to the background
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-30
+  title: Save a new workout behind the calendar
+  milestone: MS-4
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: 'The keeper runs the save: calendar first, on the workout''s month and day, then the request with a limit of 15 seconds. The day
+    shows saving, then the workout or "Not saved" with "Try again" and "Open workout". A draft found in saving at the start is checked with getWorkout.
+    While a save runs "Log workout" is disabled.'
+  covers:
+  - CP-005/US-3.AC-1
+  - CP-005/US-3.AC-2
+  - CP-005/US-3.AC-3
+  - CP-005/US-3.AC-4
+  - CP-005/US-3.AC-6
+  - CP-005/US-3.AC-7
+  - CP-005/US-3.AC-9
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-005/BR-6
+    decisions:
+    - D-6
+  verifies_nfr:
+  - CP-005/NFR-2
+  - CP-005/NFR-5
+  components:
+  - COMP-1
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-3.1.1
+  - TC-3.2.1
+  - TC-3.3.1
+  - TC-3.3.2
+  - TC-3.3.3
+  - TC-3.4.1
+  - TC-3.6.1
+  - TC-3.7.1
+  - TC-3.7.2
+  - TC-3.9.2
+  writes_tests: []
+  depends_on:
+  - TASK-13
+  - TASK-23
+  - TASK-26
+  - TASK-29
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-3
+  - ARCH-005 §4 D-1
+  - ARCH-005 §4 D-6
+  - CP-005/BR-6
+  definition_of_done:
+  - 'Test cases pass: TC-3.1.1, TC-3.2.1, TC-3.3.1, TC-3.3.2, TC-3.3.3, TC-3.4.1, TC-3.6.1, TC-3.7.1, TC-3.7.2, TC-3.9.2'
+  - A workout that is on the server and "Not saved" on the device is shown once
+  - Leaving the calendar does not cancel a save
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-31
+  title: Keep and save the changes to a saved workout
+  milestone: MS-4
+  type: mobile
+  executor: agent
+  size: M
+  review: ai
+  description: 'The keeper holds the draft of one saved workout next to the unfinished one: its day keeps the saved sets and says "Unsaved changes",
+    "Discard changes" and deleting the workout remove it, a first change in another saved workout asks first, and a save that fails leaves the
+    day as last saved. While a save runs an opened workout can be read but not changed (ARCH-005 Q-1).'
+  covers:
+  - CP-005/US-1.AC-5
+  - CP-005/US-1.AC-9
+  - CP-005/US-1.AC-10
+  - CP-005/US-3.AC-8
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-005/BR-1
+    decisions:
+    - D-6
+  verifies_nfr:
+  - CP-005/NFR-5
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-1.5.1
+  - TC-1.5.2
+  - TC-1.5.3
+  - TC-1.5.4
+  - TC-1.9.1
+  - TC-1.10.1
+  - TC-3.8.1
+  - TC-3.8.2
+  writes_tests: []
+  depends_on:
+  - TASK-27
+  - TASK-30
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-1
+  - CP-005/US-3
+  - ARCH-005 §4 D-6
+  - CP-005/BR-1
+  definition_of_done:
+  - 'Test cases pass: TC-1.5.1, TC-1.5.2, TC-1.5.3, TC-1.5.4, TC-1.9.1, TC-1.10.1, TC-3.8.1, TC-3.8.2'
+  - A ui test without a case id shows that the fields are disabled while a save runs and enabled when it has ended
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-32
+  title: Clear the drafts at log-out and account deletion
+  milestone: MS-4
+  type: mobile
+  executor: agent
+  size: S
+  review: two_ai
+  description: '"Log out" with an unfinished workout, unsaved changes or a running save asks first; confirming cancels the save, clears the user''s
+    drafts and logs out. Account deletion clears them too. A session that ends by itself keeps them for the same user, and another user never
+    sees them.'
+  covers:
+  - CP-005/US-1.AC-6
+  - CP-005/US-1.AC-7
+  - CP-005/US-1.AC-8
+  implements:
+    operations: []
+    access_patterns: []
+    rules:
+    - CP-005/BR-1
+    decisions:
+    - D-5
+  verifies_nfr:
+  - CP-005/NFR-4
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-1.6.1
+  - TC-1.6.2
+  - TC-1.7.1
+  - TC-1.7.2
+  - TC-1.8.1
+  writes_tests: []
+  depends_on:
+  - TASK-27
+  - TASK-31
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-1
+  - ARCH-005 §4 D-5
+  - ARCH-005 §9
+  definition_of_done:
+  - 'Test cases pass: TC-1.6.1, TC-1.6.2, TC-1.7.1, TC-1.7.2, TC-1.8.1'
+  - The change to the deletion screen only adds the clearing of the drafts
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-33
+  title: Write the ui cases of the wide window
+  milestone: MS-5
+  type: test
+  executor: agent
+  size: S
+  review: ai
+  description: Turn the three cases of US-9 into tests.
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr: []
+  components:
+  - COMP-11
+  tests: []
+  writes_tests:
+  - TC-9.1.1
+  - TC-9.2.1
+  - TC-9.3.1
+  depends_on:
+  - TASK-5
+  - TASK-8
+  - TASK-9
+  context:
+  - TST-005 strategy
+  - TST-005 cases in writes_tests
+  - CP-005/US-9
+  - ARCH-005 §3.2
+  - ARCH-005 §4 D-9
+  definition_of_done:
+  - Each case is an executable test named after TST-005 and its case; it runs and fails only because its feature is missing, or passes where the
+    behaviour exists already
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-34
+  title: Lay out the workout screen and the calendar for a wide window
+  milestone: MS-5
+  type: web
+  executor: agent
+  size: M
+  review: ai
+  description: In the wide layout the exercise cards stand in two columns with the exercise list always open at the right (UXD-005 Q-1, layout
+    A) and the buttons at the bottom right; the calendar's month is 560 px wide and the day panel takes the rest; the content is at most 1200
+    px wide. Changing the width keeps everything entered.
+  covers:
+  - CP-005/US-9.AC-1
+  - CP-005/US-9.AC-2
+  - CP-005/US-9.AC-3
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-9
+  verifies_nfr: []
+  components:
+  - COMP-2
+  - COMP-3
+  tests:
+  - TC-9.1.1
+  - TC-9.2.1
+  - TC-9.3.1
+  writes_tests: []
+  depends_on:
+  - TASK-19
+  - TASK-23
+  - TASK-30
+  - TASK-33
+  context:
+  - UXD-005 §3
+  - UXD-005 §5
+  - UXD-005-theme.yaml
+  - ARCH-005 §3.2
+  - CP-005/US-9
+  - ARCH-005 §4 D-9
+  definition_of_done:
+  - 'Test cases pass: TC-9.1.1, TC-9.2.1, TC-9.3.1'
+  - The local browser run passes at 1280 × 800 and at 400 px
+  - CP-002/US-6.AC-1 and CP-002/US-6.AC-5 still pass
+  - The pull-request pipeline is green
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
+- id: TASK-35
+  title: Try the result on dev, time it and accept production
+  milestone: MS-5
+  type: setup
+  executor: human
+  when: final
+  size: M
+  description: 'Human task, after the last agent task: the demo on an iPhone, an Android phone and a desktop browser, the timing of CP-005/NFR-1
+    against TASK-1, a screen-reader pass, then the production deployment, new test builds and the bill.'
+  covers: []
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions: []
+  verifies_nfr:
+  - CP-005/NFR-1
+  - CP-005/NFR-5
+  - CP-005/NFR-6
+  components:
+  - COMP-2
+  tests: []
+  writes_tests: []
+  depends_on:
+  - TASK-24
+  - TASK-32
+  - TASK-34
+  context:
+  - runbooks/TASK-35.md
+  - CP-005/NFR-1
+  - ARCH-005 §11
+  - ARCH-005 §13
+  definition_of_done:
+  - The Outputs table of runbooks/TASK-35.md is filled in
+  - Logging one exercise with 3 sets takes at most 45 s on a phone
+renumbered: []
+open_questions:
+- id: Q-1
+  question: When can the first agent task start? PLAN-004 changes the same app module, the shell, the profile screen and contracts/.
+  raised_by: planning
+  affects:
+  - TASK-2
+  status: answered
+  answer: After PLAN-004's last agent task is merged (BRF-005/Q-14, Tiberiu Gradinariu, 2026-12-25). TASK-1 can be done at any time before.
+- id: Q-2
+  question: 'Contract tests, app and tests change together with the shared models. Options: (a) one task brings the contract copy (TASK-2) and
+    each later task moves its own tests; (b) one large task changes all.'
+  raised_by: planning
+  affects:
+  - TASK-2
+  - TASK-9
+  - TASK-12
+  - TASK-13
+  status: answered
+  answer: 'Decided by the agent (to confirm): (a), as PLAN-004 did (its Q-4). Why: (b) is more than one review can hold.'
+- id: Q-3
+  question: 'From TASK-12 on the backend renames the three weighted exercises, while the workout screen allows weight 0 only from TASK-16 on.
+    Options: (a) accept this on dev for the tasks in between; (b) hold the catalogue back until the screens are ready.'
+  raised_by: planning
+  affects:
+  - TASK-12
+  - TASK-16
+  status: answered
+  answer: 'Decided by the agent (to confirm): (a). Why: production is deployed only after TASK-34, and (b) would leave the integration cases without
+    their data.'
+changelog:
+- version: 1
+  date: '2026-12-25'
+  author: AI (Claude, project thread)
+  change: Initial plan from ARCH-005 v1, TST-005 v1 and UXD-005 v1
