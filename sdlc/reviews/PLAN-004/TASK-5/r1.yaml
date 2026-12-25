@@ -1,0 +1,70 @@
+id: REV-TASK-5-r1
+type: review
+task: PLAN-004/TASK-5
+change_request: "pull request #728"
+commit: "7c8793f37be1ca90caf0e7e926b68ebbce6554c6"
+round: 1
+date: 2026-12-25
+packet: "f90c6d4e56dc4108f5d7ede25fd3dbd5534caebc779f95e2c160de6f042d7d1f"
+agents:
+  author: "coder@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; CDK synth and diff
+  tests: pass              # Kotlin unit tests; acceptance gate (unit, contract, ui, infra); identity CDK tests re-run locally, 90/90
+  cases: pass              # acceptance gate; the task assigns no cases
+  contract: pass
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # only infra/lib/identity/fitness-user-pool.ts and infra/test/identity/** (COMP-4); no acceptance tests touched
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers none
+  test_cases: []           # task assigns no tests or writes_tests
+  architecture_conformance:
+    - id: D-8
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:154-159: TestApple and TestGoogle are added only when the stack has the TestProvider child, which infra/lib/fitness-stack.ts:81 makes in dev only and before Identity (line 102)"
+        - "infra/lib/identity/fitness-user-pool.ts:197-219: OIDC providers, issuer <function URL>apple / <function URL>google. This matches the stand-in's issuer https://<host>/<kind> (backend/.../testprovider/TestProvider.kt:88), since the function URL ends in '/'"
+        - "client id fiare-test-provider = TEST_PROVIDER_CLIENT_ID (infra/lib/identity/test-provider/test-provider.ts:18; TestProvider.kt:15)"
+        - "mapping as in D-2: TestGoogle maps email and email_verified, TestApple maps email (fitness-user-pool.ts:212-216); the relay address comes from the stand-in (TestProvider.kt:25)"
+        - "real Google and SignInWithApple stay; app clients list all four in dev and two in prod (fitness-user-pool.ts:263-267)"
+        - "infra/test/identity/test-identity-providers.test.ts 'fitness-dev' suite: both providers exist in dev, with their issuer, client id, scopes and mapping"
+        - "test-identity-providers.test.ts 'every stack but dev' / 'has no OpenID Connect provider'"
+        - "test-identity-providers.test.ts 'fitness-prod' / 'has no test provider, no stand-in function, no stand-in secret and no OpenID Connect provider' (ARCH-004 §9 Dev stand-in)"
+    - id: "ARCH-004 §9"
+      verdict: met
+      evidence:
+        - "the access code is never given to Cognito: client_secret is a fixed placeholder (fitness-user-pool.ts:66, 204). Test 'the access code never reaches Cognito: the client secret is a placeholder' checks this"
+        - "no new IAM grants and no admin actions in this diff"
+  findings:
+    - id: F-1
+      severity: note
+      about: "infra/lib/identity/fitness-user-pool.ts:154"
+      text: "The pool finds the stand-in with Stack.of(this).node.tryFindChild('TestProvider'). That works only if the stack makes TestProvider under that id and before Identity. The comment cites SA-4 and COMP-11, but nothing was written outside COMP-4's paths. If the coder raised no SA-4 question, the comment is only a pointer. A later COMP-11 change could pass the stand-in as a prop instead."
+      suggestion: "Optional: pass the stand-in's URL to FitnessUserPool as a prop through a fast-lane change in COMP-11. Today the dev count test (4 providers) catches a silent break."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "infra/test/identity/social-sign-in.test.ts:42, 79, 91"
+      text: "These existing CDK tests now expect 4 providers in dev and 2 in prod (they used to expect 2 everywhere). Nothing is checked less: prod still expects exactly ['Google', 'SignInWithApple'], and the dev names are checked one by one in the new file. These are infra tests, not approved acceptance tests."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "infra/lib/identity/fitness-user-pool.ts:206"
+      text: "TestApple asks for the scopes 'openid email', while the real Apple provider asks for 'email' (D-2). OpenID Connect needs openid, and the mapping (the part D-8 asks to mirror) is the same."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

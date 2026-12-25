@@ -1,0 +1,74 @@
+id: REV-TASK-5-r1
+type: review
+task: PLAN-004/TASK-5
+change_request: "pull request #728"
+commit: "7c8793f37be1ca90caf0e7e926b68ebbce6554c6"
+round: 1
+date: 2026-12-25
+packet: "f90c6d4e56dc4108f5d7ede25fd3dbd5534caebc779f95e2c160de6f042d7d1f"
+agents:
+  author: "coder@7"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; CDK synth and diff
+  tests: pass              # Kotlin unit tests; Acceptance gate (unit, contract, ui, infra); re-run here: jest test/identity, 7 suites, 90 tests pass
+  cases: pass              # Acceptance gate success; the task assigns no cases
+  contract: pass
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # diff touches infra/lib/identity and infra/test/identity only (COMP-4); no acceptance tests changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers no AC
+  test_cases: []           # task has no tests and no writes_tests
+  architecture_conformance:
+    - id: ARCH-004/D-8
+      verdict: met
+      evidence:
+        - "infra/lib/identity/fitness-user-pool.ts:154-158: TestApple and TestGoogle are added only when the stack has the child TestProvider, which infra/lib/fitness-stack.ts:79-82 creates for dev only, before the pool"
+        - "infra/lib/identity/fitness-user-pool.ts:197-219: UserPoolIdentityProviderOidc with issuer Fn.join(functionUrl, 'apple'|'google'); this matches the stand-in's issuer https://<host>/<kind> (backend/.../testprovider/TestProvider.kt:88) because function URLs end in '/'"
+        - "infra/lib/identity/fitness-user-pool.ts:212-216: mapping as D-2's real providers (Google: email and email_verified; Apple: email only, compare :169-185); the relay address comes from the stand-in (TestProvider.kt:25, PRIVATE_RELAY_DOMAIN privaterelay.example.com)"
+        - "infra/lib/identity/fitness-user-pool.ts:263-267: both app clients list the real Google and SignInWithApple plus the test names in dev; the real providers stay"
+        - "infra/test/identity/test-identity-providers.test.ts:20-52: the dev providers, issuer, client id, scopes, mapping and placeholder secret"
+        - "infra/test/identity/test-identity-providers.test.ts:66-86: fitness-prod has no test provider, no function URL, no secret, no testprovider handler and only the Google and SignInWithApple provider types"
+    - id: "ARCH-004 §9 (Dev stand-in CDK test)"
+      verdict: met
+      evidence:
+        - "infra/test/identity/test-identity-providers.test.ts:71-81 ('fitness-prod has no test provider, no stand-in function, no stand-in secret and no OpenID Connect provider')"
+        - "infra/lib/identity/fitness-user-pool.ts:191-195, 209: the access code never reaches Cognito; the client secret is a fixed placeholder (test at test-identity-providers.test.ts:44-51)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "DoD 1 ('in no other stack'); infra/test/identity/test-identity-providers.test.ts:55-63"
+      text: "The 'every stack but dev' test covers only fitness-<env> for env in ENVIRONMENTS, so only fitness-prod. buildApp also makes fitness-dev-edge, fitness-prod-edge and fitness-account (infra/bin/fitness.ts:15,31), and the test doesn't check them. Today the risk is low, because the OIDC providers need the user pool, which lives only in the main stacks. But the DoD item says 'in no other stack'."
+      suggestion: "Loop over app.node.children.filter(Stack.isStack), excluding fitness-dev, and check each stack for providers of type OIDC and for the names TestApple and TestGoogle."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "infra/lib/identity/fitness-user-pool.ts:154"
+      text: "The pool finds the stand-in by the string id 'TestProvider' with tryFindChild, so it depends on the stack building the stand-in before the pool. If the id were renamed or the order changed, the dev providers would quietly disappear. The dev tests in test-identity-providers.test.ts would catch that, so it is safe as it stands. A prop passed from the stack would be clearer, but the author chose this to leave COMP-11's stack file untouched (SA-4 comment)."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "ARCH-004 §9 'no OpenID Connect provider'"
+      text: "The prod test reads 'OpenID Connect provider' as a Cognito identity provider of type OIDC. That is the plain reading in context (D-8, §9). It doesn't check IAM OIDC providers, which aren't a test provider."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Definition of done"
+      text: "DoD 1 is met for dev (test-identity-providers.test.ts:20-52) and for prod (55-63), apart from F-1. DoD 2: test-identity-providers.test.ts:71-81. DoD 3-5: pr-pipeline, the Kotlin and lint jobs, CDK synth and diff, and the sdlc validators all succeed. Checked here: tsc --noEmit gives no errors. No paid service is used: the change adds CDK resources and assertion tests only."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
