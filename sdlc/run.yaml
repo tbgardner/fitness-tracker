@@ -1,6 +1,8 @@
 # Run settings for sdlc/run (orchestrator card v3, "Run settings"). Changed by the human; read on every command.
-plan: sdlc/artifacts/fitness-tracker/PLAN-001.yaml
-base: main                      # protected branch
+# This is the copy of the branch epic/BRF-005 (sdlc/artifacts/logging-and-calendar/runbooks/epic-branch.md). It never goes to
+# main: the epic takes main's version back before it is merged.
+plan: sdlc/artifacts/logging-and-calendar/PLAN-005.yaml
+base: epic/BRF-005              # the branch this Brief is merged into until it is finished
 remote: origin
 
 settings:
@@ -17,19 +19,18 @@ settings:
 # (logged in sdlc/autonomy/BRF-NNN.yaml; `sdlc/run digest`). The Brief, Change proposal and UX design gates, the milestone sign-off
 # and the hard stops stay with the humans. Every other Brief runs supervised.
 autonomy:
-  mode: hands_off               # supervised | autonomous | hands_off (BRF-004 is the first Brief in it)
-  briefs: [BRF-004]             # the Briefs whose work runs in this mode. BRF-002 left it with only TASK-30 and TASK-31
-                                # to go, both the human's: `sdlc/run --plan PLAN-003 confirm TASK-30` and so on
+  mode: hands_off               # supervised | autonomous | hands_off (BRF-004 is the first Brief in it, BRF-005 the second)
+  briefs: [BRF-005]             # on this epic branch only; BRF-004 runs from main with main's run.yaml
   human_gates: []               # extra artifact types kept for a human (ARCH, TST, PLAN, FLC); BRF, CP, UXD always are
   max_gate_rounds: 2            # gate rounds of a draft before the human decides
-  ux_design: true               # true: the Plan waits for an approved UX design (L-029); BRF-004 changes the login screens
+  ux_design: true               # true: the Plan waits for an approved UX design (L-029)
   max_actions: 60               # actions per `sdlc/run auto` invocation (draft, gate, wave, accept)
   max_hours: 12                 # wall-clock limit per `sdlc/run auto` invocation
   wait_on_limit_hours: 6        # how long `auto` waits for an agent's usage limit to reset before it stops
-  # Hands-off settings (orchestrator card: Hands-off mode). Set `plan` above to BRF-004's Plan once it exists.
+  # Hands-off settings (orchestrator card: Hands-off mode).
   max_cost_usd: 150             # estimated cost of the Brief's agents (sdlc/usage/) at which the run stops
-  dev_tests: { workflow: deploy.yml, inputs: { deploy_prod: 'false' } }   # each milestone's tests on dev; never prod
-  prod_deploy: gh workflow run deploy.yml --ref main -f deploy_prod=true   # shown at the end; no agent runs it
+  # No dev_tests and no prod_deploy on an epic branch: deploy.yml runs only from main, and dev belongs to main. The integration
+  # and e2e cases run once the epic is merged (runbooks/epic-branch.md).
 
 # `sdlc/run wave N`: which agent runs may overlap. Only `implement` runs in parallel, each agent in its own worktree;
 # change requests, pipelines, reviews, merges and records stay one task at a time.
