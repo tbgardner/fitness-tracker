@@ -1,0 +1,92 @@
+id: REV-TASK-17-r1
+type: review
+task: PLAN-004/TASK-17
+change_request: "pull request #760"
+commit: "f15632d9db60ffe976665dd5fc1f0b6567db2eb7"
+round: 1
+date: 2026-12-26
+packet: "88a57526994d4f5a539dbaa0376c843068d2e741493ded168dfd8e251a28a3fc"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass        # Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend); Kotlin (iOS) skipped
+  tests: pass        # Kotlin unit tests; Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui)
+  cases: pass        # Acceptance gate success; TC-6.2.1 is integration level and runs after deployment to dev
+  contract: pass     # :shared:jvmTest ContractTest and :backend:test RequestAccountDeletionContractTest on the merged document
+  security_scan: pass
+  scope: pass        # diff touches only COMP-1 (shared/), COMP-2/COMP-3 (app/) and COMP-6 (backend/); no tests/acceptance/src change
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-6.AC-2
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/deletion/RequestAccountDeletion.kt operation(): isDeletionConfirmed(confirmation) is false -> ApiError(422, CONFIRMATION_MISMATCH) before start(caller), so nothing is disabled or started"
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/validation/ConfirmationWord.kt:10 (equals DELETE ignoreCase, no trim)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/DeleteAccountConfirmation.kt: confirmed = isDeletionConfirmed(typed); PrimaryButton enabled = confirmed && !deleting"
+        - "RequestAccountDeletionContractTest.anythingElseIsConfirmationMismatchAndNothingHappens"
+        - "DeleteAccountTest.deletionCanBeConfirmedOnlyWithTheWordDelete"
+        - "DeletionConfirmationTest.tst_004_tc_6_2_1_aDeletionWithAWrongConfirmationIsRefusedAndTheAccountStays"
+  test_cases:
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/integration/.../account/DeletionConfirmationTest.kt tst_004_tc_6_2_1_aDeletionWithAWrongConfirmationIsRefusedAndTheAccountStays: integration level, account joined@example.com, rows DELET / the account's email / empty, asserts 422 CONFIRMATION_MISMATCH, the account still VERIFIED, can log in and its data can be read"
+        - "This commit's backend returns exactly that for those three inputs (RequestAccountDeletion.kt operation(); confirmed at unit level by RequestAccountDeletionContractTest.anythingElseIsConfirmationMismatchAndNothingHappens with DELET, the email and empty)"
+        - "Runs against dev in the post-deployment job, not in this pipeline"
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "shared/.../api/ApiModels.kt: AccountDeletionRequestDto(confirmation), AccountDeletionAcceptedDto, ErrorCode without EMAIL_MISMATCH and with CONFIRMATION_MISMATCH and PRIVACY_NOTICE_REQUIRED"
+        - "RequestAccountDeletion.kt: confirmationOf() -> VALIDATION_ERROR on SerializationException, including {\"confirmEmail\":...} (missing required field); CONFIRMATION_MISMATCH otherwise; the email is no longer read (accounts dropped from the primary constructor)"
+        - "RequestAccountDeletionContractTest.theOldConfirmEmailBodyIsAValidationError, aBodyThatIsNotAnAccountDeletionRequestIsAValidationError, theWordIsAcceptedInAnyCapitalisation"
+        - "ScreenLabels.TYPE_DELETE_TO_CONFIRM = \"Type DELETE to confirm\"; DeleteAccountConfirmation.kt sends AccountDeletionRequestDto(typed), untrimmed"
+    - id: D-4
+      verdict: met
+      evidence:
+        - "shared/.../api/FitnessApiClient.kt acceptPrivacyNotice: PUT profile/privacy-notice, returns ProfileDto; FitnessApiClientTest.acceptsThePrivacyNotice"
+        - "403 PRIVACY_NOTICE_REQUIRED is decoded: FitnessApiClientTest.throwsThePrivacyNoticeRequiredErrorForA403"
+        - "The router gate is PLAN-004/TASK-18, not this task"
+    - id: CP-004/BR-6
+      verdict: met
+      evidence:
+        - "One validator isDeletionConfirmed (COMP-1) is used by both DeleteAccountConfirmation.kt and RequestAccountDeletion.kt; no second way to confirm"
+    - id: requestAccountDeletion
+      verdict: met
+      evidence:
+        - "202 body {appleAccessRemoved} matches AccountDeletionAccepted: RequestAccountDeletionContractTest.theWordDeleteIsAcceptedWith202AfterTheAccountIsDisabledAndTheDeletionStarted (assertMatchesResponse on mergedOpenApiDocument())"
+        - "422 bodies match Error with codes in the merged enum (assertMatchesResponse in the 422 tests)"
+        - "The user identity comes from request.caller (the token), RequestAccountDeletion.kt start(caller)"
+  findings:
+    - id: F-1
+      severity: note
+      about: "RequestAccountDeletion.kt secondary constructor; Q-TASK-17-1"
+      text: "Q-TASK-17-1 cites SA-4, but SA-4 is about code the Architecture places in another component, not about a compile break in a component outside the paths. The shim itself is harmless: it ignores `accounts`, so the stand-in in tests/acceptance-helper (COMP-11, confirmed in sdlc/scope.yaml) now follows the new contract too. Raising it with blocking: no and needs_change_in: [COMP-11] is reasonable."
+      suggestion: "Do the proposed fast-lane change (InMemoryApi.kt:149 to RequestAccountDeletion(disabler, starter)), then remove the secondary constructor."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "RequestAccountDeletion.kt 202 answer; Q-TASK-17-2"
+      text: "The contract describes appleAccessRemoved as always true for non-Apple accounts, but this commit answers false for every account. The task description asks for exactly this until TASK-30, and nothing in the app reads the value yet, so no user sees the effect. A standing answer wasn't needed: the Plan states it."
+      suggestion: "TASK-30 must answer true for password and Google accounts before any screen shows the Apple note based on this value."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "infra/lib/observability/retention-review.sh:45 (COMP-10)"
+      text: "This script still lists confirmEmail among the fields that logs must not hold. It is outside the task's paths, and the author reported it under noticed."
+      suggestion: "A fast-lane change for COMP-10 could replace confirmEmail with confirmation, or drop it."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
