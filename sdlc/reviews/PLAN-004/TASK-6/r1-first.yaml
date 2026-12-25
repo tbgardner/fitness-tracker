@@ -1,0 +1,60 @@
+id: REV-TASK-6-r1
+type: review
+task: PLAN-004/TASK-6
+change_request: "pull request #702"
+commit: "0a539f0d6a8d45a8060ec144c7fbda3cf11751c3"
+round: 1
+date: 2026-12-25
+packet: "450775c485c417d0f57fec6a9938ee653f7a6b20c809b9aaab74257731287193"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-004/D-10
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/infra/support/pages.ts:36 reads the 'Version' line (web/privacy/privacy.html:24, '<p>Version 2026-12-25</p>')"
+        - "tests/acceptance/src/infra/support/pages.ts:48-59 maps each <h2> (privacy.html:28-80) to its <p> paragraphs, stops at </main> (privacy.html:82)"
+        - "tests/acceptance/src/infra/support/pages.ts:62-66 reads PRIVACY_NOTICE_VERSION (app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:36, 'internal const val ... = \"2026-12-25\"')"
+        - "These are the three things D-10 says TC-5.6.1 compares: meta tag, Version line, app constant, plus the new section and its paragraph"
+    - id: "TST-004 strategy (infra level)"
+      verdict: met
+      evidence:
+        - "Readers only read repository files; they need no running app and use no paid service (TST-004 levels.infra, environments: pull request)"
+        - "Smoke test has no case id, as the task's DoD asks: tests/acceptance/src/infra/harness.test.ts:102-111"
+  findings:
+    - id: F-1
+      severity: note
+      about: "tests/acceptance/src/infra/support/pages.ts:63"
+      text: "appPrivacyNoticeVersion() only looks in a file named SignUpScreen.kt. If the constant moves to another file, the reader returns undefined. TC-5.6.1 would then fail loudly, not pass falsely, so this is acceptable. The author listed it as an SA-7 choice."
+      suggestion: "None needed now. If the constant moves, search all .kt files under app/src/commonMain."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/infra/support/pages.ts:57"
+      text: "Sections hold only <p> paragraphs, not <li> items (SA-7). That is enough for TC-5.6.1 if the new 'Signing in with Apple or Google' text is written as a <p>, as D-10 says ('a section ... with the paragraph of §3.2')."
+      suggestion: "None."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

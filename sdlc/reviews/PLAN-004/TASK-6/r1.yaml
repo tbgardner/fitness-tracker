@@ -1,0 +1,59 @@
+id: REV-TASK-6-r1
+type: review
+task: PLAN-004/TASK-6
+change_request: "pull request #702"
+commit: "0a539f0d6a8d45a8060ec144c7fbda3cf11751c3"
+round: 1
+date: 2026-12-25
+packet: "450775c485c417d0f57fec6a9938ee653f7a6b20c809b9aaab74257731287193"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-004/D-10
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/infra/support/pages.ts:36 reads the 'Version' line, next to the existing meta-tag reader"
+        - "tests/acceptance/src/infra/support/pages.ts:48-59 pageSections maps each <h2> to its <p> paragraphs, stopping at </main>"
+        - "tests/acceptance/src/infra/support/pages.ts:62-66 appPrivacyNoticeVersion finds app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:36 (internal const val PRIVACY_NOTICE_VERSION = \"2026-12-25\")"
+    - id: TST-004 strategy (infra level, ownership)
+      verdict: met
+      evidence:
+        - "The change is only support code under tests/acceptance/src/infra/support plus one harness smoke test with no case id (harness.test.ts:102-112)"
+        - "It runs on every pull request in the job 'Acceptance gate (unit, contract, ui, infra)': success"
+  findings:
+    - id: F-1
+      severity: note
+      about: "tests/acceptance/src/infra/support/pages.ts:40-46 (plain)"
+      text: "plain() decodes only &nbsp; and &amp;. If the task that writes the new section 'Signing in with Apple or Google' uses an entity such as &rsquo; or &#39; for the apostrophe in \"Apple's\", the paragraph text will keep the raw entity. Then TC-5.6.1 will fail if it compares it with the §3.2 wording. Today the page has no other entities."
+      suggestion: "When TC-5.6.1 is written, decode the common entities as well (&rsquo;, &#39;, &quot;, &lt;, &gt;) or check the page uses plain characters."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/infra/support/pages.ts:15 (sections)"
+      text: "Sections hold only <p> paragraphs. A section that is all <ul> (for example 'What data we use') maps to []. This is fine for TC-5.6.1, because D-10 adds a paragraph. It is recorded under the SA-7 choices, and SA-7 covers it: an internal reader shape inside the task's paths."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

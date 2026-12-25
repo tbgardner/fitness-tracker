@@ -261,3 +261,40 @@ entries:
     is closed on PLAN-004/TASK-6''s change request as resolved by FLC-070'
   link: '#700 merged (3643f95)'
   status: to_confirm
+- id: D-18
+  at: '2026-12-25T12:26:48Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-6
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/infra/harness.test.ts'
+  link: https://github.com/tbgardner/fitness-tracker/pull/702
+  status: to_confirm
+  risk: changed tests
+- id: D-19
+  at: '2026-12-25T12:26:48Z'
+  kind: decision
+  subject: PLAN-004/TASK-6
+  text: 'Q-TASK-6-1: - **Q-TASK-6-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): The existing test
+    `harness: the verification message template fields are the recorded fields with the Fiare subject` (`harness.test.ts:58`,
+    expected fields in `support/user-pool.ts:74`) expects `from: undefined`. Since PLAN-003/TASK-26 (prod emails through SES
+    as Fiare) the template has `from: "Fiare <no-reply@fiare.app>"`, so the test fails. DoD item 2, "every existing infra
+    test passes", cannot be met until it is fixed. - Option A (recommended): a fast-lane change updates the expected `from`
+    in `user-pool.ts — decided: A fast-lane change in acceptance_tests gives each stack its own expected fields, following
+    ARCH-003 (prod sends through SES as "Fiare" from no-reply@fiare.app; dev keeps Cognito''s sender). In tests/acceptance/src/infra/support/user-pool.ts,
+    keep BEFORE_BRIEF_VERIFICATION_FIELDS exactly as it is, since it is the recorded pre-PLAN-002 data. Add a constant for
+    the prod sender fields: { emailSendingAccount: ''DEVELOPER'', from: ''Fiare <no-reply@fiare.app>'' }, citing the ARCH-003
+    decision on SES for prod mail (line 105) and the sender row in §3.2 (line 60). If the synthesised prod template has a
+    different EmailSendingAccount value, use that value and record it in the FLC. In tests/acceptance/src/infra/harness.test.ts:58,
+    fitness-dev expects { ...BEFORE_BRIEF_VERIFICATION_FIELDS, emailSubject: subject, emailVerificationSubject: subject }
+    (unchanged). fitness-prod expects the same object with the prod sender fields spread over it. Keep comparing every field
+    for both stacks, `from` included, and keep the check that the stacks are exactly [''fitness-dev'', ''fitness-prod''].
+    Change the support file''s comment to say the prod sender fields changed in PLAN-003/TASK-26. Nothing else changes. Once
+    the FLC is merged, TASK-6 merges it in with `git merge origin/main` and closes Q-TASK-6-1 as "resolved by FLC-NNN".. Why:
+    The test fails because ARCH-003 changed the prod sender on purpose, not because of a bug. Expecting the approved sender
+    per stack keeps the check as strict as before and matches what is deployed. The change sits in an existing acceptance
+    test, so a fast-lane change makes it, not this harness task. Rejected: Option A as written, one shared `from` for both
+    stacks: the dev pool still has no `from` and still uses COGNITO_DEFAULT, so the dev check would fail and prod''s emailSendingAccount
+    would still not match. Option B, no longer comparing `from`: the check would assert less and stop catching a wrong prod
+    sender. Having TASK-6 edit the test itself: its role card forbids changing an expected result in an existing test.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/702
+  status: to_confirm
+  risk: unsettled question
