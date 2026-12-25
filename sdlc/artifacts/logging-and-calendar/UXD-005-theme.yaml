@@ -1,0 +1,64 @@
+# UXD-005-theme.yaml — the theme of UXD-005: UXD-004's theme with every value unchanged, plus `muscle_picture`, the
+# values of the body outline on the exercise cards. Approved by the PM with UXD-005. The task that builds the cards copies this file
+# to contracts/theme.yaml, names it in contracts/sources.yaml and extends .github/scripts/generate-theme.py with the new block.
+id: UXD-005-theme
+type: theme
+version: 1
+status: draft
+approved_by: null
+
+themes:                  # dark only (CP-002/BR-2)
+  dark:
+    background: "#0E1013"      # every screen
+    surface: "#181B20"         # cards, the month, the day panel, set rows; muscle-group dots sit on it (ARCH-002/D-7)
+    surface_raised: "#22262D"  # inputs, secondary buttons, a day cell that has workouts
+    bar: "#14171B"             # the navigation bar and the bottom action bar
+    border: "#2C313A"          # input and card outlines, dividers
+    text: "#F2F4F5"
+    text_muted: "#A3ABB6"      # secondary lines, labels, weekday headers
+    text_secondary: "#C9CED6"  # previous performance, legend names
+    accent: "#C8F03C"          # primary actions, the current navigation entry, the selected day (filled)
+    on_accent: "#0E1013"       # text and icons on the accent
+    error: "#FF8A80"
+    focus: "#C8F03C"           # the keyboard focus ring, and the today ring (a 2 dp outline, ARCH-002/D-6)
+    categories:                # muscle groups, in the order of CP-001/BR-5; each also named in the legend and labels
+      chest: "#E8552A"
+      back: "#3D8BFF"
+      legs: "#2ED47A"
+      shoulders: "#F08FE0"
+      arms: "#F7C948"
+      core: "#ECECEC"
+
+typography:
+  families: { display: "Barlow Condensed", body: "Inter" }   # both SIL Open Font License, bundled (ARCH-002/D-11)
+  scale:                 # name, size (sp/px), weight, line height; display styles are upper case
+    - { name: display, family: display, size: 40, weight: 700, line_height: 1.0, case: upper }        # screen titles
+    - { name: headline, family: display, size: 32, weight: 700, line_height: 1.0, case: upper }       # sub-screen titles
+    - { name: title, family: display, size: 22, weight: 600, line_height: 1.15, case: upper }         # month, exercise names
+    - { name: action, family: display, size: 20, weight: 700, line_height: 1.0, case: upper }         # primary buttons
+    - { name: body, family: body, size: 16, weight: 400, line_height: 1.4 }
+    - { name: body_strong, family: body, size: 16, weight: 600, line_height: 1.4 }                    # inputs, numbers
+    - { name: small, family: body, size: 14, weight: 400, line_height: 1.4 }
+    - { name: label, family: body, size: 12, weight: 600, line_height: 1.3, case: upper, tracking: 0.08 }
+    - { name: caption, family: body, size: 12, weight: 400, line_height: 1.3 }
+  numbers: tabular       # fixed-width figures for weights, reps, scores and dates
+
+spacing: [4, 8, 12, 16, 20, 24, 32]   # dp/px steps
+shapes: { small: 10, medium: 12, large: 20, pill: 28 }      # corner radii: inputs, buttons, cards, the start button
+touch_target_min: 48     # dp; CP-001/NFR-7, CP-002/NFR-2
+today_ring: 2            # dp, the outline of today's day cell in `focus` (ARCH-002/D-6)
+dot: 6                   # dp, a muscle-group dot in a day cell; 8 in the legend and lists
+
+provider_buttons:        # "Continue with Apple" and "Continue with Google"; only these two buttons use these values
+  height: 48             # dp, the same for both (Apple's button is no smaller than another sign-in button)
+  fill: "#FFFFFF"        # Apple's "white" style, the one Apple allows on a dark background; Google's "light" theme
+  apple: { title: "#000000" }                        # logo and title in the same black; no outline
+  google: { title: "#1F1F1F", stroke: "#747775" }    # a 1 dp stroke inside; the "G" keeps its own colours
+  title: { family: "Google Sans", size: 21, weight: 500 }   # sp; 43% of the height, Apple's proportion. SIL Open Font License
+  logo_box: 24           # dp, the width kept for each logo, so that both logos and both titles start at the same place
+  logo_gap: 10           # dp between that box and the title
+
+muscle_picture:          # the body outline on an exercise card, front and back side by side
+  height: 84             # dp on phones; 64 in the wide layout's exercise list
+  neutral: "#3A414C"     # every part the exercise doesn't work
+  secondary_opacity: 0.42   # the secondary muscle group: its own colour at this opacity; the main one is at full strength
