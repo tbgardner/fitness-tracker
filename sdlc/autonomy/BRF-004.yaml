@@ -536,3 +536,15 @@ entries:
   link: sdlc/reviews/gates/FLC-074-v1-r1.yaml
   status: to_confirm
   task: TASK-22
+- id: D-43
+  at: '2026-12-25T19:06:20Z'
+  kind: flc_done
+  subject: FLC-074
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The new unit tests fail with the old
+    TestProvider.kt and pass with the new one; No log line holds a posted name or picture; The authorize page, the Cognito
+    scopes and the attribute mapping are unchanged; Lint and all existing tests pass, without TASK-22''s work; sdlc validators
+    pass; With main merged into TASK-22''s branch and this change deployed to dev, TC-1.5.1 passes there with its test unchanged,
+    or fails for another reason; Q-TASK-22-2 is closed on PLAN-004/TASK-22''s change request as resolved by FLC-074; Q-TASK-22-3
+    is closed on PLAN-004/TASK-22''s change request, citing FLC-074 and the class comment of ProviderAccountsTest'
+  link: '#746 merged (3b91c38)'
+  status: to_confirm
