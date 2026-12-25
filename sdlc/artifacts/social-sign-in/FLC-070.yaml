@@ -4,7 +4,7 @@ id: FLC-070
 version: 1
 type: maintenance          # one harness test's expectation; no product or infrastructure change
 title: "Expect the SES sender for prod in the infra harness test"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-004/Q-TASK-6-1]
 origin: >
   PLAN-004/TASK-6's Q-TASK-6-1 (needs_change_in acceptance_tests): the smoke test "harness: the verification message template fields
@@ -67,7 +67,7 @@ task:
     - "Q-TASK-6-1 is closed on PLAN-004/TASK-6's change request as resolved by FLC-070"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }   # always
   # pm: not needed for maintenance
 
 links:

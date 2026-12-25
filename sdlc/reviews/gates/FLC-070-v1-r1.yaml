@@ -1,0 +1,42 @@
+id: GATE-FLC-070-v1-r1
+type: gate
+artifact: FLC-070
+version: 1
+part: null
+round: 1
+date: 2026-12-25
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Checked the record against Fast lane rules 1-7, the fastlane card''s template fields and the Gates table (tech lead
+  only, maintenance), and its change (git diff origin/main...HEAD) against the record. The diff touches only tests/acceptance/src/infra/harness.test.ts
+  and its support file, inside COMP acceptance_tests, and does exactly what `task.change` says: PROD_SENDER_FIELDS added with
+  the ARCH-003 D-5 / §3.1 comment, BEFORE_BRIEF_VERIFICATION_FIELDS unchanged except its comment, dev expects the old object,
+  prod the same with the sender fields spread over it; all nine fields, both stack names and the test''s name are kept. The
+  values match ARCH-003 §3.1''s Sender row, D-5 and infra/test/identity/identity.test.ts:80-84. npm run test:acceptance in
+  infra/ passes here (52 of 52). Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: origin
+  text: 'The human''s answer places the Sender row in ARCH-003 §3.2; the record correctly cites §3.1 (sdlc/artifacts/custom-domain/ARCH-003.md:60)
+    and says so. No change needed.
+
+    '
+  fix: none
+- id: G-2
+  severity: note
+  where: task.definition_of_done[0]
+  text: '"Failed before the change" rests on the record''s measurement on main at 04151d4 (51 of 52, fitness-prod emailSendingAccount
+    and from only); this gate did not rerun the old test. The before values (COGNITO_DEFAULT, undefined) and the synthesised
+    prod values (DEVELOPER, "Fiare <no-reply@fiare.app>") agree with infra/test/identity/identity.test.ts:40,83-84, so the
+    claim is consistent.
+
+    '
+  fix: none
+earlier_findings: []
+needs_human: null
