@@ -1,0 +1,68 @@
+id: REV-TASK-15-r2
+type: review
+task: PLAN-004/TASK-15
+change_request: "pull request #755"
+commit: "1113fc161a8485781958d88d13e92c0ecc56b14d"
+round: 2
+date: 2026-12-25
+packet: "8032887b4b5801675bbcbd099bce226a9fbedd7d655c2e48eaabac528083382b"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Android and web builds (web size, theme)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)", "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # the task assigns no cases; acceptance gate success
+  contract: pass           # check-contracts.py in "sdlc validators": success; diff of contracts/ARCH-004.openapi.yaml with sdlc/artifacts/social-sign-in/ARCH-004.openapi.yaml prints nothing
+  security_scan: pass      # no separate job reported; pr-pipeline success
+  scope: pass              # 9 files: backend/** (COMP-6), shared/** (COMP-1), contracts/** (COMP-11); no tests/acceptance/src change
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # the task covers no AC
+  test_cases: []            # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "contracts/ARCH-004.openapi.yaml:141-149 (PrivacyNoticeRequired) and :42-43 (403 on getProfile), byte-identical to the approved delta"
+        - "backend/src/test/kotlin/io/github/tbgardner/fitness/backend/api/MergedOpenApi.kt:27-31 and shared/src/jvmTest/kotlin/io/github/tbgardner/fitness/shared/api/MergedOpenApi.kt:27-31 add the delta's components.responses to the merged document"
+    - id: D-5
+      verdict: met
+      evidence:
+        - "contracts/ARCH-004.openapi.yaml:174-180 (AccountDeletionRequest.confirmation) and :195-210 (Error enum with CONFIRMATION_MISMATCH and PRIVACY_NOTICE_REQUIRED, without EMAIL_MISMATCH)"
+        - "MergedOpenApiTest.kt:30 (both modules) asserts that the merged AccountDeletionRequest has confirmation"
+  findings:
+    - id: F-3
+      severity: note
+      about: "ARCH-004 §6 / D-4 and the merged document"
+      text: >-
+        Carried from round 1. TASK-17 and TASK-18 must accept 403 PRIVACY_NOTICE_REQUIRED on every operation except
+        acceptPrivacyNotice and requestAccountDeletion, because the delta doesn't list 403 on those operations.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "MergedOpenApi.kt in backend and shared"
+      text: "Carried from round 1. The loader is copied into both modules, so the two copies must be kept the same."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - id: F-1
+    evidence: >-
+      MergedOpenApiTest.kt:18-29 (both modules) now reads the product and delta definitions of POST /profile/deletion. It
+      asserts that the product's definition covers CP-001/US-3.AC-2 and has no 202 content (true at contracts/openapi.yaml:37,44).
+      It then asserts before != fromDelta and fromDelta == after. A merge that kept existing methods would leave after == before,
+      so assertEquals(fromDelta, after) would fail. The test now shows a real replacement.
+  - id: F-2
+    evidence: "MergedOpenApi.kt:12 (both modules) now says 'The delta's info, servers and security win', which matches line 21."
