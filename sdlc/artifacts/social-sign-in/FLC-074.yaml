@@ -4,7 +4,7 @@ id: FLC-074
 version: 1
 type: maintenance          # test tooling of the dev stack only; no AC, rule or NFR states it and no product behaviour changes
 title: "Let the test provider pass on a posted name and picture"
-status: approved                    # draft | in_review | approved | done | rejected
+status: done                        # draft | in_review | approved | done | rejected — done 2026-12-25: #746 merged (3b91c38)
 resolves_questions: [PLAN-004/Q-TASK-22-2, PLAN-004/Q-TASK-22-3]
 origin: >
   PLAN-004/TASK-22's Q-TASK-22-2 (needs_change_in COMP-13, blocking: no). TC-1.5.1 needs a Google account with the name 'Test Provider'
