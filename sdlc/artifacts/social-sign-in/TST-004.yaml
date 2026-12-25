@@ -96,7 +96,7 @@ strategy:
     - >-
       dev (`fitness-dev`: pool, sign-in address `auth.dev.fiare.app`, the stand-in) — integration and e2e tests in the post-deployment
       job of a deploy run started by hand from `main`, with the test role, as in TST-001; the new-user cases in the
-      `dev-destructive` job (weekly on the first four Mondays of a month, plus one reserve run by hand a month); the real
+      `dev-destructive` job (weekly on the first four Mondays of a month, plus one reserve run by hand a month, only when the count shows at least 6 units left); the real
       Apple and Google providers stay in the dev pool for the manual checks
     - >-
       prod (`fitness-prod`) — no automated test signs in or uses an account; the PM's manual acceptance and the count of
@@ -160,7 +160,8 @@ strategy:
   nfr_approach:
     CP-004/NFR-1: >-
       Cost estimate in ARCH-004 §11 and Cost Explorer review after the first dev run; at test time the stand-in's cap of 45
-      billed users a month (9 + 6 + 6 x 5) and the rule that new-user cases run only in `dev-destructive`, which reads the
+      billed users a month (10 fixed ids + 6 + 6 x 4 planned runs = 40; a reserve fifth run starts only when the count
+      shows at least 6 units left) and the rule that new-user cases run only in `dev-destructive`, which reads the
       count before it starts. No case verifies it.
     CP-004/NFR-2: >-
       The secret-check script in the pull-request pipeline (`check-secrets.sh` with its fixture test), log assertions in
