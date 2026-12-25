@@ -6,7 +6,7 @@ id: TST-005
 type: test
 title: "Fiare — quicker workout logging and a clearer calendar"
 version: 1
-status: draft
+status: approved
 parents:
   - id: CP-005
     version: 1   # cases are written from this
@@ -18,7 +18,7 @@ created: 2026-12-25
 updated: 2026-12-25
 approvals:
   cases: { by: "Tiberiu Gradinariu", at: 2026-12-25 }       # PM
-  strategy: { by: null, at: null }    # tech lead
+  strategy: { by: "Tiberiu Gradinariu (tech lead)", at: 2026-12-25 }    # tech lead
 
 strategy:
   levels:

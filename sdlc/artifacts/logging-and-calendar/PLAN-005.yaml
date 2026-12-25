@@ -2,7 +2,7 @@ id: PLAN-005
 type: plan
 title: Fiare — quicker workout logging and a clearer calendar
 version: 1
-status: draft
+status: approved
 parents:
 - id: ARCH-005
   version: 1
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-25'
 updated: '2026-12-25'
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu (tech lead)"
+approved_at: 2026-12-25
 milestones:
 - id: MS-1
   name: 'Walking skeleton: rules and API'
