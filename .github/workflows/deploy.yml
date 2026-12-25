@@ -40,6 +40,11 @@ on:
         required: false
         default: ''
         type: string
+      dev_web_real_providers:
+        description: "Deploy the dev web app with the real Apple and Google buttons (testProviders off), for the manual real-account checks (ARCH-004 §10.2, PLAN-004/TASK-39). The acceptance tests and prod don't run. The next deployment turns the test providers back on."
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -68,6 +73,7 @@ jobs:
       - id: diff
         env:
           BEFORE_SHA: ${{ github.event.before }}
+          DEV_WEB_REAL_PROVIDERS: ${{ inputs.dev_web_real_providers }}
           GH_TOKEN: ${{ github.token }}
         run: |
           class=code
@@ -103,7 +109,9 @@ jobs:
               app) echo "Only the app changed: nothing is built or deployed. Dev's web app follows with the next deployment; start this workflow by hand to deploy it now (FLC-072)." ;;
               tests) echo "Only records and acceptance tests changed: nothing is built or deployed. Start this workflow by hand to run the acceptance tests (FLC-054)." ;;
               *)
-                if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+                if [ "$DEV_WEB_REAL_PROVIDERS" = true ]; then
+                  echo "Manual run with dev_web_real_providers: dev's web app is built with the real Apple and Google buttons (testProviders off). The acceptance tests and prod do not run. The next deployment turns the test providers back on."
+                elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
                   echo "Manual run: build, deploy to dev, acceptance tests, then prod if they pass and deploy_prod is ticked."
                 else
                   echo "Code changed: build and deploy to dev. The acceptance tests and prod run only when this workflow is started by hand (FLC-054)."
@@ -193,6 +201,7 @@ jobs:
       - name: Build the web app for dev
         env:
           OUTPUTS: ${{ runner.temp }}/cdk-outputs.json
+          REAL_PROVIDERS: ${{ inputs.dev_web_real_providers }}
         run: |
           output() {
             value=$(jq -r --arg key "$1" '.["fitness-dev"][$key] // empty' "$OUTPUTS")
@@ -204,10 +213,12 @@ jobs:
           api_url=$(output ApiUrl)
           web_url=$(output WebAppUrl)
           auth_domain=$(output AuthDomain)
-          # ARCH-004 D-7: the redirect address comes from infra/lib/config.ts. The deployed web app has no testProviders setting.
+          # ARCH-004 D-7: the redirect address comes from infra/lib/config.ts. ARCH-004 §10, TST-004 e2e strategy: the dev web app is built
+          # with testProviders on for the automated tests, unless the run sets dev_web_real_providers (manual real-account checks).
           redirects=$(cd "$GITHUB_WORKSPACE/infra" && npx ts-node --prefer-ts-exts bin/app-redirects.ts dev)
           web_redirect_url=$(jq -r '.webRedirectUrl // empty' <<< "$redirects")
           if [ -z "$web_redirect_url" ]; then echo "::error::the web redirect address is missing" >&2; exit 1; fi
+          mapfile -t test_providers < <(.github/scripts/dev-web-properties.sh)
           ./gradlew :app:wasmJsBrowserDistribution \
             -Pfitness.region="${user_pool_id%%_*}" \
             -Pfitness.userPoolId="$user_pool_id" \
@@ -215,7 +226,8 @@ jobs:
             -Pfitness.apiUrl="$api_url" \
             -Pfitness.webUrl="$web_url" \
             -Pfitness.authDomain="$auth_domain" \
-            -Pfitness.redirectUrl="$web_redirect_url"
+            -Pfitness.redirectUrl="$web_redirect_url" \
+            "${test_providers[@]}"
       - name: Upload the web app to dev
         working-directory: infra
         run: >-
@@ -244,6 +256,7 @@ jobs:
     # deployment stops the tests, as before. (The `tests` steps below, FLC-032, serve no push any more; kept for a later return.)
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+      && !inputs.dev_web_real_providers
       && ((needs.changes.outputs.class == 'code' && needs.deploy-dev.result == 'success')
       || needs.changes.outputs.class == 'tests')
     runs-on: ubuntu-latest
@@ -431,7 +444,7 @@ jobs:
     # FLC-054: only in a manual run with deploy_prod ticked.
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && needs.changes.outputs.class == 'code'
-      && github.event_name == 'workflow_dispatch' && inputs.deploy_prod
+      && github.event_name == 'workflow_dispatch' && inputs.deploy_prod && !inputs.dev_web_real_providers
       && needs.deploy-dev.result == 'success'
       && (needs.acceptance-dev.result == 'success'
       || (github.event_name == 'workflow_dispatch' && inputs.override_reason != ''))

@@ -37,6 +37,14 @@ has "$work/dev.properties" "-Pfitness.authDomain=auth.dev.example.com"
 has "$work/dev.properties" "-Pfitness.redirectUrl=fiare://auth/callback"
 has "$work/dev.properties" "-Pfitness.testProviders=true"
 
+# The deployed dev web app: testProviders on, unless the run sets dev_web_real_providers (ARCH-004 §10). Prod's web build never has it.
+[ "$(REAL_PROVIDERS= .github/scripts/dev-web-properties.sh)" = "-Pfitness.testProviders=true" ] || fail "dev web build, input unset"
+[ "$(REAL_PROVIDERS=false .github/scripts/dev-web-properties.sh)" = "-Pfitness.testProviders=true" ] || fail "dev web build, input false"
+[ -z "$(REAL_PROVIDERS=true .github/scripts/dev-web-properties.sh)" ] || fail "dev web build with real providers must have no testProviders"
+[ "$(grep -c 'fitness.testProviders' .github/workflows/deploy.yml)" = 0 ] || fail "deploy.yml sets testProviders outside dev-web-properties.sh"
+grep -q 'bin/app-redirects.ts prod' .github/workflows/deploy.yml || fail "the prod web build step moved: update this check"
+if sed -n '/app-redirects.ts prod/,/Upload the web app to prod/p' .github/workflows/deploy.yml | grep -q 'dev-web-properties\|testProviders'; then fail "the prod web build has testProviders"; fi
+
 # The store builds: no testProviders, and the sign-in settings are required.
 export GITHUB_REF_NAME=v1.2.3 GITHUB_RUN_NUMBER=7 GITHUB_ENV="$work/env" GITHUB_REPOSITORY=example/repo
 HOME="$work/home" mkdir -p "$work/home"
