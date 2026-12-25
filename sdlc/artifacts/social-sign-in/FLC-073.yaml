@@ -4,7 +4,7 @@ id: FLC-073
 version: 1
 type: maintenance          # a response header of the dev-only test provider; no AC, rule or NFR states it and no product behaviour changes
 title: "Let the test provider's page redirect to the fiare: callback"
-status: approved                 # draft | in_review | approved | done | rejected
+status: done                     # draft | in_review | approved | done | rejected — done 2026-12-25: #737 merged (26e072b)
 resolves_questions: [PLAN-004/Q-TASK-9-1]
 origin: >
   PLAN-004/TASK-9's Q-TASK-9-1 (needs_change_in COMP-13, blocking: no). The test provider's page (ARCH-004 D-8) is sent with the content
