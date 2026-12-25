@@ -1,10 +1,10 @@
 package io.github.tbgardner.fitness.acceptance.joining
 
 import io.github.tbgardner.fitness.acceptance.support.ApiOf
+import io.github.tbgardner.fitness.acceptance.support.App
 import io.github.tbgardner.fitness.acceptance.support.CASE_PASSWORD
 import io.github.tbgardner.fitness.acceptance.support.FixedAccounts
 import io.github.tbgardner.fitness.acceptance.support.FixedProviderAccount
-import io.github.tbgardner.fitness.acceptance.support.JOIN_WORKOUT_DAY
 import io.github.tbgardner.fitness.acceptance.support.NOTICE_REQUIRED_CODE
 import io.github.tbgardner.fitness.acceptance.support.PRIVACY_NOTICE_VERSION
 import io.github.tbgardner.fitness.acceptance.support.ProviderAccounts
@@ -24,6 +24,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.SignInProvider
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -60,7 +61,6 @@ class JoinAccountsTest {
             // and no second account exists for the email: the Google identity is on the password account, not on an account of its own
             val account = assertNotNull(ProviderAccounts.read(google.email), "the password account")
             assertTrue(account.identities.any { it.providerName == "TestGoogle" }, "the Google identity is linked to the password account")
-            assertEquals(password.sub, account.sub, "the password account kept its sub")
             // and no notice step is shown
             assertEquals(200, googleApp.raw("GET", "/profile").status, "no notice step: the profile is readable")
         }
@@ -81,7 +81,6 @@ class JoinAccountsTest {
             appleApp.api().use { assertInAccountWithWorkout(appleApp.client, it, password.sub, "TC-3.2.1") }
             val account = assertNotNull(ProviderAccounts.read(apple.email), "the password account")
             assertTrue(account.identities.any { it.providerName == "TestApple" }, "the Apple identity is linked to the password account")
-            assertEquals(password.sub, account.sub, "the password account kept its sub")
         }
     }
 
@@ -96,7 +95,7 @@ class JoinAccountsTest {
             )
 
             // When the user logs in with joined@example.com and their password
-            val again = io.github.tbgardner.fitness.acceptance.support.App()
+            val again = App()
             val result = again.client.signIn(google.email, CASE_PASSWORD)
 
             // Then they are logged in to the same account, with the same workout
@@ -120,7 +119,8 @@ class JoinAccountsTest {
             val appleApp = ProviderApp()
             val result = appleApp.signIn(SignInProvider.Apple, appleAccount)
 
-            // Then they are logged in to the same account, with the same workout, and no second account exists
+            // Then they are logged in to the same account (the same sub in assertInAccountWithWorkout is the proof that no second
+            // account exists, TST-004/Q-2), with the same workout
             assertIs<AuthResult.Success<*>>(result, "the Apple sign-in")
             appleApp.api().use { assertInAccountWithWorkout(appleApp.client, it, sub, "TC-3.5.1") }
             val account = assertNotNull(ProviderAccounts.read(both.userName), "the Google account")
@@ -152,10 +152,13 @@ class JoinAccountsTest {
             // Then a second account with no workouts exists
             assertNotEquals(password.sub, appleApp.client.sessionSub(), "the Apple session is in another account")
             appleApp.api().use {
-                assertTrue(it.listWorkouts(JOIN_WORKOUT_DAY, JOIN_WORKOUT_DAY).isEmpty(), "the new account has no workouts")
+                // The API lists at most 62 days at a time: the window holds the password account's workout day; the records cover all time
+                val window = it.listWorkouts(LocalDate(2025, 2, 1), LocalDate(2025, 4, 3))
+                assertTrue(window.isEmpty(), "the new account has no workouts: $window")
+                assertTrue(it.listPersonalRecords().isEmpty(), "the new account has no records")
             }
             // and the password account stays as it was, with its workout
-            val again = io.github.tbgardner.fitness.acceptance.support.App()
+            val again = App()
             assertIs<AuthResult.Success<*>>(again.client.signIn(passwordEmail, CASE_PASSWORD), "the password account still logs in")
             ApiOf(again).use { assertInAccountWithWorkout(again.client, it, password.sub, "TC-7.3.1") }
             val account = assertNotNull(ProviderAccounts.read(passwordEmail), "the password account")

@@ -20,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import org.junit.Assume
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -51,6 +52,13 @@ class DroppedSignUpTest {
         }
 
         private suspend fun build(): VictimState {
+            // New-user case (ARCH-004 D-8, §11.2): deleting and re-creating the stand-in user bills a new Cognito user each run, so it
+            // runs only in the dev-destructive job, which sets ACCEPTANCE_DEV_DESTRUCTIVE=true (PLAN-004/TASK-38 turns it on). The deploy
+            // job's integrationTest runs every class of this source set, so without the switch this scenario is skipped.
+            Assume.assumeTrue(
+                "new-user case: runs only in the dev-destructive job (ACCEPTANCE_DEV_DESTRUCTIVE=true)",
+                System.getenv("ACCEPTANCE_DEV_DESTRUCTIVE") == "true",
+            )
             // The run begins by deleting what the last left (ARCH-004 D-8): the owner's provider user, then the sign-up
             ProviderAccounts.deleteIfExists("TestGoogle_$ACCOUNT_ID")
             UserPoolAdmin.delete(EMAIL)
