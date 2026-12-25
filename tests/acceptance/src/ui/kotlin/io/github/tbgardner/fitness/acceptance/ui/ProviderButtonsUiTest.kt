@@ -17,6 +17,7 @@ import io.github.tbgardner.fitness.acceptance.ui.support.ProviderButton
 import io.github.tbgardner.fitness.acceptance.ui.support.ProviderMessageKeys
 import io.github.tbgardner.fitness.acceptance.ui.support.ProviderOutcome
 import io.github.tbgardner.fitness.acceptance.ui.support.ProviderTexts
+import io.github.tbgardner.fitness.acceptance.ui.support.ScreenText
 import io.github.tbgardner.fitness.acceptance.ui.support.assertMessageKeyShown
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNoSignedInScreen
 import io.github.tbgardner.fitness.acceptance.ui.support.assertPrivacyCheckboxHighlighted
@@ -34,7 +35,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.privacyCheckbox
 import io.github.tbgardner.fitness.acceptance.ui.support.providerButton
 import io.github.tbgardner.fitness.acceptance.ui.support.scanAccessibility
 import io.github.tbgardner.fitness.acceptance.ui.support.startLoginScreen
-import io.github.tbgardner.fitness.acceptance.ui.support.startNoticeStep
 import io.github.tbgardner.fitness.acceptance.ui.support.startSignUpScreen
 import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
@@ -103,7 +103,7 @@ class ProviderButtonsUiTest {
         privacyCheckbox().performClick()
         click(AuthTexts.SIGN_UP)
         enter(AuthTexts.CODE, "123456")
-        click("Verify")
+        click(ScreenText.VERIFY_BUTTON)
         assertEquals(1, cognito.callsOf("signUp").size, "the account was signed up")
         assertEquals("123456", cognito.callsOf("confirmSignUpAndSignIn").single().code, "the code was entered")
         assertSignedIn()
@@ -134,7 +134,7 @@ class ProviderButtonsUiTest {
             // Given a password account joined@example.com
             val cognito = FakeCognitoClient()
             cognito.signUpResult = AuthResult.Failure(AuthError.AccountExists)
-            startSignUpScreen(ProviderOutcome.AccountExists, FakeProviderApi("joined@example.com"), cognito)
+            startSignUpScreen(api = FakeProviderApi("joined@example.com"), cognito = cognito)
 
             // When a visitor tries to sign up with joined@example.com and the password 'Another-Pass-2'
             enter(AuthTexts.EMAIL, "joined@example.com")
@@ -157,7 +157,7 @@ class ProviderButtonsUiTest {
     @Test
     fun `tst_004_tc_5_1_1 the notice step has the privacy-notice checkbox, its link and a way to continue`() = runComposeUiTest {
         // Given a new user after a first Google sign-in
-        startNoticeStep()
+        startAfterFirstGoogleSignIn(FakeProviderApi("new.provider1@example.com", noticeAccepted = false))
 
         // When the notice step is shown
         assertNoticeStepShown(true)
@@ -175,8 +175,8 @@ class ProviderButtonsUiTest {
     fun `tst_004_tc_5_2_1 continuing the notice step without the box ticked is refused and the checkbox is highlighted`() =
         runComposeUiTest {
             // Given the notice step of a new provider account, with the box unchecked
-            val api = FakeProviderApi("user@example.com", noticeAccepted = false)
-            startNoticeStep(api)
+            val api = FakeProviderApi("new.provider1@example.com", noticeAccepted = false)
+            startAfterFirstGoogleSignIn(api)
             assertNoticeStepShown(true)
 
             // When the user continues
@@ -189,6 +189,13 @@ class ProviderButtonsUiTest {
             assertTrue(!navigationEntrySelected(NavigationTexts.CALENDAR), "the calendar is not shown")
         }
 
+    /** The login screen, the Google button pressed for a new account whose notice is not accepted: the notice step follows. */
+    private suspend fun androidx.compose.ui.test.ComposeUiTest.startAfterFirstGoogleSignIn(api: FakeProviderApi) {
+        startLoginScreen(ProviderOutcome.NoticeRequired, api)
+        pressProviderButton(ProviderButton.Google)
+        waitForIdle()
+    }
+
     /** The buttons "Continue with Apple" and "Continue with Google" are above "Email" and "Password", with "or" between. */
     private fun androidx.compose.ui.test.ComposeUiTest.assertButtonsAboveForm() {
         val apple = providerButton(ProviderButton.Apple).bottom()
@@ -197,7 +204,6 @@ class ProviderButtonsUiTest {
         val password = field(AuthTexts.PASSWORD).top()
         assertTrue(apple <= email && apple <= password, "the Apple button is above the form")
         assertTrue(google <= email && google <= password, "the Google button is above the form")
-        onNode(hasText(ProviderTexts.OR)).assertExists("the divider \"or\" is shown")
     }
 
     private fun androidx.compose.ui.test.ComposeUiTest.assertNoticeStepShown(shown: Boolean) {

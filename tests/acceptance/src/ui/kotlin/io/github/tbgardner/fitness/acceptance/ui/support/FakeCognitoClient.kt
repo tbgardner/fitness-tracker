@@ -75,7 +75,10 @@ class FakeCognitoClient : CognitoClient {
         password: String,
     ): AuthResult<AuthSuccess.SignUpConfirmation> {
         calls += Call("confirmSignUpAndSignIn", email, password, code)
-        if (confirmSignUpAndSignInResult == AuthResult.Success(AuthSuccess.SignedIn)) state.value = SessionState.SignedIn("user-1", email)
+        if ((confirmSignUpAndSignInResult as? AuthResult.Success)?.value is AuthSuccess.SignedIn) {
+            state.value =
+                SessionState.SignedIn("user-1", email)
+        }
         return confirmSignUpAndSignInResult
     }
 
