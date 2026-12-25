@@ -1,21 +1,21 @@
 # TST-004 — acceptance test design for sign in with Apple and Google
-# Cases part (run 3a), written from CP-004 v1 only (black-box). The strategy part and each case's `level` are added by
+# Cases part (run 3a), written from CP-004 v2 only (black-box). The strategy part and each case's `level` are added by
 # run 3c, after the Architecture is approved.
 
 id: TST-004
 type: test
 title: "Fiare — sign in with Apple and Google"
-version: 1
+version: 2
 status: draft
 parents:
   - id: CP-004
-    version: 1   # cases are written from this
+    version: 2   # cases are written from this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test-design agent)"
 created: 2026-12-25
 updated: 2026-12-25
 approvals:
-  cases: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }       # PM
+  cases: { by: null, at: null }       # PM
   strategy: { by: null, at: null }    # tech lead
 
 test_cases:
@@ -73,6 +73,13 @@ test_cases:
     given: "A new user whose Google account has the name 'Test Provider' and a profile photo, and the email new.provider1@example.com."
     when: "They finish the sign-in and accept the notice step, so the account is created."
     then: "The only things stored about the user from the provider are the email address and the provider's id for the user: the name and the photo are not stored anywhere in the account's records."
+  - id: TC-1.5.2
+    verifies: [CP-004/US-1.AC-5, CP-004/NFR-4]
+    kind: positive
+    level: null
+    given: "A new user who signs in with Apple and shares the email new.apple@example.com."
+    when: "They accept the notice step, so the account is created."
+    then: "The only things stored about the user from Apple are the email address, Apple's id for the user and Apple's refresh token."
 
   # ---- US-2: log in again with Apple or Google ----
   - id: TC-2.1.1
@@ -286,7 +293,7 @@ test_cases:
     level: null
     given: "The privacy notice at its address."
     when: "A user opens it."
-    then: "It is a new version with a new date, and it names Apple and Google and says what they are used for: signing in, and that Fiare takes only the email address and the provider's id from them."
+    then: "It is a new version with a new date, and it names Apple and Google and says what they are used for: signing in, and that Fiare takes only the email address and the provider's id from them, and from Apple also a token that it keeps only to end its access to the user's Apple account when they delete their Fiare account."
 
   # ---- US-6: delete an account made with Apple or Google ----
   - id: TC-6.1.1
@@ -319,6 +326,13 @@ test_cases:
     given: "A logged-in user with an Apple account (returning.apple@example.com, one logged workout) who typed DELETE."
     when: "The deletion completes."
     then: "The user is logged out and can no longer log in to that account. Their account, workout and custom exercises are no longer retrievable by anyone, and Fiare no longer appears in the apps the user has signed in to with Apple."
+  - id: TC-6.3.2
+    verifies: [CP-004/US-6.AC-3, CP-004/NFR-4]
+    kind: positive
+    level: null
+    given: "A logged-in user with an Apple account (returning.apple@example.com), whose Apple refresh token Fiare stores, who typed DELETE."
+    when: "The deletion completes."
+    then: "Fiare no longer stores a refresh token for that Apple account."
   - id: TC-6.4.1
     verifies: [CP-004/US-6.AC-4]
     kind: positive
@@ -330,7 +344,7 @@ test_cases:
     verifies: [CP-004/US-6.AC-5]
     kind: negative
     level: null
-    given: "A logged-in Apple user who typed DELETE, and Apple does not accept the end of Fiare's access (Apple is down, or the token is already revoked)."
+    given: "A logged-in Apple user who typed DELETE, and Apple does not accept the end of Fiare's access (Apple is down, or it refuses the request)."
     when: "The deletion runs."
     then: "The account and its data are deleted anyway, and the app says that the user can remove Fiare in their Apple account settings."
 
@@ -364,3 +378,7 @@ changelog:
     date: 2026-12-25
     author: "AI (test-design agent)"
     change: Initial test cases from CP-004 v1 (cases part; strategy and levels follow the Architecture)
+  - version: 2
+    date: 2026-12-25
+    author: "AI (Claude, project thread)"
+    change: Follows CP-004 v2 (Apple's refresh token may be stored) - TC-1.5.2 and TC-6.3.2 are new, TC-5.6.1 has the notice's new text; TC-6.5.1 drops the revoked token, which Apple's revoke call accepts
