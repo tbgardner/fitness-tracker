@@ -1,0 +1,75 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-6's Q-TASK-6-1.
+
+id: FLC-070
+version: 1
+type: maintenance          # one harness test's expectation; no product or infrastructure change
+title: "Expect the SES sender for prod in the infra harness test"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-004/Q-TASK-6-1]
+origin: >
+  PLAN-004/TASK-6's Q-TASK-6-1 (needs_change_in acceptance_tests): the smoke test "harness: the verification message template fields
+  are the recorded fields with the Fiare subject" (tests/acceptance/src/infra/harness.test.ts:58) expects the same sender fields in
+  both stacks. Since PLAN-003/TASK-26 (#643) the prod user pool sends through SES, so the test fails on main, and TASK-6's definition
+  of done needs every infra test to pass. The human's answer: each stack gets its own expected fields, following ARCH-003 D-5 (prod
+  sends through SES as "Fiare" from no-reply@fiare.app; dev has none of it) and the Sender row of its address table. The answer
+  places that row in §3.2; it is in §3.1 (line 60).
+  Measured on main at 04151d4 with `npm run test:acceptance`: 51 of 52 tests pass and this one fails, for fitness-prod only.
+  Expected emailSendingAccount COGNITO_DEFAULT and from undefined; the synthesised template has DEVELOPER and
+  "Fiare <no-reply@fiare.app>", the values the answer gives. The other seven fields are equal.
+created: 2026-12-25
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []             # a harness smoke test; it belongs to no case
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the prod sender is ARCH-003 D-5, already approved and built
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one test and its support file
+
+artifact_changes: []
+
+task:
+  id: FLC-070/TASK-1
+  title: "Expect the SES sender for prod in the infra harness test"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # acceptance tests, hands-off run mode (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "ARCH-003 §3.1 (Sender row) and §4 D-5"
+    - "tests/acceptance/src/infra/harness.test.ts: Infra harness: user pool assertion"
+    - "tests/acceptance/src/infra/support/user-pool.ts: BEFORE_BRIEF_VERIFICATION_FIELDS"
+  change: >
+    1. tests/acceptance/src/infra/support/user-pool.ts: add the constant PROD_SENDER_FIELDS, { emailSendingAccount: 'DEVELOPER',
+    from: 'Fiare <no-reply@fiare.app>' }, with a comment citing ARCH-003 D-5 and §3.1. The comment of
+    BEFORE_BRIEF_VERIFICATION_FIELDS says that PLAN-003/TASK-26 changed the prod sender fields; the constant itself stays as it is.
+    2. tests/acceptance/src/infra/harness.test.ts: in the test named in `origin`, fitness-dev expects the same object as before;
+    fitness-prod expects that object with PROD_SENDER_FIELDS spread over it. The test still compares all nine fields of both stacks,
+    `from` included, and still requires the stacks to be exactly fitness-dev and fitness-prod. Its name stays. Nothing else changes.
+  definition_of_done:
+    - "The harness test failed before the change, on fitness-prod's emailSendingAccount and from only, and passes after it"
+    - "BEFORE_BRIEF_VERIFICATION_FIELDS has the same values as before"
+    - "Every infra acceptance test passes (npm run test:acceptance in infra/), without TASK-6's work"
+    - "sdlc validators pass"
+    - "With main merged into TASK-6's branch, every existing infra acceptance test passes there"
+    - "Q-TASK-6-1 is closed on PLAN-004/TASK-6's change request as resolved by FLC-070"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

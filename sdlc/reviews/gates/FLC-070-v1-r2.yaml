@@ -1,0 +1,40 @@
+id: GATE-FLC-070-v1-r2
+type: gate
+artifact: FLC-070
+version: 1
+part: null
+round: 2
+date: 2026-12-25
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Second reviewer, because the change edits an existing acceptance test''s support code. Checked the record against
+  Fast lane rules 1-7 and the template, and the diff (git diff origin/main...HEAD) against `task.change`. The diff stays in
+  the record and tests/acceptance/src/infra/ (acceptance_tests). The changed test checks no less than before: it still compares
+  all nine verification-template fields of each stack with strict equality, still requires exactly fitness-dev and fitness-prod,
+  and keeps its name. Dev''s expectation is unchanged. Prod''s now pins emailSendingAccount DEVELOPER and from "Fiare <no-reply@fiare.app>",
+  the values of ARCH-003 §3.1 (Sender row, line 60) and D-5, and of infra/test/identity/identity.test.ts:40,83-84. BEFORE_BRIEF_VERIFICATION_FIELDS
+  keeps its values (only its comment changed). No security, data, cost or account impact: the test reads the synthesised template
+  only. npm run test:acceptance in infra/ passes here, 52 of 52. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.definition_of_done[0]
+  text: 'This round, like round 1, did not rerun the old test (doing so would change files in the checkout). The record''s
+    measurement on main at 04151d4 (prod fails on emailSendingAccount and from only) agrees with the synthesised prod values
+    the new test now pins and with infra/test/identity/identity.test.ts, so the before-state is consistent.
+
+    '
+  fix: none
+earlier_findings:
+- id: GATE-FLC-070-v1-r1/G-1
+  resolved: true
+  evidence: 'Note only: the record cites §3.1, where the Sender row is (ARCH-003.md:60). Nothing to fix.'
+- id: GATE-FLC-070-v1-r1/G-2
+  resolved: true
+  evidence: 'Note only; re-checked here (G-1): consistent with identity.test.ts:40,83-84.'
+needs_human: null
