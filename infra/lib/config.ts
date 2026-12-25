@@ -53,3 +53,13 @@ export const ADDRESSES: Record<EnvironmentName, AddressSettings> = {
     sender: `Fiare <no-reply@${DOMAIN}>`,
   },
 };
+
+/**
+ * ARCH-004 D-7: where the browser sheet returns to after a provider sign-in. Android and iOS share one callback; the web
+ * returns to its own root address. Passed to the app builds as build configuration (ARCH-004 §3.1), never as a secret.
+ */
+export const MOBILE_REDIRECT_ADDRESS = 'fiare://auth/callback';
+
+export function webRedirectAddress(environment: EnvironmentName): string {
+  return `https://${ADDRESSES[environment].webHost}/`;
+}

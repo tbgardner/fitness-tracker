@@ -203,12 +203,17 @@ jobs:
           app_client_id=$(output WebAppClientId)
           api_url=$(output ApiUrl)
           web_url=$(output WebAppUrl)
+          auth_domain=$(output AuthDomain)
+          # ARCH-004 D-7: the redirect address comes from infra/lib/config.ts. The deployed web app has no testProviders setting.
+          web_redirect_url=$(cd "$GITHUB_WORKSPACE/infra" && npx ts-node --prefer-ts-exts bin/app-redirects.ts dev | jq -r .webRedirectUrl)
           ./gradlew :app:wasmJsBrowserDistribution \
             -Pfitness.region="${user_pool_id%%_*}" \
             -Pfitness.userPoolId="$user_pool_id" \
             -Pfitness.appClientId="$app_client_id" \
             -Pfitness.apiUrl="$api_url" \
-            -Pfitness.webUrl="$web_url"
+            -Pfitness.webUrl="$web_url" \
+            -Pfitness.authDomain="$auth_domain" \
+            -Pfitness.redirectUrl="$web_redirect_url"
       - name: Upload the web app to dev
         working-directory: infra
         run: >-
@@ -218,8 +223,10 @@ jobs:
       # address and the web app address. Not secrets (the apps ship them); no account id. Kept 90 days for the nightly iOS run.
       - name: Dev stack configuration for the acceptance tests
         run: |
-          jq '."fitness-dev" | {userPoolId: .UserPoolId, mobileAppClientId: .MobileAppClientId, webAppClientId: .WebAppClientId, apiUrl: .ApiUrl, webAppUrl: .WebAppUrl, authDomain: .AuthDomain}' \
-            "$RUNNER_TEMP/cdk-outputs.json" > infra/dev-stack.json
+          jq '."fitness-dev" | {userPoolId: .UserPoolId, mobileAppClientId: .MobileAppClientId, webAppClientId: .WebAppClientId, apiUrl: .ApiUrl, webAppUrl: .WebAppUrl, authDomain: .AuthDomain, testProviderUrl: .TestProviderUrl}' \
+            "$RUNNER_TEMP/cdk-outputs.json" > "$RUNNER_TEMP/dev-stack-outputs.json"
+          (cd infra && npx ts-node --prefer-ts-exts bin/app-redirects.ts dev) > "$RUNNER_TEMP/dev-redirects.json"
+          jq -s 'add' "$RUNNER_TEMP/dev-stack-outputs.json" "$RUNNER_TEMP/dev-redirects.json" > infra/dev-stack.json
       - uses: actions/upload-artifact@v6
         with:
           name: dev-stack
@@ -503,12 +510,17 @@ jobs:
           app_client_id=$(output WebAppClientId)
           api_url=$(output ApiUrl)
           web_url=$(output WebAppUrl)
+          auth_domain=$(output AuthDomain)
+          # ARCH-004 D-7: the redirect address comes from infra/lib/config.ts. The deployed web app has no testProviders setting.
+          web_redirect_url=$(cd "$GITHUB_WORKSPACE/infra" && npx ts-node --prefer-ts-exts bin/app-redirects.ts prod | jq -r .webRedirectUrl)
           ./gradlew :app:wasmJsBrowserDistribution \
             -Pfitness.region="${user_pool_id%%_*}" \
             -Pfitness.userPoolId="$user_pool_id" \
             -Pfitness.appClientId="$app_client_id" \
             -Pfitness.apiUrl="$api_url" \
-            -Pfitness.webUrl="$web_url"
+            -Pfitness.webUrl="$web_url" \
+            -Pfitness.authDomain="$auth_domain" \
+            -Pfitness.redirectUrl="$web_redirect_url"
       - name: Upload the web app to prod
         working-directory: infra
         run: >-
@@ -518,8 +530,10 @@ jobs:
       # the API address and the web app address. Not secrets (the apps ship them); no account id. Kept 90 days.
       - name: Prod stack configuration for the store builds
         run: |
-          jq '."fitness-prod" | {userPoolId: .UserPoolId, mobileAppClientId: .MobileAppClientId, apiUrl: .ApiUrl, webAppUrl: .WebAppUrl}' \
-            "$RUNNER_TEMP/cdk-outputs.json" > infra/prod-stack.json
+          jq '."fitness-prod" | {userPoolId: .UserPoolId, mobileAppClientId: .MobileAppClientId, apiUrl: .ApiUrl, webAppUrl: .WebAppUrl, authDomain: .AuthDomain}' \
+            "$RUNNER_TEMP/cdk-outputs.json" > "$RUNNER_TEMP/prod-stack-outputs.json"
+          (cd infra && npx ts-node --prefer-ts-exts bin/app-redirects.ts prod) > "$RUNNER_TEMP/prod-redirects.json"
+          jq -s 'add' "$RUNNER_TEMP/prod-stack-outputs.json" "$RUNNER_TEMP/prod-redirects.json" > infra/prod-stack.json
       - uses: actions/upload-artifact@v6
         with:
           name: prod-stack

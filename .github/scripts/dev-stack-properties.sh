@@ -4,6 +4,8 @@
 # - acceptance.<name>=<value>: the tests' DevStack (tests/acceptance/build.gradle.kts).
 # - fitness.region, fitness.userPoolId, fitness.appClientId (the mobile app client), fitness.apiUrl, fitness.webUrl: the Android
 #   and iOS apps under test are built with the dev stack's values (Q-TASK-6-1, FLC-009, app/build.gradle.kts).
+# - fitness.authDomain, fitness.redirectUrl (the mobile callback of ARCH-004 D-7), fitness.testProviders: the sign-in address and the
+#   dev-only setting that makes the provider buttons use the stand-in's names (ARCH-004 §3.1, D-8).
 # Usage: ./gradlew ... $(dev-stack-properties.sh dev-stack.json)
 set -euo pipefail
 
@@ -13,5 +15,8 @@ jq -r '
   (select(.userPoolId | safe) | "-Pfitness.region=\(.userPoolId | split("_")[0])", "-Pfitness.userPoolId=\(.userPoolId)"),
   (select(.mobileAppClientId | safe) | "-Pfitness.appClientId=\(.mobileAppClientId)"),
   (select(.apiUrl | safe) | "-Pfitness.apiUrl=\(.apiUrl)"),
-  (select(.webAppUrl | safe) | "-Pfitness.webUrl=\(.webAppUrl)")
+  (select(.webAppUrl | safe) | "-Pfitness.webUrl=\(.webAppUrl)"),
+  (select(.authDomain | safe) | "-Pfitness.authDomain=\(.authDomain)"),
+  (select(.mobileRedirectUrl | safe) | "-Pfitness.redirectUrl=\(.mobileRedirectUrl)"),
+  "-Pfitness.testProviders=true"
 ' "$1"

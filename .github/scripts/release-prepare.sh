@@ -30,7 +30,9 @@ case "${1:?step}" in
       (select(.userPoolId | safe) | "fitness.region=\(.userPoolId | split("_")[0])", "fitness.userPoolId=\(.userPoolId)"),
       (select(.mobileAppClientId | safe) | "fitness.appClientId=\(.mobileAppClientId)"),
       (select(.apiUrl | safe) | "fitness.apiUrl=\(.apiUrl)"),
-      (select(.webAppUrl | safe) | "fitness.webUrl=\(.webAppUrl)")
+      (select(.webAppUrl | safe) | "fitness.webUrl=\(.webAppUrl)"),
+      (select(.authDomain | safe) | "fitness.authDomain=\(.authDomain)"),
+      (select(.mobileRedirectUrl | safe) | "fitness.redirectUrl=\(.mobileRedirectUrl)")
     ' "$stack" >> "$HOME/.gradle/gradle.properties"
     for key in userPoolId appClientId apiUrl; do
       grep -q "^fitness\.$key=" "$HOME/.gradle/gradle.properties" || { echo "::error::$key is missing from the prod stack configuration."; exit 1; }
