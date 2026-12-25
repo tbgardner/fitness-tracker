@@ -700,3 +700,11 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51857245624
   status: to_confirm
   risk: failing tests
+- id: D-55
+  at: '2026-12-25T23:55:53Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-37
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/768
+  status: to_confirm
+  risk: sensitive code
