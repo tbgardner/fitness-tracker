@@ -48,6 +48,7 @@ internal fun SignUpScreen(
     onSignedUp: (email: String, password: String) -> Unit,
     onLogIn: () -> Unit,
     onForgotPassword: () -> Unit,
+    providerSignIn: ProviderSignInLauncher = ProviderSignInLauncher.Unavailable,
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -56,8 +57,11 @@ internal fun SignUpScreen(
     var error by remember { mutableStateOf<AuthError?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val provider = rememberProviderSignInState(providerSignIn)
+    val locked = busy || provider.busy
 
     fun submit() {
+        provider.clear()
         privacyMissing = !accepted
         error = if (isValidPassword(password)) null else AuthError.PasswordRule
         if (privacyMissing || error != null) return
@@ -76,8 +80,13 @@ internal fun SignUpScreen(
 
     Wordmark()
     Title("Create your account")
-    LabelledField(ScreenLabels.EMAIL, email, { email = it }, KeyboardType.Email)
-    LabelledField(ScreenLabels.PASSWORD, password, { password = it }, KeyboardType.Password)
+    // The two buttons work without the privacy-notice checkbox: their users accept on the notice step (UXD-004 §3).
+    ProviderSignInSection(provider, locked) {
+        error = null
+        privacyMissing = false
+    }
+    LabelledField(ScreenLabels.EMAIL, email, { email = it }, KeyboardType.Email, enabled = !locked)
+    LabelledField(ScreenLabels.PASSWORD, password, { password = it }, KeyboardType.Password, enabled = !locked)
     if (error == AuthError.PasswordRule) {
         Message(Res.string.auth_error_password_rule, isError = true)
     } else {
@@ -92,18 +101,19 @@ internal fun SignUpScreen(
             if (it) privacyMissing = false
         },
         errorMessage = privacyRequired.takeIf { privacyMissing },
+        enabled = !locked,
     )
     if (privacyMissing) Message(Res.string.sign_up_privacy_required, isError = true)
     privacyNoticeUrl(BuildConfigurationValues.WEB_APP_URL)?.let { url ->
         val uriHandler = LocalUriHandler.current
-        TextButton(ScreenLabels.READ_THE_NOTICE) { uriHandler.openUri(url) }
+        TextButton(ScreenLabels.READ_THE_NOTICE, enabled = !locked) { uriHandler.openUri(url) }
     }
     error?.takeIf { it != AuthError.PasswordRule }?.let { Message(it.message, isError = true, centered = true) }
     if (error == AuthError.AccountExists) {
-        TextButton(ScreenLabels.LOG_IN, onClick = onLogIn)
-        TextButton(ScreenLabels.FORGOT_PASSWORD, onClick = onForgotPassword)
+        TextButton(ScreenLabels.LOG_IN, enabled = !locked, onClick = onLogIn)
+        TextButton(ScreenLabels.FORGOT_PASSWORD, enabled = !locked, onClick = onForgotPassword)
     }
-    PrimaryButton(ScreenLabels.SIGN_UP, enabled = !busy, onClick = ::submit)
+    PrimaryButton(ScreenLabels.SIGN_UP, enabled = !locked, onClick = ::submit)
     // With an existing account the two offers above are the ways on.
-    if (error != AuthError.AccountExists) TextButton(ScreenLabels.BACK, enabled = !busy, onClick = onLogIn)
+    if (error != AuthError.AccountExists) TextButton(ScreenLabels.BACK, enabled = !locked, onClick = onLogIn)
 }

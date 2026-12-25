@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.tbgardner.fitness.app.auth.AuthFlow
+import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
 import io.github.tbgardner.fitness.app.home.SignedInShell
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
@@ -34,7 +35,8 @@ import kotlin.time.ExperimentalTime
  * by its public results) and an [apiClient] whose HTTP engine answers from DES-001.openapi.yaml (PLAN-001/TASK-6).
  * [clock] and [timeZone] are the current time and zone for every screen, provided as [LocalClock] and [LocalTimeZone]:
  * the system's in the apps, fixed ones in ui tests (FLC-003, TC-4.2.1). [allowWide] is set only by the web entry point: it
- * lets the signed-in shell use the wide layout in a window of 1024 dp or more (DES-002 D-4).
+ * lets the signed-in shell use the wide layout in a window of 1024 dp or more (DES-002 D-4). [providerSignIn] is the
+ * platform's call behind the Apple and Google buttons (PLAN-004/TASK-19); the platform tasks pass theirs.
  */
 @Composable
 fun App(
@@ -43,6 +45,7 @@ fun App(
     clock: Clock = Clock.System,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     allowWide: Boolean = false,
+    providerSignIn: ProviderSignInLauncher = ProviderSignInLauncher.Unavailable,
 ) {
     ProvideAppTheme {
         ProvideAppTime(clock, timeZone) {
@@ -52,7 +55,9 @@ fun App(
             val scope = rememberCoroutineScope()
             // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
             when (session) {
-                SessionState.SignedOut -> ScreenFrame { AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() }) }
+                SessionState.SignedOut -> ScreenFrame {
+                    AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() }, providerSignIn = providerSignIn)
+                }
                 is SessionState.SignedIn -> {
                     DisposableEffect(sessionEnd) {
                         sessionEnd.started()
