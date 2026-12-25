@@ -336,3 +336,18 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/708
   status: to_confirm
   risk: sensitive code
+- id: D-24
+  at: '2026-12-25T13:35:51Z'
+  kind: gate_approval
+  subject: FLC-071 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the FLC rules (conventions: Fast lane
+    1, 2, 5, 6) and the fastlane card''s Musts, and its change (git diff origin/main...HEAD) line by line against `change`.
+    The type `maintenance` holds: the two AuthError cases and their strings come from approved ARCH-004 §3.1 and UXD-004 §5,
+    nothing produces them until PLAN-004/TASK-16, and no behaviour changes. Every eligibility check holds; artifact_changes
+    is empty and pm stays commented out. The diff touches only COMP-1 and COMP-2 paths, neither of which has review: human,
+    and changes no identity infrastructure, permissions, cost, account or secret. The words match UXD-004 §5 exactly, the
+    keys match ARCH-004 §3.1, the `when` stays exhaustive without an else branch, and auth_error_account_exists is unchanged.
+    `./gradlew :app:compileKotlinWasmJs :shared:jvmTest` passes here. Approve.'
+  link: sdlc/reviews/gates/FLC-071-v1-r1.yaml
+  status: to_confirm
+  task: TASK-16

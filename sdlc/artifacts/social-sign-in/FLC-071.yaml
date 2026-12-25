@@ -4,7 +4,7 @@ id: FLC-071
 version: 1
 type: maintenance          # two approved error cases and their approved words; nothing produces them yet, so no behaviour changes
 title: "Add the auth errors ProviderCancelled and ProviderFailed with their messages"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-004/Q-TASK-16-1]
 origin: >
   PLAN-004/TASK-16's Q-TASK-16-1 (needs_change_in COMP-1 and COMP-2). ARCH-004 §3.1 adds two cases to the closed set of auth errors,
@@ -72,7 +72,7 @@ task:
     - "Q-TASK-16-1 is closed on PLAN-004/TASK-16's change request as resolved by FLC-071"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }   # always
   # pm: not needed for maintenance
 
 links:
