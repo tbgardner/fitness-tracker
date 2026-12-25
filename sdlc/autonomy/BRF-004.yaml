@@ -415,3 +415,11 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/724
   status: to_confirm
   risk: sensitive code
+- id: D-32
+  at: '2026-12-25T15:42:17Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-5
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/728
+  status: to_confirm
+  risk: sensitive code
