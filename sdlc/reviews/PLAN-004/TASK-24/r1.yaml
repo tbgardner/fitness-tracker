@@ -1,0 +1,134 @@
+id: REV-TASK-24-r1
+type: review
+task: PLAN-004/TASK-24
+change_request: "pull request #751"
+commit: "7eb6ee8792ffbd09029ff3ec0bd3b1c315cd4eb5"
+round: 1
+date: 2026-12-25
+packet: "3db488f7ce8561291168139238c29c453c322ecb8ab29f703593ff230b4e263f"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass          # Android and web builds; Acceptance tests (compile all levels, helper, ui): success
+  tests: pass          # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate: success. The three cases run only in dev-destructive, not on the pull request
+  cases: pass          # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass       # Acceptance gate (contract): success
+  security_scan: pass  # pr-pipeline: success
+  scope: pass          # the diff touches only tests/acceptance/src/integration/** (COMP-11, acceptance_support); no implementation code
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # the task's covers is empty
+  test_cases:
+    - id: TC-6.3.2
+      verdict: proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_6_3_2_afterDeletionFiareNoLongerStoresARefreshTokenForTheAppleAccount (AccountDeletionTest.kt:68)"
+        - "new-user id apple-delete (NewUserAccounts.kt:21, user+newuser-apple-delete@example.com, the mapped form of returning.apple@example.com per TST-004 test_data); the token item is seeded through FederationTrigger with a synthetic Apple event and asserted present (AccountDeletionTest.kt:49-50); revoker REMOVED; DELETE; 202, then waits for the deletion and asserts no APPLETOKEN# item (line 81). Red until PLAN-004 TASK-30 connects FederationTrigger and AccountDeletionHandler, as TASK-30's depends_on/tests foresee. The missing log capture is F-2, which is about the strategy, not this case's then"
+    - id: TC-6.5.1
+      verdict: not_proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_6_5_1_theAccountIsDeletedAnywayWhenAppleDoesNotAcceptTheEndOfAccess (AccountDeletionTest.kt:87)"
+        - "revoker NOT_REMOVED, DELETE, 202, appleAccessRemoved false (the app's message is at ui level, SA-5, as the strategy says), the pool user and the profile item are gone, getProfile 404. 'Its data are deleted' is not asserted: see F-3"
+    - id: TC-7.2.1
+      verdict: not_proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_7_2_1_aHiddenEmailAccountIsDeletedWithOnlyDelete (AccountDeletionTest.kt:111)"
+        - "hidden-delete id with hideEmail (NewUserAccounts.kt:23), checks the email ends in @privaterelay.example.com, sends only DELETE, 202 with appleAccessRemoved true, the revoker was called with Apple's id and the stored token, the pool user and profile are gone, getProfile 404, no APPLETOKEN# item. 'Data no longer retrievable' covers only the profile, not the Sled Push exercise the given created: see F-3"
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "the confirmation is the word DELETE (AccountDeletionTest.kt:77,93,123); no reference to AccountDeletionRequestDto (grep of the diff); the handler stub takes the typed text (NewUserAccounts.kt:74)"
+    - id: D-6
+      verdict: met
+      evidence:
+        - "FakeAppleAccessRevoker in the place of the real one (AccountDeletionTest.kt:72,91,115; AppleFederation.kt:21); the token item is seeded through the inbound federation trigger with a synthetic event (AccountDeletionTest.kt:49); no call reaches Apple"
+    - id: D-8
+      verdict: not_met
+      evidence:
+        - "F-1: removeLeftover deletes a TestApple_ user with AdminDeleteUser and records no DELETED# unit (NewUserAccounts.kt:48-60), so the guard's count can fall below what Cognito bills"
+  findings:
+    - id: F-1
+      severity: major
+      about: "D-8 cost guard; NewUserAccounts.kt:48-60 (removeLeftover)"
+      text: >-
+        ARCH-004 D-8 and AP-7 count one unit for each deletion of a TestApple_/TestGoogle_ user (DELETED#<user name>#<sub>, written by
+        the deletion function), so that "the count is never lower than what Cognito bills". removeLeftover deletes the leftover user
+        directly with AdminDeleteUser, which bypasses the deletion function, so no unit is recorded. Example: run 1 of the month signs in
+        (SEEN# unit, user A). It stops before the deletion; all three tests do this today, at FederationTrigger. Run 2 removes A
+        without a unit. Its sign-in makes user B, which Cognito bills as a new user, but SEEN# already exists, so the count stays the
+        same. Each run can undercount by up to 3 users, and the stand-in's 45 cap no longer keeps the month inside the 50 free.
+      suggestion: >-
+        Make the leftover deletion count. Either delete the leftover through the deployed requestAccountDeletion: sign in to the
+        existing id (no new user and no new unit in the same month) and send DELETE through ApiUser's JSON path, so the deletion
+        function writes DELETED#. Or record the DELETED#<userName>#<sub> unit yourself before AdminDeleteUser. If writing into
+        TESTPROVIDER# from a test seems outside AP-7, raise an open question. Either way, requireRoom must count the extra unit when a
+        leftover exists.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TST-004 nfr_approach CP-004/NFR-2; AccountDeletionTest.kt:49, 77, 93, 123"
+      text: >-
+        The strategy says the integration tests of the trigger and of the deletion each capture the function's log output and fail when
+        it holds a token, code, secret, Apple refresh token or email. TC-1.5.2 does this with LogCapture (ProviderAccountsTest.kt:115-119).
+        These tests run FederationTrigger.invoke and AccountDeletionHandler.request in the test JVM without a capture. The made-up
+        refresh token is not even kept, so it can't be checked.
+      suggestion: >-
+        Keep the made-up refresh token from AppleFederationEvents.madeUpRefreshToken(). Wrap the trigger call and the deletion call
+        in LogCapture.capture. Then use LogCapture.assertHolds on the refresh token, the access token and the account's email (the
+        hidden address in TC-7.2.1).
+      waits_on: null
+    - id: F-3
+      severity: major
+      about: "TC-6.5.1 then ('the account and its data are deleted anyway'); TC-7.2.1 then ('data no longer retrievable')"
+      text: >-
+        Both tests create a custom exercise "Sled Push" as the user's data (AccountDeletionTest.kt:46). Neither checks that it is gone.
+        awaitDeleted (NewUserAccounts.kt:80) and the assertions check only the pool user and the PROFILE item, plus a 404 on getProfile.
+        A 404 with the old token shows that the API refuses the token, not that the data was deleted. A deletion that removed the
+        profile and the user but left USER#<sub> items would pass.
+      suggestion: >-
+        Assert that the partition USER#<sub> holds no items after the deletion, through the test role's Query. Optionally, as
+        TC-3.1.2 does (DeletedAccountTokenTest.kt:30-36), also assert that listExercises with the old token no longer returns
+        "Sled Push".
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "NewUserAccounts.kt:45-47 (removeLeftover KDoc)"
+      text: >-
+        The comment says the test role may not delete Apple's token item. The test role has dynamodb:DeleteItem and BatchWriteItem on
+        the whole dev data table (infra/lib/test-role.ts:101-104). The behaviour works, because the next trigger replaces the item and
+        line 50 asserts exactly one, but the stated reason is wrong.
+      suggestion: "Correct the comment, or delete the leftover APPLETOKEN# item too, so that each run starts clean."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "task description: 'send the deletion body through the JSON helper of TASK-10'; NewUserAccounts.kt:72-77"
+      text: >-
+        The handler runs in the JVM, so the HTTP helper of ApiUser can't be used as it is. The stub takes only the typed text, so building
+        the {"confirmation": ...} body is left to whoever connects AccountDeletionHandler. That is TASK-30, whose components are COMP-6 and
+        COMP-4, so this would be a harness fix with human review, like FederationTrigger. When it is connected, build the body with
+        buildJsonObject as ApiUser.kt:41 does, not with the DTO.
+      suggestion: "Optionally build the JSON body in the stub now, so the later connection only has to wire the handler."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "TC-7.2.1 'no login to that account'; TC-6.5.1 and TC-7.2.1 revoker-call assertions"
+      text: >-
+        'Can no longer sign in' (strategy) is asserted as the pool user being gone. A new sign-in would make a new user and cost a unit.
+        This is a reasonable reading. The assertions on revoker.revoked (once in TC-6.5.1, with Apple's id and the token in TC-7.2.1) go a
+        little beyond the then, but they back 'Fiare removed from their Apple apps' and Apple's refusal.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
