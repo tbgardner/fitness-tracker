@@ -1,6 +1,6 @@
 import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { IKey } from 'aws-cdk-lib/aws-kms';
-import { SecretValue } from 'aws-cdk-lib';
+import { Fn, SecretValue } from 'aws-cdk-lib';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import {
   AccountRecovery,
@@ -16,12 +16,15 @@ import {
   UserPoolEmail,
   UserPoolIdentityProviderApple,
   UserPoolIdentityProviderGoogle,
+  UserPoolIdentityProviderOidc,
+  OidcAttributeRequestMethod,
   VerificationEmailStyle,
 } from 'aws-cdk-lib/aws-cognito';
 import { ARecord, IHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { Construct, IDependable } from 'constructs';
 import { DOMAIN, EnvironmentName, REGION } from '../config';
+import { TEST_PROVIDER_CLIENT_ID } from './test-provider/test-provider';
 
 /**
  * The custom attribute with the accepted privacy-notice version (DES-001 D-7); Cognito names it `custom:privacy_version`.
@@ -56,6 +59,12 @@ function secretField(name: string, field: string): SecretValue {
   return SecretValue.secretsManager(name, { jsonField: field });
 }
 
+/** ARCH-004 D-8: the names of the two OpenID Connect providers of the stand-in. Cognito prefixes their user names with `<name>_`. */
+export const TEST_APPLE_PROVIDER_NAME = 'TestApple';
+export const TEST_GOOGLE_PROVIDER_NAME = 'TestGoogle';
+/** The placeholder the stand-in's providers get as client secret. */
+const TEST_PROVIDER_CLIENT_SECRET_PLACEHOLDER = 'not-used-by-the-test-provider';
+
 export interface SignInAddress {
   /** ARCH-004 D-2: the host of the custom domain (`ADDRESSES[env].authHost`). */
   readonly host: string;
@@ -86,6 +95,11 @@ export interface FitnessUserPoolProps {
    * pool has none of them (only the stand-alone unit tests of the pool).
    */
   readonly signIn?: SignInAddress;
+  /**
+   * Dev stack only (ARCH-004 D-8): the stand-in's function URL (ends with `/`). Adds the OpenID Connect providers `TestApple` and
+   * `TestGoogle` next to the real ones. Needs `signIn`. Prod never gets it.
+   */
+  readonly testProviderUrl?: string;
 }
 
 /**
@@ -140,12 +154,14 @@ export class FitnessUserPool extends Construct {
 
     const signIn = props.signIn;
     let providers: IDependable[] = [];
+    const testNames = signIn && props.testProviderUrl ? [TEST_APPLE_PROVIDER_NAME, TEST_GOOGLE_PROVIDER_NAME] : [];
     if (signIn) {
       providers = this.addProviders();
+      if (props.testProviderUrl) providers.push(...this.addTestProviders(props.testProviderUrl));
       this.domain = this.addSignInAddress(signIn);
     }
-    this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`, signIn && [MOBILE_CALLBACK_URL], providers);
-    this.webClient = this.addAppClient('WebClient', `fitness-${props.environmentName}-web`, signIn && [signIn.webCallbackUrl], providers);
+    this.mobileClient = this.addAppClient('MobileClient', `fitness-${props.environmentName}-mobile`, signIn && [MOBILE_CALLBACK_URL], providers, testNames);
+    this.webClient = this.addAppClient('WebClient', `fitness-${props.environmentName}-web`, signIn && [signIn.webCallbackUrl], providers, testNames);
   }
 
   /**
@@ -175,6 +191,36 @@ export class FitnessUserPool extends Construct {
   }
 
   /**
+   * ARCH-004 D-8: `TestApple` and `TestGoogle`, OpenID Connect providers that point at the stand-in (`<url>apple`, `<url>google`),
+   * with the mapping of D-2 (Google: `email`, `email_verified`; Apple: `email`, which the stand-in gives as `<id>@privaterelay.example.com`
+   * when "Hide my email" is chosen). The secret is a placeholder: the stand-in's access code must never reach Cognito, where
+   * DescribeIdentityProvider could read it.
+   */
+  private addTestProviders(url: string): IDependable[] {
+    const make = (id: string, name: string, path: string, attributeMapping: Record<string, ProviderAttribute>) => {
+      const provider = new UserPoolIdentityProviderOidc(this, id, {
+        userPool: this.userPool,
+        name,
+        clientId: TEST_PROVIDER_CLIENT_ID,
+        clientSecret: TEST_PROVIDER_CLIENT_SECRET_PLACEHOLDER,
+        issuerUrl: Fn.join('', [url, path]),
+        scopes: ['openid', 'email'],
+        attributeRequestMethod: OidcAttributeRequestMethod.GET,
+        attributeMapping,
+      });
+      this.userPool.registerIdentityProvider(provider);
+      return provider;
+    };
+    return [
+      make('TestAppleProvider', TEST_APPLE_PROVIDER_NAME, 'apple', { email: ProviderAttribute.other('email') }),
+      make('TestGoogleProvider', TEST_GOOGLE_PROVIDER_NAME, 'google', {
+        email: ProviderAttribute.other('email'),
+        emailVerified: ProviderAttribute.other('email_verified'),
+      }),
+    ];
+  }
+
+  /**
    * ARCH-004 D-2: the custom domain (classic hosted pages, branding version 1, no prefix domain) with the edge stack's
    * certificate, and its alias A record to the distribution Cognito makes for it. The domain waits for the web address's A record.
    */
@@ -199,7 +245,10 @@ export class FitnessUserPool extends Construct {
    * A public app client (no secret) with SRP sign-in, refresh-token revocation (D-11, §3.1). With callback addresses it also has
    * the authorization code grant and only the providers as identity providers (ARCH-004 D-1): no password form on the hosted page.
    */
-  private addAppClient(id: string, name: string, callbackUrls: string[] | undefined, providers: IDependable[]): UserPoolClient {
+  private addAppClient(id: string, name: string, callbackUrls: string[] | undefined,
+    providers: IDependable[],
+    testProviderNames: string[],
+  ): UserPoolClient {
     const client = this.userPool.addClient(id, {
       userPoolClientName: name,
       generateSecret: false,
@@ -213,7 +262,11 @@ export class FitnessUserPool extends Construct {
               scopes: [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.COGNITO_ADMIN],
               callbackUrls,
             },
-            supportedIdentityProviders: [UserPoolClientIdentityProvider.GOOGLE, UserPoolClientIdentityProvider.APPLE],
+            supportedIdentityProviders: [
+              UserPoolClientIdentityProvider.GOOGLE,
+              UserPoolClientIdentityProvider.APPLE,
+              ...testProviderNames.map((n) => UserPoolClientIdentityProvider.custom(n)),
+            ],
           }
         : { disableOAuth: true }),
     });

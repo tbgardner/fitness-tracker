@@ -38,7 +38,8 @@ describe.each(ENVIRONMENTS)('%s sign-in with Apple and Google', (env) => {
         authorize_scopes: 'email',
       },
     });
-    template.resourceCountIs('AWS::Cognito::UserPoolIdentityProvider', 2);
+    // Dev has the two stand-in providers too (PLAN-004/TASK-5, test/identity/test-identity-providers.test.ts).
+    template.resourceCountIs('AWS::Cognito::UserPoolIdentityProvider', env === 'dev' ? 4 : 2);
   });
 
   test('D-2: the custom domain is the sign-in address, classic hosted pages, with the edge certificate; no prefix domain', () => {
@@ -74,7 +75,9 @@ describe.each(ENVIRONMENTS)('%s sign-in with Apple and Google', (env) => {
       expect(client.Properties.AllowedOAuthFlows).toEqual(['code']);
       expect(client.Properties.AllowedOAuthFlowsUserPoolClient).toBe(true);
       expect([...client.Properties.AllowedOAuthScopes].sort()).toEqual(['aws.cognito.signin.user.admin', 'email', 'openid']);
-      expect(client.Properties.SupportedIdentityProviders).toEqual(['Google', 'SignInWithApple']);
+      expect(client.Properties.SupportedIdentityProviders).toEqual(
+        env === 'dev' ? ['Google', 'SignInWithApple', 'TestApple', 'TestGoogle'] : ['Google', 'SignInWithApple'],
+      );
       expect(client.Properties.GenerateSecret).toBe(false);
       expect(client.Properties.ExplicitAuthFlows).toContain('ALLOW_USER_SRP_AUTH');
     }
@@ -85,7 +88,7 @@ describe.each(ENVIRONMENTS)('%s sign-in with Apple and Google', (env) => {
 
   test('D-1: both app clients wait for both providers', () => {
     const providers = Object.keys(template.findResources('AWS::Cognito::UserPoolIdentityProvider'));
-    expect(providers).toHaveLength(2);
+    expect(providers).toHaveLength(env === 'dev' ? 4 : 2);
     const clients = Object.values(template.findResources('AWS::Cognito::UserPoolClient')) as { DependsOn?: string[] }[];
     expect(clients).toHaveLength(2);
     for (const client of clients) expect(client.DependsOn).toEqual(expect.arrayContaining(providers));
