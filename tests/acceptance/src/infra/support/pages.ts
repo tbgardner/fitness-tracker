@@ -1,4 +1,4 @@
-import { readRepoFile } from './repo';
+import { filesUnder, readRepoFile } from './repo';
 
 // The privacy page and the infra README, read as text for the page and runbook cases (TST-003 level infra).
 
@@ -9,6 +9,10 @@ export interface PrivacyPage {
   html: string;
   /** The `privacy-notice-version` meta tag. */
   version: string | undefined;
+  /** The date in the "Version" line of the page (`Version 2026-12-25`). */
+  versionLine: string | undefined;
+  /** Each `<h2>` heading to the text of the `<p>` paragraphs under it, up to the next `<h2>`. A heading repeated keeps the last. */
+  sections: Record<string, string[]>;
   /** The text shown on the page: comments, scripts, styles and tags removed, white space collapsed. */
   text: string;
   /** Every email address in the text of the page and in its links, lower case, without duplicates, sorted. */
@@ -29,7 +33,36 @@ export function privacyPage(): PrivacyPage {
     .trim();
   const hrefs = [...withoutComments.matchAll(/href\s*=\s*"mailto:([^"?]*)/gi)].map((m) => m[1]).join(' ');
   const addresses = new Set([...(text + ' ' + hrefs).matchAll(EMAIL)].map((m) => m[0].toLowerCase()));
-  return { html, version, text, emailAddresses: [...addresses].sort() };
+  const versionLine = /<p>\s*Version\s+([^<\s]+)\s*<\/p>/.exec(withoutComments)?.[1];
+  return { html, version, versionLine, sections: pageSections(withoutComments), text, emailAddresses: [...addresses].sort() };
+}
+
+const plain = (fragment: string): string =>
+  fragment
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+function pageSections(html: string): Record<string, string[]> {
+  const sections: Record<string, string[]> = {};
+  const parts = html.split(/<h2\b[^>]*>/i).slice(1);
+  for (const part of parts) {
+    const end = part.search(/<\/h2>/i);
+    if (end < 0) continue;
+    const heading = plain(part.slice(0, end));
+    const body = part.slice(end).replace(/<\/main>[\s\S]*$/i, '');
+    sections[heading] = [...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => plain(m[1]));
+  }
+  return sections;
+}
+
+/** The value of `PRIVACY_NOTICE_VERSION` in the app's sources (ARCH-004 D-10), undefined when it is not declared. */
+export function appPrivacyNoticeVersion(): string | undefined {
+  const [file] = filesUnder('app/src/commonMain', /^SignUpScreen\.kt$/);
+  if (!file) return undefined;
+  return /\bconst\s+val\s+PRIVACY_NOTICE_VERSION\s*=\s*"([^"]*)"/.exec(readRepoFile(file))?.[1];
 }
 
 export interface Readme {
