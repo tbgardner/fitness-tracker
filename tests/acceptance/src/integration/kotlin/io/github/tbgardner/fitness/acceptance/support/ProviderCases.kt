@@ -48,11 +48,12 @@ fun assertOnlyProviderAttributes(user: PoolUser) {
 /**
  * The inbound federation trigger of ARCH-004 D-6 (COMP-6, package `federation`), run in the test JVM against the dev table with a
  * synthetic event (TST-004 strategy: integration; TC-1.5.2). The acceptance classpath has no COMP-6 code and the trigger does not exist
- * yet, so this fails with "not implemented" until the task that builds the trigger connects it.
+ * yet, so this fails with "not implemented" until the task that builds the trigger connects it. Returns the event with the trigger's
+ * answer in `response` (Cognito's shape), so a test can assert on `userAttributesToMap`.
  */
 object FederationTrigger {
     @Suppress("UNUSED_PARAMETER")
-    suspend fun invoke(event: JsonObject) {
+    suspend fun invoke(event: JsonObject): JsonObject {
         fail("not implemented: the inbound federation trigger (ARCH-004 D-6) is not on the acceptance test classpath")
     }
 }

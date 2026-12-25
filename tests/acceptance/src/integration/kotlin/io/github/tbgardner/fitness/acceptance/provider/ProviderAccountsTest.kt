@@ -6,6 +6,7 @@ import io.github.tbgardner.fitness.acceptance.support.App
 import io.github.tbgardner.fitness.acceptance.support.AppleFederationEvents
 import io.github.tbgardner.fitness.acceptance.support.CASE_PASSWORD
 import io.github.tbgardner.fitness.acceptance.support.FederationTrigger
+import io.github.tbgardner.fitness.acceptance.support.FixedAccounts
 import io.github.tbgardner.fitness.acceptance.support.FixedProviderAccount
 import io.github.tbgardner.fitness.acceptance.support.LogCapture
 import io.github.tbgardner.fitness.acceptance.support.PRIVACY_NOTICE_VERSION
@@ -21,12 +22,12 @@ import io.github.tbgardner.fitness.acceptance.support.assertNobodyLoggedIn
 import io.github.tbgardner.fitness.acceptance.support.assertOnlyProviderAttributes
 import io.github.tbgardner.fitness.acceptance.support.recordTexts
 import io.github.tbgardner.fitness.acceptance.support.resetToNoticeStep
-import io.github.tbgardner.fitness.acceptance.support.signUpTest
 import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -112,6 +113,9 @@ class ProviderAccountsTest {
                 // (the stand-in gives no refresh token: the federation trigger runs with a synthetic Apple event, TST-004 strategy)
                 val event = AppleFederationEvents.event(DevStack.USER_POOL_ID, appleId, refreshToken, apple.email)
                 val log = LogCapture.capture { FederationTrigger.invoke(event) }
+                // The trigger maps no attribute (ARCH-004 D-6): its answer has an empty userAttributesToMap.
+                val mapped = log.result["response"]?.jsonObject?.get("userAttributesToMap")?.jsonObject
+                assertTrue(mapped == null || mapped.isEmpty(), "the trigger maps attributes")
                 LogCapture.assertHolds(
                     log,
                     "a refresh token" to refreshToken,
@@ -170,7 +174,7 @@ class ProviderAccountsTest {
                 // And no second account is created and no password is added to the account
                 assertEquals(AccountStatus.NONE, UserPoolAdmin.status(google.email), "no password account for the email")
                 val after = assertNotNull(ProviderAccounts.read(google.userName), "the provider account")
-                assertEquals(existing.sub, after.sub, "the provider sign-in still lands in the same account")
+                assertEquals(existing.sub, after.sub, "the provider account is the same (its sub)")
                 assertEquals(existing.identities, after.identities, "the identities are unchanged")
                 val login = App()
                 assertEquals(
@@ -191,27 +195,32 @@ class ProviderAccountsTest {
     }
 
     @Test
-    fun tst_004_tc_4_7_1_aResetForAProviderEmailGivesTheSameConfirmationAndSendsNothing() = signUpTest {
-        // Given a provider account made with Google for new.provider1@example.com, and a password account joined@example.com
-        google.resetToNoticeStep()
-        val joined = verifiedAccount("joined@example.com")
-        val beforeProvider = ResetCodeCatcher.newestResetCode(google.email)
-        val beforeJoined = ResetCodeCatcher.newestResetCode(joined.email)
+    fun tst_004_tc_4_7_1_aResetForAProviderEmailGivesTheSameConfirmationAndSendsNothing() = runBlocking {
+        // The test's own key, read on the test's thread: the fixed password account joined@example.com is kept, never deleted.
+        val testKey = FixedAccounts.callerKey()
+        withTimeout(10.minutes) {
+            // Given a provider account made with Google for new.provider1@example.com, and a password account joined@example.com
+            google.resetToNoticeStep()
+            val joinedEmail = FixedAccounts.email("joined@example.com", testKey)
+            FixedAccounts.prepare(joinedEmail, CASE_PASSWORD)
+            val beforeProvider = ResetCodeCatcher.newestResetCode(google.email)
+            val beforeJoined = ResetCodeCatcher.newestResetCode(joinedEmail)
 
-        // When a visitor asks to reset the password for new.provider1@example.com, and then for joined@example.com
-        val forProvider = App().client.startPasswordReset(google.email)
-        val forJoined = App().client.startPasswordReset(joined.email)
+            // When a visitor asks to reset the password for new.provider1@example.com, and then for joined@example.com
+            val forProvider = App().client.startPasswordReset(google.email)
+            val forJoined = App().client.startPasswordReset(joinedEmail)
 
-        // Then the same confirmation is shown for both
-        assertEquals(AuthResult.Success(AuthSuccess.CodeSent), forJoined, "the confirmation for the password account")
-        assertEquals(forJoined, forProvider, "the same confirmation for the provider email")
-        // And no email is sent for new.provider1@example.com (joined's arrives first, so a sent one would be stored by now)
-        ResetCodeCatcher.awaitNewResetCode(joined.email, beforeJoined, "the reset code of the password account")
-        assertEquals(beforeProvider?.storedAt, ResetCodeCatcher.newestResetCode(google.email)?.storedAt, "a reset email was sent")
-        // And the account stays without a password (a login with any password still fails)
-        val login = App()
-        assertEquals(AuthResult.Failure(AuthError.InvalidCredentials), login.client.signIn(google.email, CASE_PASSWORD), "login fails")
-        assertNoTokensAndSignedOut(login)
-        assertEquals(AccountStatus.NONE, UserPoolAdmin.status(google.email), "no password account for the email")
+            // Then the same confirmation is shown for both
+            assertEquals(AuthResult.Success(AuthSuccess.CodeSent), forJoined, "the confirmation for the password account")
+            assertEquals(forJoined, forProvider, "the same confirmation for the provider email")
+            // And no email is sent for new.provider1@example.com (joined's arrives first, so a sent one would be stored by now)
+            ResetCodeCatcher.awaitNewResetCode(joinedEmail, beforeJoined, "the reset code of the password account")
+            assertEquals(beforeProvider?.storedAt, ResetCodeCatcher.newestResetCode(google.email)?.storedAt, "a reset email was sent")
+            // And the account stays without a password (a login with any password still fails)
+            val login = App()
+            assertEquals(AuthResult.Failure(AuthError.InvalidCredentials), login.client.signIn(google.email, CASE_PASSWORD), "login fails")
+            assertNoTokensAndSignedOut(login)
+            assertEquals(AccountStatus.NONE, UserPoolAdmin.status(google.email), "no password account for the email")
+        }
     }
 }
