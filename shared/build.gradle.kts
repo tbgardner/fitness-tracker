@@ -120,6 +120,8 @@ kover {
                 classes(
                     "io.github.tbgardner.fitness.shared.validation.ValidatorsKt",
                     "io.github.tbgardner.fitness.shared.validation.PasswordRuleKt",
+                    // PLAN-004/TASK-16: the confirmation-word validator (ARCH-004 D-5).
+                    "io.github.tbgardner.fitness.shared.validation.ConfirmationWordKt",
                     "io.github.tbgardner.fitness.shared.calculation.CalculationsKt",
                     "io.github.tbgardner.fitness.shared.calculation.PersonalRecord",
                 )

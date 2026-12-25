@@ -22,6 +22,7 @@ internal enum class CognitoOperation {
 
 private const val LOCKOUT_MESSAGE = "Password attempts exceeded"
 
+private const val ACCOUNT_EXISTS_MESSAGE = "ACCOUNT_EXISTS"
 private const val NOT_AUTHORIZED = "NotAuthorizedException"
 private const val USER_NOT_FOUND = "UserNotFoundException"
 private const val INVALID_PARAMETER = "InvalidParameterException"
@@ -50,6 +51,9 @@ internal fun authErrorOf(operation: CognitoOperation, code: String, message: Str
             if (code == USER_NOT_FOUND || code == NOT_AUTHORIZED || code == INVALID_PARAMETER || code == EXPIRED_CODE) {
                 return AuthError.InvalidCode
             }
+        // ARCH-004 D-3: the pre-sign-up trigger refuses a password sign-up for an email that a provider account has.
+        CognitoOperation.SignUp ->
+            if (code == "UserLambdaValidationException" && ACCOUNT_EXISTS_MESSAGE in message) return AuthError.AccountExists
         CognitoOperation.ConfirmPasswordReset ->
             if (code == USER_NOT_FOUND || code == NOT_AUTHORIZED) return AuthError.InvalidCode
         else -> Unit

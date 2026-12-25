@@ -44,6 +44,16 @@ class AuthErrorMappingTest {
         assertError(AuthError.TooManyAttempts, all, "com.amazonaws.cognito#TooManyRequestsException")
     }
 
+    /** ARCH-004 D-3: the pre-sign-up trigger's refusal of a password sign-up for a provider's email. */
+    @Test
+    fun aSignUpRefusedByTheTriggerWithAccountExistsIsAccountExists() = runTest {
+        val signUp = listOf(Operation.SignUp)
+        assertError(AuthError.AccountExists, signUp, "UserLambdaValidationException", "PreSignUp failed with error ACCOUNT_EXISTS.")
+        assertError(AuthError.Unexpected, signUp, "UserLambdaValidationException", "PreSignUp failed with error PRIVACY_NOTICE_REQUIRED.")
+        assertError(AuthError.Unexpected, signUp, "UserLambdaValidationException")
+        assertError(AuthError.Unexpected, listOf(Operation.SignIn), "UserLambdaValidationException", "ACCOUNT_EXISTS")
+    }
+
     @Test
     fun signInGivesOneGenericErrorAndTellsTheLockoutByItsMessage() = runTest {
         val signIn = listOf(Operation.SignIn)
