@@ -16,6 +16,8 @@
 # only in a run started by hand from main ("Run workflow"), which builds, deploys to dev, runs the tests and, if they pass and
 # `deploy_prod` is ticked, goes on to prod after the tech lead's approval. Saves the wait and the Cognito users of a test run
 # on every merge while the app is in development.
+# An epic branch (epic/**) can take a turn on dev: a run started by hand from it deploys to dev and runs the tests, only when the
+# epic contains the newest main (epic-contains-main.sh). It never reaches prod: deploy-prod runs from main only.
 # Public repository (D-12, §9): never use pull_request_target, never print secrets, account ids or emails.
 name: deploy
 
@@ -50,7 +52,7 @@ jobs:
   # A new branch, a force push whose previous head is gone, a manual run and any event but a push count as code.
   changes:
     name: Which parts changed
-    if: github.ref == 'refs/heads/main'
+    if: (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/epic/') && github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -59,6 +61,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      - name: The epic contains the newest main
+        if: startsWith(github.ref, 'refs/heads/epic/')
+        run: .github/scripts/epic-contains-main.sh
       - id: diff
         env:
           BEFORE_SHA: ${{ github.event.before }}
@@ -92,7 +97,7 @@ jobs:
   build:
     name: Build the backend and check the CDK app
     needs: changes
-    if: github.ref == 'refs/heads/main' && needs.changes.outputs.class == 'code'
+    if: (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/epic/') && github.event_name == 'workflow_dispatch')) && needs.changes.outputs.class == 'code'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -126,7 +131,7 @@ jobs:
   deploy-dev:
     name: Deploy to dev
     needs: [changes, build]
-    if: github.ref == 'refs/heads/main' && needs.changes.outputs.class == 'code'
+    if: (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/epic/') && github.event_name == 'workflow_dispatch')) && needs.changes.outputs.class == 'code'
     runs-on: ubuntu-latest
     timeout-minutes: 60   # a first deployment creates the CloudFront distribution; the upload waits for its cache invalidation
     environment: dev
@@ -139,6 +144,11 @@ jobs:
       id-token: write   # OIDC token for the deploy role (DES-001 §9)
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # epic-contains-main.sh compares with main
+      - name: The epic still contains the newest main
+        if: startsWith(github.ref, 'refs/heads/epic/')
+        run: .github/scripts/epic-contains-main.sh
       - uses: actions/download-artifact@v7
         with:
           name: backend
@@ -215,7 +225,8 @@ jobs:
     # FLC-054: only in a manual run, which is always `code`: after the dev deployment of this run. A failed or cancelled dev
     # deployment stops the tests, as before. (The `tests` steps below, FLC-032, serve no push any more; kept for a later return.)
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+      !cancelled() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/epic/'))
+      && github.event_name == 'workflow_dispatch'
       && ((needs.changes.outputs.class == 'code' && needs.deploy-dev.result == 'success')
       || needs.changes.outputs.class == 'tests')
     runs-on: ubuntu-latest

@@ -29,8 +29,8 @@ autonomy:
   wait_on_limit_hours: 6        # how long `auto` waits for an agent's usage limit to reset before it stops
   # Hands-off settings (orchestrator card: Hands-off mode).
   max_cost_usd: 150             # estimated cost of the Brief's agents (sdlc/usage/) at which the run stops
-  # No dev_tests and no prod_deploy on an epic branch: deploy.yml runs only from main, and dev belongs to main. The integration
-  # and e2e cases run once the epic is merged (runbooks/epic-branch.md).
+  # No dev_tests and no prod_deploy on an epic branch: the epic takes a turn on dev by hand (runbooks/epic-branch.md, part 3), and
+  # production is deployed only from main.
 
 # `sdlc/run wave N`: which agent runs may overlap. Only `implement` runs in parallel, each agent in its own worktree;
 # change requests, pipelines, reviews, merges and records stay one task at a time.

@@ -327,6 +327,16 @@ jobs:
           role-to-assume: ${{ vars.AWS_CHECK_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
           mask-aws-account-id: true
+      # An epic is deployed to dev only once it contains main (epic-contains-main.sh), so the diff is made as if it did. Otherwise
+      # everything main added to dev since would count as removed by the epic. In a conflict the epic's lines are kept.
+      - name: Bring main into the epic for the diff
+        if: needs.changes.outputs.infra == 'true' && startsWith(github.base_ref, 'epic/')
+        working-directory: .
+        run: |
+          git fetch --quiet --unshallow origin
+          git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
+          git -c user.name=pipeline -c user.email=pipeline@localhost merge --quiet --no-edit -X ours origin/main
+          (cd infra && npm ci)
       - if: >-
           needs.changes.outputs.infra == 'true' && github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository
@@ -391,7 +401,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint" -color
       - name: shellcheck (release scripts)
-        run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh
+        run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/epic-contains-main.sh
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
       - uses: actions/setup-python@v6
