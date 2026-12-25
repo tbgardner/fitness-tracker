@@ -1,0 +1,83 @@
+id: REV-TASK-2-r1
+type: review
+task: PLAN-004/TASK-2
+change_request: "pull request #708"
+commit: "ac9ac6506c9857c7497310e7ea7c25d27d8415f1"
+round: 1
+date: 2026-12-25
+packet: "4eec9f823c491813dc936fb0236d36fffe26a95592e74fd0387ef6a5debefe54"
+agents:
+  author: "coder@7 (packet 93092468ae24ea725c0a2ccbb9088e0b8a25828900200cb90108b8627c8077df)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "CDK synth and diff": success
+  tests: pass              # "Kotlin unit tests", "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # the task has no cases; acceptance gate success
+  contract: pass           # acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # check_change.py in pr-pipeline: success; diff touches COMP-11 (sdlc/scope.yaml, infra/lib/config.ts) and COMP-12 (infra/lib/domain/**, infra/test/domain/**) only
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers nothing upstream
+  test_cases: []           # task has no tests and no writes_tests
+  architecture_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "infra/lib/config.ts:38 authHost in AddressSettings; :46 dev auth.dev.fiare.app; :51 prod auth.fiare.app"
+        - "infra/lib/domain/edge-certificate.ts:24-27 AuthCertificate, domainName authHost, CertificateValidation.fromDns(zone); in the us-east-1 edge stack"
+        - "infra/lib/domain/edge-certificate.ts:20-23 web certificate keeps construct id 'Certificate', domainName, SANs and DNS validation; the zone is the same fromHostedZoneAttributes reference with id 'HostedZone', which is not a resource"
+        - "infra/lib/domain/edge-stack.ts:18,24 EdgeStack.authCertificate exposed for TASK-3; crossRegionReferences kept"
+        - "infra/test/domain/edge-stack.test.ts:19-41 two certificates, the auth one DNS-validated with authHost as main name, the web one unchanged; :51-55 no data store; :63-64 authHost values"
+        - "pipeline job 'CDK synth and diff': success"
+    - id: D-8
+      verdict: met
+      evidence:
+        - "sdlc/scope.yaml:45-49 COMP-13 with infra/lib/identity/test-provider/**, infra/test/identity/test-provider/**, backend/src/*/kotlin/io/github/tbgardner/fitness/backend/testprovider/** (ARCH-004 §3)"
+        - "sdlc/scope.yaml:29 federation package under COMP-6 (ARCH-004 §3 COMP-6)"
+        - "sdlc/scope.yaml:61 contracts/** under COMP-11"
+        - "Checked with sdlc_lib.matches: test-provider infra paths match COMP-4 and COMP-13; the testprovider backend path matches COMP-13 only; federation matches COMP-6; contracts/ matches COMP-11. check_change.py (lines 191-202) accepts a path in the task's own globs first, so a COMP-13-only change passes (DoD item 2)"
+        - "sdlc_lib.py:356-379 effective_review reads only task['components'], so the COMP-4 overlap does not make a COMP-13 task human-reviewed"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "sdlc/scope.yaml:60-62"
+      text: "The trailing comment '# JVM helper for codes and admin calls in device and browser e2e (PLAN-001 Q-TASK-12-3)' belonged to 'tests/acceptance-helper/**'. It now sits after 'contracts/**', so it describes the wrong line. The contracts comment hangs on its own line below."
+      suggestion: "Put the JVM helper comment back on the tests/acceptance-helper/** line, and the contracts/** comment on its own line."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "infra/test/domain/edge-stack.test.ts:23-30"
+      text: "The sign-in certificate test checks DomainName, ValidationMethod and the validation option. It doesn't check that the certificate has no SubjectAlternativeNames. A stray extra name (for example the web host) would pass. D-2 rules out a second name on the web certificate, and wants authHost as the main name."
+      suggestion: "Add SubjectAlternativeNames: Match.absent() to the sign-in certificate's assertion."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "sdlc/scope.yaml:45-49 (SA-7)"
+      text: "The SA-7 choice is valid: it is inside the task's paths and has no behaviour. Because the globs overlap, a COMP-4 task may also change the test-provider folders and be reviewed as identity code. That is stricter, not looser, so it is acceptable. The scope globs can't exclude a sub-folder."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "DoD: cdk diff shows no change to the web address's certificate"
+      text: "The web certificate keeps its construct path and properties, so its logical ID and template should be unchanged. The pipeline job 'CDK synth and diff' passed. I didn't see its diff output, so this rests on reading the code and on the job passing."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Change request description, DoD checklist"
+      text: "The description leaves 'pull-request pipeline green' and 'sdlc validators pass' unchecked. Both pipeline jobs have since passed at ac9ac65."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
