@@ -17,7 +17,9 @@ entries:
     The identity and deletion behaviour was approved by the PM in CP-004 v1, and the cases don''t change it. They add no cost,
     account, secret or permission change of their own (see G-3 for the strategy part). Approved.'
   link: sdlc/reviews/gates/TST-004-v1-cases-r1.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-2
   at: '2026-12-25T10:13:18Z'
   kind: gate_approval
@@ -31,7 +33,9 @@ entries:
     questions. The cases describe deletion and stored data but decide nothing about them: CP-004 v2''s PM approval did. Approve,
     with two minor findings.'
   link: sdlc/reviews/gates/TST-004-v2-cases-r1.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-3
   at: '2026-12-25T10:22:50Z'
   kind: decision
@@ -45,7 +49,9 @@ entries:
     the decisions of the join are also unit-tested against a faked Cognito on every pull request, and a fresh dev pool or
     the first run proves the real join once.'
   link: sdlc/artifacts/social-sign-in/TST-004.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-4
   at: '2026-12-25T10:22:50Z'
   kind: decision
@@ -55,7 +61,9 @@ entries:
     not granted in ARCH-004 §9. — Decided by the agent (to confirm): (a). Options: (b). Why: a second account would have another
     `sub`, and it needs no new permission.'
   link: sdlc/artifacts/social-sign-in/TST-004.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-5
   at: '2026-12-25T10:22:50Z'
   kind: decision
@@ -67,7 +75,9 @@ entries:
     the PM''s demo (FLC-034, FLC-035). Options: (b). Why: ARCH-004 §10.2 already holds a real sign-in on iOS in the final
     human task.'
   link: sdlc/artifacts/social-sign-in/TST-004.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-6
   at: '2026-12-25T10:22:50Z'
   kind: gate_approval
@@ -80,7 +90,9 @@ entries:
     the cap of 45 match §11.2, and no new cost, secret, account or identity change is added. Two minor points are left, and
     neither blocks.'
   link: sdlc/reviews/gates/TST-004-v2-strategy-r2.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-7
   at: '2026-12-25T11:07:34Z'
   kind: decision
@@ -91,7 +103,9 @@ entries:
     by the agent (to confirm): (a). Options: (a) harnesses after the infra tasks, (b) local fake only. Why: Plan rule 14 asks
     the smoke test to run the way the cases run; the e2e harness also commits the local fake for work before review.'
   link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-8
   at: '2026-12-25T11:07:34Z'
   kind: decision
@@ -102,7 +116,9 @@ entries:
     outputs only, (b) a test sign-in. Why: Plan rule 19 asks for commands that only read; the first real sign-in on dev in
     TASK-39 shows a wrong console value.'
   link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-9
   at: '2026-12-25T11:07:34Z'
   kind: decision
@@ -115,7 +131,9 @@ entries:
     (COMP-8) reads the page and checks its date; the task keeps it passing. The review is ai: the task touches no identity
     code.'
   link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-10
   at: '2026-12-25T11:07:34Z'
   kind: decision
@@ -133,7 +151,9 @@ entries:
     moves to the merged document in the task that changes its code: TASK-17 (shared ContractTest, ErrorCode, deletion body
     and answer, in one step), TASK-18 (getProfile, acceptPrivacyNotice).'
   link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-11
   at: '2026-12-25T11:07:34Z'
   kind: decision
@@ -149,7 +169,9 @@ entries:
     state TASK-11 and the other test tasks create. TASK-11, TASK-24 and TASK-25 depend on TASK-10 and use its JSON helper,
     so no test written before TASK-17 refers to the shared DTO.'
   link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-12
   at: '2026-12-25T11:07:34Z'
   kind: gate_approval
@@ -164,7 +186,9 @@ entries:
     Nothing needs a human. Note: this is round 4, past max_gate_rounds 2. Whether this approval stands or the draft goes to
     the tech lead is for sdlc/run to decide.'
   link: sdlc/reviews/gates/PLAN-004-v1-r4.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-13
   at: '2026-12-25T11:28:44Z'
   kind: gate_approval
@@ -177,7 +201,9 @@ entries:
     is reset, the ARCH parent is v2, one changelog entry. check_test.py passes (40 of 42 automated, 95%). §11.2 is unchanged
     and the strategy adds no paid service, account, secret or change to identity. Two minor points and a note, none blocking.'
   link: sdlc/reviews/gates/TST-004-v3-strategy-r1.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-14
   at: '2026-12-25T11:31:38Z'
   kind: decision
@@ -188,7 +214,9 @@ entries:
     outputs only, (b) a test sign-in. Why: Plan rule 19 asks for commands that only read; the first real sign-in on dev in
     TASK-39 shows a wrong console value.'
   link: sdlc/artifacts/social-sign-in/PLAN-004.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
 - id: D-15
   at: '2026-12-25T11:31:38Z'
   kind: gate_approval
@@ -202,4 +230,6 @@ entries:
     coverage and order are the same as in v1. The widened CON/P-8 exception, the identity change and the $0 cost come from
     ARCH-004 v2, which the tech lead approved. The Plan adds nothing to them. Two minor findings, nothing blocking. Approve.'
   link: sdlc/reviews/gates/PLAN-004-v2-r1.yaml
-  status: to_confirm
+  status: confirmed
+  by: Tiberiu Gradinariu
+  decided_at: '2026-12-25T11:43:37Z'
