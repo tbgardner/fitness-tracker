@@ -18,9 +18,10 @@ npm run test:acceptance   # the infra level of the acceptance tests (tests/accep
 npm run synth    # cdk synth
 ```
 
-Deployment runs only in CI, from `main` (`.github/workflows/deploy.yml`, PLAN-001/TASK-5): every merge deploys `fitness-dev` and the
-account-level `fitness-account` stack to dev, then `fitness-prod` after the tech lead approves the run in the GitHub environment `prod`
-(DES-001 D-12, §10).
+Deployment runs only in CI, from `main` (`.github/workflows/deploy.yml`, PLAN-001/TASK-5): a merge that changes the backend,
+`shared/`, the infrastructure or anything else that isn't a record, an acceptance test or the app deploys `fitness-dev` and the
+account-level `fitness-account` stack to dev. A run started by hand always deploys to dev, runs the tests there, and then deploys
+`fitness-prod` after the tech lead approves it in the GitHub environment `prod` (D-12 in `sdlc/features/product/architecture.md`).
 
 ## Domain
 

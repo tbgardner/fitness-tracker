@@ -1,0 +1,72 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by hand (Claude in a project thread, for the tech lead).
+
+id: FLC-072
+version: 1
+type: maintenance          # delivery only: no product, infrastructure or test behaviour changes
+title: "Deploy nothing to dev when a merge changes only the app"
+status: in_review          # draft | in_review | approved | done | rejected
+origin: >
+  The tech lead asked on 2026-12-25 whether dev needs a deployment after each merge, and agreed to skip it for changes to the app
+  only. The hands-off run waits for the workflows on main after each task: measured that day, about 12 minutes with the deployment
+  and about 3.5 without. The tests of each milestone start deploy.yml by hand, which builds and deploys the newest main first.
+created: 2026-12-25
+drafted_by: "Claude (project thread), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # D-12 stays; it gets one more kind of merge that deploys nothing
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S
+
+artifact_changes: []
+
+feature_changes:
+  - file: sdlc/features/product/architecture.md
+    change: "D-12: a merge that changes only the app deploys nothing, unless something else is pending since the newest dev deployment"
+
+task:
+  id: FLC-072/TASK-1
+  title: "Deploy nothing to dev when a merge changes only the app"
+  type: infra
+  executor: agent
+  size: S
+  review: human              # infra (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "sdlc/features/product/architecture.md D-10 and D-12"
+    - ".github/workflows/deploy.yml: job changes"
+    - ".github/scripts/classify-paths.sh, release-gate.sh, test-release-gate.sh"
+  change: >
+    1. classify-paths.sh --app prints `app` when every path is a record, an acceptance test or under app/ or iosApp/, and at least one
+    is of the app. SignUpScreen.kt stays code, because a CDK test reads it. Without --app nothing changes, so the release gate still
+    counts an app change as code.
+    2. deploy.yml's job `changes` uses --app. For the class `app` it also compares main with the commit of the newest deployment of main
+    to dev (the dev-stack artifact), and deploys if anything but the app differs or that commit is unknown. So the push after a failed
+    deployment still deploys. The jobs build and deploy-dev run for `code` only, as before. Manual runs always deploy.
+    3. test-release-gate.sh covers the new class, and the fixture app-only.json that such a push never reaches prod.
+  definition_of_done:
+    - "A push to main that changes only the app skips the jobs build and deploy-dev, and the run succeeds"
+    - "A push that also changes shared/, backend/, infra/ or web/ deploys to dev, and so does an app-only push after a failed deployment"
+    - "The release gate decides as before"
+    - "The pull-request pipeline passes"
+    - "sdlc validators pass"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  pm: { by: null, at: null }          # feature_changes (Fast lane rule 7)
+
+links:
+  reviews: []
+  release: null
