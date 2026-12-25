@@ -4,8 +4,8 @@
 id: UXD-005-theme
 type: theme
 version: 1
-status: draft
-approved_by: null
+status: approved
+approved_by: "Tiberiu Gradinariu (PM)"
 
 themes:                  # dark only (CP-002/BR-2)
   dark:
