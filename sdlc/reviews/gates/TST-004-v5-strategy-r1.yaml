@@ -1,0 +1,46 @@
+id: GATE-TST-004-v5-strategy-r1
+type: gate
+artifact: TST-004
+version: 5
+part: strategy
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: test-design@4
+outcome: approve
+summary: 'Judged the strategy part of TST-004 v5 against ARCH-004 v5 (approved by the tech lead), CP-004 v2, the TST rules
+  of the conventions and test-design@4 (revision from a task question). The v4 to v5 diff touches only strategy text: the
+  integration level opens the authorize address directly (ARCH-004 §3.1 says the integration tests do), TC-7.1.1 at e2e pins
+  D-11 as ARCH-004 §13 asks, and the infra level adds a non-case check of the start page and a CDK assertion of the sign-out
+  address (D-11, COMP-4, COMP-8). Cases, their levels, paid services, test data and counts are unchanged (42 cases, 40 automated,
+  95%; check_test.py passes). No new cost, account, secret or platform setting. The change to identity is ARCH-004 v5''s,
+  which the tech lead approved; this part only tests it. Approved, with three minor notes.'
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: strategy.levels.unit
+  text: 'D-11 adds two behaviours of the provider sign-in client that the unit level only covers under "address building":
+    with a start page, the address to open is `<start page>#<the same parameters>`, and the silent retry of D-3 always opens
+    the authorize address, never the start page (ARCH-004 §3.1). Neither is named.'
+  fix: Next version may name both in the unit level's list; the shared module's 100% coverage rule already forces tests of
+    them.
+- id: G-2
+  severity: minor
+  where: strategy.levels.infra / strategy.ownership
+  text: The start-page check run with a faked browser is "not a case", so the ownership paragraph doesn't say who writes it
+    or where (COMP-8's paths include `infra/test/web-hosting/**` and `web/sign-in/**`). The page's history replacement (D-11
+    "replaces its own history entry at each step") is not in the check's list.
+  fix: The Plan task for COMP-8 can name the test's place and include the history-replacement assertion; no Test design change
+    needed.
+- id: G-3
+  severity: note
+  where: strategy.levels.e2e / TC-7.1.1
+  text: TC-7.1.1's `then` (the PM's text) doesn't state that the provider's page is shown on the second login; the strategy
+    makes it so by driving the stand-in's page on that login, which fails when D-11 doesn't work. That meets ARCH-004 §13's
+    "TC-7.1.1 on dev pins it in the browser and on Android" without changing the case.
+  fix: None needed; the test agent should keep the second login driving the stand-in's form rather than skipping it when already
+    signed in.
+earlier_findings: []
+needs_human: null
