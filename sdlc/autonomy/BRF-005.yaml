@@ -145,3 +145,17 @@ entries:
     account, secret, platform setting or change to identity, account deletion or permissions. All checklist items hold; approve.'
   link: sdlc/reviews/gates/ARCH-005-v2-r1.yaml
   status: to_confirm
+- id: D-15
+  at: '2026-12-26T14:44:35Z'
+  kind: gate_approval
+  subject: TST-005 v2 (strategy)
+  text: 'approved by the AI gate in place of the tech_lead: Judged the strategy part of TST-005 v2 against the TST rules (conventions
+    Test design 1–14), the test-design card''s run 3c and revision Musts, and its parents CP-005 v2 and ARCH-005 v2 (both
+    approved). The strategy is unchanged from v1, whose strategy the tech lead approved on 2026-12-25. The changes from ARCH-005
+    v1 to v2 (one §3.2 example date) and CP-005 v1 to v2 (US-4.AC-4 wording) leave every level, environment, the test data,
+    ownership, NFR approach and paid services valid. The two reworded cases (TC-1.1.3, TC-4.4.1) keep `level: ui`, still the
+    lowest level that proves their ACs. paid_services matches ARCH-005 §11.2 row for row with $0 of Cognito charges; nothing
+    adds cost, an account, a secret or a platform setting, and nothing touches identity, account deletion or permissions.
+    check_test.py passes: 89 cases, 61/61 ACs, 89/89 automated. Verdict: approve.'
+  link: sdlc/reviews/gates/TST-005-v2-strategy-r1.yaml
+  status: to_confirm
