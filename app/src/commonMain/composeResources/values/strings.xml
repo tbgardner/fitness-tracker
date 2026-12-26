@@ -19,7 +19,7 @@
     <string name="auth_info_code_sent">If this email needs a code, we have sent one.</string>
     <string name="auth_error_too_many_attempts">Too many attempts. Please try again later.</string>
     <string name="auth_info_verified_log_in">Your email is verified. Please log in.</string>
-    <string name="auth_error_account_exists">An account with this email already exists.</string>
+    <string name="auth_error_account_exists">An account with this email already exists. Log in, or continue with Apple or Google above.</string>
     <string name="auth_error_password_rule">Choose a password of at least 8 characters, with at least one letter and one digit.</string>
     <string name="auth_info_password_changed">Your password has been changed.</string>
     <string name="auth_info_session_expired">Your session has expired. Please log in again.</string>

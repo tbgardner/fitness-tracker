@@ -8,7 +8,7 @@ read `sdlc/artifacts/` or `sdlc/archive/` (which lets `sdlc/run archive` move a 
 | `openapi.yaml` | ARCH-001.openapi.yaml | backend and shared contract tests |
 | `ARCH-004.openapi.yaml` | ARCH-004.openapi.yaml | the delta on `openapi.yaml` (ARCH-004 §6), read through `fitness.openapi.arch004` by the merged-document loader in backend and shared tests |
 | `catalogue.yaml` | ARCH-001-catalogue.yaml | backend (bundled as a resource), integration acceptance tests |
-| `theme.yaml` | UXD-002-theme.yaml | `.github/scripts/generate-theme.py`, `check-visual-refresh.sh theme`, `generate_icons.py`, infra acceptance test |
+| `theme.yaml` | UXD-004-theme.yaml | `.github/scripts/generate-theme.py`, `check-visual-refresh.sh theme`, `generate_icons.py`, infra acceptance test |
 
 `sources.yaml` names each copy's source. `.github/scripts/check-contracts.py` (pr-pipeline, sdlc validators job) fails when a
 copy differs from its source. When a new Architecture or UX design changes one of these files, the task that implements it

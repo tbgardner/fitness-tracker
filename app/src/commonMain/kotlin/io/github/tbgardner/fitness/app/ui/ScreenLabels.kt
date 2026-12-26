@@ -16,6 +16,11 @@ object ScreenLabels {
     const val SIGN_UP = "Sign up"
     const val LOG_IN = "Log in"
     const val LOG_OUT = "Log out"
+
+    /** The provider buttons and the divider under them (ARCH-004 §3.2). */
+    const val CONTINUE_WITH_APPLE = "Continue with Apple"
+    const val CONTINUE_WITH_GOOGLE = "Continue with Google"
+    const val OR = "or"
     const val FORGOT_PASSWORD = "Forgot password"
     const val VERIFY = "Verify"
     const val VERIFY_YOUR_EMAIL = "Verify your email"
