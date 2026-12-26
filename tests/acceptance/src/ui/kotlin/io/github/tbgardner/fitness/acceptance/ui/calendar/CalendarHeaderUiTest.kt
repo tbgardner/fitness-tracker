@@ -11,7 +11,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.FORTY_EXERCISE_NAMES
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeHistoryApi
 import io.github.tbgardner.fitness.acceptance.ui.support.FixedTime
 import io.github.tbgardner.fitness.acceptance.ui.support.HistoryTexts
-import io.github.tbgardner.fitness.acceptance.ui.support.MARCH_2026_NOW
 import io.github.tbgardner.fitness.acceptance.ui.support.NavigationTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.WindowWidth
 import io.github.tbgardner.fitness.acceptance.ui.support.arrowButtons
@@ -39,7 +38,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.waitForMonth
 import io.github.tbgardner.fitness.acceptance.ui.support.workoutOfFortyExercises
 import io.github.tbgardner.fitness.acceptance.ui.support.workoutOn
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -54,7 +52,28 @@ import kotlin.time.ExperimentalTime
  * behaviour is missing.
  */
 class CalendarHeaderUiTest {
-    private val march2027 = FixedTime.noonOf(LocalDate(2027, 3, 10))
+    private val monthNames = listOf(
+        "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+    )
+
+    /** From December 2026, which the fixed clock shows, to [year]-[month] by the arrows of the header. */
+    private fun androidx.compose.ui.test.ComposeUiTest.goToMonth(year: Int, month: Int) {
+        var y = 2026
+        var m = 12
+        while (y * 12 + m != year * 12 + month) {
+            val forward = y * 12 + m < year * 12 + month
+            pressControl(if (forward) HistoryTexts.NEXT_MONTH else HistoryTexts.PREVIOUS_MONTH)
+            m += if (forward) 1 else -1
+            if (m == 13) {
+                m = 1
+                y++
+            } else if (m == 0) {
+                m = 12
+                y--
+            }
+            waitForMonth("${monthNames[m - 1]} $y", "$y-${m.toString().padStart(2, '0')}")
+        }
+    }
 
     // ---- CP-005/US-3.AC-9: the month's view ---------------------------------------------------------------------------------
 
@@ -146,8 +165,9 @@ class CalendarHeaderUiTest {
         runComposeUiTest {
             // Given a user without a workout in March 2027
             // When the calendar shows March 2027
-            startCalendarApp(FakeHistoryApi(), now = march2027)
-            waitForMonth("March 2027", "2027-03")
+            startCalendarApp(FakeHistoryApi(), now = FixedTime.DRAFT_NOW)
+            waitForMonth("December 2026", "2026-12")
+            goToMonth(2027, 3)
 
             // Then "No workouts this month" is shown without a button of its own
             waitUntil("\"No workouts this month\" is shown", 5_000) { emptyMonthMessageShown() }
@@ -166,8 +186,9 @@ class CalendarHeaderUiTest {
     fun `tst_005_tc_8_3_1 an empty month still shows its days, weekday headers, title, arrows and legend`() = runComposeUiTest {
         // Given a user without a workout in March 2027
         // When the calendar shows March 2027
-        startCalendarApp(FakeHistoryApi(), now = march2027)
-        waitForMonth("March 2027", "2027-03")
+        startCalendarApp(FakeHistoryApi(), now = FixedTime.DRAFT_NOW)
+        waitForMonth("December 2026", "2026-12")
+        goToMonth(2027, 3)
         waitUntil("\"No workouts this month\" is shown", 5_000) { emptyMonthMessageShown() }
 
         // Then the days 1 to 31 are shown
@@ -186,12 +207,13 @@ class CalendarHeaderUiTest {
 
     // ---- CP-005/US-8.AC-4: a day without a workout in the wide layout --------------------------------------------------------
 
-    private suspend fun androidx.compose.ui.test.ComposeUiTest.emptyDayCase(day: String, otherWorkout: String, now: kotlin.time.Instant) {
+    private suspend fun androidx.compose.ui.test.ComposeUiTest.emptyDayCase(day: String, otherWorkout: String) {
         // Given a user in the wide layout, without a workout on the day shown (they have one on another day of the month)
         val api = FakeHistoryApi(workouts = mutableListOf(workoutOn(1, otherWorkout, BENCH)))
-        startWideCalendarApp(api, widthDp = WindowWidth.WIDER, heightDp = 800, now = now)
-        val month = day.substring(0, 7)
-        waitForMonth(if (month == "2026-03") "March 2026" else "December 2026", month)
+        startWideCalendarApp(api, widthDp = WindowWidth.WIDER, heightDp = 800, now = FixedTime.DRAFT_NOW)
+        waitForMonth("December 2026", "2026-12")
+        // the clock stays at 2026-12-25 18:05: the month of the day is reached by the arrows
+        if (day.startsWith("2026-03")) goToMonth(2026, 3)
         waitForDot(otherWorkout, MuscleGroup.CHEST)
 
         // When they select that day
@@ -206,13 +228,13 @@ class CalendarHeaderUiTest {
 
     @Test
     fun `tst_005_tc_8_4_1 the day panel of 2026-03-12 says the day has no workout and the screen has one button`() = runComposeUiTest {
-        emptyDayCase("2026-03-12", "2026-03-08", MARCH_2026_NOW)
+        emptyDayCase("2026-03-12", "2026-03-08")
     }
 
     @Test
     fun `tst_005_tc_8_4_1 the day panel of the future day 2026-12-31 says the day has no workout and the screen has one button`() =
         runComposeUiTest {
-            emptyDayCase("2026-12-31", "2026-12-20", FixedTime.DRAFT_NOW)
+            emptyDayCase("2026-12-31", "2026-12-20")
         }
 
     // ---- CP-005/US-8.AC-5: the button at the bottom right ------------------------------------------------------------------
