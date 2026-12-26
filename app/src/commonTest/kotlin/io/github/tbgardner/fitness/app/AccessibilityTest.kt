@@ -159,7 +159,10 @@ class AccessibilityTest {
         listOf("Chest dot", "Arms dot").forEach { assertEquals(true, it in labels, "$it is labelled") }
 
         // The workout of the day opens for editing; removing its last exercise offers the delete, and its confirmation is scanned.
-        press("Bench Press")
+        // The group "Workout <HH:mm>" opens it (ARCH-005 §3.2); the set is shown as a tile once getWorkout has loaded it.
+        waitForNode(hasText("5 × 100"))
+        onNode(descriptionIs("Workout 18:30"), useUnmergedTree = true).performClick()
+        waitForIdle()
         waitForNode(hasText("Save workout") and hasClickAction())
         scan("opened workout")
         press("Remove Bench Press")

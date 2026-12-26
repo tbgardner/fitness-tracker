@@ -68,6 +68,12 @@ object ScreenLabels {
     /** The group of the wide layout that lists the selected day's workouts (DES-002 §3.2, SA-1). */
     const val DAY_PANEL = "Day panel"
 
+    /** The group of a workout of the selected day, "Workout <HH:mm>", that opens it (ARCH-005 §3.2). */
+    fun workoutGroup(time: String) = "Workout $time"
+
+    /** The group around a set and its drops on the selected day (ARCH-005 §3.2). */
+    const val DROP_SET = "Drop set"
+
     /** The group that holds the empty month's message and button (DES-002 §3.2, SA-1). */
     const val EMPTY_MONTH = "Empty month"
 
