@@ -2,6 +2,7 @@ import { Duration, Stack } from 'aws-cdk-lib';
 import { IUserPool } from 'aws-cdk-lib/aws-cognito';
 import { ITable } from 'aws-cdk-lib/aws-dynamodb';
 import { Effect, PolicyDocument, PolicyStatement, Role, WebIdentityPrincipal } from 'aws-cdk-lib/aws-iam';
+import { ISecret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { GITHUB_REPOSITORY } from './config';
 
@@ -37,6 +38,8 @@ export interface TestRoleProps {
   readonly userPool: IUserPool;
   /** The dev data table, `fitness-dev` (DES-001 §5.2): the fixed test accounts' data is removed before each test (FLC-046). */
   readonly dataTable: ITable;
+  /** The stand-in provider's secret `fiare/dev/test-provider` (ARCH-004 D-8): the tests read its access code to drive the page. */
+  readonly testProviderSecret?: ISecret;
 }
 
 /**
@@ -49,6 +52,9 @@ export interface TestRoleProps {
  * - query and batch-write the dev data table `fitness-dev` (`dynamodb:Query`, `dynamodb:BatchWriteItem`), to remove a fixed test
  *   account's data before a test (TST-001 test_data, FLC-046). Dev holds only test data (DES-001 §5.2); BatchWriteItem also allows
  *   puts, which IAM can't separate, and the acceptance helper only deletes.
+ * - read the stand-in provider's secret (`secretsmanager:GetSecretValue`), for its access code (ARCH-004 D-8).
+ * - dev only (ARCH-004 §9, D-8): `cognito-idp:AdminDeleteUserAttributes` on the dev user pool and `dynamodb:DeleteItem` on the dev
+ *   data table, to reset a fixed provider account to "not accepted" (removes `custom:privacy_version` and the profile item).
  * No managed policies; nothing else.
  */
 export class TestRole extends Construct {
@@ -88,15 +94,25 @@ export class TestRole extends Construct {
             new PolicyStatement({
               sid: 'ReadAndRemoveTestUsers',
               effect: Effect.ALLOW,
-              actions: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser'],
+              actions: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser', 'cognito-idp:AdminDeleteUserAttributes'],
               resources: [props.userPool.userPoolArn],
             }),
             new PolicyStatement({
               sid: 'ResetFixedTestAccountData',
               effect: Effect.ALLOW,
-              actions: ['dynamodb:Query', 'dynamodb:BatchWriteItem'],
+              actions: ['dynamodb:Query', 'dynamodb:BatchWriteItem', 'dynamodb:DeleteItem'],
               resources: [props.dataTable.tableArn],
             }),
+            ...(props.testProviderSecret
+              ? [
+                  new PolicyStatement({
+                    sid: 'ReadTestProviderAccessCode',
+                    effect: Effect.ALLOW,
+                    actions: ['secretsmanager:GetSecretValue'],
+                    resources: [props.testProviderSecret.secretArn],
+                  }),
+                ]
+              : []),
           ],
         }),
       },

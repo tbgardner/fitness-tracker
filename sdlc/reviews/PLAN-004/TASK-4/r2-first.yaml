@@ -1,0 +1,87 @@
+id: REV-TASK-4-r2
+type: review
+task: PLAN-004/TASK-4
+change_request: "pull request #724"
+commit: "b5aae0c8a76eac6dc77837676ec48c79897dde78"
+round: 2
+date: 2026-12-25
+packet: "7e46ce6255a4622923dd2d29931af0928767fa230d09b0bd6f3a7d01ff2e5c67"
+agents:
+  author: "coder@7 (Claude Code / Claude)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; Android and web builds success; Kotlin (iOS) skipped (not touched)
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend) success; Acceptance gate (unit, contract, ui, infra) success
+  cases: pass              # task assigns no cases
+  contract: pass           # Acceptance gate includes contract
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # Which parts changed: success; round-2 changes touch only COMP-13 files and infra/lib/identity/test-provider (COMP-11); no acceptance tests changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases: []           # the task's tests and writes_tests are empty
+  architecture_conformance:
+    - id: ARCH-004/D-8
+      verdict: met
+      evidence:
+        - "The access code is no longer the client secret. TestProvider.kt token() checks only the client id and the signed code, and the access code is compared only on the authorize page (TestProvider.kt:152). The access code stays readable only by the stand-in and the test role: test-provider.test.ts 'no other role reads or writes the secret except the test role (read only)'."
+        - "TestProviderTest.theAccessCodeIsNotTheClientSecret and theTokenEndpointRefusesAWrongClientIdAWrongProviderAndAnotherRedirect prove the new token-endpoint behaviour."
+        - "Dev only: infra/lib/fitness-stack.ts creates the TestProvider only when environmentName === 'dev'. Prod has none: test-provider.test.ts 'has no stand-in provider, no function URL and no secret of it'."
+        - "Discovery, JWKS, authorize, token and user info: TestProvider.kt route(). Tests: discoveryNamesTheIssuerFromTheRequestHostAndTheEndpoints, jwksHoldsThePublicKeyOnly, aSignInReturnsACodeAndTheStateAndTheTokenEndpointTradesItForTokens, userInfoNeedsAnAccessTokenOfThisProvider."
+        - "§3.2 page texts: Page.kt renderAuthorizePage. Test: theAuthorizePageHasTheTextsOfTheArchitecture."
+        - "The hidden Apple address is now '<id>@privaterelay.example.com' with the id as typed. Test: hideMyEmailGivesAPrivateRelayAddressOnApple."
+        - "Cap of 45 with an error page and a log line. Test: theSignInThatWouldPassTheCapIsRefusedWithAnErrorPageAndALogLine."
+        - "Logs hold no access code, token or email. Test: noLogLineHoldsAnAccessCodeATokenACodeOrAnEmailAddress."
+    - id: ARCH-004/AP-7
+      verdict: met
+      evidence:
+        - "Unchanged since round 1. Code: MonthlyUsage.kt admit and recordDeletion; DynamoDbUsageStore (conditional put, plain put, consistent paged Query)."
+        - "Tests: MonthlyUsageTest.the46thBilledUserIsRefused, aRepeatedSignInOfOneAccountIdInAMonthCountsOnce, aDeletionAddsOne, itemsFollowAp7."
+        - "Role grant: PutItem and Query on LeadingKeys TESTPROVIDER#* only (test-provider.ts, MonthlyCountOfBilledUsers). Test: test-provider.test.ts 'its role has only PutItem and Query on the leading key TESTPROVIDER#*, and its own secret (and its logs)'."
+  findings:
+    - id: F-8
+      severity: minor
+      about: "TestProvider.kt:65-70 (handle, catch IllegalArgumentException)"
+      text: >-
+        The new catch wraps every route, not only the form parsing. Other failures are IllegalArgumentExceptions too:
+        kotlinx.serialization's SerializationException (raised when the secret's JSON can't be parsed), an invalid base64
+        signing key in SigningKey.decode, and any require(). The stand-in then answers 400 "The request is not valid." and
+        logs nothing. A broken secret would look like a bad request from the caller, and nothing in the logs would show the
+        cause. This changes no behaviour that D-8 states, and it is dev only.
+      suggestion: >-
+        Catch only around parseForm (or the URLDecoder calls), or log one line without values (for example "test
+        provider: request not valid") so a configuration failure can be told apart.
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "Secret.kt:25-29 (ProviderSecret.load KDoc)"
+      text: >-
+        The corrected comment says a token signed by the losing instance "fails once". In fact that instance keeps its own
+        key in its lazy value for as long as the instance lives, so every token it signs fails until that instance is
+        recycled. The impact is still low (only the very first cold starts at once). The comment is closer to the code than
+        in round 1.
+      suggestion: ""
+      waits_on: null
+    - id: F-10
+      severity: note
+      about: "Q-TASK-4-4 (no client-secret check)"
+      text: >-
+        Option (c) keeps the access code out of Cognito, as D-8 requires. A code can only be had through the page, behind
+        the access code, and it is signed, tied to its provider and its redirect, and expires after 5 minutes, so dropping
+        the client-secret check loses no protection. It is listed for the human to confirm, which is the right place. The
+        interface section of the change request now names the issuer layout, the client id and the placeholder secret for
+        PLAN-004/TASK-5.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-7]

@@ -1,0 +1,112 @@
+id: REV-TASK-4-r2
+type: review
+task: PLAN-004/TASK-4
+change_request: "pull request #724"
+commit: "b5aae0c8a76eac6dc77837676ec48c79897dde78"
+round: 2
+date: 2026-12-25
+packet: "7e46ce6255a4622923dd2d29931af0928767fa230d09b0bd6f3a7d01ff2e5c67"
+agents:
+  author: "coder@7 (Claude Code / Claude)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # pr-pipeline success; Android and web builds success; Kotlin (iOS) skipped (not touched)
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend) success; Acceptance gate (unit, contract, ui, infra) success
+  cases: pass              # the task assigns no cases
+  contract: pass           # Acceptance gate (contract) success
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # Which parts changed success; files only in COMP-13 paths (scope.yaml:48-49), COMP-11 (build.gradle.kts, infra/lib/*, infra/test/*), shared gradle/libs.versions.toml; no acceptance test changed
+  sdlc_validators: pass    # sdlc validators success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases: []           # the task's tests and writes_tests are empty
+  architecture_conformance:
+    - id: ARCH-004/D-8
+      verdict: met
+      evidence:
+        - "dev only: infra/lib/fitness-stack.ts (new TestProvider inside environmentName === 'dev'); prod has none: infra/test/identity/test-provider/test-provider.test.ts 'has no stand-in provider, no function URL and no secret of it'"
+        - "discovery, JWKS, authorize, token, user info: TestProvider.kt route(); TestProviderTest.discoveryNamesTheIssuerFromTheRequestHostAndTheEndpoints, jwksHoldsThePublicKeyOnly, aSignInReturnsACodeAndTheStateAndTheTokenEndpointTradesItForTokens, userInfoNeedsAnAccessTokenOfThisProvider"
+        - "§3.2 page texts: Page.kt renderAuthorizePage; TestProviderTest.theAuthorizePageHasTheTextsOfTheArchitecture ('Email is verified' checked at first, 'Hide my email' Apple only)"
+        - "access code readable only by the stand-in and the test role: no longer the client secret (TestProvider.kt token(), clientId()); test-provider.test.ts 'no other role reads or writes the secret except the test role (read only)'; TestProviderTest.theAccessCodeIsNotTheClientSecret"
+        - "secret fiare/dev/test-provider made by CDK, signing key made at first use: infra/lib/identity/test-provider/test-provider.ts (Secret, generateStringKey accessCode); Secret.kt load(); ProviderSecretTest.theFirstUseMakesAKeyKeepsTheAccessCodeAndWritesOnce"
+        - "hidden email `<id>@privaterelay.example.com`, as TST-004 test_data (TST-004.yaml:116) gives it: TestProvider.kt answer() shownEmail; TestProviderTest.hideMyEmailGivesAPrivateRelayAddressOnApple"
+        - "cap of 45 with an error page and a log line: MonthlyUsage.kt admit(); TestProvider.kt answer() Admission.Refused; TestProviderTest.theSignInThatWouldPassTheCapIsRefusedWithAnErrorPageAndALogLine"
+        - "Cancel and Fail issue no id and count nothing: TestProviderTest.cancelAndFailAnswerWithAProviderErrorAndCountNothing"
+        - "no access code, token or email in logs: TestProviderTest.noLogLineHoldsAnAccessCodeATokenACodeOrAnEmailAddress"
+    - id: ARCH-004/AP-7
+      verdict: met
+      evidence:
+        - "conditional put of SEEN#<user name> under TESTPROVIDER#<yyyy-MM>: MonthlyUsage.kt admit(); TestProviderHandler.kt DynamoDbUsageStore.putIfAbsent (attribute_not_exists(PK))"
+        - "PutItem of DELETED#<user name>#<sub>: MonthlyUsage.recordDeletion, DynamoDbUsageStore.put"
+        - "Query to count, all pages, strongly consistent: DynamoDbUsageStore.sortKeys"
+        - "MonthlyUsageTest.the46thBilledUserIsRefused, aRepeatedSignInOfOneAccountIdInAMonthCountsOnce, aDeletionAddsOne, itemsFollowAp7"
+        - "role: PutItem and Query only, dynamodb:LeadingKeys TESTPROVIDER#*: test-provider.ts statement MonthlyCountOfBilledUsers; test-provider.test.ts \"its role has only PutItem and Query on the leading key TESTPROVIDER#*, and its own secret (and its logs)\""
+  definition_of_done:
+    - item: "Unit tests of the cap"
+      evidence: "MonthlyUsageTest.the46thBilledUserIsRefused, aRepeatedSignInOfOneAccountIdInAMonthCountsOnce, aDeletionAddsOne"
+    - item: "CDK assertion tests, dev has it and prod has none"
+      evidence: "infra/test/identity/test-provider/test-provider.test.ts, both describe blocks; CDK synth and diff success"
+    - item: "Role grant"
+      evidence: "test-provider.test.ts role test (exact statement list, no managed policies)"
+    - item: "No access code, token or email in logs"
+      evidence: "TestProviderTest.noLogLineHoldsAnAccessCodeATokenACodeOrAnEmailAddress"
+    - item: "Pull-request pipeline green"
+      evidence: "pr-pipeline success at b5aae0c"
+    - item: "Lint, type checks, existing tests"
+      evidence: "Kotlin lint success; Kotlin unit tests success; Acceptance gate success"
+    - item: "sdlc validators pass"
+      evidence: "sdlc validators success"
+  findings:
+    - id: F-8
+      severity: minor
+      about: "TestProvider.kt handle() catch (e: IllegalArgumentException)"
+      text: >-
+        The new catch turns every IllegalArgumentException into a 400 "The request is not valid." and writes no log line.
+        The exception is not only a malformed percent-escape. A corrupt signingKey in the secret also throws one, from
+        Base64 decode or PKCS8 parsing in SigningKey.decode, through secret(). Every request would then answer 400, and the
+        log would give no clue why.
+      suggestion: >-
+        Log a line without values, for example "test provider: <kind> bad request". Better still, catch only around
+        parseForm and the client-id decode.
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "Q-TASK-4-4 (decided by the agent)"
+      text: >-
+        Option (c), no client-secret check, is acceptable. D-8 doesn't ask for a client-secret check. A code can only be
+        had by signing in with the access code. And the access code now stays out of Cognito, which resolves F-1. The
+        description of option (b) is wrong, though: a second field in the same secret `fiare/dev/test-provider` needs no
+        fourth secret. The human may still overrule (c).
+      suggestion: "Correct the description of option (b) in the change request."
+      waits_on: null
+    - id: F-10
+      severity: note
+      about: "TestProvider.kt isCognitoRedirect"
+      text: >-
+        The redirect may go to any https host on the path /oauth2/idpresponse. The token endpoint no longer checks a
+        secret. So if a tester who has the access code follows an attacker's authorize link, the attacker's host gets a
+        code and can trade it for the stand-in's tokens. Those tokens are for a test identity and are worth nothing
+        outside the stand-in, and Cognito's state check stops them from being used to sign in to Fiare. The impact is low.
+      suggestion: "Optional, in PLAN-004/TASK-5: pass the dev Cognito domain to the function and accept only that host."
+      waits_on: null
+    - id: F-11
+      severity: note
+      about: "infra/lib/identity/test-provider/test-provider.ts Function"
+      text: >-
+        A public function URL without reserved concurrency can be called by anyone. Without the access code, nothing is
+        counted and no Cognito user is made, so the only cost is Lambda invocations, which the free allowance covers
+        (§11.1). D-8 accepts the public page.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-7]

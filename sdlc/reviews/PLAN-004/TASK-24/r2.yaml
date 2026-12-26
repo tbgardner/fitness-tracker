@@ -1,0 +1,83 @@
+id: REV-TASK-24-r2
+type: review
+task: PLAN-004/TASK-24
+change_request: "pull request #751"
+commit: "005b35f77695d4ea82304ab1cac69c86d73a4d36"
+round: 2
+date: 2026-12-25
+packet: "3db488f7ce8561291168139238c29c453c322ecb8ab29f703593ff230b4e263f"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass          # Android and web builds; Acceptance tests (compile all levels, helper, ui): success
+  tests: pass          # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate: success. The three cases run only in dev-destructive, not on the pull request
+  cases: pass          # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass       # Acceptance gate (contract): success
+  security_scan: pass  # pr-pipeline: success
+  scope: pass          # the diff touches only tests/acceptance/src/integration/** (COMP-11); no implementation code, no existing test changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # the task's covers is empty
+  test_cases:
+    - id: TC-6.3.2
+      verdict: proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_6_3_2_afterDeletionFiareNoLongerStoresARefreshTokenForTheAppleAccount (AccountDeletionTest.kt:98)"
+        - "apple-delete id (NewUserAccounts.kt:23), the mapped form of returning.apple@example.com per TST-004 test_data. The token item is seeded through FederationTrigger with a synthetic Apple event and a made-up refresh token, and asserted present (AccountDeletionTest.kt:52-58). Revoker REMOVED, DELETE, 202, awaitDeleted, then no APPLETOKEN# item (line 114). The trigger and deletion logs are captured and checked (lines 54-57, 66-68). Red until PLAN-004/TASK-30 connects the handlers, as TASK-30's tests foresee."
+    - id: TC-6.5.1
+      verdict: proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_6_5_1_theAccountIsDeletedAnywayWhenAppleDoesNotAcceptTheEndOfAccess (AccountDeletionTest.kt:119)"
+        - "Revoker NOT_REMOVED, DELETE, 202. The pool user, the profile and every USER#<sub> item are gone: assertAccountAndDataGone, AccountDeletionTest.kt:72-77, through ProviderCases.kt:25 recordTexts. getProfile answers 404 and 'Sled Push' is no longer retrievable (lines 83-97). appleAccessRemoved is false; the message itself is at ui level, SA-5 as the strategy says."
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_7_2_1_aHiddenEmailAccountIsDeletedWithOnlyDelete (AccountDeletionTest.kt:143)"
+        - "hidden-delete id; the email ends in @privaterelay.example.com. Only DELETE is sent. 202 with appleAccessRemoved true, and the revoker was called with Apple's id and the stored token. The account and all USER#<sub> items are gone, the data is not retrievable, and no APPLETOKEN# item is left (lines 165-168). 'Logged out' is the client's part (TC-6.4.1 at e2e), per the strategy."
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "The confirmation is the word DELETE (AccountDeletionTest.kt:67). The leftover deletion builds {\"confirmation\": \"DELETE\"} with buildJsonObject (NewUserAccounts.kt:68-70). Nothing refers to AccountDeletionRequestDto (grep of tests/acceptance/src finds none)."
+    - id: D-6
+      verdict: met
+      evidence:
+        - "FakeAppleAccessRevoker stands in for the real one (AccountDeletionTest.kt:102,125,148). The token is seeded through the inbound federation trigger with a synthetic event (AccountDeletionTest.kt:55). No call reaches Apple."
+    - id: D-8
+      verdict: met
+      evidence:
+        - "removeLeftover signs in to the existing id and deletes through the deployed requestAccountDeletion, never with AdminDeleteUser (NewUserAccounts.kt:59-75), so the deletion function's DELETED# unit is counted. requireRoom asks for 2 more units when a leftover exists (NewUserAccounts.kt:41); that is enough, because the count rises by at most 4. Each test uses only its own new-user id; none equals a fixed account's email."
+  findings:
+    - id: F-7
+      severity: note
+      about: "NewUserAccounts.kt:59-75 (removeLeftover) relies on the deployed deletion"
+      text: >-
+        Today the deployed requestAccountDeletion still reads confirmEmail (backend/.../deletion/RequestAccountDeletion.kt:97-98).
+        MonthlyUsage.recordDeletion (backend/.../testprovider/MonthlyUsage.kt:62) has no caller in backend/src/main yet. So, for now,
+        removeLeftover's DELETE answers 422 and the test fails before any new sign-in, which adds no unit. Its design matches ARCH-004
+        D-8: the deletion function records the unit. It works once PLAN-004/TASK-17 (the DELETE body) is merged and the deletion function
+        calls recordDeletion. TASK-30 depends on TASK-17, so the body will be in place by the time these cases can pass. The task that
+        connects the handlers should check that the deletion function records DELETED# in dev.
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "AccountDeletionTest.kt:90-96 (listExercises after deletion)"
+      text: >-
+        The check accepts either a 404 or a list without "Sled Push", as TST-001 TC-3.1.2 does. Together with the empty USER#<sub>
+        partition, that proves the data is gone.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]

@@ -60,10 +60,16 @@ class FitnessApiClient(baseUrl: String, private val tokenProvider: AccessTokenPr
     /** `getProfile` — GET /profile. */
     suspend fun getProfile(): ProfileDto = http.get("profile").bodyOrThrow()
 
+    /**
+     * `acceptPrivacyNotice` — PUT /profile/privacy-notice. Before it, an account that has not accepted the notice gets 403
+     * `PRIVACY_NOTICE_REQUIRED` from every other operation (ARCH-004 D-4).
+     */
+    suspend fun acceptPrivacyNotice(request: AcceptPrivacyNoticeRequestDto): ProfileDto =
+        http.put("profile/privacy-notice") { jsonBody(request) }.bodyOrThrow()
+
     /** `requestAccountDeletion` — POST /profile/deletion (202). */
-    suspend fun requestAccountDeletion(request: AccountDeletionRequestDto) {
-        http.post("profile/deletion") { jsonBody(request) }.successOrThrow()
-    }
+    suspend fun requestAccountDeletion(request: AccountDeletionRequestDto): AccountDeletionAcceptedDto =
+        http.post("profile/deletion") { jsonBody(request) }.bodyOrThrow()
 
     /** `listExercises` — GET /exercises. */
     suspend fun listExercises(): List<ExerciseDto> = http.get("exercises").bodyOrThrow()

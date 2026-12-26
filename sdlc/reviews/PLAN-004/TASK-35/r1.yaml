@@ -1,0 +1,66 @@
+id: REV-TASK-35-r1
+type: review
+task: PLAN-004/TASK-35
+change_request: "pull request #766"
+commit: "3f2d7526651f6ff7f1ae970f20624c0253cbb6aa"
+round: 1
+date: 2026-12-26
+packet: "545f69730a4b0b5d984663cd206ac8d8a4f467156329cbe69e4733cd54e64cef"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "CDK synth and diff": success
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Kotlin lint (ktlint, Android lint)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # "Acceptance gate (unit, contract, ui, infra)": success
+  security_scan: pass      # pr-pipeline: success (secret scan, PLAN-004/TASK-36)
+  scope: pass              # 3 paths: web/privacy/privacy.html (COMP-8), SignUpScreen.kt and PrivacyNoticeLinkTest.kt (COMP-2); no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-5.AC-6
+      verdict: met
+      evidence:
+        - "web/privacy/privacy.html:12 (meta privacy-notice-version 2026-12-26) and :24 (Version 2026-12-26), both later than the previous 2026-12-25"
+        - "web/privacy/privacy.html:55-56: heading 'Signing in with Apple or Google' and the ARCH-004 §3.2 paragraph, word for word, with plain ASCII apostrophes and no HTML entities"
+        - "tests/acceptance/src/infra/privacy-notice-providers.test.ts:10 'TST-004 TC-5.6.1 the notice is a new version with a new date and says what Apple and Google are used for' (Acceptance gate, infra: success)"
+  test_cases:
+    - id: TC-5.6.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/infra/privacy-notice-providers.test.ts:10: the name starts with 'TST-004 TC-5.6.1'. It runs at the infra level (a read of web/privacy/privacy.html). It asserts every part of the case's then: a new, well-formed version later than 2026-12-25, the same in the meta tag, the Version line and the app constant (:14-17); the section exists (:20); it names Apple and Google (:25-26); it is used for signing in (:27); only the email address and the provider id (:30); and the Apple token, kept only to end access at deletion (:33-34)"
+        - "The test is owned by the test task and is unchanged by this diff. Acceptance gate (unit, contract, ui, infra): success at 3f2d752"
+  architecture_conformance:
+    - id: D-10
+      verdict: met
+      evidence:
+        - "One date in all three places: web/privacy/privacy.html:12, web/privacy/privacy.html:24, app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:36 (all 2026-12-26, the day the task was written; commit date 2026-12-26)"
+        - "Section 'Signing in with Apple or Google' added with the §3.2 paragraph (privacy.html:55-56). It includes the Apple refresh-token sentence that D-10's 'Also' asks for"
+        - "Nothing else in the notice changes: the diff touches only the two date lines and the 3 added lines. No code compares versions and no identity code is touched"
+        - "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/PrivacyNoticeLinkTest.kt:15 updated to 2026-12-26 (Kotlin unit tests: success)"
+  findings:
+    - id: F-1
+      severity: note
+      about: "web/privacy/privacy.html:56"
+      text: "The new paragraph is a single line of about 270 characters. The other paragraphs in the page wrap at about 120 characters. The rendered page is the same."
+      suggestion: "None needed. If the page is edited again, wrap it like the rest of the page."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "web/privacy/privacy.html (sections outside D-10)"
+      text: "D-10 says nothing else in the notice changes, and the change follows that. Two existing sentences may stop being accurate once the rest of PLAN-004 ships: 'Account data: your email address and your password' (a provider account has no password), and the deletion text 'confirm with your email address' (ARCH-004 §3.2 changes the dialog to 'Type DELETE to confirm'). This is out of scope for this task and is noted for the orchestrator."
+      suggestion: "The orchestrator or PM can decide whether a later notice version (a fast-lane change or a Plan item) should bring those lines up to date."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

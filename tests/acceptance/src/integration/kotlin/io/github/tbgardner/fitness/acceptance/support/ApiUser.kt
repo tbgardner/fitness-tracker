@@ -9,7 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.net.URI
 import java.net.http.HttpClient
@@ -30,7 +33,10 @@ class ApiUser(val email: String, val app: App, val api: FitnessApiClient) {
      * {"confirmation":"<typed>"}, written as JSON here and sent with the user's token through the test's own HTTP client, so no
      * acceptance code refers to the shared request type. Returns the HTTP status; the caller asserts on it.
      */
-    suspend fun requestDeletion(typed: String): Int = withContext(Dispatchers.IO) {
+    suspend fun requestDeletion(typed: String): Int = requestDeletionAnswer(typed).status
+
+    /** [requestDeletion] with the answer's error `code` too (never the body: CP-004/NFR-2), to tell CONFIRMATION_MISMATCH from VALIDATION_ERROR. */
+    suspend fun requestDeletionAnswer(typed: String): RawAnswer = withContext(Dispatchers.IO) {
         val token = (app.client.accessToken() as? AuthResult.Success)?.value?.value ?: fail("no access token for the deletion request")
         val body = buildJsonObject { put("confirmation", typed) }.toString()
         val request = HttpRequest.newBuilder(URI.create(DevStack.API_URL.trimEnd('/') + "/profile/deletion"))
@@ -38,7 +44,9 @@ class ApiUser(val email: String, val app: App, val api: FitnessApiClient) {
             .header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body))
             .build()
-        HttpClient.newHttpClient().use { it.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() }
+        val response = HttpClient.newHttpClient().use { it.send(request, HttpResponse.BodyHandlers.ofString()) }
+        val code = runCatching { Json.parseToJsonElement(response.body()).jsonObject["code"]?.jsonPrimitive?.content }.getOrNull()
+        RawAnswer(response.statusCode(), code)
     }
 }
 

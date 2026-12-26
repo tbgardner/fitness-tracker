@@ -1,0 +1,41 @@
+id: GATE-FLC-074-v1-r1
+type: gate
+artifact: FLC-074
+version: 1
+part: null
+round: 1
+date: 2026-12-25
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Checked the record against the FLC rules (conventions, Fast lane 1-7) and the fastlane template, and its change
+  (git diff origin/main...HEAD) against the record. Type maintenance fits: only the dev-only stand-in (COMP-13, ARCH-004 D-8)
+  changes, no AC, rule, NFR or case is affected, and TST-004''s strategy already says TC-1.5.1 gives the stand-in a name ''Test
+  Provider'' and a picture, so the change serves an approved parent and adds nothing. The diff stays in COMP-13''s paths,
+  does steps 1(a)-(e) and 2 and nothing else, logs neither value, leaves Page.kt and the Cognito scopes and mapping alone.
+  TestProviderTest passes here (25 tests, 0 failures, 4 new). No cost, account, secret or stored data is involved; COMP-13
+  is not a review: human component.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: TestProviderTest.kt discoveryNamesTheProfileScopeAndTheNameAndPictureClaims
+  text: 'Record step 1(d) says name and picture go at the end of claims_supported; the test checks containsAll, not their
+    place. The code does put them at the end, so behaviour matches; only the test is looser than the wording.
+
+    '
+  fix: 'Optional: assert the last two entries are name and picture.'
+- id: G-2
+  severity: note
+  where: FLC-074 definition_of_done 1, 6-8
+  text: '''The new tests fail with the old TestProvider.kt'' was not rerun here; by reading, each new test asserts claims,
+    a 400 or a discovery entry the old code lacks, so it would fail. The dev run of TC-1.5.1 and the closing of Q-TASK-22-2
+    and Q-TASK-22-3 happen after merge, through sdlc/run done and TASK-22''s change request.
+
+    '
+  fix: None needed now.
+earlier_findings: []
+needs_human: null

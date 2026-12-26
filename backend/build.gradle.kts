@@ -47,12 +47,16 @@ tasks.processResources {
 
 // The contract tests read the OpenAPI document from contracts/ (the product's copy of the approved contract, read-only).
 val openApiDocument = rootProject.layout.projectDirectory.file("contracts/openapi.yaml")
+// PLAN-004/TASK-15: the delta of ARCH-004 §6; the merged-document loader in the test support merges it over openapi.yaml.
+val openApiDelta004 = rootProject.layout.projectDirectory.file("contracts/ARCH-004.openapi.yaml")
 
 tasks.test {
     useJUnitPlatform()
     inputs.file(openApiDocument).withPropertyName("openApiDocument").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(openApiDelta004).withPropertyName("openApiDelta004").withPathSensitivity(PathSensitivity.RELATIVE)
     // Relative to the test working directory (this module), so the build cache key does not depend on the checkout path.
     systemProperty("fitness.openapi", openApiDocument.asFile.relativeTo(projectDir).invariantSeparatorsPath)
+    systemProperty("fitness.openapi.arch004", openApiDelta004.asFile.relativeTo(projectDir).invariantSeparatorsPath)
 }
 
 // The module's Lambda packaging (PLAN-001/TASK-9): the AWS Lambda Java deployment package, a zip with the compiled classes and

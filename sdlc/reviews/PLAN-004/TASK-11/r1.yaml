@@ -1,0 +1,120 @@
+id: REV-TASK-11-r1
+type: review
+task: PLAN-004/TASK-11
+change_request: "pull request #741"
+commit: "674ae984df26b20d4abe834c764f64279b9e8bb9"
+round: 1
+date: 2026-12-25
+packet: "286716fbdfe75d500601add1b4f3eeb6fc7575ef855ecfa6f90486327830ac6b"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Android and web builds
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # pr-pipeline; integration cases run in the post-deployment job against dev, not here
+  contract: pass           # Acceptance gate (contract)
+  security_scan: pass      # pr-pipeline (secret scan)
+  scope: pass              # diff touches only tests/acceptance/src/integration (COMP-11); no implementation code
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeAcceptTest.tst_004_tc_5_3_1_acceptingTheNoticeOfAGoogleProviderAccountRecordsItsVersion (gate/PrivacyNoticeGateTest.kt:32)"
+        - "given: fixed Google account new.provider1 reset to not accepted (ProviderGate.kt resetToNoticeStep), 403 at the notice step asserted (PrivacyNoticeGateTest.kt:37)"
+        - "then: acceptPrivacyNotice 200 (per ARCH-004.openapi.yaml /profile/privacy-notice 200), profile privacyNoticeVersion == V, a workout read works, custom:privacy_version == V through AdminGetUser, profile item exists (PrivacyNoticeGateTest.kt:43-53)"
+        - "before implementation: fails at the 403 given step or at the missing PUT /profile/privacy-notice"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeRefusedTest.tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations, rows 'close the app, sign in again' and 'choose to go back, sign in again' (gate/PrivacyNoticeGateTest.kt:72-113)"
+        - "then: getProfile, GET /workouts and POST /workouts each answer 403 PRIVACY_NOTICE_REQUIRED, and no custom:privacy_version is recorded (PrivacyNoticeGateTest.kt:88-99)"
+        - "workout data is the case's Bench Press 5 at 60 kg (PrivacyNoticeGateTest.kt:23-25); before implementation getProfile does not answer 403, so the test fails at its first assertion"
+    - id: TC-2.4.2
+      verdict: proven
+      evidence:
+        - "ProviderDataIsolationTest.tst_004_tc_2_4_2_aProviderAccountSeesNoneOfAnotherProviderAccountsData (isolation/ProviderDataIsolationTest.kt:23)"
+        - "given: fixed accounts returning.google (one Bench Press workout created) and returning.apple (data cleared), the second one logged in (ProviderDataIsolationTest.kt:26-29)"
+        - "then: the day's workouts, the month's workouts (the calendar's read, listWorkouts over a range) and the PRs of returning.apple are empty, and the first user's workout still exists (ProviderDataIsolationTest.kt:33-43)"
+    - id: TC-6.2.1
+      verdict: not_proven
+      evidence:
+        - "DeletionConfirmationTest.tst_004_tc_6_2_1_aDeletionWithAWrongConfirmationIsRefusedAndTheAccountStays (account/DeletionConfirmationTest.kt:28), rows DELET, joined@example.com, (empty)"
+        - "F-1: passes against today's backend, so it does not fail for the right reason before the implementation"
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "TC-5.4.1 expects 403 PRIVACY_NOTICE_REQUIRED on getProfile and on data operations (PrivacyNoticeGateTest.kt:88-96); TC-5.3.1 calls PUT /profile/privacy-notice with body privacyNoticeVersion (ProviderGate.kt acceptNotice), matching ARCH-004.openapi.yaml AcceptPrivacyNoticeRequest"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-6.2.1; account/DeletionConfirmationTest.kt:34; support/ApiUser.kt:34-43"
+      text: >-
+        The test checks only the status 422. The deployed backend before TASK-17 decodes the body with AccountDeletionRequestDto(confirmEmail)
+        (backend/.../deletion/RequestAccountDeletion.kt:97-100). The body {"confirmation":"..."} has no confirmEmail, so decoding
+        throws a SerializationException, and the backend answers 422 VALIDATION_ERROR. The account stays, so all three rows already
+        pass today. That breaks the definition-of-done item "The tests fail for the right reason before the implementation exists".
+        It also means the hand-over's claim that "today's backend answers differently" is wrong. A 422 VALIDATION_ERROR for a body
+        the server can't read is not the refusal of a wrong confirmation word. The contract tells the two apart: 422 with
+        CONFIRMATION_MISMATCH means the word is not DELETE, 422 with VALIDATION_ERROR means the body is malformed
+        (ARCH-004.openapi.yaml /profile/deletion 422). The TST-004 strategy names the shared 422 CONFIRMATION_MISMATCH answer.
+        As written, the test can't show that a wrong word is refused because it is wrong.
+      suggestion: >-
+        Assert the error code CONFIRMATION_MISMATCH next to the 422. ApiUser.requestDeletion discards the body, so either let it
+        return the status and the body's `code` (as RawAnswer in ProviderGate.kt does), or add a variant that does. Then say in
+        the hand-over how each row fails before TASK-17: 422 VALIDATION_ERROR instead of CONFIRMATION_MISMATCH.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-6.2.1 test data; account/DeletionConfirmationTest.kt:28"
+      text: >-
+        TST-004 test_data maps TC-6.2.1 to the fixed account "joined@example.com joined to Google". The test uses
+        apiTest("joined@example.com") instead: a separate fixed password account (tagged by the test's hash) that is never joined.
+        The case's given ("a logged-in password account joined@example.com") is still met, and the hand-over says so under noticed.
+        But the account differs from the one the strategy names.
+      suggestion: "Keep it, and confirm the choice in the hand-over, or use the joined fixed account that TST-004 test_data names."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "support/ProviderGate.kt resetToNoticeStep"
+      text: >-
+        TST-004 test_data says the fixture of a notice-step case removes the account's workouts and custom exercises, then resets it
+        to not accepted. resetToNoticeStep only removes custom:privacy_version and the profile item. Data that an earlier faulty run
+        wrote to new.provider1 (for example the POST of TC-5.4.1 against a backend without the gate) would stay. That doesn't change
+        today's assertions, but it departs from the fixture rule.
+      suggestion: "Call FixedAccounts.clearData(sub) in resetToNoticeStep, as returning() already does."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "support/FixedAccounts.kt callerKey"
+      text: >-
+        callerKey prefers frames whose method name starts with `tc_`. The TST-004 tests start with `tst_004_tc_`, so it falls back to
+        the first frame outside support. For TC-6.2.1 that frame is still the test method, so the key is stable and right. Tests
+        that call apiTest through a helper could get another key.
+      suggestion: "In a later harness change, also accept the `tst_<nnn>_tc_` prefix."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "CP-004/NFR-2 nfr_approach"
+      text: >-
+        The TST-004 nfr_approach names log assertions in the integration tests of the gate and the deletion. These tests run over
+        HTTP against the deployed stack and capture no function log. The task lists no verifies_nfr and no such definition-of-done
+        item, so this is not counted.
+      suggestion: "The planning step can confirm which task carries the gate and deletion log assertions."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

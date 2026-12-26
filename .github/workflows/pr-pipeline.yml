@@ -93,6 +93,9 @@ jobs:
         run: python3 .github/scripts/check-contracts.py
       # PLAN-002/TASK-14 (DES-002 D-10): runs on every pull request, also one that changes only the theme file, which
       # the Kotlin jobs skip (REV-TASK-14-r1 F-1).
+      # Runs on every pull request, also one that changes only records (the `delivery` job is skipped then).
+      - name: Secret scan (tracked files)
+        run: .github/scripts/check-secrets.sh
       - name: Theme files equal a fresh generation
         run: .github/scripts/check-visual-refresh.sh theme
       - name: No colour values outside the theme
@@ -401,7 +404,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint" -color
       - name: shellcheck (release scripts)
-        run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/epic-contains-main.sh
+        run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/epic-contains-main.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
       - uses: actions/setup-python@v6
@@ -416,6 +419,9 @@ jobs:
         run: |
           .github/scripts/check-deploy-gate.py structure .github/workflows/deploy.yml
           .github/scripts/test-check-deploy-gate.sh
+      # PLAN-004/TASK-36 (ARCH-004 D-9, CP-004/NFR-2): no private key, Google client secret, Apple key id with its key or JWT in a tracked file.
+      - name: Secret scan (fixtures)
+        run: .github/scripts/test-check-secrets.sh
       - name: Stored-data check of the CDK diff (fixtures)
         run: .github/scripts/test-check-cdk-diff.py
 

@@ -1,0 +1,86 @@
+id: REV-TASK-11-r2
+type: review
+task: PLAN-004/TASK-11
+change_request: "pull request #741"
+commit: "bb3e3b200a1c4ec66c7a00f57fcc26372eb90d77"
+round: 2
+date: 2026-12-25
+packet: "286716fbdfe75d500601add1b4f3eeb6fc7575ef855ecfa6f90486327830ac6b"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Android and web builds
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # pr-pipeline; integration cases run in the post-deployment job against dev, not here
+  contract: pass           # Acceptance gate (contract)
+  security_scan: pass      # pr-pipeline (secret scan)
+  scope: pass              # diff touches only tests/acceptance/src/integration (COMP-11)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeAcceptTest.tst_004_tc_5_3_1_acceptingTheNoticeOfAGoogleProviderAccountRecordsItsVersion (gate/PrivacyNoticeGateTest.kt:32)"
+        - "unchanged since round 1 apart from resetToNoticeStep now clearing data first (support/ProviderGate.kt:56-57), which only strengthens the given step"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeRefusedTest.tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations, both rows (gate/PrivacyNoticeGateTest.kt:72-113)"
+        - "the 403 PRIVACY_NOTICE_REQUIRED asserts on getProfile, GET /workouts and POST /workouts are unchanged; the cleared data before the case means a POST that wrongly went through in an earlier run doesn't stay"
+    - id: TC-2.4.2
+      verdict: proven
+      evidence:
+        - "ProviderDataIsolationTest.tst_004_tc_2_4_2_aProviderAccountSeesNoneOfAnotherProviderAccountsData (isolation/ProviderDataIsolationTest.kt:23), unchanged"
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "DeletionConfirmationTest.tst_004_tc_6_2_1_aDeletionWithAWrongConfirmationIsRefusedAndTheAccountStays (account/DeletionConfirmationTest.kt:28), rows DELET, joined@example.com, (empty)"
+        - "then: 422 and error code CONFIRMATION_MISMATCH (DeletionConfirmationTest.kt:34-35), the account is still VERIFIED, it can log in, and its data is readable (DeletionConfirmationTest.kt:36-38)"
+        - "the code is read from the ErrorDto `code` field (support/ApiUser.kt:47-49; backend/.../api/ApiModel.kt:36; ARCH-004.openapi.yaml Error.code enum holds CONFIRMATION_MISMATCH)"
+        - "before TASK-17: the backend decodes AccountDeletionRequestDto(confirmEmail) and answers 422 VALIDATION_ERROR (backend/.../deletion/RequestAccountDeletion.kt:98-100), so every row fails at the error-code assert, for the right reason"
+        - "the body is built as JSON in ApiUser.requestDeletionAnswer; no reference to AccountDeletionRequestDto in the acceptance code"
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "TC-5.4.1 expects 403 PRIVACY_NOTICE_REQUIRED on getProfile and on data operations (PrivacyNoticeGateTest.kt:88-96); acceptNotice calls PUT /profile/privacy-notice (support/ProviderGate.kt:42-43)"
+  findings:
+    - id: F-4
+      severity: note
+      about: "support/FixedAccounts.kt callerKey"
+      text: >-
+        Carried over from round 1. callerKey doesn't recognise the `tst_004_tc_` prefix. The key for TC-6.2.1 is still stable,
+        because the test method calls apiTest directly.
+      suggestion: "In a later harness change, also accept the `tst_<nnn>_tc_` prefix."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "CP-004/NFR-2 nfr_approach"
+      text: >-
+        Carried over from round 1. These HTTP-level tests capture no function log. The task doesn't ask for log assertions,
+        so this is not counted.
+      suggestion: "The planning step can confirm which task carries the gate and deletion log assertions."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "support/ApiUser.kt:36"
+      text: >-
+        requestDeletion(typed) now has no caller in this diff, because TC-6.2.1 uses requestDeletionAnswer. Keeping it is harmless,
+        since TASK-10's support code may use it.
+      suggestion: "None needed."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

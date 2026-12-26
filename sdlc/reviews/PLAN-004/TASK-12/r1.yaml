@@ -1,0 +1,99 @@
+id: REV-TASK-12-r1
+type: review
+task: PLAN-004/TASK-12
+change_request: "pull request #753"
+commit: "2bcd60ff65675fa12c3d93f1fa3e3c5cb90ac83d"
+round: 1
+date: 2026-12-25
+packet: "a5415597799c324ea966abf7a75f00132ff7575978d5ee15d1dc0e5af5435b7a"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin (iOS) skipped
+  tests: pass              # Kotlin unit tests; Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra), check_cases.py
+  contract: pass
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # Which parts changed: success; diff only in tests/acceptance/src/ui (COMP-11)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases:
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:54 `tst_004_tc_2_3_1 a returning Google account that accepted the notice sees the calendar and no notice step`"
+        - "uses returning.google@example.com with noticeAccepted = true (line 56); presses Google; asserts assertSignedIn, the Calendar entry selected and no 'One more step'; accessibility scan through pressProviderButton -> click (AuthScreens.kt:84-88)"
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:70 `tst_004_tc_4_1_1 the login screen has the Apple and Google buttons above the form and email login works`"
+        - "the bottoms of the Apple and Google buttons are above the tops of Email and Password (lines 189-200); 48 dp touch targets and scanAccessibility (NFR-5); email login records the signIn call and is signed in. One run covers the three platform examples, as the strategy says"
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:88 `tst_004_tc_4_2_1 the sign-up screen has the Apple and Google buttons above the form and email sign-up works`"
+        - "the same layout assertions; signs up with email, password and the checkbox, enters the 6-digit code 123456 and asserts one signUp call, the confirmSignUpAndSignIn code and that the user is signed in"
+    - id: TC-4.4.2
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:113 `tst_004_tc_4_4_2 a provider sign-in that cannot open the provider page fails and nobody is logged in`"
+        - "ProviderOutcome.Failed on the sign-up screen, then Apple pressed; asserts the sign-up screen, auth_error_provider_failed shown and equal to its resource value, no signUp call, SessionState.SignedOut and no signed-in screen"
+    - id: TC-4.6.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:132 `tst_004_tc_4_6_1 a sign-up with the email of an account is refused and points to Log in, Forgot password and the buttons`"
+        - "uses joined@example.com and 'Another-Pass-2'; asserts signed out, no confirmation, auth_error_account_exists shown, 'Log in' and 'Forgot password' shown, and that the resource value names Apple and Google. ARCH-004 §3.2 gives no exact wording, so the 'contains' check is the strongest the sources allow"
+    - id: TC-5.1.1
+      verdict: not_proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:158-160: see F-1. The given 'a new user after a first Google sign-in' is set up by startNoticeStep(), which logs in with email and password (ProviderScreens.kt startNoticeStep -> logInAs)"
+    - id: TC-5.2.1
+      verdict: not_proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:175-179: see F-1. The given 'the notice step of a new provider account' is set up by a password login, not by a provider sign-in. The then-assertions are complete (still on the notice step, assertPrivacyCheckboxHighlighted, no acceptPrivacyNotice, no calendar)"
+  architecture_conformance: []   # the task implements no decisions, rules, access patterns or operations
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-5.1.1, TC-5.2.1 (ProviderButtonsUiTest.kt:160, :179)"
+      text: "Both notice-step cases reach the step through startNoticeStep(), which logs in with 'user@example.com' and a password (ProviderScreens.kt, startNoticeStep -> logInAs). The cases' given is a provider sign-in: 'a new user after a first Google sign-in' (TC-5.1.1) and 'a new provider account' (TC-5.2.1). So the tests prove that the notice step appears after a password login with the notice not accepted. They do not prove that it appears after a first Google sign-in, which is what CP-004/US-5.AC-1 and AC-2 describe. The harness can already set up the case's given: TC-2.3.1 presses the Google button with a FakeProviderApi, and TC-5.x can do the same with noticeAccepted = false."
+      suggestion: "In TC-5.1.1 and TC-5.2.1, start the login (or sign-up) screen with FakeProviderApi(…, noticeAccepted = false) and the provider outcome for a new account. Use the new.provider1 tag of the strategy's test data or an example.com address. Then pressProviderButton(ProviderButton.Google) and assert the notice step from there. startNoticeStep() is unchanged support code; using it here is the problem."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-4.1.1, TC-4.2.1 (ProviderButtonsUiTest.kt:200)"
+      text: "assertButtonsAboveForm also asserts that the divider 'or' is shown. Neither case's then states the divider; it is an ARCH-004 §3.2 text, not part of the case. It is harmless to the outcome, but it is an expectation the case doesn't state."
+      suggestion: "Drop the 'or' assertion from the case tests, or keep it as a comment-only note of layout."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "ProviderButtonsUiTest.kt:106, :137"
+      text: "click(\"Verify\") uses a literal although AppTexts.VERIFY_BUTTON exists (AppScreens.kt:50). TC-4.6.1 passes ProviderOutcome.AccountExists to startSignUpScreen, but no provider button is pressed, so the outcome has no effect and could mislead a reader."
+      suggestion: "Use AppTexts.VERIFY_BUTTON. Leave the outcome at its default in TC-4.6.1."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "FakeCognitoClient.kt (harness, acceptance_support)"
+      text: "The new confirmSignUpAndSignInResult defaults to the old Failure(InvalidCode), so existing tests behave as before. The change only touches support code and makes no case easier to pass. Its success branch compares by equality with AuthResult.Success(AuthSuccess.SignedIn), which holds only while that is a data class or object; a `when`/`is` check would be sturdier. Because support/** is acceptance_support, scope.yaml makes the review of this change human."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-2.3.1, TC-4.4.2"
+      text: "Both depend on the later provider-client task mapping FakeCognitoClient.providerOutcome to the client's results (Success signs the session in, Failed gives ProviderFailed), as the author says under noticed. The 'fails for the right reason' DoD item holds today because the buttons don't exist, and check_cases.py keeps them pending."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

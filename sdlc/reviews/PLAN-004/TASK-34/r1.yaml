@@ -1,0 +1,69 @@
+id: REV-TASK-34-r1
+type: review
+task: PLAN-004/TASK-34
+change_request: "pull request #764"
+commit: "3f592dde67ac6187a8803d3891cc97c3346ee5ae"
+round: 1
+date: 2026-12-26
+packet: "a776d86ecb5db4d5457b8afc46234eb3f1095c85aefbbcfcc72bc67cf5a3060f"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "CDK synth and diff", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Kotlin lint (ktlint, Android lint)", "Workflows and release scripts": success; "Kotlin (iOS)" skipped on pull requests (FLC-035)
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success. TC-5.6.1 is not required yet: its implementing task (the one with D-10, depends_on TASK-34) is not merged
+  contract: pass           # part of the acceptance gate, success
+  security_scan: pass      # secret scan in pr-pipeline (PLAN-004/TASK-36): success
+  scope: pass              # one new file, tests/acceptance/src/infra/privacy-notice-providers.test.ts (acceptance_tests, COMP-11 test task); no support or implementation code changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC; TC-5.6.1 verifies CP-004/US-5.AC-6, which the implementing task completes
+  test_cases:
+    - id: TC-5.6.1
+      verdict: proven
+      evidence:
+        - "Name: 'TST-004 TC-5.6.1 the notice is a new version with a new date and says what Apple and Google are used for' (tests/acceptance/src/infra/privacy-notice-providers.test.ts:10), inside describe 'TST-004 TC-5.6.1 …' (:9). It has the TST-004 prefix per conventions L-041"
+        - "Level infra, as the TST-004 strategy says: it reads web/privacy/privacy.html through privacyPage() and PRIVACY_NOTICE_VERSION through appPrivacyNoticeVersion() (tests/acceptance/src/infra/support/pages.ts:24,65). It needs no running app. Those readers came from the harness task, and this change doesn't touch them"
+        - "then, 'a new version with a new date': ISO date format (:14). It is later than the previous version 2026-12-25 (:6,:15), which is today's meta value (web/privacy/privacy.html:12). The 'Version' line equals the meta tag (:16), and the app constant equals the meta tag (:17), per D-10's three places. The app constant is today 2026-12-25 (app/src/commonMain/.../auth/SignUpScreen.kt:36)"
+        - "then, 'names Apple and Google … used for signing in': it checks for the heading 'Signing in with Apple or Google' (:7,:20) and a non-empty paragraph (:21-22), plus /\\bApple\\b/, /\\bGoogle\\b/ and /sign (you )?in/i (:25-27)"
+        - "then, 'only the email address and the provider's id': it matches 'only your email address and your Apple or Google user id' (:30). These are the words of the ARCH-004 §3.2 paragraph (ARCH-004.md:93)"
+        - "then, 'from Apple also a token … only to end its access … when they delete their Fiare account': it matches 'from Apple it also keeps a token' and 'only to end Fiare's access to your Apple account when you delete your Fiare account' (:33-34), the §3.2 wording. The page writes apostrophes as straight ASCII (privacy.html:40,42,58), so the literal ' matches"
+        - "No expectation beyond the case: each assertion is a clause of the case's then, or one of D-10's places for the version date"
+        - "Fails before the page change: '2026-12-25' > '2026-12-25' is false (:15), and the section is also missing. The author's handover reports the same result"
+  architecture_conformance:
+    - id: D-10
+      verdict: met
+      evidence:
+        - "The test checks the three places of the version date that D-10 names (meta tag, Version line, PRIVACY_NOTICE_VERSION) for equality (:16-17), and the §3.2 heading and paragraph (:20-34). It doesn't constrain the rest of the notice."
+  findings:
+    - id: F-1
+      severity: note
+      about: "tests/acceptance/src/infra/privacy-notice-providers.test.ts:6"
+      text: "'New date' is read as 'later than 2026-12-25', the version before D-10, which is hard-coded. D-10 says the new date is the day the implementing task writes it, so any later date passes. That matches the case. If another notice change lands first, this constant only keeps the check weaker, never wrong."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/infra/privacy-notice-providers.test.ts:33-34"
+      text: "The paragraph is matched by phrases of §3.2. The implementer must use a straight apostrophe in \"Fiare's\" as the page already does (no &rsquo; or curly quote), because plain() in support/pages.ts decodes only &amp; and &nbsp;. The implementing task copies §3.2, so this is information for that task, not a defect."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "tests/acceptance/src/integration/.../SignUpFixture.kt:24"
+      text: "The author noticed PRIVACY_NOTICE_VERSION = \"2026-11-01\" in an integration fixture, which differs from the app's value. It is outside this task. It is left for the orchestrator to decide whether a fix is needed (no code compares versions, D-10)."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

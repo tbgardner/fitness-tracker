@@ -1,0 +1,2 @@
+{"event": "push", "ref": "refs/heads/main", "class": "app", "deploy_prod": true, "override_reason": "",
+ "results": {"deploy-dev": "skipped", "acceptance-dev": "skipped"}, "expect": "skip"}
