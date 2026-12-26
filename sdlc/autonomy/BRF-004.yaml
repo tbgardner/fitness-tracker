@@ -1000,3 +1000,18 @@ entries:
     on PLAN-004/TASK-13''s change request as resolved by FLC-078'
   link: '#795 merged (abd5d28)'
   status: to_confirm
+- id: D-75
+  at: '2026-12-26T07:23:03Z'
+  kind: decision
+  subject: PLAN-004/TASK-18
+  text: (standing answer) Q-TASK-18-1 — SA-4 — see below.
+  link: https://github.com/tbgardner/fitness-tracker/pull/798
+  status: to_confirm
+- id: D-76
+  at: '2026-12-26T07:23:03Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-18
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/798
+  status: to_confirm
+  risk: sensitive code
