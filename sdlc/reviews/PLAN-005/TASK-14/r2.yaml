@@ -1,0 +1,66 @@
+id: REV-TASK-14-r2
+type: review
+task: PLAN-005/TASK-14
+change_request: "pull request #816"
+commit: "bbef46167925e3f3e8bf6a32fb61fb563835464d"
+round: 2
+date: 2026-12-26
+packet: "c845a1153016a771b4be1ef6d7d95d27490172a32e3b8a34c9f61973bc6bcb0d"
+agents:
+  author: "implementation-test@7 (agent runtime, model not stated)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "Kotlin unit tests", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # check_cases.py inside the acceptance gate: success
+  contract: pass
+  security_scan: pass
+  scope: pass              # diff touches tests/acceptance/src/ui/** only (COMP-11); check_change.py passed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    - { id: TC-2.1.1, verdict: proven, evidence: ["SetRowsUiTest.kt:69 tst_005_tc_2_1_1 leaving the weight of a complete set adds an empty set below it", "reps 5 / weight 100; asserts set 2 shown, below set 1, with empty reps and weight"] }
+    - { id: TC-2.2.1, verdict: proven, evidence: ["SetRowsUiTest.kt:91 tst_005_tc_2_2_1 leaving the reps of a bodyweight set adds an empty set and the set has added weight 0", "asserts set 2 shown and empty, and set 1 added weight \"0\""] }
+    - { id: TC-2.3.1, verdict: proven, evidence: ["SetRowsUiTest.kt tst_005_tc_2_3_1, three tests, one per example row (5/empty, 0/100, empty/100)", "noSetAppears asserts there is no set 2"] }
+    - { id: TC-2.4.1, verdict: proven, evidence: ["SetRowsUiTest.kt tst_005_tc_2_4_1 correcting set 1 while set 4 is empty adds no set", "asserts 4 sets, no set 5, set 4 empty"] }
+    - { id: TC-2.5.1, verdict: proven, evidence: ["SetRowsUiTest.kt tst_005_tc_2_5_1 filling set 50 adds no set and shows no message", "newMessagesAfter is empty; no set 51; TOO_MANY_SETS is not shown"] }
+    - { id: TC-2.5.2, verdict: proven, evidence: ["SetRowsUiTest.kt:190 tst_005_tc_2_5_2 filling set 49 adds an empty set 50 (renamed, F-2)", "asserts set 50 shown with empty reps and weight"] }
+    - { id: TC-2.6.1, verdict: proven, evidence: ["SetRowsUiTest.kt tst_005_tc_2_6_1, 9 tests, one per example row, with the case's exact values", "wrongSet asserts the error on the named field, saveCalls == 0 and that the workout screen stays"] }
+    - { id: TC-2.7.1, verdict: proven, evidence: ["SetRowsUiTest.kt tst_005_tc_2_7_1 an empty set 3 is left out of the saved workout without an error", "asserts the request's sets == [5x100, 5x105] and no error on either field of set 3"] }
+    - { id: TC-2.7.2, verdict: proven, evidence: ["SetRowsUiTest.kt tst_005_tc_2_7_2 an empty set between two filled ones is left out and the others are numbered 1 and 2", "reopens via openDay 2026-12-25 / openWorkoutAt 18:05; asserts set 1 = 5/100 and set 2 = 5/105"] }
+    - { id: TC-2.7.3, verdict: proven, evidence: ["SetRowsUiTest.kt tst_005_tc_2_7_3 a bodyweight set with no reps and no added weight is an empty set", "checks the Given; asserts saved sets == [SetDto(8, 0.0)]"] }
+    - { id: TC-2.8.1, verdict: proven, evidence: ["SetRowsUiTest.kt tst_005_tc_2_8_1, three tests, one per example row", "onlyEmptySets now checks the Given, empty reps and for Pull-Up added weight \"0\" (SetRowsUiTest.kt:351-352, F-3); asserts the workout_error_no_sets message, saveCalls == 0, nothing stored"] }
+    - { id: TC-2.9.1, verdict: proven, evidence: ["SetRowsUiTest.kt tst_005_tc_2_9_1 Add set and Add exercise are buttons with a plus icon, and Add set adds an empty set", "SetRowScreens.kt:159-205 assertButtonWithPlus: shape check compares the button's leftmost 7 px at mid-height with the window 4 px outside it (a page-coloured control fails); icon check counts differing pixels only in the strips beside the words, at the words' height, inside a 6 px inset (corners and outline left out); role Button still asserted (F-1)"] }
+    - { id: TC-4.6.1, verdict: proven, evidence: ["SetRowsUiTest.kt tst_005_tc_4_6_1 for Back Squat and the custom Belt Squat (FakeExercises source CUSTOM)", "asserts the error on the weight field, saveCalls == 0 and that the workout screen stays"] }
+  architecture_conformance: []   # implements is empty; the words used match ARCH-005 §3.2
+  findings:
+    - id: F-6
+      severity: note
+      about: "TC-2.9.1, SetRowScreens.kt:179-185 (shape check)"
+      text: >-
+        The shape check samples one pixel 4 px left of the button's semantic bounds. Two layouts could make it fail even
+        though the button looks right. (1) A button at x = 0: coerceIn moves the sample inside the button. (2) Bounds that
+        include padding outside the drawn shape, for example a clickable Row padded before its background. The 30-unit
+        threshold could also miss a very subtle tonal fill. None of these makes the test pass without a button shape, so
+        they are no defect. TASK-16 may need to adjust the check, as the change request already notes.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "TC-2.2.1, TC-2.7.3, TC-2.8.1"
+      text: "Carried over from F-5. The tests read added weight 0 as the text \"0\" in the field. TASK-16 should confirm this reading."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

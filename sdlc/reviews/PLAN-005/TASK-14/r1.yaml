@@ -1,0 +1,104 @@
+id: REV-TASK-14-r1
+type: review
+task: PLAN-005/TASK-14
+change_request: "pull request #816"
+commit: "10ab8a23e03a70a428b6faeecf9f5474ecdb696b"
+round: 1
+date: 2026-12-26
+packet: "c845a1153016a771b4be1ef6d7d95d27490172a32e3b8a34c9f61973bc6bcb0d"
+agents:
+  author: "implementation-test@7 (agent runtime, model not stated)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "Kotlin unit tests", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # check_cases.py inside the acceptance gate: success
+  contract: pass
+  security_scan: pass
+  scope: pass              # diff touches tests/acceptance/src/ui/** only (COMP-11); check_change.py passed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    - { id: TC-2.1.1, verdict: proven, evidence: ["SetRowsUiTest.kt:69 tst_005_tc_2_1_1 leaving the weight of a complete set adds an empty set below it", "data reps 5 / weight 100; asserts set 2 shown, below set 1, empty reps and weight (SetRowsUiTest.kt:81-84)"] }
+    - { id: TC-2.2.1, verdict: proven, evidence: ["SetRowsUiTest.kt:91 tst_005_tc_2_2_1 leaving the reps of a bodyweight set adds an empty set and the set has added weight 0", "asserts set 2 shown and empty, and set 1 added weight \"0\" (SetRowsUiTest.kt:103-107)"] }
+    - { id: TC-2.3.1, verdict: proven, evidence: ["SetRowsUiTest.kt:126/132/138 tst_005_tc_2_3_1, one test per example row (5/empty, 0/100, empty/100)", "noSetAppears asserts there is no set 2 (SetRowsUiTest.kt:111-123)"] }
+    - { id: TC-2.4.1, verdict: proven, evidence: ["SetRowsUiTest.kt:146 tst_005_tc_2_4_1 correcting set 1 while set 4 is empty adds no set", "3 × 5 × 100 + empty set 4, corrected to 6 × 100; asserts 4 sets, no set 5, set 4 empty"] }
+    - { id: TC-2.5.1, verdict: proven, evidence: ["SetRowsUiTest.kt:167 tst_005_tc_2_5_1 filling set 50 adds no set and shows no message", "newMessagesAfter is empty; no set 51; TOO_MANY_SETS is not shown"] }
+    - { id: TC-2.5.2, verdict: proven, evidence: ["SetRowsUiTest.kt:186 tc_2_5_2 filling set 49 adds an empty set 50 (bare ID; TST-005 is the only Test design with TC-2.5.2)", "asserts set 50 shown with empty reps and weight"] }
+    - { id: TC-2.6.1, verdict: proven, evidence: ["SetRowsUiTest.kt:226-268 tst_005_tc_2_6_1, 9 tests, one per example row, with the case's exact values", "wrongSet asserts the error on the named field, saveCalls == 0 and that the workout screen stays (SetRowsUiTest.kt:205-218)"] }
+    - { id: TC-2.7.1, verdict: proven, evidence: ["SetRowsUiTest.kt:273 tst_005_tc_2_7_1 an empty set 3 is left out of the saved workout without an error", "asserts the request's sets == [5×100, 5×105] and no error on either field of set 3"] }
+    - { id: TC-2.7.2, verdict: proven, evidence: ["SetRowsUiTest.kt:294 tst_005_tc_2_7_2 an empty set between two filled ones is left out and the others are numbered 1 and 2", "reopens via openDay 2026-12-25 / openWorkoutAt 18:05; asserts set 1 = 5/100 and set 2 = 5/105"] }
+    - { id: TC-2.7.3, verdict: proven, evidence: ["SetRowsUiTest.kt:324 tst_005_tc_2_7_3 a bodyweight set with no reps and no added weight is an empty set", "checks the Given (set 2 reps empty, added weight 0); asserts saved sets == [SetDto(8, 0.0)] (weightKg is the added weight, ARCH-005 D-3)"] }
+    - { id: TC-2.8.1, verdict: proven, evidence: ["SetRowsUiTest.kt:362/367/372 tst_005_tc_2_8_1, one test per example row", "asserts the workout_error_no_sets message for the exercise, saveCalls == 0, created and workouts empty (SetRowsUiTest.kt:353-358); see F-3 for the Pull-Up row's Given"] }
+    - { id: TC-2.9.1, verdict: not_proven, evidence: ["SetRowsUiTest.kt:379 tst_005_tc_2_9_1 Add set and Add exercise are buttons with a plus icon, and Add set adds an empty set", "F-1"] }
+    - { id: TC-4.6.1, verdict: proven, evidence: ["SetRowsUiTest.kt:418/423 tst_005_tc_4_6_1 for Back Squat and the custom Belt Squat (WorkoutScreens.kt FakeExercises, source CUSTOM)", "asserts the error on the weight field, saveCalls == 0 and that the workout screen stays"] }
+  architecture_conformance: []   # implements is empty; the words used match ARCH-005 §3.2 (SetRowScreens.kt:41-53, WorkoutTexts)
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-2.9.1, SetRowScreens.kt:160-191 (assertButtonWithPlus)"
+      text: >-
+        The test doesn't prove the case's then: "Both have a plus icon and the shape of a button". (1) The test checks "the
+        shape of a button" only through semantics: Role.Button and a click action. UXD-005 §2 says the two "look like
+        buttons", which is about how they are drawn. The handover says today's "Add set" already has the button role, so
+        this part passes for a control that looks like a link. (2) The plus-icon check counts pixels anywhere in the
+        button's box, outside the words and a 4 px inset, that differ from the most frequent colour. A real button shape
+        trips this check by itself. On a filled or outlined button with rounded corners, the screen background outside the
+        rounded corners, and the outline where it curves, reach more than 4 px into the box. That gives well over 8 such
+        pixels. So once TASK-16 draws the button shape, this assertion can pass with no plus icon at all. The test passes
+        or fails for reasons other than the behaviour it is named after.
+      suggestion: >-
+        Look for the icon only where it can be: in the strip that has the height of the button's words, beside the words,
+        inside the button's content padding. That leaves out the corners and the edges. Prove the shape visually: for
+        example, show that the button draws a filled area or an outline that differs from the screen around it, sampled
+        just outside its bounds. A page-coloured text control would then fail. If no sturdy pixel test is possible without
+        a semantic marker on the icon, raise an open question (changes_artifact ARCH-005 §3.2) instead of keeping a weak
+        assertion.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-2.5.2, SetRowsUiTest.kt:186"
+      text: >-
+        The test is named with the bare ID `tc_2_5_2`. Conventions L-041 allows a bare ID. But TST-005's strategy
+        (ownership: "Every test is named after its Test design and case") and the task's definition of done ("named after
+        TST-005 and its case") ask for the prefix. All 25 other tests in the file have it, including TC-2.9.1, which is
+        also unique to TST-005.
+      suggestion: "Rename it to `tst_005_tc_2_5_2 filling set 49 adds an empty set 50`."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "TC-2.8.1 Pull-Up row, SetRowsUiTest.kt:372"
+      text: >-
+        The example's Given is "Pull-Up with one set, reps empty, added weight 0". The test neither types nor checks the
+        added weight 0. It relies on a new bodyweight set starting at 0. TC-2.7.3 does check this (SetRowsUiTest.kt:333).
+      suggestion: "Assert `weightOf(lift, 1) == \"0\"` (or type 0) before saving, as TC-2.7.3 does."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-2.1.1, SetRowsUiTest.kt:85-86; TC-2.7.2, SetRowsUiTest.kt:307-312"
+      text: >-
+        Some tests add assertions the case doesn't state: set 1 keeps its values (TC-2.1.1), and the request's sets are
+        checked before the reopen (TC-2.7.2). Both agree with the case and BR-3, so they are harmless.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-2.2.1, TC-2.7.3"
+      text: >-
+        The tests assume that the added-weight field shows the text "0" for added weight 0. Neither ARCH-005 §3.2 nor
+        UXD-005 says how 0 is shown. TASK-16 may need to confirm this reading.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
