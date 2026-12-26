@@ -185,6 +185,7 @@ class SetRowsUiTest {
         assertTrue(!shown(WorkoutTexts.TOO_MANY_SETS), "the message about the 50 sets is not shown")
     }
 
+    // TST-005 TC-2.5.2 (check_change.py finds a case that only TST-005 has by its bare ID, so the ID is also written here)
     @Test
     fun `tst_005_tc_2_5_2 filling set 49 adds an empty set 50`() = runComposeUiTest {
         // Given Back Squat with 48 filled sets and an empty set 49
