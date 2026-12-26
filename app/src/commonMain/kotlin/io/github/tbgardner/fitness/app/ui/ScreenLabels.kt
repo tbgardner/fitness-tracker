@@ -74,6 +74,9 @@ object ScreenLabels {
     /** The message of an empty month (SPEC-002/US-5.AC-3). */
     const val NO_WORKOUTS_THIS_MONTH = "No workouts this month"
 
+    /** The wide layout's day panel for a day without a workout (ARCH-005 §3.2, UXD-005 §5). */
+    const val NO_WORKOUTS_ON_THIS_DAY = "No workouts on this day"
+
     fun dot(group: MuscleGroup) = "${muscleGroup(group)} dot"
 
     fun addSet(exerciseName: String) = "Add set to $exerciseName"

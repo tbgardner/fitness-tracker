@@ -93,7 +93,9 @@ class LogWorkoutFlowTest {
     @Test
     fun aDaySelectedInAMonthNoLongerShownLeavesTheWorkoutDatedNow() = savedFromTheCalendar("2026-11-19T18:30:00+02:00") {
         selectDay("2026-11-12")
-        press("Previous month")
+        // The arrow has no drawn words, only the label for screen readers (CP-005/US-8.AC-1).
+        onNode(hasContentDescription("Previous month") and hasClickAction()).performClick()
+        waitForIdle()
         waitForNode(dayCell("2026-10-01"))
     }
 
