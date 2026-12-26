@@ -1447,3 +1447,107 @@ entries:
     is closed on PLAN-004/TASK-14''s change request as resolved by FLC-082'
   link: '#841 merged (4f03cc5)'
   status: to_confirm
+- id: D-104
+  at: '2026-12-26T12:22:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-14
+  text: '(agent) How the TASK-39 tester gets the real-provider web app: start `deploy.yml` by hand with `dev_web_real_providers`
+    ticked, and finish the web checks before the next deployment to dev. That run builds and deploys dev only. The acceptance
+    tests and prod are skipped. The next deployment to dev builds the web app with the test providers again.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/759
+  status: to_confirm
+- id: D-105
+  at: '2026-12-26T12:22:22Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-14
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/759
+  status: to_confirm
+  risk: sensitive code
+- id: D-106
+  at: '2026-12-26T12:22:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-14
+  text: 'Q-TASK-14-1: - **Q-TASK-14-1** (status: open, blocking: yes, needs_change_in: [COMP-2, COMP-3]): The `testProviders`
+    build setting, the properties `fitness.authDomain` and `fitness.redirectUrl`, and the unit test of the build configuration
+    belong in `app/build.gradle.kts`, which COMP-11 doesn''t own. - Option (a), recommended: a fast-lane change that adds
+    `AUTH_DOMAIN`, `REDIRECT_URL` and `TEST_PROVIDERS` to `buildConfigurationValues`. `TEST_PROVIDERS` is true only when `fitness.testProviders`
+    is `"true"`. Add a unit test. - Option (b): move the file''s ownership to COMP-11 through a Plan edit (`changes_arti —
+    decided: Option (a): a fast-lane change in COMP-2/COMP-3 (sdlc/run flc). Do not edit PLAN-004. 1) In app/build.gradle.kts,
+    add three entries to buildConfigurationValues, each with a comment naming ARCH-004 §3.1 / D-7 / D-8 and PLAN-004/TASK-14:
+    "AUTH_DOMAIN" to providers.gradleProperty("fitness.authDomain").orElse(""), "REDIRECT_URL" to providers.gradleProperty("fitness.redirectUrl").orElse(""),
+    "TEST_PROVIDERS" to providers.gradleProperty("fitness.testProviders").map { if (it == "true") "true" else "false" }.orElse("false").
+    Keep the generator''s string constants as they are. TEST_PROVIDERS is "true" only when the property is exactly "true".
+    Any other value, or none, gives "false". That covers the release path in release-prepare.sh and the deployed web builds
+    in deploy.yml, which pass no such property. 2) In app/src/commonMain (package io.github.tbgardner.fitness.app), add internal
+    fun testProvidersOn(value: String): Boolean = value == "true". Add an internal val that applies it to BuildConfigurationValues.TEST_PROVIDERS,
+    for TASK-19/20 to read later. Nothing uses it yet. 3) In app/src/commonTest, add BuildConfigurationTest: - testProvidersOn
+    is true for "true", and false for "false", "", "TRUE" and "1". - In the test build, which is given no fitness.* properties
+    (like a prod build), TEST_PROVIDERS == "false", AUTH_DOMAIN == "" and REDIRECT_URL == "". Change nothing in TASK-14''s
+    own files. Once the change is merged, TASK-14 merges origin/main, meets the DoD item "a prod build has no testProviders
+    setting; a dev build can set it" by pointing at the change''s test and at dev-stack-properties.sh:21, and closes Q-TASK-14-1
+    as "resolved by FLC-NNN".. Why: The behaviour is already approved (ARCH-004 §3.1, D-8; PLAN-004/TASK-14). Only the owner
+    of the file is wrong for this task. A fast-lane change in the owning components is the smallest fix that can be undone.
+    It needs no new artifact version, and it keeps COMP-11 out of app code. Rejected: (b) Moving app/build.gradle.kts to COMP-11
+    through a PLAN-004 edit needs a new Plan version. It also gives the delivery component a file that the app components''
+    later tasks (TASK-19/20/21) need to change, which goes against how sdlc/scope.yaml splits the work. SA-4, writing the
+    code inside COMP-11''s paths, can''t work: the generator and its test can only live in the app module.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/759
+  status: to_confirm
+  risk: unsettled question
+- id: D-107
+  at: '2026-12-26T12:22:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-14
+  text: 'Q-TASK-14-2: - **Q-TASK-14-2** (status: open, blocking: yes): should the deployed dev web app be built with `testProviders`?
+    - **(a)** Yes, one more `-Pfitness.testProviders=true` line in `deploy.yml`. The manual real-account web checks then need
+    another way in. - **(b)** No. TST-004''s browser end-to-end strategy then changes, or those cases move to the Android
+    emulator (`changes_artifact: [TST-004]`). - **(c)** Deploy a second dev web build with `testProviders` at another address
+    (`changes_artifact: [ARCH-004, PLAN-004]`). - Evidence: the browser end-to-end tests open the deployed dev web app (`tests/acce
+    — decided: Option (a), plus a switch for the manual check. All changes are in .github/workflows/deploy.yml (COMP-11).
+    1. In the step "Build the web app for dev", add `-Pfitness.testProviders=true` to the `./gradlew :app:wasmJsBrowserDistribution`
+    command. Leave it out when the new input below is true. Change the comment at line 207 to say the dev web app is built
+    with testProviders on for the automated tests (ARCH-004 §10, TST-004 e2e strategy), unless the run sets dev_web_real_providers.
+    Don''t change the prod web build, which never gets the property. 2. Add a boolean workflow_dispatch input `dev_web_real_providers`,
+    default false, with this description: "Deploy the dev web app with the real Apple and Google buttons (testProviders off),
+    for the manual real-account checks (ARCH-004 §10.2, PLAN-004/TASK-39). The acceptance tests and prod don''t run. The next
+    deployment turns the test providers back on." 3. When that input is true, skip `acceptance-dev` and `deploy-prod`: add
+    `&& !inputs.dev_web_real_providers` to both jobs'' `if:`. Print one line in the change-class summary saying so. 4. Prove
+    it in the pull-request check that runs the build configuration (the F-1 test): a dev web build with the input unset passes
+    testProviders=true, and with the input true passes no testProviders property. The prod build and release-prepare.sh still
+    have no testProviders. 5. In the change request description, under "Decided by the agent (to confirm)", say how the TASK-39
+    tester gets the real-provider web app: start deploy.yml by hand with dev_web_real_providers ticked, and finish the web
+    checks before the next deployment to dev.. Why: Both approved sources stay true at one address, which D-7 makes the only
+    web return address. The browser end-to-end tests always run on a testProviders build, because acceptance runs only in
+    a manual run that rebuilds the web app first. The §10.2 web checks get the build with testProviders off that the TASK-39
+    runbook asks for. The change is small, inside COMP-11''s paths, and easy to undo. Rejected: Plain (a) leaves the manual
+    real-account web check of §10.2 and TASK-39 with no dev web build that uses the real providers. (b) changes the approved
+    TST-004 and loses the browser leg of the CP-004/NFR-7 matrix. (c) needs a new web return address that D-7 doesn''t allow,
+    and new versions of ARCH-004 and PLAN-004.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/759
+  status: to_confirm
+  risk: unsettled question
+- id: D-108
+  at: '2026-12-26T12:22:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-14
+  text: 'Q-TASK-14-4: - **Q-TASK-14-4** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): the existing test
+    `tests/acceptance/src/infra/harness-domain.test.ts:105` lists the manual inputs of `deploy.yml` as exactly `deploy_prod`
+    and `override_reason`, so the input `dev_web_real_providers` breaks it. Options: - **(a, recommended)** a fast-lane change
+    to line 105 so it expects `[''deploy_prod'', ''dev_web_real_providers'', ''override_reason'']`. The assertion stays exact.
+    It should merge before this change request, because the test fails on the pipeline''s merged result until then. - **(b)**
+    drop the input — decided: Make a fast-lane change to tests/acceptance/src/infra/harness-domain.test.ts line 105. Replace
+    `expect(Object.keys(wf.dispatchInputs).sort()).toEqual([''deploy_prod'', ''override_reason'']);` with `expect(Object.keys(wf.dispatchInputs).sort()).toEqual([''deploy_prod'',
+    ''dev_web_real_providers'', ''override_reason'']);`. Keep the assertion exact, with toEqual on the sorted keys. Leave
+    line 106 and the fixture test (line 111) as they are. Merge the fast-lane change to the protected branch before TASK-14''s
+    change request. TASK-14''s agent changes nothing in its own paths for this. After the merge it re-runs the infra acceptance
+    level (54 of 54 expected) and keeps Q-TASK-14-4 blocking: yes until the fast-lane change is done, then closes it as "resolved
+    by FLC-NNN".. Why: Line 105 is a harness self-check that the deploy workflow reader reads the manual inputs, and the real
+    deploy.yml now has the input that the human approved in Q-TASK-14-2. Updating the exact list keeps the check just as strict.
+    Only the stale value changes, and the human''s decision stands. Rejected: (b) dropping dev_web_real_providers and the
+    manual switch would undo the answer to Q-TASK-14-2 and remove the way to build the dev web app for checks with real Apple
+    and Google accounts. Making the assertion looser (arrayContaining or a subset) would make the check weaker than it is
+    now.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/759
+  status: to_confirm
+  risk: unsettled question

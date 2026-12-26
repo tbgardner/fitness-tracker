@@ -1,0 +1,94 @@
+id: REV-TASK-14-r2
+type: review
+task: PLAN-004/TASK-14
+change_request: "pull request #759"
+commit: "b93e09db388783d54368c337c22519cff682e959"
+round: 2
+date: 2026-12-26
+packet: "2fc355a4904663f4356867c1f4029dab9813df7335c920ed7c17b6c6c62e377f"
+agents:
+  author: "coder@7 (packet 82a4ee6856671d5987d94cc93a2804457c3f8a2c2f4135d02c4cde4a463cc999)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer, hands-off mode"
+
+checks:
+  build: pass              # Android and web builds (web size, theme): success; Kotlin (iOS) skipped
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui): success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline success (the secret scan steps run in it)
+  scope: pass              # Which parts changed: success; origin/main...b93e09d touches only COMP-11 paths (.github/**, infra/lib/config.ts, infra/bin, infra/test) and no acceptance test
+  sdlc_validators: pass    # sdlc validators: success; also CDK synth and diff, Workflows and release scripts (actionlint, shellcheck, release gate test), Kotlin lint, Release lanes: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # the task covers no AC
+  test_cases: []            # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: ARCH-004/D-7
+      verdict: met
+      evidence:
+        - "infra/lib/config.ts MOBILE_REDIRECT_ADDRESS = 'fiare://auth/callback'; webRedirectAddress(env) = https://<webHost>/ (dev.fiare.app, fiare.app); no localhost"
+        - "infra/bin/app-redirects.ts prints both addresses; exits 2 for an unknown environment"
+        - ".github/scripts/stack-config.sh adds them to dev-stack.json and prod-stack.json; deploy.yml dev and prod web builds pass -Pfitness.redirectUrl with a check for an empty value"
+        - ".github/scripts/dev-stack-properties.sh and release-prepare.sh pass fitness.redirectUrl (the mobile callback) to the mobile builds"
+        - "infra/test/app-redirects.test.ts: the addresses, and MOBILE_CALLBACK_URL (fitness-user-pool.ts) equals MOBILE_REDIRECT_ADDRESS"
+        - "Reviewer ran test-stack-config.sh locally: 'stack configuration checks passed'"
+    - id: ARCH-004/D-1
+      verdict: met
+      evidence:
+        - "The existing client ids are still passed (deploy.yml WebAppClientId on the web builds; mobileAppClientId through dev-stack-properties.sh and release-prepare.sh); AuthDomain is added next to them. No client or flow change"
+    - id: "ARCH-004 §3.1 Configuration"
+      verdict: met
+      evidence:
+        - "AuthDomain is read with output() like ApiUrl in both web builds and is picked into dev-stack.json and prod-stack.json by the jq in deploy.yml. TestProviderUrl goes into dev-stack.json only. No secret is read"
+        - "AuthDomain is emitted by both stacks (infra/lib/fitness-stack.ts:164; infra/bin/fitness.ts:23 passes authCertificate for both), so the prod output() calls have a value"
+        - "testProviders: dev apps under test via dev-stack-properties.sh; dev web app via dev-web-properties.sh unless dev_web_real_providers; never prod web or store builds. test-stack-config.sh checks all three, including 'grep -c fitness.testProviders deploy.yml = 0' and the prod web build section; BuildConfigurationTest (FLC-075) proves the Gradle default is false"
+    - id: "ARCH-004 §10"
+      verdict: met
+      evidence:
+        - "'apps built with testProviders for tests': the deployed dev web app now has it by default (Q-TASK-14-2 answer, option a); the real-provider build only on a manual run with dev_web_real_providers, which skips acceptance-dev and deploy-prod (deploy.yml if: conditions; deploy gate fixtures dev-web-real-providers*.json expect skip)"
+        - "§10.1 step 7: no new secret or repository variable; the new input is a workflow_dispatch boolean, passed through env, not interpolated into scripts"
+  findings:
+    - id: F-7
+      severity: note
+      about: ".github/scripts/release-prepare.sh:37"
+      text: >-
+        Requiring authDomain and redirectUrl (F-4) means a store release stops with an explicit error until a prod
+        deployment from this change has published a new prod-stack artifact. This is the behaviour F-4 asked for. The
+        release just has to come after the next prod deployment.
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: ".github/scripts/test-stack-config.sh (prod web build check)"
+      text: >-
+        The check that the prod web build has no testProviders reads deploy.yml with a sed range from
+        'app-redirects.ts prod' to 'Upload the web app to prod'. It fails loudly when the first marker moves, but not
+        when the second does. It works, but it is fragile.
+      suggestion: ""
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "security, data, cost (second reviewer)"
+      text: >-
+        No secret is added or read. The new input is a boolean and reaches scripts only through env. Nothing deletes or
+        overwrites stored data, and the CDK stack is unchanged. The new pull-request steps run npm ci and local scripts,
+        with no paid service. No acceptance test is edited in this diff. The harness-domain.test.ts change came through
+        FLC-082 on the protected branch. A push to main after a dev_web_real_providers run brings back the test-provider
+        web app. That trade-off is the recorded answer to Q-TASK-14-2.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # test-stack-config.sh in the delivery job runs app-redirects.ts, stack-config.sh (the jq merge), dev-stack-properties.sh, dev-web-properties.sh and release-prepare.sh on sample outputs
+  - F-2   # Q-TASK-14-2 answered (option a plus the switch); implemented in deploy.yml and dev-web-properties.sh and proven by test-stack-config.sh and the deploy gate fixtures
+  - F-3   # both web builds check that web_redirect_url is not empty
+  - F-4   # release-prepare.sh requires authDomain and redirectUrl; test-stack-config.sh proves that a stack file without authDomain stops the release
+  - F-5   # infra/test/app-redirects.test.ts keeps the two constants equal; Q-TASK-14-3 (blocking: no, needs_change_in: [COMP-4]) proposes the single definition
