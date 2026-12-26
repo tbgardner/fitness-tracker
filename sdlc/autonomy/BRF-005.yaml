@@ -13,3 +13,19 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/775
   status: to_confirm
   risk: sensitive code
+- id: D-2
+  at: '2026-12-26T06:24:25Z'
+  kind: decision
+  subject: PLAN-005/TASK-3
+  text: '(standing answer) SA-7: the Kotlin names `musclePictureHeight`, `musclePictureNeutral` and `musclePictureSecondaryOpacity`,
+    and the test script name. Nothing outside the task sees them.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/786
+  status: to_confirm
+- id: D-3
+  at: '2026-12-26T06:24:25Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-3
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/786
+  status: to_confirm
+  risk: sensitive code
