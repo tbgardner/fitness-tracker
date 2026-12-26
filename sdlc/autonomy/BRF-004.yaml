@@ -1580,3 +1580,17 @@ entries:
     as waiting for PLAN-004/TASK-33'
   link: '#861 merged (5f59622)'
   status: to_confirm
+- id: D-111
+  at: '2026-12-26T16:14:45Z'
+  kind: gate_approval
+  subject: FLC-084 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against conventions Fast lane rules 1-7, the
+    fastlane card''s Musts and the template, and judged its change (git diff origin/main...HEAD) as a reviewer would. Type
+    bug fits: TC-2.4.2, TC-5.3.1 and TC-5.4.1 (verifying CP-004/US-2.AC-4, US-5.AC-3, US-5.AC-4) fail on dev before the fix,
+    so rule 4 needs no new case. Eligibility holds: same pool calls, behaviour, messages, permissions, memory and limit; no
+    API, data-model, decision or NFR change; size S. The diff stays in COMP-6 (presignup package; not a review: human component),
+    matches the change''s three points line by line, and changes no acceptance test. :backend:test (presignup) and :backend:ktlintCheck
+    pass here. No cost, account, secret or platform setting is added. Approved.'
+  link: sdlc/reviews/gates/FLC-084-v1-r1.yaml
+  status: to_confirm
+  task: TASK-18
