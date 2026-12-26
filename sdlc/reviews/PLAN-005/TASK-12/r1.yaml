@@ -1,0 +1,156 @@
+id: REV-TASK-12-r1
+type: review
+task: PLAN-005/TASK-12
+change_request: "pull request #810"
+commit: "356d694e03d8cd11f9a5912af8baef427c4b80ad"
+round: 1
+date: 2026-12-26
+packet: "821b728c1a0e6e3b84f9cb49b5aee9a7b434ee48f037081ae443b0d0ba83a677"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend): success
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend): success; Kotlin lint: success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success; integration cases run in the post-deployment job
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # sdlc validators / Which parts changed: success; diff touches backend/ and contracts/ only, no acceptance tests
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-2.AC-6
+      verdict: met
+      evidence:
+        - "shared/.../validation/Validators.kt:84 isValidWeight(weightKg, bodyweight) and :170, called with the kind from backend/.../workout/CreateWorkout.kt:75 and UpdateWorkout.kt:36"
+        - "backend/.../workout/WorkoutResponses.kt:19 VisibleExercises.bodyweightIdsOf"
+        - "BodyweightExercisesTest.tst_005_tc_2_6_2_theValidLimitsOfASetAreSaved"
+    - id: CP-005/US-4.AC-1
+      verdict: met
+      evidence:
+        - "contracts/catalogue.yaml:23-24,35-36 (Dip, Push-Up, Pull-Up, Chin-Up); backend/.../exercise/CreateExercise.kt:76 checks catalogue.names"
+        - "BodyweightExercisesTest.tst_005_tc_4_1_1_theBodyweightExercisesAreListedUnderTheirNewNames"
+        - "BodyweightExercisesTest.tst_005_tc_4_1_2_aCustomExerciseWithABodyweightNameIsRefused"
+        - "CatalogueTest.theFourBodyweightExercisesKeepTheOldIdsUnderTheNewNames"
+    - id: CP-005/US-4.AC-2
+      verdict: met
+      evidence:
+        - "WorkoutResponses.kt:19-22 (weighted-pull-up is bodyweight) → Validators.kt:85 accepts 0"
+        - "BodyweightExercisesTest.tst_005_tc_4_2_1_aPullUpWithoutAddedWeightIsSavedWithWeightZero"
+        - "CreateWorkoutTest.weightZeroIsSavedForABodyweightExerciseAndRefusedForACustomExerciseNamedPullUp"
+    - id: CP-005/US-4.AC-5
+      verdict: met
+      evidence:
+        - "contracts/catalogue.yaml keeps the ids weighted-pull-up/-chin-up/-dip; names read per request in WorkoutResponses.kt:40-48 and ListPersonalRecords.kt:18-25"
+        - "BodyweightExercisesTest.tst_005_tc_4_5_1_earlierSetsOfTheWeightedExercisesBelongToTheNewNames"
+        - "BodyweightExercisesTest.tc_4_5_2_theEarlierSetIsThePreviousPerformanceAndThePrOfPullUp"
+    - id: CP-005/US-4.AC-7
+      verdict: met
+      evidence:
+        - "shared/.../calculation/Calculations.kt:55-59 prOrder (most reps when score 0), used by ListPersonalRecords.kt:17"
+        - "BodyweightExercisesTest.tst_005_tc_4_7_1_withoutAddedWeightTheSetWithMoreRepsIsThePr"
+    - id: CP-005/US-4.AC-8
+      verdict: met
+      evidence:
+        - "Calculations.kt:56 highest score first"
+        - "BodyweightExercisesTest.tst_005_tc_4_8_1_aSetWithAddedWeightBeatsASetWithoutIt"
+    - id: CP-005/US-4.AC-11
+      verdict: met
+      evidence:
+        - "VisibleExercises.find keeps custom (UUID) and catalogue ids apart; ExerciseDto.source tells them apart (ListExercises.kt:17)"
+        - "BodyweightExercisesTest.tst_005_tc_4_11_2_aCustomPullUpAndTheCataloguesPullUpKeepTheirOwnHistory"
+  test_cases:
+    - id: TC-2.6.2
+      verdict: proven
+      evidence: ["BodyweightExercisesTest.tst_005_tc_2_6_2_theValidLimitsOfASetAreSaved: all five rows of the case, integration level over the HTTP API; asserts saved with that set"]
+    - id: TC-4.1.1
+      verdict: proven
+      evidence: ["BodyweightExercisesTest.tst_005_tc_4_1_1_theBodyweightExercisesAreListedUnderTheirNewNames: asserts the four listed, the three old names absent"]
+    - id: TC-4.1.2
+      verdict: proven
+      evidence: ["BodyweightExercisesTest.tst_005_tc_4_1_2_aCustomExerciseWithABodyweightNameIsRefused: the four names, expectDuplicate (DUPLICATE_NAME message)"]
+    - id: TC-4.2.1
+      verdict: proven
+      evidence: ["BodyweightExercisesTest.tst_005_tc_4_2_1_aPullUpWithoutAddedWeightIsSavedWithWeightZero: one Pull-Up set 8 × 0"]
+    - id: TC-4.5.1
+      verdict: proven
+      evidence: ["BodyweightExercisesTest.tst_005_tc_4_5_1_earlierSetsOfTheWeightedExercisesBelongToTheNewNames: old-form items, 5 × 20, the three names"]
+    - id: TC-4.5.2
+      verdict: proven
+      evidence: ["BodyweightExercisesTest.tc_4_5_2_theEarlierSetIsThePreviousPerformanceAndThePrOfPullUp: previous 5 × 20 of that day, PR 5 × 20 score 100"]
+    - id: TC-4.7.1
+      verdict: proven
+      evidence: ["BodyweightExercisesTest.tst_005_tc_4_7_1_withoutAddedWeightTheSetWithMoreRepsIsThePr: 8 and 12 reps at 0, PR 12"]
+    - id: TC-4.8.1
+      verdict: proven
+      evidence: ["BodyweightExercisesTest.tst_005_tc_4_8_1_aSetWithAddedWeightBeatsASetWithoutIt: PR 5 × 10, score 50"]
+    - id: TC-4.11.2
+      verdict: proven
+      evidence: ["BodyweightExercisesTest.tst_005_tc_4_11_2_aCustomPullUpAndTheCataloguesPullUpKeepTheirOwnHistory: own PR and previous 5 × 15; catalogue PR and previous 8 × 0"]
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "contracts/catalogue.yaml equals ARCH-005-catalogue.yaml (check-contracts.py in sdlc validators); contracts/sources.yaml:5"
+        - "Catalogue.kt:11,18,40 reads bodyweight; kind only from the catalogue: WorkoutResponses.kt:19-22 (the request's WorkoutExerciseInputDto has no bodyweight field)"
+        - "custom exercises never bodyweight: Exercise.bodyweight defaults false (shared/.../model/Entities.kt:29); CreateWorkoutTest.weightZeroIsSavedForABodyweightExerciseAndRefusedForACustomExerciseNamedPullUp"
+        - "response: ListExercises.kt:17, WorkoutResponses.kt:41-49; left out when false (ExerciseDto/WorkoutExerciseDto default false, no encodeDefaults)"
+        - "CatalogueTest.noIdOfARCH001sCatalogueChangedAndPushUpIsTheOnlyNewOne"
+    - id: D-4
+      verdict: met
+      evidence: ["shared/.../calculation/Calculations.kt:55-59, used by backend/.../workout/ListPersonalRecords.kt:17; unchanged by this diff"]
+    - id: CP-005/BR-2
+      verdict: met
+      evidence: ["shared/.../validation/Validators.kt:84-85,170 with the kind passed at CreateWorkout.kt:75, UpdateWorkout.kt:36"]
+    - id: CP-005/BR-4
+      verdict: met
+      evidence: ["Calculations.kt:55-59 (score, reps when 0, instant, set number)"]
+    - id: AP-4
+      verdict: met
+      evidence: ["ListPersonalRecords.kt:17 personalRecords(workouts.performanceItems(userId)), userId from request.caller"]
+    - id: AP-5
+      verdict: met
+      evidence: ["GetPreviousPerformance.kt:24 → DynamoDbWorkoutStore.kt:152-172; unchanged"]
+    - id: AP-6
+      verdict: met
+      evidence: ["ListExercises.kt: bundled catalogue plus the user's custom exercises"]
+    - id: listExercises
+      verdict: met
+      evidence: ["ListExercises.kt:17 toDto with bodyweight; ExerciseContractTest in :backend:test"]
+    - id: getPreviousPerformance
+      verdict: met
+      evidence: ["GetPreviousPerformance.kt:24; PreviousPerformanceContractTest in :backend:test"]
+    - id: listPersonalRecords
+      verdict: met
+      evidence: ["ListPersonalRecords.kt:15-35; PersonalRecordsContractTest in :backend:test"]
+  findings:
+    - id: F-1
+      severity: note
+      about: "backend/.../workout/WorkoutResponses.kt:43, CreateWorkout.kt:77, UpdateWorkout.kt:41, DynamoDbWorkoutStore.kt:227,241"
+      text: "Sets are built and stored without `drop`, so a drop mark is lost on save and never returned. This is CP-005/US-5 and outside this task's covers. The coder reported it too."
+      suggestion: "The orchestrator should confirm that a later backend task of PLAN-005 owns drop storage before the TASK-11 drop cases run."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/integration/.../bodyweight/BodyweightExercisesTest.kt:126"
+      text: "The TC-4.5.2 test is named tc_4_5_2_… without the tst_005_ prefix that the other eight tests have. The name still starts with the case id's underscore form. This is a test-task file, not part of this diff."
+      suggestion: "Rename it with tst_005_ in a later test task if an earlier Test design also has a TC-4.5.2."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "backend/.../workout/WorkoutResponses.kt:19-22"
+      text: "ktlint wrapped `predefined[it]?.bodyweight == true` across two lines, which makes a one-line predicate harder to read."
+      suggestion: "Use `.filterTo(mutableSetOf()) { predefined[it]?.bodyweight == true }` on one line, or `catalogue.bodyweightIds` intersected with the input ids."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
