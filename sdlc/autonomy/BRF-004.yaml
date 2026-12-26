@@ -1069,3 +1069,17 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-18
+- id: D-82
+  at: '2026-12-26T09:01:34Z'
+  kind: flc_done
+  subject: FLC-079
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: aStandInSignInWithAVerifiedEmailPassesUnchangedWithoutAPrivacyVersion
+    (PreSignUpHandlerTest) failed before the change and passes after it; Real provider sign-ins, unverified stand-in emails
+    and password sign-ups without a version are still refused (PreSignUpHandlerTest); JUnit starts the test of TC-5.3.1 under
+    its own name; before the change its class ended in initializationError; Without ACCEPTANCE_DEV_DESTRUCTIVE, the tests
+    of TC-6.3.2, TC-6.5.1 and TC-7.2.1 are skipped before any call to AWS; ktlintCheck, :shared:jvmTest and :backend:test
+    pass; sdlc validators pass; After the merge, in the next manual deploy run on dev: TC-2.4.2, TC-5.3.1 and both rows of
+    TC-5.4.1 pass, or fail for another reason, and TC-4.5.1 still passes; Q-TASK-18-901 is closed on PLAN-004/TASK-18''s change
+    request (#798) as resolved by FLC-079'
+  link: '#814 merged (d560f02)'
+  status: to_confirm
