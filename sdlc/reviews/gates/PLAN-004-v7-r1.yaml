@@ -1,0 +1,31 @@
+id: GATE-PLAN-004-v7-r1
+type: gate
+artifact: PLAN-004
+version: 7
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: planning (sdlc/agents/planning.md), via sdlc/run revise
+outcome: approve
+summary: 'v7 differs from v6 (approved by the AI gate on 2026-12-26) in three ways. The parent pin moves from ARCH-004 v5
+  to v6. One sentence is added to TASK-29''s description. The changelog gets a row, and the front matter goes back to draft.
+  The new sentence carries out option (a) of PLAN-004/Q-TASK-29-3, as FLC-085 (done, #892) and ARCH-004 v6 §9 record it. Once
+  the fast-lane change is merged, TASK-29 merges origin/main, implements the FederationTrigger.invoke stub in support/ProviderCases.kt
+  (ProviderCases.kt:54-58 today) as an SA-6 harness fix, and runs TC-1.5.2 against dev. No task, case, dependency, scope or
+  AC moves, and no task is renumbered. TASK-29 is not merged. TASK-30, which runs TC-6.3.2 through the same stub, depends
+  on TASK-29. The merged tasks that cite §9 (TASK-5, TASK-8, TASK-27) need no follow-up, because FLC-085 already merged the
+  grant. The parents are approved, the view is regenerated, no cost is added, and no open question is left. Verdict: approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: TASK-29 description
+  text: The description gives the stub's path as support/ProviderCases.kt, shortened from tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/support/ProviderCases.kt.
+    Only one file has that name, so the agent can't mistake it. No rule asks for the full path.
+  fix: None needed.
+earlier_findings: []
+needs_human: null
