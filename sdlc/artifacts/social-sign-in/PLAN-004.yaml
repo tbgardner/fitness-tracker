@@ -1,21 +1,21 @@
 id: PLAN-004
 type: plan
 title: Fiare — sign in with Apple and Google
-version: 5
-status: approved
+version: 6
+status: in_review
 parents:
 - id: ARCH-004
-  version: 4
+  version: 5
 - id: TST-004
-  version: 4
+  version: 5
 - id: UXD-004
   version: 1
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: '2026-12-25'
 updated: '2026-12-26'
-approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
-approved_at: 2026-12-26
+approved_by: null
+approved_at: null
 milestones:
 - id: MS-1
   name: Walking skeleton
@@ -1497,7 +1497,6 @@ tasks:
   - CP-004/US-2.AC-2
   - CP-004/US-4.AC-3
   - CP-004/US-4.AC-4
-  - CP-004/US-7.AC-1
   implements:
     operations: []
     access_patterns: []
@@ -1518,7 +1517,6 @@ tasks:
   - TC-2.4.1
   - TC-4.3.1
   - TC-4.4.1
-  - TC-7.1.1
   writes_tests: []
   depends_on:
   - TASK-13
@@ -1538,7 +1536,8 @@ tasks:
   - CP-004/US-4
   - CP-004/US-7
   definition_of_done:
-  - 'Test cases pass: TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1, TC-2.4.1, TC-4.3.1, TC-4.4.1, TC-7.1.1'
+  - 'Test cases pass: TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1, TC-2.4.1, TC-4.3.1, TC-4.4.1'
+  - TC-7.1.1 passes only with TASK-41 (its second sign-in needs the start page of ARCH-004 D-11); on Android another case can meet the session of the case before it until then
   - The cases pass on the browser and on the Android emulator, with a screenshot per case; the iOS rows are the PM's manual check (TST-004/Q-3)
   - The dependency is named with a comment naming this task (CON/P-3)
   - The iOS app builds (the pull-request pipeline job, when started by hand)
@@ -1803,6 +1802,57 @@ tasks:
   - The added monthly cost is read and is within the $10 of CP-001/NFR-4
   - Google's brand verification is requested and its result, or Google's reason for refusing, is recorded
   - Every item of the Outputs table in runbooks/TASK-40.md is filled in
+- id: TASK-41
+  title: 'Start page: every provider sign-in ends the previous Cognito session first'
+  milestone: MS-2
+  type: web
+  executor: agent
+  size: M
+  review: two_ai
+  description: 'Add the static page web/sign-in/sign-in-start.html (ARCH-004 D-11), published next to the web app like the privacy notice: it
+    keeps the sign-in parameters given after # in session storage, goes to the logout address of its own sign-in host with itself as the sign-out address, then to
+    the authorize address. Register the page as the only sign-out address of the mobile and the web client. Give ProviderSignInConfig an optional
+    startPage: with it beginProviderSignIn gives the page''s address, and the one silent retry of D-3 still opens the authorize address. The Android, iOS
+    and web apps set it from AuthDomain. Fiare''s own log-out does not change.'
+  covers:
+  - CP-004/US-7.AC-1
+  implements:
+    operations: []
+    access_patterns: []
+    rules: []
+    decisions:
+    - D-11
+  verifies_nfr: []
+  components:
+  - COMP-1
+  - COMP-2
+  - COMP-3
+  - COMP-4
+  - COMP-8
+  tests:
+  - TC-7.1.1
+  writes_tests: []
+  depends_on:
+  - TASK-21
+  - TASK-31
+  - TASK-33
+  context:
+  - UXD-004 §3
+  - UXD-004-theme.yaml
+  - ARCH-004 §3.1
+  - ARCH-004 §4 D-11
+  - ARCH-004 §4 D-7
+  - ARCH-004 §9
+  - TST-004 strategy
+  - CP-004/US-7
+  definition_of_done:
+  - 'Test cases pass: TC-7.1.1 on the browser and on the Android emulator, on dev'
+  - A test runs the page's script with a faked browser and shows that it goes only to /logout and /oauth2/authorize on auth. plus its own host, passes on only the parameter names of ARCH-004 §3.1, and goes to the root address when it has none
+  - Unit tests of the shared module cover both forms of the begin address and the retry without the start page
+  - A CDK test shows the page as the only sign-out address of both clients, on dev and prod; the clients are updated in place, not replaced
+  - The local runs against the fake sign-in address still work, without the start page
+  - Lint, type checks and existing tests pass
+  - sdlc validators pass
 renumbered: []
 open_questions:
 - id: Q-1
@@ -1912,3 +1962,10 @@ changelog:
     contracts/sources.yaml, contracts/README.md and .github/scripts/generate-theme.py, with a comment naming the header of UXD-004-theme.yaml
     as the reason; its components stay COMP-2 and COMP-3. TASK-19 keeps its commit 28632a8 and re-runs check_change.py. No other task changed,
     and no task added, removed or renumbered, and no dependency, case, scope or acceptance criterion moved. v4 was approved on 2026-12-26 by Tiberiu Gradinariu'
+- version: 6
+  date: '2026-12-26'
+  author: AI (Claude, project thread)
+  change: 'Follows ARCH-004 v5 and TST-004 v5 (D-11: every provider sign-in ends the previous Cognito session first). New TASK-41 (MS-2, after
+    TASK-33) builds the start page, the sign-out address and the begin address. TC-7.1.1 and CP-004/US-7.AC-1 move from TASK-33 to TASK-41,
+    because the second sign-in of the case needs the page. No other task changed, none removed or renumbered. v5 was approved on 2026-12-26 by
+    AI gate (gate-reviewer@3, claude-opus-5-5)'
