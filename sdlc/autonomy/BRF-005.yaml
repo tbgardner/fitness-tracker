@@ -29,3 +29,14 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/786
   status: to_confirm
   risk: sensitive code
+- id: D-4
+  at: '2026-12-26T07:16:36Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-8
+  text: 'two AI reviews approved it instead of you, because it changes existing acceptance tests: tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/history/HistoryAndPersonalRecordsTest.kt,
+    tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/workouts/LogWorkoutTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/calendar/CalendarButtonAndDotsUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/calendar/CalendarTodayUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/calendar/WideCalendarUiTest.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/history/CalendarUiTest.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/workouts/LogWorkoutUiTest.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/799
+  status: to_confirm
+  risk: changed tests
