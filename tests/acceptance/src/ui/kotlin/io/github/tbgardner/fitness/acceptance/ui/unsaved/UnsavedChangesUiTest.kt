@@ -64,7 +64,7 @@ import kotlin.time.ExperimentalTime
 
 /**
  * Unsaved changes to a saved workout, "Log out", two users on one device and account deletion (CP-005/US-1.AC-5 to AC-10,
- * US-3.AC-8; TST-005 TC-1.5.1 to TC-1.5.4, TC-1.6.1, TC-1.6.2, TC-1.7.1, TC-1.7.2, TC-1.8.1, TC-1.9.1, TC-1.10.1, TC-3.8.1,
+ * US-3.AC-8; TST-005 TC-1.5.1, TC-1.5.2, TC-1.5.3, TC-1.5.4, TC-1.6.1, TC-1.6.2, TC-1.7.1, TC-1.7.2, TC-1.8.1, TC-1.9.1, TC-1.10.1, TC-3.8.1,
  * TC-3.8.2, level ui), on the shared screens with the API faked, the draft store kept between starts of the app and the clock at
  * 2026-12-25 18:05. The words are those of ARCH-005 §3.2. Until the implementing tasks of PLAN-005 are merged these tests fail
  * because the behaviour is missing. As in every ui test of US-1, no request that saves a workout is sent (NFR-4), except in the
