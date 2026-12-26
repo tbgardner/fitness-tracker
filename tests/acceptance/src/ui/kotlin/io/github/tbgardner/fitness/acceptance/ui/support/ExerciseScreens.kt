@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
@@ -161,7 +162,8 @@ fun ComposeUiTest.listedExercises(extra: List<String> = emptyList()): List<Strin
     ).filter { onAllNodes(hasText(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }.sorted()
 
 fun ComposeUiTest.openDetailsOf(name: String) {
-    onNode(hasContentDescription(ExerciseTexts.detailsOf(name)) and hasClickAction()).performClick()
+    // Scrolled into view first: a card is taller than a row was, so the button can be below the window (harness fix, TASK-19).
+    onNode(hasContentDescription(ExerciseTexts.detailsOf(name)) and hasClickAction()).performScrollTo().performClick()
     waitForIdle()
 }
 

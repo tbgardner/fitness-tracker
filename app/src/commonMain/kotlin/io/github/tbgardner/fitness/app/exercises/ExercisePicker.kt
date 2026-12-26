@@ -13,7 +13,6 @@ import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.ui.ChipRow
 import io.github.tbgardner.fitness.app.ui.FilterChip
 import io.github.tbgardner.fitness.app.ui.LabelledField
-import io.github.tbgardner.fitness.app.ui.ListRow
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
@@ -85,15 +84,7 @@ internal fun ExercisePicker(apiClient: FitnessApiClient, onChoose: (ExerciseDto)
             PrimaryButton(ScreenLabels.CREATE_EXERCISE, enabled = true) { page = PickerPage.Create }
             failure?.let { Message(it, isError = true) }
             filterExercises(exercises.orEmpty(), text, group).forEach { exercise ->
-                ListRow(
-                    title = exercise.name,
-                    detail = ScreenLabels.muscleGroup(exercise.mainMuscleGroup),
-                    onClick = { onChoose(exercise) },
-                    actionText = ScreenLabels.DETAILS,
-                    actionLabel = ScreenLabels.detailsOf(exercise.name),
-                    group = exercise.mainMuscleGroup,
-                    onAction = { page = PickerPage.Details(exercise) },
-                )
+                ExerciseCard(exercise, onChoose = { onChoose(exercise) }, onDetails = { page = PickerPage.Details(exercise) })
             }
         }
     }

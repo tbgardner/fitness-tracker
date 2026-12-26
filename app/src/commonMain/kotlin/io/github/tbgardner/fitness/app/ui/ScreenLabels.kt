@@ -37,8 +37,8 @@ object ScreenLabels {
      */
     const val CANCEL = "Cancel"
 
-    /** The visible text of a picker row's details button (standing answer SA-1, for DES-001 §3.2's next version). */
-    const val DETAILS = "Details"
+    /** Marks the user's own exercise on its card, after the groups (UXD-005 §5, ARCH-005 §3.2). */
+    const val CUSTOM = "Custom"
 
     /** The choice that leaves the optional secondary muscle group unset (SA-1, for DES-001 §3.2's next version). */
     const val NO_MUSCLE_GROUP = "None"
@@ -89,6 +89,12 @@ object ScreenLabels {
     fun filter(group: MuscleGroup) = "${muscleGroup(group)} filter"
 
     fun detailsOf(exerciseName: String) = "Details of $exerciseName"
+
+    /** The line under an exercise card's name: "<Main>, <secondary>", followed by " · Custom" for the user's own (ARCH-005 §3.2). */
+    fun cardGroups(main: MuscleGroup, secondary: MuscleGroup?, custom: Boolean): String {
+        val groups = muscleGroup(main) + (secondary?.let { ", " + muscleGroup(it).lowercase() } ?: "")
+        return if (custom) "$groups · $CUSTOM" else groups
+    }
 
     /** The muscle group's name in title case, as the lists and lines show it. */
     fun muscleGroup(group: MuscleGroup) = group.name.lowercase().replaceFirstChar { it.uppercase() }

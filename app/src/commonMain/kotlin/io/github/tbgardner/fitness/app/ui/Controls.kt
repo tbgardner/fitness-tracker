@@ -503,47 +503,6 @@ fun ChipRow(content: @Composable () -> Unit) {
 }
 
 /**
- * A row of a list: pressing the [title] chooses it, the [detail] stands beside it, and the button [actionText], named
- * [actionLabel], does the row's other action. The detail is outside the title's button, so that the button is named by the
- * title alone: on the web a button's texts are read as one, and tests find a row by its exact title.
- */
-@Composable
-fun ListRow(
-    title: String,
-    detail: String,
-    onClick: () -> Unit,
-    actionText: String,
-    actionLabel: String,
-    onAction: () -> Unit,
-    group: MuscleGroup? = null,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().background(AppTheme.surface, ButtonCorner).padding(start = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        group?.let { MuscleGroupDot(it) }
-        Box(
-            modifier = Modifier.weight(1f).heightIn(min = MinTouchTarget).clickable(role = Role.Button, onClick = onClick),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            BasicText(title, style = AppTheme.bodyStrong.toTextStyle(TextColour))
-        }
-        BasicText(detail, style = AppTheme.small.toTextStyle(MutedColour))
-        Box(
-            modifier = Modifier
-                .heightIn(min = MinTouchTarget)
-                .widthIn(min = MinTouchTarget)
-                .clickable(role = Role.Button, onClick = onAction)
-                .semantics { contentDescription = actionLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            BasicText(actionText, style = AppTheme.bodyStrong.toTextStyle(AccentColour), modifier = Modifier.padding(horizontal = 8.dp))
-        }
-    }
-}
-
-/**
  * A field whose value is picked from a list: pressing it shows or hides the [options] under it, and picking one hides
  * them. [label] names the field, as in [LabelledField].
  */

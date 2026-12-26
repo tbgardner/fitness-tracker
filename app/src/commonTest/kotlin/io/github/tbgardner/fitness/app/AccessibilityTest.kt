@@ -11,6 +11,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -196,7 +197,8 @@ class AccessibilityTest {
         press("Log workout")
         press("Add exercise")
         waitForNode(hasText("Bench Press") and hasClickAction())
-        press("Details")
+        onNode(hasContentDescription("Details of Bench Press") and hasClickAction()).performClick()
+        waitForIdle()
         scan("exercise details")
         press("Back")
 
