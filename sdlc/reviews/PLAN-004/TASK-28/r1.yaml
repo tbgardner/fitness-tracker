@@ -1,0 +1,136 @@
+id: REV-TASK-28-r1
+type: review
+task: PLAN-004/TASK-28
+change_request: "pull request #878"
+commit: "752ef813532557245688a8254c353c4af61c9f8f"
+round: 1
+date: 2026-12-26
+packet: "565bd963ec4325c8b745c691e42986eec4ed607178954433fc222062a8f551f9"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; CDK synth and diff
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate (unit, contract, ui, infra)
+  cases: pass              # Acceptance tests (compile all levels, helper, ui); the five integration cases run against dev in the post-deployment job
+  contract: pass           # Acceptance gate (contract)
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # diff touches only backend/.../presignup (COMP-4) and its unit test; no acceptance test changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-3.AC-4
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/presignup/PreSignUpHandler.kt:142-144 (UNCONFIRMED password matches are deleted, never a destination; unchanged by this diff)"
+        - "PreSignUpHandlerTest.anUnconfirmedAccountIsDeletedAndIsNotADestination"
+        - "DroppedSignUpTest.tst_004_tc_3_4_1_aGoogleSigninDropsAnUnverifiedSignupAndDoesNotGetIntoIt"
+        - "DroppedSignUpTest.tst_004_tc_3_4_2_theDroppedSignupsPasswordAndCodeLetNobodyIn"
+    - id: CP-004/US-4.AC-6
+      verdict: met
+      evidence:
+        - "PreSignUpHandler.kt:85-105 (lookup; refuse ACCOUNT_EXISTS when a match is disabled or has a provider user name)"
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/auth/AuthErrorMapping.kt:46 (UserLambdaValidationException with ACCOUNT_EXISTS maps to AccountExists)"
+        - "PreSignUpHandlerTest.aPasswordSignUpForAProviderEmailIsRefusedWithAccountExists"
+        - "PreSignUpHandlerTest.aPasswordSignUpForADisabledAccountIsRefusedWithAccountExists"
+        - "ProviderAccountsTest.tst_004_tc_4_6_2_aPasswordSignUpForAProviderAccountsEmailIsRefusedWithAccountExists"
+    - id: CP-004/US-4.AC-7
+      verdict: met
+      evidence:
+        - "no code: ARCH-004 §13 pinned behaviour (6); the refusal at PreSignUpHandler.kt:103 keeps the account without a password"
+        - "ProviderAccountsTest.tst_004_tc_4_7_1_aResetForAProviderEmailGivesTheSameConfirmationAndSendsNothing"
+    - id: CP-004/US-1.AC-4
+      verdict: met
+      evidence:
+        - "no code: a provider account has no password (BR-3); AuthErrorMapping.kt:48-51 maps the failed sign-in to InvalidCredentials"
+        - "ProviderAccountsTest.tst_004_tc_1_4_1_aProviderAccountHasNoPasswordSoALoginWithOneFailsGenerically"
+  test_cases:
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "DroppedSignUpTest.tst_004_tc_3_4_1_aGoogleSigninDropsAnUnverifiedSignupAndDoesNotGetIntoIt (integration, dev pool; unchanged; runs in the post-deployment job)"
+    - id: TC-3.4.2
+      verdict: proven
+      evidence:
+        - "DroppedSignUpTest.tst_004_tc_3_4_2_theDroppedSignupsPasswordAndCodeLetNobodyIn (integration; unchanged; post-deployment job)"
+    - id: TC-4.6.2
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_4_6_2_aPasswordSignUpForAProviderAccountsEmailIsRefusedWithAccountExists: new.provider1@example.com, 'Another-Pass-2', asserts AccountExists, no password account, same sub and identities, the new password does not log in (integration; post-deployment job)"
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_4_7_1_aResetForAProviderEmailGivesTheSameConfirmationAndSendsNothing: same confirmation, no new reset code for the provider email, login fails (integration; post-deployment job)"
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_4_1_aProviderAccountHasNoPasswordSoALoginWithOneFailsGenerically: 'Correct-Horse-9', InvalidCredentials, no tokens (integration; post-deployment job)"
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "case 1: PreSignUpHandler.kt:74, 85-105; the privacy-version refusal comes first and asks the pool nothing (PreSignUpHandlerTest.aMissingVersionIsRefusedWithoutAskingThePool)"
+        - "case 2(b)-(f) unchanged: PreSignUpHandler.kt:130-145"
+        - "logs only the case and the trigger source: PreSignUpHandler.kt:90, 98, 102; PreSignUpHandlerTest.aFailingPoolCallRefusesAPasswordSignUpAndLogsNoEmail"
+        - "IAM: infra/lib/identity/pre-sign-up.ts:25 and infra/lib/identity/fitness-user-pool.ts:158 (ListUsers, AdminLinkProviderForUser and AdminDeleteUser on its own pool's ARN only)"
+    - id: AP-5
+      verdict: met
+      evidence:
+        - "PoolAccounts.kt CognitoPoolAccounts.delete (AdminDeleteUser on the event's pool); called only for UNCONFIRMED password matches, PreSignUpHandler.kt:142-143"
+    - id: CP-004/BR-3
+      verdict: met
+      evidence:
+        - "PreSignUpHandler.kt:103: a password sign-up for a provider email is refused before Cognito creates a user, so no password reaches the provider account"
+    - id: CP-004/NFR-3
+      verdict: met
+      evidence:
+        - "TC-3.4.1 and TC-3.4.2 run against the real trigger and the dev pool (DroppedSignUpTest)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "PreSignUpHandler.kt:92, 99"
+      text: "When the pool lookup fails, or the event has no pool id, a password sign-up is refused with PROVIDER_SIGN_IN_REFUSED_MESSAGE ('This provider sign-in is not accepted.'). The client maps this to Unexpected (the SA-2 catch-all), so behaviour is right, but the text names a provider sign-in on a password sign-up and would mislead anyone reading the Cognito error."
+      suggestion: "Use a neutral constant for this refusal (one that names no email), or reuse MISSING_PRIVACY_VERSION_MESSAGE's style. No client change is needed."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "PreSignUpHandler.kt:73-75, 90, 98, 102"
+      text: "The else branch handles every trigger source other than PreSignUp_ExternalProvider (for example PreSignUp_AdminCreateUser), but logs it as PASSWORD_SIGN_UP. D-3 asks the trigger to log the trigger source it got. The behaviour is not wrong (an admin-created user with a provider email is refused too, which fits BR-3), but the log can name the wrong source."
+      suggestion: "Log root.text(\"triggerSource\") instead of the constant."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "PreSignUpHandler.kt:102"
+      text: "The case name 'refused-exists' is not in D-3's list (joined, dropped-unverified, refused-unverified, refused-disabled, new). That list belongs to case 2, and case 1 names no log case, so SA-7 covers this choice. The next Architecture version could list it."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "PreSignUpHandler.kt:95; PoolAccounts.kt findByEmail"
+      text: "Every password sign-up now makes one ListUsers call on the hot path. ListUsers is not billed per call, and the client is built at start-up (FLC-084), so there is no cost or timeout concern. The match of a mixed-case email depends on ARCH-004 §13 assumption (3), which this lookup shares with case 2. The filter escapes quotes and backslashes, so the address cannot break out of the filter string."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "PreSignUpHandlerTest.kt:320 (removed aPasswordSignUpDoesNotTouchThePool)"
+      text: "The removed unit test is the coder's own unit test, not an acceptance test. Its claim (a password sign-up never asks the pool) is now wrong by design under D-3 case 1. The replacement tests check the lookup, the refusal paths and the log text. Nothing is weakened."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "integration cases"
+      text: "TC-3.4.1, TC-3.4.2, TC-4.6.2, TC-4.7.1 and TC-1.4.1 run against dev only in the post-deployment job. I checked their bodies against the cases' data and `then`. Their passing run there is what closes the definition-of-done item."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
