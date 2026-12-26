@@ -39,6 +39,7 @@ internal fun AuthFlow(
     firstNotice: StringResource? = null,
     providerSignIn: ProviderSignInLauncher = ProviderSignInLauncher.Unavailable,
     failedStart: ProviderStart? = null,
+    failedError: AuthError = AuthError.ProviderFailed,
     onProviderStart: (ProviderStart) -> Unit = {},
 ) {
     // A provider sign-in that could not be completed after the provider page (ARCH-004 §3.1: getProfile) comes back to the
@@ -46,7 +47,7 @@ internal fun AuthFlow(
     var screen by remember {
         mutableStateOf<AuthScreen>(if (failedStart == ProviderStart.SignUp) AuthScreen.SignUp else AuthScreen.Login(firstNotice))
     }
-    val failure = AuthError.ProviderFailed.takeIf { failedStart != null }
+    val failure = failedError.takeIf { failedStart != null }
     val fromLogin = remember(providerSignIn, onProviderStart) {
         ProviderSignInLauncher { provider ->
             onProviderStart(ProviderStart.Login)

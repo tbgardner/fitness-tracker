@@ -25,7 +25,9 @@ import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.ErrorCode
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
+import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.SessionState
@@ -47,7 +49,10 @@ import kotlin.time.ExperimentalTime
  * lets the signed-in shell use the wide layout in a window of 1024 dp or more (DES-002 D-4). [providerSignIn] is the
  * platform's call behind the Apple and Google buttons (PLAN-004/TASK-19); the platform tasks pass theirs. After a provider
  * sign-in the app shows "Signing you in" and calls getProfile; 403 PRIVACY_NOTICE_REQUIRED shows the notice step, any other
- * answer the shell (PLAN-004/TASK-20, ARCH-004 D-4).
+ * answer the shell (PLAN-004/TASK-20, ARCH-004 D-4). The web entry point starts with a [providerCallback] when the page was
+ * opened by the return of the provider sheet (ARCH-004 D-7): the app shows "Signing you in" while it completes the sign-in, then
+ * goes on as after any provider sign-in. [onProviderStart] tells the platform which screen a provider sign-in starts from, so
+ * that a page that leaves can be brought back to it.
  */
 @Composable
 fun App(
@@ -57,14 +62,22 @@ fun App(
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     allowWide: Boolean = false,
     providerSignIn: ProviderSignInLauncher = ProviderSignInLauncher.Unavailable,
+    providerCallback: ProviderCallback? = null,
+    onProviderStart: (fromSignUp: Boolean) -> Unit = {},
 ) {
     ProvideAppTheme {
         ProvideAppTime(clock, timeZone) {
             val session by cognitoClient.session.collectAsState()
-            val sessionEnd = remember(cognitoClient) { SessionEnd() }
+            val sessionEnd =
+                remember(cognitoClient) {
+                    SessionEnd().also {
+                        if (providerCallback?.startedFromSignUp == true) it.providerStarted(ProviderStart.SignUp)
+                    }
+                }
             // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
             val scope = rememberCoroutineScope()
-            var gate by remember(cognitoClient) { mutableStateOf(ProviderGate.None) }
+            val firstGate = if (providerCallback != null) ProviderGate.Completing else ProviderGate.None
+            var gate by remember(cognitoClient) { mutableStateOf(firstGate) }
             // Set before the sign-in starts, so that the session turning signed in never shows the shell first.
             val gatedSignIn =
                 remember(providerSignIn) {
@@ -84,6 +97,19 @@ fun App(
                 }
             // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
             when {
+                session == SessionState.SignedOut && gate == ProviderGate.Completing -> {
+                    ScreenFrame { SigningInScreen() }
+                    // On the app's scope: the session turning signed in leaves this branch before the result is read.
+                    LaunchedEffect(Unit) {
+                        scope.launch {
+                            val result = providerCallback?.complete?.invoke()
+                            if (result is AuthResult.Failure) {
+                                sessionEnd.failed(result.error)
+                                gate = ProviderGate.None
+                            }
+                        }
+                    }
+                }
                 session == SessionState.SignedOut -> {
                     LaunchedEffect(Unit) { gate = ProviderGate.None }
                     ScreenFrame {
@@ -92,11 +118,15 @@ fun App(
                             firstNotice = remember { sessionEnd.notice() },
                             providerSignIn = gatedSignIn,
                             failedStart = remember { sessionEnd.takeFailedStart() },
-                            onProviderStart = { sessionEnd.providerStarted(it) },
+                            failedError = remember { sessionEnd.failedError },
+                            onProviderStart = {
+                                sessionEnd.providerStarted(it)
+                                onProviderStart(it == ProviderStart.SignUp)
+                            },
                         )
                     }
                 }
-                gate == ProviderGate.Checking -> {
+                gate == ProviderGate.Checking || gate == ProviderGate.Completing -> {
                     ScreenFrame { SigningInScreen() }
                     LaunchedEffect(session) {
                         try {
@@ -153,7 +183,13 @@ fun App(
 }
 
 /** Where a provider sign-in stands once the session is signed in (ARCH-004 D-4). */
-private enum class ProviderGate { None, Checking, NoticeRequired }
+private enum class ProviderGate { None, Completing, Checking, NoticeRequired }
+
+/**
+ * The page was opened by the return of the provider sheet (web, ARCH-004 D-7). [complete] finishes the sign-in with the address
+ * of the page; [startedFromSignUp] is the screen the sign-in started from, where a failure is shown.
+ */
+class ProviderCallback(val startedFromSignUp: Boolean, val complete: suspend () -> AuthResult<AuthSuccess.SignedIn>)
 
 private const val FORBIDDEN = 403
 
@@ -177,12 +213,17 @@ private class SessionEnd {
     private var startedFrom = ProviderStart.Login
     private var failedFrom: ProviderStart? = null
 
+    /** The error of the last failed provider sign-in: cancelled or failed. */
+    var failedError: AuthError = AuthError.ProviderFailed
+        private set
+
     fun providerStarted(from: ProviderStart) {
         startedFrom = from
     }
 
     /** The provider sign-in that started on [startedFrom] could not be completed. */
-    fun failed() {
+    fun failed(error: AuthError = AuthError.ProviderFailed) {
+        failedError = if (error == AuthError.ProviderCancelled) error else AuthError.ProviderFailed
         failedFrom = startedFrom
     }
 
