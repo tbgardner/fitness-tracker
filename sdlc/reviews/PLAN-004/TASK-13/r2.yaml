@@ -1,0 +1,105 @@
+id: REV-TASK-13-r2
+type: review
+task: PLAN-004/TASK-13
+change_request: "pull request #792"
+commit: "16c0600193b2787eff7cb08fb75464bcbc998875"
+round: 2
+date: 2026-12-26
+packet: "18d8cee4e1893acd2e47fb823f84d4ea2637d194b9889568f02e3d5e06177744"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)"; "Kotlin (iOS)" skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance gate (unit, contract, ui, infra)", "Acceptance tests (compile all levels, helper, ui)", "Kotlin lint (ktlint, Android lint)"
+  cases: pass              # the six e2e cases run in the post-deployment job against dev and in the release matrix, not on the pull request
+  contract: pass           # inside "Acceptance gate (unit, contract, ui, infra)"
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # git diff --stat origin/main...HEAD: 5 files, all under tests/acceptance/src/**
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (a test task)
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignUpLoginE2eTest.kt:32 `tst_004_tc_1_1_1 a new Google user lands on the notice step without a password or a code, on the web`"
+        - "tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/ProviderSignUpLoginBlackboxE2eTest.kt:22 tst_004_tc_1_1_1_aNewGoogleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid"
+        - "new.provider1 is reset to 'not accepted' with no data through resetNoticeStepAccount (SignUpLoginJourney.kt:31, androidblackbox/ProviderJourney.kt:39). The test starts on the sign-up screen and presses 'Continue with Google'. It asserts 'One more step', 'I accept the privacy notice' and 'Continue', and that no Password or Code field is shown. Screenshots go under TC-1.1.1. The iOS row is the PM's manual check (TST-004 Q-3)."
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginE2eTest.kt:52 `tst_004_tc_1_2_1 a new Apple user lands on the notice step without a password or a code, on the web`"
+        - "ProviderSignUpLoginBlackboxE2eTest.kt:40 tst_004_tc_1_2_1_aNewAppleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid"
+        - "Uses ProviderAccounts.newApple, to which TST-004 test_data maps new.provider2@example.com. The assertions are the same as in TC-1.1.1."
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginE2eTest.kt:72 `tst_004_tc_1_3_1 accepting the notice after a Google sign-in shows the calendar and the user can log a workout, on the web`"
+        - "ProviderSignUpLoginBlackboxE2eTest.kt:59 tst_004_tc_1_3_1_acceptingTheNoticeAfterAGoogleSignInShowsTheCalendarAndTheUserCanLogAWorkout_onAndroid"
+        - "The test ticks the box and presses Continue, then checks signed in and Calendar. It logs Bench Press and sees today's cell with 'Chest dot'. No Password or Code field is shown, and nothing in the flow types a password or code into Fiare."
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginE2eTest.kt:96 `tst_004_tc_2_1_1 a returning Google user sees the same workout, calendar and PR, on the web`"
+        - "ProviderSignUpLoginBlackboxE2eTest.kt:82 tst_004_tc_2_1_1_aReturningGoogleUserSeesTheSameWorkoutCalendarAndPr_onAndroid"
+        - "Given: resetReturningAccountData(returning-google) runs first (SignUpLoginJourney.kt:22, androidblackbox/ProviderJourney.kt:45). The helper accepts this account through ProviderAccounts.userDataReset (HelperService.kt:155, FLC-078). The account then accepts the notice, logs Bench Press 3 x 5 at 60 and logs out. A new client follows."
+        - "Then: the user is signed in, sees Calendar and 'Chest dot' on today's cell, and the PR '5 × 60'. Today's workout shows 3 sets, each with reps 5 and weight 60 (seeTodaysWorkout with seeFieldNumber, SignUpLoginJourney.kt:73-85, androidblackbox/ProviderJourney.kt:120-128)."
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginE2eTest.kt:120 `tst_004_tc_2_2_1 a returning Apple user sees the same workout, calendar and PR, on the web`"
+        - "ProviderSignUpLoginBlackboxE2eTest.kt:107 tst_004_tc_2_2_1_aReturningAppleUserSeesTheSameWorkoutCalendarAndPr_onAndroid"
+        - "returning-apple is reset first, then logs Back Squat 3 x 5 at 80. The test asserts 'Legs dot', the PR '5 × 80', and 3 sets of 5 at 80 today."
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginE2eTest.kt:144 `tst_004_tc_2_4_1 after logging out of a Google login the calendar needs a login again, on the web`"
+        - "ProviderSignUpLoginBlackboxE2eTest.kt:133 tst_004_tc_2_4_1_afterLoggingOutOfAGoogleLoginTheCalendarNeedsALoginAgain_onAndroid"
+        - "Signs in with Google as returning-google and logs out. On the web it navigates back, then opens the app's address. On Android it ends the process and relaunches. It asserts the login screen and no 'Calendar'. As the Q-TASK-13-2 answer says, it calls no data reset because its Given logs no workout."
+  architecture_conformance:
+    - id: "ARCH-004 §3.2"
+      verdict: met
+      evidence:
+        - "The tests use 'Continue with Apple' and 'Continue with Google' (ProviderTexts.continueWith), plus 'One more step', 'I accept the privacy notice' and 'Continue'. The stand-in page is driven through ProviderPage and ProviderSheet, by the texts 'Account id', 'Email', 'Access code' and 'Sign in'."
+    - id: "TST-004 strategy (e2e level, test_data)"
+      verdict: met
+      evidence:
+        - "Only the fixed provider accounts are used: newProvider1, newApple, returningGoogle and returningApple. The access code comes from AcceptanceHelper.testProviderAccessCode(), is typed and is never printed."
+        - "The fixture removes workouts before each test: the notice-step reset for TC-1.x and the user-data reset for TC-2.1.1 and TC-2.2.1."
+        - "Runs that share accounts are serialized by FLC-078: release-matrix.yml:137 and :234 (max-parallel: 1); wait-for-dev-accounts.sh at release-matrix.yml:155, :246 and deploy.yml:266."
+        - "Each case saves a screenshot. Test names start with tst_004_tc_x_y_z."
+  findings:
+    - id: F-6
+      severity: minor
+      about: "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/SignUpLoginJourney.kt:11-20"
+      text: >-
+        The file's description KDoc is followed directly by the KDoc of resetReturningAccountData. The first block is left
+        dangling: it documents nothing, and Dokka or the IDE attach only the second.
+      suggestion: "Make the first block a plain /* */ file comment, as ProviderJourney.kt does."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "androidblackbox/ProviderJourney.kt:85 logWorkoutOfSets"
+      text: >-
+        logWorkoutOfSets presses the first 'Log workout' element. TASK-25's pressLast notes that the floating button is drawn
+        after the screen's content. If the calendar also shows a 'Log workout' text, the tap could land on the wrong element.
+        This is code that round 1 already reviewed, so it is a note only. The post-deployment Android run will confirm it.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
+  - F-3
+  - F-4
