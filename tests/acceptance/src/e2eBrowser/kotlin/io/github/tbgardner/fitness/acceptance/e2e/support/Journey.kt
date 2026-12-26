@@ -358,6 +358,23 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     fun seeLoginScreen() = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN)).first().waitFor()
 
     /**
+     * "The user closes the tab and opens the app again" (ARCH-005 D-5): the tab is closed and a new one opens the web app, in the
+     * same browser, so local storage stays and the session, which ends with the tab, does not. The login screen shows.
+     */
+    fun closeTabAndOpenAgain() {
+        page.close()
+        page = openFirstScreen()
+        seeLoginScreen()
+    }
+
+    /** [closeTabAndOpenAgain], then a new log-in to the same account; returns when the signed-in screen shows. */
+    fun closeTabAndLogInAgain(email: String, password: String) {
+        closeTabAndOpenAgain()
+        logIn(email, password)
+        seeSignedIn()
+    }
+
+    /**
      * Starts the visit again in a browser context whose time zone is [zoneId] (Playwright's `timezoneId`, which works in every
      * browser, unlike Chromium's DevTools call it replaces). Only for a visitor who has not signed in yet: the state is dropped.
      */
