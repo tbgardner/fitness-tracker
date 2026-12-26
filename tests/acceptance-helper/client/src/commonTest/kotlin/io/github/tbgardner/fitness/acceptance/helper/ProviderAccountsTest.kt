@@ -21,13 +21,14 @@ class ProviderAccountsTest {
     }
 
     @Test
-    fun `the user-data reset is for the notice-step and the returning accounts`() {
+    fun `the user-data reset is for the notice-step, the returning and the hidden Apple accounts`() {
         assertEquals(
             listOf(
                 "TestGoogle_new.provider1.fixed-new-provider1",
                 "TestApple_new.apple.fixed-new-apple",
                 "TestGoogle_returning.google.fixed-returning-google",
                 "TestApple_returning.apple.fixed-returning-apple",
+                "TestApple_hidden.apple.fixed-hidden-apple",
             ),
             ProviderAccounts.userDataReset.map { it.userName },
         )

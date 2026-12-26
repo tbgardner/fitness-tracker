@@ -36,7 +36,7 @@ class DynamoDbCodeStore(private val dynamoDb: DynamoDbClient, private val tableN
     }
 }
 
-/** AdminGetUser and AdminDeleteUser on the dev user pool; the email is the username (D-7: email as username). */
+/** AdminGetUser and AdminDeleteUser on the dev user pool; the email is the username (D-7: email as username), except in [exists]. */
 class CognitoUserPoolAdmin(private val cognito: CognitoIdentityProviderClient, private val userPoolId: String) : UserPoolAdmin {
     override fun status(email: String): AccountStatus = try {
         when (cognito.adminGetUser { it.userPoolId(userPoolId).username(email) }.userStatus()) {
@@ -50,6 +50,13 @@ class CognitoUserPoolAdmin(private val cognito: CognitoIdentityProviderClient, p
 
     override fun delete(email: String): Boolean = try {
         cognito.adminDeleteUser { it.userPoolId(userPoolId).username(email) }
+        true
+    } catch (_: UserNotFoundException) {
+        false
+    }
+
+    override fun exists(username: String): Boolean = try {
+        cognito.adminGetUser { it.userPoolId(userPoolId).username(username) }
         true
     } catch (_: UserNotFoundException) {
         false

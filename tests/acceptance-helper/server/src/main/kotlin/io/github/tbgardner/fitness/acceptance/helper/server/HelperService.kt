@@ -22,6 +22,9 @@ interface UserPoolAdmin {
 
     /** False when there was no account. */
     fun delete(email: String): Boolean
+
+    /** Whether the pool has the user [username] (`TestGoogle_<id>`, `TestApple_<id>`; FLC-080). Reads only. */
+    fun exists(username: String): Boolean
 }
 
 /** Logs a workout through the HTTP API as the test user (FLC-004). Returns the new workout's id. */
@@ -154,11 +157,14 @@ class HelperService(
                 ?: return@withProviderAccount HelperResponse(ok = false, error = "resetProviderUserData is not configured")
             HelperResponse(ok = true, removed = reset.reset(username))
         }
+        HelperProtocol.OP_PROVIDER_USER_EXISTS -> withProviderAccount(request, ProviderAccounts.newUsers) { username ->
+            HelperResponse(ok = true, exists = users.exists(username))
+        }
         else -> HelperResponse(ok = false, error = "unknown operation")
     }
 
     /**
-     * FLC-077, FLC-078: only the [accepted] accounts of the operation, matched by provider and account id together; [action] gets the
+     * FLC-077, FLC-078, FLC-080: only the [accepted] accounts of the operation, matched by provider and account id together; [action] gets the
      * user name.
      */
     private inline fun withProviderAccount(

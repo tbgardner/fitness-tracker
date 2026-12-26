@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
-/** The stand-in's resets of a provider account (FLC-077, FLC-078). */
+/** The stand-in's resets of a provider account (FLC-077, FLC-078) and its answer whether one exists (FLC-080). */
 class InMemoryApiTest {
     private val state = StandInState()
     private val tokens = TokenIssuer()
@@ -36,10 +36,10 @@ class InMemoryApiTest {
     }
 
     @Test
-    fun `the user-data reset clears the four accounts through the helper and keeps the users`() {
+    fun `the user-data reset clears the five accounts through the helper and keeps the users`() {
         // The stand-in's own wiring (StandInMain.kt): the same service, over the in-memory state.
         val helper = HelperService(state, state, userData = { name -> state.user(name)?.let { api.resetData(it.userId) } ?: 0 })
-        assertEquals(4, ProviderAccounts.userDataReset.size)
+        assertEquals(5, ProviderAccounts.userDataReset.size)
         for (account in ProviderAccounts.userDataReset) {
             val request =
                 HelperRequest(
@@ -61,6 +61,25 @@ class InMemoryApiTest {
             assertSame(user, state.user(account.userName))
             assertEquals("2026-12-07", user.privacyVersion)
         }
+    }
+
+    @Test
+    fun `a new-user account exists until its user is removed`() {
+        val helper = HelperService(state, state)
+        val account = ProviderAccounts.newUsers.first { it.key == "notice-delete" }
+        val request =
+            HelperRequest(
+                HelperProtocol.OP_PROVIDER_USER_EXISTS,
+                provider = account.provider.identityProvider,
+                accountId = account.accountId(),
+            )
+        assertEquals(false, helper.handle(request).exists, "no user yet")
+        val user = StandInUser(account.userName, password = "unused", privacyVersion = null)
+        state.add(user)
+        assertEquals(true, helper.handle(request).exists)
+        assertSame(user, state.user(account.userName), "the question changes nothing")
+        state.remove(account.userName)
+        assertEquals(false, helper.handle(request).exists, "the user was removed")
     }
 
     @Test
