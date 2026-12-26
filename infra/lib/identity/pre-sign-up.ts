@@ -4,6 +4,7 @@ import { Code, Function, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import { LOG_RETENTION } from '../observability/log-retention';
+import { appleTokenStatement, environmentTable } from './inbound-federation';
 
 /** The trigger's Lambda handler in the backend module (package presignup). */
 export const PRE_SIGN_UP_HANDLER = 'io.github.tbgardner.fitness.backend.presignup.PreSignUpHandler::handleRequest';
@@ -26,8 +27,8 @@ export const PRE_SIGN_UP_POOL_ACTIONS = ['cognito-idp:ListUsers', 'cognito-idp:A
 
 /**
  * The pre-sign-up trigger of the user pool, in the dev and prod stacks (DES-001 D-7, COMP-4): rejects a sign-up without
- * `custom:privacy_version` and decides a provider sign-in's account (ARCH-004 D-3). Its role may write its own logs; the pool
- * construct gives it the pool calls (`PRE_SIGN_UP_POOL_ACTIONS`).
+ * `custom:privacy_version` and decides a provider sign-in's account (ARCH-004 D-3). Its role may write its own logs and DeleteItem
+ * on `APPLETOKEN#*`; the pool construct gives it the pool calls (`PRE_SIGN_UP_POOL_ACTIONS`).
  */
 export class PreSignUp extends Construct {
   readonly function: Function;
@@ -43,6 +44,9 @@ export class PreSignUp extends Construct {
       description: 'Pre-sign-up trigger: may only write its own logs',
     });
     this.logGroup.grantWrite(this.role);
+    // ARCH-004 D-6, AP-8, §9: a refused Apple sign-in deletes the token the inbound federation trigger kept, on `APPLETOKEN#*` only.
+    const table = environmentTable(this);
+    if (table) this.role.addToPolicy(appleTokenStatement(table, 'dynamodb:DeleteItem'));
     this.function = new Function(this, 'Function', {
       runtime: Runtime.JAVA_21,
       code: props.code,
@@ -53,7 +57,10 @@ export class PreSignUp extends Construct {
       logGroup: this.logGroup,
       // ARCH-004 D-3, D-8 (SA-4: the wiring belongs in the stack, COMP-11): the trigger knows the stand-in's provider prefixes only
       // in a stack that has the stand-in, the child `TestProvider`.
-      ...(Stack.of(this).node.tryFindChild('TestProvider') && { environment: { STAND_IN_PROVIDERS: 'true' } }),
+      environment: {
+        ...(Stack.of(this).node.tryFindChild('TestProvider') && { STAND_IN_PROVIDERS: 'true' }),
+        ...(table && { TABLE_NAME: table.tableName }),
+      },
     });
   }
 }

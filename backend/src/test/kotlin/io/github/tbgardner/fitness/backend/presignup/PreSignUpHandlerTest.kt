@@ -16,13 +16,14 @@ class PreSignUpHandlerTest {
     private val email = "lifter@example.com"
     private val pool = FakePool()
     private var providers = Providers.forStack(withStandIn = true)
+    private val tokens = FakeTokens()
 
     private fun event(attributes: String) =
         """{"triggerSource":"PreSignUp_SignUp","userPoolId":"eu-central-1_Pool","request":{"userAttributes":{$attributes}},"response":{}}"""
 
     private fun run(json: String, logged: StringBuilder = StringBuilder()): String {
         val output = ByteArrayOutputStream()
-        PreSignUpHandler(providers, { pool }).handleRequest(json.byteInputStream(), output, FakeContext(logged))
+        PreSignUpHandler(providers, { pool }, tokens).handleRequest(json.byteInputStream(), output, FakeContext(logged))
         return output.toString(Charsets.UTF_8)
     }
 
@@ -360,6 +361,57 @@ class PreSignUpHandlerTest {
     fun aPasswordSignUpNamedLikeAStandInAccountStillNeedsThePrivacyVersion() = assertRejected(
         """{"triggerSource":"PreSignUp_SignUp","userName":"TestApple_lifter","request":{"userAttributes":{"email":"$email"}}}""",
     )
+
+    // PLAN-004/TASK-29: a refused Apple sign-in deletes the refresh token that the inbound federation trigger kept (ARCH-004 D-6, AP-8).
+    private fun apple(id: String = "001.abc", verified: String? = null) = google(id = "SignInWithApple_$id", verified = verified)
+
+    @Test
+    fun aRefusedAppleSignInDeletesItsRefreshToken() {
+        pool.accounts += password(enabled = false)
+        assertRejected(apple())
+        assertEquals(listOf("001.abc"), tokens.deleted)
+    }
+
+    @Test
+    fun aRefusedAppleSignInBecauseThePoolFailedDeletesItsRefreshToken() {
+        pool.failWith = IllegalStateException("down")
+        assertRejected(apple())
+        assertEquals(listOf("001.abc"), tokens.deleted)
+    }
+
+    @Test
+    fun anAcceptedAppleSignInKeepsItsRefreshToken() {
+        run(apple())
+        assertEquals(emptyList(), tokens.deleted)
+    }
+
+    @Test
+    fun aRefusedGoogleSignInOrPasswordSignUpDeletesNoToken() {
+        pool.accounts += password(enabled = false)
+        assertRejected(google())
+        assertRejected(event(""""email":"$email""""))
+        assertEquals(emptyList(), tokens.deleted)
+    }
+
+    @Test
+    fun aFailedTokenDeleteDoesNotChangeTheRefusal() {
+        pool.accounts += password(enabled = false)
+        tokens.failing = true
+        val logged = StringBuilder()
+        val e = assertFailsWith<SignUpRejectedException> { run(apple(), logged) }
+        assertEquals(PROVIDER_SIGN_IN_REFUSED_MESSAGE, e.message)
+        assertFalse(logged.contains("001.abc"))
+    }
+
+    private class FakeTokens : io.github.tbgardner.fitness.backend.federation.AppleTokens {
+        val deleted = mutableListOf<String>()
+        var failing = false
+        override fun put(appleUserId: String, refreshToken: String) = error("the pre-sign-up trigger never stores")
+        override fun delete(appleUserId: String) {
+            deleted += appleUserId
+            if (failing) error("down")
+        }
+    }
 
     private class FakeContext(private val logged: StringBuilder) : Context {
         override fun getAwsRequestId() = "request"

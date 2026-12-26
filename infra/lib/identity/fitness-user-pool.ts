@@ -1,10 +1,11 @@
-import { Effect, Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam';
+import { Effect, Policy, PolicyStatement, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { IKey } from 'aws-cdk-lib/aws-kms';
 import { Fn, SecretValue, Stack } from 'aws-cdk-lib';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import {
   AccountRecovery,
+  CfnUserPool,
   FeaturePlan,
   ManagedLoginVersion,
   OAuthScope,
@@ -25,6 +26,8 @@ import { ARecord, IHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { Construct, IDependable } from 'constructs';
 import { DOMAIN, EnvironmentName, REGION } from '../config';
+import { backendLambdaCode } from './email/backend-code';
+import { InboundFederation, environmentTable } from './inbound-federation';
 import { PRE_SIGN_UP_POOL_ACTIONS } from './pre-sign-up';
 import { TEST_PROVIDER_CLIENT_ID, TestProvider } from './test-provider/test-provider';
 
@@ -111,6 +114,8 @@ export class FitnessUserPool extends Construct {
   readonly webClient: UserPoolClient;
   /** The custom domain, the sign-in address (ARCH-004 D-2). Only with `signIn`. */
   readonly domain?: UserPoolDomain;
+  /** The inbound federation trigger that keeps Apple's refresh token (ARCH-004 D-6). Only in a stack with the environment's table. */
+  readonly inboundFederation?: InboundFederation;
 
   constructor(scope: Construct, id: string, props: FitnessUserPoolProps) {
     super(scope, id);
@@ -157,6 +162,21 @@ export class FitnessUserPool extends Construct {
         statements: [
           new PolicyStatement({ effect: Effect.ALLOW, actions: PRE_SIGN_UP_POOL_ACTIONS, resources: [this.userPool.userPoolArn] }),
         ],
+      });
+    }
+
+    // ARCH-004 D-6 (SA-4: the wiring belongs in the stack, COMP-11): where the stack has the environment's table, the pool calls the
+    // inbound federation trigger. CDK's `lambdaTriggers` has no such trigger, so the L1 property is set here; its version is V1_0.
+    const table = environmentTable(this);
+    if (table) {
+      this.inboundFederation = new InboundFederation(this, 'InboundFederation', { code: backendLambdaCode(this), table });
+      this.inboundFederation.function.addPermission('InboundFederationCognito', {
+        principal: new ServicePrincipal('cognito-idp.amazonaws.com'),
+        sourceArn: this.userPool.userPoolArn,
+      });
+      (this.userPool.node.defaultChild as CfnUserPool).addPropertyOverride('LambdaConfig.InboundFederation', {
+        LambdaArn: this.inboundFederation.function.functionArn,
+        LambdaVersion: 'V1_0',
       });
     }
 
