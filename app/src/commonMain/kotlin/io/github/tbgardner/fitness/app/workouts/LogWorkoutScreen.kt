@@ -4,6 +4,8 @@ package io.github.tbgardner.fitness.app.workouts
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -34,10 +35,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.LocalClock
@@ -543,8 +554,24 @@ private fun DropButton(label: String, on: Boolean, onToggle: () -> Unit) {
             .clip(shape)
             .background(AppTheme.surfaceRaised, shape)
             .border(if (on) 2.dp else 1.dp, if (on) AppTheme.accent else AppTheme.border, shape)
-            .toggleable(value = on, role = Role.Switch, onValueChange = { onToggle() })
-            .semantics { contentDescription = label },
+            // Not `toggleable`: pressing it must not take the focus from the field being edited, or leaving that field would add
+            // the next set under the set the user is marking (CP-005/US-2). The keyboard still reaches it through the focus.
+            .onKeyEvent { event ->
+                val toggles = event.key == Key.Enter || event.key == Key.Spacebar
+                if (toggles && event.type == KeyEventType.KeyUp) onToggle()
+                toggles
+            }
+            .focusable()
+            .pointerInput(on) { detectTapGestures { onToggle() } }
+            .semantics {
+                contentDescription = label
+                role = Role.Switch
+                toggleableState = if (on) ToggleableState.On else ToggleableState.Off
+                onClick {
+                    onToggle()
+                    true
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         BasicText("Drop", style = AppTheme.bodyStrong.toTextStyle(if (on) AppTheme.accent else AppTheme.text))
