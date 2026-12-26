@@ -1169,3 +1169,53 @@ entries:
     PLAN-004/TASK-25''s change request as resolved by FLC-080'
   link: '#826 merged (1c7c646)'
   status: to_confirm
+- id: D-88
+  at: '2026-12-26T10:43:07Z'
+  kind: decision
+  subject: PLAN-004/TASK-25
+  text: 'Q-TASK-25-3: - "**Q-TASK-25-3** (status: open, blocking: yes, needs_change_in: [COMP-11]): TC-5.5.1 ''creates nothing''
+    needs the helper to read a provider user. Today accountStatus and deleteUser in tests/acceptance-helper/server/.../Aws.kt:42
+    use the email as the username, so they cannot find `TestGoogle_newuser-notice-delete`. Option A (recommended): an FLC
+    adds an operation, for example `providerUserExists(provider, accountId)`, with AdminGetUser on `<identityProvider>_<accountId>`,
+    limited to the new-user ids and the notice-step accounts. I then poll it after the link until the user is gone. Option
+    B: a — decided: Option A. A fast-lane change in COMP-11 (tests/acceptance-helper/**) adds a read-only helper operation,
+    providerUserExists(provider, accountId), that returns true or false. The server calls AdminGetUser on the dev user pool
+    with the username "<identityProvider>_<accountId>" (for example TestGoogle_newuser-notice-delete) and returns false on
+    UserNotFoundException. Add a UserPoolAdmin method beside status/delete in Aws.kt, a protocol constant in HelperProtocol,
+    and a client call. The server refuses every account outside ProviderAccounts.newUsers, matching provider and account id
+    together, as withProviderAccount does today. The operation never deletes or changes a user. Add a helper unit test for
+    the allowed and refused cases. After that change is done, TASK-25''s agent updates tst_004_tc_5_5_1 (ProviderSignInE2eTest.kt:94).
+    Its Given confirms that the notice-delete user exists while the notice step is shown. After the user chooses "Already
+    have an account? Log in with your email", the test polls providerUserExists until it returns false, with a bounded timeout,
+    because the deletion is asynchronous. It keeps all of today''s UI assertions.. Why: TC-5.5.1 is the only case for CP-004/US-5.AC-5,
+    so without this check "creates nothing" is proven nowhere. The test role already has cognito-idp:AdminGetUser on the dev
+    pool (infra/test/test-role.test.ts:166), and Cognito doesn''t bill per AdminGetUser call, so this adds no grant and no
+    cost. It is test tooling only. Rejected: Option B (keep the UI-only checks) would make the test check less than its approved
+    case, which this card forbids. Also allowing the fixed notice-step accounts isn''t needed for this case, so the allow-list
+    is limited to the new users.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/829
+  status: to_confirm
+  risk: unsettled question
+- id: D-89
+  at: '2026-12-26T10:43:07Z'
+  kind: decision
+  subject: PLAN-004/TASK-25
+  text: 'Q-TASK-25-1: - "**Q-TASK-25-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): TC-7.1.1''s fixture cannot
+    remove the hidden-email account''s workouts, because ProviderAccounts.userDataReset excludes hiddenApple. Option A (recommended):
+    an FLC adds ProviderAccounts.hiddenApple to userDataReset in tests/acceptance-helper/client/src/commonMain/.../ProviderAccounts.kt,
+    the `userDataReset` list, and the server''s allow-list in HelperService.kt. I then clear the account in the test''s Given,
+    on the browser and on Android. Option B: leave it; each run adds an Overhead Press workout, and the same-day asser — decided:
+    Option A. A fast-lane change in COMP-11 adds ProviderAccounts.hiddenApple to ProviderAccounts.userDataReset in tests/acceptance-helper/client/src/commonMain/.../ProviderAccounts.kt:86,
+    so that it reads noticeStep + listOf(returningGoogle, returningApple, hiddenApple). It also adds hiddenApple to any separate
+    allow-list on the server in HelperService.kt, if there is one beyond the shared list used at line 152. resetProviderUserData
+    then clears only that account''s workouts and custom exercises. It never deletes the user, and resetProviderNotice stays
+    limited to noticeStep. Update the helper''s unit test that pins the list. After that change is done, TASK-25''s agent
+    calls resetProviderUserData(hiddenApple) in the Given of tst_004_tc_7_1_1, on the browser and on Android, before logging
+    the Overhead Press workout.. Why: TST-004 test_data says a test''s fixture removes the account''s workouts and custom
+    exercises first, and lists the hidden-email account as a fixed account of TC-7.1.1. Without the reset, the same-day assertions
+    can pass because of an earlier run''s workout. This is the same change FLC-078 made for the returning accounts. It touches
+    only test data, and FLC-078''s job order already keeps runs that share these accounts from overlapping. Rejected: Option
+    B (leave it) goes against TST-004 test_data and lets TC-7.1.1 check less than its case says.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/829
+  status: to_confirm
+  risk: unsettled question
