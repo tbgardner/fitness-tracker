@@ -20,9 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.app.LocalTimeZone
 import io.github.tbgardner.fitness.app.calendar.CalendarScreen
 import io.github.tbgardner.fitness.app.calendar.DayWorkoutCache
 import io.github.tbgardner.fitness.app.calendar.OpenedWorkout
+import io.github.tbgardner.fitness.app.calendar.SaveView
 import io.github.tbgardner.fitness.app.prs.PrDashboardScreen
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.delete_account_warning
@@ -51,6 +53,10 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     var loggingWorkout by remember { mutableStateOf(false) }
     // The day selected on the calendar, which a new workout is logged on (CP-002/US-3.AC-2); every "Log workout" button uses it.
     var calendarDay by remember { mutableStateOf<LocalDate?>(null) }
+    // The day of the workout that was just saved: the calendar opens on its month with it selected (CP-005/US-3.AC-9).
+    var returnedTo by remember { mutableStateOf<LocalDate?>(null) }
+    // The day of a workout the keeper found saved at the start, once the device's drafts are read.
+    var recoveredUsed by remember { mutableStateOf(false) }
     var openedWorkout by remember { mutableStateOf<String?>(null) }
     // The sets of the workouts the calendar has shown, kept until a save or a deletion changes them (ARCH-005 D-7).
     val dayWorkouts = remember { DayWorkoutCache() }
@@ -65,7 +71,14 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
         Box(Modifier.fillMaxSize().background(AppTheme.background))
         return
     }
-    val startText = if (keeper.hasUnfinished) ScreenLabels.CONTINUE_WORKOUT else ScreenLabels.LOG_WORKOUT
+    // While a save runs the button is disabled and says what it says (CP-005/US-3.AC-7); after a failed save it continues that workout.
+    val startText = if (keeper.hasUnfinished && !keeper.saving) ScreenLabels.CONTINUE_WORKOUT else ScreenLabels.LOG_WORKOUT
+    val timeZone = LocalTimeZone.current
+    val saves = SaveView(keeper.unsaved, keeper.lastSaved, keeper.savedCount, onTryAgain = { keeper.retry(timeZone) }, onOpen = {
+        returnedTo = null
+        recoveredUsed = true
+        loggingWorkout = true
+    })
     emailToDelete?.let { email ->
         ScreenFrame {
             DeleteAccountConfirmation(apiClient, email, deleteWarning, onDeleted = onSignOut, onCancel = { emailToDelete = null })
@@ -77,6 +90,8 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
         val navigation: @Composable () -> Unit = {
             Navigation(mode, shown) { screen ->
                 shown = screen
+                returnedTo = null
+                recoveredUsed = true
                 loggingWorkout = false
                 openedWorkout = null
                 coversNavigation = false
@@ -97,7 +112,16 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                     day = calendarDay,
                                     onCoversNavigation = { coversNavigation = it },
                                     keeper = keeper,
-                                    onDiscarded = { loggingWorkout = false },
+                                    onDiscarded = {
+                                        returnedTo = null
+                                        recoveredUsed = true
+                                        loggingWorkout = false
+                                    },
+                                    // The save runs in the keeper: the calendar is shown on the workout's day at once (D-6).
+                                    onSaving = {
+                                        returnedTo = it
+                                        loggingWorkout = false
+                                    },
                                 )
                             } else if (openedWorkout != null) {
                                 OpenedWorkout(
@@ -114,12 +138,24 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                             } else {
                                 CalendarScreen(
                                     apiClient,
-                                    onOpenWorkout = { openedWorkout = it },
-                                    onLogWorkout = { loggingWorkout = true },
+                                    onOpenWorkout = {
+                                        returnedTo = null
+                                        recoveredUsed = true
+                                        openedWorkout = it
+                                    },
+                                    onLogWorkout = {
+                                        returnedTo = null
+                                        recoveredUsed = true
+                                        loggingWorkout = true
+                                    },
                                     onDay = { calendarDay = it },
                                     wide = wideCalendar,
                                     cache = dayWorkouts,
                                     startText = startText,
+                                    startEnabled = !keeper.saving,
+                                    initialDay = returnedTo,
+                                    recoveredDay = keeper.recoveredDay.takeIf { !recoveredUsed },
+                                    saves = saves,
                                 )
                             }
                         HomeScreen.Prs -> PrDashboardScreen(apiClient)
@@ -145,7 +181,12 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                             StartButton(
                                 startText,
                                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                            ) { loggingWorkout = true }
+                                enabled = !keeper.saving,
+                            ) {
+                                returnedTo = null
+                                recoveredUsed = true
+                                loggingWorkout = true
+                            }
                         }
                     }
                 }

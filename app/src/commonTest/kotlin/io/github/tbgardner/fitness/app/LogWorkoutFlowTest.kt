@@ -22,9 +22,11 @@ import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.resources.workout_error_future_date
 import io.github.tbgardner.fitness.app.resources.workout_error_no_sets
+import io.github.tbgardner.fitness.app.resources.workout_error_not_saved
 import io.github.tbgardner.fitness.app.resources.workout_error_weight
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.CreateWorkoutInputDto
 import io.github.tbgardner.fitness.shared.api.ExerciseDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.SetDto
@@ -63,7 +65,7 @@ class LogWorkoutFlowTest {
 
         press("Save workout")
 
-        waitForNode(hasText("Log workout") and hasClickAction())
+        waitForCreated(api)
         val sent = api.created.single()
         assertEquals("2025-01-15T07:05:00+02:00", sent.performedAt.toString())
         assertEquals(listOf(SetDto(10, 62.5)), sent.exercises.single().sets)
@@ -107,7 +109,7 @@ class LogWorkoutFlowTest {
 
         press("Save workout")
 
-        waitForNode(hasText("Log workout") and hasClickAction())
+        waitForCreated(api)
         assertEquals(performedAt, api.created.single().performedAt.toString())
     }
 
@@ -169,26 +171,29 @@ class LogWorkoutFlowTest {
         press("Add set to Bench Press")
         press("Save workout")
 
-        waitForNode(hasText("Log workout") and hasClickAction())
+        waitForCreated(api)
         assertEquals(listOf(SetDto(10, 60.0)), api.created.single().exercises.single().sets)
     }
 
     @Test
-    fun theServersFutureDateRefusalIsShownAndTheSetsStay() = refused(
+    fun theServersFutureDateRefusalLeavesTheWorkoutNotSavedAndOpensWithTheDateMessage() = refused(
         HttpStatusCode.UnprocessableEntity,
         """{"code":"FUTURE_DATE","message":"x"}""",
         Res.string.workout_error_future_date,
     )
 
     @Test
-    fun anyOtherRefusalShowsTheCatchAllAndTheSetsStay() =
-        refused(HttpStatusCode.InternalServerError, "{}", Res.string.auth_error_unexpected)
+    fun anyOtherRefusalLeavesTheWorkoutNotSavedAndOpensWithTheNotSavedMessage() =
+        refused(HttpStatusCode.InternalServerError, "{}", Res.string.workout_error_not_saved)
 
     private fun refused(status: HttpStatusCode, body: String, message: org.jetbrains.compose.resources.StringResource) = runComposeUiTest {
         openWithOneSet(WorkoutApi(refusal = status to body))
 
         press("Save workout")
 
+        // The calendar says "Not saved" at once; "Open workout" shows what was entered with the message (CP-005/US-3.AC-3).
+        waitForNode(hasText("Open workout") and hasClickAction())
+        press("Open workout")
         waitForNode(hasText(getString(message)))
         onNode(hasSetTextAction() and (hasText("Bench Press set 1 reps") or hasContentDescription("Bench Press set 1 reps"))).assertExists()
         onNode(hasText("Save workout") and hasClickAction()).assertExists()
@@ -253,6 +258,15 @@ class LogWorkoutFlowTest {
         waitForIdle()
     }
 
+    /** The calendar is shown at once and the keeper sends the save behind it (ARCH-005 D-6): wait until the API has it. */
+    private suspend fun ComposeUiTest.waitForCreated(api: WorkoutApi) {
+        repeat(500) {
+            waitForIdle()
+            if (api.created.isNotEmpty()) return
+            withContext(Dispatchers.Default) { delay(10) }
+        }
+    }
+
     /** As in LoginAndProfileTest: on the web the mock API needs the test to yield. */
     private suspend fun ComposeUiTest.waitForNode(matcher: SemanticsMatcher) {
         repeat(500) {
@@ -281,7 +295,9 @@ private class WorkoutApi(refusal: Pair<HttpStatusCode, String>? = null) {
                 }
                 refusal != null -> respond(refusal.second, refusal.first, json)
                 else -> {
-                    val input = ApiJson.decodeFromString(WorkoutInputDto.serializer(), request.body.toByteArray().decodeToString())
+                    // A new workout is sent with its own id (ARCH-005 D-1).
+                    val input = ApiJson.decodeFromString(CreateWorkoutInputDto.serializer(), request.body.toByteArray().decodeToString())
+                        .let { WorkoutInputDto(it.performedAt, it.exercises) }
                     created += input
                     val now = Instant.parse("2026-11-19T16:30:00Z")
                     val saved = WorkoutDto("w-1", input.performedAt, input.performedAt.localDate, emptyList(), now, now)

@@ -48,6 +48,15 @@ object ScreenLabels {
     /** The start button of Calendar while a new workout is unfinished (UXD-005 §5, ARCH-005 §3.2). */
     const val CONTINUE_WORKOUT = "Continue workout"
 
+    /** The words of a workout that is being saved or was not saved (UXD-005 §5, ARCH-005 §3.2). */
+    const val SAVING_WORKOUT = "Saving workout…"
+    const val NOT_SAVED = "Not saved"
+    const val TRY_AGAIN = "Try again"
+    const val OPEN_WORKOUT = "Open workout"
+
+    /** The parts a day cell's label gets after its dots, and before ", Today" (ARCH-005 §3.2). */
+    const val CELL_SAVING = "Saving"
+
     /** The button of an unfinished new workout, and the confirmation's button (UXD-005 §5, ARCH-005 §3.2). */
     const val DISCARD_WORKOUT = "Discard workout"
 

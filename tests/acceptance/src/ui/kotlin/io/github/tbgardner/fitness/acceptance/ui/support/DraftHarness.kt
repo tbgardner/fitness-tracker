@@ -12,6 +12,7 @@ import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.allStringResources
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.CreateWorkoutInputDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
@@ -295,9 +296,12 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
             path == "/personal-records" ->
                 respond(ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records), headers = json)
             path == "/workouts" && method == HttpMethod.Post -> {
-                val input = ApiJson.decodeFromString<WorkoutInputDto>(body)
+                // The app sends the workout's own id with a new workout (ARCH-005 D-1): a repeat replaces, as the contract says.
+                val sent = ApiJson.decodeFromString<CreateWorkoutInputDto>(body)
+                val input = WorkoutInputDto(sent.performedAt, sent.exercises)
                 created += input
-                val workout = stored(NEW_ID, input)
+                val workout = stored(sent.id ?: NEW_ID, input)
+                workouts.removeAll { it.id == workout.id }
                 workouts += workout
                 respond(ApiJson.encodeToString(workout), HttpStatusCode.Created, json)
             }
