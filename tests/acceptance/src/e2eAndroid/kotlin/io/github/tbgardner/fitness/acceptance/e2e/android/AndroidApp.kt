@@ -342,8 +342,8 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
 
     /** The calendar is shown: the month header's two buttons, labelled "Previous month" and "Next month" (ARCH-005 §3.2). */
     fun seeCalendarMonth() {
-        waitFor(hasContentDescription(PREVIOUS_MONTH) and hasClickAction())
-        waitFor(hasContentDescription(NEXT_MONTH) and hasClickAction())
+        // Drawn as text today, a label that is not drawn once the header changes (ARCH-005 §3.2): match either.
+        listOf(PREVIOUS_MONTH, NEXT_MONTH).forEach { waitFor((hasText(it) or hasContentDescription(it)) and hasClickAction()) }
     }
 
     /** Taps the day cell of [isoDate] and waits for the group "Workout <HH:mm>" of that day. */
@@ -367,7 +367,12 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     }
 
     /** The group "Drop set" is shown around a set and its drops, on the selected day. */
-    fun seeDropSetOfSelectedDay() = waitFor(hasContentDescription(DROP_SET))
+    fun seeDropSetOfSelectedDay() {
+        val matcher = workoutGroup and hasAnyDescendant(hasContentDescription(DROP_SET))
+        rule.waitUntil("the group \"$DROP_SET\" is shown inside the selected day's workout", 10_000) {
+            rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
 
     private fun dropButtonMatcher(exercise: String, n: Int) = hasContentDescription("$exercise set $n is a drop of set ${n - 1}")
 

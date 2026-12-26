@@ -52,7 +52,7 @@ fun Visitor.seeSetsOfDay(isoDate: String, vararg sets: String) {
 
 /** The group "Drop set" is shown around a set and its drops, on the selected day. */
 fun Visitor.seeDropSetOfSelectedDay() {
-    page.getByLabel(DraftTexts.DROP_SET, Page.GetByLabelOptions().setExact(true)).first().waitFor()
+    workoutOfSelectedDay().getByLabel(DraftTexts.DROP_SET, Locator.GetByLabelOptions().setExact(true)).first().waitFor()
 }
 
 /** The drop button of set [n] of [exercise] on the log-workout screen (accessibility label, from set 2 on). */
