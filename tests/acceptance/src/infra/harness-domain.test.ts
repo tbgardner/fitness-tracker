@@ -102,7 +102,10 @@ describe('Infra harness: deploy workflow reader', () => {
     expect(allNeeds(wf, 'deploy-prod')).toContain('build');
     expect(conditionMentions(wf, 'deploy-prod', "needs.acceptance-dev.result == 'success'", 'inputs.override_reason')).toBe(true);
     expect(wf.jobs['deploy-prod'].environment).toBe('prod');
-    expect(Object.keys(wf.dispatchInputs).sort()).toEqual(['deploy_prod', 'override_reason']);
+    // FLC-082: PLAN-004/TASK-14 adds dev_web_real_providers (the manual real-account checks on dev, ARCH-004 §10.2); before it merges
+    // the workflow doesn't have that input. Any other added or missing input fails.
+    const realProviders = 'dev_web_real_providers' in wf.dispatchInputs ? ['dev_web_real_providers'] : [];
+    expect(Object.keys(wf.dispatchInputs).sort()).toEqual(['deploy_prod', ...realProviders, 'override_reason']);
     expect(wf.dispatchInputs['override_reason'].default).toBe('');
   });
 
