@@ -14,6 +14,8 @@ import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
+import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
+import io.github.tbgardner.fitness.shared.api.PreviousPerformanceResultDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
@@ -21,6 +23,7 @@ import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.draft.DraftStore
 import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
+import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -167,6 +170,9 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
     var behaviour: ApiBehaviour = ApiBehaviour.Succeeds
     var saveBehaviour: ApiBehaviour? = null
 
+    /** With it, getPreviousPerformance answers from [workouts] as the API does: the latest earlier workout with the exercise. */
+    var derivePrevious = false
+
     /** Every request, in the order it arrived. */
     val requests = mutableListOf<ApiRequest>()
 
@@ -215,6 +221,8 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
                             request.url.parameters["from"],
                             request.url.parameters["to"],
                             body,
+                            request.url.parameters["before"],
+                            request.url.parameters["excludeWorkoutId"],
                         )
                     }
                 }
@@ -228,11 +236,19 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
         from: String?,
         to: String?,
         body: String,
+        before: String?,
+        exclude: String?,
     ): io.ktor.client.request.HttpResponseData {
         val id = path.removePrefix("/workouts/").takeIf { path.startsWith("/workouts/") }
         return when {
             path == "/exercises" -> respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
-            path.endsWith("/previous-performance") -> respond("""{"previous":null}""", headers = json)
+            path.endsWith("/previous-performance") -> respond(
+                ApiJson.encodeToString(
+                    PreviousPerformanceResultDto.serializer(),
+                    PreviousPerformanceResultDto(previousFor(path, before, exclude)),
+                ),
+                headers = json,
+            )
             path == "/personal-records" ->
                 respond(ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records), headers = json)
             path == "/workouts" && method == HttpMethod.Post -> {
@@ -267,6 +283,16 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
             }
             else -> respond("[]", headers = json)
         }
+    }
+
+    private fun previousFor(path: String, before: String?, exclude: String?): PreviousPerformanceDto? {
+        if (!derivePrevious || before == null) return null
+        val exerciseId = path.removeSuffix("/previous-performance").substringAfterLast('/')
+        val limit = PerformedAt.parse(before).instant
+        val workout =
+            workouts.filter { it.id != exclude && it.performedAt.instant < limit && it.exercises.any { e -> e.exerciseId == exerciseId } }
+                .maxByOrNull { it.performedAt.instant } ?: return null
+        return PreviousPerformanceDto(workout.id, workout.performedAt, workout.exercises.first { it.exerciseId == exerciseId }.sets)
     }
 
     private fun stored(id: String, input: WorkoutInputDto) = WorkoutDto(
