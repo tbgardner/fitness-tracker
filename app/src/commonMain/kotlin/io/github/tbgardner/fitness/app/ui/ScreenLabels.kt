@@ -90,13 +90,13 @@ object ScreenLabels {
 
     fun detailsOf(exerciseName: String) = "Details of $exerciseName"
 
-    /** The muscle group's name in title case, as the lists and lines show it. */
     /** The line under an exercise card's name: "<Main>, <secondary>", followed by " · Custom" for the user's own (ARCH-005 §3.2). */
     fun cardGroups(main: MuscleGroup, secondary: MuscleGroup?, custom: Boolean): String {
         val groups = muscleGroup(main) + (secondary?.let { ", " + muscleGroup(it).lowercase() } ?: "")
         return if (custom) "$groups · $CUSTOM" else groups
     }
 
+    /** The muscle group's name in title case, as the lists and lines show it. */
     fun muscleGroup(group: MuscleGroup) = group.name.lowercase().replaceFirstChar { it.uppercase() }
 
     const val DELETE_ACCOUNT = "Delete account"

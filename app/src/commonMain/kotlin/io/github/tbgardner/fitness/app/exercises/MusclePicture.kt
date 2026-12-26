@@ -61,7 +61,7 @@ private fun pair(side: BodySide, group: MuscleGroup?, x: Float, y: Float, rx: Fl
     listOf(oval(side, group, x, y, rx, ry), oval(side, group, BOARD_WIDTH - x, y, rx, ry))
 
 /**
- * The fixed set of shapes of the picture (ARCH-005 D-8): every muscle group has shapes on the front and on the back, and the
+ * The fixed set of shapes of the picture (ARCH-005 D-8): chest is drawn on the front only, back on the back only and every other group on both sides, and the
  * parts that belong to no group (head, neck, hands, feet, hips) are drawn in the neutral colour. The shapes do not overlap, so
  * that the secondary group's lighter colour is the same everywhere it is drawn.
  */
