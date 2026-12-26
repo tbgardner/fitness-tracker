@@ -1594,3 +1594,15 @@ entries:
   link: sdlc/reviews/gates/FLC-084-v1-r1.yaml
   status: to_confirm
   task: TASK-18
+- id: D-112
+  at: '2026-12-26T16:19:14Z'
+  kind: flc_done
+  subject: FLC-084
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: PoolAccountsTest passes, and fails when
+    the client is built lazily; PreSignUpHandlerTest passes unchanged; ktlintCheck and :backend:test pass; sdlc validators
+    pass; No acceptance test, case data or assertion is changed; After the merge, in the next manual deploy run on dev, TC-2.4.2,
+    TC-5.3.1 and both rows of TC-5.4.1 pass, or fail for another reason than a first provider sign-in that ends as AuthResult.Failure
+    after about 20 s; TC-4.5.1 still passes; Q-TASK-18-904 is closed on PLAN-004/TASK-18''s change request (#798) as resolved
+    by FLC-084'
+  link: '#871 merged (843064d)'
+  status: to_confirm
