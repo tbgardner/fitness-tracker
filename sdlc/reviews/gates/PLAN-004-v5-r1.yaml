@@ -1,0 +1,29 @@
+id: GATE-PLAN-004-v5-r1
+type: gate
+artifact: PLAN-004
+version: 5
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: planning agent (sdlc/agents/planning.md), via sdlc/run revise
+outcome: approve
+summary: 'v5 differs from the approved v4 only in the header (version 5, draft, approval cleared), a changelog entry and a
+  may_change list on TASK-19 (contracts/theme.yaml, contracts/sources.yaml, contracts/README.md, .github/scripts/generate-theme.py),
+  the form of the answer to Q-TASK-19-1 that the changelog records. All four paths are owned by COMP-11 in sdlc/scope.yaml
+  (contracts/**, .github/**), none is protected or an acceptance-test path (conventions: Task execution, may_change rule),
+  and COMP-11 carries no review: human, so TASK-19''s review: ai is unchanged. The paths follow from the approved UXD-004-theme.yaml
+  header and contracts/README.md''s own rule. No behaviour, case, dependency or cost is added; the view was regenerated. Approve.'
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: TASK-19 / may_change comment
+  text: The comment says UXD-004-theme.yaml's header names "these four paths"; the header names three (contracts/theme.yaml,
+    contracts/sources.yaml, .github/scripts/generate-theme.py). contracts/README.md is needed by the README's own rule (its
+    "Copy of" table lists theme.yaml as a copy of UXD-002-theme.yaml), not by the theme header. The path is right; only the
+    comment's reason is loose.
+  fix: 'Optional, in a later version: name contracts/README.md''s table as the reason for that entry.'
+earlier_findings: []
+needs_human: null

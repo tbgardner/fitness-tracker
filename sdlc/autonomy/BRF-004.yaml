@@ -708,3 +708,18 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/768
   status: to_confirm
   risk: sensitive code
+- id: D-56
+  at: '2026-12-26T05:13:24Z'
+  kind: gate_approval
+  subject: PLAN-004 v5
+  text: 'approved by the AI gate in place of the tech_lead: v5 differs from the approved v4 only in the header (version 5,
+    draft, approval cleared), a changelog entry and a may_change list on TASK-19 (contracts/theme.yaml, contracts/sources.yaml,
+    contracts/README.md, .github/scripts/generate-theme.py), the form of the answer to Q-TASK-19-1 that the changelog records.
+    All four paths are owned by COMP-11 in sdlc/scope.yaml (contracts/**, .github/**), none is protected or an acceptance-test
+    path (conventions: Task execution, may_change rule), and COMP-11 carries no review: human, so TASK-19''s review: ai is
+    unchanged. The paths follow from the approved UXD-004-theme.yaml header and contracts/README.md''s own rule. No behaviour,
+    case, dependency or cost is added; the view was regenerated. Approve.'
+  link: sdlc/reviews/gates/PLAN-004-v5-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-19
