@@ -1,8 +1,8 @@
 id: PLAN-004
 type: plan
 title: Fiare — sign in with Apple and Google
-version: 4
-status: approved
+version: 5
+status: draft
 parents:
 - id: ARCH-004
   version: 4
@@ -13,9 +13,9 @@ parents:
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: '2026-12-25'
-updated: '2026-12-25'
-approved_by: "Tiberiu Gradinariu"
-approved_at: 2026-12-26
+updated: '2026-12-26'
+approved_by: null
+approved_at: null
 milestones:
 - id: MS-1
   name: Walking skeleton
@@ -846,6 +846,12 @@ tasks:
   components:
   - COMP-2
   - COMP-3
+  # may_change: UXD-004-theme.yaml's header says that generating the theme changes these four paths (contracts/ is owned by COMP-11, TASK-2).
+  may_change:
+  - contracts/theme.yaml
+  - contracts/sources.yaml
+  - contracts/README.md
+  - .github/scripts/generate-theme.py
   tests:
   - TC-4.1.1
   - TC-4.2.1
@@ -1899,3 +1905,10 @@ changelog:
     of done (provider-case jobs run one after another, e.g. max-parallel: 1; the 40-of-45 budget and the reserve run). No task added, removed or
     renumbered, and no dependency, case, scope or acceptance criterion moved. follow_ups for merged tasks are listed in the hand-over, not in
     the plan. v3 was approved on 2026-12-25 by Tiberiu Gradinariu (tech lead)'
+- version: 5
+  date: '2026-12-26'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: 'From TASK-19''s Q-TASK-19-1. The answer: option 3 in its may_change form. TASK-19 gets may_change with contracts/theme.yaml,
+    contracts/sources.yaml, contracts/README.md and .github/scripts/generate-theme.py, with a comment naming the header of UXD-004-theme.yaml
+    as the reason; its components stay COMP-2 and COMP-3. TASK-19 keeps its commit 28632a8 and re-runs check_change.py. No other task changed,
+    and no task added, removed or renumbered, and no dependency, case, scope or acceptance criterion moved. v4 was approved on 2026-12-26 by Tiberiu Gradinariu'
