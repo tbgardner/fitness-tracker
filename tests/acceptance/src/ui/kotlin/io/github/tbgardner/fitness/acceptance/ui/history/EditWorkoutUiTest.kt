@@ -74,10 +74,11 @@ class EditWorkoutUiTest {
 
             // When a set is edited to 101 reps
             val repsField = WorkoutTexts.reps(bench, 1)
+            // (without the two texts that any unsaved change to a saved workout brings up, UXD-005 §3: they are no messages of the save)
             val editRepsMessages = newMessagesAfter {
                 replaceValue(repsField, "101")
                 saveWorkout()
-            }
+            } - setOf("This workout has unsaved changes.", "Discard changes")
             // Then saving is blocked: the field shows an error and nothing is sent
             assertTrue(fieldShowsError(repsField), "the reps field shows an error")
             assertEquals(0, api.updateCalls, "nothing was sent to the API for 101 reps")
