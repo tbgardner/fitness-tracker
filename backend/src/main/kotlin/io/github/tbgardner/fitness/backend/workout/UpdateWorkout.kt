@@ -33,7 +33,7 @@ class UpdateWorkout(
         workouts.find(caller.userId, id) ?: throw ApiError.notFound()
         val input = workoutInputOf(request.body)
         val now = clock.now()
-        validateWorkout(input, now, SERVER_CLOCK_TOLERANCE).firstOrNull()?.let {
+        validateWorkout(input, now, SERVER_CLOCK_TOLERANCE, visibleExercises.bodyweightIdsOf(input)).firstOrNull()?.let {
             throw ApiError(422, it.code, it.message ?: INVALID_INPUT_MESSAGE, it.field)
         }
         val exercises = visibleExercisesOf(visibleExercises, ensureProfile, caller, input)

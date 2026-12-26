@@ -40,7 +40,7 @@ dependencies {
 }
 
 // PLAN-001/TASK-31: the approved exercise catalogue is bundled with the backend, copied from contracts/ (the product's copy of
-// ARCH-001-catalogue.yaml; .github/scripts/check-contracts.py keeps it equal to the approved file).
+// ARCH-005-catalogue.yaml; .github/scripts/check-contracts.py keeps it equal to the approved file).
 tasks.processResources {
     from(rootProject.layout.projectDirectory.file("contracts/catalogue.yaml"))
 }

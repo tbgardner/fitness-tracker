@@ -241,4 +241,21 @@ class CreateWorkoutTest {
 
         for (id in listOf("", "abc", "x".repeat(2000))) assertEquals(404, handler(workouts = reading).get(id).status)
     }
+
+    // CP-005/BR-2, ARCH-005 D-3: the kind comes from the bundled catalogue, never from the request.
+    @Test
+    fun weightZeroIsSavedForABodyweightExerciseAndRefusedForACustomExerciseNamedPullUp() {
+        custom(USER_ID, "11111111-1111-4111-8111-111111111111", "Pull-Up", MuscleGroup.BACK)
+
+        for (id in listOf("weighted-pull-up", "push-up")) {
+            val saved = api().create(logged(id, sets(8 to 0.0)))
+            assertEquals(201, saved.status)
+            assertTrue(workoutOf(saved.body).exercises.single().bodyweight)
+        }
+        for (id in listOf("11111111-1111-4111-8111-111111111111", "back-squat")) {
+            val refused = api().create(logged(id, sets(8 to 0.0)))
+            assertEquals(422, refused.status)
+            assertTrue(refused.body.contains("""$.exercises[0].sets[0].weightKg"""))
+        }
+    }
 }

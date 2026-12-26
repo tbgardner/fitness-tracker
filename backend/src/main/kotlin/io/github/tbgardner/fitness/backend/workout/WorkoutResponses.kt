@@ -7,12 +7,19 @@ import io.github.tbgardner.fitness.backend.exercise.ExerciseStore
 import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseDto
+import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import io.github.tbgardner.fitness.shared.model.Exercise
 import io.github.tbgardner.fitness.shared.model.Workout
 
 /** The exercises a user can log: the catalogue's and their own custom ones (SPEC-001/BR-6). */
 class VisibleExercises(catalogue: Catalogue, private val exercises: ExerciseStore) {
     private val predefined = catalogue.exercises.associateBy { it.id }
+
+    /** The exercises of the workout that are bodyweight exercises (CP-005/BR-2, ARCH-005 D-3): only the catalogue's can be. */
+    fun bodyweightIdsOf(input: WorkoutInputDto): Set<String> = input.exercises.map { it.exerciseId }.filterTo(mutableSetOf()) {
+        predefined[it]?.bodyweight ==
+            true
+    }
 
     /** Those of [ids] that [userId] can see, by id. The user's own are read only when an id is not in the catalogue. */
     fun find(userId: String, ids: Collection<String>): Map<String, Exercise> {
@@ -31,7 +38,15 @@ internal fun workoutResponse(status: Int, workout: Workout, exercises: Map<Strin
         localDate = workout.localDate,
         exercises = workout.exercises.map { logged ->
             val exercise = exercises.getValue(logged.exerciseId)
-            WorkoutExerciseDto(logged.exerciseId, logged.sets.map { SetDto(it.reps, it.weightKg) }, exercise.name, exercise.mainMuscleGroup)
+            WorkoutExerciseDto(
+                logged.exerciseId,
+                logged.sets.map {
+                    SetDto(it.reps, it.weightKg)
+                },
+                exercise.name,
+                exercise.mainMuscleGroup,
+                exercise.bodyweight,
+            )
         },
         createdAt = workout.createdAt,
         updatedAt = workout.updatedAt,

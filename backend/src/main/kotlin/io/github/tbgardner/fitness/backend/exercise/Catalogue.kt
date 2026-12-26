@@ -8,11 +8,14 @@ import org.snakeyaml.engine.v2.api.LoadSettings
 /** The approved catalogue, copied into the module's resources by the build (backend/build.gradle.kts). */
 private const val CATALOGUE_RESOURCE = "/catalogue.yaml"
 
-private val ENTRY_KEYS = setOf("id", "name", "main", "secondary")
+private val ENTRY_KEYS = setOf("id", "name", "main", "secondary", "bodyweight")
 
-/** The predefined exercises of DES-001-catalogue.yaml (DES-001 §5.1), the same for every user; their ids are slugs. */
+/** The predefined exercises of ARCH-005-catalogue.yaml (ARCH-005 D-3), the same for every user; their ids are slugs. */
 class Catalogue(val exercises: List<Exercise>) {
     val names: List<String> = exercises.map { it.name }
+
+    /** The ids of the bodyweight exercises (CP-005/BR-2). The kind is read from here, never from a request; a custom exercise is never one. */
+    val bodyweightIds: Set<String> = exercises.filter { it.bodyweight }.map { it.id }.toSet()
 
     companion object {
         fun bundled(): Catalogue {
@@ -34,6 +37,7 @@ class Catalogue(val exercises: List<Exercise>) {
                 mainMuscleGroup = muscleGroupOf(entry["main"] as String),
                 secondaryMuscleGroup = (entry["secondary"] as String?)?.let(::muscleGroupOf),
                 source = ExerciseSource.CATALOGUE,
+                bodyweight = entry["bodyweight"] as Boolean? ?: false,
             )
         }
     }
