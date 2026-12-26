@@ -1,0 +1,114 @@
+# Usage ledger — generated and appended by sdlc/tools/usage_log.py; do not edit by hand.
+# Format: sdlc/templates/usage.yaml. Report: sdlc/tools/usage_report.py BRF-005
+brief: BRF-005
+title: Fiare — quicker workout logging and a clearer calendar
+not_measured: []
+entries:
+- kind: agent
+  at: '2026-12-26T05:22:50Z'
+  phase: implementation
+  subject: PLAN-005/TASK-6
+  round: null
+  role: implementation-test@7
+  runtime: Claude Code 2.1.358
+  packet: c35323c79aa766ddeb3d43b862352df14cb22d54b4418951b9b2bc0f28d6e8be
+  duration_s: 93
+  models:
+    claude-sonnet-5-5:
+      input: 36
+      output: 13245
+      cache_read: 1203864
+      cache_write: 71973
+  cost: 0.5408004
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-26T05:28:38Z'
+  phase: implementation
+  subject: PLAN-005/TASK-7
+  round: null
+  role: implementation-test@7
+  runtime: Claude Code 2.1.358
+  packet: a5cfd4d7b25ba1eb92b2309ec1fb6a909995133c3efb2466b19d0c1b2bbd08f3
+  duration_s: 440
+  models:
+    claude-sonnet-5-5:
+      input: 54
+      output: 16051
+      cache_read: 2294859
+      cache_write: 94241
+  cost: 0.7670678999999999
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-26T05:32:30Z'
+  phase: implementation
+  subject: PLAN-005/TASK-6
+  round: null
+  role: implementation-test@7
+  runtime: Claude Code 2.1.358
+  packet: null
+  duration_s: 12
+  models:
+    claude-sonnet-5-5:
+      input: 6
+      output: 1155
+      cache_read: 274582
+      cache_write: 17040
+  cost: 0.1071802
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-26T05:37:08Z'
+  phase: review
+  subject: PLAN-005/TASK-6
+  round: 1
+  role: reviewer@8
+  runtime: Claude Code 2.1.358
+  packet: f2913009b7af652066279ccc2e49a859298d45ae8364da84e58d8ab72c3d1fad
+  duration_s: 55
+  models:
+    claude-opus-5-5:
+      input: 12
+      output: 5567
+      cache_read: 229986
+      cache_write: 41748
+  cost: 0.4913692
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-26T05:38:09Z'
+  phase: review
+  subject: PLAN-005/TASK-6
+  round: 1
+  role: reviewer@8
+  runtime: Claude Code 2.1.358
+  packet: f2913009b7af652066279ccc2e49a859298d45ae8364da84e58d8ab72c3d1fad
+  duration_s: 60
+  models:
+    claude-opus-5-5:
+      input: 12
+      output: 6129
+      cache_read: 242044
+      cache_write: 41476
+  cost: 0.5028448000000001
+  unit: usd_estimate
+  outcome: done
+- kind: agent
+  at: '2026-12-26T05:39:10Z'
+  phase: review
+  subject: PLAN-005/TASK-6
+  round: 1
+  role: reviewer@8
+  runtime: Claude Code 2.1.358
+  packet: f2913009b7af652066279ccc2e49a859298d45ae8364da84e58d8ab72c3d1fad
+  duration_s: 59
+  models:
+    claude-opus-5-5:
+      input: 14
+      output: 6020
+      cache_read: 303147
+      cache_write: 45801
+  cost: 0.5474934
+  unit: usd_estimate
+  outcome: done
