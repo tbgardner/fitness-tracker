@@ -1,0 +1,107 @@
+id: REV-TASK-25-r1
+type: review
+task: PLAN-004/TASK-25
+change_request: "pull request #829"
+commit: "b6b335db5fb7fe11b2a17fe6bb62da0f8b1ee7c9"
+round: 1
+date: 2026-12-26
+packet: "ec98627a766921329a366a84a38188905b28b007dfae971d332a3ae26420c863"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin unit tests, Android and web builds, Acceptance tests (compile all levels, helper, ui): success
+  tests: pass              # Acceptance gate (unit, contract, ui, infra): success; the e2e cases run in post-deployment and dev-destructive jobs on dev, not on the pull request
+  cases: pass              # Acceptance gate: success
+  contract: pass
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # Which parts changed: success; the diff only touches tests/acceptance/src/e2eBrowser and e2eAndroidBlackbox (COMP-11)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC (type test)
+  test_cases:
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:44 `tst_004_tc_4_3_1 cancelling on the provider's page leads back to the screen the visitor started from with no account`: all four example rows (Google/Apple x login/sign-up), cancel on the stand-in's page, then seeMessage(\"auth_error_provider_cancelled\") (Journey.kt:275, which checks the resource value as text and label), seeSignUpScreen or seeLoginScreenNotSignUp, and assertNotLoggedIn"
+        - "ProviderSignInBlackboxE2eTest.kt:32 tst_004_tc_4_3_1_… (Android emulator): the same four rows and assertions"
+        - "'no account is created': a cancel issues no account id (ARCH-004 D-8), so 'nobody is logged in' is the observable part (see F-1)"
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:78 `tst_004_tc_4_4_1 …`: Google from login, Fail on the stand-in's page, then auth_error_provider_failed, the login screen and not the sign-up screen, assertNotLoggedIn"
+        - "ProviderSignInBlackboxE2eTest.kt:66 tst_004_tc_4_4_1_… (Android emulator)"
+    - id: TC-5.5.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:98 `tst_004_tc_5_5_1 …`: notice-delete new Google user (TST-004 test_data). Given: the notice step is shown and providerUserExists is true. Then: it sees the exact text \"Already have an account? Log in with your email\" (ProviderJourney.kt:25), chooses it, sees the login screen and not the sign-up screen, nobody is logged in and the notice step is gone, and it polls providerUserExists for up to 60 s until the user is gone ('creates nothing')"
+        - "requireDevDestructive() at ProviderSignInE2eTest.kt:99 limits it to the dev-destructive job"
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:135 `tst_004_tc_6_4_1 …`: google-delete new Google user (the mapping of returning.google@example.com in TST-004 test_data), one logged workout with the custom exercise Landmine Press. deleteAccount(\"DELETE\") goes through \"Type DELETE to confirm\" (AccountJourney.kt:18,36)"
+        - "Then: assertNotLoggedIn ('logged out'), and assertNothingRetrievable with the user's own captured token (AccountJourney.kt:81) for the workout and custom exercises. The 'by anyone' server property is proven at integration (TC-6.3.2, TC-7.2.1; SA-5)"
+        - "Signing in again: seeNoticeStep, then strictlyNoWorkoutsOrCustomExercises on the new account (ProviderJourney.kt:96)"
+        - "requireDevDestructive() at ProviderSignInE2eTest.kt:136"
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:176 `tst_004_tc_7_1_1 …`: the fixed hidden-email Apple account (ProviderAccounts.hiddenApple, hideEmail = true). Overhead Press 3 x 5 at 40 kg. Then: the profile email equals shownEmail() = <id>@privaterelay.example.com, the Shoulders dot on today's calendar day, the PR 5 x 40 on PRs. After logout and a second Apple login: no notice step, the same dot, the same userId and the same hidden email"
+        - "ProviderSignInBlackboxE2eTest.kt:88 tst_004_tc_7_1_1_… (Android emulator): the same journey, but without the email and userId checks (see F-3)"
+  architecture_conformance:
+    - id: ARCH-004 §3.2
+      verdict: met
+      evidence:
+        - "ProviderJourney.kt:20-27: \"Continue with <provider>\", \"One more step\", \"I accept the privacy notice\", \"Continue\", \"Already have an account? Log in with your email\""
+        - "AccountJourney.kt:17-19: \"Type DELETE to confirm\", \"Confirm deletion\""
+        - "the messages are found by resource key: seeMessage(\"auth_error_provider_cancelled\" / \"auth_error_provider_failed\") at Journey.kt:275, and app.message(...) on Android"
+        - "the stand-in's page is driven by TestProviderPageText (ProviderAccounts.kt:10-20)"
+    - id: ARCH-004/D-8
+      verdict: met
+      evidence:
+        - "cancel and fail use no account id. TC-7.1.1 uses the fixed hidden-email id and only resets its data (resetProviderUserData, never a deletion)"
+        - "TC-5.5.1 and TC-6.4.1 use the new-user ids notice-delete and google-delete and are gated by ACCEPTANCE_DEV_DESTRUCTIVE (ProviderJourney.kt:30-40), as the integration level does (NewUserAccounts.kt:17,51)"
+        - "TC-5.5.1 and TC-6.4.1 run on the browser only, so a run bills no extra new users"
+  findings:
+    - id: F-1
+      severity: note
+      about: TC-4.3.1, TC-4.4.1
+      text: "'No account is created' has no assertion of its own. The tests rely on D-8: Cancel and Fail issue no account id, so no user can exist to look up. 'Nobody is logged in' is asserted. This is the most an e2e test can check here."
+      suggestion: "None needed."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: TC-6.4.1, TASK-38
+      text: "The test starts from the user that the last run left (at the notice step) and accepts the notice step only when it appears (acceptNoticeStepIfShownAndSeeSignedIn). So it works whether or not the dev-destructive job (TASK-38) first deletes that user. If the job does delete it, google-delete costs two deletions per run (the job's and the test's), one more unit than D-8's six per run. If a failed earlier run left the user with Landmine Press already created, createExercise may hit a duplicate name. The job's initial delete avoids that."
+      suggestion: "TASK-38 should settle whether to pre-delete google-delete, weighing cost against a clean start."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: TC-7.1.1 (Android leg)
+      text: "The emulator leg doesn't check the hidden email or the userId, because the blackbox module holds no token (doc comment at ProviderSignInBlackboxE2eTest.kt:12-19). It shows 'same account' through the workout surviving the second login, since the data was reset at the start. The browser leg asserts every part of the case."
+      suggestion: "None needed."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ProviderJourney.kt:90 seeLoginScreenNotSignUp / Journey.kt:358 seeLoginScreen"
+      text: "seeLoginScreen matches a button whose name contains \"Log in\", so the notice step's link \"Already have an account? Log in with your email\" also matches. In TC-5.5.1, if the canvas tree hasn't changed yet just after the click, the immediate count of \"privacy notice\" can be non-zero and the test fails. That would be a flaky failure, never a false pass."
+      suggestion: "If it flakes in the dev-destructive run, wait for the notice step to go before asserting."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "ProviderSignInE2eTest.kt:135 TC-6.4.1"
+      text: "The test proves the account is new through the notice step and an empty workout list. It doesn't compare the new userId with the old one. Both facts follow from the case, so this is enough."
+      suggestion: "Optional: assert that the profile's userId differs from the one before deletion."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
