@@ -32,6 +32,7 @@ const ADMIN_CALLS = [
   'cognito-idp:AdminDisableUser',
   'cognito-idp:AdminDeleteUser',
   'cognito-idp:AdminDeleteUserAttributes',
+  'cognito-idp:AdminLinkProviderForUser',
 ];
 
 type Statement = { Effect: string; Action?: string | string[]; NotAction?: unknown; Resource?: unknown; NotResource?: unknown };
@@ -214,6 +215,8 @@ describe('dev stack test role', () => {
         'cognito-idp:AdminUpdateUserAttributes',
       ],
       [logicalId(s, s.accountDeletion.function.role!)]: ['cognito-idp:AdminDeleteUser'],
+      // The pre-sign-up trigger joins a provider sign-in to an account and drops an unconfirmed one (ARCH-004 D-3, PLAN-004/TASK-27).
+      [logicalId(s, s.preSignUp.role)]: ['cognito-idp:ListUsers', 'cognito-idp:AdminLinkProviderForUser', 'cognito-idp:AdminDeleteUser'],
     },
   });
 
@@ -223,7 +226,7 @@ describe('dev stack test role', () => {
 
   test('that check rejects reads that can reach the code table and admin calls beyond the named roles and the pool', () => {
     const a = allowed();
-    const [apiRole, deletionRole] = Object.keys(a.adminCalls);
+    const [apiRole, deletionRole, triggerRole] = Object.keys(a.adminCalls);
     const pool = { 'Fn::GetAtt': [a.userPool, 'Arn'] };
     const codeTable = { 'Fn::GetAtt': [a.codeTable, 'Arn'] };
     const grant = (role: string, Action: string, Resource: unknown): Grant => ({
@@ -248,6 +251,10 @@ describe('dev stack test role', () => {
       grant('OtherRole', 'cognito-idp:AdminUpdateUserAttributes', pool),
       grant(deletionRole, 'cognito-idp:AdminUpdateUserAttributes', pool),
       grant(apiRole, 'cognito-idp:AdminUpdateUserAttributes', '*'),
+      grant(triggerRole, 'cognito-idp:AdminLinkProviderForUser', '*'),
+      grant(triggerRole, 'cognito-idp:AdminDisableUser', pool),
+      grant(triggerRole, 'cognito-idp:AdminUpdateUserAttributes', pool),
+      grant(apiRole, 'cognito-idp:AdminLinkProviderForUser', pool),
     ];
     expect(forbidden(bad, a)).toEqual(bad);
   });
@@ -259,6 +266,7 @@ describe.each(['dev', 'prod'])('%s stack Cognito calls', (env) => {
   const template = Template.fromStack(s);
   const apiRole = logicalId(s, s.apiFunction.function.role!);
   const deletionRole = logicalId(s, s.accountDeletion.function.role!);
+  const triggerRole = logicalId(s, s.preSignUp.role);
   const pool = { 'Fn::GetAtt': [logicalId(s, s.identity.userPool), 'Arn'] };
   const cognitoStatements = (role: string) =>
     grants(template)
@@ -283,7 +291,9 @@ describe.each(['dev', 'prod'])('%s stack Cognito calls', (env) => {
   test('no other product role makes a Cognito admin call', () => {
     const others = grants(template).filter(
       (g) =>
-        allows(g.statement, ADMIN_CALLS, /^cognito-idp:Admin/i) && !g.roles.includes(apiRole) && !g.roles.includes(deletionRole),
+        allows(g.statement, ADMIN_CALLS, /^cognito-idp:Admin/i) && !g.roles.includes(apiRole) &&
+        !g.roles.includes(deletionRole) &&
+        !g.roles.includes(triggerRole),
     );
     expect(others.flatMap((g) => g.roles)).toEqual(s.testRole ? [logicalId(s, s.testRole.role)] : []);
   });

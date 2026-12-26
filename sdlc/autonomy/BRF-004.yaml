@@ -1219,3 +1219,17 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/829
   status: to_confirm
   risk: unsettled question
+- id: D-90
+  at: '2026-12-26T10:52:59Z'
+  kind: gate_approval
+  subject: FLC-081 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the maintenance record against the Fast lane rules,
+    fastlane@3''s Musts and the template, then checked its diff. The diff touches only infra/test/test-role.test.ts (COMP-11,
+    infra/test/*). It makes the four edits in `change`, line by line. It is commit 02d17df on task/PLAN-004-TASK-27 reversed,
+    minus the exact-grants test. `git diff 02d17df~1 HEAD` shows only that test missing. The allow list grants the trigger''s
+    role exactly the three calls on the pool that ARCH-004 D-3 approves. It requires nothing on main, so both states pass.
+    The infra suite passes here (20 suites, 242 tests). No product code, permission, cost or data changes. The exact grant
+    stays proven by the task''s own identity.test.ts:310.'
+  link: sdlc/reviews/gates/FLC-081-v1-r1.yaml
+  status: to_confirm
+  task: TASK-27
