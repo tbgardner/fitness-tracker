@@ -11,11 +11,12 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 has() { grep -qxF -- "$2" "$1" || fail "$1 lacks: $2"; }
 lacks() { if grep -q -- "$2" "$1"; then fail "$1 has: $2"; fi; }
 
-cat > "$work/outputs.json" <<'J'
-{
-  "fitness-dev": {"UserPoolId": "eu-central-1_dev", "MobileAppClientId": "mobiledev", "WebAppClientId": "webdev", "ApiUrl": "https://api.dev.example.com/", "WebAppUrl": "https://dev.example.com", "AuthDomain": "auth.dev.example.com", "TestProviderUrl": "https://stand-in.example.com/"},
-  "fitness-prod": {"UserPoolId": "eu-central-1_prod", "MobileAppClientId": "mobileprod", "WebAppClientId": "webprod", "ApiUrl": "https://api.example.com/", "WebAppUrl": "https://example.com", "AuthDomain": "auth.example.com"}
-}
+# What the deploy steps pick out of the CDK outputs for each stack (deploy.yml), sample values.
+cat > "$work/dev-outputs.json" <<'J'
+{"userPoolId": "eu-central-1_dev", "mobileAppClientId": "mobiledev", "webAppClientId": "webdev", "apiUrl": "https://api.dev.example.com/", "webAppUrl": "https://dev.example.com", "authDomain": "auth.dev.example.com", "testProviderUrl": "https://stand-in.example.com/"}
+J
+cat > "$work/prod-outputs.json" <<'J'
+{"userPoolId": "eu-central-1_prod", "mobileAppClientId": "mobileprod", "apiUrl": "https://api.example.com/", "webAppUrl": "https://example.com", "authDomain": "auth.example.com"}
 J
 
 # The redirect addresses (ARCH-004 D-7).
@@ -26,8 +27,8 @@ J
 if (cd infra && npx ts-node --prefer-ts-exts bin/app-redirects.ts nowhere) 2> /dev/null; then fail "an unknown environment must fail"; fi
 
 # The stack files.
-.github/scripts/stack-config.sh dev "$work/outputs.json" "$work/dev-stack.json"
-.github/scripts/stack-config.sh prod "$work/outputs.json" "$work/prod-stack.json"
+.github/scripts/stack-config.sh dev "$work/dev-outputs.json" "$work/dev-stack.json"
+.github/scripts/stack-config.sh prod "$work/prod-outputs.json" "$work/prod-stack.json"
 jq -e '.authDomain == "auth.dev.example.com" and .testProviderUrl == "https://stand-in.example.com/" and .mobileRedirectUrl == "fiare://auth/callback" and .webRedirectUrl == "https://dev.fiare.app/"' "$work/dev-stack.json" > /dev/null || fail "dev-stack.json"
 jq -e '.authDomain == "auth.example.com" and .mobileRedirectUrl == "fiare://auth/callback" and .webRedirectUrl == "https://fiare.app/" and (has("testProviderUrl") | not)' "$work/prod-stack.json" > /dev/null || fail "prod-stack.json"
 
@@ -38,7 +39,7 @@ has "$work/dev.properties" "-Pfitness.redirectUrl=fiare://auth/callback"
 has "$work/dev.properties" "-Pfitness.testProviders=true"
 
 # The deployed dev web app: testProviders on, unless the run sets dev_web_real_providers (ARCH-004 §10). Prod's web build never has it.
-[ "$(REAL_PROVIDERS= .github/scripts/dev-web-properties.sh)" = "-Pfitness.testProviders=true" ] || fail "dev web build, input unset"
+[ "$(REAL_PROVIDERS='' .github/scripts/dev-web-properties.sh)" = "-Pfitness.testProviders=true" ] || fail "dev web build, input unset"
 [ "$(REAL_PROVIDERS=false .github/scripts/dev-web-properties.sh)" = "-Pfitness.testProviders=true" ] || fail "dev web build, input false"
 [ -z "$(REAL_PROVIDERS=true .github/scripts/dev-web-properties.sh)" ] || fail "dev web build with real providers must have no testProviders"
 [ "$(grep -c 'fitness.testProviders' .github/workflows/deploy.yml)" = 0 ] || fail "deploy.yml sets testProviders outside dev-web-properties.sh"
@@ -54,7 +55,7 @@ has "$props" "fitness.authDomain=auth.example.com"
 has "$props" "fitness.redirectUrl=fiare://auth/callback"
 lacks "$props" "testProviders"
 jq 'del(.authDomain)' "$work/prod-stack.json" > "$work/old-prod-stack.json"
-rm -rf "$work/home"; mkdir -p "$work/home"
+rm -rf "${work:?}/home"; mkdir -p "$work/home"
 if HOME="$work/home" .github/scripts/release-prepare.sh gradle-properties "$work/old-prod-stack.json" 2> /dev/null; then fail "a prod stack file without authDomain must stop the release"; fi
 cd "$root"
 echo "stack configuration checks passed"

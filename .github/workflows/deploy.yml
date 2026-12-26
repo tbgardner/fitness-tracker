@@ -239,7 +239,9 @@ jobs:
       # address and the web app address. Not secrets (the apps ship them); no account id. Kept 90 days for the nightly iOS run.
       - name: Dev stack configuration for the acceptance tests
         run: |
-          .github/scripts/stack-config.sh dev "$RUNNER_TEMP/cdk-outputs.json" infra/dev-stack.json
+          jq '."fitness-dev" | {userPoolId: .UserPoolId, mobileAppClientId: .MobileAppClientId, webAppClientId: .WebAppClientId, apiUrl: .ApiUrl, webAppUrl: .WebAppUrl, authDomain: .AuthDomain, testProviderUrl: .TestProviderUrl}' \
+            "$RUNNER_TEMP/cdk-outputs.json" > "$RUNNER_TEMP/dev-stack-outputs.json"
+          .github/scripts/stack-config.sh dev "$RUNNER_TEMP/dev-stack-outputs.json" infra/dev-stack.json
       - uses: actions/upload-artifact@v6
         with:
           name: dev-stack
@@ -551,7 +553,9 @@ jobs:
       # the API address and the web app address. Not secrets (the apps ship them); no account id. Kept 90 days.
       - name: Prod stack configuration for the store builds
         run: |
-          .github/scripts/stack-config.sh prod "$RUNNER_TEMP/cdk-outputs.json" infra/prod-stack.json
+          jq '."fitness-prod" | {userPoolId: .UserPoolId, mobileAppClientId: .MobileAppClientId, apiUrl: .ApiUrl, webAppUrl: .WebAppUrl, authDomain: .AuthDomain}' \
+            "$RUNNER_TEMP/cdk-outputs.json" > "$RUNNER_TEMP/prod-stack-outputs.json"
+          .github/scripts/stack-config.sh prod "$RUNNER_TEMP/prod-stack-outputs.json" infra/prod-stack.json
       - uses: actions/upload-artifact@v6
         with:
           name: prod-stack
