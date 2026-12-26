@@ -14,6 +14,7 @@ import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
+import io.github.tbgardner.fitness.shared.api.ProfileDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
@@ -40,6 +41,7 @@ import kotlinx.serialization.encodeToString
 import org.jetbrains.compose.resources.getString
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 /*
  * The ui harness of PLAN-005/TASK-5 (TST-005 strategy ui): the app started again on one draft store, sessions of two users on
@@ -189,6 +191,9 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
     /** The number of requests that save a workout (createWorkout and updateWorkout). */
     val saveCalls: Int get() = saveRequests.size
 
+    /** The bodies of the requests to delete the account (requestAccountDeletion), as sent. */
+    val deletions = mutableListOf<String>()
+
     /** The workouts the API stored, as the app sent them. */
     val created = mutableListOf<WorkoutInputDto>()
     val updated = mutableListOf<Pair<String, WorkoutInputDto>>()
@@ -247,6 +252,22 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
         return when {
             path == "/exercises" -> respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
             path.endsWith("/previous-performance") -> respond("""{"previous":null}""", headers = json)
+            path == "/profile" && method == HttpMethod.Get -> respond(
+                ApiJson.encodeToString(
+                    ProfileDto(
+                        userId = "00000000-0000-4000-8000-000000000001",
+                        email = DraftUsers.FIRST_EMAIL,
+                        privacyNoticeVersion = "1",
+                        privacyAcceptedAt = Instant.parse("2026-03-01T10:00:00Z"),
+                    ),
+                ),
+                headers = json,
+            )
+            // requestAccountDeletion: only recorded and answered 202, as the contract says; no account is deleted (PLAN-005/TASK-27)
+            path == "/profile/deletion" && method == HttpMethod.Post -> {
+                deletions += body
+                respond("", HttpStatusCode.Accepted)
+            }
             path == "/personal-records" ->
                 respond(ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records), headers = json)
             path == "/workouts" && method == HttpMethod.Post -> {
