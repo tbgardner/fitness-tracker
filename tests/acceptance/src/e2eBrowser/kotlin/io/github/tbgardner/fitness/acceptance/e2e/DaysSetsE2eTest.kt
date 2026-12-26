@@ -70,24 +70,26 @@ class DaysSetsE2eTest {
             visitor.seeDropOn(exercise, 2)
             visitor.seeDropOn(exercise, 3)
             listOf(8 to "60", 6 to "40", 5 to "30").forEachIndexed { index, (reps, weight) ->
-                assertEquals(reps.toString(), visitor.field(WorkoutTexts.reps(exercise, index + 1)).inputValue(), "set ${index + 1} reps")
-                assertEquals(weight, visitor.field(WorkoutTexts.weight(exercise, index + 1)).inputValue().removeSuffix(".0"), "set ${index + 1} weight")
+                val n = index + 1
+                val shownReps = visitor.field(WorkoutTexts.reps(exercise, n)).inputValue()
+                val shownWeight = visitor.field(WorkoutTexts.weight(exercise, n)).inputValue().removeSuffix(".0")
+                assertEquals(reps.toString(), shownReps, "set $n reps")
+                assertEquals(weight, shownWeight, "set $n weight")
             }
             visitor.screenshot("drop-set-opened-again")
         }
 
     @Test
-    fun `tst_005_tc_5_2_1 the selected day shows one drop set of three, 8 × 60, 6 × 40, 5 × 30`() =
-        dropSetCase("calendar-day") { visitor ->
-            visitor.selectDay(visitor.today())
-            // Then the three sets are shown together as a drop set, in the order 8 × 60, 6 × 40, 5 × 30
-            val drops = visitor.dropSetsOfSelectedDay()
-            drops.first().waitFor()
-            assertEquals(1, drops.count(), "one drop set")
-            visitor.seeSetsInOrder(drops.first(), dropTexts)
-            visitor.seeSetsInOrder(visitor.workoutOfSelectedDay(), dropTexts)
-            visitor.screenshot("drop-set-on-the-calendar")
-        }
+    fun `tst_005_tc_5_2_1 the selected day shows one drop set of three, 8 × 60, 6 × 40, 5 × 30`() = dropSetCase("calendar-day") { visitor ->
+        visitor.selectDay(visitor.today())
+        // Then the three sets are shown together as a drop set, in the order 8 × 60, 6 × 40, 5 × 30
+        val drops = visitor.dropSetsOfSelectedDay()
+        drops.first().waitFor()
+        assertEquals(1, drops.count(), "one drop set")
+        visitor.seeSetsInOrder(drops.first(), dropTexts)
+        visitor.seeSetsInOrder(visitor.workoutOfSelectedDay(), dropTexts)
+        visitor.screenshot("drop-set-on-the-calendar")
+    }
 
     private fun daySetsCase(example: String, width: Int, height: Int) = e2eTest("TC-7.1.1") { accounts, newVisitor ->
         // Given a workout of 2026-12-22 18:30 with Back Squat, 5 × 100 and 5 × 105, on the web app at this width
