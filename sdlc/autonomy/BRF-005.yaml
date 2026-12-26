@@ -192,3 +192,88 @@ entries:
     6/6 ops, APs, BRs, NFRs and COMPs). One minor finding about the changelog entry. Verdict: approve.'
   link: sdlc/reviews/gates/PLAN-005-v2-r1.yaml
   status: to_confirm
+- id: D-19
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: '(standing answer) SA-1: the existing words are reused: "Score: <score>", "<reps> × <weight> kg" and the "Legend"
+    label. "No workouts on this day" comes from §3.2.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: to_confirm
+- id: D-20
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: '(standing answer) SA-7: TC-8.4.1 gives the user a workout on another day, so the empty-month message does not appear.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: to_confirm
+- id: D-21
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: '(standing answer) SA-7: "bottom right" in TC-8.5.1 means the button''s centre is in the right 40% and bottom 25%
+    of the window (to confirm, F-5).'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: to_confirm
+- id: D-22
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: 'Q-TASK-20-1: - **Q-TASK-20-1** (status: open, blocking: yes, changes_artifact: [ARCH-005] or [TST-005]): TC-4.4.1,
+    example "the saved workout". A saved workout opens as editable fields, and §3.2 names no read-only "8 reps" text. The
+    test asserts reps field "8", added-weight field "0" and no "8 × 0" text. Options: - (b, recommended) a new ARCH-005 §3.2
+    row names the saved workout''s set text, and the test asserts "8 reps". - (a) keep the test, and a new TST-005 version
+    states the fields in the example. — decided: Option (a). Keep the test `tst_005_tc_4_4_1 the saved workout reads 8 reps
+    ...` (CalendarDayWorkoutsUiTest.kt:186) as it is: reps field "8", added-weight field "0", and no "8 × 0" text. The next
+    TST-005 version changes the expected text of TC-4.4.1''s example "the saved workout" to: ''the reps field of set 1 holds
+    8 and its added-weight field (under "+ kg") holds 0; no "8 × 0" and no "× <weight>" text is shown''. The calendar and
+    previous-performance examples keep "8 reps". ARCH-005 doesn''t change. The test needs no change in this task.. Why: UXD-005
+    §3 (Log workout) and ARCH-005 §3.2 show an opened saved workout as editable fields with the "+ kg" heading for a bodyweight
+    exercise. There is no read-only set text there. The added-weight 0 sits in a field marked as added weight, so the set
+    is still not shown as a weight (CP-005/US-4.AC-4). Writing this into the case changes only the Test design and keeps the
+    approved UX design. Rejected: (b) A new ARCH-005 §3.2 row with a read-only "8 reps" text in the saved workout adds an
+    element that the approved UXD-005 Log workout screen doesn''t have. That would in effect change the UX design, and it
+    is a bigger change in the apps (TASK-23).'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: to_confirm
+  risk: unsettled question
+- id: D-23
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: 'Q-TASK-20-2: - **Q-TASK-20-2** (status: open, blocking: yes, changes_artifact: [ARCH-005]): TC-4.10.1 says "11 December
+    2026", while ARCH-005 §3.2 gives "11 Dec" as the example for the same row. The test follows the case, which matches today''s
+    dashboard format, so it is the same under either option. Options: - (a, recommended) the next ARCH-005 version changes
+    the example to "11 December 2026". - (b) the case changes to "11 Dec". - It must be answered before TASK-24 starts. —
+    decided: Option (a). In the next ARCH-005 version, the §3.2 row ''PRs | Row of a PR without weight'' gets the example
+    ''"12 reps" and "11 December 2026"'' instead of ''"11 Dec"''. TC-4.10.1 and PrListUiTest.kt stay as they are. This must
+    be approved before TASK-24 starts. It doesn''t block TASK-20, whose test is the same under either option.. Why: TC-4.10.1
+    (approved) and today''s dashboard both use ''11 December 2026''. UXD-005 says the PRs screen stays ''as today''. So only
+    the §3.2 example is out of line. It is the smaller change, and it is a documentation fix. Rejected: (b) Changing the case
+    to ''11 Dec'' would change the date format on the PR dashboard. Nothing approved asks for that, and it goes against UXD-005''s
+    ''as today''.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: to_confirm
+  risk: unsettled question
+- id: D-24
+  at: '2026-12-26T15:07:20Z'
+  kind: decision
+  subject: PLAN-005/TASK-20
+  text: 'Q-TASK-20-3: - **Q-TASK-20-3** (status: open, blocking: yes, changes_artifact: [TST-005] or the TASK-23 implementation):
+    TC-7.2.1, "the workout can still be opened". Opening re-reads the workout through the call that failed. The test ends
+    the simulated failure before it opens the workout. Options: - (a, recommended) keep this, and TST-005 says so. Today''s
+    app opens through the same call. - (b) the failure still holds, the workout opens anyway, and TASK-23 must open from the
+    summary. The test then keeps `failWorkoutDetails` on. — decided: Option (b). In `tst_005_tc_7_2_1` (CalendarDayWorkoutsUiTest.kt:126),
+    delete the line `api.failWorkoutDetails = false` and change its comment to ''and the workout can still be opened while
+    its sets still cannot be loaded''. Keep `failWorkoutDetails = true` until the test ends. After `openWorkoutGroup("08:00")`,
+    assert two things: the opened workout is shown (the calendar''s workout group is no longer the screen, for example `waitForField`
+    on the ''Date and time'' field), and `FakeExercises.BACK_SQUAT` is shown. Don''t assert the sets or the "Save workout"
+    button. What the opened workout shows and allows while its sets are missing is up to TASK-23. TST-005 and the Plan don''t
+    change: TASK-23''s description already says ''still opens''.. Why: CP-005/US-7.AC-2 says ''each workout can still be opened''
+    for a day whose sets cannot be loaded. PLAN-005/TASK-23 says a workout whose sets can''t be loaded ''still opens''. Turning
+    the failure off before opening proves less than the case, so the test has to keep it on. Rejected: (a) Ending the failure
+    before opening only proves that a workout opens once loading works again. That is less than CP-005/US-7.AC-2 and TC-7.2.1
+    say, and the decider can''t make a test easier to pass than its approved case.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/840
+  status: to_confirm
+  risk: unsettled question

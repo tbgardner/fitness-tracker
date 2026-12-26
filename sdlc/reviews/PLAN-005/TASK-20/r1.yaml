@@ -1,0 +1,124 @@
+id: REV-TASK-20-r1
+type: review
+task: PLAN-005/TASK-20
+change_request: "pull request #840"
+commit: "bbe883869f0766448be4b0cb0246d2bedcd1579a"
+round: 1
+date: 2026-12-26
+packet: "e76d2614cc829e39e0d6aa8c4191abe5420c9f1e05b03b2168e3c8b4ff122f77"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-3.9.1
+      verdict: proven
+      evidence:
+        - "CalendarHeaderUiTest `tst_005_tc_3_9_1 Calendar shows December 2026 with weeks from Monday, arrows for the months and a legend` (CalendarHeaderUiTest.kt:62): clock FixedTime.DRAFT_NOW (2026-12-25 18:05), asserts December 2026, weekday order from Mon, 2026-12-07 under Mon and 2026-12-01 under Tue, one Previous/Next month control, legend node"
+    - id: TC-4.4.1
+      verdict: not_proven
+      evidence:
+        - "calendar example: `tst_005_tc_4_4_1 the selected day on the calendar reads 8 reps ...` (CalendarDayWorkoutsUiTest.kt:168) asserts 8 reps and no × or kg"
+        - "previous-performance example: CalendarDayWorkoutsUiTest.kt:206 asserts \"8 reps\" exactly"
+        - "saved-workout example: CalendarDayWorkoutsUiTest.kt:186 asserts reps field 8 and added-weight field 0 (lines 200-202), not \"8 reps\" as the case expects; F-2 (waits_on Q-TASK-20-1)"
+    - id: TC-4.10.1
+      verdict: proven
+      evidence:
+        - "PrListUiTest `tst_005_tc_4_10_1 Back Squat shows weight, reps, score and date, Pull-Up only its reps and date` (PrListUiTest.kt:28): case data 5 × 105 of 2026-12-22 and 12 × 0 of 2026-12-11. Asserts \"5 × 105 kg\", \"Score: 525\", \"22 December 2026\"; Pull-Up \"12 reps\", \"11 December 2026\", no kg, × or Score. The row order (Back Squat first) matches ARCH-005 D-4 (highest score first). See F-4 on the date format"
+    - id: TC-7.1.2
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest `tst_005_tc_7_1_2 two workouts of one day are listed ...` (CalendarDayWorkoutsUiTest.kt:60): 07:30 Back Squat 5 × 100 and 18:30 Barbell Bench Press 8 × 70, groups \"Workout <HH:mm>\" of ARCH-005 §3.2, each group's exercise and set and not the other's; opening 18:30 shows Save workout and Bench Press, not Back Squat. See F-6"
+    - id: TC-7.1.3
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest `tst_005_tc_7_1_3 a workout of 40 exercises of 3 sets each can be reached by scrolling` (CalendarDayWorkoutsUiTest.kt:107): 40 × 3 sets with unique texts (CalendarDayScreens.kt workoutOfFortyExercises), scrolls to the end and asserts every name and set text was in the window"
+    - id: TC-7.2.1
+      verdict: not_proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest.kt:126: listed with Back Squat and the existing load error (auth_error_unexpected, as app CalendarScreen.kt:309) are asserted. But line 156 turns the failure off before opening, so 'can still be opened' is proven only once the sets load again; F-3 (waits_on Q-TASK-20-3)"
+    - id: TC-8.1.1
+      verdict: proven
+      evidence:
+        - "CalendarHeaderUiTest `tst_005_tc_8_1_1 the left arrow opens November 2026` (:115) and `... the right arrow opens January 2027` (:120): title between the arrows (CalendarDayScreens.kt assertTitleBetweenArrows), the words not drawn (textDrawn uses hasText, not labels), the arrow opens the month of the example row"
+    - id: TC-8.1.2
+      verdict: proven
+      evidence:
+        - "CalendarHeaderUiTest `tst_005_tc_8_1_2 a screen reader reads the two arrow buttons as Previous month and Next month` (:125): one clickable node per label in the merged tree, Previous left of Next"
+    - id: TC-8.2.1
+      verdict: not_proven
+      evidence:
+        - "CalendarHeaderUiTest.kt:145: the assertions match the case's then. But the clock is set to 2027-03-10 (line 57, 149), against the TST-005 strategy's fixed clock; F-1"
+    - id: TC-8.3.1
+      verdict: not_proven
+      evidence:
+        - "CalendarHeaderUiTest.kt:166: days 1-31, weekdays from Monday, title between arrows, legend asserted. Clock set to 2027-03-10 (line 169); F-1"
+    - id: TC-8.4.1
+      verdict: not_proven
+      evidence:
+        - "example 2026-12-31: CalendarHeaderUiTest.kt:213 uses the fixed clock and asserts \"No workouts on this day\", no button in the Day panel and one Log workout button"
+        - "example 2026-03-12: CalendarHeaderUiTest.kt:208-209 sets the clock to MARCH_2026_NOW (2026-03-20); F-1"
+    - id: TC-8.5.1
+      verdict: proven
+      evidence:
+        - "phone: CalendarHeaderUiTest.kt:221 (400 dp × 800, 40 exercises) checks bottom right at every scroll step and that \"40 × 110\" is clear of the button at the end"
+        - "web 1280 × 800: CalendarHeaderUiTest.kt:239 (WindowWidth.WIDER 1280, heightDp 800), the same in the day panel. See F-5 on the threshold"
+  architecture_conformance: []
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-8.2.1, TC-8.3.1, TC-8.4.1 (example 2026-03-12); CalendarHeaderUiTest.kt:57, :149, :169, :209"
+      text: "The TST-005 ui strategy says: 'The clock is fixed at 2026-12-25 18:05.' These tests move the clock into March 2027 (2027-03-10) and March 2026 (MARCH_2026_NOW, 2026-03-20). This is listed as SA-7, but SA-7 only covers choices that no artifact covers, and here the strategy does. It also changes the behaviour under test. With the fixed clock, March 2027 is a future month and 2026-03-12 is nine months back. With the moved clock, both are in the current month (today's marker, the default selected day, future-day handling). TC-8.4.1's second row depends on the fixed clock ('2026-12-31, a future day'), which shows the cases assume it."
+      suggestion: "Keep FixedTime.DRAFT_NOW and reach March 2027 (three Next month presses) and March 2026 (Previous month presses) through the header, or with a helper that navigates. If a moved clock is really needed, raise a question on TST-005 for the human instead of listing it as SA-7."
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-4.4.1 example 'the saved workout'; CalendarDayWorkoutsUiTest.kt:186-202"
+      text: "The case expects '\"8 reps\"' for the saved workout. CP-005/US-4.AC-4 says it reads '8 reps', with no weight, 'in the workout'. The test asserts a reps field of '8' and an added-weight field of '0'. A drawn '0' in a weight field is arguably a weight shown, and the case's expected text is not asserted. The opened workout is the editable log screen (app OpenedWorkout.kt:41), and ARCH-005 §3.2 names no read-only text for it. So the sources leave the reading open. Shared rules §2 allow an agent to settle a question only through a standing answer, and none applies. Q-TASK-20-1 was marked 'answered' by the author and must go to the human."
+      suggestion: "Reopen Q-TASK-20-1 as an open question for the human. Option (a): accept the test's reading, with a new TST-005 version whose example states the fields. Option (b): a new ARCH-005 §3.2 row naming the saved workout's set text, and the test asserts \"8 reps\" (changes_artifact: [ARCH-005] or [TST-005])."
+      waits_on: Q-TASK-20-1
+    - id: F-3
+      severity: major
+      about: "TC-7.2.1; CalendarDayWorkoutsUiTest.kt:140, :156"
+      text: "The given is a workout 'whose sets cannot be loaded', and the then says 'the workout can still be opened'. The test sets failWorkoutDetails = false before it opens the workout, so it proves only that the workout opens once loading works again. Today's app opens a workout through getWorkout (app OpenedWorkout.kt:32-38) and shows only an error while that fails. With the failure still on, the case would require opening without sets. CP-005/US-7.AC-2 (source: inferred) doesn't say which is meant. The author settled this as Q-TASK-20-3 without the human."
+      suggestion: "Reopen Q-TASK-20-3 for the human. Option (a): the failure ends before opening (the test stays, and TST-005 should say so). Option (b): the failure still holds and the workout opens anyway (the test keeps failWorkoutDetails on, and the implementing task TASK-23 must open from the summary)."
+      waits_on: Q-TASK-20-3
+    - id: F-4
+      severity: minor
+      about: "TC-4.10.1; PrListUiTest.kt:54, :59"
+      text: "The test follows the case's '22 December 2026' and '11 December 2026'. ARCH-005 §3.2 (PRs, row without weight) gives '11 Dec' as its example. Following the approved case is right for the test. But the conflict between two approved artifacts is real, and the implementing task (TASK-24) may follow §3.2. Q-TASK-20-2 was settled by the author alone."
+      suggestion: "Turn Q-TASK-20-2 into an open question (blocking: no, changes_artifact: [ARCH-005]) so that the next ARCH-005 version aligns the example before TASK-24 starts."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-8.5.1; CalendarDayScreens.kt:179"
+      text: "The test reads 'bottom right' as the button's centre in the right 40% and bottom 25% of the window. This is a reasonable threshold of the test's own, but it is listed under SA-7. The human should confirm it, as the description already asks."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "TC-7.1.2; CalendarDayScreens.kt workoutGroupReading"
+      text: "'each with its own time' is proven through the group's label \"Workout 07:30\" (ARCH-005 §3.2), not through a drawn \"07:30\" text inside the group. This matches §3.2, which says the group holds the time."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
