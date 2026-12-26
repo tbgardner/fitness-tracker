@@ -1299,3 +1299,123 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/835
   status: to_confirm
   risk: unsettled question
+- id: D-96
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: (standing answer) **SA-7:** the file layout and helper names in `SignUpLoginJourney.kt`, `ProviderJourney.kt` (Android)
+    and `BlackboxApp.kt`, including the rename that avoids TASK-25's files.
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+- id: D-97
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: (standing answer) **SA-1:** no new screen texts. The workout, calendar and PR words follow the existing web e2e tests.
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+- id: D-98
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: (agent) None open.
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+- id: D-99
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: 'Q-TASK-13-1: - **Q-TASK-13-1** (`status: open`, `blocking: no`, `needs_change_in: [COMP-11]`): the helper has no
+    operation to reset a provider account to "not accepted". It lives in `tests/acceptance-helper/**`, outside this task''s
+    paths. SA-4 doesn''t apply, because the reset needs AWS admin calls in the helper process and can''t be written inside
+    this task''s paths. I recommend a fast-lane change that adds `resetProviderNotice`. Until it lands, TC-1.1.1, TC-1.2.1
+    and TC-1.3.1 pass only on the first run after an account is reset. The tests exist and are named after their cases. —
+    decided: Make Q-TASK-13-1 `blocking: yes`, `needs_change_in: [COMP-11]`, and resolve it with a fast-lane change in tests/acceptance-helper/**
+    that adds a helper operation `resetProviderNotice(provider, accountId)`. (1) Protocol.kt: add an operation constant, and
+    add `resetProviderNotice(provider: Provider, accountId: String)` to AcceptanceHelper.kt. (2) HelperService.kt / Aws.kt:
+    the server accepts only the fixed provider ids of ProviderAccounts (ARCH-004/D-8 accounts 7 and 8: new.provider1 as TestGoogle_<id>,
+    new.apple as TestApple_<id>) and refuses any other id, the way resetUserData refuses non-fixed accounts. It builds the
+    username `TestGoogle_<id>` or `TestApple_<id>`. It calls AdminDeleteUserAttributes for `custom:privacy_version` on the
+    dev pool, and DeleteItem on `USER#<sub>` / `PROFILE` in the dev data table (the same steps as integration''s ProviderAccounts.resetToNotAccepted,
+    PoolUsers.kt). If the user doesn''t exist yet (first run of the month), it answers ok with nothing removed. It never deletes
+    the user. (3) Add HelperServiceTest cases for the accepted id, the refused id and the missing user. (4) The in-memory
+    stand-in (InMemoryApi/StandInState) supports the same operation, so local e2e runs work. Once the change is done, TASK-13''s
+    agent calls `helper.resetProviderNotice(...)` in the Given of TC-1.1.1, TC-1.2.1 and TC-1.3.1, on both the browser row
+    and the Android row, and closes the question as "resolved by FLC-NNN". The same fast-lane change may also add the provider-id
+    variant of resetUserData that the review''s F-2 asks for, because it is the same lookup.. Why: The approved TST-004 test_data
+    and ARCH-004/D-8 already require this reset and grant the dev test role these exact calls. So the change only builds what
+    is approved, in the one component that can make the AWS admin calls. The reset is limited to fixed test accounts in dev
+    and can be undone. Without it the notice-step cases fail in the same run, so the question blocks. Rejected: Keeping it
+    `blocking: no` and accepting tests that pass only on the first run after a reset: this would let TC-1.x pass less often
+    than its case says, and it breaks the TST-004 fixture rule. Writing the reset inside tests/acceptance/src (SA-4): the
+    e2eBrowser and Android source sets have no AWS SDK or credentials, and the build file belongs to COMP-11 too. A new Plan
+    task: it would change PLAN-004 for a small helper addition that ARCH-004 already covers, so a fast-lane change is the
+    smaller step and can be undone.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+  risk: unsettled question
+- id: D-100
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: 'Q-TASK-13-2: - **Q-TASK-13-2** (status: open, blocking: yes, needs_change_in: [COMP-11]): - **Problem:** the helper
+    resets only the two notice-step accounts. The returning accounts (`returning-google`, `returning-apple`) get one more
+    workout every run, so the Given "logged one workout" is false from the second run on. - **Fix:** a fast-lane change that
+    extends `resetProviderUserData` in `tests/acceptance-helper/**` to those two accounts. - **Follow-up:** the Givens of
+    TC-2.1.1 and TC-2.2.1 then call it on both rows. — decided: A fast-lane change in tests/acceptance-helper/** (COMP-11).
+    The helper''s OP_RESET_PROVIDER_USER_DATA (AcceptanceHelper.resetProviderUserData) accepts four accounts: the two notice-step
+    accounts (ProviderAccounts.newProvider1, newApple) and also ProviderAccounts.returningGoogle and ProviderAccounts.returningApple.
+    Each account is matched by provider and account id together, as withNoticeStepAccount does now. Add a list ProviderAccounts.userDataReset
+    = noticeStep + listOf(returningGoogle, returningApple) in ProviderAccounts.kt, and a server guard in HelperService.kt
+    that uses it for OP_RESET_PROVIDER_USER_DATA only. OP_RESET_PROVIDER_NOTICE stays limited to ProviderAccounts.noticeStep.
+    The operation removes the account''s workouts and custom exercises and never deletes the user. Update the KDoc of resetProviderUserData
+    and Protocol.kt to match. Extend HelperServiceTest with three cases: a returning account accepted for the user-data reset,
+    the same account refused for resetProviderNotice, and an account outside the list refused. Make the in-memory stand-in
+    accept the same four accounts. Once it merges, TASK-13 (in tests/acceptance/src/**) calls resetProviderUserData for returning-google
+    at the start of the TC-2.1.1 Given, and for returning-apple at the start of the TC-2.2.1 Given, on both the web and the
+    Android rows. TASK-13 does not add the call to TC-2.4.1, whose Given logs no workout. Then the question is closed as "resolved
+    by FLC-NNN".. Why: TST-004 test_data says each test''s fixture removes the account''s workouts and custom exercises before
+    the test. Without that, the "logged one workout" Given is false from the second run on. This is the FLC-077 operation
+    applied to two more fixed accounts that ARCH-004 D-8 already lists. It is test tooling only and easy to undo. Rejected:
+    Widening the reset to every fixed provider account: more than this task needs; later tasks can widen it. Letting resetProviderNotice
+    also accept the returning accounts: these cases need the notice accepted, so it isn''t needed and would be riskier. Leaving
+    the workouts to pile up: breaks the approved Given and TST-004 test_data.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+  risk: unsettled question
+- id: D-101
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: 'Q-TASK-13-3: - **Q-TASK-13-3** (status: open, blocking: yes, needs_change_in: [COMP-11]): - **Problem:** the provider
+    cases share fixed accounts, so they must not overlap (TST-004 test_data). TC-2.1.1 and TC-2.4.1 both use `returning-google`.
+    - **Where nothing serialises them:** - The release-matrix `e2e-browser` job runs 8 legs at once. - The release-matrix
+    Android job runs alongside it. - `acceptance-dev` in `deploy.yml` can overlap a release-matrix run. - **Options:** (a)
+    one job, or `needs:` chaining, with `max-parallel: 1`, so that every job and leg that runs provider cases runs one after
+    another; (b) — decided: Option (a), as a fast-lane change in .github/** (COMP-11). 1. .github/workflows/release-matrix.yml,
+    job e2e-browser: add `max-parallel: 1` under `strategy` (keep `fail-fast: false`). 2. Same file, job e2e-android: add
+    `needs: [e2e-browser]`, change its `if` to `${{ !cancelled() && github.ref == ''refs/heads/main'' }}` so that a failed
+    browser leg doesn''t skip it, and add `max-parallel: 1` under `strategy`. 3. Add .github/scripts/wait-for-dev-accounts.sh,
+    which handles the overlap between the two workflows (both are manual dispatches). It uses `gh api` with the job''s GITHUB_TOKEN
+    (actions: read is already granted). It finds earlier runs that still hold the accounts. An earlier run is one whose created_at
+    is before the current run''s and whose id is not the current run''s. - deploy.yml: any earlier run, queued or in progress,
+    whose acceptance-dev job is queued or in progress. - release-matrix.yml: any earlier run, queued or in progress, whose
+    e2e-browser or e2e-android job is not yet finished. The script polls every 60 s while such a run exists. After 120 min
+    it fails with a message that names the run it waited for. It never cancels another run. Only the later run waits for the
+    earlier one, so the two can''t wait on each other. 4. Call the script as the first step after checkout in each leg of
+    e2e-browser and e2e-android in release-matrix.yml, and in acceptance-dev in deploy.yml. Keep the existing workflow and
+    job concurrency groups. Add a check of the script to the pull-request pipeline (actionlint plus a test of the script against
+    a faked `gh` answer: an earlier run waits, a later run doesn''t, the time-out fails). Then the question is closed as "resolved
+    by FLC-NNN". This delivers PLAN-004/TASK-38''s definition-of-done item ("Jobs that run provider cases ... run one after
+    another") early. TASK-38 keeps the item and will find it met.. Why: TST-004 test_data and PLAN-004 TASK-38''s definition
+    of done both ask that jobs running provider cases run one after another, and they rule out a concurrency group on its
+    own. max-parallel and needs: serialise one release-matrix run. Only a wait step can serialise release-matrix against acceptance-dev
+    in deploy.yml, because they are separate workflows. The repository is public on the free plan (constitution), so waiting
+    runners cost nothing. No approved artifact changes. Rejected: Option (b), separate serial provider jobs with the parallel
+    legs excluding the provider tests: larger, needs test filters that must be kept up to date with every new provider case,
+    and still doesn''t solve the overlap with acceptance-dev. A shared concurrency group alone: TST-004 rules it out because
+    it cancels queued jobs. Waiting for TASK-38: the release matrix would be flaky from the moment TASK-13 merges, and TST-004
+    puts the duty on the task that adds the cases.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+  risk: unsettled question
