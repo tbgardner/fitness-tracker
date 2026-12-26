@@ -4,7 +4,7 @@ id: FLC-080
 version: 1
 type: maintenance          # test tooling only; no product code or behaviour changes
 title: "Let the helper tell whether a new-user provider account exists, and clear the hidden Apple account's data"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-004/Q-TASK-25-3, PLAN-004/Q-TASK-25-1]
 origin: >
   Two questions of PLAN-004/TASK-25 (change request #825), both needs_change_in COMP-11 and blocking: yes.
@@ -91,7 +91,7 @@ task:
     - "Q-TASK-25-3 and Q-TASK-25-1 are closed on PLAN-004/TASK-25's change request as resolved by FLC-080"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
   # pm: not needed for maintenance
 
 links:

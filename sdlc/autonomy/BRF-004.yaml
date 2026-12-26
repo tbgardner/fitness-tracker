@@ -1137,3 +1137,17 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51925953282
   status: to_confirm
   risk: failing tests
+- id: D-86
+  at: '2026-12-26T10:25:37Z'
+  kind: gate_approval
+  subject: FLC-080 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the Fast lane rules, the fastlane card''s
+    Musts and the template, and its change (git diff origin/main...HEAD) line by line against `change` steps 1–7. Type maintenance,
+    no artifact changes, pm left out; every eligibility check holds: the new operation is the test helper''s own protocol,
+    not the product API. The diff stays in tests/acceptance-helper/** (COMP-11) and the record. providerUserExists reads only
+    (AdminGetUser, which the test role already has, infra/lib/test-role.ts:97), is limited to ProviderAccounts.newUsers through
+    the shared withProviderAccount guard. hidden-apple joins only userDataReset; the notice reset still refuses it. The server
+    and client tests and ktlint of both modules pass here (HelperServiceTest 30/30, InMemoryApiTest 4/4). Approve.'
+  link: sdlc/reviews/gates/FLC-080-v1-r1.yaml
+  status: to_confirm
+  task: TASK-25
