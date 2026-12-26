@@ -40,3 +40,19 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/799
   status: to_confirm
   risk: changed tests
+- id: D-5
+  at: '2026-12-26T08:47:34Z'
+  kind: decision
+  subject: PLAN-005/TASK-13
+  text: '(standing answer) SA-7: an id sent in upper case is stored in lower case, because getWorkout''s path pattern accepts
+    only lower case.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/812
+  status: to_confirm
+- id: D-6
+  at: '2026-12-26T08:47:34Z'
+  kind: decision
+  subject: PLAN-005/TASK-13
+  text: '(standing answer) SA-7: the store method is `createOnce` and the result enum is `WorkoutCreateResult`. `create` keeps
+    its old signature so the acceptance stand-in (COMP-11) compiles unchanged.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/812
+  status: to_confirm

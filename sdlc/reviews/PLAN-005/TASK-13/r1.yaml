@@ -1,0 +1,154 @@
+id: REV-TASK-13-r1
+type: review
+task: PLAN-005/TASK-13
+change_request: "pull request #812"
+commit: "d5e8968ea2288260713e66e429e66ddcb6d1737b"
+round: 1
+date: 2026-12-26
+packet: "81c2f94d1f4167cfda7629c107ba073210f38dc78abd3a4c6076dbc56f1514c2"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass          # Kotlin unit tests (JVM, Android, wasmJs, backend), Android and web builds: success
+  tests: pass          # Kotlin unit tests: success; Acceptance tests (compile all levels, helper, ui): success
+  cases: pass          # Acceptance gate (unit, contract, ui, infra): success; the integration cases run against dev after deployment
+  contract: pass       # Acceptance gate (contract) and WorkoutContractTest in :backend:test: success
+  security_scan: pass  # no separate scan job listed; pr-pipeline: success
+  scope: pass          # Which parts changed: success; diff touches only backend/src/** (COMP-6/COMP-7); no tests/acceptance, no infra/lib/database
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-3.AC-5
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/workout/CreateWorkout.kt:84 (client id used, 422 when no UUID)"
+        - "CreateWorkout.kt:103-121 (createOnce; EXISTS -> replaceWorkout, 201 with stored workout)"
+        - "DynamoDbWorkoutStore.kt:82-97 (Put with attribute_not_exists(PK); cancellation reason 1 -> EXISTS)"
+        - "CreateWorkoutTest.aSentIdIsUsedAndTheSameIdAgainReplacesTheWorkoutWith201Twice"
+        - "RepeatedSaveAndDropTest.tst_005_tc_3_5_1_aRepeatedSaveMakesOneWorkoutAndOnePr"
+    - id: CP-005/US-5.AC-2
+      verdict: met
+      evidence:
+        - "DynamoDbWorkoutStore.kt:258-265 (set without drop reads as drop=false)"
+        - "DynamoDbWorkoutStoreTest.aDropIsWrittenOnlyWhenTrueAndReadBackAndOldSetsReadAsNoDrop"
+        - "RepeatedSaveAndDropTest.tc_5_2_2_aWorkoutSavedBeforeThisChangeShowsItsSetsWithoutDrop"
+    - id: CP-005/US-5.AC-7
+      verdict: met
+      evidence:
+        - "CreateWorkout.kt:96 and DynamoDbWorkoutStore.kt:79 (drop sets stored in performance items like any set, so ListPersonalRecords counts them)"
+        - "RepeatedSaveAndDropTest.tc_5_7_1_theDropCountsForThePrOfItsExercise"
+    - id: CP-005/US-5.AC-8
+      verdict: met
+      evidence:
+        - "CreateWorkout.kt:96, UpdateWorkout.kt:41 (drop carried into WorkoutSet); WorkoutResponses.kt:44 (drop in SetDto)"
+        - "DynamoDbWorkoutStore.kt:238-245 (drop written only when true)"
+        - "RepeatedSaveAndDropTest.tc_5_8_1_aDropOf6x70IsSavedAsADrop, tc_5_8_1_aDropOf6x60IsSavedAsADrop"
+  test_cases:
+    - id: TC-3.5.1
+      verdict: proven
+      evidence:
+        - "RepeatedSaveAndDropTest.tst_005_tc_3_5_1_aRepeatedSaveMakesOneWorkoutAndOnePr: same id and body sent twice, asserts one workout on the day, sets [5 x 100] and Back Squat once in PRs; integration level; tst_005 prefix used because TST-003/TST-004 also have TC-3.5.1"
+    - id: TC-5.2.2
+      verdict: proven
+      evidence:
+        - "RepeatedSaveAndDropTest.tc_5_2_2_aWorkoutSavedBeforeThisChangeShowsItsSetsWithoutDrop: old-form item with 8 x 60 and 6 x 40, getWorkout returns two sets with drop=false; integration level"
+    - id: TC-5.7.1
+      verdict: proven
+      evidence:
+        - "RepeatedSaveAndDropTest.tc_5_7_1_theDropCountsForThePrOfItsExercise: Lat Pulldown 5 x 60 + drop 10 x 40, PR is 10 x 40, score 400; integration level"
+    - id: TC-5.8.1
+      verdict: proven
+      evidence:
+        - "RepeatedSaveAndDropTest.tc_5_8_1_aDropOf6x70IsSavedAsADrop and tc_5_8_1_aDropOf6x60IsSavedAsADrop: 8 x 60 followed by each example as a drop; checks both the create answer and getWorkout; integration level"
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "CreateWorkout.kt:82-85 (optional id, UUID check -> 422 on $.id, server id when absent)"
+        - "CreateWorkout.kt:103-121 (conditional create, then replace through replaceWorkout, the path of updateWorkout; 201 either way)"
+        - "Key holds USER#<userId> (DynamoDbWorkoutStore.kt:207); CreateWorkoutTest.theSameIdOfAnotherUserIsAnotherWorkout"
+    - id: D-2
+      verdict: met
+      evidence:
+        - "DynamoDbWorkoutStore.kt:238-245, 258-265 (BOOL drop only when true, absent reads as false) in both workout and performance items"
+        - "First-set drop -> 422 on $.exercises[i].sets[0].drop through shared validateWorkout (shared/.../Validators.kt:171); CreateWorkoutTest.anIdThatIsNoUuidAndADropOnAFirstSetAre422"
+    - id: CP-005/BR-5
+      verdict: met
+      evidence:
+        - "A drop is stored as a set of its own in the same list (DynamoDbWorkoutStore.kt:238-245); the first set is never a drop (Validators.kt:171)"
+    - id: CP-005/BR-6
+      verdict: met
+      evidence:
+        - "CreateWorkout.kt:103-121; CreateWorkoutTest.aSentIdIsUsedAndTheSameIdAgainReplacesTheWorkoutWith201Twice (one item after two creates)"
+    - id: AP-1
+      verdict: met
+      evidence:
+        - "DynamoDbWorkoutStore.kt:74-97 (ARCH-001 AP-3 transaction plus attribute_not_exists(PK) on the workout put); on EXISTS, UpdateWorkout.kt:65 find (AP-2) then update (AP-3 replacement)"
+    - id: AP-2
+      verdict: met
+      evidence:
+        - "UpdateWorkout.kt:55-79 replaceWorkout: same find/update loop as before, only moved into a shared function"
+    - id: AP-3
+      verdict: met
+      evidence:
+        - "getWorkout unchanged apart from reading drop (DynamoDbWorkoutStore.kt:258-265)"
+    - id: createWorkout
+      verdict: met
+      evidence:
+        - "201/404/422 only; error codes VALIDATION_ERROR and NOT_FOUND are in the contract's Error enum (CreateWorkout.kt:88)"
+    - id: getWorkout
+      verdict: met
+      evidence:
+        - "WorkoutResponses.kt:44 SetDto with drop; omitted when false because SetDto.drop has default false and ApiJson doesn't encode defaults"
+    - id: updateWorkout
+      verdict: met
+      evidence:
+        - "UpdateWorkout.kt:41 drop carried; same validator as create; still 404 for a missing workout (UpdateWorkout.kt:66)"
+    - id: CP-005/NFR-3
+      verdict: met
+      evidence:
+        - "No migration; old sets read as no drop (DynamoDbWorkoutStore.kt:264); no file in infra/lib/database changed"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "Decided by standing answer: SA-7 (upper-case id stored in lower case)"
+      text: "SA-7 covers choices nobody outside the task sees. API clients can see this one: a client that sends an upper-case UUID gets a lower-case id back in Workout.id. The choice looks right to me: the contract's format uuid accepts both cases, so 422 would be wrong, and GetWorkout.kt:8 only accepts lower case, so storing the id unchanged would make the workout unreadable. The app's own ids are lower case, so the case has no effect in practice."
+      suggestion: "The human should confirm it as listed. The next Architecture version could say in CreateWorkoutInput.id that ids are normalised to lower case."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "backend/src/test/kotlin/io/github/tbgardner/fitness/backend/workout/CreateWorkoutTest.kt (aRepeatedCreateForAnAccountBeingDeletedIsStillNotFound)"
+      text: "The test name says 'repeated', but it sends only one create for a disabled account. That meets the DoD item as written ('a create for an account being deleted still answers 404'). It doesn't exercise the EXISTS -> replace path on an account whose deletion has started. That path also answers 404 through replaceWorkout's NO_PROFILE handling (UpdateWorkout.kt:71-75), but no test covers it."
+      suggestion: "Rename the test. Or create first, then disable the account and send the same id again, and assert 404 and no change."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "backend/src/test/kotlin/io/github/tbgardner/fitness/backend/api/WorkoutContractTest.kt"
+      text: "The contract tests pass against the merged contract (DoD met), but none of them checks a 201 or 200 answer with drop: true, a create that sends id, or the 422 on $.id against the schema."
+      suggestion: "Add contract checks for the createWorkout answer with a client id and a drop set, and for the 422 on a non-UUID id."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "CreateWorkout.kt:111 / D-1"
+      text: "Two consequences of D-1 that the author already named. First, if the workout is deleted between the failed conditional create and the replace's read, the answer is 404. Second, a later retry with the same id then creates the workout again. Both follow from the approved decision, so neither is a defect here."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "WorkoutStore.kt:48-52 default createOnce"
+      text: "The default createOnce looks first and then creates, which isn't atomic. Only the in-memory fakes and the acceptance stand-in use it. DynamoDbWorkoutStore overrides it with a single transaction."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
