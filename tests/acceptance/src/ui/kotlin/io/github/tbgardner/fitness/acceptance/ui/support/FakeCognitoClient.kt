@@ -1,5 +1,6 @@
 package io.github.tbgardner.fitness.acceptance.ui.support
 
+import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
 import io.github.tbgardner.fitness.shared.auth.AccessToken
 import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
@@ -43,10 +44,26 @@ class FakeCognitoClient : CognitoClient {
     fun privacyNoticeVersionsSent(): List<String> = callsOf("signUp").mapNotNull { it.privacyNoticeVersion }
 
     /**
-     * The result the shared provider client (beginProviderSignIn, completeProviderSignIn) gives next (PLAN-004/TASK-7). The COMP-1
-     * operations are not built yet, so nothing reads it: the task that adds them maps it to their results here (SA-6).
+     * The result the shared provider client (beginProviderSignIn, completeProviderSignIn) gives next (PLAN-004/TASK-7). The app
+     * root reads it through [providerSignIn], which [setAppContent] passes as the platform's call (PLAN-004/TASK-20, SA-6).
      */
     var providerOutcome: ProviderOutcome = ProviderOutcome.Success
+
+    /**
+     * The platform's provider call as the faked outcome gives it: a success (also [ProviderOutcome.NoticeRequired], which the
+     * API fake turns into the 403 of the notice step) signs the user in, as the shared client does; the other outcomes fail.
+     */
+    val providerSignIn = ProviderSignInLauncher {
+        calls += Call("providerSignIn")
+        when (providerOutcome) {
+            ProviderOutcome.Success, ProviderOutcome.NoticeRequired -> {
+                state.value = SessionState.SignedIn("user-1", "provider.user@example.com")
+                AuthResult.Success(AuthSuccess.SignedIn)
+            }
+            ProviderOutcome.Cancelled -> AuthResult.Failure(AuthError.ProviderCancelled)
+            ProviderOutcome.Failed, ProviderOutcome.AccountExists -> AuthResult.Failure(AuthError.ProviderFailed)
+        }
+    }
 
     var signUpResult: AuthResult<AuthSuccess.PendingVerification> = AuthResult.Success(AuthSuccess.PendingVerification)
 
