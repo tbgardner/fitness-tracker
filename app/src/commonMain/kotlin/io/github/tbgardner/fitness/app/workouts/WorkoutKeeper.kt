@@ -152,6 +152,9 @@ internal class WorkoutKeeper(
         private set
 
     private var sending: Job? = null
+
+    // The date and offset a changed saved workout was sent with: "Try again" in the same session keeps its saved offset.
+    private val sentAt = mutableMapOf<String, PerformedAt>()
     private val checking = mutableListOf<Job>()
 
     // The store is written in the order it was asked to: a late write of an older state never replaces a newer one.
@@ -247,8 +250,10 @@ internal class WorkoutKeeper(
         flush(editSlot)
     }
 
-    /** The saved workout [workoutId] was deleted: its unsaved changes go with it (CP-005/BR-1). */
+    /** The saved workout [workoutId] was deleted: its unsaved changes go with it, and its last answer is no longer shown (CP-005/BR-1). */
     fun deleted(workoutId: String) {
+        if (lastSaved?.id == workoutId) lastSaved = null
+        sentAt.remove(workoutId)
         if (keptEdit?.workoutId != workoutId) return
         editSlot.value = null
         flush(editSlot)
@@ -278,6 +283,7 @@ internal class WorkoutKeeper(
         // The changes of another saved workout are saved or discarded first (CP-005/US-1.AC-10).
         if (keptEdit != null && keptEdit?.workoutId != draft.id) return false
         val stored = draft.toStored(DraftKind.EDIT, original).copy(status = DraftStatus.SAVING)
+        sentAt[stored.workoutId] = input.performedAt
         return start(editSlot, stored) { send { server.update(stored.workoutId, input) } }
     }
 
@@ -291,7 +297,7 @@ internal class WorkoutKeeper(
     fun retryEdit(timeZone: TimeZone) {
         val stored = keptEdit?.takeIf { it.status == DraftStatus.NOT_SAVED } ?: return
         val original = stored.original ?: return
-        runCatching { restore(stored, timeZone) }.getOrNull()?.let { saveEdit(it, original) }
+        runCatching { restore(stored, timeZone, sentAt[stored.workoutId]) }.getOrNull()?.let { saveEdit(it, original) }
     }
 
     /**
@@ -301,15 +307,14 @@ internal class WorkoutKeeper(
     suspend fun saveOtherEdit(timeZone: TimeZone): Boolean {
         val stored = keptEdit ?: return true
         val original = stored.original ?: return false
-        val draft = runCatching { restore(stored, timeZone) }.getOrNull() ?: return false
-        val input = draft.toInput() ?: return false
+        val draft = runCatching { restore(stored, timeZone, sentAt[stored.workoutId]) }.getOrNull() ?: return false
         if (saving) return false
-        val next = stored.copy(status = DraftStatus.SAVING, errorCode = null)
-        editSlot.value = next
-        persist { store.write(userId, next) }
-        val outcome = send { server.update(stored.workoutId, input) }
-        finish(editSlot, next, outcome)
-        return outcome is Outcome.Saved
+        if (draft.toInput() == null) return false
+        if (!saveEdit(draft, original)) return false
+        // The request runs in the keeper (start), so leaving the screen that waits here never cancels it (D-6).
+        val job = sending ?: return false
+        job.join()
+        return keptEdit == null
     }
 
     /** The session ends: whatever is waiting is written, and a save or a check that is running is let go (it is checked at the next start). */

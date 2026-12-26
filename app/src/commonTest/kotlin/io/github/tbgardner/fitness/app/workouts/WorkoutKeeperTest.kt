@@ -15,6 +15,7 @@ import io.github.tbgardner.fitness.shared.draft.DraftStatus
 import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -425,5 +426,32 @@ class WorkoutKeeperTest {
         next.load()
         assertNull(next.unsavedEdit)
         assertNull(store.read("u1").edit)
+    }
+
+    @Test
+    fun `leaving the screen that waits for Save changes does not cancel the save`() = runTest {
+        val answer = kotlinx.coroutines.CompletableDeferred<WorkoutDto>()
+        val workout = savedWorkout(savedId, "2026-12-08", 5, 100.0)
+        val keeper = WorkoutKeeper("u1", InMemoryDraftStore(), FakeServer(updated = { _, _ -> answer.await() }))
+        keeper.load()
+        keeper.trackEdit(savedId, savedWorkoutDraft(workout, now, zone).content(), changed(workout, "105"))
+        val caller = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).launch { keeper.saveOtherEdit(zone) }
+        assertTrue(keeper.saving)
+        caller.cancel()
+        assertTrue(keeper.saving)
+        answer.complete(workout)
+        assertFalse(keeper.saving)
+        assertNull(keeper.unsavedEdit)
+    }
+
+    @Test
+    fun `deleting a workout clears its last answer`() = runTest {
+        val workout = savedWorkout(savedId, "2026-12-08", 5, 100.0)
+        val keeper = WorkoutKeeper("u1", InMemoryDraftStore(), FakeServer(updated = { id, _ -> workout.copy(id = id) }))
+        keeper.load()
+        keeper.saveEdit(changed(workout, "105"), savedWorkoutDraft(workout, now, zone).content())
+        assertEquals(savedId, keeper.lastSaved?.id)
+        keeper.deleted(savedId)
+        assertNull(keeper.lastSaved)
     }
 }
