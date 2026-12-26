@@ -1,0 +1,141 @@
+id: REV-TASK-25-r1
+type: review
+task: PLAN-005/TASK-25
+change_request: "pull request #848"
+commit: "f0bd129e98add0debbf0da31c29bf2a28f388e1b"
+round: 1
+date: 2026-12-26
+packet: "b6b9e6e6522294864069c162528cc65e7eee4f7dac0e38b4ed55fee177334c77"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Acceptance tests (compile all levels, helper, ui): success
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend): success; Kotlin lint: success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # Acceptance gate: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # diff touches only tests/acceptance/src/ui/** (COMP-11); no implementation code
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: []
+  test_cases:
+    - id: TC-1.1.2
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:92 `tst_005_tc_1_1_2 a new workout with reps 5 and an empty weight is still there after PRs`"
+        - "given: startWorkoutWith(squat, 1) and fill(squat, 1, \"5\", null) (:96-97); when: PRs, then Calendar, then pressStart(\"Continue workout\") (:100-102); then: Back Squat, reps \"5\", weight \"\" (:105-108); assertNoWorkoutRequest (:109)"
+    - id: TC-1.1.3
+      verdict: not_proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:113 `tc_1_1_3 a workout entered without a connection is there when the app is opened again`"
+        - "F-1 (waits_on Q-TASK-25-1): Back Squat is added before the connection is lost (:117-118). The case adds it after."
+    - id: TC-1.1.4
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:143 `tc_1_1_4 an unfinished workout counts in no dots, no PR and no previous performance`"
+        - "given: saved workout of 2026-12-22 with Back Squat 5 × 95 and a PR of 5 × 95 (:146-151); unfinished 5 × 100, 5 × 105 typed in (:155-157)"
+        - "then: no ' dot' part in the 2026-12-25 cell (:163-164); PR shows '5 × 95' and neither unfinished set (:169-170); previous performance '5 × 95' of '22 December' (:175-176), same form as PreviousPerformanceColumnUiTest.kt:67-70"
+        - "DraftHarness.kt:288-296: derivePrevious answers only from the saved workouts, the way the API does"
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:190, :204, :218 (one test per example: 2026-12-08 gives 2026-12-08 18:05; 2026-12-25 gives 2026-12-25 18:05; 2026-12-31 gives 2026-12-25 18:05), each with assertNoWorkoutRequest"
+    - id: TC-1.2.2
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:232 `tc_1_2_2 the unfinished workout opens with its own date and time whichever day is selected`: 2026-12-08 selected (:238), Continue workout (:241), '2026-12-25 18:05' (:244)"
+    - id: TC-1.2.3
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:249 `tc_1_2_3 ...`: openDay 2026-12-08, Previous month, waits for 'November 2026' (:253-255); Log workout opens with '2026-12-25 18:05' (:258-261)"
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:268 `tst_005_tc_1_3_1 ...`: calendar says Log workout and not Continue workout (:277-278); Log workout opens a workout without exercises (:280-281)"
+        - "F-2: an extra assertion on the store (:279)"
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:289 `tst_005_tc_1_4_1 ...`: Discard workout, then the question 'Discard this workout?', then confirm (:296-298)"
+        - "then: Log workout shown (:301-302); store.new is null (:303); api.workouts has none of 2026-12-25 (:304)"
+    - id: TC-1.4.2
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:309 `tst_005_tc_1_4_2 ...`: Cancel in the question (:318); Back Squat 5 × 100 and 5 × 105 still shown (:321-322)"
+    - id: TC-8.5.2
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:330 `tst_005_tc_8_5_2 ...`: exactly 1 'Continue workout' button and 0 'Log workout' buttons in the merged tree (:341-342; UnfinishedWorkoutScreens.kt:37)"
+  architecture_conformance:
+    - id: "ARCH-005 §3.2"
+      verdict: met
+      evidence:
+        - "UnfinishedWorkoutScreens.kt:24-30: 'Log workout', 'Continue workout', 'Discard workout', 'Discard this workout?', 'Cancel' are the words of §3.2"
+        - "UnfinishedWorkoutUiTest.kt:175: 'Previous performance set <n>' label (§3.2, unchanged)"
+    - id: "TST-005 strategy (ui level)"
+      verdict: met
+      evidence:
+        - "faked API and in-memory store that outlives the composition (RestartableApp, DraftHarness.kt); app.close() and reopen on the same store for TC-1.1.3 (:124-126); scanAccessibility in every press helper (UnfinishedWorkoutScreens.kt:55, :69, :91)"
+    - id: "DoD: no request with the workout before 'Save workout'"
+      verdict: met
+      evidence:
+        - "UnfinishedWorkoutScreens.kt:115-117 asserts api.saveRequests is empty (POST /workouts and PUT /workouts/<id>, DraftHarness.kt:180, :192-193). Requests are recorded before the behaviour is applied (DraftHarness.kt:207-208), so offline attempts are caught too. Called at the end of all 12 tests."
+    - id: "conventions: Task execution, case IDs across Test designs (L-041)"
+      verdict: met
+      evidence:
+        - "IDs that earlier Test designs also have use tst_005_tc_…; TC-1.1.3, TC-1.1.4, TC-1.2.2 and TC-1.2.3 are new to TST-005 and use the bare form; sdlc validators and check_change.py pass"
+  findings:
+    - id: F-1
+      severity: major
+      about: TC-1.1.3
+      text: >-
+        The case's given is "A new workout on a device that loses its connection. The user then enters Back Squat, 5 × 100."
+        The test adds Back Squat while the API is still reachable (UnfinishedWorkoutUiTest.kt:117) and only goes offline
+        before the set is typed in (:118-121). Only the reps and weight are proven to be kept without a connection, not the
+        choice of the exercise. Following the case word for word can't pass even after the feature lands: the exercise picker
+        reloads the list from listExercises every time it opens (app/.../exercises/ExercisePicker.kt:52-55). The sources leave
+        open whether choosing an exercise offline is required. The author mentioned it under Noticed instead of raising a
+        question (_shared §2). The reopen against an API that answers again (:125-126) follows from the same reading.
+      suggestion: >-
+        Answer Q-TASK-25-1. Option (a): keep the test's reading. Changes_artifact TST-005: the next version words TC-1.1.3's
+        given as "A new workout with Back Squat on a device that then loses its connection. The user enters 5 × 100." Option
+        (b): choosing an exercise must work offline. Changes_artifact CP-005 and ARCH-005: the picker keeps the last exercise
+        list. The test then goes offline before addExercise and reopens while still offline.
+      waits_on: Q-TASK-25-1
+    - id: F-2
+      severity: minor
+      about: TC-1.3.1, TC-1.4.2
+      text: >-
+        Both tests assert the draft store, which their case's then doesn't state: store.new is null at :279 and not null at
+        :323. The checks follow US-1.AC-3 and AC-4, so they don't contradict the cases, but they go beyond them.
+      suggestion: "Keep them, or move them into the comments as US-1.AC-3/AC-4 context. No change needed for this round."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: UnfinishedWorkoutScreens.kt:78-92
+      text: >-
+        pressInQuestion picks the dialog's button by the deepest common ancestor with 'Cancel'. That depends on the screen
+        under the dialog having no 'Cancel' of its own. It holds for the workout screen today.
+      suggestion: "None now. If it turns out fragile, look for the question by its heading 'Discard this workout?'."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: DraftHarness.kt
+      text: >-
+        derivePrevious is support code and false by default, so existing tests that use DraftApi keep the old
+        '{"previous":null}' answer. It makes no case easier to pass.
+      suggestion: ""
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
