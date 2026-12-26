@@ -14,6 +14,7 @@ import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import io.github.tbgardner.fitness.shared.draft.DraftSet
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.PerformedAt
+import io.github.tbgardner.fitness.shared.model.WorkoutSet
 import io.github.tbgardner.fitness.shared.validation.addExerciseViolation
 import io.github.tbgardner.fitness.shared.validation.addSetViolation
 import io.github.tbgardner.fitness.shared.validation.isEmptySet
@@ -21,6 +22,7 @@ import io.github.tbgardner.fitness.shared.validation.isValidReps
 import io.github.tbgardner.fitness.shared.validation.isValidWeight
 import io.github.tbgardner.fitness.shared.validation.setsToSave
 import io.github.tbgardner.fitness.shared.validation.validatePerformedAt
+import io.github.tbgardner.fitness.shared.validation.withFirstDropOff
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -61,11 +63,14 @@ internal class SetDraft(val bodyweight: Boolean = false) {
     var reps by mutableStateOf("")
     var weight by mutableStateOf(if (bodyweight) "0" else "")
 
+    /** The set is a drop of the set before it (CP-005/BR-5, ARCH-005 D-2). Only sets from the second on offer the button. */
+    var drop by mutableStateOf(false)
+
     /** A save was tried with this set on screen: from then on an empty field shows its error too. */
     var saveTried by mutableStateOf(false)
 
     /** The set as the shared rules read it (CP-005/BR-3): added weight 0 on a bodyweight set with no reps is no weight. */
-    fun asDraft(): DraftSet = DraftSet(reps, if (reps.isBlank() && bodyweight && weightOf(weight, true) == 0.0) "" else weight)
+    fun asDraft(): DraftSet = DraftSet(reps, if (reps.isBlank() && bodyweight && weightOf(weight, true) == 0.0) "" else weight, drop)
 
     /** No reps and no weight (for a bodyweight set: no added weight either): the set is left out when saving (CP-005/BR-3). */
     val isEmpty: Boolean get() = isEmptySet(asDraft())
@@ -80,7 +85,7 @@ internal class SetDraft(val bodyweight: Boolean = false) {
     fun toSet(): SetDto? {
         val reps = repsOf(reps) ?: return null
         val weight = weightOf(weight, bodyweight) ?: return null
-        return SetDto(reps, weight)
+        return SetDto(reps, weight, drop)
     }
 }
 
@@ -92,6 +97,18 @@ internal class ExerciseDraft(val exercise: ExerciseDto) {
     fun setsToSave(): List<SetDraft> {
         val kept = setsToSave(sets.map(SetDraft::asDraft)).size
         return sets.filterNot { it.isEmpty }.also { check(it.size == kept) }
+    }
+
+    /** The drop marks of [setsToSave], by the shared function: the first set kept has none (ARCH-005 D-2). */
+    fun dropsToSave(): List<Boolean> = setsToSave(sets.map(SetDraft::asDraft)).map { it.drop }
+
+    /** Removes [set]; the marks are put right by the shared function, so a set that becomes the first is no drop (CP-005/US-5.AC-5, AC-6). */
+    fun removeSet(set: SetDraft) {
+        sets.remove(set)
+        val first = sets.firstOrNull() ?: return
+        // Only the marks are read: the reps and weight here are placeholders for the shared function's sets.
+        val marks = withFirstDropOff(sets.map { WorkoutSet(1, 1.0, it.drop) })
+        first.drop = marks.first().drop
     }
 }
 
@@ -183,7 +200,8 @@ internal class WorkoutDraft(private val openedAt: Instant, private val timeZone:
         val entries =
             exercises.map { entry ->
                 val kept = entry.setsToSave()
-                val sets = kept.mapNotNull { it.toSet() }
+                val drops = entry.dropsToSave()
+                val sets = kept.mapIndexedNotNull { index, set -> set.toSet()?.copy(drop = drops[index]) }
                 if (sets.size != kept.size) return null
                 WorkoutExerciseInputDto(entry.exercise.id, sets)
             }
@@ -208,6 +226,7 @@ internal fun savedWorkoutDraft(workout: WorkoutDto, openedAt: Instant, timeZone:
         saved.sets.forEach { set ->
             entry.sets += SetDraft(exercise.bodyweight).apply {
                 reps = set.reps.toString()
+                drop = set.drop
                 weight = set.weightKg.let { if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString() }
             }
         }

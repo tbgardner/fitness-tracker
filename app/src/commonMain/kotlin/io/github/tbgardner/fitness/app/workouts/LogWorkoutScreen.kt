@@ -2,15 +2,21 @@
 
 package io.github.tbgardner.fitness.app.workouts
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -25,10 +31,28 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.LocalClock
@@ -201,7 +225,7 @@ internal fun LogWorkoutScreen(
                 (
                     { set ->
                         changed()
-                        entry.sets.remove(set)
+                        entry.removeSet(set)
                     }
                     )
             },
@@ -367,6 +391,7 @@ private fun ExerciseEntry(
                     onRemoveSet?.takeIf {
                         enabled
                     }?.let { remove -> { remove(set) } },
+                    nextIsDrop = entry.sets.getOrNull(index + 1)?.drop == true,
                 )
             } else {
                 // A previous set with no set entered yet: its cell alone, in the first column.
@@ -379,6 +404,7 @@ private fun ExerciseEntry(
                     PreviousCell(index + 1, previousSets[index], Modifier.weight(1f))
                     Spacer(Modifier.weight(1f))
                     Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.width(DROP_WIDTH))
                 }
             }
         }
@@ -391,6 +417,12 @@ private fun ExerciseEntry(
 
 /** The width of the set number that starts a row. */
 private val NUMBER_WIDTH = 20.dp
+
+/** The width of the slot at the end of a set row that holds "Drop"; set 1 leaves it empty so that the fields line up. */
+private val DROP_WIDTH = 64.dp
+
+/** Half the height of a set number's digits, plus a little air: the line to the set above stops this far from the middle of a number. */
+private val NUMBER_CLEARANCE = 12.dp
 
 /** The gap between the three columns of a set row. */
 private val COLUMN_GAP = 8.dp
@@ -409,6 +441,7 @@ private fun PreviousColumn(content: @Composable () -> Unit) {
         Box(Modifier.weight(1f)) { content() }
         Spacer(Modifier.weight(1f))
         Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(DROP_WIDTH))
     }
 }
 
@@ -420,6 +453,7 @@ private fun SetColumnHeadings(bodyweight: Boolean) {
         ColumnHeading("Previous", Modifier.weight(1f))
         ColumnHeading("Reps", Modifier.weight(1f))
         ColumnHeading(if (bodyweight) "+ kg" else "kg", Modifier.weight(1f))
+        Spacer(Modifier.width(DROP_WIDTH))
     }
 }
 
@@ -462,43 +496,121 @@ private fun SetRow(
     onChange: () -> Unit,
     onLeave: () -> Unit,
     onRemove: (() -> Unit)?,
+    nextIsDrop: Boolean,
 ) {
     val leave = leaveWhenFocusLost(onLeave)
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
+    val lineColour = AppTheme.accent
+    // The height of the row proper: the number is centred in it. What follows the row (the remove button, the field messages) lies
+    // between this number and the next one, and the line crosses it.
+    var rowHeight by remember { mutableStateOf(0) }
+    Column(
+        modifier = Modifier.fillMaxWidth().drawBehind {
+            // A drop's number is joined to the number above by a line in the accent colour (UXD-005 §3): from the middle of the
+            // number above, through the gap and whatever lies between, to this number; the digits themselves are left clear.
+            val x = NUMBER_WIDTH.toPx() / 2
+            val centre = rowHeight / 2f
+            val clear = NUMBER_CLEARANCE.toPx()
+            val stroke = 2.dp.toPx()
+            if (set.drop) drawLine(lineColour, Offset(x, -COLUMN_GAP.toPx()), Offset(x, centre - clear), stroke)
+            if (nextIsDrop) drawLine(lineColour, Offset(x, centre + clear), Offset(x, size.height + COLUMN_GAP.toPx()), stroke)
+        },
     ) {
-        SetNumber(number)
-        PreviousCell(number, previous, Modifier.weight(1f))
-        LabelledField(
-            ScreenLabels.reps(exerciseName, number),
-            set.reps,
-            {
-                set.reps = it
-                onChange()
-            },
-            KeyboardType.Number,
-            modifier = Modifier.weight(1f).then(leave),
-            errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
-            drawCaption = false,
-        )
-        LabelledField(
-            if (set.bodyweight) ScreenLabels.addedWeight(exerciseName, number) else ScreenLabels.weight(exerciseName, number),
-            set.weight,
-            {
-                set.weight = it
-                onChange()
-            },
-            KeyboardType.Decimal,
-            modifier = Modifier.weight(1f).then(leave),
-            errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
-            drawCaption = false,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().onSizeChanged { rowHeight = it.height },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
+        ) {
+            SetNumber(number)
+            PreviousCell(number, previous, Modifier.weight(1f))
+            LabelledField(
+                ScreenLabels.reps(exerciseName, number),
+                set.reps,
+                {
+                    set.reps = it
+                    onChange()
+                },
+                KeyboardType.Number,
+                modifier = Modifier.weight(1f).then(leave),
+                errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
+                drawCaption = false,
+            )
+            LabelledField(
+                if (set.bodyweight) ScreenLabels.addedWeight(exerciseName, number) else ScreenLabels.weight(exerciseName, number),
+                set.weight,
+                {
+                    set.weight = it
+                    onChange()
+                },
+                KeyboardType.Decimal,
+                modifier = Modifier.weight(1f).then(leave),
+                errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
+                drawCaption = false,
+            )
+            // From set 2 on (CP-005/BR-5, US-5.AC-4); set 1 keeps the slot empty.
+            if (number >= 2) {
+                DropButton(ScreenLabels.dropOf(exerciseName, number), set.drop) {
+                    set.drop = !set.drop
+                    onChange()
+                }
+            } else {
+                Spacer(Modifier.width(DROP_WIDTH))
+            }
+        }
+        if (onRemove != null) TextButton(ScreenLabels.removeSet(exerciseName, number), onClick = onRemove)
+        if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
+        if (set.weightError) Message(Res.string.workout_error_weight, isError = true)
     }
-    if (onRemove != null) TextButton(ScreenLabels.removeSet(exerciseName, number), onClick = onRemove)
-    if (set.repsError) Message(Res.string.workout_error_reps, isError = true)
-    if (set.weightError) Message(Res.string.workout_error_weight, isError = true)
+}
+
+/** "Drop", a button that is on or off: on, it has a 2 dp accent border (UXD-005 §3); the on state is also in the accessibility tree. */
+@Composable
+private fun DropButton(label: String, on: Boolean, onToggle: () -> Unit) {
+    val shape = RoundedCornerShape(AppTheme.cornerSmall)
+    var focused by remember { mutableStateOf(false) }
+    val focusColour = AppTheme.focus
+    Box(
+        modifier = Modifier
+            .width(DROP_WIDTH)
+            .drawBehind {
+                // The keyboard focus ring: 2 dp in the focus colour, just outside the button.
+                if (focused) {
+                    val outset = 3.dp.toPx()
+                    drawRoundRect(
+                        focusColour,
+                        Offset(-outset, -outset),
+                        Size(size.width + 2 * outset, size.height + 2 * outset),
+                        CornerRadius(AppTheme.cornerSmall.toPx() + outset),
+                        style = Stroke(2.dp.toPx()),
+                    )
+                }
+            }
+            .heightIn(min = AppTheme.touchTargetMin)
+            .clip(shape)
+            .background(AppTheme.surfaceRaised, shape)
+            .border(if (on) 2.dp else 1.dp, if (on) AppTheme.accent else AppTheme.border, shape)
+            // Not `toggleable`: pressing it must not take the focus from the field being edited, or leaving that field would add
+            // the next set under the set the user is marking (CP-005/US-2). The keyboard still reaches it through the focus.
+            .onKeyEvent { event ->
+                val toggles = event.key == Key.Enter || event.key == Key.Spacebar
+                if (toggles && event.type == KeyEventType.KeyUp) onToggle()
+                toggles
+            }
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .pointerInput(on) { detectTapGestures { onToggle() } }
+            .semantics {
+                contentDescription = label
+                role = Role.Switch
+                toggleableState = if (on) ToggleableState.On else ToggleableState.Off
+                onClick {
+                    onToggle()
+                    true
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText("Drop", style = AppTheme.bodyStrong.toTextStyle(if (on) AppTheme.accent else AppTheme.text))
+    }
 }
 
 @Composable
