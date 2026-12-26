@@ -217,6 +217,12 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         }
     }
 
+    /** Closes the keyboard and presses "Save workout", without waiting for the save to end (TC-3.2.1 waits for the mark itself). */
+    fun pressSaveWithoutWaiting() {
+        closeKeyboard()
+        press(SAVE_WORKOUT)
+    }
+
     private fun closeKeyboard() {
         // The keyboard is only closed when shown: the back key would leave the screen when it is not.
         if (shell("dumpsys input_method").contains("mInputShown=true")) {
