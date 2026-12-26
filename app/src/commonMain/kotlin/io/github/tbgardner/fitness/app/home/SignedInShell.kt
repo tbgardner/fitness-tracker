@@ -100,10 +100,13 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                 apiClient,
                 email,
                 deleteWarning,
-                onDeleted = onSignOut,
+                // Once the server has accepted the deletion, the account's drafts are removed from the device, then the session
+                // ends (CP-005/US-1.AC-8). A failed deletion keeps them.
+                onDeleted = {
+                    keeper.clearAll()
+                    onSignOut()
+                },
                 onCancel = { emailToDelete = null },
-                // The account's drafts are removed from the device with the request (CP-005/US-1.AC-8).
-                onRequested = keeper::clearAll,
             )
         }
         return
