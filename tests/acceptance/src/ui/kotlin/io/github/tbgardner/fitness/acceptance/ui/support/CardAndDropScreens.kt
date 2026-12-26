@@ -135,7 +135,11 @@ class CardApi(val custom: MutableList<ExerciseDto> = mutableListOf(), val workou
                                     w.exercises.map { it.exerciseName },
                                 )
                             }
-                            respond(ApiJson.encodeToString(ListSerializer(WorkoutSummaryDto.serializer()), summaries), HttpStatusCode.OK, json)
+                            respond(
+                                ApiJson.encodeToString(ListSerializer(WorkoutSummaryDto.serializer()), summaries),
+                                HttpStatusCode.OK,
+                                json,
+                            )
                         }
                         id != null && request.method == HttpMethod.Get ->
                             workouts.firstOrNull { it.id == id }?.let { respond(ApiJson.encodeToString(it), HttpStatusCode.OK, json) }
@@ -218,8 +222,9 @@ fun ComposeUiTest.assertSet(exercise: String, n: Int, reps: Int, weightKg: Int) 
 }
 
 /** The sets of [exercise] shown: how many sets have their reps field. */
-fun ComposeUiTest.setCountOf(exercise: String): Int =
-    (1..60).count { onAllNodes(hasSetTextAction() and hasContentDescriptionOrText(WorkoutTexts.reps(exercise, it))).fetchSemanticsNodes().isNotEmpty() }
+fun ComposeUiTest.setCountOf(exercise: String): Int = (1..60).count {
+    onAllNodes(hasSetTextAction() and hasContentDescriptionOrText(WorkoutTexts.reps(exercise, it))).fetchSemanticsNodes().isNotEmpty()
+}
 
 private fun hasContentDescriptionOrText(label: String) = hasText(label) or hasContentDescription(label)
 
@@ -248,15 +253,16 @@ fun ComposeUiTest.cardReading(name: String): CardReading {
 /** The names of the catalogue's exercises (and [extra]) that are listed as cards now, scrolling the list to each when needed. */
 fun ComposeUiTest.listedCards(extra: List<String> = emptyList()): List<String> = (CARD_CATALOGUE.map { it.name } + extra).filter { name ->
     fun composed() = onAllNodes(cardMatcher(name)).fetchSemanticsNodes().isNotEmpty()
-    composed() || onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().indices.any { index ->
-        try {
-            onAllNodes(hasScrollToNodeAction())[index].performScrollToNode(cardMatcher(name))
-            waitForIdle()
-            composed()
-        } catch (_: AssertionError) {
-            false
+    composed() ||
+        onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().indices.any { index ->
+            try {
+                onAllNodes(hasScrollToNodeAction())[index].performScrollToNode(cardMatcher(name))
+                waitForIdle()
+                composed()
+            } catch (_: AssertionError) {
+                false
+            }
         }
-    }
 }.sorted()
 
 /** How many pixels of the muscle picture have the colour of each group at full strength and at the secondary strength. */
@@ -297,7 +303,8 @@ fun ComposeUiTest.pictureColours(name: String): PictureColours {
 
     val masks = onAllNodes(
         SemanticsMatcher("a text or a control of the card") { node ->
-            node.id != cardId && area.contains(node.boundsInRoot.center) &&
+            node.id != cardId &&
+                area.contains(node.boundsInRoot.center) &&
                 (node.config.contains(SemanticsProperties.Text) || node.config.contains(SemanticsActions.OnClick))
         },
         useUnmergedTree = true,

@@ -7,7 +7,6 @@ import androidx.compose.ui.test.runComposeUiTest
 import io.github.tbgardner.fitness.acceptance.ui.support.CARD_CATALOGUE
 import io.github.tbgardner.fitness.acceptance.ui.support.CardApi
 import io.github.tbgardner.fitness.acceptance.ui.support.CardTexts
-import io.github.tbgardner.fitness.acceptance.ui.support.FixedTime
 import io.github.tbgardner.fitness.acceptance.ui.support.assertPicture
 import io.github.tbgardner.fitness.acceptance.ui.support.cardReading
 import io.github.tbgardner.fitness.acceptance.ui.support.cardReadings
