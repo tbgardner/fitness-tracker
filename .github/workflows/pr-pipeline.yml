@@ -394,9 +394,20 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint" -color
       - name: shellcheck (release scripts)
-        run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh
+        run: shellcheck .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
+      # PLAN-004/TASK-14: the configuration the deploy passes to the app builds, run on sample stack outputs.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - name: Install the infra dependencies
+        working-directory: infra
+        run: npm ci
+      - name: Stack configuration for the app builds (sample outputs)
+        run: .github/scripts/test-stack-config.sh
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
