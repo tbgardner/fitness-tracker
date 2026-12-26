@@ -1,0 +1,43 @@
+id: GATE-FLC-077-v1-r1
+type: gate
+artifact: FLC-077
+version: 1
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (sdlc/run flc), change by the coding agent
+outcome: approve
+summary: 'Checked the record against the Fast lane rules 1-7 and the template, and its change (git diff origin/main...HEAD)
+  as the review agent would. Type maintenance is right: test tooling only, no product code, contract, data model or NFR. The
+  diff stays in the record and tests/acceptance-helper/** (COMP-11), does the eight steps of task.change and nothing else,
+  and matches the integration level''s ProviderAccounts.resetToNotAccepted (same user names TestGoogle_/TestApple_ + id, same
+  two AWS calls). The test role already has AdminDeleteUserAttributes and DeleteItem (infra/lib/test-role.ts:97,103), so no
+  cost, account, secret or platform setting is added; the resets touch only two fixed dev test accounts, never delete a user,
+  and never run in production. :acceptance-helper-server:test (HelperServiceTest 25/25, InMemoryApiTest 2/2), :acceptance-helper-client:jvmTest
+  and ktlint of both modules pass here. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.definition_of_done 6-7
+  text: 'The last two DoD items (TASK-13''s Given calling helper.resetProviderNotice on the browser and Android rows; closing
+    Q-TASK-13-1 on TASK-13''s change request) can only be met after the merge, in TASK-13. They are checkable there, so they
+    don''t block.
+
+    '
+  fix: None needed; sdlc/run done FLC-077 waits for them.
+- id: G-2
+  severity: minor
+  where: tests/acceptance-helper/server/src/main/kotlin/.../standin/StandInState.kt (StandInUser.privacyVersion)
+  text: 'privacyVersion becomes a plain var written under StandInState''s lock but read by the stand-in''s request threads
+    without it. In the tests'' sequence (reset in the Given, then sign in) this is harmless; @Volatile would make the visibility
+    explicit.
+
+    '
+  fix: 'Optional: mark the field @Volatile.'
+earlier_findings: []
+needs_human: null

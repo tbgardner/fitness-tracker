@@ -939,3 +939,18 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/739
   status: to_confirm
   risk: unsettled question
+- id: D-71
+  at: '2026-12-26T06:33:31Z'
+  kind: gate_approval
+  subject: FLC-077 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the Fast lane rules 1-7 and the template,
+    and its change (git diff origin/main...HEAD) as the review agent would. Type maintenance is right: test tooling only,
+    no product code, contract, data model or NFR. The diff stays in the record and tests/acceptance-helper/** (COMP-11), does
+    the eight steps of task.change and nothing else, and matches the integration level''s ProviderAccounts.resetToNotAccepted
+    (same user names TestGoogle_/TestApple_ + id, same two AWS calls). The test role already has AdminDeleteUserAttributes
+    and DeleteItem (infra/lib/test-role.ts:97,103), so no cost, account, secret or platform setting is added; the resets touch
+    only two fixed dev test accounts, never delete a user, and never run in production. :acceptance-helper-server:test (HelperServiceTest
+    25/25, InMemoryApiTest 2/2), :acceptance-helper-client:jvmTest and ktlint of both modules pass here. Approve.'
+  link: sdlc/reviews/gates/FLC-077-v1-r1.yaml
+  status: to_confirm
+  task: TASK-13

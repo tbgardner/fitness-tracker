@@ -6,6 +6,7 @@ import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
 import io.github.tbgardner.fitness.acceptance.helper.HelperResponse
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
+import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
 import io.github.tbgardner.fitness.acceptance.helper.StoredCode
 
 /** The dev code catcher's table (DES-001 §10), read with dynamodb:Query only. */
@@ -28,11 +29,20 @@ fun interface WorkoutLogger {
 }
 
 /**
- * Removes a fixed test account's data except its profile (FLC-046): in dev the items of its partition in the data table, in the
+ * Removes a fixed test account's data except its profile (FLC-046; the account by its user name: the email, or a provider account's
+ * `TestGoogle_<id>` or `TestApple_<id>`, FLC-077): in dev the items of its partition in the data table, in the
  * stand-in its in-memory data. Returns how many items were removed; 0 when the account has none, or no account.
  */
 fun interface UserDataReset {
     fun reset(email: String): Int
+}
+
+/**
+ * Resets the provider user [username] (`TestGoogle_<id>`, `TestApple_<id>`) to "not accepted" (FLC-077, ARCH-004 D-8): its accepted
+ * privacy-notice version and its profile go, the user stays. Returns how many of the two were removed; 0 when there is no such user.
+ */
+fun interface ProviderNoticeReset {
+    fun reset(username: String): Int
 }
 
 /**
@@ -70,6 +80,7 @@ class HelperService(
     private val signUps: SignUpCount? = null,
     /** The access code of the stand-in provider's page (ARCH-004 D-8); null where there is none. */
     private val providerAccessCode: (() -> String)? = null,
+    private val providerNotice: ProviderNoticeReset? = null,
 ) {
     fun handle(request: HelperRequest): HelperResponse = when (request.op) {
         HelperProtocol.OP_PING -> HelperResponse(ok = true)
@@ -132,7 +143,25 @@ class HelperService(
             val read = providerAccessCode ?: return HelperResponse(ok = false, error = "testProviderAccessCode is not configured")
             HelperResponse(ok = true, code = read())
         }
+        HelperProtocol.OP_RESET_PROVIDER_NOTICE -> withNoticeStepAccount(request) { username ->
+            val reset = providerNotice
+                ?: return@withNoticeStepAccount HelperResponse(ok = false, error = "resetProviderNotice is not configured")
+            HelperResponse(ok = true, removed = reset.reset(username))
+        }
+        HelperProtocol.OP_RESET_PROVIDER_USER_DATA -> withNoticeStepAccount(request) { username ->
+            val reset = userData
+                ?: return@withNoticeStepAccount HelperResponse(ok = false, error = "resetProviderUserData is not configured")
+            HelperResponse(ok = true, removed = reset.reset(username))
+        }
         else -> HelperResponse(ok = false, error = "unknown operation")
+    }
+
+    /** FLC-077: only the two notice-step accounts, matched by provider and account id together; [action] gets the user name. */
+    private inline fun withNoticeStepAccount(request: HelperRequest, action: (String) -> HelperResponse): HelperResponse {
+        val account = ProviderAccounts.noticeStep.firstOrNull {
+            it.provider.identityProvider == request.provider && it.accountId() == request.accountId
+        } ?: return HelperResponse(ok = false, error = "not a notice-step provider account: ${request.op} is only for those")
+        return action(account.userName)
     }
 
     private inline fun withTestUser(request: HelperRequest, action: (String) -> HelperResponse): HelperResponse {

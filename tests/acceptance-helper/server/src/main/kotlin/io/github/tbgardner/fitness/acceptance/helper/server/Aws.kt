@@ -9,6 +9,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.UserStatusT
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue
 import software.amazon.awssdk.services.dynamodb.model.DeleteRequest
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue
 import software.amazon.awssdk.services.dynamodb.model.WriteRequest
 
 /**
@@ -113,6 +114,40 @@ class DynamoDbUserDataReset(
         const val PROFILE_SK = "PROFILE"
         const val BATCH_SIZE = 25
         const val MAX_ATTEMPTS = 8
+    }
+}
+
+/**
+ * FLC-077: resets a provider user to "not accepted" in dev (ARCH-004 D-8), with the steps of the integration level's
+ * `ProviderAccounts.resetToNotAccepted`: AdminGetUser for the user's sub, AdminDeleteUserAttributes for `custom:privacy_version`,
+ * then DeleteItem of the profile (`USER#<sub>` / `PROFILE`). The user itself is never deleted.
+ */
+class CognitoProviderNoticeReset(
+    private val cognito: CognitoIdentityProviderClient,
+    private val userPoolId: String,
+    private val dynamoDb: DynamoDbClient,
+    private val tableName: String,
+) : ProviderNoticeReset {
+    override fun reset(username: String): Int {
+        val attributes =
+            try {
+                cognito.adminGetUser { it.userPoolId(userPoolId).username(username) }.userAttributes().associate { it.name() to it.value() }
+            } catch (_: UserNotFoundException) {
+                return 0
+            }
+        val sub = checkNotNull(attributes["sub"]) { "the user has no sub" }
+        cognito.adminDeleteUserAttributes { it.userPoolId(userPoolId).username(username).userAttributeNames(PRIVACY_VERSION) }
+        val profile =
+            dynamoDb.deleteItem {
+                it.tableName(tableName)
+                    .key(mapOf("PK" to AttributeValue.fromS("USER#$sub"), "SK" to AttributeValue.fromS("PROFILE")))
+                    .returnValues(ReturnValue.ALL_OLD)
+            }.attributes()
+        return listOf(PRIVACY_VERSION in attributes, profile.isNotEmpty()).count { it }
+    }
+
+    private companion object {
+        const val PRIVACY_VERSION = "custom:privacy_version"
     }
 }
 

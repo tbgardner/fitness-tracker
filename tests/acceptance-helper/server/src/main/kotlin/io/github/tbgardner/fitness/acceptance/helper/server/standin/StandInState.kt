@@ -17,7 +17,7 @@ class StandInUser(
     val username: String,
     val userId: String = UUID.randomUUID().toString(),
     var password: String,
-    val privacyVersion: String?,
+    var privacyVersion: String?,
     val createdAt: Instant = Instant.now(),
 ) {
     var confirmed = false
@@ -67,6 +67,12 @@ class StandInState :
         refreshTokens.values.removeAll { it == user.username }
         onDelete.forEach { it(user) }
         return true
+    }
+
+    /** FLC-077: the user has not accepted the privacy notice any more. False when there was no version, or no user. */
+    @Synchronized fun removePrivacyVersion(username: String): Boolean {
+        val user = user(username) ?: return false
+        return (user.privacyVersion != null).also { user.privacyVersion = null }
     }
 
     /** A new 6-digit code for [email], stored as the code catcher stores it (kind and a strictly increasing instant). */
