@@ -30,7 +30,11 @@ private sealed interface AuthScreen {
  * memory, never in storage or saved instance state, so an app restart always loses it (DES-001 §3.1, confirmSignUpAndSignIn).
  */
 @Composable
-internal fun AuthFlow(cognitoClient: CognitoClient, firstNotice: StringResource? = null) {
+internal fun AuthFlow(
+    cognitoClient: CognitoClient,
+    firstNotice: StringResource? = null,
+    providerSignIn: ProviderSignInLauncher = ProviderSignInLauncher.Unavailable,
+) {
     var screen by remember { mutableStateOf<AuthScreen>(AuthScreen.Login(firstNotice)) }
     when (val current = screen) {
         is AuthScreen.Login -> LoginScreen(
@@ -39,12 +43,14 @@ internal fun AuthFlow(cognitoClient: CognitoClient, firstNotice: StringResource?
             onSignUp = { screen = AuthScreen.SignUp },
             onForgotPassword = { screen = AuthScreen.ForgotPassword },
             onVerifyYourEmail = { screen = AuthScreen.VerifyYourEmail },
+            providerSignIn = providerSignIn,
         )
         AuthScreen.SignUp -> SignUpScreen(
             cognitoClient = cognitoClient,
             onSignedUp = { email, password -> screen = AuthScreen.CodeEntry(email, password) },
             onLogIn = { screen = AuthScreen.Login() },
             onForgotPassword = { screen = AuthScreen.ForgotPassword },
+            providerSignIn = providerSignIn,
         )
         is AuthScreen.CodeEntry -> CodeEntryScreen(
             cognitoClient = cognitoClient,

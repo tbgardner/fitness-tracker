@@ -1,0 +1,87 @@
+id: REV-TASK-15-r1
+type: review
+task: PLAN-004/TASK-15
+change_request: "pull request #755"
+commit: "fc18f585bf4282604d9cc7d5aa885228c23417f3"
+round: 1
+date: 2026-12-25
+packet: "8032887b4b5801675bbcbd099bce226a9fbedd7d655c2e48eaabac528083382b"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Android and web builds": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)", "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # the task assigns no cases; acceptance gate success
+  contract: pass           # check-contracts.py (sdlc validators job); contracts/ARCH-004.openapi.yaml is byte-identical to sdlc/artifacts/social-sign-in/ARCH-004.openapi.yaml (diff run locally: no output)
+  security_scan: pass      # no separate job reported; pr-pipeline success
+  scope: pass              # 9 paths: backend/* and backend/.../backend/api/** (COMP-6), shared/** (COMP-1), contracts/** (COMP-11); no tests/acceptance/src change
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # the task covers no AC
+  test_cases: []            # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "contracts/ARCH-004.openapi.yaml:141-149 (PrivacyNoticeRequired) and :42-43 (403 on getProfile), an exact copy of the approved delta"
+        - "backend/src/test/kotlin/io/github/tbgardner/fitness/backend/api/MergedOpenApi.kt:27-31 adds the delta's components.responses.PrivacyNoticeRequired to the merged document"
+        - "This task only lays the groundwork. Accepting 403 on every non-exempt operation belongs to TASK-17 and TASK-18 (see F-3)."
+    - id: D-5
+      verdict: met
+      evidence:
+        - "contracts/ARCH-004.openapi.yaml:174-180 (AccountDeletionRequest.confirmation) and :195-210 (Error enum without EMAIL_MISMATCH, with CONFIRMATION_MISMATCH and PRIVACY_NOTICE_REQUIRED)"
+        - "MergedOpenApi.kt:27-31 (both modules): the delta's schemas replace the product's ones by name, so the merged AccountDeletionRequest and Error follow D-5"
+  findings:
+    - id: F-1
+      severity: major
+      about: "DoD 2; backend/src/test/kotlin/io/github/tbgardner/fitness/backend/api/MergedOpenApiTest.kt:14-24 and shared/src/jvmTest/kotlin/io/github/tbgardner/fitness/shared/api/MergedOpenApiTest.kt:14-24"
+      text: >-
+        DoD 2 asks for a test that shows an operation of the delta replacing the product one. operationOfTheDeltaReplacesTheProductOne
+        doesn't show that. In contracts/openapi.yaml:31-45 the product's requestAccountDeletion already has operationId
+        requestAccountDeletion and a requestBody $ref to AccountDeletionRequest, so the first two assertions also pass on the
+        unmerged document. The `confirmation` assertion proves that components are replaced, not operations. The
+        privacy-notice assertion proves that an operation is added. If the path loop (MergedOpenApi.kt:23-26) kept existing
+        methods, for example set only when absent, every assertion would still pass.
+      suggestion: >-
+        Assert on something that differs between the two definitions of the operation: for example, that the merged
+        /profile/deletion post equals the delta's node; that its x-sdlc-covers contains CP-004/US-6.AC-1 and not
+        CP-001/US-3.AC-1; or that its '202' response has a schema (the product's has only a description). Also add a check
+        that the product document still has the old definition, so the test shows a real replacement. Do it in both modules.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "MergedOpenApi.kt:12 (both modules)"
+      text: "The KDoc says the delta's info and servers win, but the code at line 20 also replaces security."
+      suggestion: "Name security in the KDoc, as the handover's SA-7 note already does."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "ARCH-004 §6 / D-4 and the merged document"
+      text: >-
+        The coder already noted this under noticed. The merged document declares the shared PrivacyNoticeRequired response, but
+        not 403 on the operations the delta doesn't list. This matches the approved delta, which says D-4 "adds the one 403 to
+        them" without listing them. TASK-17 and TASK-18 must accept 403 on every operation except acceptPrivacyNotice and
+        requestAccountDeletion, as D-4 says contract tests do.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "MergedOpenApi.kt in backend and shared"
+      text: >-
+        The loader is copied into both modules' test sources. The task asks for a loader in each module's test support, and
+        there is no shared test-fixtures module, so the copy is acceptable. The two copies must be kept the same.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

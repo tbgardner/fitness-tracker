@@ -20,13 +20,15 @@ import io.github.tbgardner.fitness.app.ui.Title
 import io.github.tbgardner.fitness.shared.api.AccountDeletionRequestDto
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.validation.isDeletionConfirmed
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * The confirmation of account deletion (SPEC-001/US-3.AC-2): "Confirm deletion" can be pressed only once the user has typed
- * [accountEmail], exactly as requestAccountDeletion compares it. [onDeleted] is called when the API has accepted the
+ * The confirmation of account deletion (CP-004/BR-6, ARCH-004 D-5): "Confirm deletion" can be pressed only once the user has typed
+ * the word DELETE in any capitalisation, checked by the validator of COMP-1 that requestAccountDeletion uses too, and the text is
+ * sent as typed. [accountEmail] is only shown. [onDeleted] is called when the API has accepted the
  * deletion. While the request runs it can't be left, so that its answer is not lost; after a failure the user can try again
  * (DES-001 §9 "Failed account deletions": a repeated request is accepted).
  *
@@ -48,16 +50,14 @@ internal fun DeleteAccountConfirmation(
     var failure by remember { mutableStateOf<StringResource?>(null) }
     var deleting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    // A space that a keyboard's suggestion leaves around the address is not part of it.
-    val address = typed.trim()
-    val confirmed = address == accountEmail
+    val confirmed = isDeletionConfirmed(typed)
 
     fun delete() {
         failure = null
         deleting = true
         scope.launch {
             try {
-                apiClient.requestAccountDeletion(AccountDeletionRequestDto(address))
+                apiClient.requestAccountDeletion(AccountDeletionRequestDto(typed))
                 onDeleted()
             } catch (e: CancellationException) {
                 throw e
@@ -75,7 +75,7 @@ internal fun DeleteAccountConfirmation(
     Title(ScreenLabels.DELETE_YOUR_ACCOUNT)
     Message(warning, isError = false)
     Line(accountEmail)
-    LabelledField(ScreenLabels.CONFIRM_YOUR_EMAIL, typed, { typed = it }, KeyboardType.Email)
+    LabelledField(ScreenLabels.TYPE_DELETE_TO_CONFIRM, typed, { typed = it }, KeyboardType.Text)
     PrimaryButton(ScreenLabels.CONFIRM_DELETION, enabled = confirmed && !deleting, onClick = ::delete)
     TextButton(ScreenLabels.CANCEL, enabled = !deleting, onClick = onCancel)
     failure?.let { Message(it, isError = true) }

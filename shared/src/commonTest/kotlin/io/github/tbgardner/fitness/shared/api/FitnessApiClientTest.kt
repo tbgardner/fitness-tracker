@@ -128,14 +128,38 @@ class FitnessApiClientTest {
     }
 
     @Test
-    fun requestsAccountDeletion() = runTest {
-        client { respond("", HttpStatusCode.Accepted) }.use {
-            it.requestAccountDeletion(AccountDeletionRequestDto(confirmEmail = "test.user@example.com"))
-        }
+    fun requestsAccountDeletionWithTheConfirmationWord() = runTest {
+        val accepted =
+            client { respondJson("""{"appleAccessRemoved":false}""", HttpStatusCode.Accepted) }.use {
+                it.requestAccountDeletion(AccountDeletionRequestDto(confirmation = "delete"))
+            }
         val request = requests.single()
         assertEquals(HttpMethod.Post, request.method)
         assertEquals("/profile/deletion", request.url.encodedPath)
-        assertEquals("""{"confirmEmail":"test.user@example.com"}""", (request.body as TextContent).text)
+        assertEquals("""{"confirmation":"delete"}""", (request.body as TextContent).text)
+        assertEquals(AccountDeletionAcceptedDto(appleAccessRemoved = false), accepted)
+    }
+
+    @Test
+    fun acceptsThePrivacyNotice() = runTest {
+        val profile =
+            client { respondJson(profileJson) }.use { it.acceptPrivacyNotice(AcceptPrivacyNoticeRequestDto("2026-11-01")) }
+        val request = requests.single()
+        assertEquals(HttpMethod.Put, request.method)
+        assertEquals("/profile/privacy-notice", request.url.encodedPath)
+        assertEquals("""{"privacyNoticeVersion":"2026-11-01"}""", (request.body as TextContent).text)
+        assertEquals("2026-11-01", profile.privacyNoticeVersion)
+    }
+
+    @Test
+    fun throwsThePrivacyNoticeRequiredErrorForA403() = runTest {
+        val errorJson = """{"code":"PRIVACY_NOTICE_REQUIRED","message":"The privacy notice is not accepted"}"""
+        val e =
+            assertFailsWith<ApiException> {
+                client { respondJson(errorJson, HttpStatusCode.Forbidden) }.use { it.getProfile() }
+            }
+        assertEquals(403, e.status)
+        assertEquals(ErrorDto(ErrorCode.PRIVACY_NOTICE_REQUIRED, "The privacy notice is not accepted"), e.error)
     }
 
     @Test

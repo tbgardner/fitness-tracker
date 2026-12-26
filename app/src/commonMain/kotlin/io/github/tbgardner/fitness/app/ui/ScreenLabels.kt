@@ -16,6 +16,11 @@ object ScreenLabels {
     const val SIGN_UP = "Sign up"
     const val LOG_IN = "Log in"
     const val LOG_OUT = "Log out"
+
+    /** The provider buttons and the divider under them (ARCH-004 §3.2). */
+    const val CONTINUE_WITH_APPLE = "Continue with Apple"
+    const val CONTINUE_WITH_GOOGLE = "Continue with Google"
+    const val OR = "or"
     const val FORGOT_PASSWORD = "Forgot password"
     const val VERIFY = "Verify"
     const val VERIFY_YOUR_EMAIL = "Verify your email"
@@ -92,7 +97,9 @@ object ScreenLabels {
     fun muscleGroup(group: MuscleGroup) = group.name.lowercase().replaceFirstChar { it.uppercase() }
 
     const val DELETE_ACCOUNT = "Delete account"
-    const val CONFIRM_YOUR_EMAIL = "Confirm your email"
+
+    /** The field of the deletion confirmation (ARCH-004 §3.2; replaces "Confirm your email"). */
+    const val TYPE_DELETE_TO_CONFIRM = "Type DELETE to confirm"
     const val CONFIRM_DELETION = "Confirm deletion"
 
     /** The heading of the deletion confirmation (SA-1, for DES-001 §3.2's next version). */

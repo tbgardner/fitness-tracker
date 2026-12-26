@@ -25,7 +25,15 @@ enum class PageAction(val value: String) { SIGN_IN("signin"), CANCEL("cancel"), 
  * What a tester types on the stand-in's page (ARCH-004 D-8): the account id, the email, "Email is verified" and, for Apple, "Hide my
  * email" (then the page returns `<id>@privaterelay.example.com`).
  */
-data class StandInAccount(val accountId: String, val email: String, val emailVerified: Boolean = true, val hideEmail: Boolean = false) {
+data class StandInAccount(
+    val accountId: String,
+    val email: String,
+    val emailVerified: Boolean = true,
+    val hideEmail: Boolean = false,
+    /** Claims a real provider gives besides the email (TC-1.5.1: "Test Provider" and a picture address); null posts none. */
+    val name: String? = null,
+    val picture: String? = null,
+) {
     /** Never shows the email: CI logs are public (CP-004/NFR-2). */
     override fun toString(): String = "StandInAccount(accountId=$accountId)"
 }
@@ -120,6 +128,8 @@ class StandInPageDriver {
         fields += "accessCode" to StandInAccessCode.read()
         if (account.emailVerified) fields += "verified" to "on"
         if (account.hideEmail) fields += "hide" to "on"
+        account.name?.let { fields += "name" to it }
+        account.picture?.let { fields += "picture" to it }
         fields += "action" to action.value
         val body = fields.joinToString("&") { (name, value) -> "${enc(name)}=${enc(value)}" }
         return page.resolve(unescape(formAction)) to body

@@ -1,0 +1,66 @@
+id: REV-TASK-37-r1
+type: review
+task: PLAN-004/TASK-37
+change_request: "pull request #768"
+commit: "b807b6f8f1667d782166a1dc628a0ea64f3ad616"
+round: 1
+date: 2026-12-26
+packet: "9d659fb831835c356f821d8b2b0c52cf243835ae2543a171cafc352a2cca67b9"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; CDK synth and diff: success
+  tests: pass              # Kotlin unit tests; Acceptance gate (unit, contract, ui, infra): success
+  cases: pass              # the task has no cases; Acceptance gate success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success (no separate failing job)
+  scope: pass              # diff touches infra/lib/observability/** and infra/test/observability/** only (COMP-10); "Which parts changed": success
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: D-8
+      verdict: met
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:164-187: a MetricFilter on the stand-in's log group and the alarm fitness-dev-test-provider-cap-reached (Sum > 0 in 5 minutes), built with the shared addAlarm. The alarm notifies the alert topic, like the other alarms."
+        - "infra/lib/observability/fitness-observability.ts:60 TEST_PROVIDER_CAP_LOG_MARKER equals backend/src/main/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProvider.kt:29 CAP_REACHED_LOG_MARKER. TestProvider.kt:179-184 logs it on Admission.Refused, so the alarm fires on the sign-in the cap refuses."
+        - "infra/lib/observability/fitness-observability.ts:253 wires stack.testProvider?.logGroup. testProvider is built only in dev (infra/lib/fitness-stack.ts:81), and its function logs to that group (infra/lib/identity/test-provider/test-provider.ts:67,99)."
+        - "infra/test/observability/fitness-observability.test.ts:71-94 'observability of dev alarms when the stand-in reaches its monthly cap, in dev only': it checks the filter (log group Ref, pattern, namespace, metric, value) and the alarm (name, metric, statistic, threshold, actions) in dev. In prod it checks there is no MetricFilter and no 'test-provider-cap' anywhere in the template."
+        - "infra/test/observability/fitness-observability.test.ts:30: the alarm-list test expects the new alarm in dev only, with AlarmActions = [alert topic]."
+    - id: CP-004/NFR-1
+      verdict: met
+      evidence:
+        - "ARCH-004 §11.2 guard: 'the alarm of COMP-10 fires'. This is delivered by the alarm above. §11.1 counts one alarm, ≈ $0.10/month, and the change adds exactly one."
+  findings:
+    - id: F-1
+      severity: note
+      about: "infra/lib/observability/fitness-observability.ts:169,176"
+      text: "The new metric reuses DELETION_START_FAILED_NAMESPACE ('Fitness'), whose name speaks of deletions. The value is right. The coder listed it as an SA-7 choice."
+      suggestion: "Later, a neutral alias such as FITNESS_METRIC_NAMESPACE would read better. No change needed now."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "ARCH-004 D-8 (dev-destructive pre-check)"
+      text: "The alarm fires only when the stand-in refuses a sign-in. The dev-destructive job's 'fewer than 6 units left, don't start' pre-check doesn't log the marker, so a skipped run raises no alarm. That matches D-8, which ties the alarm to the refusal. Information only."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DoD: lint"
+      text: "The coder could not run eslint because infra/ has no eslint.config.*. The pipeline's lint jobs and tsc --noEmit pass. Information only."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -1,0 +1,116 @@
+id: REV-TASK-22-r1
+type: review
+task: PLAN-004/TASK-22
+change_request: "pull request #745"
+commit: "d23226a44fcc3357c0ccbb9fee1c8b17d0702c8d"
+round: 1
+date: 2026-12-25
+packet: "161ab0b1d2fdc0adcd7097cca8a4eaf57dce32d598dd8a5760bb4559420fecc3"
+agents:
+  author: "implementation-test@7 (Claude Code / Claude Opus 5.5)"
+  reviewer: "reviewer@8 (Claude Code / Claude Opus 5.5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / Claude Opus 5.5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_4_1_aProviderAccountHasNoPasswordSoALoginWithOneFailsGenerically (ProviderAccountsTest.kt:52): fixed Google account new.provider1 (tagged), password 'Correct-Horse-9', asserts AuthError.InvalidCredentials (the generic login error), no tokens and signed out, account unchanged; integration level"
+    - id: TC-1.5.1
+      verdict: not_proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_5_1_onlyTheEmailAndTheProvidersIdAreStoredFromAGoogleAccount (ProviderAccountsTest.kt:70): attribute-list and email/id parts are asserted, but the Given (a name 'Test Provider' and a photo at the provider) is never created, so the name/photo clause can't fail: F-1 (waits_on Q-TASK-22-2)"
+    - id: TC-1.5.2
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_5_2_onlyTheEmailApplesIdAndApplesRefreshTokenAreStoredFromAnAppleAccount (ProviderAccountsTest.kt:97): new.apple account, synthetic Apple federation event with a made-up refresh token (TST-004 strategy), attribute list, email, Apple id from identities, exactly one APPLETOKEN#<id>/TOKEN item holding only PK, SK, refreshToken (ARCH-004 §5 AP-8); log captured and checked for the token and the email (NFR-2). It fails on purpose until PLAN-004/TASK-29 (depends_on TASK-22, DoD 'Test cases pass: TC-1.5.1, TC-1.5.2') connects FederationTrigger (ProviderCases.kt:54), which is acceptance_support and may be filled as a harness fix"
+    - id: TC-4.5.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_4_5_1_aGoogleEmailThatIsNotVerifiedIsRefusedAndNoAccountIsMade (ProviderAccountsTest.kt:146): fixed UNVERIFIED stand-in account (emailVerified = false, PoolUsers.kt:160), asserts AuthError.ProviderFailed, no provider user, no password user, nobody logged in; first call of ARCH-004 §13 (4)"
+    - id: TC-4.6.2
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_4_6_2_aPasswordSignUpForAProviderAccountsEmailIsRefusedWithAccountExists (ProviderAccountsTest.kt:164): password 'Another-Pass-2', asserts AuthError.AccountExists, no password account for the email, same sub and identities, the new password doesn't log in. The offered 'Log in'/'Forgot password'/buttons text comes from the same result and is shown at ui by TC-4.6.1 (TST-004 strategy, SA-5)"
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_4_7_1_aResetForAProviderEmailGivesTheSameConfirmationAndSendsNothing (ProviderAccountsTest.kt:197): same CodeSent confirmation for both emails, waits for joined's reset code and then checks no new code for new.provider1, login still fails, no password account; first call of ARCH-004 §13 (6)"
+  architecture_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "ProviderCases.kt:22 PROVIDER_ACCOUNT_ATTRIBUTES = sub, email, email_verified, identities, custom:privacy_version: the mapping of D-2 plus the notice version of D-4"
+    - id: D-3
+      verdict: met
+      evidence:
+        - "TC-4.5.1 asserts refused-unverified gives ProviderFailed (ProviderAccountsTest.kt:155); TC-4.6.2 asserts the ACCOUNT_EXISTS mapping to AccountExists (ProviderAccountsTest.kt:174)"
+    - id: D-6
+      verdict: met
+      evidence:
+        - "ProviderAccountsTest.kt:112-129: event with request.attributes.tokenResponse.refresh_token and idToken.sub, token item checked under APPLETOKEN#<Apple id>"
+    - id: "ARCH-004 §13 pinned behaviours"
+      verdict: met
+      evidence:
+        - "(4) email_verified reaches the trigger: TC-4.5.1; (6) a reset for a provider-only email sends nothing: TC-4.7.1. The other pinned behaviours belong to other tasks' cases"
+    - id: "CP-004/NFR-2 log assertions (task description)"
+      verdict: not_met
+      evidence:
+        - "Only TC-1.5.2 captures a log (ProviderAccountsTest.kt:114). The deployed pre-sign-up trigger's log for TC-1.5.1, TC-4.5.1 and TC-4.6.2 is not checked (ProviderAccountsTest.kt:44): F-2 (waits_on Q-TASK-22-3)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-1.5.1; Q-TASK-22-2"
+      text: "The stand-in ignores the name and picture fields that StandInPageDriver now posts (StandInPage.kt:131-132). The authorize form handler reads only accountId, email, verified and hide (backend/.../testprovider/TestProvider.kt:156-190), and claims_supported has no name or picture (TestProvider.kt:106). So the case's Given (a Google account with the name 'Test Provider' and a photo) is never created. Then the assertions at ProviderAccountsTest.kt:87-89 can't fail: 'the name and the photo are not stored anywhere' is not proven. The TST-004 strategy (test_data) says 'TC-1.5.1 gives the stand-in's page the claims name \"Test Provider\" and a picture address', so the approved design expects the stand-in to take them. Q-TASK-22-2 was marked 'answered, blocking: no' by the author, with option (a) 'leave it'. That is no standing answer: it decides whether a case is proven, and the fix is in COMP-13's paths. It must go to the human as an open question."
+      suggestion: "Re-raise Q-TASK-22-2 as '(status: open, blocking: yes, needs_change_in: [COMP-13])': a fast-lane change makes the stand-in put the posted name and picture into the claims of the code and of the userInfo/ID token answer (TestProvider.kt:185-190, 236-254), and lists them in claims_supported. The test needs no change after that."
+      waits_on: Q-TASK-22-2
+    - id: F-2
+      severity: major
+      about: "CP-004/NFR-2; task description 'Each test that logs captures the function's log output'"
+      text: "TC-1.5.1, TC-4.5.1 and TC-4.6.2 make the deployed pre-sign-up trigger run and log (D-3: refused-unverified, ACCOUNT_EXISTS refusal, new or joined). No test checks that log for an email or a provider id. The class comment (ProviderAccountsTest.kt:44-46) reads the task as covering only functions run in the test JVM. TST-004 nfr_approach CP-004/NFR-2 asks for 'log assertions in the integration tests of the trigger ... each test captures the function's log output'. The pre-sign-up trigger's integration tests run against the deployed function, and the test role has no CloudWatch Logs read grant (no logs actions in infra/lib). The sources leave both readings open, and the second needs a change outside COMP-11's acceptance paths."
+      suggestion: "Raise Q-TASK-22-3 (blocking: yes): (1) NFR-2's log assertions cover only functions run in the test JVM, and the deployed trigger's logs are covered by the secret check and the review agents: no change. (2) The test role gets logs:FilterLogEvents on the dev pre-sign-up trigger's log group (needs_change_in: [COMP-4] or the owner of the test role), and the three tests read that log group for the test's time window and fail on the tagged email, the stand-in account id or a token. Option 2 also changes_artifact: [PLAN-004] if a task must add the grant."
+      waits_on: Q-TASK-22-3
+    - id: F-3
+      severity: minor
+      about: "ProviderAccountsTest.kt:189-191 (TC-4.6.2 cleanup)"
+      text: "The finally block deletes whatever AdminGetUser finds for the email (UserPoolAdmin.status and delete by email, DevPool.kt:44-58). The pool has email as its sign-in alias (fitness-user-pool.ts:123). If Cognito ever resolved that email to the provider user, this would delete the fixed new.provider1 account outside dev-destructive. That is the kind of deletion ARCH-004 §13 calls a review finding, and it also counts as a billed user. The comment assumes only a password account answers to the email, but no test checks that."
+      suggestion: "Delete only when the user that AdminGetUser returns has no provider prefix in its user name (ProviderAccounts.read(email)?.username not starting with TestGoogle_/TestApple_), and fail loudly otherwise."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Change request status; Q-TASK-22-1"
+      text: "Q-TASK-22-1's choice (run the federation trigger in the test JVM, connected by the trigger task) matches the TST-004 strategy and the plan: TASK-29 depends on TASK-22 and lists TC-1.5.1 and TC-1.5.2 in its definition of done. A test that stays red until its implementing task is the expected state of a test task, so 'partial' overstates it. Once F-1 and F-2 are settled, 'done' with the integration runs listed as 'not run here' would fit."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "ProviderAccountsTest.kt:132-139 (TC-1.5.2 cleanup)"
+      text: "The DeleteItem of APPLETOKEN#<id> is wrapped in runCatching. ARCH-004 §5 IAM gives the test role DeleteItem only on the profile item, so this call is probably denied and its failure hidden. It does no harm: the trigger's PutItem replaces the item, so the 'one token item' assertion holds on reruns. But it is either dead code or a grant the Architecture doesn't list."
+      suggestion: "Drop the cleanup, or add a comment that it is best-effort and the replace keeps one item."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "ProviderAccountsTest.kt:200 (TC-4.7.1)"
+      text: "joined@example.com is made by the sign-up fixture each run (verifiedAccount, SignUpFixture.kt:106), not taken from a fixed account. This stays inside the FLC-047 sign-up cap at $0, as TST-004 paid_services allows for password users."
+      suggestion: ""
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

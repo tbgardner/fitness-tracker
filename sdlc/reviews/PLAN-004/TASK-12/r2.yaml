@@ -1,0 +1,85 @@
+id: REV-TASK-12-r2
+type: review
+task: PLAN-004/TASK-12
+change_request: "pull request #753"
+commit: "6d1cc1cd7e765b92fc4740b0b4c73f2aa1421f25"
+round: 2
+date: 2026-12-25
+packet: "a5415597799c324ea966abf7a75f00132ff7575978d5ee15d1dc0e5af5435b7a"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin (iOS) skipped
+  tests: pass              # Kotlin unit tests; Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra)
+  contract: pass
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # Which parts changed: success; diff only in tests/acceptance/src/ui (COMP-11)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases:
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:54 `tst_004_tc_2_3_1 a returning Google account that accepted the notice sees the calendar and no notice step`, unchanged since round 1"
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:70 `tst_004_tc_4_1_1 ...`: the buttons are above Email and Password (assertButtonsAboveForm, lines 199-207), 48 dp touch targets and scanAccessibility, and the email login records signIn and signs the user in. The 'or' assertion is removed (F-2)"
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:88 `tst_004_tc_4_2_1 ...`: the same layout checks, then sign-up with the code 123456; the Verify button is now ScreenText.VERIFY_BUTTON (AppScreens.kt:50)"
+    - id: TC-4.4.2
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:113 `tst_004_tc_4_4_2 ...`, unchanged since round 1"
+    - id: TC-4.6.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:132 `tst_004_tc_4_6_1 ...`: uses joined@example.com and 'Another-Pass-2'; the unused ProviderOutcome.AccountExists is dropped (line 137, F-3)"
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:158 `tst_004_tc_5_1_1 the notice step has the privacy-notice checkbox, its link and a way to continue`"
+        - "the given is now a first Google sign-in: startAfterFirstGoogleSignIn (lines 193-197) starts the login screen with ProviderOutcome.NoticeRequired (ProviderScreens.kt:71) and FakeProviderApi('new.provider1@example.com', noticeAccepted = false), so getProfile answers 403 PRIVACY_NOTICE_REQUIRED (ProviderScreens.kt:157-165); it then presses the Google button"
+        - "asserts 'One more step', the checkbox with 'I accept the privacy notice', 'Read the notice' and 'Continue', and runs scanAccessibility; new.provider1 is the strategy's account for TC-5.x"
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.kt:175 `tst_004_tc_5_2_1 continuing the notice step without the box ticked is refused and the checkbox is highlighted`"
+        - "reached through the same first Google sign-in for new.provider1; after 'Continue' it asserts the notice step is still shown, assertPrivacyCheckboxHighlighted, no acceptPrivacyNotice (acceptedVersions empty) and no calendar"
+  architecture_conformance: []   # the task implements no decisions, rules, access patterns or operations
+  findings:
+    - id: F-6
+      severity: note
+      about: "ProviderButtonsUiTest.kt:199"
+      text: "The KDoc of assertButtonsAboveForm still says \"with 'or' between\", although the 'or' check was removed for F-2."
+      suggestion: "Drop the phrase from the comment the next time the file is touched."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "TC-5.1.1, TC-5.2.1 (startAfterFirstGoogleSignIn)"
+      text: "TC-2.3.1 and TC-4.4.2 depend on the later provider-client task mapping FakeCognitoClient.providerOutcome (F-5). TC-5.1.1 and TC-5.2.1 now depend on the same thing: a NoticeRequired or Success outcome must sign the session in so that the profile call returns 403. They fail today for the right reason, because the button is missing."
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "FakeCognitoClient.kt:78 (harness, acceptance_support)"
+      text: "The success check is now `(confirmSignUpAndSignInResult as? AuthResult.Success)?.value is AuthSuccess.SignedIn`, as F-4 suggested. The default is still Failure(InvalidCode), so existing tests behave as before. No case is easier to pass. Because support/** is acceptance_support, the scope rules send this file to a human reviewer."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]
