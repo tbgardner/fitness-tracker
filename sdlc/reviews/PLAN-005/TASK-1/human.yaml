@@ -1,0 +1,17 @@
+# PLAN-005/TASK-1, a human task, confirmed done by `sdlc/run confirm`: each item of its definition of done confirmed by the person who did it.
+id: CONFIRM-TASK-1
+type: human_task_confirm
+task: PLAN-005/TASK-1
+date: '2026-12-26'
+plan_version: 1
+runbook: sdlc/artifacts/logging-and-calendar/runbooks/TASK-1.md
+definition_of_done:
+- item: The Outputs table of runbooks/TASK-1.md holds three times, the phone and the
+    app version
+  confirmed: true
+findings: []
+minutes: null
+human_decision:
+  decision: done
+  by: Tiberiu Gradinariu
+  at: '2026-12-26T05:20:13Z'
