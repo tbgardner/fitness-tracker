@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
@@ -48,6 +49,7 @@ import io.github.tbgardner.fitness.app.ui.CardTitle
 import io.github.tbgardner.fitness.app.ui.ColumnHeading
 import io.github.tbgardner.fitness.app.ui.LabelledField
 import io.github.tbgardner.fitness.app.ui.Message
+import io.github.tbgardner.fitness.app.ui.PlusButton
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
@@ -60,6 +62,7 @@ import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
 import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.calculation.setText
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -268,11 +271,8 @@ private sealed interface PreviousState {
     class Found(val performance: PreviousPerformanceDto) : PreviousState
 }
 
-private fun previousCellText(set: SetDto): String {
-    val weight = set.weightKg
-    val text = if (weight == weight.toLong().toDouble()) weight.toLong().toString() else weight.toString()
-    return "${set.reps} × $text"
-}
+/** The text of a set, as on the calendar (ARCH-005 D-4): "5 × 105", "8 reps". */
+private fun previousCellText(set: SetDto): String = setText(set.reps, set.weightKg)
 
 internal val MONTH_NAMES =
     listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
@@ -304,7 +304,7 @@ private fun AddExercise(full: Boolean, enabled: Boolean, onClick: () -> Unit) {
     }
     Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester)) {
         if (full) Message(Res.string.workout_error_too_many_exercises, isError = true)
-        TextButton(ScreenLabels.ADD_EXERCISE, enabled = enabled, onClick = onClick)
+        PlusButton(ScreenLabels.ADD_EXERCISE, enabled = enabled, onClick = onClick)
     }
 }
 
@@ -346,7 +346,7 @@ private fun ExerciseEntry(
                 is PreviousState.Found -> PreviousColumn { PreviousText(previousDate(previous.performance.performedAt.dateTime.date)) }
             }
         }
-        SetColumnHeadings()
+        SetColumnHeadings(entry.exercise.bodyweight)
         // A row per set number up to the longer of the two: a previous set with no set entered yet shows alone (US-5.AC-1).
         val previousSets = (previous as? PreviousState.Found)?.performance?.sets.orEmpty()
         repeat(maxOf(entry.sets.size, previousSets.size)) { index ->
@@ -364,7 +364,12 @@ private fun ExerciseEntry(
                 )
             } else {
                 // A previous set with no set entered yet: its cell alone, in the first column.
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
+                ) {
+                    SetNumber(index + 1)
                     PreviousCell(index + 1, previousSets[index], Modifier.weight(1f))
                     Spacer(Modifier.weight(1f))
                     Spacer(Modifier.weight(1f))
@@ -373,10 +378,13 @@ private fun ExerciseEntry(
         }
         if (full) Message(Res.string.workout_error_too_many_sets, isError = true)
         Column(modifier = Modifier.bringIntoViewRequester(addSet)) {
-            TextButton(ScreenLabels.addSet(name), onClick = onAddSet)
+            PlusButton("Add set", accessibilityLabel = ScreenLabels.addSet(name), onClick = onAddSet)
         }
     }
 }
+
+/** The width of the set number that starts a row. */
+private val NUMBER_WIDTH = 20.dp
 
 /** The gap between the three columns of a set row. */
 private val COLUMN_GAP = 8.dp
@@ -391,6 +399,7 @@ private fun PreviousText(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun PreviousColumn(content: @Composable () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
+        Spacer(Modifier.width(NUMBER_WIDTH))
         Box(Modifier.weight(1f)) { content() }
         Spacer(Modifier.weight(1f))
         Spacer(Modifier.weight(1f))
@@ -399,12 +408,23 @@ private fun PreviousColumn(content: @Composable () -> Unit) {
 
 /** The headings "Previous", "Reps" and "kg" over the three columns, hidden from the accessibility tree. */
 @Composable
-private fun SetColumnHeadings() {
+private fun SetColumnHeadings(bodyweight: Boolean) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
+        Spacer(Modifier.width(NUMBER_WIDTH))
         ColumnHeading("Previous", Modifier.weight(1f))
         ColumnHeading("Reps", Modifier.weight(1f))
-        ColumnHeading("kg", Modifier.weight(1f))
+        ColumnHeading(if (bodyweight) "+ kg" else "kg", Modifier.weight(1f))
     }
+}
+
+/** The number of a set; the fields carry it in their names. */
+@Composable
+private fun SetNumber(number: Int) {
+    BasicText(
+        number.toString(),
+        modifier = Modifier.width(NUMBER_WIDTH).clearAndSetSemantics {},
+        style = AppTheme.bodyStrong.toTextStyle(AppTheme.textMuted),
+    )
 }
 
 /** The cell of set [number]'s previous performance; empty when there is none. */
@@ -423,6 +443,7 @@ private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: S
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
     ) {
+        SetNumber(number)
         PreviousCell(number, previous, Modifier.weight(1f))
         LabelledField(
             ScreenLabels.reps(exerciseName, number),
@@ -434,9 +455,10 @@ private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: S
             KeyboardType.Number,
             modifier = Modifier.weight(1f),
             errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
+            drawCaption = false,
         )
         LabelledField(
-            ScreenLabels.weight(exerciseName, number),
+            if (set.bodyweight) ScreenLabels.addedWeight(exerciseName, number) else ScreenLabels.weight(exerciseName, number),
             set.weight,
             {
                 set.weight = it
@@ -445,6 +467,7 @@ private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: S
             KeyboardType.Decimal,
             modifier = Modifier.weight(1f),
             errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
+            drawCaption = false,
         )
     }
     if (onRemove != null) TextButton(ScreenLabels.removeSet(exerciseName, number), onClick = onRemove)
