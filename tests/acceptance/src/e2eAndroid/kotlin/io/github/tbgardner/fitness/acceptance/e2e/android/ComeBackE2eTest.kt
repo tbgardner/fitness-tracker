@@ -88,11 +88,10 @@ class ComeBackE2eTest {
     }
 
     @Test
-    fun tst_005_tc_1_1_1_afterPRsInTheNavigationTheButtonSaysContinueWorkoutAndTheWorkoutIsAsEntered() =
-        comeBackCase("prs") { app ->
-            app.press(HistoryTexts.PRS)
-            app.press(HistoryTexts.CALENDAR)
-        }
+    fun tst_005_tc_1_1_1_afterPRsInTheNavigationTheButtonSaysContinueWorkoutAndTheWorkoutIsAsEntered() = comeBackCase("prs") { app ->
+        app.press(HistoryTexts.PRS)
+        app.press(HistoryTexts.CALENDAR)
+    }
 
     @Test
     fun tst_005_tc_1_1_1_afterTheAppIsClosedAndOpenedAgainTheButtonSaysContinueWorkoutAndTheWorkoutIsAsEntered() =
@@ -123,7 +122,10 @@ class ComeBackE2eTest {
                 }
 
                 // Then the saving mark goes
-                assertTrue(rule.onAllNodes(hasText("Saving workout…") or hasContentDescription("Saving workout…")).fetchSemanticsNodes().isEmpty(), "no \"Saving workout…\" is shown")
+                assertTrue(
+                    rule.onAllNodes(hasText("Saving workout…") or hasContentDescription("Saving workout…")).fetchSemanticsNodes().isEmpty(),
+                    "no \"Saving workout…\" is shown",
+                )
                 // the day shows the dot for legs and the set 5 × 100
                 app.seeInsideDay(day, "Legs dot")
                 app.selectDay(day)
@@ -132,7 +134,10 @@ class ComeBackE2eTest {
                 rule.waitUntil("the button \"Log workout\" is shown and enabled", 10_000) {
                     rule.onAllNodes(startButton(WorkoutTexts.LOG_WORKOUT) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
                 }
-                assertTrue(rule.onAllNodes(startButton(CONTINUE_WORKOUT)).fetchSemanticsNodes().isEmpty(), "no button says \"Continue workout\"")
+                assertTrue(
+                    rule.onAllNodes(startButton(CONTINUE_WORKOUT)).fetchSemanticsNodes().isEmpty(),
+                    "no button says \"Continue workout\"",
+                )
                 app.screenshot("TC-3.2.1", "android-saved-on-the-calendar")
             }
         }

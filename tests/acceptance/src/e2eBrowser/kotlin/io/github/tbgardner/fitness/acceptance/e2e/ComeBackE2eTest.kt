@@ -3,8 +3,8 @@ package io.github.tbgardner.fitness.acceptance.e2e
 import io.github.tbgardner.fitness.acceptance.e2e.support.ComeBackTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.ExerciseTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.SetToLog
-import io.github.tbgardner.fitness.acceptance.e2e.support.addSet
 import io.github.tbgardner.fitness.acceptance.e2e.support.Visitor
+import io.github.tbgardner.fitness.acceptance.e2e.support.addSet
 import io.github.tbgardner.fitness.acceptance.e2e.support.continueWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.dayCellLabel
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
@@ -66,7 +66,7 @@ class ComeBackE2eTest {
         comeBackCase("prs") { visitor, _ -> visitor.openPrsAndReturnToCalendar() }
 
     @Test
-    fun `tst_005_tc_1_1_1 after the browser tab is closed and the web app opened again the button says Continue workout and the workout is as entered`() =
+    fun `tst_005_tc_1_1_1 after the tab is closed and the web app opened again the button says Continue workout and the workout is as entered`() =
         comeBackCase("tab") { visitor, email -> visitor.closeTabAndLogInAgain(email, password) }
 
     @Test
