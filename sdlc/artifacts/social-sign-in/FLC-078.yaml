@@ -4,7 +4,7 @@ id: FLC-078
 version: 1
 type: maintenance          # test tooling and pipeline order only; no product code or behaviour changes
 title: "Let the helper clear the returning provider accounts, and run the jobs that share them one after another"
-status: approved                             # draft | in_review | approved | done | rejected
+status: done                                 # draft | in_review | approved | done | rejected — done 2026-12-26: #795 merged (abd5d28)
 resolves_questions: [PLAN-004/Q-TASK-13-2, PLAN-004/Q-TASK-13-3]
 origin: >
   Two questions of PLAN-004/TASK-13, both needs_change_in COMP-11 and blocking: yes.
