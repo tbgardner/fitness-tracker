@@ -35,7 +35,8 @@ components:
   COMP-7:                    # Database (DynamoDB)
     paths: ['infra/lib/database/**', 'infra/test/database/**']
   COMP-8:                    # Web hosting (S3 + CloudFront)
-    paths: ['infra/lib/web-hosting/**', 'infra/test/web-hosting/**', 'web/privacy/**']
+    paths: ['infra/lib/web-hosting/**', 'infra/test/web-hosting/**', 'web/privacy/**',
+            'web/sign-in/**']   # the sign-in start page (ARCH-004 D-11)
   COMP-9:                    # Email (Cognito built-in; ARCH-003: SES and the mail forwarder)
     paths: ['infra/lib/identity/email/**',
             'backend/src/*/kotlin/io/github/tbgardner/fitness/backend/mailforwarder/**']   # the forwarder's code (ARCH-003 D-6)

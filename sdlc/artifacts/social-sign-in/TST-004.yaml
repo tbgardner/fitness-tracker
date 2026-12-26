@@ -5,20 +5,20 @@
 id: TST-004
 type: test
 title: "Fiare — sign in with Apple and Google"
-version: 4
-status: approved
+version: 5
+status: in_review
 parents:
   - id: CP-004
     version: 2   # cases are written from this
   - id: ARCH-004
-    version: 4   # strategy and levels are based on this
+    version: 5   # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (test-design agent)"
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 approvals:
   cases: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-25 }       # PM
-  strategy: { by: "Tiberiu Gradinariu", at: 2026-12-26 }    # tech lead
+  strategy: { by: null, at: null }    # tech lead
 
 strategy:
   levels:
@@ -40,7 +40,7 @@ strategy:
       clients driven in the test JVM. A provider sign-in without a browser: the test calls beginProviderSignIn, follows
       Cognito's redirects over HTTP to the stand-in's page (ARCH-004/COMP-13), submits its form like a user does
       (account id, email, "Email is verified", "Hide my email", access code from the test secret), and passes the callback
-      to completeProviderSignIn. It asserts on the client's results and tokens, on AdminGetUser of the accounts (`sub`,
+      to completeProviderSignIn. The client has no start page here (ARCH-004 §3.1): the page needs a browser. It asserts on the client's results and tokens, on AdminGetUser of the accounts (`sub`,
       `identities`, `custom:privacy_version`, the attribute list), on the profile item and on the table's `APPLETOKEN#`
       items. "No second account" is asserted as the same `sub` for the password account and for the account the provider
       sign-in lands in, never as a count (Q-2). Cases that need Apple's side run the backend handler in the test JVM
@@ -71,7 +71,9 @@ strategy:
       id", "Email", "Access code", "Email is verified", "Hide my email", "Sign in", "Cancel", "Fail"). The iOS simulator
       run (nightly-ios-e2e) runs on demand only, is not part of milestone acceptance (FLC-034), and cannot drive the
       sheet: the iOS rows of the examples are confirmed by the PM's manual real-account check (Q-3). Each run saves a
-      screenshot per case. The cases that need a new or re-created user (TC-5.5.1, TC-6.4.1) run only in the
+      screenshot per case. A dev build begins every provider sign-in at the start page (ARCH-004/D-11), so a sign-in after a
+      log-out, or after another test in the same browser, shows the stand-in's page again; TC-7.1.1 is the case that proves
+      it, in the browser and on Android. The cases that need a new or re-created user (TC-5.5.1, TC-6.4.1) run only in the
       `dev-destructive` job; the others use the fixed accounts. No e2e case asserts that Fiare is removed from the user's
       Apple apps: the `TestApple_` stand-in gives no refresh token, so the real revoker would find none and the app would
       show the `account_info_remove_apple_access` note (the US-6.AC-5 outcome); that clause is proven by TC-6.3.2 and
@@ -79,10 +81,13 @@ strategy:
     infra: >
       On every pull request, no running app needed: a read of `web/privacy/privacy.html` for TC-5.6.1 (the version date
       is new and the same as `PRIVACY_NOTICE_VERSION`, the section "Signing in with Apple or Google" and its paragraph
-      are present), as in TST-003; and CDK assertion tests that are not cases: region of every new resource (eu-central-1;
+      are present), as in TST-003; a check that is not a case, of `web/sign-in/sign-in-start.html` run with a faked browser
+      (ARCH-004/D-11: it goes only to `/logout` and `/oauth2/authorize` on `auth.` plus its own host, passes on only the
+      known parameter names, and goes to the root address when it has none); and CDK assertion tests that are not cases: region of every new resource (eu-central-1;
       the edge stacks' certificates are the one exception, ARCH-004/D-2), no stand-in,
       test provider, OpenID Connect provider or its secret in the prod stack, the grants of each new role by pool and
-      table key, the Cognito custom domains with their alias records, no prefix domain, the pool is not replaced.
+      table key, the Cognito custom domains with their alias records, no prefix domain, the start page as the only
+      sign-out address of the two app clients, the pool is not replaced.
     manual: >
       What needs a real Apple or Google account, a person with a phone and a stopwatch, or Apple's own settings
       (ARCH-004 §10.2): the timed run of TC-1.3.2 and the check that Fiare is gone from the Apple account's settings after
@@ -613,3 +618,11 @@ changelog:
       shared by every level and run slot (tag user+fixed-<key>@example.com, no slot) and says that tests that reset or
       clean a shared account run one after another. The cases are unchanged. v3 was approved on cases: 2026-12-25 by AI
       gate (gate-reviewer@3, claude-opus-5-5); strategy: 2026-12-25 by AI gate (gate-reviewer@3, claude-opus-5-5)
+  - version: 5
+    date: 2026-12-26
+    author: "AI (Claude, project thread)"
+    change: >-
+      Strategy only, for ARCH-004 v5 (every provider sign-in begins at the start page that ends Cognito's old session,
+      D-11) - the integration level has no start page, TC-7.1.1 proves it at e2e, and the infra level checks the page and
+      the sign-out address. The cases and their levels are unchanged. v4 was approved on cases: 2026-12-25 by AI gate
+      (gate-reviewer@3, claude-opus-5-5); strategy: 2026-12-26 by Tiberiu Gradinariu

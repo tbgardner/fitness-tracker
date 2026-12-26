@@ -1,8 +1,8 @@
-# PLAN-004 v5 — Fiare — sign in with Apple and Google
+# PLAN-004 v6 — Fiare — sign in with Apple and Google
 
-> Generated from `PLAN-004.yaml` — do not edit. Status: **approved**. Parent: ARCH-004 v4, TST-004 v4, UXD-004 v1.
+> Generated from `PLAN-004.yaml` — do not edit. Status: **in_review**. Parent: ARCH-004 v5, TST-004 v5, UXD-004 v1.
 
-**40 tasks** — 37 agent, 3 human — in 13 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
+**41 tasks** — 38 agent, 3 human — in 13 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
 
 ## MS-1: Walking skeleton
 
@@ -49,7 +49,8 @@ Apple and Google work on Android, iOS and the web for new and returning users, a
 | TASK-30 | Deletion ends Apple's access and removes the stored token | agent | M | two_ai | 9 | TASK-24, TASK-29, TASK-17 | 3 |
 | TASK-31 | Show the Apple note after a deletion and log out | agent | M | two_ai | 10 | TASK-10, TASK-20, TASK-25, TASK-17, TASK-30, TASK-16 | 1 |
 | TASK-32 | The notice step's "Log in with your email" removes the new account | agent | S | two_ai | 11 | TASK-20, TASK-25, TASK-17, TASK-31 | 1 |
-| TASK-33 | Android and iOS: the browser sheet, the callback and the shared handling of cancel and failure | agent | M | ai | 10 | TASK-13, TASK-14, TASK-21, TASK-25, TASK-27 | 7 |
+| TASK-33 | Android and iOS: the browser sheet, the callback and the shared handling of cancel and failure | agent | M | ai | 10 | TASK-13, TASK-14, TASK-21, TASK-25, TASK-27 | 6 |
+| TASK-41 | Start page: every provider sign-in ends the previous Cognito session first | agent | M | two_ai | 11 | TASK-21, TASK-31, TASK-33 | 1 |
 
 ## MS-3: Notice text, hardening and manual checks
 
