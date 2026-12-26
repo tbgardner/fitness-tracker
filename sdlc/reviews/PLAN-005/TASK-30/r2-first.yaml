@@ -1,0 +1,142 @@
+id: REV-TASK-30-r2
+type: review
+task: PLAN-005/TASK-30
+change_request: "pull request #897"
+commit: "86b059cd4aeb8bdc1b22b1cf79d52647dadb96b3"
+round: 2
+date: 2026-12-26
+packet: "d2466cae62eb268908a480cf914c649e05bde2adc357b3bf2b55f0c8e88deffc"
+agents:
+  author: "coder@7 (Claude Agent SDK / Claude Sonnet 5.5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme); Kotlin unit tests (JVM, Android, wasmJs, backend)
+  tests: pass              # Kotlin unit tests; Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra)
+  contract: pass           # Acceptance gate (contract)
+  security_scan: pass      # pr-pipeline: success (no separate scan job is listed in the results)
+  scope: pass              # Which parts changed: success; the round-2 changes touch only COMP-1 app code and app tests
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-3.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:221 (keeper.save, then onSaving before any request answers)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:490 (cell label part Saving / Not saved, with a shape mark)"
+        - "SaveInBackgroundUiTest.tst_005_tc_3_1_1"
+    - id: CP-005/US-3.AC-2
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt finish(): kept = null, store.remove, lastSaved, savedCount++"
+        - "CalendarScreen.kt LaunchedEffect(month, saves?.saved) reloads the month behind what is shown; the answer is shown on its day without another request"
+        - "WorkoutKeeperTest: a save is written as saving before the request, and removed once the server confirms"
+        - "ComeBackE2eTest.tst_005_tc_3_2_1 (e2e; run by the post-deployment job)"
+    - id: CP-005/US-3.AC-3
+      verdict: met
+      evidence:
+        - "Phone layout: CalendarScreen.kt DayItems, UnsavedWorkoutCard.kt; LogWorkoutScreen.kt:264 message"
+        - "Wide layout: CalendarScreen.kt:326 shows the unsaved card whatever the month's list did (resolves F-1)"
+        - "UnsavedWorkoutCardTest: the wide layout shows Not saved with Try again and Open workout when the month cannot be loaded"
+        - "SaveInBackgroundUiTest.tst_005_tc_3_3_1 (both rows), tst_005_tc_3_3_2, tst_005_tc_3_3_3 (both rows)"
+    - id: CP-005/US-3.AC-4
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt retry() resends the same draft and id"
+        - "Wide layout: Try again is reachable with the month failed, CalendarScreen.kt:326; UnsavedWorkoutCardTest (Not saved variant)"
+        - "SaveInBackgroundUiTest.tst_005_tc_3_4_1"
+    - id: CP-005/US-3.AC-6
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt load() starts check(); check() calls getWorkout with the draft's id: the same content means saved, anything else means notSaved"
+        - "CalendarScreen.kt summaries filter: the listed copy is filtered out by the shared id"
+        - "SaveInBackgroundUiTest.tst_005_tc_3_6_1 (both rows); WorkoutKeeperTest: a draft found saving at the start ..."
+    - id: CP-005/US-3.AC-7
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:75 (text), SignedInShell.kt:184 and CalendarScreen.kt WideCalendar (enabled = startEnabled); Controls.kt StartButton clickable(enabled)"
+        - "SaveInBackgroundUiTest.tst_005_tc_3_7_1, tst_005_tc_3_7_2"
+    - id: CP-005/US-3.AC-9
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt: month and selected day come from initialDay; SignedInShell.kt onSaving sets returnedTo"
+        - "SaveInBackgroundUiTest.tst_005_tc_3_9_2"
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_1_1 (ui; NeverAnswers server, 1 s limit, cell part Saving)"]
+    - id: TC-3.2.1
+      verdict: proven
+      evidence: ["ComeBackE2eTest.tst_005_tc_3_2_1 (e2e, written by the test task; matches the case); the post-deployment job runs it, not the PR pipeline"]
+    - id: TC-3.3.1
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_3_1 the device has no connection ...", "SaveInBackgroundUiTest.tst_005_tc_3_3_1 the server answers with an error ..."]
+    - id: TC-3.3.2
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_3_2 (422 FUTURE_DATE; date message and entries after Open workout)"]
+    - id: TC-3.3.3
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_3_3 reps 0 with weight 100 ...", "SaveInBackgroundUiTest.tst_005_tc_3_3_3 a date and time of tomorrow ..."]
+    - id: TC-3.4.1
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_4_1"]
+    - id: TC-3.6.1
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_6_1 ... the server stored ...", "SaveInBackgroundUiTest.tst_005_tc_3_6_1 ... never arrived ..."]
+    - id: TC-3.7.1
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_7_1"]
+    - id: TC-3.7.2
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_7_2"]
+    - id: TC-3.9.2
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_9_2"]
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt save(): written as saving before the request; SAVE_LIMIT 15 s; a failure gives notSaved with the error code"
+        - "WorkoutKeeper.kt check(): the start-up check uses getWorkout; track() makes no edit while saving; save() returns false while another save runs"
+        - "The keeper is created above the screens in App.kt; the calendar shows the workout once by id"
+        - "The calendar states are now complete on the wide layout: CalendarScreen.kt:326"
+    - id: D-1
+      verdict: met
+      evidence: ["shared/.../FitnessApiClient.kt createWorkout(CreateWorkoutInputDto); WorkoutKeeper.kt save() sends stored.workoutId; WorkoutKeeperTest: Try again sends the same id"]
+    - id: CP-005/BR-6
+      verdict: met
+      evidence: ["WorkoutKeeper.kt retry() resends the same id; WorkoutKeeperTest: a failed save ... Try again sends the same id"]
+  findings:
+    - id: F-7
+      severity: note
+      about: "CP-005/US-3.AC-1; CalendarScreen.kt:217 and MonthGrid (ready = loaded != Loaded.Loading)"
+      text: "While the month's list is still loading, every day cell is drawn as a grey shape, so the cell's saving mark is not drawn until the list answers or fails. If listWorkouts hangs as long as the save does, today's cell carries no mark during that time. Only the card shows it, and only on phones or when the day is selected. TC-3.1.1 passes because its fake leaves only the save unanswered. This code was already reviewed in round 1, so this is recorded as a note for a later task, not a finding."
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "CalendarScreen.kt:125, SignedInShell.kt:157"
+      text: "On the wide layout, selected is already today when recoveredDay arrives, so the recovered day is selected only on the phone layout. This matches the coder's stated choice ('when it is in the current month and nothing is selected'). The selection is listed under 'Decided by the agent (to confirm)', so the human can confirm it or remove it."
+      suggestion: ""
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "ReducedMotion.android.kt, ReducedMotion.ios.kt, ReducedMotion.wasmJs.kt"
+      text: "Each platform reads the reduced-motion setting once per composition (remember) and doesn't watch for changes, so changing the setting while the ring is shown takes effect only when the ring is composed again. This doesn't affect UXD-005 §5."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # CalendarScreen.kt:326 renders DayItems for the unsaved workout when loaded is Loading or Failed; UnsavedWorkoutCardTest covers both states on the wide layout
+  - F-2   # UnsavedWorkoutCard.kt:110 turns the ring with rememberInfiniteTransition and keeps it still under reduced motion (expect/actual for Android, iOS and web)
+  - F-3   # WorkoutKeeper.kt:134 recoveredDay is snapshot state; CalendarScreen.kt:125 selects it; listed as a choice to confirm

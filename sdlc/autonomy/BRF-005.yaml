@@ -400,3 +400,29 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/891
   status: to_confirm
   risk: unsettled question
+- id: D-34
+  at: '2026-12-26T19:21:17Z'
+  kind: decision
+  subject: PLAN-005/TASK-30
+  text: '(agent) Q-TASK-30-1 (superseded by review F-2): the ring now turns, with a reduced-motion check on Android, iOS and
+    the web. This follows UXD-005 §5, so there is no departure from the design.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/897
+  status: to_confirm
+- id: D-35
+  at: '2026-12-26T19:21:17Z'
+  kind: decision
+  subject: PLAN-005/TASK-30
+  text: '(agent) Review F-3: kept the recovered-day selection and made it work. `recoveredDay` is snapshot state, and the
+    calendar selects the day of a workout found saved at the start when it is in the current month and nothing is selected.
+    Option: remove it; I kept it because TC-3.6.1 (saved variant) needs it.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/897
+  status: to_confirm
+- id: D-36
+  at: '2026-12-26T19:21:17Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-30
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/HistoryScreens.kt, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/897
+  status: to_confirm
+  risk: sensitive code
