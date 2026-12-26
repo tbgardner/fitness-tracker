@@ -4,7 +4,7 @@ id: FLC-077
 version: 1
 type: maintenance          # test tooling only: two more operations of the acceptance helper; no product code or behaviour changes
 title: "Let the acceptance helper reset the notice-step provider accounts"
-status: approved                          # draft | in_review | approved | done | rejected
+status: done                              # draft | in_review | approved | done | rejected — done 2026-12-26: #790 merged (408b7a2)
 resolves_questions: [PLAN-004/Q-TASK-13-1]
 origin: >
   PLAN-004/TASK-13's Q-TASK-13-1 (needs_change_in COMP-11, blocking: yes). TC-1.1.1, TC-1.2.1 and TC-1.3.1 start from a provider account
