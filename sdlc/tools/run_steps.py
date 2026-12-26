@@ -4,13 +4,14 @@ import datetime, glob, json, os, re, shlex, subprocess, sys, tempfile, time, yam
 from sdlc_lib import FIRST_TASK, brief_of, load_scope, matches, task_from_title
 from run_core import (AUTO, BASE, BRANCH_RULE, CFG, PLAN, PLAN_ID, PLAN_PATH, PLAN_REL, QID, REMOTE, ROOT, STATE_DIR,
     TASKS, _await_head, _decided_items, _digest_add, _digest_count, _finish_bookkeeping, _local_check, _timing,
-    _usage_entries, _wait_pipeline, autonomy_for, card_version, changed_paths, drop_pending, git_hint, hands_off_for, load_state, merged_tasks, need_state,
-    need_task, open_tasks, pending_digest, platform, progress, report, role_for, run_agent, save_state, sh, still_running,
+    _usage_entries, _wait_pipeline, autonomy_for, card_version, changed_paths, conflicted, drop_pending,
+    git_hint, hands_off_for, load_state, merge_base_message, merged_tasks, need_state, need_task, open_tasks, pending_digest, platform, progress, report, role_for, run_agent, save_state, sh, still_running,
     stop_on_agent_error, write_tmp)
 from run_revise import _artifact_questions, _cancel_revisions, _queue_revisions, _rev_label, _revise_targets, _revisions, _task_reports
 from run_questions import (_artifact_versions, _open_question_ids, _outside_blockers, _question_text, _waiting_report,
     name_answers, note_answers, stop_on_outside_blockers)
-from run_flc import _flc_status_on_disk, _flcs, _queue_flcs
+from run_flc import _flc_is_done, _flcs, _queue_flcs
+from run_worktrees import drop_worktree, in_the_way, worktree_path
 
 
 # ---------------------------------------------------------------- status
@@ -41,7 +42,7 @@ def cmd_status(_):
             cr = st.get('change_request') or {}
             print(f"Open:   {tid} — last step {st['steps'][-1]}" + (f", change request {cr.get('url')}" if cr else ''))
             for r in _flcs(st, 'pending', 'open', 'merged'):
-                if r['status'] == 'merged' and _flc_status_on_disk(r['id']) == 'done':
+                if r['status'] == 'merged' and _flc_is_done(r['id']):
                     continue
                 print(f"        waits for a fast-lane change ({r['question']}): " +
                       {'pending': f'not drafted — `sdlc/run flc {tid}`',
@@ -92,7 +93,7 @@ def cmd_start(a):
 
     Before: the task is in the Plan, not merged and not started yet (no state file), every task in its `depends_on`
     is merged, and fewer than `max_parallel` (sdlc/run.yaml) tasks are open.
-    Changes: for an agent task, creates branch task/PLAN-nnn-TASK-n and its worktree .sdlc/worktrees/TASK-n from the
+    Changes: for an agent task, creates branch task/PLAN-nnn-TASK-n and its worktree .sdlc/worktrees/PLAN-nnn-TASK-n from the
     protected branch, builds the role's context packet in .sdlc/packets/ (if that fails, the branch and worktree are
     removed again) and writes the state file .sdlc/tasks/PLAN-nnn-TASK-n.yaml with steps [S1] and the review mode (in
     autonomous mode, the human review of a first implementing task becomes an AI one). For a human task, only the
@@ -125,8 +126,11 @@ def cmd_start(a):
                waiting='you to do the task and confirm each item')
 
     branch = f'task/{PLAN_ID}-{a.task}'
-    worktree = os.path.join(ROOT, '.sdlc', 'worktrees', a.task)
+    worktree = worktree_path(a.task)
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    why = in_the_way(branch, worktree, clear=True)   # a start that broke halfway leaves an empty branch (L-087)
+    if why:
+        report(f'nothing: {a.task} can\'t start: {why}.', nxt='save or delete what it holds, then start it again', ok=False)
     sh(['git', 'worktree', 'add', '-b', branch, worktree, f'{REMOTE}/{BASE}'])
     role = role_for(t)
     packet = os.path.join(ROOT, '.sdlc', 'packets', f'{PLAN_ID}-{a.task}-{role}.md')
@@ -339,13 +343,15 @@ def cmd_pr(a):
     st['steps'].append('S3' if passed else 'S3-failed')
     st['pipeline'] = {'passed': passed, 'sha': head,
                       'checks': [{'name': n, 'result': r, 'link': l} for n, r, l in checks]}
-    st['last_failure'] = None if passed else {'kind': 'pipeline', 'checks': [n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral')]}
+    st['last_failure'] = None if passed else {
+        'kind': 'conflict' if conflicted(checks) else 'pipeline', 'checks': [n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral')]}
     save_state(a.task, st)
     report(f"S3 Change request — {a.task}: local checks passed, pushed, {cr['url']}\n"
            f"             pipeline {'PASSED' if passed else 'FAILED'}:\n" +
            '\n'.join(f'               {r:8} {n}' for n, r, _ in checks),
            found=[f"local: {n}: {r}" for n, r, _ in results],
            nxt=(f'sdlc/run review {a.task} — a fresh reviewer, round {len(st.get("rounds") or []) + 1}' if passed
+                else f'sdlc/run fix {a.task} — the same agent merges {BASE} into the branch' if conflicted(checks)
                 else f'sdlc/run fix {a.task} — the same agent gets the failure'),
            waiting='your go', ok=passed)
 
@@ -356,7 +362,7 @@ def cmd_adopt(a):
 
     Before: sdlc/run doesn't know the task yet (no state file) and an open change request is titled
     "PLAN-nnn/TASK-n: …". --round N says how many review rounds it already had.
-    Changes: checks out the change request's branch in .sdlc/worktrees/TASK-n, builds the context packet, reads the
+    Changes: checks out the change request's branch in .sdlc/worktrees/PLAN-nnn-TASK-n, builds the context packet, reads the
     pipeline of its head and writes the state file with steps S1, S2 and S3 (or S3-failed) and N review rounds marked
     changes_requested. The original agent's session is unknown, so a later `fix` starts a fresh agent with the packet.
     Stops: always; waits for your go to `review` (pipeline passed) or `fix`."""
@@ -367,7 +373,7 @@ def cmd_adopt(a):
     cr = next((c for c in plat.list_change_requests() if task_from_title(PLAN, c['title'])[0] == a.task), None)
     if not cr:
         report(f'nothing: no open change request titled {PLAN_ID}/{a.task}: …', ok=False)
-    worktree = os.path.join(ROOT, '.sdlc', 'worktrees', a.task)
+    worktree = worktree_path(a.task)
     sh(['git', 'fetch', '--quiet', REMOTE, cr['branch']])
     sh(['git', 'worktree', 'add', '-B', cr['branch'], worktree, f"{REMOTE}/{cr['branch']}"])
     role = role_for(t)
@@ -714,7 +720,8 @@ def cmd_fix(a):
       - --answer / --message: answers to open questions or your own message, after implement, a pipeline result,
         a fix, or a review round that ended waiting, changes_requested or escalated (on an escalated task this
         grants one more review round);
-      - otherwise, the last step is S3-failed (it sends the local check output or the failed pipeline logs) or a
+      - otherwise, the last step is S3-failed (it sends the local check output, the failed pipeline logs, or, when the
+        change request conflicts with the protected branch, the order to merge that branch) or a
         review round that came back changes_requested (it sends the review record).
     Unless --force, it first stops when an open blocking question needs another component's change and no finished
     fast-lane record resolves it.
@@ -805,6 +812,12 @@ def cmd_fix(a):
                         f"open finding. Commit on the same branch, don't push. Reply with the new commit(s) and a `resolves:` "
                         f"list mapping each finding to what you did.\n\n" + open(r['file'], encoding='utf-8').read())
             kind, round_ = f"answers to review round {r['n']}", r['n'] + 1
+    elif last == 'S3-failed' and conflicted((st.get('pipeline') or {}).get('checks')) and \
+            (st.get('last_failure') or {}).get('kind') != 'local check':
+        sh(['git', 'fetch', '--quiet', REMOTE, BASE], cwd=st['worktree'])
+        message = (merge_base_message('Your change request') + " Commit on the same branch, don't push. Reply with the new "
+                   "commit(s) and how you resolved each conflict.")
+        kind, round_ = f'conflict with {BASE}', None
     elif last == 'S3-failed':
         lf = st.get('last_failure') or {}
         if lf.get('kind') == 'local check':
@@ -912,7 +925,7 @@ def cmd_merge(a):
         save_state(a.task, st)
         report(f"S6 Merge — {a.task}: {cr['url']} was already merged on the platform.",
                nxt=f'sdlc/run records {a.task} — commits the review rounds and usage entries', waiting='your go')
-    fl = _flcs(st, 'pending', 'open') + [r for r in _flcs(st, 'merged') if _flc_status_on_disk(r['id']) != 'done']
+    fl = _flcs(st, 'pending', 'open') + [r for r in _flcs(st, 'merged') if not _flc_is_done(r['id'])]
     if fl:
         r = fl[0]
         report(f"nothing: {a.task} waits for the fast-lane change that the answer to {r['question']} needs" +
@@ -1100,7 +1113,7 @@ def cmd_records(a):
         report(f'nothing: the records of {a.task} are already committed.', ok=False)
     plat = platform()
     branch = f'records/{PLAN_ID}-{a.task}'
-    wt = os.path.join(ROOT, '.sdlc', 'worktrees', f'records-{a.task}')
+    wt = worktree_path(a.task, 'records')
     cr = plat.find_change_request(branch)
     if cr:   # resume after a failed pipeline
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
@@ -1167,7 +1180,11 @@ def cmd_records(a):
             files.append(dig)
     if not files:
         sh(['git', 'worktree', 'remove', '--force', wt])
-        report(f'nothing: {a.task} has no review rounds or usage entries to record.', ok=False)
+        sh(['git', 'branch', '-D', branch])
+        drop_worktree(st.get('worktree'), st.get('branch'))
+        st['steps'].append('S7')   # nothing left to do: not a task that still owes its records (L-087)
+        save_state(a.task, st)
+        report(f'S7 Records — {a.task}: no review rounds or usage entries to record; {a.task} is done.')
     sh(['git', 'add', *files], cwd=wt)
     sh(['git', 'commit', '--quiet', '-m', f'Records: {PLAN_ID}/{a.task} review rounds and usage'], cwd=wt)
     sh(['git', 'push', '--quiet', '-u', REMOTE, branch], cwd=wt)
@@ -1187,8 +1204,7 @@ def _records_done(task, st, cr, sha, what):
     # the entries now live on the protected branch: drop the local copies so `git pull` brings them back cleanly
     sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     sh(['git', 'checkout', f'{REMOTE}/{BASE}', '--', 'sdlc/usage'], check=False)
-    if st.get('worktree'):
-        sh(['git', 'worktree', 'remove', '--force', st['worktree']], check=False)
+    drop_worktree(st.get('worktree'), st.get('branch'))
     st['steps'].append('S7'); st['records'] = {'change_request': cr['url'], 'commit': sha}
     save_state(task, st)
     report(f"S7 Records — {task}: {what} merged to {BASE} via {cr['url']} ({sha[:7]}); task worktree removed.\n"

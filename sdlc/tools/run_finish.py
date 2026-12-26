@@ -9,6 +9,7 @@ from run_gates import _artifact_file, _artifact_meta
 from sdlc_lib import consolidation, feature_specs, front_matter
 from run_questions import _agent_status
 from run_steps import _records_done
+from run_worktrees import drop_worktree, worktree_path
 
 
 # ---------------------------------------------------------------- ship (L-031)
@@ -419,7 +420,7 @@ def cmd_close(a):
         report(f'nothing: {a.task} is already merged or closed.', ok=False)
     plat = platform()
     branch = f'close/{PLAN_ID}-{a.task}'
-    cwt = os.path.join(ROOT, '.sdlc', 'worktrees', f'close-{a.task}')
+    cwt = worktree_path(a.task, 'close')
     title = f"{PLAN_ID}/{a.task}: {t['title']}{CLOSE_TITLE_TAIL}"
     rerun = f'sdlc/run close {a.task}'
     cr = plat.find_change_request(branch)
@@ -516,7 +517,7 @@ def cmd_close(a):
 def _close_done(task, st, cr, sha, what):
     st['steps'].append('S6'); st['merged'] = {'by': 'sdlc/run close (no code change)', 'commit': sha}
     if st.get('branch'):
-        sh(['git', 'worktree', 'remove', '--force', st['worktree']], check=False)
+        drop_worktree(st['worktree'], st['branch'])
         sh(['git', 'branch', '-D', st['branch']], check=False)
     _records_done(task, st, cr, sha, what)
 
@@ -533,7 +534,7 @@ def cmd_confirm(a):
         report(f'nothing: {a.task} is an agent task; it is merged through `sdlc/run task {a.task}`.', ok=False)
     plat = platform()
     branch = f'confirm/{PLAN_ID}-{a.task}'
-    cwt = os.path.join(ROOT, '.sdlc', 'worktrees', f'confirm-{a.task}')
+    cwt = worktree_path(a.task, 'confirm')
     title = f"{PLAN_ID}/{a.task}: {t['title']}"
     rerun = f'sdlc/run confirm {a.task}'
     st = load_state(a.task)

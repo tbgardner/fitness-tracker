@@ -30,6 +30,9 @@ autonomy:
   # hands_off only:
   max_cost_usd: 150             # estimated cost of the Brief's agents (sdlc/usage/) at which the run stops
   # dev_tests: { workflow: <deploy workflow>, inputs: {} }   # tests on dev, started per milestone (one mapping or a list)
+  dev_rerun_max: 3              # a dev test run with more failed tests than this isn't run again before the fixes
+  watch_later: []               # workflows the run doesn't wait for after a merge, by the name the platform shows, e.g. [deploy]:
+                                # looked at with the next task, before the tests on dev and before the run ends
   # prod_deploy: <the command or link that deploys to production>   # shown at the end; no agent runs it
   notify: true                  # a macOS notification when `auto` stops
 

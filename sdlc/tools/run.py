@@ -108,6 +108,9 @@ Done / Found / Next / Waiting for, and stops. Nothing runs in the background and
                                   the human approves a draft artifact: checks, checklist, approval change request
   sdlc/run done FLC-nnn [--cr N]  marks an approved fast-lane record done once its code is merged: confirm its
                                   definition of done; tasks waiting on its `resolves_questions` can then go on
+  sdlc/run cleanup [--dry-run]    after a Plan's tasks: commits the records merged tasks still owe, then removes the
+                                  worktrees and local branches of its merged and dropped tasks. What holds work that
+                                  is nowhere else stays, and is named. The end of `auto` and `signoff` run it
   sdlc/run rerun TASK-n | N       re-run the failed or cancelled pipeline jobs of a task's (or #N's) change request
 
 Autonomous run mode (run.yaml → autonomy; orchestrator card: Autonomous mode; sdlc/design/autonomy.md):
@@ -136,7 +139,8 @@ tasks are done no task waits for you: what the agents can't settle is set aside,
   sdlc/run decide TASK-n          a separate agent settles the questions the task waits on
   sdlc/run redraft TASK-n flc|revise
                                   fixes a drafted fast-lane change or revision that its gate or pipeline refused
-  sdlc/run watch TASK-n           the protected branch after the task's merge: one re-run, one fix, else the revert
+  sdlc/run watch TASK-n           the protected branch after the task's merge: one re-run, one fix, else the revert;
+                                  autonomy.watch_later names workflows it leaves for the next task's watch
   sdlc/run devtest MS-n           the milestone's tests on dev (autonomy.dev_tests), with at most two rounds of fixes
   sdlc/run rework BRF-nnn         agents change what you overturned in the digest
 `approve`, `done`, `records`, `close`, `confirm`, `draft`, `answer` and `digest` resume: run again after a failed pipeline and they wait for and merge the open change request.
@@ -149,6 +153,7 @@ and 5 when the whole run has to stop."""
 # This file is the entry point (sdlc/run) and the command line; the commands live in run_*.py next to it. Each module
 # imports only from the modules above it in this list:
 #   run_core       settings, the active Plan, and the helpers every command shares
+#   run_worktrees  where tasks work, what they leave behind, and cleanup
 #   run_gates      approve, answer and draft (the artifact gates, and the AI gate)
 #   question_text  open questions and answers, read from free text
 #   run_revise     revise
@@ -161,6 +166,7 @@ and 5 when the whole run has to stop."""
 #   run_auto       use, wave, auto and digest
 import argparse, sys, traceback
 from run_core import BASE, BROKE, report
+from run_worktrees import cmd_cleanup
 from run_gates import STEP_KIND, cmd_answer, cmd_approve, cmd_draft
 from run_revise import cmd_revise
 from run_flc import cmd_done, cmd_flc
@@ -377,6 +383,9 @@ def main():
     p.add_argument('--clients', help='where you tried the demo, e.g. web,android,ios')
     p.add_argument('--notes', help='what you tried')
     p.set_defaults(fn=cmd_signoff)
+    p = sub.add_parser('cleanup', help='after a Plan: commit missing records, remove the worktrees and branches of its finished tasks')
+    p.add_argument('--dry-run', action='store_true', help='only say what it would do')
+    p.set_defaults(fn=cmd_cleanup)
     p = sub.add_parser('confirm', help='confirm a human task done: its definition of done, findings, a merged record')
     p.add_argument('task')
     p.add_argument('--finding', action='append', metavar='TEXT',
