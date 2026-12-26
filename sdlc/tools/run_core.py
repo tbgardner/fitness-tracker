@@ -431,6 +431,10 @@ def _finish_bookkeeping(plat, cr, title, wt, what, cmd):
     passed, checks = _wait_pipeline(plat, cr['number'], title)
     if wt:
         sh(['git', 'worktree', 'remove', '--force', wt], check=False)
+    if conflicted(checks):
+        report(f"{what}: {cr['url']} is open, but it conflicts with {BASE}, so its pipeline did not run.",
+               nxt=f"merge {REMOTE}/{BASE} into {cr['branch']}, resolve the conflict and push; then `{cmd}` again: it resumes and merges",
+               waiting='the conflict to be resolved', ok=False)
     if not passed:
         report(f"{what}: {cr['url']} is open, but its pipeline failed:\n" +
                '\n'.join(f'               {r:8} {n}' for n, r, _ in checks),
@@ -484,6 +488,23 @@ def runner_only(checks):
     pairs = [(c['name'], c['result']) if isinstance(c, dict) else (c[0], c[1]) for c in checks]
     real = [r for n, r in pairs if n not in aggregate and r not in ('success', 'skipped', 'neutral')]
     return bool(real) and all(r in RUNNER_RESULTS for r in real)
+
+
+def conflicted(checks):
+    """True when the pipeline never ran because the change request conflicts with the protected branch (PLAN-004/TASK-14, #759).
+    There is nothing to run again and no log to read: the protected branch has to be merged into the change. `checks` as in
+    runner_only."""
+    return any((c['result'] if isinstance(c, dict) else c[1]) == 'conflict' for c in checks or [])
+
+
+def merge_base_message(subject):
+    """What the agent gets for a change request that conflicts with the protected branch."""
+    return (f"{subject} conflicts with {BASE}, so its pipeline did not run. Nothing is known to be wrong with the change itself.\n\n"
+            f"Merge {REMOTE}/{BASE} into this branch (`git merge {REMOTE}/{BASE}`; don't rebase). "
+            f"Resolve every conflict so that both sides keep working: what {BASE} changed meanwhile stays, and so does your change. "
+            f"Then run your checks.")
+
+
 QID = r'Q-[A-Z]*-?\d+(?:-\d+)?'
 
 

@@ -68,6 +68,7 @@ def _latest_check_runs(sha):
 # of waiting costs about 370 requests of the 5,000 an hour GitHub allows a signed-in user.
 POLL_FIRST_S, POLL_S, POLL_FIRST_FOR_S = 5, 10, 120
 POLL_ERRORS = 5        # calls in a row that may fail (a lost connection) before the wait gives up
+CONFLICT_SETTLE_S = 20  # how long a conflict has to last: right after a push GitHub can still report the old head's
 RUN_SETTLE_S = 60      # how long to believe a workflow run that isn't completed though all its checks are
 
 
@@ -81,18 +82,29 @@ def _workflows_finished(sha):
     return all(r.get('status') == 'completed' for r in (runs or {}).get('workflow_runs') or [])
 
 
+def has_conflict(number):
+    """True when the change request can't be merged because it conflicts with its target branch. GitHub works this out in the
+    background: until it has, the answer is False."""
+    p = _api(f'{REPO}/pulls/{number}')
+    return p.get('state') == 'open' and p.get('mergeable') is False
+
+
 def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=None):
     """Wait until every check run on the change request's head commit has finished, and no job is still to come.
     `interval_s`: seconds between two looks (default: POLL_FIRST_S, later POLL_S).
+    GitHub starts no pull request workflow while the change request conflicts with its target branch: then the only row is
+    ('merge conflict', 'conflict', link).
     Returns (passed, [(name, result, link)]); result is success, failure, skipped, ... or pending on timeout."""
-    sha = _cr(_api(f'{REPO}/pulls/{number}'))['sha']
-    start, errors, settled = time.time(), 0, None
+    cr = _cr(_api(f'{REPO}/pulls/{number}'))
+    sha = cr['sha']
+    start, errors, settled, conflict = time.time(), 0, None, None
     runs = []
     while True:
         waited = time.time() - start
         pause = interval_s or (POLL_FIRST_S if waited < POLL_FIRST_FOR_S else POLL_S)
         try:
             runs = _latest_check_runs(sha)
+            conflict = None if runs or not has_conflict(number) else waited if conflict is None else conflict
             errors = 0
         except RuntimeError:
             errors += 1
@@ -108,7 +120,9 @@ def wait_for_checks(number, appear_timeout_s=180, timeout_s=3600, interval_s=Non
                 break
         else:
             settled = None
-        if (not runs and waited > appear_timeout_s) or waited > timeout_s:
+        if conflict is not None and waited - conflict >= CONFLICT_SETTLE_S:
+            return False, [('merge conflict', 'conflict', cr['url'])]
+        if (not runs and conflict is None and waited > appear_timeout_s) or waited > timeout_s:
             break
         time.sleep(pause)
     rows = [(r['name'], r['conclusion'] or r['status'], r['html_url']) for r in runs] or [('(no checks reported)', 'missing', '')]

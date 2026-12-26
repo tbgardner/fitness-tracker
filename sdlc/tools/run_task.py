@@ -3,13 +3,14 @@ sdlc/run processes, in order, with fixes, and stops for blocking questions, your
 repeated failures."""
 import datetime, glob, os, shutil, subprocess, sys, yaml
 from run_core import (ASIDE, BASE, BROKE, HALT, LIMIT_RE, PLAN_ID, PLAN_PATH, REMOTE, ROOT, RUN_PY, STATE_DIR, agent_error,
-    autonomy_for, changed_paths, hands_off_for, load_state, need_task, over_cost, platform, progress, report, runner_only,
+    autonomy_for, changed_paths, conflicted, hands_off_for, load_state, need_task, over_cost, platform, progress, report, runner_only,
     save_state, set_aside, sh, tasks_aside, write_tmp)
 from run_revise import _queue_revisions, _rev_label, _revisions
 from run_questions import (_agent_status, _artifact_now, _round_artifact_version, _waited_artifacts, _waited_questions,
     _outside_blockers, _waiting_report, ignored_answers, stop_on_ignored_answers, stop_on_outside_blockers)
-from run_flc import _flc_status_on_disk, _flcs, _queue_flcs
+from run_flc import _flc_is_done, _flc_status_on_disk, _flcs, _queue_flcs
 from run_steps import _counted_rounds
+from run_worktrees import drop_worktree
 
 
 PICKS = """No human is available to answer open questions right now. For every open question you raised:
@@ -84,7 +85,7 @@ class _TaskRun:
         self.brief = autonomy_for(f'{PLAN_ID}/{self.task}')   # orchestrator card: Autonomous mode
         self.hands = bool(hands_off_for(f'{PLAN_ID}/{self.task}'))   # orchestrator card: Hands-off mode
         self.out, self.rc = '', 0   # what the last step printed, and its exit code
-        self.limits = {'picks': 2 if self.brief else 1, 'pipeline_fixes': 2, 'reruns': 1}
+        self.limits = {'picks': 2 if self.brief else 1, 'pipeline_fixes': 2, 'conflict_fixes': 2, 'reruns': 1}
         if self.hands:
             print(f'{self.task}: hands-off run mode ({self.brief}): agents review, fix, decide and approve; what they can\'t '
                   f'settle is set aside, and every decision goes to the digest.', flush=True)
@@ -178,7 +179,7 @@ class _TaskRun:
             os.unlink(f)
             plat.close_change_request(st['change_request']['number'])
         if st.get('branch'):
-            sh(['git', 'worktree', 'remove', '--force', st['worktree']], check=False)
+            drop_worktree(st['worktree'], st['branch'])
             sh(['git', 'branch', '-D', st['branch']], check=False)
             sh(['git', 'push', '--quiet', REMOTE, '--delete', st['branch']], check=False)
         moved = {}
@@ -294,11 +295,13 @@ class _TaskRun:
                       found=[f"fast-lane change: {r['change_request']['url']}"],
                       nxt=f"review it, then `sdlc/run flc {self.task} --approve` (merges it and marks it done); then "
                           f"`sdlc/run task {self.task}`", waiting='your review and approval of the fast-lane change')
-        undone = [r for r in _flcs(st, 'merged') if _flc_status_on_disk(r['id']) != 'done']
+        merged = _flcs(st, 'merged')
+        if self.brief and any(_flc_status_on_disk(r['id']) != 'done' for r in merged if not r.get('applied')):
+            sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)   # `done` marks it on the protected branch only
+        undone = [r for r in merged if not _flc_is_done(r['id'])]
         if undone and self.brief and not st.get('auto_done_tried', {}).get(undone[0]['id']):
             st.setdefault('auto_done_tried', {})[undone[0]['id']] = True
             save_state(self.task, st)
-            sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
             self.run(f"Mark {undone[0]['id']} done (autonomous)", ['done', undone[0]['id'], '--agent'])
             return True
         if undone:
@@ -433,9 +436,19 @@ class _TaskRun:
 
     def pipeline_failed(self, st, auto):
         """S3 failed: re-run runner problems once, send failures to the agent twice, then stop. When the agent answered a
-        pipeline failure without a commit (it is not the task's own), the failed jobs run again once first."""
+        pipeline failure without a commit (it is not the task's own), the failed jobs run again once first. A change request
+        that conflicts with the protected branch has no pipeline: the agent merges that branch, which is no failure of the task."""
         checks = (st.get('pipeline') or {}).get('checks') or []
         local = (st.get('last_failure') or {}).get('kind') == 'local check'
+        if not local and conflicted(checks):
+            if auto.get('conflict_fixes', 0) < self.limits['conflict_fixes']:
+                auto['conflict_fixes'] = auto.get('conflict_fixes', 0) + 1
+                save_state(self.task, st)
+                self.run(f'S4 Fix — merge {BASE} into the branch: they conflict (agent)', ['fix', self.task], refund='conflict_fixes')
+                return True
+            self.stop(f"task — {self.task}: the change request still conflicts with {BASE} after "
+                      f"{self.limits['conflict_fixes']} merges.", found=[f"change request: {(st.get('change_request') or {}).get('url')}"],
+                      nxt=f'merge {REMOTE}/{BASE} into its branch in the worktree, then `sdlc/run task {self.task}`')
         runner = (not local) and runner_only(checks)
         if runner and auto['reruns'] < self.limits['reruns']:
             auto['reruns'] += 1
@@ -465,7 +478,7 @@ class _TaskRun:
 
     def review(self, st, auto):
         """S3 passed: the review (S5), unless open questions come first."""
-        auto['pipeline_fixes'] = 0
+        auto['pipeline_fixes'] = auto['conflict_fixes'] = 0
         save_state(self.task, st)
         # Questions first: a review of work that waits on an answer only repeats the question as a finding until
         # round 3 escalates (PLAN-001/TASK-14, TASK-16, TASK-20).

@@ -4,8 +4,8 @@ import datetime, glob, hashlib, os, re, shlex, subprocess, sys, yaml
 from sdlc_lib import brief_of, load_scope, matches, sha256
 from run_core import (BASE, BRANCH_RULE, CFG, PLAN_ID, PLAN_REL, QID, REMOTE, ROOT, RUN_PY, STATE_DIR, _await_head,
     _digest_add, _finish_bookkeeping, _flc_brief, _local_check, _reset_usage, _usage_entries, _wait_pipeline,
-    autonomy_for, card_version, hands_off_for, load_state, need_state, need_task, platform, progress, report, run_agent, runner_only,
-    save_state, sh, write_tmp)
+    autonomy_for, card_version, conflicted, hands_off_for, load_state, merge_base_message, need_state, need_task,
+    platform, progress, report, run_agent, runner_only, save_state, sh, write_tmp)
 from run_gates import ART_DIR, _approval_problems, _approved_text, _artifact_file, _artifact_meta, _gate_approve
 import question_text
 from run_revise import _artifact_questions, _option_asks_for, _option_picked, _options_that_change, _question_entries, _task_reports
@@ -39,8 +39,9 @@ def cmd_done(a):
         report(f"done — {cr['title']}: merged to {BASE} ({sha[:7]}, {cr['url']}).",
                nxt=_done_next(meta), waiting='your next command')
     status = meta.get('status')
-    if status == 'done':
-        report(f'nothing: {a.artifact} is already done.', ok=False)
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    if status == 'done' or _flc_is_done(a.artifact, rel):   # what was asked for holds: not a failure
+        report(f'nothing to do: {a.artifact} is already done.', nxt=_done_next(meta), waiting='your next command')
     if status != 'approved':
         report(f'nothing: {a.artifact} is {status}, not approved: run `sdlc/run approve {a.artifact}` first, '
                f'then merge its code.', ok=False)
@@ -94,7 +95,6 @@ def cmd_done(a):
         report(f'nothing: could not find the status field in {rel}.', ok=False)
 
     wt = os.path.join(ROOT, '.sdlc', 'worktrees', branch.replace('/', '-'))
-    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
     sh(['git', 'worktree', 'add', '-B', branch, wt, f'{REMOTE}/{BASE}'])
     target = os.path.join(wt, rel)
     if open(target, encoding='utf-8').read() != text:
@@ -193,6 +193,19 @@ def _flc_status_on_disk(fid):
         return (yaml.safe_load(open(p, encoding='utf-8')) or {}).get('status') if os.path.isfile(p) else None
     except yaml.YAMLError:
         return None
+
+
+def _flc_is_done(fid, rel=None):
+    """True when a fast-lane record is done in this checkout or on the protected branch, as last fetched. `sdlc/run done` marks
+    it there, and the checkout only follows with a pull, which local changes can hold up (PLAN-004/TASK-13)."""
+    if _flc_status_on_disk(fid) == 'done':
+        return True
+    rel = rel or os.path.relpath(os.path.join(ART_DIR, f'{fid}.yaml'), ROOT)
+    there = sh(['git', 'show', f'{REMOTE}/{BASE}:{rel}'], check=False)
+    try:
+        return there.returncode == 0 and (yaml.safe_load(there.stdout) or {}).get('status') == 'done'
+    except yaml.YAMLError:
+        return False
 
 
 def _next_flc_id(plat):
@@ -660,7 +673,8 @@ def cmd_flc_record(a):
         if not passed:
             report(f"nothing: the pipeline of {cr['url']} doesn't pass.",
                    nxt=(f'`{rerun}` re-runs the cancelled jobs (a runner problem, nothing for the agent)'
-                        if runner_only(checks) else f'`{rerun}` sends the failure to the agent'),
+                        if runner_only(checks) else f'`{rerun}` has the agent merge {BASE}: they conflict' if conflicted(checks)
+                        else f'`{rerun}` sends the failure to the agent'),
                    ok=False)
         if input(f"You reviewed {cr['url']} ({title}). Merge it? [y/N] ").strip().lower() != 'y':
             report('nothing: not merged.', ok=False)
@@ -707,11 +721,16 @@ def cmd_flc_record(a):
                         if passed else f'`{rerun}` re-runs them once more' if again
                         else f'`{rerun}` sends the failure to the agent'),
                    waiting='your review' if passed else 'your decision', ok=passed)
-        logs = plat.failed_check_logs(cr['number'])
-        message = (f"The pipeline failed on the change request: "
-                   f"{', '.join(n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral'))}.\n\n```\n{logs}\n```\n\n"
-                   f"Fix it within the record's paths, in new commits on the same branch; don't push. Reply with the new "
-                   f"commit(s) and what you changed." + BRANCH_RULE)
+        if conflicted(checks):
+            sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+            message = (merge_base_message('Your change request') + " Commit on the same branch; don't push. Reply with the new "
+                       "commit(s) and how you resolved each conflict." + BRANCH_RULE)
+        else:
+            logs = plat.failed_check_logs(cr['number'])
+            message = (f"The pipeline failed on the change request: "
+                       f"{', '.join(n for n, r, _ in checks if r not in ('success', 'skipped', 'neutral'))}.\n\n```\n{logs}\n```\n\n"
+                       f"Fix it within the record's paths, in new commits on the same branch; don't push. Reply with the new "
+                       f"commit(s) and what you changed." + BRANCH_RULE)
     elif fix:
         message = open(a.message, encoding='utf-8').read() + '\n\nMake the changes in new commits on the same branch; ' \
             "don't push. Reply with the new commit(s) and what you changed." + BRANCH_RULE
@@ -925,7 +944,7 @@ def _flc_approve(a, st):
     opened = _flcs(st, 'open')
     if not opened:
         merged = _flcs(st, 'merged')
-        if merged and _flc_status_on_disk(merged[0]['id']) != 'done':
+        if merged and not _flc_is_done(merged[0]['id']):
             report(f"nothing to approve: {merged[0]['id']} is merged.", nxt=f"`sdlc/run done {merged[0]['id']}`", ok=False)
         report(f"nothing: no drafted fast-lane change of {a.task}'s waits for approval." +
                (' Draft it first.' if _flcs(st, 'pending') else ''),
