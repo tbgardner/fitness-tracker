@@ -11,7 +11,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -114,16 +113,6 @@ private fun inEmptyMonth() = hasAnyAncestor(hasContentDescription(NavigationText
 /** The message of the group "Empty month" is shown inside it (the group's own text, not a text elsewhere). */
 fun ComposeUiTest.emptyMonthMessageShown(): Boolean =
     onAllNodes(hasText(CalendarTexts.EMPTY_MONTH_MESSAGE) and inEmptyMonth(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-
-/** The group "Empty month" holds a button "Log workout" (the node that can be clicked and shows that text). */
-fun ComposeUiTest.emptyMonthButtonShown(): Boolean = onAllNodes(
-    hasClickAction() and (
-        hasText(
-            NavigationTexts.LOG_WORKOUT,
-        ) or hasAnyDescendant(hasText(NavigationTexts.LOG_WORKOUT))
-        ) and inEmptyMonth(),
-    useUnmergedTree = true,
-).fetchSemanticsNodes().isNotEmpty()
 
 // ---- A button that stays in view -------------------------------------------------------------------------------------
 

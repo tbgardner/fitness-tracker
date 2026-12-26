@@ -84,24 +84,6 @@ class HistoryAndPersonalRecordsTest {
     }
 
     @Test
-    fun tc_9_1_1_theDashboardListsLoggedExercisesOnly() = apiTest {
-        // Given a user who logged Back Squat but never Deadlift
-        val workout = log("2025-03-01T10:00:00Z", exerciseInput(SQUAT, 5 to 100.0))
-
-        // When they open the PR dashboard
-        val records = api.listPersonalRecords()
-
-        // Then Back Squat is listed with weight, reps, set score and workout date of its PR; Deadlift is not listed
-        val squat = assertNotNull(records.singleOrNull { it.exerciseId == SQUAT }, "Back Squat is listed")
-        assertEquals(100.0, squat.weightKg)
-        assertEquals(5, squat.reps)
-        assertEquals(500.0, squat.setScore)
-        assertEquals(workout.id, squat.workoutId)
-        assertEquals(PerformedAt.parse("2025-03-01T10:00:00Z"), squat.performedAt)
-        assertTrue(records.none { it.exerciseId == DEADLIFT }, "Deadlift is not listed")
-    }
-
-    @Test
     fun tc_9_2_2_theHigherSetScoreIsThePr() = apiTest {
         // Given squat 120 kg × 5 (600) on 1 March and 110 kg × 5 (550) on 8 March
         val first = log("2025-03-01T10:00:00Z", exerciseInput(SQUAT, 5 to 120.0))

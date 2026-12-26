@@ -146,20 +146,6 @@ fun ComposeUiTest.waitForDayPanelText(text: String) {
     waitUntil("the day panel shows \"$text\"", 5_000) { dayPanelShows(text) }
 }
 
-/** The group "Day panel" holds a button with the text [text] (the node that can be clicked and shows that text). */
-fun ComposeUiTest.dayPanelButtonShown(text: String): Boolean = onAllNodes(
-    hasClickAction() and (hasText(text) or hasAnyDescendant(hasText(text))) and inDayPanel(),
-    useUnmergedTree = true,
-).fetchSemanticsNodes().isNotEmpty()
-
-/** Presses the day panel's own "Log workout" by its click action (a touch could land outside the test root, as in [selectDay]). */
-fun ComposeUiTest.pressLogWorkoutInDayPanel() {
-    val button = hasText(NavigationTexts.LOG_WORKOUT) and hasClickAction() and inDayPanel()
-    waitUntil("the day panel's button is shown", 5_000) { onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
-    onNode(button).performSemanticsAction(SemanticsActions.OnClick) { it() }
-    waitForIdle()
-}
-
 /** Opens the workout listed in the day panel whose row shows [exerciseName] (DES-002 §3.2: choosing a workout opens it). */
 fun ComposeUiTest.openWorkoutInDayPanel(exerciseName: String) {
     val named = hasText(exerciseName, substring = true)
