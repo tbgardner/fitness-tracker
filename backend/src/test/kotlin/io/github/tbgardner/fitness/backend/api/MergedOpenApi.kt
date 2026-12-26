@@ -19,8 +19,7 @@ fun mergedOpenApiDocument(): JsonNode =
  * PLAN-005/TASK-2: [mergedOpenApiDocument] with the delta of ARCH-005 §6 merged last. No code reads it yet: each contract test
  * moves from [mergedOpenApiDocument] to this one in the task that changes its code (PLAN-005/TASK-9, TASK-12, TASK-13).
  */
-fun mergedOpenApiDocumentWithArch005(): JsonNode =
-    mergeOpenApi(mergedOpenApiDocument(), readYaml(requiredFile("fitness.openapi.arch005")))
+fun mergedOpenApiDocumentWithArch005(): JsonNode = mergeOpenApi(mergedOpenApiDocument(), readYaml(requiredFile("fitness.openapi.arch005")))
 
 /** [base] with [delta] merged over it; neither argument is changed. */
 fun mergeOpenApi(base: JsonNode, delta: JsonNode): JsonNode {
