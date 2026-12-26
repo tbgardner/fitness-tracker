@@ -36,6 +36,8 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
+# PLAN-004/TASK-20: the phone's back action on the notice step (ARCH-004 D-4); Compose Multiplatform's own, same version.
+compose-ui-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "compose-multiplatform" }
 # PLAN-001/TASK-6: the auth message resources (DES-001 §3.1 "Message resources").
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
 # PLAN-001/TASK-6 (Q-TASK-6-2): ui tests that start App() with fakes.

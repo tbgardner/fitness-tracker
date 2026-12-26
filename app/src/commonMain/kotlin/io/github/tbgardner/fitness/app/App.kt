@@ -4,17 +4,26 @@ package io.github.tbgardner.fitness.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import io.github.tbgardner.fitness.app.auth.AuthFlow
+import io.github.tbgardner.fitness.app.auth.NoticeStep
+import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
+import io.github.tbgardner.fitness.app.auth.ProviderStart
+import io.github.tbgardner.fitness.app.auth.SigningInScreen
 import io.github.tbgardner.fitness.app.home.SignedInShell
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
+import io.github.tbgardner.fitness.shared.api.ApiException
+import io.github.tbgardner.fitness.shared.api.ErrorCode
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
@@ -23,6 +32,7 @@ import io.github.tbgardner.fitness.shared.auth.SessionState
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -34,7 +44,10 @@ import kotlin.time.ExperimentalTime
  * by its public results) and an [apiClient] whose HTTP engine answers from DES-001.openapi.yaml (PLAN-001/TASK-6).
  * [clock] and [timeZone] are the current time and zone for every screen, provided as [LocalClock] and [LocalTimeZone]:
  * the system's in the apps, fixed ones in ui tests (FLC-003, TC-4.2.1). [allowWide] is set only by the web entry point: it
- * lets the signed-in shell use the wide layout in a window of 1024 dp or more (DES-002 D-4).
+ * lets the signed-in shell use the wide layout in a window of 1024 dp or more (DES-002 D-4). [providerSignIn] is the
+ * platform's call behind the Apple and Google buttons (PLAN-004/TASK-19); the platform tasks pass theirs. After a provider
+ * sign-in the app shows "Signing you in" and calls getProfile; 403 PRIVACY_NOTICE_REQUIRED shows the notice step, any other
+ * answer the shell (PLAN-004/TASK-20, ARCH-004 D-4).
  */
 @Composable
 fun App(
@@ -43,6 +56,7 @@ fun App(
     clock: Clock = Clock.System,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     allowWide: Boolean = false,
+    providerSignIn: ProviderSignInLauncher = ProviderSignInLauncher.Unavailable,
 ) {
     ProvideAppTheme {
         ProvideAppTime(clock, timeZone) {
@@ -50,10 +64,75 @@ fun App(
             val sessionEnd = remember(cognitoClient) { SessionEnd() }
             // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
             val scope = rememberCoroutineScope()
+            var gate by remember(cognitoClient) { mutableStateOf(ProviderGate.None) }
+            // Set before the sign-in starts, so that the session turning signed in never shows the shell first.
+            val gatedSignIn =
+                remember(providerSignIn) {
+                    ProviderSignInLauncher { provider ->
+                        gate = ProviderGate.Checking
+                        try {
+                            providerSignIn.signIn(provider).also { if (it is AuthResult.Failure) gate = ProviderGate.None }
+                        } catch (e: CancellationException) {
+                            // The sign-in screen leaves the composition when the session turns signed in: the gate stays then.
+                            if (cognitoClient.session.value == SessionState.SignedOut) gate = ProviderGate.None
+                            throw e
+                        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                            gate = ProviderGate.None
+                            throw e
+                        }
+                    }
+                }
             // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
-            when (session) {
-                SessionState.SignedOut -> ScreenFrame { AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() }) }
-                is SessionState.SignedIn -> {
+            when {
+                session == SessionState.SignedOut -> {
+                    LaunchedEffect(Unit) { gate = ProviderGate.None }
+                    ScreenFrame {
+                        AuthFlow(
+                            cognitoClient,
+                            firstNotice = remember { sessionEnd.notice() },
+                            providerSignIn = gatedSignIn,
+                            failedStart = remember { sessionEnd.takeFailedStart() },
+                            onProviderStart = { sessionEnd.providerStarted(it) },
+                        )
+                    }
+                }
+                gate == ProviderGate.Checking -> {
+                    ScreenFrame { SigningInScreen() }
+                    LaunchedEffect(session) {
+                        try {
+                            apiClient.getProfile()
+                            gate = ProviderGate.None
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: ApiException) {
+                            if (e.status == FORBIDDEN && e.error?.code == ErrorCode.PRIVACY_NOTICE_REQUIRED) {
+                                gate = ProviderGate.NoticeRequired
+                            } else {
+                                // On the app's scope: the session ending leaves this effect.
+                                scope.launch {
+                                    gateFailed(sessionEnd, cognitoClient) { gate = ProviderGate.None }
+                                }
+                            }
+                        } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+                            // Not only exceptions: the web's engine reports a failed request as an Error.
+                            scope.launch {
+                                gateFailed(sessionEnd, cognitoClient) { gate = ProviderGate.None }
+                            }
+                        }
+                    }
+                }
+                gate == ProviderGate.NoticeRequired ->
+                    ScreenFrame {
+                        NoticeStep(
+                            apiClient = apiClient,
+                            onAccepted = { gate = ProviderGate.None },
+                            onLeave = {
+                                sessionEnd.askedByApp()
+                                scope.launch { cognitoClient.signOut() }
+                            },
+                        )
+                    }
+                else -> {
                     DisposableEffect(sessionEnd) {
                         sessionEnd.started()
                         onDispose {}
@@ -73,12 +152,42 @@ fun App(
     }
 }
 
+/** Where a provider sign-in stands once the session is signed in (ARCH-004 D-4). */
+private enum class ProviderGate { None, Checking, NoticeRequired }
+
+private const val FORBIDDEN = 403
+
+/**
+ * getProfile failed for another reason than the notice: nobody is left signed in on a screen with no way on, so the session
+ * ends and the screen the sign-in started from shows the failed message (CP-004/US-4.AC-4).
+ */
+private suspend fun gateFailed(sessionEnd: SessionEnd, cognitoClient: CognitoClient, done: () -> Unit) {
+    sessionEnd.askedByApp()
+    sessionEnd.failed()
+    cognitoClient.signOut()
+    done()
+}
+
 /**
  * How the last signed-in session ended. A session that ends without the app asking for it has expired: the refresh was
  * rejected, and the login screen says so (DES-001 §3.1, SessionExpired).
  */
 private class SessionEnd {
     private var expired = false
+    private var startedFrom = ProviderStart.Login
+    private var failedFrom: ProviderStart? = null
+
+    fun providerStarted(from: ProviderStart) {
+        startedFrom = from
+    }
+
+    /** The provider sign-in that started on [startedFrom] could not be completed. */
+    fun failed() {
+        failedFrom = startedFrom
+    }
+
+    /** The screen to return to with the failed message, once. */
+    fun takeFailedStart(): ProviderStart? = failedFrom.also { failedFrom = null }
 
     fun started() {
         expired = true

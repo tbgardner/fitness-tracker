@@ -218,6 +218,8 @@ jobs:
           redirects=$(cd "$GITHUB_WORKSPACE/infra" && npx ts-node --prefer-ts-exts bin/app-redirects.ts dev)
           web_redirect_url=$(jq -r '.webRedirectUrl // empty' <<< "$redirects")
           if [ -z "$web_redirect_url" ]; then echo "::error::the web redirect address is missing" >&2; exit 1; fi
+          # PLAN-004/TASK-9: testProviders makes the dev build sign in through the stand-in provider (ARCH-004 §3.1); only the dev web
+          # build can have it, through dev-web-properties.sh, and never the prod build.
           mapfile -t test_providers < <(.github/scripts/dev-web-properties.sh)
           ./gradlew :app:wasmJsBrowserDistribution \
             -Pfitness.region="${user_pool_id%%_*}" \
@@ -260,7 +262,7 @@ jobs:
       && ((needs.changes.outputs.class == 'code' && needs.deploy-dev.result == 'success')
       || needs.changes.outputs.class == 'tests')
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 210   # 90 for the tests and 120 for the wait for the shared dev accounts (FLC-078)
     environment: dev
     # One post-deployment test run at a time; a run still waiting is replaced by a newer one, which tests the newer deployment.
     concurrency:
@@ -274,6 +276,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0   # check_cases.py reads the merged titles from main's history
+      # FLC-078: the fixed provider accounts are shared: wait for an earlier release-matrix run that still uses them (120 minutes at most).
+      - name: Wait for the shared dev accounts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-dev-accounts.sh
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

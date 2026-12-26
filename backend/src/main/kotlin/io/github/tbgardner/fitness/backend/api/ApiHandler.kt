@@ -9,10 +9,12 @@ import io.github.tbgardner.fitness.backend.exercise.Catalogue
 import io.github.tbgardner.fitness.backend.exercise.CreateExercise
 import io.github.tbgardner.fitness.backend.exercise.DynamoDbExerciseStore
 import io.github.tbgardner.fitness.backend.exercise.ListExercises
+import io.github.tbgardner.fitness.backend.profile.AcceptPrivacyNotice
 import io.github.tbgardner.fitness.backend.profile.CognitoAccountDirectory
 import io.github.tbgardner.fitness.backend.profile.DynamoDbProfileStore
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
+import io.github.tbgardner.fitness.backend.profile.NoticeGate
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
 import io.github.tbgardner.fitness.backend.workout.DeleteWorkout
 import io.github.tbgardner.fitness.backend.workout.DynamoDbWorkoutStore
@@ -61,7 +63,10 @@ class ApiHandler(private val router: Router) : RequestStreamHandler {
     }
 }
 
-/** Every operation the function serves. */
+/**
+ * Every operation the function serves. [acceptPrivacyNotice] and [noticeGate] (ARCH-004 D-4) default to none, so that the
+ * acceptance stand-in (tests/acceptance-helper, COMP-11) compiles until its own change adds them (Q-TASK-18-1).
+ */
 fun apiRouter(
     getProfile: GetProfile,
     listExercises: ListExercises,
@@ -74,6 +79,8 @@ fun apiRouter(
     getPreviousPerformance: GetPreviousPerformance,
     listWorkouts: ListWorkouts,
     listPersonalRecords: ListPersonalRecords,
+    acceptPrivacyNotice: AcceptPrivacyNotice? = null,
+    noticeGate: NoticeGate? = null,
 ): Router = Router(
     listOf(
         getProfile.operation(),
@@ -87,7 +94,8 @@ fun apiRouter(
         getPreviousPerformance.operation(),
         listWorkouts.operation(),
         listPersonalRecords.operation(),
-    ),
+    ) + listOfNotNull(acceptPrivacyNotice?.operation()),
+    gate = { caller -> noticeGate?.check(caller) },
 )
 
 private fun productionRouter(): Router {
@@ -96,10 +104,10 @@ private fun productionRouter(): Router {
     val cognito = CognitoIdentityProviderClient.create()
     val userPoolId = requireEnv(ENV_USER_POOL_ID)
     val accounts = CognitoAccountDirectory(cognito, userPoolId)
-    val ensureProfile = EnsureProfile(profiles = DynamoDbProfileStore(dynamoDb, tableName), accounts = accounts)
+    val profiles = DynamoDbProfileStore(dynamoDb, tableName)
+    val ensureProfile = EnsureProfile(profiles = profiles, accounts = accounts)
     val requestAccountDeletion =
         RequestAccountDeletion(
-            accounts = accounts,
             disabler = CognitoAccountAdmin(cognito, userPoolId),
             starter = LambdaDeletionStarter(LambdaClient.create(), requireEnv(ENV_DELETION_FUNCTION_NAME)),
         )
@@ -119,6 +127,8 @@ private fun productionRouter(): Router {
         GetPreviousPerformance(visibleExercises, workouts),
         ListWorkouts(visibleExercises, workouts),
         ListPersonalRecords(visibleExercises, workouts),
+        AcceptPrivacyNotice(profiles, accounts, accounts, ensureProfile),
+        NoticeGate(profiles, accounts),
     )
 }
 

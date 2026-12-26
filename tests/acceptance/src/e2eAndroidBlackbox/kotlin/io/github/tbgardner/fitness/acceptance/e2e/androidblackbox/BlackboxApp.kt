@@ -222,6 +222,54 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         press(ScreenText.LOG_IN)
     }
 
+    /** Waits until an element whose text or accessibility label contains [part] is shown (a calendar day's merged label, for one). */
+    fun seeLabelContaining(part: String) {
+        val shown = device.wait(Until.hasObject(By.descContains(part)), TIMEOUT) ||
+            device.wait(Until.hasObject(By.textContains(part)), SHORT_TIMEOUT)
+        if (!shown) failWithScreen("no element is labelled with \"$part\"")
+    }
+
+    /** Presses the element whose accessibility label contains [part], as a user taps it. */
+    fun pressLabelContaining(part: String) {
+        retryWhenStale {
+            val element = device.wait(Until.findObject(By.descContains(part)), TIMEOUT)
+                ?: failWithScreen("no element is labelled with \"$part\"")
+            element.click()
+        }
+        device.waitForIdle()
+    }
+
+    /** Whether a field with this label is shown now (no wait). */
+    fun hasField(label: String): Boolean = device.hasObject(fieldSelector(label))
+
+    /** Waits until the notice step ("One more step") or a signed-in screen is shown and tells which; fails with the screen otherwise. */
+    fun noticeStepOrSignedIn(noticeHeading: String): Boolean {
+        val deadline = System.currentTimeMillis() + NEXT_SCREEN_TIMEOUT
+        while (System.currentTimeMillis() < deadline) {
+            if (device.hasObject(By.text(noticeHeading))) return true
+            if (signedInSelectors.any { device.hasObject(it) }) return false
+            Thread.sleep(STALE_WAIT)
+        }
+        failWithScreen("neither the notice step nor a signed-in screen was shown")
+    }
+
+    /** Waits until the field [label] shows the number [expected] (its text read as a number: "60" and "60.0" are the same). */
+    fun seeFieldNumber(label: String, expected: Double) {
+        val deadline = System.currentTimeMillis() + TIMEOUT
+        var shown: String? = null
+        while (System.currentTimeMillis() < deadline) {
+            shown =
+                try {
+                    field(label).text
+                } catch (e: StaleObjectException) {
+                    null
+                }
+            if (shown?.trim()?.toDoubleOrNull() == expected) return
+            Thread.sleep(STALE_WAIT)
+        }
+        failWithScreen("the field $label holds \"$shown\" instead of $expected")
+    }
+
     fun assertLoginScreenShown() {
         find(By.text(ScreenText.LOG_IN))
     }
@@ -252,6 +300,73 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         assertTrue(device.wait(Until.hasObject(By.desc(value)), TIMEOUT), "the message's accessibility label is shown")
     }
 
+    /** From the login screen to the sign-up screen: waits for what only that screen shows (its privacy-notice checkbox). */
+    fun openSignUpScreen() {
+        press(ScreenText.SIGN_UP_BUTTON)
+        waitForScreen(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true), "sign-up")
+    }
+
+    /** The sign-up screen is shown (PLAN-004/TASK-25): its privacy-notice checkbox. */
+    fun assertSignUpScreenShown() = waitForScreen(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true), "sign-up")
+
+    /** The login screen is shown and the sign-up screen is not. */
+    fun assertLoginScreenNotSignUp() {
+        assertLoginScreenShown()
+        assertTrue(!device.hasObject(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true)), "the sign-up screen is not shown")
+    }
+
+    /** The text or the accessibility label [text] is shown (waits for it). */
+    fun see(text: String) {
+        val shown = device.wait(Until.hasObject(By.text(text)), TIMEOUT) || device.wait(Until.hasObject(By.desc(text)), SHORT_TIMEOUT)
+        if (!shown) failWithScreen("not shown: $text")
+    }
+
+    /** After a provider sign-in: waits until the notice step ("One more step") or the signed-in screen is shown. */
+    fun assertNoticeOrSignedIn() {
+        val shown = device.wait(Until.hasObject(By.text("One more step").pkg(packageName)), TIMEOUT) ||
+            device.wait(Until.hasObject(By.text(PROFILE)), TIMEOUT)
+        if (!shown) failWithScreen("neither the notice step nor a signed-in screen is shown")
+    }
+
+    /** True when the text or label [text] is shown now. */
+    fun isShown(text: String): Boolean = device.hasObject(By.text(text)) || device.hasObject(By.desc(text))
+
+    /** An element whose label or text matches [pattern] (the whole value) is shown (waits for it). */
+    fun seeMatching(pattern: String) {
+        val regex = java.util.regex.Pattern.compile(pattern, java.util.regex.Pattern.DOTALL)
+        val shown = device.wait(Until.hasObject(By.desc(regex)), TIMEOUT) || device.wait(Until.hasObject(By.text(regex)), SHORT_TIMEOUT)
+        if (!shown) failWithScreen("nothing shown matches $pattern")
+    }
+
+    /** Presses the last element with this text or label: the floating "Log workout" button is drawn after the screen's content. */
+    fun pressLast(text: String) {
+        retryWhenStale {
+            device.wait(Until.hasObject(By.text(text)), TIMEOUT)
+            val all = device.findObjects(By.text(text)) + device.findObjects(By.desc(text))
+            (all.lastOrNull() ?: failWithScreen("no button $text")).click()
+        }
+        device.waitForIdle()
+    }
+
+    /** Presses the row or button [name] that is not the search field holding the same text. */
+    fun chooseRow(name: String) {
+        retryWhenStale {
+            device.wait(Until.hasObject(By.text(name)), TIMEOUT)
+            val row = (device.findObjects(By.text(name)) + device.findObjects(By.desc(name)))
+                .firstOrNull { it.className != "android.widget.EditText" && it.parent?.className != "android.widget.EditText" }
+                ?: failWithScreen("no row $name")
+            row.click()
+        }
+        device.waitForIdle()
+    }
+
+    /** Ticks the checkbox with the text [text] (a click on its text, as a user's tap) and closes the keyboard. */
+    fun tick(text: String) {
+        closeKeyboard()
+        find(byLabel(text, substring = true)).click()
+        device.waitForIdle()
+    }
+
     /** A screenshot per case in the test APK's external files folder evidence/<case-id>/. */
     fun screenshot(caseId: String, name: String) {
         val folder = File(instrumentation.context.getExternalFilesDir(null), "evidence/$caseId").also { it.mkdirs() }
@@ -280,6 +395,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         const val APP_PACKAGE = "io.github.tbgardner.fitness"
         private const val TIMEOUT = 10_000L
         private const val SHORT_TIMEOUT = 2_000L
+        private const val NEXT_SCREEN_TIMEOUT = 15_000L
         private const val FOCUS_TIMEOUT = 3_000L
         private const val STALE_RETRIES = 4
         private const val TYPE_ATTEMPTS = 3

@@ -1,0 +1,63 @@
+id: REV-TASK-37-r1
+type: review
+task: PLAN-004/TASK-37
+change_request: "pull request #768"
+commit: "b807b6f8f1667d782166a1dc628a0ea64f3ad616"
+round: 1
+date: 2026-12-26
+packet: "9d659fb831835c356f821d8b2b0c52cf243835ae2543a171cafc352a2cca67b9"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-004/D-8
+      verdict: met
+      evidence:
+        - "infra/lib/observability/fitness-observability.ts:164-187: a MetricFilter on the stand-in's log group, matching the literal term \"test provider: cap reached\", plus the alarm fitness-dev-test-provider-cap-reached (Sum > 0 in 5 min). It is built by addAlarm (:209-220), so it notifies the alert topic and treats missing data as not breaching, like the existing alarms"
+        - "The marker matches the line the stand-in logs when it refuses: backend/.../testprovider/TestProvider.kt:29 (CAP_REACHED_LOG_MARKER) and :178-184 (logged in the Admission.Refused branch, before the 403 page)"
+        - "Dev only: the filter is created only when stack.testProvider exists (fitness-observability.ts:253), and the stack creates testProvider only for dev (infra/lib/fitness-stack.ts:79-82). The function logs to that log group (infra/lib/identity/test-provider/test-provider.ts:67,99)"
+        - "infra/test/observability/fitness-observability.test.ts 'alarms when the stand-in reaches its monthly cap, in dev only': in dev it checks the filter's log group Ref, pattern, namespace, metric, value and default, and the alarm's name, metric, statistic, threshold, periods and action. In prod it checks there is no AWS::Logs::MetricFilter and no 'test-provider-cap' string in the template. I re-ran it locally: 30/30 pass"
+    - id: ARCH-004 §11
+      verdict: met
+      evidence:
+        - "One alarm, as §11.1 counts it ('CloudWatch logs and one alarm'). A metric filter costs nothing. No paid service is used by a test or a run"
+    - id: CP-004/NFR-1
+      verdict: met
+      evidence:
+        - "verifies_nfr: the cost guard of §11.2 now ends in the alarm of COMP-10 that it names. The test above covers it, and the pipeline's 'CDK synth and diff' job succeeded"
+  findings:
+    - id: F-1
+      severity: note
+      about: "infra/lib/observability/fitness-observability.ts:60"
+      text: "TEST_PROVIDER_CAP_LOG_MARKER copies the backend's CAP_REACHED_LOG_MARKER (TestProvider.kt:29) by hand. Both are in the same language-neutral string today, and the comment names the source. No check fails if the backend's text changes; the alarm would then stay silent."
+      suggestion: "Optional, in a later task: a test that reads the backend constant, or a comment in TestProvider.kt naming the infra filter."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "infra/lib/observability/fitness-observability.ts:168"
+      text: "The new metric reuses DELETION_START_FAILED_NAMESPACE ('Fitness') for an unrelated metric. The value is correct, but the constant's name reads oddly here. The coder recorded this as an SA-7 choice."
+      suggestion: "Optional: rename to a shared METRIC_NAMESPACE."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

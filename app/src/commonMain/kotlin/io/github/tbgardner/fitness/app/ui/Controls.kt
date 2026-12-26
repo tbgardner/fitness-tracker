@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -63,6 +65,7 @@ import io.github.tbgardner.fitness.app.resources.wordmark
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -319,11 +322,14 @@ fun LabelledField(
     keyboardType: KeyboardType,
     modifier: Modifier = Modifier,
     errorMessage: String? = null,
+    enabled: Boolean = true,
 ) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().fieldName(label).semantics { if (errorMessage != null) error(errorMessage) },
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA).fieldName(label)
+            .semantics { if (errorMessage != null) error(errorMessage) },
         singleLine = true,
         textStyle = AppTheme.bodyStrong.toTextStyle(),
         cursorBrush = SolidColor(AccentColour),
@@ -347,13 +353,14 @@ fun LabelledField(
 
 /** A checkbox with its label. With an [errorMessage] it is highlighted and in the error state of the accessibility tree. */
 @Composable
-fun LabelledCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, errorMessage: String?) {
+fun LabelledCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, errorMessage: String?, enabled: Boolean = true) {
     val colour = if (errorMessage != null) ErrorColour else TextColour
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)
             .semantics { if (errorMessage != null) error(errorMessage) }
             .then(if (errorMessage != null) Modifier.border(2.dp, ErrorColour, Corner) else Modifier)
             .padding(8.dp),
@@ -385,6 +392,45 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         UpperCaseText(text, AppTheme.action.toTextStyle(AppTheme.onAccent))
+    }
+}
+
+/**
+ * "Continue with Apple" or "Continue with Google" (UXD-004 §3, §6): a white button with the values of the theme's
+ * `provider_buttons`, the provider's [logo] and its [titleColour]; Google's has a 1 dp [stroke]. The logo is decorative: the
+ * button is read by its [text] alone. Disabled at 40% opacity while a sign-in is busy (UXD-004 §5).
+ */
+@Composable
+fun ProviderButton(text: String, logo: DrawableResource, titleColour: Color, stroke: Color?, enabled: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(AppTheme.providerButtonHeight)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .background(AppTheme.providerButtonFill, ButtonCorner)
+            .then(if (stroke != null) Modifier.border(1.dp, stroke, ButtonCorner) else Modifier)
+            .clip(ButtonCorner)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(start = 16.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppTheme.providerLogoGap),
+    ) {
+        Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(AppTheme.providerLogoBox))
+        BasicText(text, style = AppTheme.providerTitle.toTextStyle(titleColour))
+    }
+}
+
+/** "or" between two thin lines, between the provider buttons and the form (UXD-004 §3). Decorative to screen readers. */
+@Composable
+fun OrDivider(text: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.weight(1f).height(1.dp).background(AppTheme.border))
+        BasicText(text, style = AppTheme.small.toTextStyle(MutedColour))
+        Box(Modifier.weight(1f).height(1.dp).background(AppTheme.border))
     }
 }
 

@@ -3,5 +3,5 @@
 # A task that implements a new Architecture or UX design copies its file here and names it below in the same change.
 openapi.yaml: ARCH-001.openapi.yaml
 catalogue.yaml: ARCH-001-catalogue.yaml
-theme.yaml: UXD-002-theme.yaml
+theme.yaml: UXD-004-theme.yaml
 ARCH-004.openapi.yaml: ARCH-004.openapi.yaml

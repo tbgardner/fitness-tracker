@@ -1,0 +1,88 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-27's Q-TASK-27-1.
+
+id: FLC-081
+version: 1
+type: maintenance          # an infrastructure unit test only; no product code, permission or behaviour changes
+title: "Let the test of Cognito admin calls accept the pre-sign-up trigger's role"
+status: done               # done 2026-12-26: #832 merged (08c47db)
+resolves_questions: [PLAN-004/Q-TASK-27-1]
+origin: >
+  Q-TASK-27-1 of PLAN-004/TASK-27 (needs_change_in COMP-11, blocking: yes; no change request yet). The task gives the pre-sign-up
+  trigger's role ListUsers, AdminLinkProviderForUser and AdminDeleteUser on its stack's user pool (ARCH-004 D-3). infra/test/test-role.test.ts
+  lists the product roles that may make Cognito admin calls, so it refuses the new grant, and that file belongs to COMP-11, outside the
+  task's paths.
+
+  The answer: reapply in infra/test/test-role.test.ts the edit that commit 02d17df took out on the task's branch, without its exact-grants
+  test of the trigger's role. On main the role has no Cognito grants yet, so that test would fail there;
+  infra/test/identity/identity.test.ts on the task's branch already checks the same thing. This change merges before TASK-27, and the
+  task's coding agent needs no further edit.
+
+  Evidence, measured on 2026-12-26: on the task's branch at 02d17df, the infra tests fail in three places, all in this file: "no other role
+  or resource policy grants access to fitness-test-codes-dev reads or the admin calls" (dev stack), and "no other product role makes a
+  Cognito admin call" (dev and prod stack). The other 241 tests pass.
+
+  Both states pass: the list and the filter say what the trigger's role may call, not that it already has the grant, so the test passes on
+  main without the grant and on the task's branch with it. The exact grant is required by the task's own test in identity.test.ts.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # ARCH-004 D-3 and its IAM section already decide the trigger role's three calls
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one test file
+
+artifact_changes: []
+
+task:
+  id: FLC-081/TASK-1
+  title: "Let the test of Cognito admin calls accept the pre-sign-up trigger's role"
+  type: infra
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]                     # infra/test/test-role.test.ts only
+  context:
+    - "ARCH-004 D-3 (the trigger's role may call ListUsers, AdminLinkProviderForUser and AdminDeleteUser on its stack's pool only)"
+    - "ARCH-004, the IAM item on the CDK test of Cognito admin actions by resource (lists each new grant by role and pool)"
+    - "PLAN-004/TASK-27"
+  change: >
+    In infra/test/test-role.test.ts, and in no other file:
+    1. ADMIN_CALLS gets 'cognito-idp:AdminLinkProviderForUser'.
+    2. allowed().adminCalls gets, as its third key, [logicalId(s, s.preSignUp.role)] with ['cognito-idp:ListUsers',
+    'cognito-idp:AdminLinkProviderForUser', 'cognito-idp:AdminDeleteUser'], and a comment that cites ARCH-004 D-3 and PLAN-004/TASK-27.
+    3. The test "that check rejects reads that can reach the code table and admin calls beyond the named roles and the pool" takes
+    triggerRole as the third key, and bad gets four cases: triggerRole with AdminLinkProviderForUser on '*', triggerRole with
+    AdminDisableUser on the pool, triggerRole with AdminUpdateUserAttributes on the pool, and apiRole with AdminLinkProviderForUser on
+    the pool.
+    4. The describe "<env> stack Cognito calls" (dev and prod) defines triggerRole = logicalId(s, s.preSignUp.role), and the filter of "no
+    other product role makes a Cognito admin call" also leaves out the grants of triggerRole.
+
+    Not added: the test "the pre-sign-up trigger's role may call only ListUsers, AdminLinkProviderForUser and AdminDeleteUser, on this
+    stack's user pool".
+  definition_of_done:
+    - "The check still refuses the trigger's role any admin call beyond its three or on another resource than the pool, and refuses the API function's role AdminLinkProviderForUser (the four new bad grants in test-role.test.ts)"
+    - "The infra build and all infra tests pass on main, without TASK-27's work"
+    - "sdlc validators pass"
+    - "With main merged into TASK-27's branch, the three tests named in origin pass, with no further edit of test-role.test.ts by the task"
+    - "Q-TASK-27-1 is closed on PLAN-004/TASK-27's change request as resolved by FLC-081"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

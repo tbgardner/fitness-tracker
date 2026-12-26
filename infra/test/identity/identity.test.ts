@@ -307,7 +307,7 @@ describe.each(ENVIRONMENTS)('%s pre-sign-up trigger (D-7)', (env) => {
     });
   });
 
-  test('its role has no permission beyond its own logs', () => {
+  test("its role has its logs and, on its stack's pool only, the three calls of D-3", () => {
     const roleId = logicalId(s, s.preSignUp.role);
     const role = template.findResources('AWS::IAM::Role')[roleId];
     expect(role.Properties.ManagedPolicyArns).toBeUndefined();
@@ -315,11 +315,21 @@ describe.each(ENVIRONMENTS)('%s pre-sign-up trigger (D-7)', (env) => {
     const policies = Object.values(template.findResources('AWS::IAM::Policy')).filter((p) =>
       JSON.stringify(p.Properties.Roles).includes(roleId),
     );
-    expect(policies).toHaveLength(1);
+    // The logs policy, and the separate pool policy (the pool refers to the function, so the role can't refer to the pool).
+    expect(policies).toHaveLength(2);
     type Statement = { Action: string | string[]; Effect: string; Resource: unknown };
-    const statements: Statement[] = policies[0].Properties.PolicyDocument.Statement;
-    expect(statements).toHaveLength(1);
-    expect([statements[0].Action].flat().sort()).toEqual(['logs:CreateLogStream', 'logs:PutLogEvents']);
-    expect(statements[0].Resource).toEqual(arn(s, s.preSignUp.logGroup));
+    const statements: Statement[] = policies.flatMap((p) => p.Properties.PolicyDocument.Statement);
+    expect(statements).toHaveLength(2);
+    const logs = statements.find((x) => [x.Action].flat().includes('logs:PutLogEvents'))!;
+    expect([logs.Action].flat().sort()).toEqual(['logs:CreateLogStream', 'logs:PutLogEvents']);
+    expect(logs.Resource).toEqual(arn(s, s.preSignUp.logGroup));
+    const pool = statements.find((x) => x !== logs)!;
+    expect([pool.Action].flat().sort()).toEqual([
+      'cognito-idp:AdminDeleteUser',
+      'cognito-idp:AdminLinkProviderForUser',
+      'cognito-idp:ListUsers',
+    ]);
+    expect(pool.Effect).toBe('Allow');
+    expect(pool.Resource).toEqual(arn(s, s.identity.userPool));
   });
 });

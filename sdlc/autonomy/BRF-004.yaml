@@ -647,3 +647,775 @@ entries:
     that passes the property; Q-TASK-14-1 is closed on PLAN-004/TASK-14''s change request as resolved by FLC-075'
   link: '#757 merged (1d40cae)'
   status: to_confirm
+- id: D-49
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-1 — SA-4 — kept the old constructor of RequestAccountDeletion (it ignores `accounts`),
+    so that tests/acceptance-helper's stand-in compiles. A fast-lane change should move it to the new constructor and then
+    remove the old one.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-50
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-2 — SA-3 — the 202 answer carries appleAccessRemoved:false until PLAN-004/TASK-30 adds
+    the revoker.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-51
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-3 — SA-2 — the 422 CONFIRMATION_MISMATCH message is "Invalid input"; the Architecture
+    gives no specific message.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-52
+  at: '2026-12-25T22:16:08Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-17
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+  risk: sensitive code
+- id: D-53
+  at: '2026-12-25T23:12:45Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-36
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/762
+  status: to_confirm
+  risk: sensitive code
+- id: D-54
+  at: '2026-12-25T23:12:45Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-1
+  text: 'MS-1 on dev: TC-2.4.2 fails: tst_004_tc_2_4_2_aProviderAccountSeesNoneOfAnotherProviderAccountsData[jvm] [fail] (run
+    51857245624); TC-5.4.1 fails: tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[choose to go
+    back, sign in again][jvm] [fail] (run 51857245624); tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[close
+    the app, sign in again][jvm] [fail] (run 51857245624); no result: TC-1.3.1, TC-2.3.1, TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1,
+    TC-5.1.1, TC-5.2.1, TC-5.3.1, TC-6.1.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/51857245624
+  status: to_confirm
+  risk: failing tests
+- id: D-55
+  at: '2026-12-25T23:55:53Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-37
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/768
+  status: to_confirm
+  risk: sensitive code
+- id: D-56
+  at: '2026-12-26T05:13:24Z'
+  kind: gate_approval
+  subject: PLAN-004 v5
+  text: 'approved by the AI gate in place of the tech_lead: v5 differs from the approved v4 only in the header (version 5,
+    draft, approval cleared), a changelog entry and a may_change list on TASK-19 (contracts/theme.yaml, contracts/sources.yaml,
+    contracts/README.md, .github/scripts/generate-theme.py), the form of the answer to Q-TASK-19-1 that the changelog records.
+    All four paths are owned by COMP-11 in sdlc/scope.yaml (contracts/**, .github/**), none is protected or an acceptance-test
+    path (conventions: Task execution, may_change rule), and COMP-11 carries no review: human, so TASK-19''s review: ai is
+    unchanged. The paths follow from the approved UXD-004-theme.yaml header and contracts/README.md''s own rule. No behaviour,
+    case, dependency or cost is added; the view was regenerated. Approve.'
+  link: sdlc/reviews/gates/PLAN-004-v5-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-19
+- id: D-57
+  at: '2026-12-26T05:39:50Z'
+  kind: decision
+  subject: PLAN-004/TASK-19
+  text: (standing answer) SA-3 — `ProviderSignInLauncher.Unavailable` is the default until the platform tasks pass a real
+    call.
+  link: https://github.com/tbgardner/fitness-tracker/pull/773
+  status: to_confirm
+- id: D-58
+  at: '2026-12-26T05:39:50Z'
+  kind: decision
+  subject: PLAN-004/TASK-19
+  text: (standing answer) SA-6 — the harness fix above.
+  link: https://github.com/tbgardner/fitness-tracker/pull/773
+  status: to_confirm
+- id: D-59
+  at: '2026-12-26T05:39:50Z'
+  kind: decision
+  subject: PLAN-004/TASK-19
+  text: (standing answer) SA-7 — any provider error other than "cancelled" shows the failed message; the button content starts
+    at the left with a 16 dp padding.
+  link: https://github.com/tbgardner/fitness-tracker/pull/773
+  status: to_confirm
+- id: D-60
+  at: '2026-12-26T05:39:50Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-19
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/AuthScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/773
+  status: to_confirm
+  risk: sensitive code
+- id: D-61
+  at: '2026-12-26T05:39:50Z'
+  kind: decision
+  subject: PLAN-004/TASK-19
+  text: 'Q-TASK-19-1: - **Q-TASK-19-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): `check_change.py` fails
+    on `.github/scripts/generate-theme.py`, `contracts/README.md`, `contracts/sources.yaml` and `contracts/theme.yaml`. UXD-004-theme.yaml
+    says this task makes those changes, but they are COMP-11''s paths. Options: (1) a fast-lane change lands the four files
+    in COMP-11, and this branch then merges `origin/main` (recommended); (2) the human accepts the four files in this change
+    request; (3) the task moves to COMP-11 or the COMP-11 paths are added to it (a Plan change). — decided: Option 3, in its
+    may_change form. The planning agent drafts a new version of PLAN-004 that adds `may_change: [''contracts/theme.yaml'',
+    ''contracts/sources.yaml'', ''contracts/README.md'', ''.github/scripts/generate-theme.py'']` to TASK-19, with a comment
+    naming UXD-004-theme.yaml''s header as the reason. TASK-19''s components stay [COMP-2, COMP-3]. Nothing else in the Plan
+    changes. Once that version is approved, the TASK-19 agent changes no code. It keeps commit 28632a8 as it is, including
+    the four files, and runs check_change.py again; the check should pass. Then it updates the change request description:
+    list the four paths as allowed by may_change (PLAN-004 new version), and close Q-TASK-19-1 as resolved by that Plan version..
+    Why: The approved UXD-004-theme.yaml says the task that builds the buttons makes these four edits. The generator in generate-theme.py
+    and the generated Theme.kt (COMP-2), plus AppThemeProvider.kt and the font, must change together, or the pipeline''s theme
+    check and the build break. may_change is the mechanism check_change.py and conventions offer for exactly this, and PLAN-003
+    already uses it. It is the smallest change and can be undone. Rejected: (1) Fast-lane change in COMP-11 first: generate-theme.py
+    alone would make main''s Theme.kt differ from a fresh generation, and its output (FontRole.ProviderTitle) needs the COMP-2
+    changes too. The fast-lane change would then carry most of the task. (2) The human accepts the files: that merges past
+    a failing check_change.py, which makes a check easier to pass than its rule. (3a) Moving the task to COMP-11 or adding
+    COMP-11 to its components: much wider than the four files the UX design names.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/773
+  status: to_confirm
+  risk: unsettled question
+- id: D-62
+  at: '2026-12-26T05:39:50Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-3
+  text: 'MS-3 on dev: TC-6.3.2 fails: tst_004_tc_6_3_2_afterDeletionFiareNoLongerStoresARefreshTokenForTheAppleAccount[jvm]
+    [fail] (run 51867415463); no result: TC-1.3.1, TC-5.6.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/51867415463
+  status: to_confirm
+  risk: failing tests
+- id: D-63
+  at: '2026-12-26T05:47:04Z'
+  kind: gate_approval
+  subject: FLC-076 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked FLC-076 v1 against the FLC rules (conventions §6 Fast
+    lane 1, 2, 5, 6), the template''s fields, ARCH-004 D-4, AP-2 and §9 (IAM), and its change (git diff origin/main...HEAD).
+    Type maintenance fits: ARCH-004 §9 already gives the API function AdminUpdateUserAttributes and asks the CDK test of Cognito
+    admin actions to list it; no code on main calls it yet. All eligibility checks hold. The diff touches only infra/lib/fitness-stack.ts
+    and infra/test/test-role.test.ts (COMP-11) and infra/test/service/api-stack.test.ts (COMP-6, the one file Q-FLC-076-1
+    names), does exactly the three steps of `change`, and nothing else. The grant stays on this stack''s pool only, and test-role.test.ts
+    now rejects the action for other roles and on ''*''. Infra type check and full infra jest pass here (20 suites, 242 tests).
+    Approve.'
+  link: sdlc/reviews/gates/FLC-076-v1-r1.yaml
+  status: to_confirm
+  task: TASK-18
+- id: D-64
+  at: '2026-12-26T05:51:02Z'
+  kind: flc_done
+  subject: FLC-076
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: In both stacks the API function''s role
+    has one Cognito statement, with AdminGetUser, AdminDisableUser and AdminUpdateUserAttributes on its own stack''s user
+    pool only (test-role.test.ts, api-stack.test.ts); test-role.test.ts rejects AdminUpdateUserAttributes for another role,
+    for the deletion role and on any resource; The infra type check and the full infra jest pass, without TASK-18''s work;
+    sdlc validators pass; With main merged into TASK-18''s branch and its own grant removed from infra/lib/service/api-routes.ts,
+    the full infra jest passes there; Q-TASK-18-1 and Q-TASK-18-2 are closed on PLAN-004/TASK-18''s change request as resolved
+    by FLC-076'
+  link: '#780 merged (0e61f21)'
+  status: to_confirm
+- id: D-65
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: '(agent) **Review F-2 (callback read):** the page route sees only the first hop of a redirect chain. Options: (1)
+    keep the route, (2) read the callback from the `Location` header of the last redirect. Picked (2): it does not depend
+    on what the app does when it loads.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+- id: D-66
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: (agent) **Review F-3 (jq fixture):** added `test-dev-stack-properties.sh` to the "Workflows and release scripts" job,
+    as the other script tests are.
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+- id: D-67
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: 'Q-TASK-9-1: - **Q-TASK-9-1** (status: open, blocking: no, needs_change_in: [COMP-13]): the provider page''s CSP `form-action
+    ''self'' https:` blocked the redirect to an http callback in Chromium. The local stand-in relaxes it. On Android the callback
+    is `fiare://auth/callback`, which may be blocked the same way. Options: (a) recommended: add `fiare:` to form-action in
+    `backend/.../testprovider/TestProvider.kt`; (b) drop form-action; (c) leave it if the emulator run shows no block. The
+    fix is in COMP-13''s code, outside this task''s paths, and no standing answer covers it. Proposed fast-lane change: (a).
+    — decided: Option (a), as a fast-lane change in COMP-13. In backend/src/main/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProvider.kt,
+    the html() helper (line 322), change the content-security-policy value to "default-src ''none''; style-src ''unsafe-inline'';
+    form-action ''self'' https: fiare:; frame-ancestors ''none''". Keep everything else. Add or extend the unit test of the
+    page''s headers to assert that form-action allows exactly ''self'', https: and fiare:. TASK-9 keeps its local stand-in''s
+    http://127.0.0.1:* relaxation (ProviderStandIn.kt:93) as it is. Once the FLC is done, close the question as ''resolved
+    by FLC-NNN''. It stays blocking: no, so TASK-9 goes on.. Why: Chromium checks form-action on every redirect after a form
+    post: page → Cognito (https) → callback. The Android Custom Tab is Chromium, so fiare://auth/callback would be blocked
+    the way the http callback was. Adding the one scheme the Architecture names (D-7) fixes it and keeps the policy otherwise
+    as strict. Rejected: (b) dropping form-action removes a protection for no gain. (c) waiting for the emulator run costs
+    a round on a block that is very likely, given the Chromium behaviour already seen.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+  risk: unsettled question
+- id: D-68
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: 'Q-TASK-9-2: - **Q-TASK-9-2** (status: open, blocking: yes, changes_artifact: [ARCH-004, TST-004]): 10 fixed provider
+    ids (both@example.com uses a Google and an Apple id) make 46 billed users against the cap of 45. Options: (a) recommended:
+    ARCH-004 v4 and TST-004 set the fixed accounts to 10 and the cap to 46 (or 50); (b) serve TC-3.5.1''s Apple identity with
+    an id that is already counted. The harness keeps 10 fixed ids until this is decided. — decided: Keep the cap at 45 and
+    keep the 10 fixed provider ids in the harness (fixed account 6 uses a Google id and an Apple id, both@example.com). Change
+    no code. Correct the count in the artifacts. ARCH-004 v4: in D-8 (''Fixed accounts, never deleted''), §11.2''s Cognito
+    OpenID Connect row, the NFR-1 row and the §13 risk row, state that the nine fixed accounts make 10 units of the guard
+    (account 6 counts its Google and its Apple id), and Cognito bills at most 9 users for them. Set the estimate to ''10 units
+    of fixed accounts + 6 ids of the new-user cases + 6 per dev-destructive run: 10 + 6 + 6 × 4 Monday runs = 40''. State
+    that the reserve run starts only when the existing pre-check finds at least 6 units left, which in a month with all four
+    Monday runs it does not (5 left). The cap stays 45, inside the 50 free, $0. TST-004 next version: in the strategy''s paid-services
+    line (per_run) and the cap sentence, use the same numbers: ''10 units of fixed accounts (9 accounts; both@example.com
+    counts its Google and Apple ids) + 6 + 6 per dev-destructive run x 4 Monday runs = 40; a reserve run only when 6 units
+    are left; the stand-in refuses a sign-in past 45''. TASK-9 needs no change of its own beyond keeping the 10 ids.. Why:
+    Raising the cap would loosen an approved cost limit. Keeping 45 stays inside what is approved and still fails safe: the
+    job''s pre-check already refuses a run that doesn''t fit, and nothing is billed. The cost is that the reserve run is lost
+    in a month that used all four Monday runs. The human can still raise the cap to 46 at the end, and that can be undone.
+    Rejected: (a) cap 46 or 50: costs $0, but it raises an approved limit, so it is the human''s call, not mine. (b) an Apple
+    id that is already counted: every counted Apple id belongs to an account with another email (accounts 2, 3, 5), so TC-3.5.1''s
+    same-email join to both@example.com could not be tested. Not counting the unverified-email account 9: needs a guard code
+    change and goes against D-8''s explicit rule.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+  risk: unsettled question
+- id: D-69
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: 'Q-TASK-9-2: - **Q-TASK-9-2** (status: open, blocking: yes, changes_artifact: [ARCH-004, TST-004]): the cap stays
+    at 45 and the harness keeps 10 fixed ids. ARCH-004 v4 and the next TST-004 correct the count to "10 + 6 + 6 × 4 = 40",
+    with the reserve run only when 6 units are left. It stays blocking until those versions are approved. — decided: Keep
+    the human''s recorded answer. The cap stays at 45 and the harness keeps the 10 fixed provider ids it has now (ProviderAccounts.kt:72-78;
+    both@example.com has a Google id and an Apple id). ARCH-004 v4 (D-8 "ten in all", §11.2 and the risk row) and TST-004
+    v4 (paid_services per_run, test_data "the ten fixed provider accounts") change the count to "10 fixed + 6 new-user ids
+    + 6 per dev-destructive run × 4 runs = 40". A reserve fifth run starts only when the count shows at least 6 units left.
+    TASK-9 changes no code for this. Do this in the same revise branch as Q-TASK-9-3, and keep the question blocking until
+    both new versions are approved.. Why: The human already gave this answer. All that is left is the artifact revision it
+    needs. Doing it together with Q-TASK-9-3 means one revision instead of two. Rejected: Nine fixed ids (drop both@example.com''s
+    second id): it goes against the human''s answer, and TC-3.5.1 needs both identities. Raising the cap above 45: it leaves
+    too little room under Cognito''s 50 free users, and the human kept 45.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+  risk: unsettled question
+- id: D-70
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: 'Q-TASK-9-3: - **Q-TASK-9-3** (status: open, blocking: yes, changes_artifact: [TST-004, ARCH-004] for option b): are
+    the stand-in''s fixed provider accounts shared by every level and run slot, or one set per slot? - Today the slot (`integration`,
+    `web`, 8 release-matrix slots, Android slots) is in each account id. In one month with one release-matrix run: 10 + 1
+    + 8 + 30 = 49 units, past the cap of 45. - (a) Recommended: one set for all levels and slots. The provider email is built
+    without the slot in `ProviderAccounts.kt` and in TASK-8''s `PoolUsers.kt`. It stays at 10 units a month. Parallel release-matrix
+    — decided: Option (a): one set of fixed provider accounts for every level and run slot. Code, in TASK-9''s own paths (it
+    is a test task, so tests/acceptance/src/** is allowed): (1) ProviderAccounts.kt:45-51: build the email of a fixed provider
+    account without the slot, as `<case local>+fixed-<key>@example.com`, and the account id as that local part with `+` turned
+    into `.`. Drop the `slot` parameter from email/accountId/shownEmail/form, or ignore it for fixed provider accounts. New-user
+    ids stay `newuser-<key>`. (2) PoolUsers.kt:164: make the same change, `"$caseEmailLocal+fixed-$key@example.com"`, so the
+    integration level and e2e use the same ten ids. This also covers the password accounts joined to a provider identity (D-8
+    accounts 4 and 5), because their email must match the provider''s. Password accounts that are not linked keep their slot
+    tag (FixedAccounts.kt, TST-001), because they are not billed provider users. (3) Fix the comment at ProviderPageSmokeE2eTest.kt:39
+    so it says the smoke test reuses the shared returning-google account and adds no billed user beyond the ten fixed ones.
+    Also fix the KDoc at ProviderAccounts.kt:32 and PoolUsers.kt:123. Update the change request''s Noticed line to match.
+    (4) Update the unit tests of the helper to match. Artifacts, in the same revise branch as Q-TASK-9-2: - TST-004 v4 test_data:
+    "Provider accounts are the stand-in''s. The fixed provider accounts are one set shared by every level and run slot, with
+    the tag user+fixed-<key>@example.com and no slot. The account id is the tagged local part. Tests that reset or clean a
+    shared fixed account (notice-step resets, removing workouts) must not run at the same time as another run that uses the
+    same account. The task that adds such cases to an overlapping pipeline run (the release-matrix browser jobs, post-deployment
+    acceptance-dev, the integration level) runs them one after another, for example with max-parallel: 1 for the jobs that
+    run provider cases. A concurrency group is not enough, because it cancels queued jobs beyond one." - ARCH-004 v4 D-8:
+    add one sentence, "The fixed accounts are shared by every test level and run slot; a slot never makes its own provider
+    id." The billed-user count stays as in Q-TASK-9-2 (40, cap 45).. Why: ARCH-004 D-8 and §11.2 already count each fixed
+    account as one user a month. Only one shared set matches that and stays under the cap of 45. One set per slot reaches
+    49 users in a month with one release-matrix run, so the stand-in would refuse sign-ins and fail the runs. TST-004''s per-slot
+    wording is the part that conflicts, so TST-004 gets the fix. Rejected: (b) One set per slot: 10 × slots + 6 × runs is
+    past the cap of 45 and the 50 free users. It needs spending §11.2 doesn''t approve, so I couldn''t choose it. A slot tag
+    only on the integration and web levels: it still multiplies users across the release-matrix and Android slots.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+  risk: unsettled question
+- id: D-71
+  at: '2026-12-26T06:33:31Z'
+  kind: gate_approval
+  subject: FLC-077 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the Fast lane rules 1-7 and the template,
+    and its change (git diff origin/main...HEAD) as the review agent would. Type maintenance is right: test tooling only,
+    no product code, contract, data model or NFR. The diff stays in the record and tests/acceptance-helper/** (COMP-11), does
+    the eight steps of task.change and nothing else, and matches the integration level''s ProviderAccounts.resetToNotAccepted
+    (same user names TestGoogle_/TestApple_ + id, same two AWS calls). The test role already has AdminDeleteUserAttributes
+    and DeleteItem (infra/lib/test-role.ts:97,103), so no cost, account, secret or platform setting is added; the resets touch
+    only two fixed dev test accounts, never delete a user, and never run in production. :acceptance-helper-server:test (HelperServiceTest
+    25/25, InMemoryApiTest 2/2), :acceptance-helper-client:jvmTest and ktlint of both modules pass here. Approve.'
+  link: sdlc/reviews/gates/FLC-077-v1-r1.yaml
+  status: to_confirm
+  task: TASK-13
+- id: D-72
+  at: '2026-12-26T06:36:57Z'
+  kind: flc_done
+  subject: FLC-077
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: resetProviderNotice and resetProviderUserData
+    accept only new.provider1 as TestGoogle and new.apple as TestApple, and refuse any other id (HelperServiceTest); Against
+    AWS the notice reset removes only custom:privacy_version and the PROFILE item, never the user; a missing user is ok with
+    nothing removed (HelperServiceTest, fake clients); The local stand-in answers the same operation (InMemoryApiTest); :acceptance-helper-server:test,
+    :acceptance-helper-client:jvmTest and ktlint of both modules pass, without TASK-13''s work; sdlc validators pass; With
+    main merged into TASK-13''s branch, its Given of TC-1.1.1, TC-1.2.1 and TC-1.3.1 calls helper.resetProviderNotice(...)
+    on the browser and the Android row, and the cases pass or fail for another reason; Q-TASK-13-1 is closed on PLAN-004/TASK-13''s
+    change request as resolved by FLC-077'
+  link: '#790 merged (408b7a2)'
+  status: to_confirm
+- id: D-73
+  at: '2026-12-26T06:56:29Z'
+  kind: gate_approval
+  subject: FLC-078 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the FLC rules (conventions: Fast lane
+    1-6), the fastlane card''s Musts and the template, and its change (git diff origin/main...HEAD) against the human''s answers
+    to PLAN-004/Q-TASK-13-2 and Q-TASK-13-3. The record is a maintenance change with no artifact changes. Every eligibility
+    check holds. The diff stays in COMP-11 paths (tests/acceptance-helper/**, .github/**) plus the record itself. It does
+    what items 1-10 of `change` say and nothing more. The four places where the record reads the answer''s text (only the
+    other workflow, a missing job counts as held, ties by run id, longer timeouts) stay inside the answer. Run here: test-wait-for-dev-accounts.sh
+    (20/20 ok), and :acceptance-helper-server:test, :acceptance-helper-client:jvmTest and ktlint of both modules (pass). shellcheck
+    and actionlint are not installed here; the pull-request pipeline runs them. No cost, account, secret, permission or stored-data
+    change. Approve.'
+  link: sdlc/reviews/gates/FLC-078-v1-r1.yaml
+  status: to_confirm
+  task: TASK-13
+- id: D-74
+  at: '2026-12-26T07:00:29Z'
+  kind: flc_done
+  subject: FLC-078
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: resetProviderUserData accepts new.provider1
+    and returning-google as TestGoogle, new.apple and returning-apple as TestApple, and refuses any other pair (HelperServiceTest);
+    resetProviderNotice still refuses the two returning accounts (HelperServiceTest); The local stand-in clears the data of
+    the same four accounts and keeps the users (InMemoryApiTest); :acceptance-helper-server:test, :acceptance-helper-client:jvmTest
+    and ktlint of both modules pass, without TASK-13''s work; test-wait-for-dev-accounts.sh passes: a later run waits for
+    an earlier one, an earlier run doesn''t wait for a later one, and the time-out fails and names the run; actionlint, shellcheck
+    and the deploy gate''s checks pass in the pull-request pipeline; sdlc validators pass; With main merged into TASK-13''s
+    branch, the Givens of TC-2.1.1 (returning-google) and TC-2.2.1 (returning-apple) call helper.resetProviderUserData(...)
+    on the browser and the Android row, and the cases pass or fail for another reason; Q-TASK-13-2 and Q-TASK-13-3 are closed
+    on PLAN-004/TASK-13''s change request as resolved by FLC-078'
+  link: '#795 merged (abd5d28)'
+  status: to_confirm
+- id: D-75
+  at: '2026-12-26T07:23:03Z'
+  kind: decision
+  subject: PLAN-004/TASK-18
+  text: (standing answer) Q-TASK-18-1 — SA-4 — see below.
+  link: https://github.com/tbgardner/fitness-tracker/pull/798
+  status: to_confirm
+- id: D-76
+  at: '2026-12-26T07:23:03Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-18
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/798
+  status: to_confirm
+  risk: sensitive code
+- id: D-77
+  at: '2026-12-26T08:00:03Z'
+  kind: decision
+  subject: PLAN-004/TASK-20
+  text: '(standing answer) Q-TASK-20-2 — SA-1: the words "Signing you in", "One more step", "Continue" and "Already have an
+    account? Log in with your email" come from ARCH-004 §3.2 and are added to `ScreenLabels`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/803
+  status: to_confirm
+- id: D-78
+  at: '2026-12-26T08:00:03Z'
+  kind: decision
+  subject: PLAN-004/TASK-20
+  text: '(standing answer) Q-TASK-20-3 — SA-7: the gate is a private enum in `App.kt`, and the screens are in `auth/NoticeStep.kt`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/803
+  status: to_confirm
+- id: D-79
+  at: '2026-12-26T08:00:03Z'
+  kind: decision
+  subject: PLAN-004/TASK-20
+  text: '(agent) Q-TASK-20-1: what the app does when getProfile fails after a provider sign-in for a reason other than the
+    403. Options: (a) sign out and show the network or unexpected message on Log in; (b) sign out and show `auth_error_provider_failed`
+    on the screen the sign-in started from; (c) a retry on the Signing in screen. Pick: (b). ARCH-004 §3.1 makes getProfile
+    part of completing the provider sign-in, and CP-004/US-4.AC-4 gives the failure message and the screen. (a) shows Log
+    in even when the user started on Sign up. (c) is a behaviour no source describes.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/803
+  status: to_confirm
+- id: D-80
+  at: '2026-12-26T08:00:03Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-20
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/FakeCognitoClient.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/UiHarness.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/803
+  status: to_confirm
+  risk: sensitive code
+- id: D-81
+  at: '2026-12-26T08:57:15Z'
+  kind: gate_approval
+  subject: FLC-079 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer (hands-off mode). I checked the record against
+    the Fast lane rules, fastlane@3 and its template, and judged the diff (git diff origin/main...HEAD) on my own against
+    ARCH-004 D-3 case 2, D-4, D-8, §9, §11.2, infra/lib/test-role.ts, infra/lib/identity/fitness-user-pool.ts and TST-004
+    TC-5.3.1. Security: only PreSignUp_ExternalProvider events named TestApple_ or TestGoogle_ (Google with email_verified
+    "true") pass. Cognito sets the trigger source and names provider users after their provider, and only the dev pool has
+    those providers. Real providers stay refused, and password and admin sign-ups still need a version. Nothing personal is
+    logged. Existing tests: TC-5.3.1 changes only its return type (Unit). profileItem''s Query on the full key with a consistent
+    read returns the same item, and the test role has Query. The new guard skips the new-user cases outside dev-destructive,
+    as D-8 and §11.2 ask. No assertion, given or then changes, so no test checks less. No stored data is deleted or migrated,
+    and no cost, account or secret is added. I ran it here: PreSignUpHandlerTest passes 9/9 and the integration level compiles.
+    Approved.'
+  link: sdlc/reviews/gates/FLC-079-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-18
+- id: D-82
+  at: '2026-12-26T09:01:34Z'
+  kind: flc_done
+  subject: FLC-079
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: aStandInSignInWithAVerifiedEmailPassesUnchangedWithoutAPrivacyVersion
+    (PreSignUpHandlerTest) failed before the change and passes after it; Real provider sign-ins, unverified stand-in emails
+    and password sign-ups without a version are still refused (PreSignUpHandlerTest); JUnit starts the test of TC-5.3.1 under
+    its own name; before the change its class ended in initializationError; Without ACCEPTANCE_DEV_DESTRUCTIVE, the tests
+    of TC-6.3.2, TC-6.5.1 and TC-7.2.1 are skipped before any call to AWS; ktlintCheck, :shared:jvmTest and :backend:test
+    pass; sdlc validators pass; After the merge, in the next manual deploy run on dev: TC-2.4.2, TC-5.3.1 and both rows of
+    TC-5.4.1 pass, or fail for another reason, and TC-4.5.1 still passes; Q-TASK-18-901 is closed on PLAN-004/TASK-18''s change
+    request (#798) as resolved by FLC-079'
+  link: '#814 merged (d560f02)'
+  status: to_confirm
+- id: D-83
+  at: '2026-12-26T10:07:36Z'
+  kind: decision
+  subject: PLAN-004/TASK-23
+  text: '(standing answer) SA-7: the opt-in switch is an environment variable, because the build file is outside this task''s
+    paths. The tag-mapped emails and the shared victim scenario are also SA-7 choices.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/750
+  status: to_confirm
+- id: D-84
+  at: '2026-12-26T10:07:36Z'
+  kind: decision
+  subject: PLAN-004/TASK-23
+  text: 'Q-TASK-23-1: - **Q-TASK-23-1** (status: open, blocking: yes, changes_artifact: [ARCH-004], needs_change_in: [COMP-10]):
+    How is the test fixture''s cleanup deletion of a stand-in user counted (D-8)? Each deletion should add a `DELETED#` unit,
+    but the dev test role can''t write `TESTPROVIDER#` items and nothing in the backend records a deletion yet. Options: -
+    (a) **Recommended.** Grant the dev test role PutItem on `TESTPROVIDER#` items and have the fixture write `DELETED#<user
+    name>#<sub>` before AdminDeleteUser. Follow-up: edit ARCH-004 §9 and `infra/lib/test-role.ts`. - (b) Route the cleanup
+    through request — decided: Option (b). The task''s agent changes the cleanup in its own paths (COMP-11) and nowhere else.
+    In DroppedSignUpTest.build(), replace ProviderAccounts.deleteIfExists("TestGoogle_user.newuser-victim") with a cleanup
+    that goes through the product''s own deletion. First, check with ProviderAccounts.read(EMAIL) (or AdminGetUser on "TestGoogle_user.newuser-victim")
+    whether the user exists. If it doesn''t, do nothing. If it does, sign in as that user through the stand-in with ProviderApp().signIn(SignInProvider.Google,
+    owner). Then call requestAccountDeletion (POST /profile/deletion, body {"confirmation": "DELETE"}) with that session''s
+    ApiOf client. D-4 exempts this call from the notice gate. Assert the 202, then poll the pool, within the test''s timeout,
+    until the user no longer exists. In dev, the deletion function writes DELETED#<id>#<sub> under TESTPROVIDER#<yyyy-MM>
+    (AP-7, built by PLAN-004/TASK-30). If the leftover user exists but this sign-in or deletion fails, the run fails with
+    a clear message. It never falls back to a direct AdminDeleteUser on a TestApple_ or TestGoogle_ user, because an uncounted
+    deletion would let the count fall below what Cognito bills. Remove deleteIfExists, or limit it so nothing in the code
+    can call it on a stand-in user. Leave UserPoolAdmin.delete(EMAIL) for the password sign-up as it is: it is not a user
+    of the stand-in''s providers. Name TASK-30 in a code comment as the task that makes the deletion count in dev. Keep the
+    opt-in switch ACCEPTANCE_DEV_DESTRUCTIVE as it is. No grant, no IAM change and no Architecture change.. Why: ARCH-004
+    AP-7 and §9 already name the deletion function, in dev only, as the one writer of DELETED# units, and PLAN-004/TASK-30
+    builds it. TASK-38, which turns the switch on, already depends on TASK-30. So (b) needs no new approved version and no
+    change outside COMP-11. It also keeps D-8''s promise that the count is never lower than what Cognito bills. The extra
+    sign-in is either already counted this month (SEEN#) or is billed by Cognito anyway, so the count stays correct. Rejected:
+    (a) would need a new ARCH-004 version (§9) and a new IAM grant on the test role for writing the cost count. That is a
+    second writer that AP-7 doesn''t name, and a wider permission than the approved design, when the approved path already
+    exists. (c) would weaken D-8''s guarantee and the §11.2 guard so the count can fall below the billed users. That makes
+    a cost limit easier to pass than the approved rule, which a decision can''t do.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/750
+  status: to_confirm
+  risk: unsettled question
+- id: D-85
+  at: '2026-12-26T10:07:36Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-1
+  text: 'MS-1 on dev: TC-2.4.2 fails: tst_004_tc_2_4_2_aProviderAccountSeesNoneOfAnotherProviderAccountsData[jvm] [fail] (run
+    51925953282); TC-5.3.1 fails: tst_004_tc_5_3_1_acceptingTheNoticeOfAGoogleProviderAccountRecordsItsVersion[jvm] [fail]
+    (run 51925953282); TC-5.4.1 fails: tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[choose
+    to go back, sign in again][jvm] [fail] (run 51925953282); tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[close
+    the app, sign in again][jvm] [fail] (run 51925953282); no result: TC-1.3.1, TC-2.3.1, TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1,
+    TC-5.1.1, TC-5.2.1, TC-6.1.1. Fixed on the way: FLC-079'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/51925953282
+  status: to_confirm
+  risk: failing tests
+- id: D-86
+  at: '2026-12-26T10:25:37Z'
+  kind: gate_approval
+  subject: FLC-080 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the Fast lane rules, the fastlane card''s
+    Musts and the template, and its change (git diff origin/main...HEAD) line by line against `change` steps 1–7. Type maintenance,
+    no artifact changes, pm left out; every eligibility check holds: the new operation is the test helper''s own protocol,
+    not the product API. The diff stays in tests/acceptance-helper/** (COMP-11) and the record. providerUserExists reads only
+    (AdminGetUser, which the test role already has, infra/lib/test-role.ts:97), is limited to ProviderAccounts.newUsers through
+    the shared withProviderAccount guard. hidden-apple joins only userDataReset; the notice reset still refuses it. The server
+    and client tests and ktlint of both modules pass here (HelperServiceTest 30/30, InMemoryApiTest 4/4). Approve.'
+  link: sdlc/reviews/gates/FLC-080-v1-r1.yaml
+  status: to_confirm
+  task: TASK-25
+- id: D-87
+  at: '2026-12-26T10:30:28Z'
+  kind: flc_done
+  subject: FLC-080
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: providerUserExists answers true or false
+    for each of the six accounts of ProviderAccounts.newUsers, and refuses every other pair of provider and account id without
+    asking the user pool (HelperServiceTest); In dev the operation makes one AdminGetUser call with <identityProvider>_<accountId>
+    and no other call; UserNotFoundException is false (HelperServiceTest); The local stand-in answers true while the user
+    exists and false after it is removed (InMemoryApiTest); resetProviderUserData accepts hidden-apple as TestApple; resetProviderNotice
+    still refuses it (HelperServiceTest); the user is kept (InMemoryApiTest); :acceptance-helper-server:test, :acceptance-helper-client:jvmTest
+    and ktlint of both modules pass, without TASK-25''s work; sdlc validators pass; With main merged into TASK-25''s branch,
+    tst_004_tc_5_5_1 confirms with helper.providerUserExists(...) that the notice-delete user exists at the notice step, and
+    after the choice polls until it is gone, with a bounded timeout; the case passes or fails for another reason; With main
+    merged into TASK-25''s branch, the Given of tst_004_tc_7_1_1 calls helper.resetProviderUserData(...) for hidden-apple
+    on the browser and on Android; the case passes or fails for another reason; Q-TASK-25-3 and Q-TASK-25-1 are closed on
+    PLAN-004/TASK-25''s change request as resolved by FLC-080'
+  link: '#826 merged (1c7c646)'
+  status: to_confirm
+- id: D-88
+  at: '2026-12-26T10:43:07Z'
+  kind: decision
+  subject: PLAN-004/TASK-25
+  text: 'Q-TASK-25-3: - "**Q-TASK-25-3** (status: open, blocking: yes, needs_change_in: [COMP-11]): TC-5.5.1 ''creates nothing''
+    needs the helper to read a provider user. Today accountStatus and deleteUser in tests/acceptance-helper/server/.../Aws.kt:42
+    use the email as the username, so they cannot find `TestGoogle_newuser-notice-delete`. Option A (recommended): an FLC
+    adds an operation, for example `providerUserExists(provider, accountId)`, with AdminGetUser on `<identityProvider>_<accountId>`,
+    limited to the new-user ids and the notice-step accounts. I then poll it after the link until the user is gone. Option
+    B: a — decided: Option A. A fast-lane change in COMP-11 (tests/acceptance-helper/**) adds a read-only helper operation,
+    providerUserExists(provider, accountId), that returns true or false. The server calls AdminGetUser on the dev user pool
+    with the username "<identityProvider>_<accountId>" (for example TestGoogle_newuser-notice-delete) and returns false on
+    UserNotFoundException. Add a UserPoolAdmin method beside status/delete in Aws.kt, a protocol constant in HelperProtocol,
+    and a client call. The server refuses every account outside ProviderAccounts.newUsers, matching provider and account id
+    together, as withProviderAccount does today. The operation never deletes or changes a user. Add a helper unit test for
+    the allowed and refused cases. After that change is done, TASK-25''s agent updates tst_004_tc_5_5_1 (ProviderSignInE2eTest.kt:94).
+    Its Given confirms that the notice-delete user exists while the notice step is shown. After the user chooses "Already
+    have an account? Log in with your email", the test polls providerUserExists until it returns false, with a bounded timeout,
+    because the deletion is asynchronous. It keeps all of today''s UI assertions.. Why: TC-5.5.1 is the only case for CP-004/US-5.AC-5,
+    so without this check "creates nothing" is proven nowhere. The test role already has cognito-idp:AdminGetUser on the dev
+    pool (infra/test/test-role.test.ts:166), and Cognito doesn''t bill per AdminGetUser call, so this adds no grant and no
+    cost. It is test tooling only. Rejected: Option B (keep the UI-only checks) would make the test check less than its approved
+    case, which this card forbids. Also allowing the fixed notice-step accounts isn''t needed for this case, so the allow-list
+    is limited to the new users.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/829
+  status: to_confirm
+  risk: unsettled question
+- id: D-89
+  at: '2026-12-26T10:43:07Z'
+  kind: decision
+  subject: PLAN-004/TASK-25
+  text: 'Q-TASK-25-1: - "**Q-TASK-25-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): TC-7.1.1''s fixture cannot
+    remove the hidden-email account''s workouts, because ProviderAccounts.userDataReset excludes hiddenApple. Option A (recommended):
+    an FLC adds ProviderAccounts.hiddenApple to userDataReset in tests/acceptance-helper/client/src/commonMain/.../ProviderAccounts.kt,
+    the `userDataReset` list, and the server''s allow-list in HelperService.kt. I then clear the account in the test''s Given,
+    on the browser and on Android. Option B: leave it; each run adds an Overhead Press workout, and the same-day asser — decided:
+    Option A. A fast-lane change in COMP-11 adds ProviderAccounts.hiddenApple to ProviderAccounts.userDataReset in tests/acceptance-helper/client/src/commonMain/.../ProviderAccounts.kt:86,
+    so that it reads noticeStep + listOf(returningGoogle, returningApple, hiddenApple). It also adds hiddenApple to any separate
+    allow-list on the server in HelperService.kt, if there is one beyond the shared list used at line 152. resetProviderUserData
+    then clears only that account''s workouts and custom exercises. It never deletes the user, and resetProviderNotice stays
+    limited to noticeStep. Update the helper''s unit test that pins the list. After that change is done, TASK-25''s agent
+    calls resetProviderUserData(hiddenApple) in the Given of tst_004_tc_7_1_1, on the browser and on Android, before logging
+    the Overhead Press workout.. Why: TST-004 test_data says a test''s fixture removes the account''s workouts and custom
+    exercises first, and lists the hidden-email account as a fixed account of TC-7.1.1. Without the reset, the same-day assertions
+    can pass because of an earlier run''s workout. This is the same change FLC-078 made for the returning accounts. It touches
+    only test data, and FLC-078''s job order already keeps runs that share these accounts from overlapping. Rejected: Option
+    B (leave it) goes against TST-004 test_data and lets TC-7.1.1 check less than its case says.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/829
+  status: to_confirm
+  risk: unsettled question
+- id: D-90
+  at: '2026-12-26T10:52:59Z'
+  kind: gate_approval
+  subject: FLC-081 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the maintenance record against the Fast lane rules,
+    fastlane@3''s Musts and the template, then checked its diff. The diff touches only infra/test/test-role.test.ts (COMP-11,
+    infra/test/*). It makes the four edits in `change`, line by line. It is commit 02d17df on task/PLAN-004-TASK-27 reversed,
+    minus the exact-grants test. `git diff 02d17df~1 HEAD` shows only that test missing. The allow list grants the trigger''s
+    role exactly the three calls on the pool that ARCH-004 D-3 approves. It requires nothing on main, so both states pass.
+    The infra suite passes here (20 suites, 242 tests). No product code, permission, cost or data changes. The exact grant
+    stays proven by the task''s own identity.test.ts:310.'
+  link: sdlc/reviews/gates/FLC-081-v1-r1.yaml
+  status: to_confirm
+  task: TASK-27
+- id: D-91
+  at: '2026-12-26T10:56:15Z'
+  kind: flc_done
+  subject: FLC-081
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The check still refuses the trigger''s
+    role any admin call beyond its three or on another resource than the pool, and refuses the API function''s role AdminLinkProviderForUser
+    (the four new bad grants in test-role.test.ts); The infra build and all infra tests pass on main, without TASK-27''s work;
+    sdlc validators pass; With main merged into TASK-27''s branch, the three tests named in origin pass, with no further edit
+    of test-role.test.ts by the task; Q-TASK-27-1 is closed on PLAN-004/TASK-27''s change request as resolved by FLC-081'
+  link: '#832 merged (08c47db)'
+  status: to_confirm
+- id: D-92
+  at: '2026-12-26T11:20:06Z'
+  kind: decision
+  subject: PLAN-004/TASK-27
+  text: (standing answer) SA-4 — the pool-policy wiring and the stand-in environment variable sit in COMP-4 paths, as `fitness-user-pool.ts`
+    already does for the stand-in.
+  link: https://github.com/tbgardner/fitness-tracker/pull/835
+  status: to_confirm
+- id: D-93
+  at: '2026-12-26T11:20:06Z'
+  kind: decision
+  subject: PLAN-004/TASK-27
+  text: '(standing answer) SA-7 (other choices): A provider account counts as verified unless its flag is explicitly `"false"`.
+    A failed pool call refuses the sign-in and logs only the exception class. An unknown provider name is refused as `refused-unverified`.
+    An event with no pool id is refused and logged as the extra case `error`. A failed pool call is logged as `error` with
+    the exception class.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/835
+  status: to_confirm
+- id: D-94
+  at: '2026-12-26T11:20:06Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-27
+  text: 'two AI reviews approved it instead of you, because touches COMP-4 (review: human in sdlc/scope.yaml)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/835
+  status: to_confirm
+  risk: sensitive code
+- id: D-95
+  at: '2026-12-26T11:20:06Z'
+  kind: decision
+  subject: PLAN-004/TASK-27
+  text: 'Q-TASK-27-1: - **Q-TASK-27-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): `infra/test/test-role.test.ts`
+    (COMP-11) must list the trigger role''s grants, or three of its tests fail in the pipeline. - Option A: a fast-lane COMP-11
+    change makes the edits listed in the reply (`ADMIN_CALLS`, `allowed().adminCalls`, the "no other product role" filter,
+    bad-grant cases). Recommended. - Option B: none; the grants D-3 requires can''t pass that check unchanged. — decided:
+    A fast-lane change in COMP-11 edits infra/test/test-role.test.ts. It reapplies the edit that commit 02d17df took out on
+    the TASK-27 branch, without its new per-role test: (1) add ''cognito-idp:AdminLinkProviderForUser'' to ADMIN_CALLS; (2)
+    in allowed().adminCalls add [logicalId(s, s.preSignUp.role)]: [''cognito-idp:ListUsers'', ''cognito-idp:AdminLinkProviderForUser'',
+    ''cognito-idp:AdminDeleteUser''], with the comment that cites ARCH-004 D-3 and PLAN-004/TASK-27; (3) in the "rejects reads
+    ... and admin calls beyond the named roles" test, destructure triggerRole as the third key and add these cases to `bad`:
+    grant(triggerRole, ''cognito-idp:AdminLinkProviderForUser'', ''*''), grant(triggerRole, ''cognito-idp:AdminDisableUser'',
+    pool), grant(triggerRole, ''cognito-idp:AdminUpdateUserAttributes'', pool), grant(apiRole, ''cognito-idp:AdminLinkProviderForUser'',
+    pool); (4) in the dev/prod "Cognito calls" describe, define triggerRole = logicalId(s, s.preSignUp.role) and add !g.roles.includes(triggerRole)
+    to the "no other product role makes a Cognito admin call" filter. Leave out the exact-grants test "the pre-sign-up trigger''s
+    role may call only ListUsers, AdminLinkProviderForUser and AdminDeleteUser". On main the role has no Cognito grants yet,
+    so that test would fail there; infra/test/identity/identity.test.ts on the task branch already checks the same thing.
+    The fast-lane change merges before TASK-27, and the task''s coding agent needs no further edit.. Why: D-3 and the task
+    description require these three grants on the trigger''s role. The COMP-11 check rejects any admin grant to a role not
+    on its allow-list, and only a COMP-11 change may edit that file. The edit adds exactly the approved grants plus new cases
+    the check must reject, so the check stays as strict and still passes on main before TASK-27 lands. Rejected: Option B
+    (no change) leaves three pipeline tests failing with no way to pass them, so the task can never merge. Editing the file
+    inside TASK-27 is outside its paths (check_change.py rejects it). Keeping the per-role exact test in the fast-lane change
+    would make main fail until TASK-27 merges.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/835
+  status: to_confirm
+  risk: unsettled question
+- id: D-96
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: (standing answer) **SA-7:** the file layout and helper names in `SignUpLoginJourney.kt`, `ProviderJourney.kt` (Android)
+    and `BlackboxApp.kt`, including the rename that avoids TASK-25's files.
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+- id: D-97
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: (standing answer) **SA-1:** no new screen texts. The workout, calendar and PR words follow the existing web e2e tests.
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+- id: D-98
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: (agent) None open.
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+- id: D-99
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: 'Q-TASK-13-1: - **Q-TASK-13-1** (`status: open`, `blocking: no`, `needs_change_in: [COMP-11]`): the helper has no
+    operation to reset a provider account to "not accepted". It lives in `tests/acceptance-helper/**`, outside this task''s
+    paths. SA-4 doesn''t apply, because the reset needs AWS admin calls in the helper process and can''t be written inside
+    this task''s paths. I recommend a fast-lane change that adds `resetProviderNotice`. Until it lands, TC-1.1.1, TC-1.2.1
+    and TC-1.3.1 pass only on the first run after an account is reset. The tests exist and are named after their cases. —
+    decided: Make Q-TASK-13-1 `blocking: yes`, `needs_change_in: [COMP-11]`, and resolve it with a fast-lane change in tests/acceptance-helper/**
+    that adds a helper operation `resetProviderNotice(provider, accountId)`. (1) Protocol.kt: add an operation constant, and
+    add `resetProviderNotice(provider: Provider, accountId: String)` to AcceptanceHelper.kt. (2) HelperService.kt / Aws.kt:
+    the server accepts only the fixed provider ids of ProviderAccounts (ARCH-004/D-8 accounts 7 and 8: new.provider1 as TestGoogle_<id>,
+    new.apple as TestApple_<id>) and refuses any other id, the way resetUserData refuses non-fixed accounts. It builds the
+    username `TestGoogle_<id>` or `TestApple_<id>`. It calls AdminDeleteUserAttributes for `custom:privacy_version` on the
+    dev pool, and DeleteItem on `USER#<sub>` / `PROFILE` in the dev data table (the same steps as integration''s ProviderAccounts.resetToNotAccepted,
+    PoolUsers.kt). If the user doesn''t exist yet (first run of the month), it answers ok with nothing removed. It never deletes
+    the user. (3) Add HelperServiceTest cases for the accepted id, the refused id and the missing user. (4) The in-memory
+    stand-in (InMemoryApi/StandInState) supports the same operation, so local e2e runs work. Once the change is done, TASK-13''s
+    agent calls `helper.resetProviderNotice(...)` in the Given of TC-1.1.1, TC-1.2.1 and TC-1.3.1, on both the browser row
+    and the Android row, and closes the question as "resolved by FLC-NNN". The same fast-lane change may also add the provider-id
+    variant of resetUserData that the review''s F-2 asks for, because it is the same lookup.. Why: The approved TST-004 test_data
+    and ARCH-004/D-8 already require this reset and grant the dev test role these exact calls. So the change only builds what
+    is approved, in the one component that can make the AWS admin calls. The reset is limited to fixed test accounts in dev
+    and can be undone. Without it the notice-step cases fail in the same run, so the question blocks. Rejected: Keeping it
+    `blocking: no` and accepting tests that pass only on the first run after a reset: this would let TC-1.x pass less often
+    than its case says, and it breaks the TST-004 fixture rule. Writing the reset inside tests/acceptance/src (SA-4): the
+    e2eBrowser and Android source sets have no AWS SDK or credentials, and the build file belongs to COMP-11 too. A new Plan
+    task: it would change PLAN-004 for a small helper addition that ARCH-004 already covers, so a fast-lane change is the
+    smaller step and can be undone.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+  risk: unsettled question
+- id: D-100
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: 'Q-TASK-13-2: - **Q-TASK-13-2** (status: open, blocking: yes, needs_change_in: [COMP-11]): - **Problem:** the helper
+    resets only the two notice-step accounts. The returning accounts (`returning-google`, `returning-apple`) get one more
+    workout every run, so the Given "logged one workout" is false from the second run on. - **Fix:** a fast-lane change that
+    extends `resetProviderUserData` in `tests/acceptance-helper/**` to those two accounts. - **Follow-up:** the Givens of
+    TC-2.1.1 and TC-2.2.1 then call it on both rows. — decided: A fast-lane change in tests/acceptance-helper/** (COMP-11).
+    The helper''s OP_RESET_PROVIDER_USER_DATA (AcceptanceHelper.resetProviderUserData) accepts four accounts: the two notice-step
+    accounts (ProviderAccounts.newProvider1, newApple) and also ProviderAccounts.returningGoogle and ProviderAccounts.returningApple.
+    Each account is matched by provider and account id together, as withNoticeStepAccount does now. Add a list ProviderAccounts.userDataReset
+    = noticeStep + listOf(returningGoogle, returningApple) in ProviderAccounts.kt, and a server guard in HelperService.kt
+    that uses it for OP_RESET_PROVIDER_USER_DATA only. OP_RESET_PROVIDER_NOTICE stays limited to ProviderAccounts.noticeStep.
+    The operation removes the account''s workouts and custom exercises and never deletes the user. Update the KDoc of resetProviderUserData
+    and Protocol.kt to match. Extend HelperServiceTest with three cases: a returning account accepted for the user-data reset,
+    the same account refused for resetProviderNotice, and an account outside the list refused. Make the in-memory stand-in
+    accept the same four accounts. Once it merges, TASK-13 (in tests/acceptance/src/**) calls resetProviderUserData for returning-google
+    at the start of the TC-2.1.1 Given, and for returning-apple at the start of the TC-2.2.1 Given, on both the web and the
+    Android rows. TASK-13 does not add the call to TC-2.4.1, whose Given logs no workout. Then the question is closed as "resolved
+    by FLC-NNN".. Why: TST-004 test_data says each test''s fixture removes the account''s workouts and custom exercises before
+    the test. Without that, the "logged one workout" Given is false from the second run on. This is the FLC-077 operation
+    applied to two more fixed accounts that ARCH-004 D-8 already lists. It is test tooling only and easy to undo. Rejected:
+    Widening the reset to every fixed provider account: more than this task needs; later tasks can widen it. Letting resetProviderNotice
+    also accept the returning accounts: these cases need the notice accepted, so it isn''t needed and would be riskier. Leaving
+    the workouts to pile up: breaks the approved Given and TST-004 test_data.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+  risk: unsettled question
+- id: D-101
+  at: '2026-12-26T11:37:39Z'
+  kind: decision
+  subject: PLAN-004/TASK-13
+  text: 'Q-TASK-13-3: - **Q-TASK-13-3** (status: open, blocking: yes, needs_change_in: [COMP-11]): - **Problem:** the provider
+    cases share fixed accounts, so they must not overlap (TST-004 test_data). TC-2.1.1 and TC-2.4.1 both use `returning-google`.
+    - **Where nothing serialises them:** - The release-matrix `e2e-browser` job runs 8 legs at once. - The release-matrix
+    Android job runs alongside it. - `acceptance-dev` in `deploy.yml` can overlap a release-matrix run. - **Options:** (a)
+    one job, or `needs:` chaining, with `max-parallel: 1`, so that every job and leg that runs provider cases runs one after
+    another; (b) — decided: Option (a), as a fast-lane change in .github/** (COMP-11). 1. .github/workflows/release-matrix.yml,
+    job e2e-browser: add `max-parallel: 1` under `strategy` (keep `fail-fast: false`). 2. Same file, job e2e-android: add
+    `needs: [e2e-browser]`, change its `if` to `${{ !cancelled() && github.ref == ''refs/heads/main'' }}` so that a failed
+    browser leg doesn''t skip it, and add `max-parallel: 1` under `strategy`. 3. Add .github/scripts/wait-for-dev-accounts.sh,
+    which handles the overlap between the two workflows (both are manual dispatches). It uses `gh api` with the job''s GITHUB_TOKEN
+    (actions: read is already granted). It finds earlier runs that still hold the accounts. An earlier run is one whose created_at
+    is before the current run''s and whose id is not the current run''s. - deploy.yml: any earlier run, queued or in progress,
+    whose acceptance-dev job is queued or in progress. - release-matrix.yml: any earlier run, queued or in progress, whose
+    e2e-browser or e2e-android job is not yet finished. The script polls every 60 s while such a run exists. After 120 min
+    it fails with a message that names the run it waited for. It never cancels another run. Only the later run waits for the
+    earlier one, so the two can''t wait on each other. 4. Call the script as the first step after checkout in each leg of
+    e2e-browser and e2e-android in release-matrix.yml, and in acceptance-dev in deploy.yml. Keep the existing workflow and
+    job concurrency groups. Add a check of the script to the pull-request pipeline (actionlint plus a test of the script against
+    a faked `gh` answer: an earlier run waits, a later run doesn''t, the time-out fails). Then the question is closed as "resolved
+    by FLC-NNN". This delivers PLAN-004/TASK-38''s definition-of-done item ("Jobs that run provider cases ... run one after
+    another") early. TASK-38 keeps the item and will find it met.. Why: TST-004 test_data and PLAN-004 TASK-38''s definition
+    of done both ask that jobs running provider cases run one after another, and they rule out a concurrency group on its
+    own. max-parallel and needs: serialise one release-matrix run. Only a wait step can serialise release-matrix against acceptance-dev
+    in deploy.yml, because they are separate workflows. The repository is public on the free plan (constitution), so waiting
+    runners cost nothing. No approved artifact changes. Rejected: Option (b), separate serial provider jobs with the parallel
+    legs excluding the provider tests: larger, needs test filters that must be kept up to date with every new provider case,
+    and still doesn''t solve the overlap with acceptance-dev. A shared concurrency group alone: TST-004 rules it out because
+    it cancels queued jobs. Waiting for TASK-38: the release matrix would be flaky from the moment TASK-13 merges, and TST-004
+    puts the duty on the task that adds the cases.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/792
+  status: to_confirm
+  risk: unsettled question

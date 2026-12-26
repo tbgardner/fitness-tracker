@@ -1,3 +1,4 @@
+import { Effect, Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { IKey } from 'aws-cdk-lib/aws-kms';
 import { Fn, SecretValue, Stack } from 'aws-cdk-lib';
@@ -24,6 +25,7 @@ import { ARecord, IHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { Construct, IDependable } from 'constructs';
 import { DOMAIN, EnvironmentName, REGION } from '../config';
+import { PRE_SIGN_UP_POOL_ACTIONS } from './pre-sign-up';
 import { TEST_PROVIDER_CLIENT_ID, TestProvider } from './test-provider/test-provider';
 
 /**
@@ -146,6 +148,17 @@ export class FitnessUserPool extends Construct {
         ...(props.customEmailSender && { customEmailSender: props.customEmailSender.function }),
       },
     });
+
+    // ARCH-004 D-3, §9: the trigger's calls on this pool only. A separate policy, attached after the pool exists: the pool refers to
+    // the function, so the function's role can't refer to the pool.
+    if (props.preSignUp?.role) {
+      new Policy(this, 'PreSignUpPoolAccess', {
+        roles: [props.preSignUp.role],
+        statements: [
+          new PolicyStatement({ effect: Effect.ALLOW, actions: PRE_SIGN_UP_POOL_ACTIONS, resources: [this.userPool.userPoolArn] }),
+        ],
+      });
+    }
 
     const signIn = props.signIn;
     let providers: IDependable[] = [];

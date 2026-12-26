@@ -120,6 +120,7 @@ kotlin {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
+            implementation(libs.compose.ui.backhandler)
             // PLAN-001/TASK-6: the auth message resources of DES-001 §3.1 in composeResources/values/strings.xml.
             implementation(libs.compose.components.resources)
         }

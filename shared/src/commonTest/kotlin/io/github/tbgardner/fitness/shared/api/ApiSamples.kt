@@ -20,7 +20,7 @@ class Sample<T>(val value: T, val serializer: KSerializer<T>) {
 }
 
 /**
- * Sample values for every schema in DES-001.openapi.yaml#/components/schemas, keyed by schema name.
+ * Sample values for every schema in the merged contract (contracts/openapi.yaml with ARCH-004.openapi.yaml over it), keyed by schema name.
  * Each schema has a sample with every optional property set and, where there are any, one with them left out or null.
  * No real personal data: example.com addresses and made-up ids only.
  */
@@ -85,7 +85,22 @@ object ApiSamples {
                     ),
                 ),
             "AccountDeletionRequest" to
-                listOf(Sample(AccountDeletionRequestDto(confirmEmail = "test.user@example.com"), AccountDeletionRequestDto.serializer())),
+                listOf(
+                    Sample(AccountDeletionRequestDto(confirmation = "DELETE"), AccountDeletionRequestDto.serializer()),
+                    Sample(AccountDeletionRequestDto(confirmation = "delete"), AccountDeletionRequestDto.serializer()),
+                ),
+            "AccountDeletionAccepted" to
+                listOf(
+                    Sample(AccountDeletionAcceptedDto(appleAccessRemoved = true), AccountDeletionAcceptedDto.serializer()),
+                    Sample(AccountDeletionAcceptedDto(appleAccessRemoved = false), AccountDeletionAcceptedDto.serializer()),
+                ),
+            "AcceptPrivacyNoticeRequest" to
+                listOf(
+                    Sample(
+                        AcceptPrivacyNoticeRequestDto(privacyNoticeVersion = "2026-11-01"),
+                        AcceptPrivacyNoticeRequestDto.serializer(),
+                    ),
+                ),
             "Exercise" to
                 listOf(
                     Sample(
