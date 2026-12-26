@@ -9,9 +9,9 @@ version: 2
 status: draft
 parents:
   - id: CP-005
-    version: 1   # cases are written from this
+    version: 2   # cases are written from this
   - id: ARCH-005
-    version: 1   # strategy and levels are based on this
+    version: 2   # strategy and levels are based on this
 owner: "Tiberiu (PM for cases, tech lead for strategy)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-25
@@ -505,7 +505,7 @@ test_cases:
     level: ui
     given: "A saved Pull-Up set of 8 reps with added weight 0."
     when: "The user looks at it in the place shown."
-    then: "It reads \"8 reps\", with no weight."
+    then: "It is shown as the example says: \"8 reps\", with no weight, on the calendar and as previous performance; in the opened workout, the fields of the set."
     examples:
       - { input: "the selected day on the calendar", expected: "\"8 reps\"" }
       - { input: "the saved workout", expected: "the reps field of set 1 holds 8 and its added-weight field (under \"+ kg\") holds 0; no \"8 × 0\" and no \"× <weight>\" text is shown" }
@@ -823,7 +823,7 @@ changelog:
     date: 2026-12-26
     author: "AI (Claude, project thread)"
     change: >
-      New wording of two cases, from the questions of PLAN-005/TASK-20 (Q-TASK-20-1) and TASK-25 (Q-TASK-25-1): the example
-      "the saved workout" of TC-4.4.1, and the `given` of TC-1.1.3. The PM approved both wordings on a decision card in the
-      project thread on 2026-12-26. No other case and nothing in the strategy changed; v1's strategy was approved on
+      Parents CP-005 and ARCH-005 v1 → v2. New wording of two cases, from the questions of PLAN-005/TASK-20 (Q-TASK-20-1) and
+      TASK-25 (Q-TASK-25-1): the `given` of TC-1.1.3, and the example "the saved workout" of TC-4.4.1 with a `then` that agrees
+      with it. The PM approved them on decision cards in the project thread on 2026-12-26. No other case and nothing in the strategy changed; v1's strategy was approved on
       2026-12-25 by Tiberiu Gradinariu (tech lead)
