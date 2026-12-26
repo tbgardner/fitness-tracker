@@ -61,10 +61,13 @@ fun Visitor.continueWorkout() {
 /** The label of the day cell of [isoDate]. */
 fun Visitor.dayCellLabel(isoDate: String): String = dayCellOf(isoDate).first().getAttribute("aria-label") ?: ""
 
-/** Waits until the day cell of [isoDate] carries no ", Saving" and no ", Not saved" part. */
-fun Visitor.waitUntilSaveEnded(isoDate: String) {
+/** Waits until the day cell of [isoDate] carries no ", Saving" and no ", Not saved" part. Returns whether ", Saving" was seen meanwhile. */
+fun Visitor.waitUntilSaveEnded(isoDate: String): Boolean {
+    var sawSaving = false
     waitUntil("the day cell of $isoDate has no saving mark") {
         val label = dayCellLabel(isoDate)
+        if (label.contains(", ${ComeBackTexts.SAVING}")) sawSaving = true
         label.isNotEmpty() && !label.contains(", ${ComeBackTexts.SAVING}") && !label.contains(", ${ComeBackTexts.NOT_SAVED}")
     }
+    return sawSaving
 }

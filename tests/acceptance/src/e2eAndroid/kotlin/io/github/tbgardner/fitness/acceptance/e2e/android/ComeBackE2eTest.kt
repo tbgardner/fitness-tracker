@@ -40,7 +40,8 @@ class ComeBackE2eTest {
             AndroidApp(rule).use { app ->
                 // Given a new workout dated 18:05 with Back Squat, 5 × 100 and 5 × 105, not saved
                 logIn(app, account)
-                val dateTime = "${LocalDate.now()} 18:05"
+                // The day before the run, so that the date is never in the future (TST-005 test_data)
+                val dateTime = "${LocalDate.now().minusDays(1)} 18:05"
                 app.startNewWorkout()
                 app.typeInto(HistoryTexts.DATE_TIME, dateTime)
                 app.press(WorkoutTexts.ADD_EXERCISE)
@@ -88,9 +89,8 @@ class ComeBackE2eTest {
         app.press(HistoryTexts.CALENDAR)
     }
 
-    @Test
-    fun tst_005_tc_1_1_1_afterTheAppIsClosedAndOpenedAgainTheButtonSaysContinueWorkoutAndTheWorkoutIsAsEntered() =
-        comeBackCase("app") { app -> app.closeAndOpen() }
+    // The row "closes the mobile app and opens it again" really ends the app's process, so it is in e2eAndroidBlackbox
+    // (ComeBackBlackboxE2eTest): a test of this module runs in the app's own process and cannot end it (REV-TASK-28-r1 F-1).
 
     @Test
     fun tst_005_tc_3_2_1_whenTheServerConfirmsTheSaveTheSavingMarkGoesAndTheDayShowsTheLegsDotAnd5x100() {
@@ -109,13 +109,17 @@ class ComeBackE2eTest {
                 app.pressSaveWithoutWaiting()
 
                 // When the server confirms it
+                var sawSaving = false
                 rule.waitUntil("the day cell of $day has no saving mark", 20_000) {
                     rule.onAllNodes(dayCellMatcher(day), useUnmergedTree = false).fetchSemanticsNodes().any { node ->
                         val label = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")
+                        if (label.contains(", Saving")) sawSaving = true
                         label.isNotEmpty() && !label.contains(", Saving") && !label.contains(", Not saved")
                     }
                 }
 
+                // Evidence only, not asserted: a short-lived mark against dev would make the case flaky (TC-3.1.1 proves it appears)
+                println("TC-3.2.1: the saving mark was ${if (sawSaving) "" else "not "}seen before the server confirmed")
                 // Then the saving mark goes
                 assertTrue(
                     rule.onAllNodes(hasText("Saving workout…") or hasContentDescription("Saving workout…")).fetchSemanticsNodes().isEmpty(),

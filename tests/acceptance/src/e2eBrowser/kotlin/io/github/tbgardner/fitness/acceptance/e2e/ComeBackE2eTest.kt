@@ -7,6 +7,7 @@ import io.github.tbgardner.fitness.acceptance.e2e.support.Visitor
 import io.github.tbgardner.fitness.acceptance.e2e.support.addSet
 import io.github.tbgardner.fitness.acceptance.e2e.support.continueWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.dayCellLabel
+import io.github.tbgardner.fitness.acceptance.e2e.support.daysAgo
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.e2e.support.enterUnsavedWorkout
 import io.github.tbgardner.fitness.acceptance.e2e.support.openPrsAndReturnToCalendar
@@ -38,7 +39,8 @@ class ComeBackE2eTest {
         val email = accounts.fixedEmail("lifter@example.com")
         val visitor = newVisitor("TC-1.1.1-$example")
         visitor.logInAsFixed(accounts, email, password)
-        val dateTime = "${visitor.today()} 18:05"
+        // The day before the run, so that the date is never in the future (TST-005 test_data)
+        val dateTime = "${visitor.daysAgo(1)} 18:05"
         visitor.enterUnsavedWorkout("Back Squat", sets, dateTime)
         visitor.screenshot("workout-entered")
 
@@ -87,7 +89,9 @@ class ComeBackE2eTest {
             visitor.click(WorkoutTexts.SAVE_WORKOUT)
 
             // When the server confirms it
-            visitor.waitUntilSaveEnded(day)
+            val sawSaving = visitor.waitUntilSaveEnded(day)
+            // Evidence only, not asserted: a short-lived mark against dev would make the case flaky (TC-3.1.1 proves it appears)
+            println("TC-3.2.1: the saving mark was ${if (sawSaving) "" else "not "}seen before the server confirmed")
 
             // Then the saving mark goes
             assertFalse(visitor.dayCellLabel(day).contains(ComeBackTexts.SAVING), "the day cell has no saving mark")
