@@ -4,7 +4,7 @@ id: FLC-083
 version: 1
 type: maintenance          # one wait in the browser tests' support code; no product change
 title: "Wait for the sign-up screen before the browser tests choose a provider"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-26: #861 merged (5f59622)
 resolves_questions: [PLAN-004/Q-TASK-21-901]
 origin: >
   PLAN-004/TASK-21's Q-TASK-21-901, found by sdlc/run: on dev, on main at 4486833 (run 51949507034), both tests of TC-1.3.1 fail, the
