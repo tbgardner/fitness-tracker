@@ -46,7 +46,7 @@ class AppleAccessEndingTest {
     fun appleSaying200MeansRemovedAndTheTokenItemIsDeleted() {
         val tokens = FakeTokens(mutableMapOf(appleId to token))
 
-        assertTrue(ending(tokens).end("SignInWithApple_$appleId"))
+        assertTrue(ending(tokens).end("SignInWithApple_$appleId").removed)
 
         assertEquals(listOf<Pair<String, String?>>(appleId to token), asked)
         assertEquals(listOf(appleId), tokens.deleted)
@@ -57,7 +57,7 @@ class AppleAccessEndingTest {
     fun appleRefusingMeansNotRemovedAndTheTokenItemIsDeletedAnyway() {
         val tokens = FakeTokens(mutableMapOf(appleId to token))
 
-        assertFalse(ending(tokens, apple = { false }).end("u"))
+        assertFalse(ending(tokens, apple = { false }).end("u").removed)
 
         assertEquals(listOf(appleId), tokens.deleted)
     }
@@ -66,7 +66,7 @@ class AppleAccessEndingTest {
     fun anErrorOfTheRevokerMeansNotRemovedAndTheTokenItemIsDeletedAnyway() {
         val tokens = FakeTokens(mutableMapOf(appleId to token))
 
-        assertFalse(ending(tokens, apple = { error("Apple is down, token $token") }).end("u"))
+        assertFalse(ending(tokens, apple = { error("Apple is down, token $token") }).end("u").removed)
 
         assertEquals(listOf(appleId), tokens.deleted)
         assertTrue(logged.none { token in it }, logged.toString())
@@ -76,7 +76,7 @@ class AppleAccessEndingTest {
     fun aMissingTokenMeansNotRemovedAndAppleIsNotAsked() {
         val tokens = FakeTokens()
 
-        assertFalse(ending(tokens).end("u"))
+        assertFalse(ending(tokens).end("u").removed)
 
         assertEquals(emptyList<Pair<String, String?>>(), asked)
         assertEquals(listOf(appleId), tokens.deleted)
@@ -86,7 +86,7 @@ class AppleAccessEndingTest {
     fun aTokenThatCouldNotBeReadMeansNotRemovedAndTheItemIsStillDeleted() {
         val tokens = FakeTokens(mutableMapOf(appleId to token), failGet = true)
 
-        assertFalse(ending(tokens).end("u"))
+        assertFalse(ending(tokens).end("u").removed)
 
         assertEquals(emptyList<Pair<String, String?>>(), asked)
         assertEquals(listOf(appleId), tokens.deleted)
@@ -96,7 +96,7 @@ class AppleAccessEndingTest {
     fun aTokenItemThatCouldNotBeDeletedNeverStopsTheDeletion() {
         val tokens = FakeTokens(mutableMapOf(appleId to token), failDelete = true)
 
-        assertTrue(ending(tokens).end("u"))
+        assertTrue(ending(tokens).end("u").removed)
         assertTrue(logged.any { "token-delete-error" in it }, logged.toString())
     }
 
@@ -104,17 +104,57 @@ class AppleAccessEndingTest {
     fun anAccountWithoutAnAppleIdentityIsNotAnAppleAccount() {
         val tokens = FakeTokens(mutableMapOf(appleId to token))
 
-        assertTrue(ending(tokens, identity = null).end("u"))
+        assertTrue(ending(tokens, identity = null).end("u").removed)
 
         assertEquals(emptyList<Pair<String, String?>>(), asked)
         assertEquals(emptyList<String>(), tokens.deleted)
     }
 
+    // F-1 of REV-TASK-30-r1: the token item must not outlive the account on a failure path.
     @Test
-    fun anAccountThatCouldNotBeReadMeansNotRemoved() {
-        val failing = AppleAccessEnding({ error("unavailable") }, FakeTokens(), { _, _ -> true }, { logged += it })
+    fun anAppleOnlyAccountThatCouldNotBeReadIsStillRevokedFromItsUserNameAndItsTokenItemDeleted() {
+        val tokens = FakeTokens(mutableMapOf(appleId to token))
+        val failing = AppleAccessEnding({ error("throttled") }, tokens, { _, _ -> true }, { logged += it })
 
-        assertFalse(failing.end("u"))
+        val ending = failing.end("SignInWithApple_$appleId")
+
+        assertEquals(AppleEnding(true, appleId), ending)
+        assertEquals(listOf(appleId), tokens.deleted)
+    }
+
+    @Test
+    fun anAccountThatCouldNotBeReadAndHasNoAppleUserNameIsNotRemovedWithNoIdForTheDeletionFunction() {
+        val failing = AppleAccessEnding({ error("throttled") }, FakeTokens(), { _, _ -> true }, { logged += it })
+
+        assertEquals(AppleEnding(false, null), failing.end("Google_123"))
+    }
+
+    @Test
+    fun aTokenItemThatCouldNotBeDeletedStillGivesTheIdToTheDeletionFunction() {
+        val tokens = FakeTokens(mutableMapOf(appleId to token), failDelete = true)
+
+        assertEquals(AppleEnding(true, appleId), ending(tokens).end("u"))
+    }
+
+    @Test
+    fun aStepThatTakesTooLongIsNotRemovedAndKeepsTheIdThatTheUserNameGives() {
+        val slow = AppleAccessEnding(
+            identities = {
+                Thread.sleep(5_000)
+                appleId
+            },
+            tokens = FakeTokens(),
+            revoker = { _, _ -> true },
+            log = { logged += it },
+            budget = java.time.Duration.ofMillis(50),
+        )
+
+        assertEquals(AppleEnding(false, appleId), slow.end("SignInWithApple_$appleId"))
+    }
+
+    @Test
+    fun aNonAppleAccountHasNoId() {
+        assertEquals(AppleEnding(true, null), ending(FakeTokens(), identity = null).end("u"))
     }
 
     @Test

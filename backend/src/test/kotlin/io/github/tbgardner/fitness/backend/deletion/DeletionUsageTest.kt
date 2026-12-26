@@ -71,4 +71,31 @@ class DeletionUsageTest {
 
         assertEquals(listOf("profile", "all", "account"), calls)
     }
+
+    // F-1 of REV-TASK-30-r1: the retried deletion function deletes Apple's token item too.
+    @Test
+    fun theDeletionFunctionDeletesAppleTokenItemOfTheAccountFirstAndAgainWhenRetried() {
+        val calls = mutableListOf<String>()
+        val data = object : UserData {
+            override fun deleteProfile(userId: String) {
+                calls += "profile"
+            }
+
+            override fun deleteAll(userId: String) {
+                calls += "all"
+            }
+        }
+        val deleteAccount = DeleteAccount(data, null, { calls += "token $it" }) { calls += "account" }
+        val deletion = AccountDeletion("sub-1", "Google_1", "001.abc")
+
+        deleteAccount(deletion)
+        deleteAccount(AccountDeletion.fromEvent(deletion.toEvent()))
+        deleteAccount(AccountDeletion("sub-2", "u"))
+
+        assertEquals(
+            listOf("token 001.abc", "profile", "all", "account", "token 001.abc", "profile", "all", "account", "profile", "all", "account"),
+            calls,
+        )
+        assertEquals(AccountDeletion("sub-2", "u"), AccountDeletion.fromEvent(AccountDeletion("sub-2", "u").toEvent()))
+    }
 }

@@ -93,14 +93,14 @@ class RequestAccountDeletion(
         if (!isDeletionConfirmed(confirmation)) {
             throw ApiError(422, ErrorCode.CONFIRMATION_MISMATCH, INVALID_INPUT_MESSAGE, "$.confirmation")
         }
-        val appleAccessRemoved = apple.end(request.caller.username)
-        start(request.caller)
-        jsonResponse(202, AccountDeletionAcceptedDto.serializer(), AccountDeletionAcceptedDto(appleAccessRemoved))
+        val ending = apple.end(request.caller.username)
+        start(request.caller, ending.appleUserId)
+        jsonResponse(202, AccountDeletionAcceptedDto.serializer(), AccountDeletionAcceptedDto(ending.removed))
     }
 
-    private fun start(caller: Caller) {
+    private fun start(caller: Caller, appleUserId: String?) {
         disabler.disable(caller.username)
-        val deletion = AccountDeletion(caller.userId, caller.username)
+        val deletion = AccountDeletion(caller.userId, caller.username, appleUserId)
         try {
             starter.start(deletion)
         } catch (e: Exception) {

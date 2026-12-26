@@ -5,6 +5,7 @@ import com.amazonaws.services.lambda.runtime.RequestStreamHandler
 import io.github.tbgardner.fitness.backend.api.ENV_TABLE_NAME
 import io.github.tbgardner.fitness.backend.api.ENV_USER_POOL_ID
 import io.github.tbgardner.fitness.backend.api.requestLogLine
+import io.github.tbgardner.fitness.backend.federation.DynamoDbAppleTokens
 import io.github.tbgardner.fitness.backend.testprovider.DynamoDbUsageStore
 import io.github.tbgardner.fitness.backend.testprovider.MonthlyUsage
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
@@ -49,9 +50,10 @@ private fun productionDeleteAccount(): DeleteAccount {
     val tableName = requireEnv(ENV_TABLE_NAME)
     val counts = System.getenv(ENV_COUNT_TEST_PROVIDER_DELETIONS) == "true"
     return DeleteAccount(
-        data = DynamoDbUserData(dynamoDb, tableName),
-        usage = if (counts) TestProviderDeletions(MonthlyUsage(DynamoDbUsageStore(dynamoDb, tableName))) else null,
-        accounts = CognitoAccountAdmin(CognitoIdentityProviderClient.create(), requireEnv(ENV_USER_POOL_ID)),
+        DynamoDbUserData(dynamoDb, tableName),
+        if (counts) TestProviderDeletions(MonthlyUsage(DynamoDbUsageStore(dynamoDb, tableName))) else null,
+        AppleTokenRemover(DynamoDbAppleTokens(dynamoDb, tableName)::delete),
+        CognitoAccountAdmin(CognitoIdentityProviderClient.create(), requireEnv(ENV_USER_POOL_ID)),
     )
 }
 
