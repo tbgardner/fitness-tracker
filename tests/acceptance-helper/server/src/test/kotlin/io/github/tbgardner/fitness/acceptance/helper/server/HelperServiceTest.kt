@@ -9,6 +9,7 @@ import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
 import io.github.tbgardner.fitness.acceptance.helper.HelperSet
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkoutExercise
+import io.github.tbgardner.fitness.acceptance.helper.ProviderAccount
 import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
 import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
 import io.github.tbgardner.fitness.acceptance.helper.StoredCode
@@ -282,7 +283,8 @@ class HelperServiceTest {
         assertFalse(without.ok)
     }
 
-    // FLC-077: the resets of a notice-step provider account, only for new.provider1 (Google) and new.apple (Apple).
+    // FLC-077: the resets of a provider account: the notice only for new.provider1 (Google) and new.apple (Apple), the user data also
+    // for returning-google and returning-apple (FLC-078).
     private val noticeResetFor = mutableListOf<String>()
     private val providerResets =
         HelperService(
@@ -297,7 +299,14 @@ class HelperServiceTest {
                 if (username == ProviderAccounts.newApple.userName) 0 else 2
             },
         )
-    private val resetOps = listOf(HelperProtocol.OP_RESET_PROVIDER_NOTICE, HelperProtocol.OP_RESET_PROVIDER_USER_DATA)
+    private val resetOps =
+        mapOf(
+            HelperProtocol.OP_RESET_PROVIDER_NOTICE to ProviderAccounts.noticeStep,
+            HelperProtocol.OP_RESET_PROVIDER_USER_DATA to ProviderAccounts.userDataReset,
+        )
+
+    private fun resetRequest(op: String, account: ProviderAccount) =
+        HelperRequest(op, provider = account.provider.identityProvider, accountId = account.accountId())
 
     @Test
     fun `the client resets the notice-step accounts by their user names`() {
@@ -322,13 +331,35 @@ class HelperServiceTest {
     }
 
     @Test
-    fun `the provider resets refuse every other account`() {
+    fun `the user-data reset accepts the returning accounts`() {
+        for (account in listOf(ProviderAccounts.returningGoogle, ProviderAccounts.returningApple)) {
+            val response = providerResets.handle(resetRequest(HelperProtocol.OP_RESET_PROVIDER_USER_DATA, account))
+            assertTrue(response.ok, response.error)
+            assertEquals(3, response.removed)
+        }
+        assertEquals(listOf(ProviderAccounts.returningGoogle.userName, ProviderAccounts.returningApple.userName), resetFor)
+        assertTrue(noticeResetFor.isEmpty())
+    }
+
+    @Test
+    fun `the notice reset refuses the returning accounts`() {
+        for (account in listOf(ProviderAccounts.returningGoogle, ProviderAccounts.returningApple)) {
+            assertFalse(providerResets.handle(resetRequest(HelperProtocol.OP_RESET_PROVIDER_NOTICE, account)).ok, account.key)
+        }
+        assertTrue(noticeResetFor.isEmpty())
+        assertTrue(resetFor.isEmpty())
+    }
+
+    @Test
+    fun `the provider resets refuse every account outside their list`() {
         val id = ProviderAccounts.newProvider1.accountId()
-        val refused =
-            (ProviderAccounts.fixed + ProviderAccounts.newUsers - ProviderAccounts.noticeStep.toSet())
-                .map { it.provider.identityProvider to it.accountId() } +
-                listOf("TestApple" to id, "Google" to id, "TestGoogle" to "someone", "TestGoogle" to null, null to id)
-        for (op in resetOps) {
+        val returningId = ProviderAccounts.returningGoogle.accountId()
+        for ((op, accepted) in resetOps) {
+            val refused =
+                (ProviderAccounts.fixed + ProviderAccounts.newUsers - accepted.toSet())
+                    .map { it.provider.identityProvider to it.accountId() } +
+                    listOf("TestApple" to id, "TestApple" to returningId, "Google" to id) +
+                    listOf("TestGoogle" to "someone", "TestGoogle" to null, null to id)
             for ((provider, accountId) in refused) {
                 val response = providerResets.handle(HelperRequest(op, provider = provider, accountId = accountId))
                 assertFalse(response.ok, "$op $provider $accountId")
@@ -341,10 +372,10 @@ class HelperServiceTest {
 
     @Test
     fun `the provider resets need their configuration`() {
-        val account = ProviderAccounts.newProvider1
-        for (op in resetOps) {
-            val request = HelperRequest(op, provider = account.provider.identityProvider, accountId = account.accountId())
-            assertFalse(service.handle(request).ok)
+        for (op in resetOps.keys) {
+            val response = service.handle(resetRequest(op, ProviderAccounts.newProvider1))
+            assertFalse(response.ok)
+            assertTrue(response.error.orEmpty().contains("not configured"), response.error)
         }
     }
 

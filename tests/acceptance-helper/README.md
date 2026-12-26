@@ -55,10 +55,11 @@ For the e2e cases of TST-004 (social sign-in) the harness drives the stand-in pr
   Apple id) and the six new-user ones (`newuser-<key>`, `user+newuser-<key>@example.com`).
 - **Access code**: `AcceptanceHelper.testProviderAccessCode()`. Against dev the helper reads `fiare/dev/test-provider` (field `accessCode`; secret name in
   `TEST_PROVIDER_SECRET_NAME`) with the test role; the local stand-in makes its own at start. It is a secret: type it, never print it.
-- **Resets** (FLC-077): `AcceptanceHelper.resetProviderNotice(provider, accountId)` puts a notice-step account back to "not accepted" (removes
+- **Resets** (FLC-077, FLC-078): `AcceptanceHelper.resetProviderNotice(provider, accountId)` puts a notice-step account back to "not accepted" (removes
   `custom:privacy_version` and the profile, never the user), and `resetProviderUserData(provider, accountId)` removes its workouts and custom
-  exercises. Both take only `ProviderAccounts.noticeStep` (new.provider1 with Google, new.apple with Apple), and answer 0 when the account
-  has no user yet.
+  exercises, never the user. The notice reset takes only `ProviderAccounts.noticeStep` (new.provider1 with Google, new.apple with Apple); the
+  user-data reset takes `ProviderAccounts.userDataReset`: those two, returning-google with Google and returning-apple with Apple. Both answer 0
+  when the account has no user yet.
 - **Build settings** of the dev builds (the deploy workflow and `dev-stack-properties.sh` pass them): `fitness.authDomain` (the sign-in address's host) and
   `fitness.testProviders=true`, which makes the two buttons use `TestApple` and `TestGoogle`. The tests get `acceptance.authDomain` (`DevStack.AUTH_DOMAIN`).
   The prod build gets neither.

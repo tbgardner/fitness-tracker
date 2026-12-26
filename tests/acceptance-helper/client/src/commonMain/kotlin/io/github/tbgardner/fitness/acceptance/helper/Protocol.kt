@@ -47,7 +47,10 @@ object HelperProtocol {
      */
     const val OP_RESET_PROVIDER_NOTICE = "resetProviderNotice"
 
-    /** [OP_RESET_USER_DATA] for a provider account (FLC-077): the same accounts and fields as [OP_RESET_PROVIDER_NOTICE]. */
+    /**
+     * [OP_RESET_USER_DATA] for a provider account (FLC-077, FLC-078): removes its workouts and custom exercises, never the user. Only for
+     * [ProviderAccounts.userDataReset], named by `provider` and `accountId`.
+     */
     const val OP_RESET_PROVIDER_USER_DATA = "resetProviderUserData"
 
     /** The default monthly cap on new test users (FLC-047, TST-001 test_data: Monthly cap). */

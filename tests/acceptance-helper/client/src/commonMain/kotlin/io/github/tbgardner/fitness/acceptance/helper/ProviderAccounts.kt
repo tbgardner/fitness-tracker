@@ -82,6 +82,9 @@ object ProviderAccounts {
     /** The accounts of the notice step (ARCH-004 D-8, 7 and 8): the only ones the helper resets to "not accepted" (FLC-077). */
     val noticeStep: List<ProviderAccount> = listOf(newProvider1, newApple)
 
+    /** The only accounts whose workouts and custom exercises the helper removes (FLC-078): the notice step's and the returning ones. */
+    val userDataReset: List<ProviderAccount> = noticeStep + listOf(returningGoogle, returningApple)
+
     private fun newUser(key: String, provider: StandInProvider, hide: Boolean = false) =
         ProviderAccount(key, provider, "user@example.com", hideEmail = hide, newUser = true)
 
