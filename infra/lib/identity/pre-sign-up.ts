@@ -1,4 +1,4 @@
-import { Duration, RemovalPolicy } from 'aws-cdk-lib';
+import { Duration, RemovalPolicy, Stack } from 'aws-cdk-lib';
 import { Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { Code, Function, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
@@ -15,9 +15,13 @@ export interface PreSignUpProps {
   readonly code: Code;
 }
 
+/** ARCH-004 D-3, §9: the only Cognito calls of the trigger, on its stack's pool. */
+export const PRE_SIGN_UP_POOL_ACTIONS = ['cognito-idp:ListUsers', 'cognito-idp:AdminLinkProviderForUser', 'cognito-idp:AdminDeleteUser'];
+
 /**
  * The pre-sign-up trigger of the user pool, in the dev and prod stacks (DES-001 D-7, COMP-4): rejects a sign-up without
- * `custom:privacy_version`. Its role has no permission beyond writing its own logs.
+ * `custom:privacy_version` and decides a provider sign-in's account (ARCH-004 D-3). Its role may write its own logs; the pool
+ * construct gives it the pool calls (`PRE_SIGN_UP_POOL_ACTIONS`).
  */
 export class PreSignUp extends Construct {
   readonly function: Function;
@@ -41,6 +45,9 @@ export class PreSignUp extends Construct {
       timeout: PRE_SIGN_UP_TIMEOUT,
       role: this.role,
       logGroup: this.logGroup,
+      // ARCH-004 D-3, D-8 (SA-4: the wiring belongs in the stack, COMP-11): the trigger knows the stand-in's provider prefixes only
+      // in a stack that has the stand-in, the child `TestProvider`.
+      ...(Stack.of(this).node.tryFindChild('TestProvider') && { environment: { STAND_IN_PROVIDERS: 'true' } }),
     });
   }
 }
