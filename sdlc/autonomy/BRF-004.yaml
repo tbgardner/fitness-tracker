@@ -968,3 +968,19 @@ entries:
     change request as resolved by FLC-077'
   link: '#790 merged (408b7a2)'
   status: to_confirm
+- id: D-73
+  at: '2026-12-26T06:56:29Z'
+  kind: gate_approval
+  subject: FLC-078 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the FLC rules (conventions: Fast lane
+    1-6), the fastlane card''s Musts and the template, and its change (git diff origin/main...HEAD) against the human''s answers
+    to PLAN-004/Q-TASK-13-2 and Q-TASK-13-3. The record is a maintenance change with no artifact changes. Every eligibility
+    check holds. The diff stays in COMP-11 paths (tests/acceptance-helper/**, .github/**) plus the record itself. It does
+    what items 1-10 of `change` say and nothing more. The four places where the record reads the answer''s text (only the
+    other workflow, a missing job counts as held, ties by run id, longer timeouts) stay inside the answer. Run here: test-wait-for-dev-accounts.sh
+    (20/20 ok), and :acceptance-helper-server:test, :acceptance-helper-client:jvmTest and ktlint of both modules (pass). shellcheck
+    and actionlint are not installed here; the pull-request pipeline runs them. No cost, account, secret, permission or stored-data
+    change. Approve.'
+  link: sdlc/reviews/gates/FLC-078-v1-r1.yaml
+  status: to_confirm
+  task: TASK-13
