@@ -4,7 +4,7 @@ id: FLC-076
 version: 1
 type: maintenance          # one harness smoke test; no product or infrastructure change
 title: "Let the draft harness smoke test write its drafts after the app closes"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-26: #884 merged (3dfe32f)
 resolves_questions: [PLAN-005/Q-TASK-29-1]
 origin: >
   PLAN-005/TASK-29's Q-TASK-29-1 (needs_change_in acceptance_tests): the smoke test "harness smoke test two starts on one store, a
