@@ -44,12 +44,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
+import io.github.tbgardner.fitness.app.ui.SkeletonBlock
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -135,9 +138,10 @@ internal fun DayWorkout(
             }
             .then(if (focused) Modifier.border(AppTheme.todayRing, AppTheme.focus, RoundedCornerShape(AppTheme.cornerSmall)) else Modifier)
             .focusable(interactionSource = interaction)
-            // On phones the group reads as one button (its time is in its text); the wide panel keeps its texts as separate nodes,
-            // which the browser's accessibility tree needs (TC-6.1.1).
-            .semantics(mergeDescendants = card) {
+            // The group's own text is its time, so that it is found by it as a button; its children stay separate nodes on every
+            // layout, which the browser's accessibility tree needs (TC-6.1.1, TC-7.1.1).
+            .semantics {
+                text = AnnotatedString(timeText)
                 role = Role.Button
                 contentDescription = ScreenLabels.workoutGroup(timeText)
                 onClick { onOpen(summary.id).let { true } }
@@ -148,6 +152,8 @@ internal fun DayWorkout(
         val exercises = workout?.exercises
         if (exercises == null) {
             summary.exerciseNames.forEach { ExerciseName(it) }
+            // Loading: grey shapes in place of the sets (UXD-005 §5); an error shows the message instead.
+            if (!failed) SkeletonBlock(height = 36.dp)
         } else {
             exercises.forEach { exercise ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
