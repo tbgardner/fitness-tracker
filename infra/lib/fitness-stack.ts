@@ -1,4 +1,6 @@
 import { Aspects, CfnOutput, Stack, StackProps } from 'aws-cdk-lib';
+import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
+import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { FitnessHttpApi } from './api/fitness-http-api';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
@@ -7,11 +9,12 @@ import { domainHostedZone } from './domain/hosted-zone';
 import { FitnessTable } from './database/fitness-table';
 import { backendLambdaCode } from './identity/email/backend-code';
 import { CodeCatcher } from './identity/email/code-catcher';
-import { FitnessUserPool } from './identity/fitness-user-pool';
+import { APPLE_SECRET_NAME, FitnessUserPool } from './identity/fitness-user-pool';
+import { appleTokenStatement } from './identity/inbound-federation';
 import { MailForwarder } from './identity/email/mail-forwarder';
 import { SenderIdentity } from './identity/email/sender-identity';
 import { PreSignUp } from './identity/pre-sign-up';
-import { TestProvider } from './identity/test-provider/test-provider';
+import { TEST_PROVIDER_LEADING_KEY, TestProvider } from './identity/test-provider/test-provider';
 import { LOG_RETENTION, LogRetentionAspect } from './observability/log-retention';
 import { AccountDeletionFunction } from './service/account-deletion-function';
 import { API_HANDLER, ApiFunction } from './service/api-function';
@@ -125,7 +128,11 @@ export class FitnessStack extends Stack {
     // One asset for both functions of the backend.
     const backendCode = backendLambdaCode(this);
     const dataNames = { TABLE_NAME: this.table.table.tableName, USER_POOL_ID: this.identity.userPool.userPoolId };
-    this.accountDeletion = new AccountDeletionFunction(this, 'AccountDeletion', { code: backendCode, environment: dataNames });
+    this.accountDeletion = new AccountDeletionFunction(this, 'AccountDeletion', {
+      code: backendCode,
+      // Dev only (ARCH-004 AP-7, D-8): the deletion function counts the deletion of a stand-in user.
+      environment: { ...dataNames, ...(this.testProvider ? { COUNT_TEST_PROVIDER_DELETIONS: 'true' } : {}) },
+    });
     this.apiFunction = new ApiFunction(this, 'ApiService', {
       code: backendCode,
       handler: API_HANDLER,
@@ -145,6 +152,24 @@ export class FitnessStack extends Stack {
     // The deletion function deletes the profile item, then the rest of the user's partition, then the account (AP-8).
     this.table.table.grant(this.accountDeletion.function, 'dynamodb:DeleteItem', 'dynamodb:Query', 'dynamodb:BatchWriteItem');
     this.identity.userPool.grant(this.accountDeletion.function, 'cognito-idp:AdminDeleteUser');
+    // Ending Apple's access (ARCH-004 D-6, §9): the deletion path (API function and deletion function) reads and deletes Apple's token
+    // item and reads the Apple key `fiare/identity/apple` that the revoker signs with. The API function has GetItem and DeleteItem on
+    // the table already (its other operations); the deletion function has DeleteItem, so only its GetItem is added, on APPLETOKEN#*.
+    const appleKey = Secret.fromSecretNameV2(this, 'AppleKey', APPLE_SECRET_NAME);
+    appleKey.grantRead(this.apiFunction.function);
+    appleKey.grantRead(this.accountDeletion.function);
+    this.accountDeletion.function.addToRolePolicy(appleTokenStatement(this.table.table, 'dynamodb:GetItem'));
+    if (this.testProvider) {
+      // Dev only (ARCH-004 AP-7, §9): a DELETED item for a stand-in user, only on the leading key TESTPROVIDER#*.
+      this.accountDeletion.function.addToRolePolicy(
+        new PolicyStatement({
+          effect: Effect.ALLOW,
+          actions: ['dynamodb:PutItem'],
+          resources: [this.table.table.tableArn],
+          conditions: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': [TEST_PROVIDER_LEADING_KEY] } },
+        }),
+      );
+    }
     addApiRoutes(this.httpApi.api, this.apiFunction.alias);
 
     if (this.codeCatcher) {
