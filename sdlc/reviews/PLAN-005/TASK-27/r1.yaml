@@ -1,0 +1,105 @@
+id: REV-TASK-27-r1
+type: review
+task: PLAN-005/TASK-27
+change_request: "pull request #852"
+commit: "4f3d2e76196f76fd62fad4a50266b5d9a54c2fec"
+round: 1
+date: 2026-12-26
+packet: "5df9919e470d88c5002a381ca9744119e5a2d517443290ceffb65bfe05387e48"
+agents:
+  author: "implementation-test@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass            # Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend)
+  tests: pass            # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui)
+  cases: pass            # Acceptance gate; this is a test task, so its cases are pending until the implementing tasks merge
+  contract: pass         # Acceptance gate (contract)
+  security_scan: pass    # pr-pipeline: success
+  scope: pass            # Which parts changed; the diff only touches tests/acceptance/src/ui/** (a test task)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []   # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-1.5.1
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:107 tst_005_tc_1_5_1: saved 5 × 100 (apiWithSavedWorkout), changed to 5 × 105 through the screens and left; asserts 5 × 100 shown, 5 × 105 not shown, the cell part and the text 'Unsaved changes' (UnsavedChangesScreens.kt assertSaysUnsavedChanges), and no save request (NFR-4)"]
+    - id: TC-1.5.2
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:121 tst_005_tc_1_5_2: reopens 2026-12-08 and asserts the fields 5 / 105 and the buttons 'Save workout' and 'Discard changes'"]
+    - id: TC-1.5.3
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:138 tst_005_tc_1_5_3: 'Discard changes', confirms only if 'Discard your changes?' is shown (the case's 'confirms if asked'), then asserts the day shows 5 × 100 and no cell or text says 'Unsaved changes'"]
+    - id: TC-1.5.4
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:159 tst_005_tc_1_5_4: 'Delete workout' and its confirmation; asserts the workout is gone from the fake API and the calendar, the cell has no workout part, no day says 'Unsaved changes', and the store holds nothing"]
+    - id: TC-1.6.1
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:202 (example row 1: the calendar says 'Log workout', no 'Continue workout')", "UnsavedChangesUiTest.kt:217 (example row 2: 2026-12-08 shows 5 × 100, no unsaved changes)", "logOutAndBackIn: asserts 'Log out and discard your workout?', 'Log out and discard', the user is logged out, the store is empty (NFR-4 per TST-005), then logs in again"]
+    - id: TC-1.6.2
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:230 tst_005_tc_1_6_2: 'Log out', then 'Cancel'; asserts the user is still logged in and 'Continue workout' opens Back Squat 5 × 100, 5 × 105, 2026-12-25 18:05 (assertUnfinishedWorkoutOpen)"]
+    - id: TC-1.7.1
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:264 tst_005_tc_1_7_1: A's draft is entered, the app is closed without 'Log out' (two sessions on one store, per TST-005 strategy ui), B logs in; asserts 'Log workout', no 'Continue workout', no Back Squat or 5 × 105, and nothing kept for B in the store"]
+    - id: TC-1.7.2
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:280 tst_005_tc_1_7_2: B logs out, A logs in and chooses 'Continue workout'; asserts Back Squat 5 × 100, 5 × 105, 2026-12-25 18:05"]
+    - id: TC-1.8.1
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:301 tst_005_tc_1_8_1: both drafts exist before; account deletion goes to the faked POST /profile/deletion (DraftHarness.kt, answers 202, nothing is deleted: DoD item met); asserts that neither the unfinished workout nor the unsaved changes are in the store"]
+    - id: TC-1.9.1
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:328 tst_005_tc_1_9_1: an unfinished workout plus a change of 2026-12-08 to 5 × 105; asserts 'Continue workout' opens 5 × 100 and 5 × 105, and 2026-12-08 says 'Unsaved changes'"]
+    - id: TC-1.10.1
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:350 tst_005_tc_1_10_1: a saved 2026-12-10 with 8 × 60, changed to 8 × 65; asserts 'Save your other changes first?' with 'Save changes', 'Discard changes' and 'Cancel'; the kept edit is the one of 2026-12-08 with 5 / 105; no save; 2026-12-10 still shows 8 × 60 and not 8 × 65"]
+    - id: TC-3.8.1
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:395 tst_005_tc_3_8_1: an edit to 5 × 105 saved with saveBehaviour NoConnection; asserts 5 × 100 shown, 5 × 105 not shown, the cell says 'Not saved', and 'Try again' and 'Open workout' are shown"]
+    - id: TC-3.8.2
+      verdict: proven
+      evidence: ["UnsavedChangesUiTest.kt:410 tst_005_tc_3_8_2: the connection is back (Succeeds), 'Try again'; waits until there is no Saving or Not saved part and 5 × 105 is shown; no 'Not saved' text and no 'Try again'"]
+  architecture_conformance: []   # implements is empty (test task)
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/UnsavedChangesScreens.kt:39"
+      text: "UnsavedTexts.CONFIRM_DELETION ('Confirm deletion', for 'Delete workout') repeats a text that the support code already holds, and its comment cites DES-001 §3.2. In the archive, ARCH-001 §3.2 gives 'Confirm deletion' only for the account dialog. The workout dialog's word comes from the app's own ScreenLabels.kt:109 / DeleteWorkoutConfirmation.kt. The test behaves correctly, but the source it cites is wrong."
+      suggestion: "Keep the word next to HistoryTexts.DELETE_WORKOUT (HistoryScreens.kt) and cite where it really comes from."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-3.8.2, UnsavedChangesUiTest.kt:424; TC-1.8.1, UnsavedChangesUiTest.kt:321"
+      text: "Two assertions go beyond the case's then: api.updated.size == 1 (the save goes through updateWorkout) and api.deletions.size == 1. Both match the sources (ARCH-005 AP-2 updateWorkout; the DoD of TC-1.8.1 for the faked API), so neither makes the tests wrong. But TC-3.8.2 now also fails if the retry reaches the server another way the contract allows."
+      suggestion: "Optional: also accept createWorkout for TC-3.8.2 (api.saveCalls), or say in the KDoc which access pattern the assertion relies on."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-1.10.1, UnsavedChangesUiTest.kt:358"
+      text: "fill() clears the field and then types (replaceValue). Clearing reps '8' is already the first change, so the question may open before '8' and '65' are typed into fields that are behind the dialog. When the implementing task runs it, a failure here may come from the harness rather than the behaviour. That case is a harness fix or an open question for the test agent, not a change to the case."
+      suggestion: "None now. The implementing task confirms it."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-1.7.1"
+      text: "'Shown nowhere' is checked on B's calendar and in the store (B has no draft). B's 'Log workout' is not opened to check that it shows an empty workout. The store read covers this, as TST-005's NFR-4 approach asks."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Decided by SA-7 (change request description, noticed)"
+      text: "'Leaving' a workout is done as PRs and then Calendar, and pressDialogButton presses the last matching button. These are choices inside the test's own paths that nobody outside the task sees, so SA-7 fits. The DraftApi change (GET /profile, POST /profile/deletion answered 202) is support code under tests/acceptance/src/**/support/** and only adds fakes from the contract."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
