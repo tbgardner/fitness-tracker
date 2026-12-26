@@ -56,3 +56,57 @@ entries:
     its old signature so the acceptance stand-in (COMP-11) compiles unchanged.'
   link: https://github.com/tbgardner/fitness-tracker/pull/812
   status: to_confirm
+- id: D-7
+  at: '2026-12-26T10:32:59Z'
+  kind: decision
+  subject: PLAN-005/TASK-19
+  text: '(agent) **Q-TASK-19-1** (status: answered, blocking: no): should every group have a shape on both sides? Options:
+    (a) each group on at least one side, tested as main and as secondary on both sides; (b) add shapes so every group appears
+    on both sides. Pick: (a). Chest is drawn on the front only and back on the back only; core and every other group are on
+    both sides. A chest shape on the back is not anatomical, and (b) would change the pixels the acceptance tests count.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/824
+  status: to_confirm
+- id: D-8
+  at: '2026-12-26T10:32:59Z'
+  kind: decision
+  subject: PLAN-005/TASK-19
+  text: '(agent) **Q-TASK-19-2** (status: answered, blocking: no): do the shapes in `MusclePicture.kt:68-94` match the UXD-005
+    mockup board "Exercise picker" closely enough? The board is only an external link, so the coder could not compare them.
+    Options: (a) accept the shapes as they are; (b) the PM supplies the board''s shapes and the coder redraws `BodyShapes`.
+    Pick: (a). The PM compares the cards with the UXD-005 board "Exercise picker" during the human review of #824, which the
+    harness fix needs anyway. If the PM later finds that the shapes differ from the board, only the `BodyShapes` list is redrawn,
+    one muscle group per shape and no overlaps (so the acceptance tests'' pixel counts and the secondary colour still hold),
+    in a follow-up change by COMP-2''s owner.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/824
+  status: to_confirm
+- id: D-9
+  at: '2026-12-26T10:32:59Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-19
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/ExerciseScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/824
+  status: to_confirm
+  risk: sensitive code
+- id: D-10
+  at: '2026-12-26T10:32:59Z'
+  kind: decision
+  subject: PLAN-005/TASK-19
+  text: 'Q-TASK-19-2: - **Q-TASK-19-2** (status: open, blocking: yes): do the shapes in `MusclePicture.kt:68-94` match the
+    UXD-005 mockup board "Exercise picker" closely enough? The board is only an external link, so I could not compare them.
+    Options: (a) yes, accept them; (b) no: give the shapes to copy (an export of the board, or its coordinates) and the coder
+    redraws `BodyShapes`, keeping one group per shape so the acceptance tests'' pixel counts still hold. — decided: Option
+    (a): accept the shapes in app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:68-94 as
+    they are. The coder changes nothing for this question, closes Q-TASK-19-2 as answered by the deciding agent, and lists
+    it in the change request under the decisions to confirm, with the note: ''The PM compares the cards with the UXD-005 board
+    "Exercise picker" during the human review of #824, which the harness fix needs anyway.'' The reviewer closes F-1 on this
+    answer. If the PM later finds that the shapes differ from the board, only the BodyShapes list is redrawn, one muscle group
+    per shape and no overlaps (so the acceptance tests'' pixel counts and the secondary colour still hold), in a follow-up
+    change by COMP-2''s owner. Nothing else changes.. Why: Every written requirement for the picture is met and proven, and
+    only the external board can''t be compared here. The human review of #824 is required anyway, so the PM can check the
+    board at no extra cost, and a redraw later is a small change to one data list. Rejected: Option (b) needs an export or
+    the coordinates of the board. No agent can supply them, so the task would wait with nothing to show. set_aside doesn''t
+    apply: no money, account, secret or production data is involved, no test or check gets easier to pass, and no approved
+    artifact changes.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/824
+  status: to_confirm
+  risk: unsettled question
