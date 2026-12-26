@@ -16,6 +16,17 @@ enum class ChangeResult {
     CHANGED,
 }
 
+/** The outcome of a transaction that creates a workout. */
+enum class WorkoutCreateResult {
+    DONE,
+
+    /** The user has no profile: nothing is stored. */
+    NO_PROFILE,
+
+    /** The user already has a workout with this id (ARCH-005 D-1): nothing is stored. */
+    EXISTS,
+}
+
 interface WorkoutStore {
     /** The workout [workoutId] of [userId] (DES-001 AP-2), or null if that user has none with this id. */
     fun find(userId: String, workoutId: String): Workout?
@@ -25,9 +36,10 @@ interface WorkoutStore {
 
     /**
      * Stores [workout] and one performance item per exercise (DES-001 D-6, AP-3) in one transaction, which also checks that the
-     * user's profile exists (§9 "Deleted accounts"). False when there is no profile; nothing is stored in that case.
+     * user's profile exists (§9 "Deleted accounts") and that the user has no workout with this id (ARCH-005 D-1, AP-1).
+     * Nothing is stored unless the result is [WorkoutCreateResult.DONE].
      */
-    fun create(userId: String, workout: Workout): Boolean
+    fun create(userId: String, workout: Workout): WorkoutCreateResult
 
     /**
      * Replaces [previous] by [updated] (same id) in one transaction (DES-001 D-6, AP-3): the workout item, the performance items of

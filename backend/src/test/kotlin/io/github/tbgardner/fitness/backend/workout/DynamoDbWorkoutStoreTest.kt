@@ -21,9 +21,7 @@ import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledExcepti
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 // PLAN-001/TASK-36: the requests of the workout operations to DynamoDB (DES-001 AP-2, AP-3, D-6, §5.2).
@@ -92,7 +90,7 @@ class DynamoDbWorkoutStoreTest {
     fun aCreateChecksTheProfileAndPutsTheWorkoutAndOnePerformanceItemPerExerciseInOneTransaction() {
         val table = FakeTable()
 
-        assertTrue(DynamoDbWorkoutStore(table, "fitness-dev").create(USER_ID, workout))
+        assertEquals(WorkoutCreateResult.DONE, DynamoDbWorkoutStore(table, "fitness-dev").create(USER_ID, workout))
 
         val items = table.writes.single().transactItems()
         assertEquals(4, items.size)
@@ -102,6 +100,7 @@ class DynamoDbWorkoutStoreTest {
         assertEquals("attribute_exists(PK)", check.conditionExpression())
         assertEquals("fitness-dev", check.tableName())
         val puts = items.drop(1).map { it.put() }
+        assertEquals("attribute_not_exists(PK)", puts.first().conditionExpression())
         assertEquals(listOf("fitness-dev"), puts.map { it.tableName() }.distinct())
         assertEquals(listOf("USER#$USER_ID"), puts.map { it.item().string("PK") }.distinct())
         assertEquals(
@@ -231,11 +230,31 @@ class DynamoDbWorkoutStoreTest {
     }
 
     @Test
-    fun aFailedProfileCheckStoresNothingAndAnyOtherCancellationFails() {
+    fun aFailedProfileCheckStoresNothingAnExistingIdIsReportedAndAnyOtherCancellationFails() {
         fun create(vararg codes: String) = DynamoDbWorkoutStore(FakeTable(codes.toList()), "fitness-dev").create(USER_ID, workout)
 
-        assertFalse(create("ConditionalCheckFailed", "None", "None", "None"))
+        assertEquals(WorkoutCreateResult.NO_PROFILE, create("ConditionalCheckFailed", "None", "None", "None"))
+        assertEquals(WorkoutCreateResult.EXISTS, create("None", "ConditionalCheckFailed", "None", "None"))
         assertFailsWith<TransactionCanceledException> { create("TransactionConflict", "None", "None", "None") }
+    }
+
+    @Test
+    fun aDropIsWrittenOnlyWhenTrueAndReadBackAndOldSetsReadAsNoDrop() {
+        val table = FakeTable()
+        val store = DynamoDbWorkoutStore(table, "fitness-dev")
+        val sets = listOf(WorkoutSet(8, 60.0), WorkoutSet(6, 40.0, drop = true))
+        val dropped = workout.copy(exercises = listOf(WorkoutExercise("back-squat", sets)))
+        store.create(USER_ID, dropped)
+
+        val written = table.writes.single().transactItems().map { it.put()?.item() }.filterNotNull()
+        written.forEach { item ->
+            val stored = (item["sets"] ?: item.getValue("exercises").l().first().m().getValue("sets")).l().map { it.m() }
+            if (item["SK"]?.s()?.startsWith("PERF#back-squat") == true || item["SK"]?.s()?.startsWith("WORKOUT#") == true) {
+                assertEquals(listOf(false, true), stored.map { "drop" in it }, "drop only on the set that is one")
+            }
+        }
+        assertEquals(sets, store.find(USER_ID, "w-1")!!.exercises.single().sets)
+        assertEquals(sets, store.performanceItems(USER_ID).single { it.exerciseId == "back-squat" }.sets)
     }
 
     @Test

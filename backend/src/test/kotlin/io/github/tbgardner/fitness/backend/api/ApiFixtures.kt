@@ -26,6 +26,7 @@ import io.github.tbgardner.fitness.backend.workout.ListPersonalRecords
 import io.github.tbgardner.fitness.backend.workout.ListWorkouts
 import io.github.tbgardner.fitness.backend.workout.UpdateWorkout
 import io.github.tbgardner.fitness.backend.workout.VisibleExercises
+import io.github.tbgardner.fitness.backend.workout.WorkoutCreateResult
 import io.github.tbgardner.fitness.backend.workout.WorkoutStore
 import io.github.tbgardner.fitness.shared.calculation.previousPerformance
 import io.github.tbgardner.fitness.shared.model.Exercise
@@ -132,10 +133,11 @@ class InMemoryWorkoutStore(private val profiles: ProfileStore) : WorkoutStore {
     override fun listByLocalDate(userId: String, from: LocalDate, to: LocalDate) =
         items.filterKeys { it.first == userId }.values.filter { it.localDate in from..to }
 
-    override fun create(userId: String, workout: Workout): Boolean {
-        if (profiles.find(userId) == null) return false
+    override fun create(userId: String, workout: Workout): WorkoutCreateResult {
+        if (profiles.find(userId) == null) return WorkoutCreateResult.NO_PROFILE
+        if ((userId to workout.id) in items) return WorkoutCreateResult.EXISTS
         items[userId to workout.id] = workout
-        return true
+        return WorkoutCreateResult.DONE
     }
 
     override fun update(userId: String, previous: Workout, updated: Workout): ChangeResult {

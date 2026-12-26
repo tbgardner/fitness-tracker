@@ -38,33 +38,43 @@ class UpdateWorkout(
         }
         val exercises = visibleExercisesOf(visibleExercises, ensureProfile, caller, input)
         val logged = input.exercises.map { exercise ->
-            WorkoutExercise(exercise.exerciseId, exercise.sets.map { WorkoutSet(it.reps, it.weightKg) })
+            WorkoutExercise(exercise.exerciseId, exercise.sets.map { WorkoutSet(it.reps, it.weightKg, it.drop) })
         }
         val muscleGroups = mainMuscleGroups(logged.map { exercises.getValue(it.exerciseId) })
         val updated =
-            store(caller, id) { previous ->
+            replaceWorkout(workouts, ensureProfile, caller, id) { previous ->
                 previous.copy(performedAt = input.performedAt, exercises = logged, mainMuscleGroups = muscleGroups, updatedAt = now)
             }
         workoutResponse(200, updated, exercises)
     }
+}
 
-    private fun store(caller: Caller, id: String, change: (Workout) -> Workout): Workout {
-        var profileEnsured = false
-        repeat(ATTEMPTS) {
-            // 404 if it was deleted since.
-            val previous = workouts.find(caller.userId, id) ?: throw ApiError.notFound()
-            val updated = change(previous)
-            when (workouts.update(caller.userId, previous, updated)) {
-                ChangeResult.DONE -> return updated
-                ChangeResult.CHANGED -> Unit
-                ChangeResult.NO_PROFILE -> {
-                    // False again after the step: account deletion removed the profile in the meantime.
-                    if (profileEnsured) throw ApiError.notFound()
-                    ensureProfile(caller)
-                    profileEnsured = true
-                }
+/**
+ * Replaces the caller's workout [id] by [change] of the stored one (ARCH-005 AP-2), tried again when another request changed it in
+ * between. 404 when it does not exist (any more). Shared by updateWorkout and by createWorkout for an id that is already stored.
+ */
+internal fun replaceWorkout(
+    workouts: WorkoutStore,
+    ensureProfile: EnsureProfile,
+    caller: Caller,
+    id: String,
+    change: (Workout) -> Workout,
+): Workout {
+    var profileEnsured = false
+    repeat(ATTEMPTS) {
+        // 404 if it was deleted since.
+        val previous = workouts.find(caller.userId, id) ?: throw ApiError.notFound()
+        val updated = change(previous)
+        when (workouts.update(caller.userId, previous, updated)) {
+            ChangeResult.DONE -> return updated
+            ChangeResult.CHANGED -> Unit
+            ChangeResult.NO_PROFILE -> {
+                // False again after the step: account deletion removed the profile in the meantime.
+                if (profileEnsured) throw ApiError.notFound()
+                ensureProfile(caller)
+                profileEnsured = true
             }
         }
-        error("the workout was changed by other requests in every attempt")
     }
+    error("the workout was changed by other requests in every attempt")
 }
