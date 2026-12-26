@@ -258,7 +258,12 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         val deadline = System.currentTimeMillis() + TIMEOUT
         var shown: String? = null
         while (System.currentTimeMillis() < deadline) {
-            shown = try { field(label).text } catch (e: StaleObjectException) { null }
+            shown =
+                try {
+                    field(label).text
+                } catch (e: StaleObjectException) {
+                    null
+                }
             if (shown?.trim()?.toDoubleOrNull() == expected) return
             Thread.sleep(STALE_WAIT)
         }
