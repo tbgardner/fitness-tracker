@@ -1,21 +1,21 @@
 id: PLAN-004
 type: plan
 title: Fiare — sign in with Apple and Google
-version: 3
+version: 4
 status: approved
 parents:
 - id: ARCH-004
-  version: 3
+  version: 4
 - id: TST-004
-  version: 3
+  version: 4
 - id: UXD-004
   version: 1
 owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: '2026-12-25'
 updated: '2026-12-25'
-approved_by: "Tiberiu Gradinariu (tech lead)"
-approved_at: 2026-12-25
+approved_by: "Tiberiu Gradinariu"
+approved_at: 2026-12-26
 milestones:
 - id: MS-1
   name: Walking skeleton
@@ -354,7 +354,7 @@ tasks:
   review: ai
   description: Extend the e2e support code (browser and Android) with a driver for the stand-in's page by its texts ("Account id", "Email", "Access
     code", "Email is verified", "Hide my email", "Sign in", "Cancel", "Fail"), the dev build setting testProviders, the fixed accounts of TST-004
-    test_data, and a local stand-in of Cognito's authorize and token endpoints and the provider page so that cases can run before review. Prove
+    test_data (one set of ten provider accounts shared by every level and run slot, tagged user+fixed-<key>@example.com with no slot; new-user ids stay newuser-<key>), and a local stand-in of Cognito's authorize and token endpoints and the provider page so that cases can run before review. Prove
     it with one smoke test that follows Cognito's authorize address in a browser through the stand-in's page to the callback address, without
     the app.
   covers: []
@@ -380,6 +380,8 @@ tasks:
   definition_of_done:
   - One smoke test (no case id) drives the stand-in's page in a browser to the callback address with a code, the way the e2e cases will run, on
     the local stand-in and on dev
+  - The fixed provider accounts have no slot in their email or account id, in the e2e support code and in the integration support code (PoolUsers), so both levels use the same ten ids; password accounts joined to a provider identity (D-8 accounts 4 and 5) take the same tag, and unlinked password accounts keep their slot tag; unit tests of the helpers show it
+  - The smoke test reuses the shared returning-google account and adds no billed user beyond the ten fixed ones (comment and KDoc say so)
   - Every existing e2e test still passes
   - The pull-request pipeline is green
   - Lint, type checks and existing tests pass
@@ -1713,6 +1715,8 @@ tasks:
   - actionlint passes on the workflow, in the pull-request pipeline
   - The job reads the count first and stops with an error when fewer than 6 units are left (a test of the script with a fake count)
   - The seven cases pass in one run of the job on dev after merge (after merge)
+  - Jobs that run provider cases and share the fixed accounts with another pipeline run (the release-matrix browser jobs, post-deployment acceptance-dev) run one after another, for example with max-parallel: 1; a concurrency group is not enough, because it cancels queued jobs beyond one (TST-004 test_data)
+  - The count the job reads follows the budget of ARCH-004 §11.2 (10 fixed + 6 new-user ids + 6 per run x 4 runs = 40 of 45); a reserve fifth run starts only when at least 6 units are left
   - The deploy workflow does not run these cases
   - Lint, type checks and existing tests pass
   - sdlc validators pass
@@ -1884,3 +1888,14 @@ changelog:
     a redirect follower. TASK-21 and TASK-33: the web app and the platform sheets pass their sheet when they create ProviderSignIn. TASK-9 and
     TASK-14 do not create ProviderSignIn and are unchanged. No task added, removed or renumbered, and no dependency, case, scope or acceptance
     criterion moved. v2 was approved on 2026-12-25 by AI gate (gate-reviewer@3, claude-opus-5-5)'
+- version: 4
+  date: '2026-12-25'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: 'Parents ARCH-004 v3 -> v4 and TST-004 v3 -> v4, from TASK-9''s Q-TASK-9-2 and Q-TASK-9-3. The answers: the cap stays at 45 and the
+    billed-user count is 10 fixed provider ids + 6 new-user ids + 6 per dev-destructive run x 4 runs = 40, with a reserve fifth run only when at
+    least 6 units are left (no code change); the fixed provider accounts are one set shared by every test level and run slot (tag
+    user+fixed-<key>@example.com, no slot), and tests that reset a shared account must not overlap another run. TASK-9: description and definition
+    of done (slotless fixed provider accounts in the e2e and integration support code, the smoke test adds no billed user). TASK-38: definition
+    of done (provider-case jobs run one after another, e.g. max-parallel: 1; the 40-of-45 budget and the reserve run). No task added, removed or
+    renumbered, and no dependency, case, scope or acceptance criterion moved. follow_ups for merged tasks are listed in the hand-over, not in
+    the plan. v3 was approved on 2026-12-25 by Tiberiu Gradinariu (tech lead)'

@@ -1,6 +1,6 @@
-# PLAN-004 v3 — Fiare — sign in with Apple and Google
+# PLAN-004 v4 — Fiare — sign in with Apple and Google
 
-> Generated from `PLAN-004.yaml` — do not edit. Status: **approved**. Parent: ARCH-004 v3, TST-004 v3, UXD-004 v1.
+> Generated from `PLAN-004.yaml` — do not edit. Status: **approved**. Parent: ARCH-004 v4, TST-004 v4, UXD-004 v1.
 
 **40 tasks** — 37 agent, 3 human — in 13 waves (tasks in the same wave can run in parallel). Review = Review rule 6: the task's `review` field, else the defaults (human for infra, release and the first implementing task of a milestone); `none` for human tasks. `two_ai`: two AI reviewers, no human.
 
