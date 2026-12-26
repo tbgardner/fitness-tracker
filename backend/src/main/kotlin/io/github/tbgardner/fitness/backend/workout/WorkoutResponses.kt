@@ -41,7 +41,7 @@ internal fun workoutResponse(status: Int, workout: Workout, exercises: Map<Strin
             WorkoutExerciseDto(
                 logged.exerciseId,
                 logged.sets.map {
-                    SetDto(it.reps, it.weightKg)
+                    SetDto(it.reps, it.weightKg, it.drop)
                 },
                 exercise.name,
                 exercise.mainMuscleGroup,

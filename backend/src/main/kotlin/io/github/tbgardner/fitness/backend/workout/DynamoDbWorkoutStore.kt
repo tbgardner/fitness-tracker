@@ -30,6 +30,7 @@ private const val PREVIOUS_CANDIDATES = 2
 
 /** The position of the profile check in the transaction, as its cancellation reasons are listed. */
 private const val PROFILE_CHECK = 0
+private const val WORKOUT_PUT = 1
 
 private val SORTABLE_INSTANT = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSSSSSSS'Z'").withZone(ZoneOffset.UTC)
 
@@ -68,22 +69,32 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         return found
     }
 
-    override fun create(userId: String, workout: Workout): Boolean {
+    override fun create(userId: String, workout: Workout): Boolean = createOnce(userId, workout) == WorkoutCreateResult.DONE
+
+    override fun createOnce(userId: String, workout: Workout): WorkoutCreateResult {
         val profileExists =
             TransactWriteItem.builder()
                 .conditionCheck { it.tableName(tableName).key(profileKey(userId)).conditionExpression("attribute_exists(PK)") }
                 .build()
         val performances =
             workout.exercises.map { PerformanceItem(it.exerciseId, workout.id, workout.performedAt, it.sets) }
-        val puts = listOf(itemOf(userId, workout)) + performances.map { itemOf(userId, it) }
+        val workoutPut =
+            TransactWriteItem.builder()
+                .put { it.tableName(tableName).item(itemOf(userId, workout)).conditionExpression("attribute_not_exists(PK)") }
+                .build()
         val items =
-            listOf(profileExists) + puts.map { item -> TransactWriteItem.builder().put { it.tableName(tableName).item(item) }.build() }
+            listOf(profileExists, workoutPut) +
+                performances.map { item -> TransactWriteItem.builder().put { it.tableName(tableName).item(itemOf(userId, item)) }.build() }
         return try {
             client.transactWriteItems(TransactWriteItemsRequest.builder().transactItems(items).build())
-            true
+            WorkoutCreateResult.DONE
         } catch (e: TransactionCanceledException) {
-            if (e.cancellationReasons().getOrNull(PROFILE_CHECK)?.code() != CONDITION_FAILED) throw e
-            false
+            val failed = e.cancellationReasons().map { it.code() == CONDITION_FAILED }
+            when {
+                failed.getOrNull(PROFILE_CHECK) == true -> WorkoutCreateResult.NO_PROFILE
+                failed.getOrNull(WORKOUT_PUT) == true -> WorkoutCreateResult.EXISTS
+                else -> throw e
+            }
         }
     }
 
@@ -224,7 +235,14 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
             )
 
     /** The sets as a list, whose order is the set number (SPEC-001/BR-4). */
-    private fun setsOf(sets: List<WorkoutSet>) = list(sets.map { map("reps" to number(it.reps), "weightKg" to number(it.weightKg)) })
+    private fun setsOf(sets: List<WorkoutSet>) = list(
+        sets.map { set ->
+            // `drop` is written only when true (ARCH-005 §5.2).
+            val attributes = mutableMapOf("reps" to number(set.reps), "weightKg" to number(set.weightKg))
+            if (set.drop) attributes["drop"] = AttributeValue.builder().bool(true).build()
+            map(attributes)
+        },
+    )
 
     private fun workoutOf(item: Map<String, AttributeValue>) = Workout(
         id = item.getValue("id").s(),
@@ -237,8 +255,14 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         updatedAt = Instant.parse(item.getValue("updatedAt").s()),
     )
 
-    private fun setsOf(value: AttributeValue) =
-        value.l().map { WorkoutSet(it.m().getValue("reps").n().toInt(), it.m().getValue("weightKg").n().toDouble()) }
+    private fun setsOf(value: AttributeValue) = value.l().map {
+        val set = it.m()
+        WorkoutSet(
+            set.getValue("reps").n().toInt(),
+            set.getValue("weightKg").n().toDouble(),
+            set["drop"]?.bool() == true,
+        )
+    }
 
     private fun performanceOf(item: Map<String, AttributeValue>) = PerformanceItem(
         exerciseId = item.getValue("exerciseId").s(),
@@ -254,4 +278,6 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
     private fun list(values: List<AttributeValue>) = AttributeValue.fromL(values)
 
     private fun map(vararg entries: Pair<String, AttributeValue>) = AttributeValue.fromM(mapOf(*entries))
+
+    private fun map(entries: Map<String, AttributeValue>) = AttributeValue.fromM(entries)
 }

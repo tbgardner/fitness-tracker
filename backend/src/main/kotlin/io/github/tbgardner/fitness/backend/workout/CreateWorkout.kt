@@ -5,6 +5,7 @@ import io.github.tbgardner.fitness.backend.api.Caller
 import io.github.tbgardner.fitness.backend.api.Operation
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.CreateWorkoutInputDto
 import io.github.tbgardner.fitness.shared.api.ErrorCode
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
 import io.github.tbgardner.fitness.shared.calculation.mainMuscleGroups
@@ -31,6 +32,16 @@ internal fun workoutInputOf(body: String?): WorkoutInputDto = try {
     // Also a SerializationException; a `performedAt` that is no date-time with an offset throws the plain one.
     throw ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE)
 }
+
+/** The `CreateWorkoutInput` of a request body (ARCH-005 D-1); 422 when it can't be read. */
+private fun createWorkoutInputOf(body: String?): CreateWorkoutInputDto = try {
+    RequestJson.decodeFromString(CreateWorkoutInputDto.serializer(), body.orEmpty())
+} catch (e: IllegalArgumentException) {
+    throw ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE)
+}
+
+/** The form of a UUID, in either case. */
+private val UUID_FORM = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
 /**
  * The exercises of [input] by id. An id that is neither in the catalogue nor the user's own is rejected with 422 on that field.
@@ -68,27 +79,46 @@ class CreateWorkout(
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
     fun operation() = Operation("createWorkout", "POST /workouts") { request ->
-        create(request.caller, workoutInputOf(request.body))
+        val sent = createWorkoutInputOf(request.body)
+        // An id that is no UUID is 422 on that field (ARCH-005 D-1). Lower case is the form every path accepts.
+        val id = sent.id?.let { if (UUID_FORM.matches(it)) it.lowercase() else throw invalidId() } ?: newId()
+        create(request.caller, id, WorkoutInputDto(sent.performedAt, sent.exercises))
     }
 
-    private fun create(caller: Caller, input: WorkoutInputDto) = clock.now().let { now ->
+    private fun invalidId() = ApiError(422, ErrorCode.VALIDATION_ERROR, INVALID_INPUT_MESSAGE, "$.id")
+
+    private fun create(caller: Caller, id: String, input: WorkoutInputDto) = clock.now().let { now ->
         validateWorkout(input, now, SERVER_CLOCK_TOLERANCE, visibleExercises.bodyweightIdsOf(input)).firstOrNull()?.let {
             throw ApiError(422, it.code, it.message ?: INVALID_INPUT_MESSAGE, it.field)
         }
         val exercises = visibleExercisesOf(visibleExercises, ensureProfile, caller, input)
         val logged = input.exercises.map { exercise ->
-            WorkoutExercise(exercise.exerciseId, exercise.sets.map { WorkoutSet(it.reps, it.weightKg) })
+            WorkoutExercise(exercise.exerciseId, exercise.sets.map { WorkoutSet(it.reps, it.weightKg, it.drop) })
         }
         val muscleGroups = mainMuscleGroups(logged.map { exercises.getValue(it.exerciseId) })
-        val workout = Workout(newId(), input.performedAt, logged, muscleGroups, createdAt = now, updatedAt = now)
-        store(caller, workout)
-        workoutResponse(201, workout, exercises)
+        val workout = Workout(id, input.performedAt, logged, muscleGroups, createdAt = now, updatedAt = now)
+        workoutResponse(201, store(caller, workout), exercises)
     }
 
-    private fun store(caller: Caller, workout: Workout) {
-        if (workouts.create(caller.userId, workout)) return
-        ensureProfile(caller)
-        // False again: account deletion removed the profile in the meantime.
-        if (!workouts.create(caller.userId, workout)) throw ApiError.notFound()
+    /** Creates [workout]; if the caller has one with its id, replaces that one through the path of updateWorkout (ARCH-005 D-1). */
+    private fun store(caller: Caller, workout: Workout): Workout {
+        var result = workouts.createOnce(caller.userId, workout)
+        if (result == WorkoutCreateResult.NO_PROFILE) {
+            ensureProfile(caller)
+            result = workouts.createOnce(caller.userId, workout)
+        }
+        return when (result) {
+            WorkoutCreateResult.DONE -> workout
+            // The profile is gone again: account deletion removed it in the meantime.
+            WorkoutCreateResult.NO_PROFILE -> throw ApiError.notFound()
+            WorkoutCreateResult.EXISTS -> replaceWorkout(workouts, ensureProfile, caller, workout.id) { previous ->
+                previous.copy(
+                    performedAt = workout.performedAt,
+                    exercises = workout.exercises,
+                    mainMuscleGroups = workout.mainMuscleGroups,
+                    updatedAt = workout.updatedAt,
+                )
+            }
+        }
     }
 }

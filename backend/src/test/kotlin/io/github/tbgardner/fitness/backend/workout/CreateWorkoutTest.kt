@@ -258,4 +258,98 @@ class CreateWorkoutTest {
             assertTrue(refused.body.contains("""$.exercises[0].sets[0].weightKg"""))
         }
     }
+
+    // ARCH-005 D-1: the client's id, a repeat replaces, 201 either way.
+    private fun ApiHandler.createRaw(json: String) = call(event(routeKey = "POST /workouts", body = json))
+
+    private fun bodyOf(id: String?, reps: Int = 5, drop: String = "") = (
+        """{${id?.let {
+            """"id":"$it","""
+        }.orEmpty()}"performedAt":"2026-11-19T18:30:00+02:00","exercises":[{"exerciseId":"back-squat",""" +
+            """"sets":[{"reps":$reps,"weightKg":100.0},{"reps":3,"weightKg":90.0$drop}]}]}"""
+        )
+
+    @Test
+    fun aSentIdIsUsedAndTheSameIdAgainReplacesTheWorkoutWith201Twice() {
+        val id = "5f0c3a52-8f1d-4c43-9f3e-0a1b2c3d4e5f"
+        val api = api()
+
+        val first = api.createRaw(bodyOf(id))
+        val again = api.createRaw(bodyOf(id, reps = 6, drop = ""","drop":true"""))
+
+        assertEquals(listOf(201, 201), listOf(first.status, again.status))
+        assertEquals(id, workoutOf(first.body).id)
+        assertEquals(1, workouts.items.size)
+        val stored = workoutOf(api.get(id).body).exercises.single().sets
+        assertEquals(listOf(SetDto(6, 100.0), SetDto(3, 90.0, drop = true)), stored)
+        assertEquals(workoutOf(first.body).createdAt, workoutOf(again.body).createdAt)
+    }
+
+    @Test
+    fun theSameIdOfAnotherUserIsAnotherWorkout() {
+        val id = "5f0c3a52-8f1d-4c43-9f3e-0a1b2c3d4e5f"
+        api().createRaw(bodyOf(id))
+
+        val other = handler(
+            profiles,
+            FakeAccounts(mutableMapOf(OTHER_USER_ID to Account(true, EMAIL, "2026-11-01", SIGNED_UP_AT))),
+            exercises,
+            workouts = workouts,
+        ).call(
+            event(
+                claims = mapOf("token_use" to "access", "sub" to OTHER_USER_ID, "username" to OTHER_USER_ID),
+                routeKey = "POST /workouts",
+                body = bodyOf(id),
+            ),
+        )
+
+        assertEquals(201, other.status)
+        assertEquals(2, workouts.items.size)
+    }
+
+    @Test
+    fun anIdThatIsNoUuidAndADropOnAFirstSetAre422() {
+        val noUuid = api().createRaw(bodyOf("not-a-uuid"))
+        assertEquals(422, noUuid.status)
+        assertTrue(noUuid.body.contains("$.id"))
+
+        val dropFirst = api().createRaw(
+            """{"performedAt":"2026-11-19T18:30:00+02:00","exercises":[{"exerciseId":"back-squat","sets":[{"reps":5,"weightKg":100.0,"drop":true}]}]}""",
+        )
+        assertEquals(422, dropFirst.status)
+        assertTrue(dropFirst.body.contains("$.exercises[0].sets[0].drop"))
+        assertTrue(workouts.items.isEmpty())
+    }
+
+    @Test
+    fun aRepeatedIdReplacesAlsoWhenAnotherRequestChangesTheWorkoutInBetween() {
+        val id = "5f0c3a52-8f1d-4c43-9f3e-0a1b2c3d4e5f"
+        api().createRaw(bodyOf(id))
+        var interfered = false
+        val racing = object : WorkoutStore by workouts {
+            override fun update(userId: String, previous: Workout, updated: Workout): ChangeResult {
+                if (!interfered) {
+                    interfered = true
+                    workouts.items[userId to id] = previous.copy(updatedAt = previous.updatedAt.plus(kotlin.time.Duration.parse("1s")))
+                }
+                return workouts.update(userId, previous, updated)
+            }
+        }
+
+        val again = handler(profiles, FakeAccounts(), exercises, workouts = racing).createRaw(bodyOf(id, reps = 9))
+
+        assertEquals(201, again.status)
+        assertEquals(9, workouts.items.getValue(USER_ID to id).exercises.single().sets.first().reps)
+    }
+
+    @Test
+    fun aRepeatedCreateForAnAccountBeingDeletedIsStillNotFound() {
+        val id = "5f0c3a52-8f1d-4c43-9f3e-0a1b2c3d4e5f"
+        val disabled = Account(false, EMAIL, "2026-11-01", SIGNED_UP_AT)
+
+        val answer = api(FakeAccounts(mutableMapOf(USER_ID to disabled))).createRaw(bodyOf(id))
+
+        assertEquals(404, answer.status)
+        assertTrue(workouts.items.isEmpty())
+    }
 }
