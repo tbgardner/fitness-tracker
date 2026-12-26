@@ -11,6 +11,7 @@ import android.util.Base64
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -310,6 +311,12 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     /** The login screen: its "Log in" button is shown. */
     fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
+    /** The selected day's workout: the group "Workout <HH:mm>" (ARCH-005 §3.2), whatever the time. */
+    private val workoutGroup =
+        SemanticsMatcher("is the group \"Workout <HH:mm>\"") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.matches(Regex("Workout \\d{2}:\\d{2}")) }
+        }
+
     private val signedInMatcher = hasText(PROFILE) and hasClickAction()
 
     /** Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown; waits for it to appear. */
@@ -331,6 +338,53 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         waitFor(signedInMatcher)
         press(PROFILE)
         press(LOG_OUT)
+    }
+
+    /** The calendar is shown: the month header's two buttons, labelled "Previous month" and "Next month" (ARCH-005 §3.2). */
+    fun seeCalendarMonth() {
+        // Drawn as text today, a label that is not drawn once the header changes (ARCH-005 §3.2): match either.
+        listOf(PREVIOUS_MONTH, NEXT_MONTH).forEach { waitFor((hasText(it) or hasContentDescription(it)) and hasClickAction()) }
+    }
+
+    /** Taps the day cell of [isoDate] and waits for the group "Workout <HH:mm>" of that day. */
+    fun selectDay(isoDate: String) {
+        pressDay(isoDate)
+        waitFor(workoutGroup)
+    }
+
+    /** The text of a set (for example "5 × 105", "8 reps") is shown inside the selected day's workout (waits for it). */
+    fun seeSetOfSelectedDay(text: String) {
+        val matcher = workoutGroup and hasAnyDescendant(hasText(text))
+        rule.waitUntil("\"$text\" is shown inside the selected day's workout", 10_000) {
+            rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    /** Selects [isoDate] and waits for each set text in [sets] in its workout. */
+    fun seeSetsOfDay(isoDate: String, vararg sets: String) {
+        selectDay(isoDate)
+        sets.forEach(::seeSetOfSelectedDay)
+    }
+
+    /** The group "Drop set" is shown around a set and its drops, on the selected day. */
+    fun seeDropSetOfSelectedDay() {
+        val matcher = workoutGroup and hasAnyDescendant(hasContentDescription(DROP_SET))
+        rule.waitUntil("the group \"$DROP_SET\" is shown inside the selected day's workout", 10_000) {
+            rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun dropButtonMatcher(exercise: String, n: Int) = hasContentDescription("$exercise set $n is a drop of set ${n - 1}")
+
+    /** Presses the drop button of set [n] of [exercise] on the log-workout screen (from set 2 on). */
+    fun pressDrop(exercise: String, n: Int) {
+        rule.scrollToAndClick(dropButtonMatcher(exercise, n) and hasClickAction())
+    }
+
+    /** The drop button of set [n] of [exercise] is on (waits for it). */
+    fun seeDropOn(exercise: String, n: Int) {
+        val on = SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On)
+        waitFor(dropButtonMatcher(exercise, n) and on)
     }
 
     /** The day cell of [isoDate] is shown, with or without dots and ", Today" (waits for it). */
@@ -382,6 +436,9 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         const val LOG_WORKOUT = "Log workout"
         const val EMPTY_MONTH = "Empty month"
         const val DAY_PANEL = "Day panel"
+        const val PREVIOUS_MONTH = "Previous month"
+        const val NEXT_MONTH = "Next month"
+        const val DROP_SET = "Drop set"
     }
 
     /**
@@ -396,9 +453,11 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         }
     }
 
-    /** The test case that made this app: the first `tc_` method on the stack (the tests create the app in the case itself). */
+    /** The test case that made this app: the first `tc_` (or smoke) method on the stack (the tests create the app in the case itself). */
     private val caseName: String =
-        Throwable().stackTrace.firstOrNull { it.methodName.startsWith("tc_") }?.methodName?.take(MAX_NAME) ?: "unknown"
+        Throwable().stackTrace
+            .firstOrNull { it.methodName.startsWith("tc_") || it.methodName.startsWith("smoke") }
+            ?.methodName?.take(MAX_NAME) ?: "unknown"
 
     /** The root's semantics tree as text (unmerged) next to the last screen: what the screen holds below the window too. */
     private fun saveTree() {
