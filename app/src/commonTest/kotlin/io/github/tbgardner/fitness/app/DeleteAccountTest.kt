@@ -30,6 +30,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -49,29 +50,32 @@ class DeleteAccountTest {
         val api = DeletionApi()
         openConfirmation(client, api)
 
-        // The space a keyboard's suggestion leaves is not part of the address.
-        typeEmail("user@example.com ")
+        // Any capitalisation confirms, and the text is sent as typed (ARCH-004 D-5).
+        typeConfirmation("Delete")
         press("Confirm deletion")
 
         waitForNode(hasText("Log in") and hasClickAction())
-        assertEquals(listOf("""{"confirmEmail":"user@example.com"}"""), api.requests)
+        assertEquals(listOf("""{"confirmation":"Delete"}"""), api.requests)
         assertEquals(1, client.signOuts)
         onNode(hasText("Confirm deletion")).assertDoesNotExist()
         onNode(hasText("Log out")).assertDoesNotExist()
     }
 
     @Test
-    fun deletionCanBeConfirmedOnlyWithTheAccountEmail() = runComposeUiTest {
+    fun deletionCanBeConfirmedOnlyWithTheWordDelete() = runComposeUiTest {
         val api = DeletionApi()
         openConfirmation(DeletionClient(), api)
 
         confirmButton().assertIsNotEnabled()
-        listOf("other@example.com", "user@example.co", "User@example.com").forEach {
-            typeEmail(it)
+        // TC-6.2.1: other text does not confirm, not even the account's email or the word with a space around it.
+        listOf("DELET", "user@example.com", "", " DELETE", "DELETE ", "DELETED").forEach {
+            typeConfirmation(it)
             confirmButton().assertIsNotEnabled()
         }
-        typeEmail("user@example.com")
-        confirmButton().assertIsEnabled()
+        listOf("DELETE", "delete", "dElEtE").forEach {
+            typeConfirmation(it)
+            confirmButton().assertIsEnabled()
+        }
         assertEquals(emptyList(), api.requests)
     }
 
@@ -95,7 +99,7 @@ class DeleteAccountTest {
         val client = DeletionClient()
         val api = DeletionApi()
         openConfirmation(client, api)
-        typeEmail("user@example.com")
+        typeConfirmation("DELETE")
 
         press("Cancel")
 
@@ -113,7 +117,7 @@ class DeleteAccountTest {
         val answer = CompletableDeferred<HttpStatusCode>()
         val api = DeletionApi { answer.await() }
         openConfirmation(DeletionClient(), api)
-        typeEmail("user@example.com")
+        typeConfirmation("DELETE")
 
         press("Confirm deletion")
 
@@ -144,7 +148,7 @@ class DeleteAccountTest {
         val client = DeletionClient()
         val api = DeletionApi(answer)
         openConfirmation(client, api)
-        typeEmail("user@example.com")
+        typeConfirmation("DELETE")
 
         press("Confirm deletion")
 
@@ -169,8 +173,8 @@ class DeleteAccountTest {
 
     private fun ComposeUiTest.confirmButton() = onNode(hasText("Confirm deletion") and hasClickAction())
 
-    private fun ComposeUiTest.typeEmail(email: String) {
-        onNode(hasSetTextAction() and hasText("Confirm your email")).performTextReplacement(email)
+    private fun ComposeUiTest.typeConfirmation(text: String) {
+        onNode(hasSetTextAction() and hasText("Type DELETE to confirm")).performTextReplacement(text)
         waitForIdle()
     }
 
@@ -200,7 +204,12 @@ private class DeletionApi(private val answer: suspend () -> HttpStatusCode = { H
         engine = MockEngine { request ->
             if (request.method == HttpMethod.Post && request.url.encodedPath == "/profile/deletion") {
                 requests += request.body.toByteArray().decodeToString()
-                respond("", answer())
+                val status = answer()
+                respond(
+                    if (status.isSuccess()) """{"appleAccessRemoved":true}""" else "",
+                    status,
+                    headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
             } else {
                 respond(
                     """{"userId":"user-1","email":"user@example.com","privacyNoticeVersion":"1",""" +

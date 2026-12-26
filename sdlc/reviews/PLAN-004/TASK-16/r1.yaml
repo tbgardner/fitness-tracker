@@ -1,0 +1,120 @@
+id: REV-TASK-16-r1
+type: review
+task: PLAN-004/TASK-16
+change_request: "pull request #732"
+commit: "40cd4f4681d99e9dff379e948ecd3d8e15298206"
+round: 1
+date: 2026-12-25
+packet: "b05864d0c47fca3d7c79e17db8a5786c2c48632057679cbb63acd75b42f1cb76"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # "Acceptance gate (unit, contract, ui, infra)": success; contract test unchanged, reads contracts/openapi.yaml
+  security_scan: "not reported"   # no separate security-scan job in the results; pr-pipeline: success
+  scope: pass              # diff touches only shared/** (COMP-1); no acceptance tests changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-6.AC-1
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/validation/ConfirmationWord.kt:10 (equals DELETE with ignoreCase, no trim)"
+        - "ConfirmationWordTest.tst_004_tc_6_1_1_theWordIsAcceptedInAnyCapitalisation (ConfirmationWordTest.kt:12)"
+        - "ConfirmationWordTest.anythingElseIsRefused, ConfirmationWordTest.theTextIsNotTrimmed (the AC's 'only after' side, as the DoD asks)"
+  test_cases:
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "ConfirmationWordTest.tst_004_tc_6_1_1_theWordIsAcceptedInAnyCapitalisation: name carries the TST-004 prefix, needed because TC-6.1.1 also exists in TST-001, TST-002, TST-003 and TST-005 (conventions: Task execution)"
+        - "Four rows with the case's exact data: password/DELETE, password/delete, Google/Delete, Apple/DELETE; asserts each is accepted ('deletion proceeds') and nothing more"
+        - "Level unit (commonTest, run by jvmTest and wasmJsNodeTest)"
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "DefaultProviderSignIn.kt:61-82: authorize address with response_type, client_id, redirect_uri, scope 'openid email aws.cognito.signin.user.admin', identity_provider, state, S256 challenge (§3.1)"
+        - "DefaultProviderSignIn.kt:115-138: token call with grant_type=authorization_code, PKCE verifier, no secret; tokens stored through DefaultCognitoClient.adoptTokens (DefaultCognitoClient.kt:134), so the session is signed in as after signIn"
+        - "ProviderSignInTest.theAddressHasTheParametersOfSection31, theChallengeIsTheSha256OfTheVerifier (RFC 7636 vector), aCodeIsTradedAndTheTokensAreStored"
+        - "Password sign-in (SRP) not changed: the DefaultCognitoClient diff only adds adoptTokens"
+    - id: D-3
+      verdict: met
+      evidence:
+        - "DefaultProviderSignIn.kt:102 and 107-112: one silent retry, same provider, begin marked retry=true (line 67), opened through the sheet"
+        - "PendingProviderSignIn.retry (ProviderSignIn.kt:27) is read from the storage, so the retry stays one after a reload"
+        - "AuthErrorMapping.kt:45-46: UserLambdaValidationException with ACCOUNT_EXISTS in SignUp maps to AccountExists; AuthErrorMappingTest.theTriggersAccountExistsRefusalOfASignUpIsAccountExists"
+        - "ProviderSignInTest.aLinkedSignInErrorIsRetriedOnceThroughTheSheetWithTheSameProvider, aLinkedSignInErrorOnAPendingRetryIsProviderFailedNotAnotherRetry"
+        - "The error text is an assumption (see F-1)"
+    - id: D-7
+      verdict: met
+      evidence:
+        - "ProviderSignIn.kt:59-76: ProviderSheet.open returns Callback, Closed or CouldNotOpen"
+        - "ProviderSignIn.kt:97-105: sheet is a required factory argument, and DefaultProviderSignIn's constructor parameter has no default"
+        - "DefaultProviderSignIn.kt:109-111: Closed is ProviderCancelled, CouldNotOpen is ProviderFailed, a callback goes through completeProviderSignIn"
+        - "DefaultProviderSignIn.kt:101: access_denied and user_cancelled_authorize are ProviderCancelled"
+        - "ProviderSignInTest.theRetrysSheetResultsAreMappedAsForTheFirstSheet, aRetrysCallbackIsHandledAsUsual, accessDeniedAndUserCancelledAreProviderCancelled"
+    - id: D-5
+      verdict: met
+      evidence:
+        - "ConfirmationWord.kt:10: case-insensitive equality with DELETE, no trimming; grep shows no caller yet, as the task asks"
+        - "ConfirmationWordTest.anythingElseIsRefused (DELET, test.user@example.com, empty text), ConfirmationWordTest.theTextIsNotTrimmed"
+    - id: CP-004/BR-6
+      verdict: met
+      evidence:
+        - "ConfirmationWord.kt:4,10: one word, DELETE, any capitalisation, for every account"
+  findings:
+    - id: F-1
+      severity: note
+      about: "D-3 / DefaultProviderSignIn.kt LINKED_SIGN_IN_ERROR_TEXT (Q-TASK-16-3)"
+      text: >-
+        No approved source gives the text Cognito returns for the first linked sign-in. ARCH-004 §13 risk 2 makes it an
+        assumption that the first integration test of the linking task pins. The coder recorded the guess as a decision to
+        confirm, with options, and flagged it as an assumption in the code. That is consistent with §13 and close to SA-3.
+        The human should confirm Q-TASK-16-3. Until real Cognito pins the text, a different text gives ProviderFailed
+        instead of a silent retry.
+      suggestion: "The linking task's first integration test pins the text and updates the constant if it differs."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "ARCH-004 §3.1 provider sheet on the web (COMP-3)"
+      text: >-
+        ProviderSheet.open must return a ProviderSheetResult. On the web, the redirect follower navigates the page and
+        returns nothing (§3.1). COMP-3's sheet will have to suspend until the page unloads, and the next load's
+        completeProviderSignIn will read retry=true from session storage. The shared code supports this, because the
+        pending sign-in is written before open is called (DefaultProviderSignIn.kt:68). COMP-3's task should know this.
+      suggestion: "Mention it in the COMP-3 provider sign-in task."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DefaultProviderSignIn.kt:133"
+      text: >-
+        The token call catches Throwable and maps it to ProviderFailed. That fits §3.1 (no network, the token call fails),
+        but it also hides programming errors. It is acceptable here because the comment names the JS engine's Error for a
+        failed fetch.
+      suggestion: "none required"
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Q-TASK-16-1, Q-TASK-16-2 (SA-7)"
+      text: >-
+        The new internal names (PendingProviderSignInStorage, ProviderSignInConfig, SignInProvider) and the requirement for
+        the client made by CognitoClient() stay inside COMP-1. The public CognitoClient interface is unchanged. Both match
+        SA-7. The public factory signature is something TASK-17, COMP-2 and COMP-3 will see, and the coder listed it to
+        confirm.
+      suggestion: "none required"
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

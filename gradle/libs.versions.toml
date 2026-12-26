@@ -68,6 +68,8 @@ awssdk-lambda = { module = "software.amazon.awssdk:lambda" }
 # PLAN-003/TASK-21: the mail forwarder (ARCH-003 D-6) reads the stored message from S3, the address from SSM, and sends through SES.
 awssdk-s3 = { module = "software.amazon.awssdk:s3" }
 awssdk-ssm = { module = "software.amazon.awssdk:ssm" }
+# PLAN-004/TASK-4: the stand-in provider reads and writes its secret (ARCH-004 D-8).
+awssdk-secretsmanager = { module = "software.amazon.awssdk:secretsmanager" }
 awssdk-sesv2 = { module = "software.amazon.awssdk:sesv2" }
 # PLAN-001/TASK-12: the acceptance tests read an account's status and remove test users with the Cognito admin calls (TST-001 test_data).
 awssdk-cognitoidentityprovider = { module = "software.amazon.awssdk:cognitoidentityprovider" }

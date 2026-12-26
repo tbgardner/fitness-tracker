@@ -1,0 +1,45 @@
+id: GATE-FLC-075-v1-r1
+type: gate
+artifact: FLC-075
+version: 1
+part: null
+round: 1
+date: 2026-12-25
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'I checked the record against the Fast lane rules 1–7, the fastlane card''s Musts and the template. I checked the
+  diff (app/build.gradle.kts, TestProviders.kt, BuildConfigurationTest.kt) line by line against task.change. All three files
+  are in the paths of COMP-2 and COMP-3, and neither component is review: human. The type, maintenance, is right: nothing
+  reads the new values yet and there are no artifact changes. Every eligibility check holds, because ARCH-004 §3.1, D-7 and
+  D-8 already name AuthDomain, the redirect addresses and testProviders. The values come from stack outputs, not secrets,
+  so the change adds no cost, account, secret or platform setting. Verified here: the generated BuildConfigurationValues.kt
+  holds "true" only for -Pfitness.testProviders=true ("false" for TRUE or no property) and holds the given authDomain and
+  redirectUrl values, or "" without them. BuildConfigurationTest passes on iosSimulatorArm64Test (2 tests, 0 failures). Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.change 3 / BuildConfigurationTest.aBuildWithoutTheSettingsHasNoTestProvidersAndEmptyAddresses
+  text: 'This test only passes if the test build is given none of the three properties. README.md:31 tells developers to put
+    fitness.* properties in ~/.gradle/gradle.properties, so a developer who adds fitness.testProviders=true or fitness.authDomain
+    there will see this test fail locally. The pipeline passes none of these properties to the app''s test tasks, so the pipeline
+    is not affected. This is what the record intends: the test stands in for a prod build.
+
+    '
+  fix: None needed. PLAN-004/TASK-14 can mention it when it documents the new properties.
+- id: G-2
+  severity: note
+  where: task.change 1(b) / REDIRECT_URL
+  text: 'ARCH-004 D-7 gives two redirect addresses: fiare://auth/callback for mobile, and the web root for the web. A single
+    REDIRECT_URL per build covers both, because each build is for one platform, but only if TASK-14 passes the right value
+    to each build (the mobile address to the Android and iOS builds, the environment''s web root to the web build). That is
+    TASK-14''s work and isn''t decided in this change.
+
+    '
+  fix: None needed here. TASK-14's reviewer should check that each build gets its own address.
+earlier_findings: []
+needs_human: null

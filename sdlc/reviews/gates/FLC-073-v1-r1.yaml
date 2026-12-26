@@ -1,0 +1,41 @@
+id: GATE-FLC-073-v1-r1
+type: gate
+artifact: FLC-073
+version: 1
+part: null
+round: 1
+date: 2026-12-25
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Checked the record against the FLC rules 1, 2, 5 and 6 and the template, and its change (git diff origin/main...HEAD)
+  against the record. Type maintenance fits: one CSP header value of the dev-only test provider (COMP-13, ARCH-004 D-8), no
+  AC, rule or NFR, and no product behaviour changes. Every eligibility check holds. The diff stays in COMP-13''s paths (TestProvider.kt
+  html() and TestProviderTest.kt) and does exactly what `task.change` says: it adds `fiare:` (the scheme of ARCH-004 D-7''s
+  callback) to form-action and leaves the other directives and headers alone. The new test asserts the exact source set, so
+  it fails with the old policy. TestProviderTest (21 tests) and ktlintCheck pass locally. COMP-13 is not `review: human`,
+  and the change adds no cost, account, secret or platform setting.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: TestProvider.kt html() / content-security-policy
+  text: 'Allowing `fiare:` in form-action loosens the dev stand-in page''s policy by one scheme only. That scheme is the app''s
+    own callback (D-7), the page is served only in the dev stack (D-8), and the redirect_uri is still checked to be Cognito''s
+    (theAuthorizePageRefusesARedirectAddressThatIsNotCognitos), so no new place to send the form appears.
+
+    '
+  fix: none needed
+- id: G-2
+  severity: note
+  where: definition_of_done items 5 and 6
+  text: 'Running TASK-9''s local stand-in tests with main merged in, and closing Q-TASK-9-1 on TASK-9''s change request, can
+    only happen after this change merges. They can be met, and they are checked at `sdlc/run done FLC-073`, not at this gate.
+
+    '
+  fix: none needed
+earlier_findings: []
+needs_human: null

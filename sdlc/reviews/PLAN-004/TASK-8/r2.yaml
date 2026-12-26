@@ -1,0 +1,105 @@
+id: REV-TASK-8-r2
+type: review
+task: PLAN-004/TASK-8
+change_request: "pull request #735"
+commit: "cb2129d0ea48618fde4ee5bff9c973413bd39a34"
+round: 2
+date: 2026-12-25
+packet: "06f76f1a11a92f1dbcdcb17625aa89f278805bd87d65b85281c6f719e002ba4f"
+agents:
+  author: "implementation-test@7 (Claude Code / Claude Opus 5.5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # pr-pipeline success; Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend); CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui); integration runs after deployment, not here
+  cases: pass              # no cases assigned (tests: [], writes_tests: [])
+  contract: pass
+  security_scan: pass
+  scope: pass              # COMP-11 paths, the infra test role and its test, the dev-stack.json step of deploy.yml, the acceptance build file
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: []
+  test_cases: []           # task tests: [] and writes_tests: []
+  architecture_conformance:
+    - id: "ARCH-004 §3.1 provider sheet"
+      verdict: met
+      evidence:
+        - "support/ProviderApp.kt:31 RedirectFollowerSheet implements ProviderSheet; ProviderApp.kt:62-74 ProviderSignIn built with the sheet as a required argument"
+        - "ProviderApp.kt:44-48 StandInException and java.io.IOException map to CouldNotOpen (F-4 fixed)"
+        - "ProviderApp.kt:82-94 beginProviderSignIn, drive the redirects and the page, completeProviderSignIn"
+    - id: "ARCH-004 D-8 stand-in page driven like a user"
+      verdict: met
+      evidence:
+        - "support/StandInPage.kt:113-126 fills accountId, email, accessCode, verified, hide and action"
+        - "support/StandInPage.kt:36-50 access code read from fiare/dev/test-provider and never printed; StandInAccount.toString hides the email"
+    - id: "ARCH-004 D-8 fixed accounts (nine, each one user a month)"
+      verdict: met
+      evidence:
+        - "support/PoolUsers.kt:127-171 enum FixedProviderAccount with exactly the nine D-8 accounts, numbered (1)-(9), with the TST-004 test_data emails (new.provider1, new.apple, joined, both, unverified, ...); the email depends only on the account and FixedAccounts.slot, never on the calling test"
+        - "support/FixedAccounts.kt:26 the slot is 'integration' unless acceptance.accountSlot is set, and the deploy job's integration run sets no slot, so it uses 9 users"
+        - "harness/ProviderHarnessSmokeTest.kt:30 the smoke test uses NEW_PROVIDER1 (7), so it adds no billed user (F-1 fixed)"
+        - "fixedStandInAccount is removed and nothing else in tests/acceptance/src calls it"
+    - id: "ARCH-004 D-8 reset to not accepted"
+      verdict: met
+      evidence:
+        - "support/PoolUsers.kt:61-71 AdminDeleteUserAttributes custom:privacy_version and DeleteItem USER#<sub>/PROFILE; the user is never deleted"
+        - "ProviderHarnessSmokeTest.kt:46-49 asserts the account is kept, privacyVersion is null and the profile item is gone"
+    - id: "ARCH-004 §9 IAM test role dev-only grants"
+      verdict: met
+      evidence:
+        - "infra/lib/test-role.ts:97 AdminDeleteUserAttributes only on the dev pool ARN; :103 DeleteItem only on the dev data table ARN"
+        - "infra/test/test-role.test.ts:30-35 ADMIN_CALLS includes AdminDeleteUserAttributes, so the by-resource check covers it; the exact-policy test at :147-175 pins the statements"
+    - id: "TST-004 nfr_approach CP-004/NFR-2 log capture"
+      verdict: met
+      evidence:
+        - "support/LogCapture.kt:21-23 a kotlinx Mutex now holds the whole capture (F-2 fixed); the streams are restored in finally (:39-42)"
+        - "LogCapture.kt:48-52 a failure names the entry, never its value"
+    - id: "ARCH-004 D-6 fake AppleAccessRevoker and synthetic Apple events"
+      verdict: met
+      evidence:
+        - "support/AppleFederation.kt:21-35 FakeAppleAccessRevoker; AppleFederation.kt:47 a made-up refresh token; the shape question is F-3 (minor)"
+  findings:
+    - id: F-3
+      severity: minor
+      about: "support/AppleFederation.kt:41-42 against :94"
+      text: >-
+        Not resolved, and the fix made it inconsistent. The new KDoc says "`idToken` and `userInfo` sit inside `request.attributes`
+        as in Cognito's event", and the change request description says the same. But the code still writes
+        `put("idToken", ...)` directly under `request`, after `attributes` is closed (line 94). There is no `userInfo` at all, and
+        `sub`, `email` and `email_verified` are still loose under `request.attributes`. A case task that trusts the KDoc would
+        start from an event whose shape is not the one described.
+      suggestion: >-
+        Move `idToken` (and add `userInfo` with sub, email and email_verified) inside the `attributes` object, as the KDoc says.
+        Or correct the KDoc and the description to match the code and leave the shape to the first pinned test of ARCH-004 §13.
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "support/PoolUsers.kt:163 FixedProviderAccount.email uses FixedAccounts.slot"
+      text: >-
+        With the deploy job's integration run (slot 'integration'), the harness makes nine users. Any run that sets
+        acceptance.accountSlot (the release matrix sets one per browser and zone) would make nine more per slot if it reused this
+        enum. Today only the integration source set has it, and no slotted job runs integration tests, so nothing is spent. A
+        later e2e harness should keep one slot for provider accounts, or the 45 budget no longer holds.
+      suggestion: ""
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "harness/ProviderHarnessSmokeTest.kt:30, ProviderHarnessSmokeTest.kt:46"
+      text: >-
+        The smoke test shares account (7) with the notice-step cases and leaves it reset to "not accepted". That is the state those
+        cases' fixtures set up anyway. Tests run one after the other (no JUnit parallel setting in tests/acceptance), so it doesn't
+        race with them.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-4]

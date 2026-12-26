@@ -1,0 +1,126 @@
+id: REV-TASK-4-r1
+type: review
+task: PLAN-004/TASK-4
+change_request: "pull request #724"
+commit: "a0113f5b6c70572f4fa60f381a86236c0b63c426"
+round: 1
+date: 2026-12-25
+packet: "7e46ce6255a4622923dd2d29931af0928767fa230d09b0bd6f3a7d01ff2e5c67"
+agents:
+  author: "coder@7 (Claude Code / Claude)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; Android and web builds success; Kotlin (iOS) skipped (not touched)
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend) success; Acceptance gate (unit, contract, ui, infra) success
+  cases: pass              # task assigns no cases
+  contract: pass           # Acceptance gate includes contract
+  security_scan: pass      # pr-pipeline success (secret scan part of it)
+  scope: pass              # Which parts changed: success; diff touches COMP-13 paths, COMP-11 (build.gradle.kts, infra/lib/*, infra/test/*), shared gradle/libs.versions.toml; no acceptance tests changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases: []           # the task's tests and writes_tests are empty
+  architecture_conformance:
+    - id: ARCH-004/D-8
+      verdict: not_met
+      evidence:
+        - "F-1: backend/src/main/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProvider.kt:201 makes the access code the OpenID Connect client secret, so it leaves the set 'only the stand-in and the test role can read'"
+        - "met otherwise: dev only, infra/lib/fitness-stack.ts (new TestProvider inside environmentName === 'dev'); prod none, infra/test/identity/test-provider/test-provider.test.ts:126"
+        - "discovery, JWKS, authorize, token, userinfo: TestProvider.kt handle(); TestProviderTest.discoveryNamesTheIssuerFromTheRequestHostAndTheEndpoints, jwksHoldsThePublicKeyOnly, aSignInReturnsACodeAndTheStateAndTheTokenEndpointTradesItForTokens, userInfoNeedsAnAccessTokenOfThisProvider"
+        - "§3.2 page texts: Page.kt renderAuthorizePage; TestProviderTest.theAuthorizePageHasTheTextsOfTheArchitecture"
+        - "secret fiare/dev/test-provider made by CDK, signing key at first use: infra/lib/identity/test-provider/test-provider.ts (Secret, generateStringKey accessCode); Secret.kt:29-36; ProviderSecretTest.theFirstUseMakesAKeyKeepsTheAccessCodeAndWritesOnce"
+        - "cap of 45 with error page and log line: MonthlyUsage.kt:56; TestProvider.kt:161; TestProviderTest.theSignInThatWouldPassTheCapIsRefusedWithAnErrorPageAndALogLine (line 292)"
+        - "cancel and fail count nothing: TestProviderTest.cancelAndFailAnswerWithAProviderErrorAndCountNothing"
+        - "no access code, token or email in logs (D-9 / CON P-6): TestProviderTest.noLogLineHoldsAnAccessCodeATokenACodeOrAnEmailAddress (line 305)"
+    - id: ARCH-004/AP-7
+      verdict: met
+      evidence:
+        - "conditional put of SEEN#<user name> under TESTPROVIDER#<yyyy-MM>: MonthlyUsage.kt:57, TestProviderHandler.kt DynamoDbUsageStore.putIfAbsent (attribute_not_exists(PK))"
+        - "PutItem of DELETED#<user name>#<sub>: MonthlyUsage.recordDeletion, DynamoDbUsageStore.put"
+        - "Query to count, all pages, consistent read: DynamoDbUsageStore.sortKeys"
+        - "MonthlyUsageTest.itemsFollowAp7, the46thBilledUserIsRefused (line 31), aRepeatedSignInOfOneAccountIdInAMonthCountsOnce (line 40), aDeletionAddsOne (line 54)"
+        - "role grant PutItem and Query only, LeadingKeys TESTPROVIDER#*: infra/lib/identity/test-provider/test-provider.ts:76; test-provider.test.ts:65"
+  findings:
+    - id: F-1
+      severity: major
+      about: "ARCH-004/D-8; Q-TASK-4-3 (SA-7); TestProvider.kt:201"
+      text: >-
+        Q-TASK-4-3 cites SA-7 for a group of choices. One of them, "client secret equals the access code", is not a choice
+        that nobody outside the task sees. PLAN-004/TASK-5 (COMP-4) has to configure TestApple and TestGoogle with that client
+        secret. A Cognito OpenID Connect identity provider stores the client secret in its ProviderDetails, and
+        DescribeIdentityProvider returns it. So the access code becomes readable by any dev principal with
+        cognito-idp:DescribeIdentityProvider, and by the deploy role that resolves it into the template. D-8 says the access
+        code is the thing "which only the stand-in and the test role can read". Picking this reading of D-8 is a security
+        and decision matter. Per reviewer card point 5 and _shared §2a ("Never a standing answer: ... a contract ...
+        decision change"), it can't be settled by SA-7.
+      suggestion: >-
+        Either keep the access code apart from the client secret inside the task's paths: generate a separate field (for
+        example `clientSecret`) in the same CDK-generated secret, check it at the token endpoint, and leave it for TASK-5 to
+        reference. Or raise Q-TASK-4-3's client-secret part as an open question to the human, with both options and the
+        D-8 wording as evidence. Also name the issuer layout (`https://<function URL host>/<apple|google>`) and the client
+        id `fiare-test-provider` as the interface TASK-5 must use.
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "Secret.kt:29-36 (ProviderSecret.load)"
+      text: >-
+        The KDoc says two first uses at the same moment "end up with the key that was stored last". They don't. Instance A
+        writes key A and reads A. Instance B then writes B and reads B. A keeps key A in its lazy value. Tokens A signs stop
+        verifying against the JWKS that B and Secrets Manager now serve. This can only happen at the very first cold starts,
+        so its impact is low, but the comment claims a guarantee the code doesn't give.
+      suggestion: "Correct the comment. Or use PutSecretValue with a ClientRequestToken / version stage check, or verify the stored key again after a short wait."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "TestProvider.kt:170; TST-004 test_data"
+      text: >-
+        TST-004 test_data fixes the hidden Apple address as `<id>@privaterelay.example.com`. The code lowercases the id and
+        turns `_` and other characters into `-`, so an id with upper case or `_` gives a different address. The test
+        hideMyEmailGivesAPrivateRelayAddressOnApple proves exactly that divergence ('Apple-Acct.1' becomes 'apple-acct.1@...').
+      suggestion: "Use the account id as it is (the ACCOUNT_ID pattern is already safe for the local part), or note the mapping for the test task."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TestProvider.kt:132 (Cancel and Fail without access code)"
+      text: >-
+        Cancel and Fail work without the access code, so anyone can make the public page redirect with an OAuth error to
+        any https host on the path /oauth2/idpresponse. This is harmless: no id is issued and nothing is counted. It is
+        still behaviour that D-8 doesn't state. It is listed under Q-TASK-4-3 for the human to confirm, and that listing is
+        enough.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "MonthlyUsage.kt:54-58"
+      text: >-
+        Reading the count and then writing the item is not atomic, so new-user sign-ins at the same moment can pass 45 by a
+        few. The KDoc says so, and the 5 units of headroom up to the 50 free users cover it.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Q-TASK-4-1, Q-TASK-4-2"
+      text: >-
+        Q-TASK-4-2 (the full user name in SEEN# and DELETED#) is the only reading that keeps D-8's "never lower than what
+        Cognito bills", because Apple and Google ids that are the same are two users. Q-TASK-4-1 (the dependency added
+        through the root build.gradle.kts, a COMP-11 path) is contained and passes check_change.py. Both are fine to confirm.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "TestProvider.kt parseForm"
+      text: "A malformed percent-escape in a form body throws from URLDecoder and gives a 500 instead of a 400. No value is logged."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

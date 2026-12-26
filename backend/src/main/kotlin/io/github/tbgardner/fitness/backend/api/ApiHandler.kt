@@ -99,7 +99,6 @@ private fun productionRouter(): Router {
     val ensureProfile = EnsureProfile(profiles = DynamoDbProfileStore(dynamoDb, tableName), accounts = accounts)
     val requestAccountDeletion =
         RequestAccountDeletion(
-            accounts = accounts,
             disabler = CognitoAccountAdmin(cognito, userPoolId),
             starter = LambdaDeletionStarter(LambdaClient.create(), requireEnv(ENV_DELETION_FUNCTION_NAME)),
         )

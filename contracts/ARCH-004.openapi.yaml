@@ -1,0 +1,214 @@
+# ARCH-004 is a delta on the product's contract (ARCH-001.openapi.yaml, merged in sdlc/features/product/openapi.yaml).
+# It changes getProfile and requestAccountDeletion and adds acceptPrivacyNotice. Every other operation keeps its definition,
+# and every operation except acceptPrivacyNotice and requestAccountDeletion can also answer 403 PRIVACY_NOTICE_REQUIRED
+# (components.responses.PrivacyNoticeRequired; ARCH-004 D-4). The sign-in itself is Cognito's, not this API's (ARCH-004 D-1).
+openapi: 3.1.0
+info:
+  title: Fitness tracker API (sign in with Apple and Google)
+  version: 3.0.0
+  description: >-
+    3.0.0 (ARCH-004): requestAccountDeletion takes the confirmation word instead of the email (breaking; CP-004/BR-6);
+    acceptPrivacyNotice is new; getProfile and every data operation answer 403 PRIVACY_NOTICE_REQUIRED for an account that has
+    not accepted the privacy notice; error codes EMAIL_MISMATCH is replaced by CONFIRMATION_MISMATCH and PRIVACY_NOTICE_REQUIRED
+    is added.
+  x-sdlc-artifact: ARCH-004
+servers:
+  - url: https://api.fiare.app
+    description: prod
+  - url: https://api.dev.fiare.app
+    description: dev
+security:
+  - cognitoJwt: []
+paths:
+  /profile:
+    get:
+      operationId: getProfile
+      summary: Current user's profile
+      description: >-
+        For an account that has accepted the privacy notice, its profile. For a provider account that has not, 403
+        PRIVACY_NOTICE_REQUIRED: the apps then show the notice step (CP-004/US-5).
+      x-sdlc-covers:
+        - CP-004/US-2.AC-3
+        - CP-004/US-5.AC-4
+      responses:
+        '200':
+          description: The profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/PrivacyNoticeRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /profile/privacy-notice:
+    put:
+      operationId: acceptPrivacyNotice
+      summary: Record the acceptance of the privacy notice (the notice step)
+      description: >-
+        Records the version the user was shown as accepted, creates the profile and lets the account use the other operations.
+        Repeating it for an account that has accepted already changes nothing and answers 200 with the stored profile.
+      x-sdlc-covers:
+        - CP-004/US-1.AC-3
+        - CP-004/US-5.AC-2
+        - CP-004/US-5.AC-3
+        - CP-004/US-7.AC-1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptPrivacyNoticeRequest'
+      responses:
+        '200':
+          description: The notice is accepted; the profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /profile/deletion:
+    post:
+      operationId: requestAccountDeletion
+      summary: Delete the account and all its data
+      description: >-
+        Deletion starts immediately and completes asynchronously; the user can no longer log in once this returns. It is
+        confirmed by the word DELETE in any capitalisation, for every account (CP-004/BR-6). It also works for an account
+        that has not accepted the privacy notice.
+      x-sdlc-covers:
+        - CP-004/US-6.AC-1
+        - CP-004/US-6.AC-2
+        - CP-004/US-6.AC-3
+        - CP-004/US-6.AC-4
+        - CP-004/US-6.AC-5
+        - CP-004/US-7.AC-2
+        - CP-004/US-5.AC-5
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeletionRequest'
+      responses:
+        '202':
+          description: Deletion accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletionAccepted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: The confirmation is not the word DELETE (CONFIRMATION_MISMATCH), or the body is malformed (VALIDATION_ERROR)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    cognitoJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        Cognito access token with the scope aws.cognito.signin.user.admin, from the password sign-in or from a provider
+        sign-in (ARCH-004 D-1), validated by the API Gateway JWT authorizer.
+  responses:
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message]
+            properties:
+              message:
+                type: string
+    NotFound:
+      description: The account does not exist or its deletion has started
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationError:
+      description: Input breaks a schema limit or business rule
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PrivacyNoticeRequired:
+      description: >-
+        The account has not accepted the privacy notice, so nothing of it can be read or written (CP-004/BR-5). Every operation
+        of the product except acceptPrivacyNotice and requestAccountDeletion can answer it.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Profile:
+      type: object
+      required: [userId, email, privacyNoticeVersion, privacyAcceptedAt]
+      properties:
+        userId:
+          type: string
+        email:
+          type: string
+          format: email
+        privacyNoticeVersion:
+          type: string
+        privacyAcceptedAt:
+          type: string
+          format: date-time
+          description: For a password account the time of sign-up; for a provider account the time of the notice step.
+    AcceptPrivacyNoticeRequest:
+      type: object
+      required: [privacyNoticeVersion]
+      properties:
+        privacyNoticeVersion:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: The version the user was shown, the app's PRIVACY_NOTICE_VERSION (a date such as 2027-01-10).
+    AccountDeletionRequest:
+      type: object
+      required: [confirmation]
+      properties:
+        confirmation:
+          type: string
+          description: The word DELETE in any capitalisation, compared as typed (no trimming). Anything else is refused (CP-004/US-6.AC-2).
+    AccountDeletionAccepted:
+      type: object
+      required: [appleAccessRemoved]
+      properties:
+        appleAccessRemoved:
+          type: boolean
+          description: >-
+            false only for an Apple account whose access Apple did not end (or that Fiare could not end), so the app tells the
+            user to remove Fiare in their Apple account settings (CP-004/US-6.AC-5). Always true for other accounts.
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - UNAUTHORIZED
+            - NOT_FOUND
+            - VALIDATION_ERROR
+            - FUTURE_DATE
+            - DUPLICATE_EXERCISE
+            - DUPLICATE_NAME
+            - CONFIRMATION_MISMATCH
+            - PRIVACY_NOTICE_REQUIRED
+        message:
+          type: string
+        field:
+          type: string
+          description: JSON path of the offending field, for VALIDATION_ERROR

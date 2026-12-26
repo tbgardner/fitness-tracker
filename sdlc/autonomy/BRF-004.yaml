@@ -370,3 +370,341 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/720
   status: to_confirm
   risk: sensitive code
+- id: D-27
+  at: '2026-12-25T15:19:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-4
+  text: '(standing answer) Q-TASK-4-3 — SA-7 — internal choices: user name as `<id>` in the count, redirect restricted to
+    `https://<host>/oauth2/idpresponse`, Cancel and Fail need no access code, codes and tokens are signed and short-lived,
+    and the issuer comes from the request host. (The client-secret choice has moved to the next section after F-1.)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/724
+  status: to_confirm
+- id: D-28
+  at: '2026-12-25T15:19:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-4
+  text: '(agent) Q-TASK-4-1 — `backend/build.gradle.kts` belongs to COMP-6, so `check_change.py` rejects the dependency line
+    there. Options: (a) declare it in the root `build.gradle.kts`; (b) a fast-lane change widens the paths. Pick: (a), because
+    it stays inside the task''s paths.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/724
+  status: to_confirm
+- id: D-29
+  at: '2026-12-25T15:19:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-4
+  text: '(agent) Q-TASK-4-2 — in `DELETED#<id>#<sub>`, `<id>` is the full Cognito user name (`TestApple_…`). Options: (a)
+    the full user name; (b) the bare account id. Pick: (a), because the count is never lower than what Cognito bills. The
+    deletion function''s task must follow the same form.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/724
+  status: to_confirm
+- id: D-30
+  at: '2026-12-25T15:19:22Z'
+  kind: decision
+  subject: PLAN-004/TASK-4
+  text: '(agent) Q-TASK-4-4 (from F-1) — the Cognito client secret of the test providers. Options: (a) the access code, which
+    Cognito then shows to anyone who may call DescribeIdentityProvider; (b) a second generated field, which needs a fourth
+    secret and changes §11.2''s three-secret cost table; (c) no client-secret check at the token endpoint. Pick: (c). A code
+    can only be had from the page, behind the access code, so the check added nothing.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/724
+  status: to_confirm
+- id: D-31
+  at: '2026-12-25T15:19:22Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-4
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/724
+  status: to_confirm
+  risk: sensitive code
+- id: D-32
+  at: '2026-12-25T15:42:17Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-5
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/728
+  status: to_confirm
+  risk: sensitive code
+- id: D-33
+  at: '2026-12-25T16:07:16Z'
+  kind: decision
+  subject: PLAN-004/TASK-16
+  text: '(standing answer) Q-TASK-16-1 — SA-7: `PendingProviderSignInStorage` (with an in-memory version), `ProviderSignInConfig`
+    and the `SignInProvider` enum are new. The factory is `ProviderSignIn(cognito, config, pendingStorage, sheet)`. The default
+    Cognito provider names are `SignInWithApple` and `Google`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/732
+  status: to_confirm
+- id: D-34
+  at: '2026-12-25T16:07:16Z'
+  kind: decision
+  subject: PLAN-004/TASK-16
+  text: '(standing answer) Q-TASK-16-2 — SA-7: `ProviderSignIn` needs the client made by `CognitoClient(...)`, because it
+    signs that client''s session in through an internal `adoptTokens` hook. Any other client gets an `IllegalArgumentException`.
+    The public `CognitoClient` interface is unchanged.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/732
+  status: to_confirm
+- id: D-35
+  at: '2026-12-25T16:07:16Z'
+  kind: decision
+  subject: PLAN-004/TASK-16
+  text: '(agent) **Q-TASK-16-3** (status: answered, blocking: no). ARCH-004 D-3 limits the silent retry to "that one error
+    text", and no source gives the text. Options: (a) keep the constant `LINKED_SIGN_IN_ERROR_TEXT = "Already found an entry
+    for username"` and let the first integration test of the linking task pin it, as ARCH-004 §13 risk 2 says; (b) the architecture
+    agent states the text in a new ARCH-004 version. Pick: (a). The value is inside the task''s paths, flagged as an assumption
+    in code, and changing it later is a one-line edit with no contract change. Real Cognito has to confirm it either way.
+    If the pinned text differs, the linking task changes this constant.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/732
+  status: to_confirm
+- id: D-36
+  at: '2026-12-25T16:52:20Z'
+  kind: decision
+  subject: PLAN-004/TASK-8
+  text: '(standing answer) **Q-TASK-8-2** (status: answered, blocking: no, answer: "SA-7: the stack output `TestProviderUrl`
+    is not read; the tests reach the stand-in''s page by following Cognito''s redirects, and CDK gives that output a hashed
+    name that is not stable. Only `AuthDomain` was added to dev-stack.json").'
+  link: https://github.com/tbgardner/fitness-tracker/pull/735
+  status: to_confirm
+- id: D-37
+  at: '2026-12-25T16:52:20Z'
+  kind: decision
+  subject: PLAN-004/TASK-8
+  text: '(agent) **Q-TASK-8-1** (status: answered, blocking: no): COMP-6 has no `AppleAccessRevoker` interface or `federation`
+    package yet, so `FakeAppleAccessRevoker` and the synthetic events are standalone. Options: (a) the later test task that
+    writes TC-6.3.2, TC-6.5.1 and TC-7.2.1 adapts the fake to the interface once COMP-6 has it. It also adds `projects.backend`
+    to `tests/acceptance/build.gradle.kts`, which COMP-11 owns. (b) A separate harness task at that point. Pick: (a). The
+    interface and the cases that need it arrive together, so a separate task would add nothing.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/735
+  status: to_confirm
+- id: D-38
+  at: '2026-12-25T16:52:20Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-8
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/735
+  status: to_confirm
+  risk: sensitive code
+- id: D-39
+  at: '2026-12-25T16:57:44Z'
+  kind: gate_approval
+  subject: FLC-073 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the FLC rules 1, 2, 5 and 6 and the
+    template, and its change (git diff origin/main...HEAD) against the record. Type maintenance fits: one CSP header value
+    of the dev-only test provider (COMP-13, ARCH-004 D-8), no AC, rule or NFR, and no product behaviour changes. Every eligibility
+    check holds. The diff stays in COMP-13''s paths (TestProvider.kt html() and TestProviderTest.kt) and does exactly what
+    `task.change` says: it adds `fiare:` (the scheme of ARCH-004 D-7''s callback) to form-action and leaves the other directives
+    and headers alone. The new test asserts the exact source set, so it fails with the old policy. TestProviderTest (21 tests)
+    and ktlintCheck pass locally. COMP-13 is not `review: human`, and the change adds no cost, account, secret or platform
+    setting.'
+  link: sdlc/reviews/gates/FLC-073-v1-r1.yaml
+  status: to_confirm
+  task: TASK-9
+- id: D-40
+  at: '2026-12-25T17:02:34Z'
+  kind: flc_done
+  subject: FLC-073
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The policy html() sends is the value
+    above, and the page''s other headers are unchanged; The new unit test fails with the old policy and passes with the new
+    one; Lint and all existing tests pass, without TASK-9''s work; sdlc validators pass; With main merged into TASK-9''s branch,
+    TASK-9''s tests against its local stand-in pass there, with its http://127.0.0.1:* relaxation unchanged; Q-TASK-9-1 is
+    closed on PLAN-004/TASK-9''s change request as resolved by FLC-073'
+  link: '#737 merged (26e072b)'
+  status: to_confirm
+- id: D-41
+  at: '2026-12-25T18:43:18Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-1
+  text: 'MS-1 on dev: TC-2.4.2 fails: tst_004_tc_2_4_2_aProviderAccountSeesNoneOfAnotherProviderAccountsData[jvm] [fail] (run
+    51824396005); TC-5.4.1 fails: tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[choose to go
+    back, sign in again][jvm] [fail] (run 51824396005); tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[close
+    the app, sign in again][jvm] [fail] (run 51824396005); TC-6.2.1 fails: tst_004_tc_6_2_1_aDeletionWithAWrongConfirmationIsRefusedAndTheAccountStays[(empty)][jvm]
+    [fail] (run 51824396005); tst_004_tc_6_2_1_aDeletionWithAWrongConfirmationIsRefusedAndTheAccountStays[DELET][jvm] [fail]
+    (run 51824396005); tst_004_tc_6_2_1_aDeletionWithAWrongConfirmationIsRefusedAndTheAccountStays[joined@example.com][jvm]
+    [fail] (run 51824396005); no result: TC-1.3.1, TC-2.3.1, TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1, TC-5.1.1, TC-5.2.1, TC-5.3.1,
+    TC-6.1.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/51824396005
+  status: to_confirm
+  risk: failing tests
+- id: D-42
+  at: '2026-12-25T19:02:01Z'
+  kind: gate_approval
+  subject: FLC-074 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the FLC rules (conventions, Fast lane
+    1-7) and the fastlane template, and its change (git diff origin/main...HEAD) against the record. Type maintenance fits:
+    only the dev-only stand-in (COMP-13, ARCH-004 D-8) changes, no AC, rule, NFR or case is affected, and TST-004''s strategy
+    already says TC-1.5.1 gives the stand-in a name ''Test Provider'' and a picture, so the change serves an approved parent
+    and adds nothing. The diff stays in COMP-13''s paths, does steps 1(a)-(e) and 2 and nothing else, logs neither value,
+    leaves Page.kt and the Cognito scopes and mapping alone. TestProviderTest passes here (25 tests, 0 failures, 4 new). No
+    cost, account, secret or stored data is involved; COMP-13 is not a review: human component.'
+  link: sdlc/reviews/gates/FLC-074-v1-r1.yaml
+  status: to_confirm
+  task: TASK-22
+- id: D-43
+  at: '2026-12-25T19:06:20Z'
+  kind: flc_done
+  subject: FLC-074
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The new unit tests fail with the old
+    TestProvider.kt and pass with the new one; No log line holds a posted name or picture; The authorize page, the Cognito
+    scopes and the attribute mapping are unchanged; Lint and all existing tests pass, without TASK-22''s work; sdlc validators
+    pass; With main merged into TASK-22''s branch and this change deployed to dev, TC-1.5.1 passes there with its test unchanged,
+    or fails for another reason; Q-TASK-22-2 is closed on PLAN-004/TASK-22''s change request as resolved by FLC-074; Q-TASK-22-3
+    is closed on PLAN-004/TASK-22''s change request, citing FLC-074 and the class comment of ProviderAccountsTest'
+  link: '#746 merged (3b91c38)'
+  status: to_confirm
+- id: D-44
+  at: '2026-12-25T19:21:19Z'
+  kind: decision
+  subject: PLAN-004/TASK-22
+  text: 'Q-TASK-22-2: - **Q-TASK-22-2** (status: open, blocking: yes, needs_change_in: [COMP-13]): The stand-in ignores the
+    `name` and `picture` that TC-1.5.1 sends, so its Given is never created. Options: (1, recommended) a fast-lane change
+    makes the stand-in put the posted `name` and `picture` into the code claims, the userInfo/ID token answer and `claims_supported`
+    (`TestProvider.kt:185-190`, `236-254`); (2) leave it, and TC-1.5.1 stays not proven. — decided: Option 1, as a fast-lane
+    change in COMP-13 (backend/src/main/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProvider.kt). In the authorize
+    sign-in handler (around lines 156-190), read two optional form fields, `name` and `picture`. Trim each one. Ignore it
+    when it is empty, and refuse the sign-in with the existing 400 "Sign-in refused" page when it is longer than 256 characters.
+    When a field is present, put it in the signed code claims as `name` and `picture`. In the token handler (around lines
+    236-254), copy each claim the code holds into the ID token and into the user-info answer (the access-token claims get
+    it too if the user-info answer is built from them). Add "name" and "picture" to `claims_supported` (line 106), and add
+    "profile" to `scopes_supported`. The page gets no new visible field, so the texts of ARCH-004 §3.2 don''t change: only
+    the page driver posts these fields. Never log either value. Add a COMP-13 unit test showing that a posted name and picture
+    reach the ID token and the user-info answer, and that they are left out when they aren''t posted. No change to TC-1.5.1''s
+    test, which already posts them (StandInPage.kt:131-132). The Cognito attribute mapping stays as D-2 says, which is what
+    TC-1.5.1 checks.. Why: TST-004''s test_data says "TC-1.5.1 gives the stand-in''s page the claims name ''Test Provider''
+    and a picture address, and asserts neither is stored". The approved design already expects the stand-in to take these
+    claims, and without them the case''s Given is never created. It is a small dev-only change that can be undone, with no
+    cost or new resource. Rejected: Option 2 (leave it) leaves TC-1.5.1''s name and photo clause unable to fail, so a case
+    would check less than it says. Adding visible name and photo fields to the page was rejected because it would add screen
+    texts to §3.2 that no case needs.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/748
+  status: to_confirm
+  risk: unsettled question
+- id: D-45
+  at: '2026-12-25T19:21:19Z'
+  kind: decision
+  subject: PLAN-004/TASK-22
+  text: 'Q-TASK-22-3: - **Q-TASK-22-3** (status: open, blocking: yes): Do the NFR-2 log assertions also cover the deployed
+    pre-sign-up trigger (TC-1.5.1, TC-4.5.1, TC-4.6.2)? Options: (1) no, only functions run in the test JVM, and the deployed
+    trigger''s logs are covered by the secret check and the review agents; (2) the test role gets `logs:FilterLogEvents` on
+    the dev pre-sign-up trigger''s log group (needs_change_in: [COMP-4], `changes_artifact: [PLAN-004]` if a task must add
+    the grant), and the three tests read it and fail on the tagged email, the stand-in account id or a token. — decided: Option
+    1. The NFR-2 log assertions of this task cover the functions the tests run in the test JVM, which here is only TC-1.5.2.
+    The tests of TC-1.5.1, TC-4.5.1 and TC-4.6.2 do not read the deployed pre-sign-up trigger''s logs, and the test role gets
+    no logs:FilterLogEvents. The trigger''s own logging is checked where its code runs in the JVM: the pre-sign-up handler
+    tests (backend PreSignUpHandlerTest, owned by the trigger tasks, which already assert that no email is logged) prove it
+    once, as SA-5 says. The existing class comment at ProviderAccountsTest.kt:44-46 already states this reading. The agent
+    only adds to that comment that the deployed trigger''s log is covered by its handler tests, the secret check and the two
+    review agents. F-2 is then settled, and no other file changes.. Why: ARCH-004 §5 lists every grant of the dev test role
+    and has no CloudWatch Logs read, so option 2 would need a new Architecture version, a new Plan task and a new dev IAM
+    permission. The deployed trigger runs the same code whose logs the handler tests already check (PreSignUpHandlerTest.kt:27-31).
+    NFR-2''s measure ("log review in the tests, review by two review agents") is still met, and option 2 can still be added
+    later if the human wants it. Rejected: Option 2 (a logs:FilterLogEvents grant for the test role on the dev trigger''s
+    log group, read by the three tests) needs an Architecture change (ARCH-004 §5 IAM) and a Plan change (a task to add the
+    grant in COMP-4) for a property already proven at a cheaper level. It also makes the three tests depend on how quickly
+    log events arrive.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/748
+  status: to_confirm
+  risk: unsettled question
+- id: D-46
+  at: '2026-12-25T20:54:40Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-2
+  text: 'MS-2 on dev: TC-1.4.1 fails: tst_004_tc_1_4_1_aProviderAccountHasNoPasswordSoALoginWithOneFailsGenerically[jvm] [fail]
+    (run 51839086783); TC-1.5.1 fails: tst_004_tc_1_5_1_onlyTheEmailAndTheProvidersIdAreStoredFromAGoogleAccount[jvm] [fail]
+    (run 51839086783); TC-1.5.2 fails: tst_004_tc_1_5_2_onlyTheEmailApplesIdAndApplesRefreshTokenAreStoredFromAnAppleAccount[jvm]
+    [fail] (run 51839086783); TC-4.6.2 fails: tst_004_tc_4_6_2_aPasswordSignUpForAProviderAccountsEmailIsRefusedWithAccountExists[jvm]
+    [fail] (run 51839086783); TC-4.7.1 fails: tst_004_tc_4_7_1_aResetForAProviderEmailGivesTheSameConfirmationAndSendsNothing[jvm]
+    [fail] (run 51839086783); TC-6.3.2 fails: tst_004_tc_6_3_2_afterDeletionFiareNoLongerStoresARefreshTokenForTheAppleAccount[jvm]
+    [fail] (run 51839086783); TC-6.5.1 fails: tst_004_tc_6_5_1_theAccountIsDeletedAnywayWhenAppleDoesNotAcceptTheEndOfAccess[jvm]
+    [fail] (run 51839086783); TC-7.2.1 fails: tst_004_tc_7_2_1_aHiddenEmailAccountIsDeletedWithOnlyDelete[jvm] [fail] (run
+    51839086783); no result: TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1, TC-3.1.1, TC-3.2.1, TC-3.3.1, TC-3.4.1, TC-3.4.2, TC-3.5.1,
+    TC-4.3.1, TC-4.4.1, TC-4.4.2, TC-4.6.1, TC-5.5.1, TC-6.4.1, TC-7.1.1, TC-7.3.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/51839086783
+  status: to_confirm
+  risk: failing tests
+- id: D-47
+  at: '2026-12-25T21:30:01Z'
+  kind: gate_approval
+  subject: FLC-075 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the record against the Fast lane rules 1–7, the fastlane
+    card''s Musts and the template. I checked the diff (app/build.gradle.kts, TestProviders.kt, BuildConfigurationTest.kt)
+    line by line against task.change. All three files are in the paths of COMP-2 and COMP-3, and neither component is review:
+    human. The type, maintenance, is right: nothing reads the new values yet and there are no artifact changes. Every eligibility
+    check holds, because ARCH-004 §3.1, D-7 and D-8 already name AuthDomain, the redirect addresses and testProviders. The
+    values come from stack outputs, not secrets, so the change adds no cost, account, secret or platform setting. Verified
+    here: the generated BuildConfigurationValues.kt holds "true" only for -Pfitness.testProviders=true ("false" for TRUE or
+    no property) and holds the given authDomain and redirectUrl values, or "" without them. BuildConfigurationTest passes
+    on iosSimulatorArm64Test (2 tests, 0 failures). Approved.'
+  link: sdlc/reviews/gates/FLC-075-v1-r1.yaml
+  status: to_confirm
+  task: TASK-14
+- id: D-48
+  at: '2026-12-25T21:35:15Z'
+  kind: flc_done
+  subject: FLC-075
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: BuildConfigurationTest passes in :app:wasmJsBrowserTest,
+    without TASK-14''s work; The generated BuildConfigurationValues.kt holds TEST_PROVIDERS = "true" with -Pfitness.testProviders=true,
+    and "false" with another value or without the property; The generated file holds the values of -Pfitness.authDomain and
+    -Pfitness.redirectUrl, and "" without them; Lint and all existing tests pass; sdlc validators pass; With main merged into
+    TASK-14''s branch, BuildConfigurationTest still passes there, and TASK-14 meets its item "a prod build has no testProviders
+    setting; a dev build can set it" by pointing at BuildConfigurationTest and at the line of its own dev-stack-properties.sh
+    that passes the property; Q-TASK-14-1 is closed on PLAN-004/TASK-14''s change request as resolved by FLC-075'
+  link: '#757 merged (1d40cae)'
+  status: to_confirm
+- id: D-49
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-1 — SA-4 — kept the old constructor of RequestAccountDeletion (it ignores `accounts`),
+    so that tests/acceptance-helper's stand-in compiles. A fast-lane change should move it to the new constructor and then
+    remove the old one.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-50
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-2 — SA-3 — the 202 answer carries appleAccessRemoved:false until PLAN-004/TASK-30 adds
+    the revoker.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-51
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-3 — SA-2 — the 422 CONFIRMATION_MISMATCH message is "Invalid input"; the Architecture
+    gives no specific message.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-52
+  at: '2026-12-25T22:16:08Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-17
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+  risk: sensitive code
+- id: D-53
+  at: '2026-12-25T23:12:45Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-36
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/762
+  status: to_confirm
+  risk: sensitive code
+- id: D-54
+  at: '2026-12-25T23:12:45Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-1
+  text: 'MS-1 on dev: TC-2.4.2 fails: tst_004_tc_2_4_2_aProviderAccountSeesNoneOfAnotherProviderAccountsData[jvm] [fail] (run
+    51857245624); TC-5.4.1 fails: tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[choose to go
+    back, sign in again][jvm] [fail] (run 51857245624); tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[close
+    the app, sign in again][jvm] [fail] (run 51857245624); no result: TC-1.3.1, TC-2.3.1, TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1,
+    TC-5.1.1, TC-5.2.1, TC-5.3.1, TC-6.1.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/51857245624
+  status: to_confirm
+  risk: failing tests
+- id: D-55
+  at: '2026-12-25T23:55:53Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-37
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/768
+  status: to_confirm
+  risk: sensitive code

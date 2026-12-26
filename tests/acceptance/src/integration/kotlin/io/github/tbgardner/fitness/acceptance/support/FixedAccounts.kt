@@ -101,6 +101,11 @@ object FixedAccounts {
             } catch (_: UserNotFoundException) {
                 null
             } ?: fail("given: the fixed account has no sub")
+        clearData(sub)
+    }
+
+    /** Removes every item of the partition `USER#<sub>` but the profile (the data of the account, for password and provider accounts). */
+    internal fun clearData(sub: String) {
         val keys = mutableListOf<Map<String, AttributeValue>>()
         var start: Map<String, AttributeValue>? = null
         do {

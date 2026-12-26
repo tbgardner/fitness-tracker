@@ -22,6 +22,14 @@ val buildConfigurationValues =
         // FLC-009 (PLAN-001/TASK-33 Q-TASK-33-4): the web app's address, `https://fiare.app` in prod (the stack output
         // WebAppUrl); the sign-up screen links to <address>/privacy. Without it the link is left out.
         "WEB_APP_URL" to providers.gradleProperty("fitness.webUrl").orElse(""),
+        // ARCH-004 §3.1 (PLAN-004/TASK-14): the host of the sign-in address, the stack output AuthDomain.
+        "AUTH_DOMAIN" to providers.gradleProperty("fitness.authDomain").orElse(""),
+        // ARCH-004 D-7 (PLAN-004/TASK-14): the address the provider sign-in returns to.
+        "REDIRECT_URL" to providers.gradleProperty("fitness.redirectUrl").orElse(""),
+        // ARCH-004 §3.1 and D-8 (PLAN-004/TASK-14): only a dev build sets it, to use the stand-in's provider names. "true" only
+        // when the property is exactly "true"; any other value, or none (a prod build), gives "false".
+        "TEST_PROVIDERS" to
+            providers.gradleProperty("fitness.testProviders").map { if (it == "true") "true" else "false" }.orElse("false"),
     )
 val generateBuildConfiguration =
     tasks.register("generateBuildConfiguration") {

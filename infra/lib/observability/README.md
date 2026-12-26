@@ -2,7 +2,7 @@
 
 | File | What |
 |---|---|
-| `fitness-observability.ts` | Per environment: four alarms (five in prod, with the mail forwarder's), the availability dashboard and the API access log. `LogRetentionAspect` adds it to the dev and prod stacks. |
+| `fitness-observability.ts` | Per environment: four alarms (five: prod adds the mail forwarder's, dev the stand-in's cap), the availability dashboard and the API access log. `LogRetentionAspect` adds it to the dev and prod stacks. |
 | `log-retention.ts` | 14-day retention on every log group (the period is in `retention-period.ts`); a function without a log group gets one. |
 | `retention-review.sh` | Checks a deployed environment's retention, and its logs for a deleted account's data. |
 | `budget-stack.ts` | The account's cost alerts: monthly and daily budgets, and anomaly detection per service. The budgets have no cost filter, so the domain's registrar, Route 53 and SES charges count towards them (CP-003/US-5.AC-3). |
@@ -15,6 +15,7 @@
 | `fitness-<env>-account-deletion-failed` | a message is in the queue `fitness-account-deletion-failed-<env>`: a deletion failed after Lambda's retries |
 | `fitness-<env>-account-deletion-start-failed` | any `AccountDeletionStartFailed` (namespace `Fitness`): the API function couldn't start a deletion |
 | `fitness-prod-mail-forwarder-errors` | prod only: any error of the contact address forwarder in 5 minutes. The message stays in its bucket 14 days: run it again as `infra/README.md` says |
+| `fitness-dev-test-provider-cap-reached` | dev only: the stand-in provider refused a sign-in because the month's cap of billed test users (45) is reached (ARCH-004 D-8). A metric filter on its log counts the line `test provider: cap reached`. Test runs that sign in through it fail until next month |
 
 For both deletion alarms, rerun the deletion by hand: `infra/lib/service/README.md`.
 

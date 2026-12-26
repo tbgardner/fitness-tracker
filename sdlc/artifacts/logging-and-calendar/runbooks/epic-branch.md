@@ -60,3 +60,4 @@ Do it when every agent task of PLAN-005 is merged into the epic, and sign-in is 
 | Date | What happened | What the framework should do about it |
 |---|---|---|
 | 2026-12-25 | The check for deleted stored data failed on the epic's own pull request: sign-in's TASK-4 had put new resources on dev, and the epic, one commit behind `main`, seemed to delete them. Now the pipeline brings `main` in before it makes the diff. | On a branch that isn't `main`, compare the AWS changes with `main` brought in |
+| 2026-12-26 | The check "Change stays inside its Plan task" refused the pull request that brought `main` in: a fast-lane change on `main` (FLC-072) had changed a feature folder, which an ordinary pull request may not. Now a pull request that brings `main` into an epic is compared with `main`. | Compare an update of a Brief's branch with `main`, not with the branch |

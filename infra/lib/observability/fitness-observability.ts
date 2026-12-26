@@ -15,7 +15,7 @@ import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
 import { ITable } from 'aws-cdk-lib/aws-dynamodb';
 import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { IQueue } from 'aws-cdk-lib/aws-sqs';
-import { LogGroup } from 'aws-cdk-lib/aws-logs';
+import { FilterPattern, ILogGroup, LogGroup, MetricFilter } from 'aws-cdk-lib/aws-logs';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { Construct, IConstruct } from 'constructs';
 import { EnvironmentName } from '../config';
@@ -56,6 +56,10 @@ export const ACCESS_LOG_FIELDS = {
 export const DELETION_START_FAILED_NAMESPACE = 'Fitness';
 export const DELETION_START_FAILED_METRIC = 'AccountDeletionStartFailed';
 
+/** ARCH-004 D-8: the line the stand-in logs when its monthly cap of billed users refuses a sign-in (backend CAP_REACHED_LOG_MARKER). */
+export const TEST_PROVIDER_CAP_LOG_MARKER = 'test provider: cap reached';
+export const TEST_PROVIDER_CAP_METRIC = 'TestProviderCapReached';
+
 export interface FitnessObservabilityProps {
   readonly environmentName: EnvironmentName;
   /** The environment's HTTP API and its stage (COMP-5). */
@@ -67,6 +71,8 @@ export interface FitnessObservabilityProps {
   readonly deletionFailedQueue: IQueue;
   /** Prod only (ARCH-003 D-6): the contact address forwarder, COMP-6's function. */
   readonly mailForwarder?: IFunction;
+  /** Dev only (ARCH-004 D-8): the stand-in provider's log group (COMP-13). */
+  readonly testProviderLogGroup?: ILogGroup;
 }
 
 /**
@@ -86,6 +92,8 @@ export class FitnessObservability extends Construct {
   readonly deletionStartFailedAlarm: Alarm;
   /** Prod only (ARCH-003 D-6): the forwarder function failed; the message stays in its bucket for 14 days. */
   readonly mailForwarderErrorAlarm?: Alarm;
+  /** Dev only (ARCH-004 D-8, §11.2): the stand-in refused a sign-in because the month's cap of billed users is reached. */
+  readonly testProviderCapAlarm?: Alarm;
   readonly dashboard: Dashboard;
 
   constructor(scope: Construct, id: string, props: FitnessObservabilityProps) {
@@ -149,6 +157,30 @@ export class FitnessObservability extends Construct {
         alarmName: `${name}-mail-forwarder-errors`,
         alarmDescription: 'The contact address forwarder failed: run it again by hand within 14 days (ARCH-003 D-6, infra/README.md).',
         metric: props.mailForwarder.metricErrors({ statistic: 'Sum', period: Duration.minutes(5) }),
+        threshold: 0,
+        evaluationPeriods: 1,
+      });
+    }
+    if (props.testProviderLogGroup) {
+      new MetricFilter(this, 'TestProviderCapFilter', {
+        logGroup: props.testProviderLogGroup,
+        filterPattern: FilterPattern.literal(`"${TEST_PROVIDER_CAP_LOG_MARKER}"`),
+        metricNamespace: DELETION_START_FAILED_NAMESPACE,
+        metricName: TEST_PROVIDER_CAP_METRIC,
+        metricValue: '1',
+        defaultValue: 0,
+      });
+      this.testProviderCapAlarm = this.addAlarm('TestProviderCapAlarm', {
+        alarmName: `${name}-test-provider-cap-reached`,
+        alarmDescription:
+          'The stand-in provider refused a sign-in: this month\'s cap of billed test users is reached. Test runs fail until next month ' +
+          '(ARCH-004 D-8, §11.2).',
+        metric: new Metric({
+          namespace: DELETION_START_FAILED_NAMESPACE,
+          metricName: TEST_PROVIDER_CAP_METRIC,
+          statistic: 'Sum',
+          period: Duration.minutes(5),
+        }),
         threshold: 0,
         evaluationPeriods: 1,
       });
@@ -218,6 +250,7 @@ export function addObservability(node: IConstruct): void {
     table: stack.table.table,
     deletionFailedQueue: stack.accountDeletion.failedQueue,
     mailForwarder: stack.mailForwarder?.function,
+    testProviderLogGroup: stack.testProvider?.logGroup,
   });
 }
 

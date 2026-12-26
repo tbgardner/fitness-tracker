@@ -1,0 +1,69 @@
+id: REV-TASK-36-r1
+type: review
+task: PLAN-004/TASK-36
+change_request: "pull request #762"
+commit: "f0fbc6bb736efe709fee0b300036d4af35041de2"
+round: 1
+date: 2026-12-26
+packet: "65ad56285b962b90d5370362137caa2f151e196d9eb484fc80cbd6fb85ae4837"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases: []
+  architecture_conformance:
+    - id: ARCH-004/D-9
+      verdict: met
+      evidence:
+        - ".github/scripts/check-secrets.sh:14 (PEM private-key header, any type: RSA, EC, OPENSSH, ENCRYPTED)"
+        - ".github/scripts/check-secrets.sh:15 (GOCSPX- followed by 20 or more characters)"
+        - ".github/scripts/check-secrets.sh:17-18,28 (a 10-character keyId and a privateKey value in the same file)"
+        - ".github/scripts/check-secrets.sh:16 (JWT: eyJ.eyJ.part)"
+        - ".github/scripts/check-secrets.sh:22-29 (only files from git ls-files; prints the file name and pattern, never the match)"
+        - ".github/workflows/pr-pipeline.yml:97-98 (step in the sdlc job, which runs on every pull request; pipeline job 'sdlc validators' success)"
+        - ".github/workflows/pr-pipeline.yml:412-414 (fixture test in the delivery job; job 'Workflows and release scripts' success)"
+        - "local rerun: test-check-secrets.sh 14 ok / 0 FAIL; check-secrets.sh on the repository: no secret found"
+    - id: CP-004/NFR-2
+      verdict: met
+      evidence:
+        - "ARCH-004 §8 names 'the new secret-check script in the pipeline' as this NFR's verification; it is present and green (sdlc validators job)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: ".github/workflows/pr-pipeline.yml:94-98"
+      text: "The new step was put between the existing PLAN-002/TASK-14 comment ('runs on every pull request, also one that changes only the theme file …') and the 'Theme files equal a fresh generation' step that comment describes. The old comment now sits above the secret scan, so both comments read as if they were about it."
+      suggestion: "Move the secret-scan step and its own comment above the PLAN-002/TASK-14 comment, and add the PLAN-004/TASK-36 / ARCH-004 D-9 reference to the step's comment."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: ".github/scripts/check-secrets.sh:24"
+      text: "Files that grep counts as binary (for example a text file with a NUL byte) are skipped, so a key inside one would not be found. The scan also covers only the merged tree, not every commit in the pull request's history. Both match D-9's wording ('a tracked file contains'), so this is not a defect."
+      suggestion: "None needed for this task."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: ".github/scripts/test-check-secrets.sh:18"
+      text: "The 'output repeats the secret' assertion only catches output that contains the whole fixture text. It would miss output that prints just the matched part. The script prints only the file name and the pattern name (check-secrets.sh:21), so the behaviour is right today."
+      suggestion: "Optionally compare against the secret part alone (for example the filler string)."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
