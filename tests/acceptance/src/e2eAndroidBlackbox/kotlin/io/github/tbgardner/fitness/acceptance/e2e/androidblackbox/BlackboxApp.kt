@@ -45,6 +45,21 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         // in a private file, so a test that ends signed in would open the next one on the signed-in screen. These tests run in
         // their own process, so `pm clear` can end the app and empty its data.
         assertTrue(shell("pm clear $packageName") == "Success", "the app's data was cleared")
+        // PLAN-004/TASK-33: the Custom Tab of a provider sign-in shares the browser's cookies, so a case would meet the Cognito session
+        // of the one before it (ARCH-004 D-11). The browser that shows the sheet is cleared too, next to the app's own data.
+        val browser = sheetBrowserPackage()
+        assertTrue(shell("pm clear $browser") == "Success", "the data of the browser $browser was cleared")
+    }
+
+    /**
+     * The package of the browser that shows the provider's sheet: the one the system opens an https address with (Custom Tabs use
+     * the default browser). When the system names no single browser (a chooser), Chrome, which the emulator's images have.
+     */
+    private fun sheetBrowserPackage(): String {
+        val resolved = shell(
+            "cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://example.com",
+        ).lineSequence().lastOrNull { it.contains('/') }?.substringBefore('/')?.trim()
+        return resolved?.takeIf { it.isNotEmpty() && it != "android" && it != packageName } ?: DEFAULT_BROWSER
     }
 
     /** The app's process id, or null while the process is not running. */
@@ -395,6 +410,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
 
     companion object {
         const val APP_PACKAGE = "io.github.tbgardner.fitness"
+        private const val DEFAULT_BROWSER = "com.android.chrome"
         private const val TIMEOUT = 10_000L
         private const val SHORT_TIMEOUT = 2_000L
         private const val NEXT_SCREEN_TIMEOUT = 15_000L

@@ -129,9 +129,13 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.compose.ui.test)
             implementation(libs.ktor.client.mock)
+            // PLAN-004/TASK-33: runTest for the mapping of the provider sheet's results (already in the catalog).
+            implementation(libs.kotlinx.coroutines.test)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
+            // PLAN-004/TASK-33 (ARCH-004 D-7): the Custom Tab of the provider sign-in.
+            implementation(libs.androidx.browser)
         }
     }
 }
