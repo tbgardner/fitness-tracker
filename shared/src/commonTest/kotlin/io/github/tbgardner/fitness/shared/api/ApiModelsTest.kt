@@ -71,6 +71,36 @@ class ApiModelsTest {
     }
 
     @Test
+    fun dropAndBodyweightAreLeftOutWhenFalse() {
+        assertEquals("""{"reps":8,"weightKg":82.5}""", ApiJson.encodeToString(SetDto.serializer(), SetDto(8, 82.5)))
+        assertEquals("""{"reps":6,"weightKg":0.0,"drop":true}""", ApiJson.encodeToString(SetDto.serializer(), SetDto(6, 0.0, drop = true)))
+        val exercise =
+            ExerciseDto("push-up", "Push-Up", MuscleGroup.CHEST, source = io.github.tbgardner.fitness.shared.model.ExerciseSource.CATALOGUE)
+        assertEquals(
+            """{"id":"push-up","name":"Push-Up","mainMuscleGroup":"chest","source":"catalogue"}""",
+            ApiJson.encodeToString(ExerciseDto.serializer(), exercise),
+        )
+        assertEquals(
+            """{"id":"push-up","name":"Push-Up","mainMuscleGroup":"chest","source":"catalogue","bodyweight":true}""",
+            ApiJson.encodeToString(ExerciseDto.serializer(), exercise.copy(bodyweight = true)),
+        )
+        val bodyweightJson = ApiJson.encodeToString(WorkoutExerciseDto.serializer(), ApiSamples.workout.exercises.first())
+        assertEquals(false, "bodyweight" in bodyweightJson)
+        assertEquals(true, "\"bodyweight\":true" in ApiJson.encodeToString(WorkoutExerciseDto.serializer(), ApiSamples.bodyweightExercise))
+    }
+
+    @Test
+    fun theWorkoutsIdIsLeftOutWhenTheClientSendsNone() {
+        val json = ApiJson.encodeToString(CreateWorkoutInputDto.serializer(), ApiSamples.createWorkoutInput.copy(id = null))
+        assertEquals(false, "\"id\"" in json)
+        assertEquals(
+            true,
+            "\"id\":\"${ApiSamples.WORKOUT_ID}\"" in
+                ApiJson.encodeToString(CreateWorkoutInputDto.serializer(), ApiSamples.createWorkoutInput),
+        )
+    }
+
+    @Test
     fun aDateTimeWithoutOffsetIsRejected() {
         assertFailsWith<IllegalArgumentException> {
             ApiJson.decodeFromString(WorkoutInputDto.serializer(), """{"performedAt":"2026-11-19T18:30:00","exercises":[]}""")

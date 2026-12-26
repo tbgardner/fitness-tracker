@@ -48,15 +48,19 @@ data class PersonalRecord(
     val setScore: Double get() = setScore(set)
 }
 
-/** SPEC-001/BR-2 order: highest set score first; ties by earliest workout date/time (UTC instant, D-8), then lowest set number. */
+/**
+ * CP-005/BR-4 order (ARCH-005 D-4): highest set score first; only when the score is 0 (a bodyweight set without added weight)
+ * most reps next; then earliest workout date/time (UTC instant, D-8), then lowest set number. Drops take part like any set.
+ */
 private val prOrder: Comparator<PersonalRecord> =
     compareByDescending<PersonalRecord> { scoreInHundredths(it.set) }
+        .thenByDescending { if (scoreInHundredths(it.set) == 0L) it.set.reps else 0 }
         .thenBy { it.performedAt.instant }
         .thenBy { it.setNumber }
 
 /**
- * SPEC-001/BR-2: the PR of one exercise over all the user's [items] for it (one performance item per workout, D-6):
- * the set with the highest set score; ties go to the earliest workout date/time, then the lowest set number.
+ * CP-005/BR-4 (supersedes SPEC-001/BR-2): the PR of one exercise over all the user's [items] for it (one performance item per workout, D-6):
+ * the set with the highest set score; ties go to the most reps when the score is 0, then the earliest workout date/time, then the lowest set number.
  *
  * Returns null when there is no set (an exercise with no remaining sets has no PR, SPEC-001/US-9.AC-4).
  * Throws [IllegalArgumentException] when [items] belong to more than one exercise; use [personalRecords] for that.
@@ -112,3 +116,31 @@ fun calendarDots(workouts: Iterable<Workout>): Map<LocalDate, List<MuscleGroup>>
 
 /** Distinct muscle groups in the SPEC-001/BR-5 order, which is [MuscleGroup]'s declaration order. */
 private fun inDotOrder(groups: Iterable<MuscleGroup>): List<MuscleGroup> = groups.distinct().sortedBy { it.ordinal }
+
+/**
+ * The text of a set (ARCH-005 D-4, CP-005/BR-2): "5 × 105" (a weight shows the decimals it needs and no more: "82.5", "85.25"), and for weight
+ * 0 "8 reps" ("1 rep"). Used by the calendar, previous performance and the PR list.
+ */
+fun setText(set: WorkoutSet): String = setText(set.reps, set.weightKg)
+
+/** [setText] for reps and weight as they come from the API's `Set` or a PR. */
+fun setText(reps: Int, weightKg: Double): String {
+    val hundredths = round(weightKg * HUNDREDTHS_PER_KG).toLong()
+    if (hundredths == 0L) return if (reps == 1) "1 rep" else "$reps reps"
+    return "$reps × ${weightText(hundredths)}"
+}
+
+private const val HUNDREDTHS_PER_KG_INT = 100L
+private const val TENTH_IN_HUNDREDTHS = 10L
+
+/** A weight given in hundredths of a kg, with the decimals it needs and no more: 10500 → "105", 8250 → "82.5", 8525 → "85.25". */
+private fun weightText(hundredths: Long): String {
+    val whole = hundredths / HUNDREDTHS_PER_KG_INT
+    val fraction = hundredths % HUNDREDTHS_PER_KG_INT
+    return when {
+        fraction == 0L -> "$whole"
+        fraction % TENTH_IN_HUNDREDTHS == 0L -> "$whole.${fraction / TENTH_IN_HUNDREDTHS}"
+        fraction < TENTH_IN_HUNDREDTHS -> "$whole.0$fraction"
+        else -> "$whole.$fraction"
+    }
+}

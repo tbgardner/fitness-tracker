@@ -144,7 +144,7 @@ class CalculationsTest {
     }
 
     @Test
-    fun tc_9_3_1_earlierWorkoutWinsATie() {
+    fun earlierWorkoutWinsATie() {
         val items =
             listOf(
                 item("w3", "2026-03-03T18:00:00+01:00", WorkoutSet(reps = 4, weightKg = 125.0)),
@@ -161,7 +161,7 @@ class CalculationsTest {
     }
 
     @Test
-    fun tc_9_3_2_lowestSetNumberWinsATieInOneWorkout() {
+    fun lowestSetNumberWinsATieInOneWorkout() {
         val items =
             listOf(
                 item(
@@ -177,6 +177,77 @@ class CalculationsTest {
 
         assertEquals(2, pr?.setNumber)
         assertEquals(WorkoutSet(reps = 5, weightKg = 100.0), pr?.set)
+    }
+
+    // ── CP-005/BR-4 PR order (PLAN-005/TASK-9) ──
+
+    /** TST-005 TC-4.9.1, examples 1 and 2: equal scores, the earlier workout, then the lower set number. */
+    @Test
+    fun tst_005_tc_4_9_1_tiesOfWeightedSetsGoToTheEarlierWorkoutThenTheLowerSetNumber() {
+        val earlier = item("w1", "2026-12-01T18:00:00+01:00", WorkoutSet(reps = 5, weightKg = 100.0))
+        val later = item("w2", "2026-12-08T18:00:00+01:00", WorkoutSet(reps = 10, weightKg = 50.0))
+        val pr = personalRecord(listOf(later, earlier))
+        assertEquals(PersonalRecord(squat, "w1", at("2026-12-01T18:00:00+01:00"), 1, WorkoutSet(reps = 5, weightKg = 100.0)), pr)
+
+        val oneWorkout =
+            item("w3", "2026-12-01T18:00:00+01:00", WorkoutSet(reps = 10, weightKg = 50.0), WorkoutSet(reps = 5, weightKg = 100.0))
+        val prOfOne = personalRecord(listOf(oneWorkout))
+        assertEquals(1, prOfOne?.setNumber)
+        assertEquals(WorkoutSet(reps = 10, weightKg = 50.0), prOfOne?.set)
+    }
+
+    /** TST-005 TC-4.9.1, examples 3 and 4: with score 0 the most reps win, and equal reps go to the earlier workout. */
+    @Test
+    fun tst_005_tc_4_9_1_atScoreZeroTheMostRepsWinThenTheEarlierWorkout() {
+        val pullUp = "pull-up"
+        val eight = item("w1", "2026-12-01T18:00:00+01:00", WorkoutSet(reps = 8, weightKg = 0.0), exerciseId = pullUp)
+        val twelve = item("w2", "2026-12-08T18:00:00+01:00", WorkoutSet(reps = 12, weightKg = 0.0), exerciseId = pullUp)
+        val prMost = personalRecord(listOf(eight, twelve))
+        assertEquals("w2", prMost?.workoutId)
+        assertEquals(12, prMost?.set?.reps)
+        assertEquals(0.0, prMost?.setScore)
+
+        val twelveEarlier = item("w3", "2026-12-01T18:00:00+01:00", WorkoutSet(reps = 12, weightKg = 0.0), exerciseId = pullUp)
+        assertEquals("w3", personalRecord(listOf(twelve, twelveEarlier))?.workoutId)
+    }
+
+    @Test
+    fun aScoreAboveZeroNeverUsesRepsToBreakATie() {
+        // 5 × 100 and 10 × 50 have the same score: reps don't decide, the earlier workout does.
+        val items =
+            listOf(
+                item("w2", "2026-12-08T18:00:00+01:00", WorkoutSet(reps = 10, weightKg = 50.0)),
+                item("w1", "2026-12-01T18:00:00+01:00", WorkoutSet(reps = 5, weightKg = 100.0)),
+            )
+        assertEquals("w1", personalRecord(items)?.workoutId)
+    }
+
+    @Test
+    fun aDropTakesPartInThePrOrderLikeAnySet() {
+        val items = listOf(item("w1", "2026-12-01T18:00:00+01:00", WorkoutSet(5, 100.0), WorkoutSet(8, 80.0, drop = true)))
+        val pr = personalRecord(items)
+        assertEquals(2, pr?.setNumber)
+        assertEquals(WorkoutSet(8, 80.0, drop = true), pr?.set)
+    }
+
+    // ── ARCH-005 D-4: the text of a set ──
+
+    @Test
+    fun aSetIsWrittenWithRepsAndWeight() {
+        assertEquals("5 × 105", setText(WorkoutSet(5, 105.0)))
+        assertEquals("8 × 82.5", setText(8, 82.5))
+        assertEquals("6 × 85.25", setText(6, 85.25))
+        assertEquals("3 × 20.1", setText(3, 20.1))
+        assertEquals("10 × 0.05", setText(10, 0.05))
+        assertEquals("1 × 0.5", setText(1, 0.5))
+        assertEquals("100 × 1000", setText(100, 1000.0))
+    }
+
+    @Test
+    fun aSetWithAddedWeightZeroIsWrittenAsReps() {
+        assertEquals("8 reps", setText(WorkoutSet(8, 0.0)))
+        assertEquals("1 rep", setText(WorkoutSet(1, 0.0)))
+        assertEquals("12 reps", setText(12, 0.0))
     }
 
     @Test
