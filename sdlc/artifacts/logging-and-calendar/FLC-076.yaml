@@ -1,0 +1,91 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-005/TASK-29's Q-TASK-29-1.
+
+id: FLC-076
+version: 1
+type: maintenance          # one harness smoke test; no product or infrastructure change
+title: "Let the draft harness smoke test write its drafts after the app closes"
+status: draft              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-005/Q-TASK-29-1]
+origin: >
+  PLAN-005/TASK-29's Q-TASK-29-1 (needs_change_in acceptance_tests): the smoke test "harness smoke test two starts on one store, a
+  silent API, two users and the window size" (DraftHarnessSmokeTest.kt, PLAN-005/TASK-5, no case id) was written when no screen
+  wrote drafts. With TASK-29 the app keeps the open workout and writes it when it closes (ARCH-005 D-5, D-6; CP-005/US-1.AC-1),
+  over the draft the test had written before the close. The human's answer is option (a): move the two store.write lines to just
+  after assertTrue(!app.isOpen), keep every assertion, and replace the doc comment's sentence about screens that write no drafts.
+  TASK-29's code stays as it is.
+
+  Measured with `./gradlew :acceptance:wasmJsBrowserTest` on epic/BRF-005 at 4ce5431, and on a local trial merge of TASK-29's
+  commit 1fc0afa that was not committed. (1) Merge, test unchanged: it fails at assertEquals(first, store.read(FIRST_ID).new); the
+  store has the Barbell Bench Press workout of the screen. (2) Merge, with the answer's edit only: that assertion passes, and the
+  test fails later, at the last block's startNewWorkout(): 'the "Log workout" button is shown' times out after 5 s. The second
+  user has the draft `second`, so the calendar says "Continue workout" (CP-005/US-1.AC-1, US-8.AC-5). The answer does not cover
+  this second failure.
+
+  Decided by the fast-lane agent, not by the answer (hands-off mode: "take the option you recommend for every question of yours"):
+  how the last block gets a calendar that says "Log workout", with and without TASK-29. Options: (i) before that block, close the
+  app, clear the second user's drafts and log in again; (ii) let the shared helper startNewWorkout() accept "Continue workout" too,
+  which loosens a helper that other cases use; (iii) press "Discard workout" first, which does not exist before TASK-29. Taken:
+  (i). It is in the same test, changes no assertion and no helper, and passes in both states.
+  The test's name and the doc comment's "starts the app twice" stay, as the answer changes only one sentence; the third start has
+  its own comment. The new doc sentence describes the app from TASK-29 on; until TASK-29 merges, the app writes nothing at the close.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []             # a harness smoke test; it belongs to no case
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # writing the draft at the close is ARCH-005 D-5, already approved
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one test
+
+artifact_changes: []
+
+task:
+  id: FLC-076/TASK-1
+  title: "Let the draft harness smoke test write its drafts after the app closes"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # acceptance tests, hands-off run mode (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "ARCH-005 §4 D-5 and D-6"
+    - "CP-005/US-1.AC-1 and CP-005/US-8.AC-5"
+    - "PLAN-005/TASK-5 (the smoke test) and PLAN-005/TASK-29"
+  change: >
+    One file, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarnessSmokeTest.kt.
+    1. The lines `store.write(DraftUsers.FIRST_ID, first)` and `store.write(DraftUsers.SECOND_ID, second)` move from before
+    `app.close()` to just after `assertTrue(!app.isOpen)`, before `assertEquals(first, store.read(DraftUsers.FIRST_ID).new)`.
+    2. The doc comment's sentence "No screen writes drafts yet (PLAN-005/TASK-4), so the drafts it reads are the ones the test writes
+    through the store the app was given." becomes "The app writes the open workout to the store when it closes (PLAN-005/TASK-29), so
+    the test writes its own drafts after the close and reads them back across the next start."
+    3. After `scanAccessibility()` and before the last block ("The API that succeeds, fails and has no connection counts its
+    requests"), a third start with a one-line comment: `app.close()`, `store.clear(DraftUsers.SECOND_ID)`, and `app.openAndLogIn` with
+    a new `DraftUsers.cognito()`, the same `answering` client and `DraftUsers.SECOND_EMAIL`.
+    Every assertion, its expected value and the test's name stay. Nothing else changes.
+  definition_of_done:
+    - "The smoke test passes on epic/BRF-005 without TASK-29's work"
+    - "With TASK-29's work, the smoke test failed before the change and passes after it"
+    - "No assertion of the smoke test is changed or removed"
+    - "Lint and sdlc validators pass"
+    - "With this change merged into TASK-29's branch, :acceptance:wasmJsBrowserTest passes the smoke test there"
+    - "Q-TASK-29-1 is closed on PLAN-005/TASK-29's change request as resolved by FLC-076"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
