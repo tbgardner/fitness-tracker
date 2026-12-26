@@ -44,9 +44,10 @@ private fun oldSets(sets: List<OldSet>) =
     AttributeValue.fromL(sets.map { AttributeValue.fromM(mapOf("reps" to n(it.reps), "weightKg" to n(it.weightKg))) })
 
 /** The account's `sub` (the id in the partition `USER#<sub>`), read with AdminGetUser through the test role. */
-fun ApiUser.sub(): String =
-    DevPool.cognito.adminGetUser { it.userPoolId(DevPool.cognitoConfig.userPoolId).username(email) }
-        .userAttributes().firstOrNull { it.name() == "sub" }?.value() ?: fail("given: the account has no sub")
+fun ApiUser.sub(): String {
+    val user = DevPool.cognito.adminGetUser { it.userPoolId(DevPool.cognitoConfig.userPoolId).username(email) }
+    return user.userAttributes().firstOrNull { it.name() == "sub" }?.value() ?: fail("given: the account has no sub")
+}
 
 /**
  * Puts a workout of the old form, and one performance item per exercise, into the dev table under this account's partition
