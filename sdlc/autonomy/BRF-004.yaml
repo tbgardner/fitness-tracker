@@ -1914,3 +1914,15 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-33
+- id: D-138
+  at: '2026-12-26T20:56:04Z'
+  kind: flc_done
+  subject: FLC-086
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: On an Android emulator, today''s cell
+    exposes its day number and dots after the change; before it, neither; After the merge, in the next post-deployment run
+    on dev: the Android tests of TC-1.2.1, TC-2.1.1 and TC-2.2.1 pass; they failed in run 52000004667; No given, when, then
+    or check of these cases is removed or loosened; ktlintCheck, :shared:jvmTest, :backend:test, :app:wasmJsBrowserTest and
+    :acceptance:uiTest pass; every acceptance module compiles; sdlc validators pass; Q-TASK-33-901 is closed on PLAN-004/TASK-33''s
+    change request (#901) as resolved by FLC-086'
+  link: '#908 merged (8f532d6)'
+  status: to_confirm
