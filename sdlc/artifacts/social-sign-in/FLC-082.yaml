@@ -4,7 +4,7 @@ id: FLC-082
 version: 1
 type: maintenance          # one harness test's expectation; no product, workflow or infrastructure change
 title: "Let the deploy workflow harness test accept the input dev_web_real_providers"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-004/Q-TASK-14-4]
 origin: >
   Q-TASK-14-4 of PLAN-004/TASK-14 (needs_change_in acceptance_tests, blocking: yes; change request #759). The task adds a third manual
@@ -81,7 +81,7 @@ task:
     - "Q-TASK-14-4 is closed on PLAN-004/TASK-14's change request as resolved by FLC-082"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
   # pm: not needed for maintenance
 
 links:
