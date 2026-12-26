@@ -80,6 +80,12 @@ object FakeExercises {
     const val BARBELL_ROW = "Barbell Row"
     const val BACK_SQUAT = "Back Squat"
 
+    /** The catalogue's bodyweight exercise (ARCH-005 D-3: id weighted-pull-up, name Pull-Up, `bodyweight`). */
+    const val PULL_UP = "Pull-Up"
+
+    /** The user's own exercise of TC-4.6.1 (source CUSTOM; a custom exercise is never a bodyweight one). */
+    const val BELT_SQUAT = "Belt Squat"
+
     fun numbered(n: Int) = "Exercise ${n.toString().padStart(2, '0')}"
 
     val all: List<ExerciseDto> =
@@ -87,10 +93,17 @@ object FakeExercises {
             exercise("barbell-bench-press", BENCH_PRESS, MuscleGroup.CHEST),
             exercise("barbell-row", BARBELL_ROW, MuscleGroup.BACK),
             exercise("back-squat", BACK_SQUAT, MuscleGroup.LEGS),
+            exercise("weighted-pull-up", PULL_UP, MuscleGroup.BACK, bodyweight = true),
+            exercise("custom-belt-squat", BELT_SQUAT, MuscleGroup.LEGS, source = ExerciseSource.CUSTOM),
         ) + (1..45).map { exercise("exercise-${numbered(it).takeLast(2)}", numbered(it), MuscleGroup.CORE) }
 
-    private fun exercise(id: String, name: String, main: MuscleGroup) =
-        ExerciseDto(id = id, name = name, mainMuscleGroup = main, secondaryMuscleGroup = null, source = ExerciseSource.CATALOGUE)
+    private fun exercise(
+        id: String,
+        name: String,
+        main: MuscleGroup,
+        bodyweight: Boolean = false,
+        source: ExerciseSource = ExerciseSource.CATALOGUE,
+    ) = ExerciseDto(id = id, name = name, mainMuscleGroup = main, secondaryMuscleGroup = null, source = source, bodyweight = bodyweight)
 }
 
 /**
