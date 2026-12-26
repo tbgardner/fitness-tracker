@@ -15,9 +15,11 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.app.resources.Res
@@ -226,7 +228,15 @@ fun ComposeUiTest.startNewWorkout() {
             !hasAnyAncestor(hasContentDescription(NavigationTexts.EMPTY_MONTH)) and
             !hasAnyAncestor(hasContentDescription(NavigationTexts.DAY_PANEL))
     waitUntil("the \"${WorkoutTexts.LOG_WORKOUT}\" button is shown", 5_000) { onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
-    onNode(button).performClick()
+    // A window wider than the test's root (1280 dp in a 1024 dp root) puts the button, at the bottom right (CP-005/US-8.AC-5), where a
+    // mouse click can't start: its click action is invoked instead. In a window inside the root it is pressed as a user does.
+    val centre = onNode(button).fetchSemanticsNode().boundsInRoot.center
+    val root = onRoot().fetchSemanticsNode().size
+    if (centre.x < root.width && centre.y < root.height) {
+        onNode(button).performClick()
+    } else {
+        onNode(button).performSemanticsAction(SemanticsActions.OnClick) { it() }
+    }
     waitForIdle()
     scanAccessibility()
 }
