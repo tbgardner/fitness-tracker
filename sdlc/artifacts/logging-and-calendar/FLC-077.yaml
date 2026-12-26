@@ -4,7 +4,7 @@ id: FLC-077
 version: 1
 type: maintenance          # one acceptance test adapted to the approved UXD-005 and ARCH-005; no product or infrastructure change
 title: "Leave the unsaved-changes texts out of the message comparison of tc_10_1_2"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-26: #902 merged (da07237)
 resolves_questions: [PLAN-005/Q-TASK-31-1]
 origin: >
   PLAN-005/TASK-31's Q-TASK-31-1 (needs_change_in acceptance_tests): tc_10_1_2 in EditWorkoutUiTest.kt (TST-001/TC-10.1.2) compares

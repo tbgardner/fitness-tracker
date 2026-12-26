@@ -443,3 +443,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-31
+- id: D-38
+  at: '2026-12-26T19:51:32Z'
+  kind: flc_done
+  subject: FLC-077
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: tc_10_1_2 passes on epic/BRF-005 without
+    TASK-31''s work; With TASK-31''s work, tc_10_1_2 failed before the change and passes after it; No assertion of tc_10_1_2
+    is changed or removed; Lint and sdlc validators pass; With this change merged into TASK-31''s branch, its agent reruns
+    tc_10_1_2 together with its own cases, and tc_10_1_2 passes; Q-TASK-31-1 is closed on PLAN-005/TASK-31''s change request
+    as resolved by FLC-077'
+  link: '#902 merged (da07237)'
+  status: to_confirm
