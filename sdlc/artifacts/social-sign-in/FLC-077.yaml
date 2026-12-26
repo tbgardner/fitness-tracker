@@ -4,7 +4,7 @@ id: FLC-077
 version: 1
 type: maintenance          # test tooling only: two more operations of the acceptance helper; no product code or behaviour changes
 title: "Let the acceptance helper reset the notice-step provider accounts"
-status: draft                          # draft | in_review | approved | done | rejected
+status: approved                          # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-004/Q-TASK-13-1]
 origin: >
   PLAN-004/TASK-13's Q-TASK-13-1 (needs_change_in COMP-11, blocking: yes). TC-1.1.1, TC-1.2.1 and TC-1.3.1 start from a provider account
@@ -87,7 +87,7 @@ task:
     - "Q-TASK-13-1 is closed on PLAN-004/TASK-13's change request as resolved by FLC-077"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
   # pm: not needed for maintenance
 
 links:
