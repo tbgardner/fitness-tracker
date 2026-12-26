@@ -1083,3 +1083,57 @@ entries:
     request (#798) as resolved by FLC-079'
   link: '#814 merged (d560f02)'
   status: to_confirm
+- id: D-83
+  at: '2026-12-26T10:07:36Z'
+  kind: decision
+  subject: PLAN-004/TASK-23
+  text: '(standing answer) SA-7: the opt-in switch is an environment variable, because the build file is outside this task''s
+    paths. The tag-mapped emails and the shared victim scenario are also SA-7 choices.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/750
+  status: to_confirm
+- id: D-84
+  at: '2026-12-26T10:07:36Z'
+  kind: decision
+  subject: PLAN-004/TASK-23
+  text: 'Q-TASK-23-1: - **Q-TASK-23-1** (status: open, blocking: yes, changes_artifact: [ARCH-004], needs_change_in: [COMP-10]):
+    How is the test fixture''s cleanup deletion of a stand-in user counted (D-8)? Each deletion should add a `DELETED#` unit,
+    but the dev test role can''t write `TESTPROVIDER#` items and nothing in the backend records a deletion yet. Options: -
+    (a) **Recommended.** Grant the dev test role PutItem on `TESTPROVIDER#` items and have the fixture write `DELETED#<user
+    name>#<sub>` before AdminDeleteUser. Follow-up: edit ARCH-004 §9 and `infra/lib/test-role.ts`. - (b) Route the cleanup
+    through request — decided: Option (b). The task''s agent changes the cleanup in its own paths (COMP-11) and nowhere else.
+    In DroppedSignUpTest.build(), replace ProviderAccounts.deleteIfExists("TestGoogle_user.newuser-victim") with a cleanup
+    that goes through the product''s own deletion. First, check with ProviderAccounts.read(EMAIL) (or AdminGetUser on "TestGoogle_user.newuser-victim")
+    whether the user exists. If it doesn''t, do nothing. If it does, sign in as that user through the stand-in with ProviderApp().signIn(SignInProvider.Google,
+    owner). Then call requestAccountDeletion (POST /profile/deletion, body {"confirmation": "DELETE"}) with that session''s
+    ApiOf client. D-4 exempts this call from the notice gate. Assert the 202, then poll the pool, within the test''s timeout,
+    until the user no longer exists. In dev, the deletion function writes DELETED#<id>#<sub> under TESTPROVIDER#<yyyy-MM>
+    (AP-7, built by PLAN-004/TASK-30). If the leftover user exists but this sign-in or deletion fails, the run fails with
+    a clear message. It never falls back to a direct AdminDeleteUser on a TestApple_ or TestGoogle_ user, because an uncounted
+    deletion would let the count fall below what Cognito bills. Remove deleteIfExists, or limit it so nothing in the code
+    can call it on a stand-in user. Leave UserPoolAdmin.delete(EMAIL) for the password sign-up as it is: it is not a user
+    of the stand-in''s providers. Name TASK-30 in a code comment as the task that makes the deletion count in dev. Keep the
+    opt-in switch ACCEPTANCE_DEV_DESTRUCTIVE as it is. No grant, no IAM change and no Architecture change.. Why: ARCH-004
+    AP-7 and §9 already name the deletion function, in dev only, as the one writer of DELETED# units, and PLAN-004/TASK-30
+    builds it. TASK-38, which turns the switch on, already depends on TASK-30. So (b) needs no new approved version and no
+    change outside COMP-11. It also keeps D-8''s promise that the count is never lower than what Cognito bills. The extra
+    sign-in is either already counted this month (SEEN#) or is billed by Cognito anyway, so the count stays correct. Rejected:
+    (a) would need a new ARCH-004 version (§9) and a new IAM grant on the test role for writing the cost count. That is a
+    second writer that AP-7 doesn''t name, and a wider permission than the approved design, when the approved path already
+    exists. (c) would weaken D-8''s guarantee and the §11.2 guard so the count can fall below the billed users. That makes
+    a cost limit easier to pass than the approved rule, which a decision can''t do.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/750
+  status: to_confirm
+  risk: unsettled question
+- id: D-85
+  at: '2026-12-26T10:07:36Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-1
+  text: 'MS-1 on dev: TC-2.4.2 fails: tst_004_tc_2_4_2_aProviderAccountSeesNoneOfAnotherProviderAccountsData[jvm] [fail] (run
+    51925953282); TC-5.3.1 fails: tst_004_tc_5_3_1_acceptingTheNoticeOfAGoogleProviderAccountRecordsItsVersion[jvm] [fail]
+    (run 51925953282); TC-5.4.1 fails: tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[choose
+    to go back, sign in again][jvm] [fail] (run 51925953282); tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[close
+    the app, sign in again][jvm] [fail] (run 51925953282); no result: TC-1.3.1, TC-2.3.1, TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1,
+    TC-5.1.1, TC-5.2.1, TC-6.1.1. Fixed on the way: FLC-079'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/51925953282
+  status: to_confirm
+  risk: failing tests
