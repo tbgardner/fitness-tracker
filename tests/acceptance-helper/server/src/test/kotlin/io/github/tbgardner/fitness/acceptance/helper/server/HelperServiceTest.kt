@@ -260,4 +260,12 @@ class HelperServiceTest {
             signUpCapMessage(9001, 9000, java.time.Instant.parse("2026-12-31T23:30:00Z")),
         )
     }
+
+    @Test
+    fun `the access code of the stand-in's page is answered, and refused where there is none`() {
+        val with = HelperService(codes, users, null, providerAccessCode = { "the-code" })
+        assertEquals("the-code", with.handle(HelperRequest(HelperProtocol.OP_TEST_PROVIDER_ACCESS_CODE)).code)
+        val without = HelperService(codes, users, null).handle(HelperRequest(HelperProtocol.OP_TEST_PROVIDER_ACCESS_CODE))
+        assertFalse(without.ok)
+    }
 }

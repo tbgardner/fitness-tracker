@@ -41,6 +41,33 @@ Android and iOS.
 
 When to use it: before merging a change to web screens or to the browser e2e tests, not for every change. A run took 4 min 2 s with 200-300 and 3 min 49 s without, both with the build.
 
+## Provider sign-in: the stand-in provider's page and Cognito's sign-in address (PLAN-004/TASK-9)
+
+For the e2e cases of TST-004 (social sign-in) the harness drives the stand-in provider's page (ARCH-004 D-8) by its texts:
+
+- **Browser**: `support/ProviderPage.kt` in `src/e2eBrowser` (`ProviderPage(page).signIn(form, accessCode)`, `cancel()`, `fail()`, `awaitCallback(prefix)`), with
+  `ProviderPageSmokeE2eTest` (no case id): it follows `https://<auth domain>/oauth2/authorize?...&identity_provider=TestGoogle` through the page to the
+  callback address, without the app.
+- **Android**: `ProviderSheet.kt` in `src/e2eAndroidBlackbox` (UiAutomator, the Custom Tab). It compiles with the module; its first run is the
+  post-deployment job's.
+- **Accounts and texts** (`client/.../ProviderAccounts.kt`, shared by every level): the page's words, and the accounts of TST-004 test_data: the fixed ones
+  (ids and emails made as the integration level's `FixedProviderAccount` makes them, with no run slot: one set for every level and slot; the nine accounts are ten ids, `both@example.com` has a Google and an
+  Apple id) and the six new-user ones (`newuser-<key>`, `user+newuser-<key>@example.com`).
+- **Access code**: `AcceptanceHelper.testProviderAccessCode()`. Against dev the helper reads `fiare/dev/test-provider` (field `accessCode`; secret name in
+  `TEST_PROVIDER_SECRET_NAME`) with the test role; the local stand-in makes its own at start. It is a secret: type it, never print it.
+- **Build settings** of the dev builds (the deploy workflow and `dev-stack-properties.sh` pass them): `fitness.authDomain` (the sign-in address's host) and
+  `fitness.testProviders=true`, which makes the two buttons use `TestApple` and `TestGoogle`. The tests get `acceptance.authDomain` (`DevStack.AUTH_DOMAIN`).
+  The prod build gets neither.
+
+The local stand-in (`standin/ProviderStandIn.kt`) serves, on its https port (the "auth domain" is `127.0.0.1:<port>`): Cognito's `/oauth2/authorize`,
+`/oauth2/idpresponse` and `/oauth2/token` (authorization code with PKCE, public client), and the provider page itself: the real COMP-13 handler runs in the
+process with an in-memory secret and usage count, so the page, its words and its cap of 45 billed users are dev's. Differences from dev:
+
+- No pre-sign-up trigger: a provider user is never joined to a password account, there is no notice step and no federation event. An unverified provider
+  email comes back as `error=invalid_request`, as a refused sign-in does.
+- The page's content security policy gets `http://127.0.0.1:*` as a form target, since the stand-in's web app is served over http.
+- Cognito's own error pages do not exist: a bad authorize request answers 400 as plain text.
+
 ## What the stand-in is
 
 One JVM process, bound to `127.0.0.1` only, holding everything in memory, with no real credentials and no AWS call:

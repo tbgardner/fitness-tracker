@@ -203,12 +203,16 @@ jobs:
           app_client_id=$(output WebAppClientId)
           api_url=$(output ApiUrl)
           web_url=$(output WebAppUrl)
+          # PLAN-004/TASK-9: the dev build signs in through the stand-in provider (testProviders, ARCH-004 §3.1); never in the prod build.
+          auth_domain=$(output AuthDomain)
           ./gradlew :app:wasmJsBrowserDistribution \
             -Pfitness.region="${user_pool_id%%_*}" \
             -Pfitness.userPoolId="$user_pool_id" \
             -Pfitness.appClientId="$app_client_id" \
             -Pfitness.apiUrl="$api_url" \
-            -Pfitness.webUrl="$web_url"
+            -Pfitness.webUrl="$web_url" \
+            -Pfitness.authDomain="$auth_domain" \
+            -Pfitness.testProviders=true
       - name: Upload the web app to dev
         working-directory: infra
         run: >-

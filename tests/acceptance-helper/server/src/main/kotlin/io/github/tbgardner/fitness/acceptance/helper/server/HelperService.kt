@@ -68,6 +68,8 @@ class HelperService(
     private val userData: UserDataReset? = null,
     private val fixedAccounts: FixedAccountPreparer? = null,
     private val signUps: SignUpCount? = null,
+    /** The access code of the stand-in provider's page (ARCH-004 D-8); null where there is none. */
+    private val providerAccessCode: (() -> String)? = null,
 ) {
     fun handle(request: HelperRequest): HelperResponse = when (request.op) {
         HelperProtocol.OP_PING -> HelperResponse(ok = true)
@@ -125,6 +127,10 @@ class HelperService(
         HelperProtocol.OP_SIGN_UPS_THIS_MONTH -> {
             val count = signUps ?: return HelperResponse(ok = false, error = "signUpsThisMonth is not configured")
             HelperResponse(ok = true, count = count.thisMonth())
+        }
+        HelperProtocol.OP_TEST_PROVIDER_ACCESS_CODE -> {
+            val read = providerAccessCode ?: return HelperResponse(ok = false, error = "testProviderAccessCode is not configured")
+            HelperResponse(ok = true, code = read())
         }
         else -> HelperResponse(ok = false, error = "unknown operation")
     }

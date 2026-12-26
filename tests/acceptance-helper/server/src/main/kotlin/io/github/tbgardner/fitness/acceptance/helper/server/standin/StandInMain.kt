@@ -61,6 +61,7 @@ fun main() {
     val api = InMemoryApi(state)
     val gateway = ApiGateway(api.router, tokens)
     val cognito = FakeCognito(state, tokens, STANDIN_POOL_NAME)
+    val providers = ProviderStandIn(state, tokens)
     val helper =
         HelperService(
             state,
@@ -69,6 +70,7 @@ fun main() {
             { email -> state.user(email)?.let { api.resetData(it.userId) } ?: 0 },
             { email, password -> cognito.prepareFixedAccount(email, password, HelperProtocol.FIXED_ACCOUNT_PRIVACY_VERSION) },
             { state.signUps },
+            { providers.accessCode },
         )
 
     val executor = Executors.newVirtualThreadPerTaskExecutor()
@@ -79,7 +81,7 @@ fun main() {
     }
     val cognitoServer = HttpsServer.create(InetSocketAddress(LOOPBACK, cognitoPort), 0).apply {
         httpsConfigurator = HttpsConfigurator(selfSignedContext())
-        createContext("/") { exchange -> exchange.guarded { serveCognito(it, cognito) } }
+        createContext("/") { exchange -> exchange.guarded { serveCognito(it, cognito, providers) } }
         setExecutor(executor)
         start()
     }
@@ -143,7 +145,23 @@ private fun HttpExchange.reply(status: Int, type: String, body: ByteArray, extra
     if (body.isNotEmpty()) responseBody.use { it.write(body) }
 }
 
-private fun serveCognito(exchange: HttpExchange, cognito: FakeCognito) {
+private fun serveCognito(exchange: HttpExchange, cognito: FakeCognito, providers: ProviderStandIn) {
+    // PLAN-004/TASK-9: Cognito's hosted sign-in address and the stand-in provider's page share this port.
+    val path = exchange.requestURI.path
+    if (providers.handles(path)) {
+        val headers = exchange.requestHeaders.entries.associate { it.key.lowercase() to it.value.first() }
+        val body = exchange.requestBody.readBytes().decodeToString()
+        val answer = providers.handle(
+            exchange.requestMethod,
+            path,
+            exchange.requestHeaders.getFirst("Host").orEmpty(),
+            headers,
+            exchange.requestURI.rawQuery.orEmpty(),
+            body,
+        )
+        logRequest("provider ${exchange.requestMethod} $path ${answer.status}")
+        return exchange.reply(answer.status, answer.headers["content-type"] ?: "text/plain", answer.body, answer.headers - "content-type")
+    }
     // The app runs on another origin (the web server's port): allow it, and answer its preflight.
     val cors = mapOf(
         "Access-Control-Allow-Origin" to "*",

@@ -4,6 +4,8 @@
 # - acceptance.<name>=<value>: the tests' DevStack (tests/acceptance/build.gradle.kts).
 # - fitness.region, fitness.userPoolId, fitness.appClientId (the mobile app client), fitness.apiUrl, fitness.webUrl: the Android
 #   and iOS apps under test are built with the dev stack's values (Q-TASK-6-1, FLC-009, app/build.gradle.kts).
+#   With an authDomain (the sign-in address) they also get fitness.authDomain and fitness.testProviders=true: a dev build signs in
+#   through the stand-in provider (ARCH-004 §3.1, PLAN-004/TASK-9). The prod build never gets testProviders.
 # Usage: ./gradlew ... $(dev-stack-properties.sh dev-stack.json)
 set -euo pipefail
 
@@ -13,5 +15,6 @@ jq -r '
   (select(.userPoolId | safe) | "-Pfitness.region=\(.userPoolId | split("_")[0])", "-Pfitness.userPoolId=\(.userPoolId)"),
   (select(.mobileAppClientId | safe) | "-Pfitness.appClientId=\(.mobileAppClientId)"),
   (select(.apiUrl | safe) | "-Pfitness.apiUrl=\(.apiUrl)"),
-  (select(.webAppUrl | safe) | "-Pfitness.webUrl=\(.webAppUrl)")
+  (select(.webAppUrl | safe) | "-Pfitness.webUrl=\(.webAppUrl)"),
+  (select(.authDomain | safe) | "-Pfitness.authDomain=\(.authDomain)", "-Pfitness.testProviders=true")
 ' "$1"

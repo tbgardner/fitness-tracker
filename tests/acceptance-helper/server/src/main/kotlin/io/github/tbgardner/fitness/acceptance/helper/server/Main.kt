@@ -4,8 +4,12 @@ import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
 import io.github.tbgardner.fitness.acceptance.helper.HelperResponse
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
+import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -53,9 +57,26 @@ fun main() {
             DynamoDbUserDataReset(cognito, userPoolId, dynamoDb, dataTableName),
             cognitoConfig?.let { CognitoFixedAccountPreparer(it, codeStore, userPoolAdmin, signUps, cap) },
             signUps,
+            secretsManagerAccessCode(),
         )
     serve(service, loopbackServerSocket(port))
 }
+
+/**
+ * ARCH-004 D-8: the stand-in provider's access code, read with the test role's `secretsmanager:GetSecretValue` from the secret
+ * TEST_PROVIDER_SECRET_NAME (default `fiare/dev/test-provider`), field `accessCode`, at each request (not kept). Never printed;
+ * a failure names only the error's class (the generic handler of [answer]).
+ */
+private fun secretsManagerAccessCode(): () -> String {
+    val name = System.getenv("TEST_PROVIDER_SECRET_NAME")?.takeIf { it.isNotBlank() } ?: DEFAULT_PROVIDER_SECRET
+    val client by lazy { SecretsManagerClient.create() }
+    return {
+        val secret = client.getSecretValue { it.secretId(name) }.secretString()
+        checkNotNull(Json.parseToJsonElement(secret).jsonObject["accessCode"]?.jsonPrimitive?.content) { "the secret has no accessCode" }
+    }
+}
+
+private const val DEFAULT_PROVIDER_SECRET = "fiare/dev/test-provider"
 
 /** The helper's socket: on the loopback address only, never reachable from outside the runner (Q-TASK-12-3). */
 fun loopbackServerSocket(port: Int): ServerSocket = ServerSocket(port, 50, InetAddress.getLoopbackAddress())
