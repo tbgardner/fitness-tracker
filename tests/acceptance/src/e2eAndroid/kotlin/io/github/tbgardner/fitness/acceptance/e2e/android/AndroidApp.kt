@@ -237,7 +237,10 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         signUpEvidence("sign-up-form")
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
-        rule.onNode(privacyNotice).performClick()
+        // The keyboard and the Apple and Google buttons above the form leave the box below the visible part: close the one, scroll past
+        // the others.
+        closeKeyboard()
+        rule.scrollToAndClick(privacyNotice)
         signUpEvidence("sign-up-filled")
         press(ScreenText.SIGN_UP_BUTTON)
         try {
