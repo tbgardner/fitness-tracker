@@ -1,0 +1,31 @@
+id: GATE-FLC-082-v1-r1
+type: gate
+artifact: FLC-082
+version: 1
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Checked the record against Fast lane rules 1-6, the fastlane card''s Musts and the template, and its diff against
+  the record''s `change`. The diff changes one assertion of one harness smoke test in tests/acceptance/src/infra/harness-domain.test.ts
+  (acceptance_tests, a test task), adds the FLC-082 comment, and leaves the test''s name, its other assertions and the fixture
+  test as they were. It still asserts an exact, sorted list, so it checks no less than before. Accepting both states (with
+  and without dev_web_real_providers) is what the fastlane card asks when an answer describes only the state after the waiting
+  task, and `origin` says so. `npm run test:acceptance` in infra/ passes here, 54 of 54; task/PLAN-004-TASK-14''s deploy.yml
+  declares exactly deploy_prod, override_reason and dev_web_real_providers, which the new assertion accepts. No cost, account,
+  secret, identity, data or approved Brief, Change proposal or UX design change. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: FLC-082.yaml / feature_changes
+  text: The template's `feature_changes` field is left out instead of kept as an empty list. It doesn't apply to a maintenance
+    record, and the validators pass.
+  fix: 'Optional: keep `feature_changes: []` in later records so every template field is present.'
+earlier_findings: []
+needs_human: null

@@ -1,0 +1,89 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-14's Q-TASK-14-4.
+
+id: FLC-082
+version: 1
+type: maintenance          # one harness test's expectation; no product, workflow or infrastructure change
+title: "Let the deploy workflow harness test accept the input dev_web_real_providers"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-004/Q-TASK-14-4]
+origin: >
+  Q-TASK-14-4 of PLAN-004/TASK-14 (needs_change_in acceptance_tests, blocking: yes; change request #759). The task adds a third manual
+  input, dev_web_real_providers, to .github/workflows/deploy.yml: it deploys dev's web app with the real Apple and Google buttons
+  (testProviders off) for the manual checks with real accounts. The smoke test "harness: the deploy workflow jobs, needs, conditions and
+  manual inputs are read" (tests/acceptance/src/infra/harness-domain.test.ts:105) expects exactly deploy_prod and override_reason, and
+  that file is outside the task's paths.
+
+  The approved artifacts the test is adapted to: ARCH-004 §3.1 (testProviders is a setting a dev build accepts), §10 (dev serves the
+  automated tests and the manual checks with real accounts; apps are built with testProviders for tests) and §10.2 (real sign-ins on dev,
+  on the web too), done in PLAN-004/TASK-39. They ask for both kinds of dev build; the input's name is TASK-14's own.
+
+  The answer: on line 105 expect ['deploy_prod', 'dev_web_real_providers', 'override_reason'], exact, with toEqual on the sorted keys;
+  leave line 106 and the fixture test as they are; merge before TASK-14.
+
+  Where the change differs from the answer's literal line: that line describes only the state after TASK-14. On main the workflow doesn't
+  have the input yet, so the literal line fails there, and this change merges first. The test therefore accepts both states, each with an
+  exact list: the two inputs of today, or those two and dev_web_real_providers. It doesn't itself require the new input. TASK-14's
+  workflow reads inputs.dev_web_real_providers, and the actionlint check in its definition of done is what covers an undeclared input.
+
+  Measured on 2026-12-26 with `npm run test:acceptance` in infra/, on main at 893ed9e and on main merged with TASK-14's branch at
+  1c8c6d5. Test before this change: main 54 of 54 pass, merged 53 of 54. The answer's literal line: main 53 of 54. This change: main 54 of
+  54, merged 54 of 54. The one failure is each time the test named above. With the merged workflow's new input renamed to another name,
+  that test fails with this change too.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []             # a harness smoke test; it belongs to no case
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one assertion in one test file
+
+artifact_changes: []
+
+task:
+  id: FLC-082/TASK-1
+  title: "Let the deploy workflow harness test accept the input dev_web_real_providers"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # acceptance tests, hands-off run mode (Review rule 6)
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [acceptance_tests]            # tests/acceptance/src/infra/harness-domain.test.ts only
+  context:
+    - "ARCH-004 §3.1 (testProviders), §10 (dev environment) and §10.2 (manual checks with real accounts)"
+    - "PLAN-004/TASK-14 and PLAN-004/TASK-39"
+    - "tests/acceptance/src/infra/harness-domain.test.ts: Infra harness: deploy workflow reader"
+  change: >
+    In tests/acceptance/src/infra/harness-domain.test.ts, in the test named in `origin`, and in no other file:
+    1. Before the assertion on the manual inputs, add the constant realProviders: ['dev_web_real_providers'] when wf.dispatchInputs has
+    that input, otherwise an empty list. A comment names FLC-082, PLAN-004/TASK-14 and ARCH-004 §10.2.
+    2. The assertion becomes expect(Object.keys(wf.dispatchInputs).sort()).toEqual(['deploy_prod', ...realProviders,
+    'override_reason']): still toEqual on the sorted keys, so any other added input and a missing deploy_prod or override_reason fail.
+
+    Unchanged: the test's name and its other assertions, the one on override_reason's default included, and the fixture test "harness: the
+    fixtures tell a gated prod job from an ungated one".
+  definition_of_done:
+    - "Every infra acceptance test passes on main, without TASK-14's work (npm run test:acceptance in infra/, 54 of 54)"
+    - "The test still fails when the workflow has a manual input other than deploy_prod, override_reason and dev_web_real_providers"
+    - "sdlc validators pass"
+    - "With main merged into TASK-14's branch, every infra acceptance test passes there (54 of 54), with no edit of this file by the task"
+    - "Q-TASK-14-4 is closed on PLAN-004/TASK-14's change request as resolved by FLC-082"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

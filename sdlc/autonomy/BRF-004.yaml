@@ -1419,3 +1419,20 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/792
   status: to_confirm
   risk: unsettled question
+- id: D-102
+  at: '2026-12-26T11:48:48Z'
+  kind: gate_approval
+  subject: FLC-082 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second review, done on its own, of the record against the
+    Fast lane rules, the fastlane card and the template, with its diff (git diff origin/main...HEAD: the record and 5 lines
+    in tests/acceptance/src/infra/harness-domain.test.ts, acceptance_tests, not support code). Against what the test checked
+    before: it still asserts an exact sorted list of the manual inputs with toEqual. The only state it newly accepts is the
+    one with dev_web_real_providers added, which is the approved answer to Q-TASK-14-4. Accepting both states instead of the
+    answer''s literal line is what fastlane card lines 36-38 ask, and `origin` says so. So it checks no less than its approved
+    case. Measured here: npm run test:acceptance in infra/ passes 54 of 54. The same assertion logic accepts main''s inputs
+    and task/PLAN-004-TASK-14''s inputs. It rejects a renamed input, an extra input and a missing override_reason. No cost,
+    account, secret, production, stored data, identity or approved Brief, Change proposal or UX design is touched. Approved.'
+  link: sdlc/reviews/gates/FLC-082-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-14
