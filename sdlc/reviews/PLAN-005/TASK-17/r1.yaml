@@ -1,0 +1,141 @@
+id: REV-TASK-17-r1
+type: review
+task: PLAN-005/TASK-17
+change_request: "pull request #831"
+commit: "b6a6302bfc96483d85f21caa3478a418527220a4"
+round: 1
+date: 2026-12-26
+packet: "3cb45885cb08c46983ad060dcf0869b790d33c87bae8d385bfeb3780c379b784"
+agents:
+  author: "coder@7 (packet 8d3cffdefaec7af979084b23e2538df4514d89d625f3facba5de9e7d17c814c3)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme): success; Kotlin (iOS): skipped by the pipeline
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend): success; Kotlin lint: success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success; Acceptance tests (compile all levels, helper, ui): success
+  contract: pass           # Acceptance gate: success (the task changes no operation)
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # diff touches app/src/commonMain and app/src/commonTest only (COMP-2, COMP-3); no acceptance test changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-2.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:218 (onLeaveSet calls draft.addNextSet)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:446-466 (leaveWhenFocusLost on both fields)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:140-143 (last and complete, then addSet; a new SetDraft is empty)"
+        - "SetRowsUiTest.tst_005_tc_2_1_1 leaving the weight of a complete set adds an empty set below it"
+    - id: CP-005/US-2.AC-2
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:62 (a bodyweight set starts with added weight 0), WorkoutDraft.kt:74 (isComplete = toSet() != null)"
+        - "SetRowsUiTest.tst_005_tc_2_2_1 leaving the reps of a bodyweight set adds an empty set and the set has added weight 0"
+    - id: CP-005/US-2.AC-3
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:74 and 80-84 (reps 0 or an empty weight gives toSet() == null, so no set is added)"
+        - "SetRowsUiTest.tst_005_tc_2_3_1 (three tests, one per example row)"
+    - id: CP-005/US-2.AC-4
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:141 (entry.sets.lastOrNull() !== set returns false)"
+        - "SetRowsUiTest.tst_005_tc_2_4_1 correcting set 1 while set 4 is empty adds no set"
+    - id: CP-005/US-2.AC-5
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:130-134 and 142 (addSetViolation at 50 sets returns false; addNextSet doesn't set the 'full' message state, unlike onAddSet at LogWorkoutScreen.kt:221)"
+        - "SetRowsUiTest.tst_005_tc_2_5_1 filling set 50 adds no set and shows no message"
+        - "SetRowsUiTest.tst_005_tc_2_5_2 filling set 49 adds an empty set 50"
+    - id: CP-005/US-2.AC-7
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:92-95 (setsToSave leaves out the empty sets), WorkoutDraft.kt:181-191 (toInput builds the request from them)"
+        - "WorkoutDraft.kt:76-78 (no reps or weight error on an empty set)"
+        - "SetRowsUiTest.tst_005_tc_2_7_1, tst_005_tc_2_7_2, tst_005_tc_2_7_3"
+    - id: CP-005/US-2.AC-8
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:175 (NoSets when setsToSave() is empty)"
+        - "SetRowsUiTest.tst_005_tc_2_8_1 (three tests, one per example row)"
+  test_cases:
+    - id: TC-2.1.1
+      verdict: proven
+      evidence: ["SetRowsUiTest.tst_005_tc_2_1_1 leaving the weight of a complete set adds an empty set below it: Back Squat 5 / 100, leaves the weight, asserts set 2 is shown below set 1 with empty reps and weight; level ui"]
+    - id: TC-2.2.1
+      verdict: proven
+      evidence: ["SetRowsUiTest.tst_005_tc_2_2_1 leaving the reps of a bodyweight set adds an empty set and the set has added weight 0: Pull-Up reps 8, leaves the reps, asserts set 2 is empty and below, and set 1 has weight 0"]
+    - id: TC-2.3.1
+      verdict: proven
+      evidence: ["SetRowsUiTest.tst_005_tc_2_3_1 reps 5 with an empty weight adds no set", "SetRowsUiTest.tst_005_tc_2_3_1 reps 0 with weight 100 adds no set", "SetRowsUiTest.tst_005_tc_2_3_1 empty reps with weight 100 adds no set"]
+    - id: TC-2.4.1
+      verdict: proven
+      evidence: ["SetRowsUiTest.tst_005_tc_2_4_1 correcting set 1 while set 4 is empty adds no set: three sets of 5 × 100, set 1 corrected to 6 × 100, asserts four sets and an empty set 4"]
+    - id: TC-2.5.1
+      verdict: proven
+      evidence: ["SetRowsUiTest.tst_005_tc_2_5_1 filling set 50 adds no set and shows no message: 49 sets filled, 5 × 100 in set 50, asserts no set 51 and no new message"]
+    - id: TC-2.5.2
+      verdict: proven
+      evidence: ["SetRowsUiTest.tst_005_tc_2_5_2 filling set 49 adds an empty set 50"]
+    - id: TC-2.7.1
+      verdict: proven
+      evidence: ["SetRowsUiTest.tst_005_tc_2_7_1 an empty set 3 is left out of the saved workout without an error: request sets [5 × 100, 5 × 105], no error on set 3"]
+    - id: TC-2.7.2
+      verdict: proven
+      evidence: ["SetRowsUiTest.tst_005_tc_2_7_2 an empty set between two filled ones is left out and the others are numbered 1 and 2: saved request, then reopened, set 1 is 5 × 100 and set 2 is 5 × 105"]
+    - id: TC-2.7.3
+      verdict: proven
+      evidence: ["SetRowsUiTest.tst_005_tc_2_7_3 a bodyweight set with no reps and no added weight is an empty set: request sets [8 × 0]"]
+    - id: TC-2.8.1
+      verdict: proven
+      evidence: ["SetRowsUiTest.tst_005_tc_2_8_1 Back Squat with one empty set blocks saving", "SetRowsUiTest.tst_005_tc_2_8_1 Back Squat with three empty sets blocks saving", "SetRowsUiTest.tst_005_tc_2_8_1 Pull-Up with one set with empty reps and added weight 0 blocks saving"]
+  architecture_conformance:
+    - id: CP-005/BR-3
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:71 (isEmpty uses the shared isEmptySet), WorkoutDraft.kt:93 (the shared setsToSave)"
+        - "WorkoutDraft.kt:185-188 (the kept sets in the order shown, numbered by their place)"
+        - "WorkoutDraft.kt:175 (at least one set that is not empty, CP-001/BR-7)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:92-95"
+      text: "The app filters the empty sets itself (filterNot { it.isEmpty }). The shared setsToSave result is used only for its size, inside a check() that would crash the screen if the two ever gave different counts. The rule is computed twice, and the shared function's output (including the first-set drop rule) is thrown away."
+      suggestion: "Map the shared function's result back to the sets, or filter by index once, so that the shared function alone decides which sets are kept. Drop the runtime check()."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "WorkoutDraft.kt:68 and shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/validation/Validators.kt:108-109"
+      text: "The shared isEmptySet's doc says it covers a bodyweight set with no added weight, but it only checks for blank text. The app turns an added weight of 0 into blank in asDraft() before calling it, so part of BR-3 lives in the app. The behaviour is correct (TC-2.7.3, TC-2.8.1)."
+      suggestion: "Later, move the bodyweight reading into the shared module, or correct its doc. This is outside the task's paths, so it is listed for the orchestrator."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:446-466"
+      text: "leaveWhenFocusLost is created once per row, so the reps and weight fields share one hadFocus flag. The result is correct whichever order the two focus events come in, because addNextSet only adds a set to a complete last set. But a focus event of one field can read the other field's state."
+      suggestion: "Call leaveWhenFocusLost once per field, so each field keeps its own flag."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "LogWorkoutScreen.kt:218"
+      text: "Tapping 'Save workout' while the focus is in a complete last set can add an empty set just before the save. BR-3 leaves it out, so the saved workout is unchanged."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "definition of done: ui test without a case id"
+      text: "LogWorkoutFlowTest.theNextSetAppearsWhenTheLastSetIsLeftAndTheFocusAndPlaceStay asserts that set 2 appears, that the reps field keeps the focus, and that set 1's bounds in the root don't change. It runs in the app's commonTest. I take it that the green 'Kotlin unit tests (JVM, Android, wasmJs, backend)' job ran it, but I didn't open that job's log to check."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
