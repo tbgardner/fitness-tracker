@@ -87,9 +87,12 @@ fun BlackboxApp.logWorkoutOfSets(exercise: String, sets: Int, reps: Int, weightK
     press(ProviderTexts.LOG_WORKOUT)
     press(ProviderTexts.ADD_EXERCISE)
     type(ProviderTexts.SEARCH_EXERCISES, exercise)
-    press(exercise)
+    // The search field holds the exercise's name too, so the result's row is chosen, once it is shown (FLC-086).
+    closeKeyboard()
+    seeLabelContaining("Details of $exercise")
+    chooseRow(exercise)
     repeat(sets) { index ->
-        press("Add set to $exercise")
+        pressInForm("Add set to $exercise")
         type("$exercise set ${index + 1} reps", reps.toString())
         type("$exercise set ${index + 1} weight (kg)", weightKg)
     }
@@ -99,6 +102,9 @@ fun BlackboxApp.logWorkoutOfSets(exercise: String, sets: Int, reps: Int, weightK
 
 /** Today on the device's clock, as the calendar's day labels write it: yyyy-MM-dd. */
 fun today(): String = java.time.LocalDate.now().toString()
+
+/** Today's cell on the calendar has [dot] in its label: "Calendar day <date>, <Muscle group> dot, ..." (ARCH-001 §3.2). */
+fun BlackboxApp.seeDotToday(dot: String) = seeButtonLabelled("Calendar day ${today()}", dot)
 
 /**
  * The Given of the returning-account cases: the provider account accepted the notice and logged [exercise] 3 × 5 at [weightKg], and
@@ -122,6 +128,8 @@ fun BlackboxApp.seeTodaysWorkout(exercise: String, reps: Int, weightKg: Double) 
     pressLabelContaining("Calendar day ${today()}")
     press(exercise)
     repeat(3) { index ->
+        // The first set is waited for where the screen opens; the later ones can be below the visible part (FLC-086).
+        if (index > 0) scrollToField("$exercise set ${index + 1} reps")
         seeFieldNumber("$exercise set ${index + 1} reps", reps.toDouble())
         seeFieldNumber("$exercise set ${index + 1} weight (kg)", weightKg)
     }
