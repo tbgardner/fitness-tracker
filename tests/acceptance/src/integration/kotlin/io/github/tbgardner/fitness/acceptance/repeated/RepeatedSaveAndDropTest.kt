@@ -11,6 +11,8 @@ import io.github.tbgardner.fitness.acceptance.support.workout
 import io.github.tbgardner.fitness.acceptance.support.workoutInput
 import io.github.tbgardner.fitness.acceptance.support.workoutJson
 import io.github.tbgardner.fitness.shared.api.SetDto
+import io.github.tbgardner.fitness.shared.api.WorkoutExerciseInputDto
+import io.github.tbgardner.fitness.shared.model.PerformedAt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -57,7 +59,12 @@ class RepeatedSaveAndDropTest {
         // When the user opens it
         val opened = api.getWorkout(id)
 
-        // Then the two sets are shown as sets of their own, with no drop
+        // Then the workout reads back with the same date and exercise (CP-005/NFR-3)
+        assertEquals(day, opened.localDate, "the workout's date")
+        assertEquals(PerformedAt.parse("${day}T10:00:00Z").instant, opened.performedAt.instant, "the workout's performedAt")
+        assertEquals(LAT_PULLDOWN, opened.exercises.single().exerciseId, "the workout's exercise")
+
+        // And the two sets are shown as sets of their own, with no drop
         assertEquals(
             listOf(SetDto(8, 60.0, drop = false), SetDto(6, 40.0, drop = false)),
             opened.exercises.single().sets,
@@ -71,7 +78,7 @@ class RepeatedSaveAndDropTest {
         api.createWorkout(
             workoutInput(
                 "${dayBeforeToday(2)}T10:00:00Z",
-                io.github.tbgardner.fitness.shared.api.WorkoutExerciseInputDto(
+                WorkoutExerciseInputDto(
                     LAT_PULLDOWN,
                     listOf(SetDto(5, 60.0), SetDto(10, 40.0, drop = true)),
                 ),
@@ -95,7 +102,7 @@ class RepeatedSaveAndDropTest {
 
         // When the user marks the second set as a drop and saves
         val saved = api.createWorkout(
-            workoutInput("${day}T10:00:00Z", io.github.tbgardner.fitness.shared.api.WorkoutExerciseInputDto(SQUAT, sets)),
+            workoutInput("${day}T10:00:00Z", WorkoutExerciseInputDto(SQUAT, sets)),
         )
 
         // Then the workout is saved with the second set as a drop
