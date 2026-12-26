@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.calendar.CalendarScreen
+import io.github.tbgardner.fitness.app.calendar.DayWorkoutCache
 import io.github.tbgardner.fitness.app.calendar.OpenedWorkout
 import io.github.tbgardner.fitness.app.prs.PrDashboardScreen
 import io.github.tbgardner.fitness.app.resources.Res
@@ -49,6 +50,8 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     // The day selected on the calendar, which a new workout is logged on (CP-002/US-3.AC-2); every "Log workout" button uses it.
     var calendarDay by remember { mutableStateOf<LocalDate?>(null) }
     var openedWorkout by remember { mutableStateOf<String?>(null) }
+    // The sets of the workouts the calendar has shown, kept until a save or a deletion changes them (ARCH-005 D-7).
+    val dayWorkouts = remember { DayWorkoutCache() }
     // An exercise screen (picker, details, create) is shown over Log workout: the phone's bar is left out (SPEC-002/US-2.AC-8).
     var coversNavigation by remember { mutableStateOf(false) }
     var emailToDelete by remember { mutableStateOf<String?>(null) }
@@ -89,8 +92,13 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                 OpenedWorkout(
                                     apiClient,
                                     openedWorkout!!,
-                                    onSaved = { openedWorkout = null },
+                                    // A save or a deletion changes the workout: the calendar loads its sets again (ARCH-005 D-7).
+                                    onSaved = {
+                                        dayWorkouts.clear()
+                                        openedWorkout = null
+                                    },
                                     onCoversNavigation = { coversNavigation = it },
+                                    cache = dayWorkouts,
                                 )
                             } else {
                                 CalendarScreen(
@@ -99,6 +107,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                     onLogWorkout = { loggingWorkout = true },
                                     onDay = { calendarDay = it },
                                     wide = wideCalendar,
+                                    cache = dayWorkouts,
                                 )
                             }
                         HomeScreen.Prs -> PrDashboardScreen(apiClient)

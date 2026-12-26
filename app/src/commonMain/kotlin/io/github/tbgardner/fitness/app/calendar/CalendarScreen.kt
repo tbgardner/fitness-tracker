@@ -6,10 +6,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,12 +42,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -62,19 +52,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import io.github.tbgardner.fitness.app.LocalClock
 import io.github.tbgardner.fitness.app.LocalTimeZone
-import io.github.tbgardner.fitness.app.prs.plainNumber
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.ui.ErrorCard
 import io.github.tbgardner.fitness.app.ui.Line
-import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.SkeletonBlock
 import io.github.tbgardner.fitness.app.ui.StartButton
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
-import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import kotlinx.datetime.DateTimeUnit
@@ -113,6 +100,7 @@ internal fun CalendarScreen(
     onLogWorkout: () -> Unit,
     onDay: (LocalDate?) -> Unit,
     wide: Boolean = false,
+    cache: DayWorkoutCache = remember { DayWorkoutCache() },
 ) {
     val today = LocalClock.current.now().toLocalDateTime(LocalTimeZone.current).date
     var month by remember { mutableStateOf(LocalDate(today.year, today.month, 1)) }
@@ -144,13 +132,15 @@ internal fun CalendarScreen(
     }
 
     if (wide) {
-        WideCalendar(apiClient, loaded, summaries, selected, onOpenWorkout, onLogWorkout, monthSection)
+        WideCalendar(apiClient, cache, loaded, summaries, selected, onOpenWorkout, onLogWorkout, monthSection)
         return
     }
     monthSection()
     selected?.let { day ->
-        // The sets are shown as in the day panel; TASK-23 builds their final form (tiles, drops, cache) on every layout.
-        summaries.filter { it.localDate == day }.forEach { WorkoutRow(apiClient, it, onOpenWorkout) }
+        // Each workout of the day shows its sets as tiles, loaded once per session (ARCH-005 D-7).
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            summaries.filter { it.localDate == day }.forEach { DayWorkout(apiClient, cache, it, onOpenWorkout, card = true) }
+        }
     }
     // Room under the content for the floating "Log workout" button, so that it never hides the last row.
     Spacer(Modifier.height(72.dp))
@@ -215,6 +205,7 @@ private val WideMonthMax = 560.dp
 @Composable
 private fun WideCalendar(
     apiClient: FitnessApiClient,
+    cache: DayWorkoutCache,
     loaded: Loaded,
     summaries: List<WorkoutSummaryDto>,
     selected: LocalDate?,
@@ -232,7 +223,7 @@ private fun WideCalendar(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) { monthSection() }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    DayPanel(apiClient, loaded, dayWorkouts, selected != null, onOpenWorkout)
+                    DayPanel(apiClient, cache, loaded, dayWorkouts, selected != null, onOpenWorkout)
                     // The one "Log workout" button, at the bottom right of the panel, outside its scrolling content (CP-005/US-8.AC-5).
                     Box(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                         StartButton(
@@ -254,6 +245,7 @@ private fun WideCalendar(
 @Composable
 private fun DayPanel(
     apiClient: FitnessApiClient,
+    cache: DayWorkoutCache,
     loaded: Loaded,
     dayWorkouts: List<WorkoutSummaryDto>,
     daySelected: Boolean,
@@ -276,74 +268,9 @@ private fun DayPanel(
             loaded == Loaded.Loading && daySelected -> SkeletonBlock()
             loaded !is Loaded.Workouts || !daySelected -> Unit
             dayWorkouts.isEmpty() -> Line(ScreenLabels.NO_WORKOUTS_ON_THIS_DAY)
-            else -> dayWorkouts.forEach { PanelWorkout(apiClient, it, onOpenWorkout) }
+            else -> dayWorkouts.forEach { DayWorkout(apiClient, cache, it, onOpenWorkout, card = false) }
         }
         Spacer(clearOfButton)
-    }
-}
-
-/**
- * An exercise's name in the panel, in the `title` style but not drawn upper case: the browser's accessibility tree then holds it as
- * text, which the browser e2e case TC-6.1.1 finds it by (the upper-case card title is exposed as a label only).
- */
-@Composable
-private fun ExerciseName(name: String) {
-    BasicText(name, style = AppTheme.title.toTextStyle())
-}
-
-/** One workout in the day panel: pressing it opens it; its sets come from getWorkout once it is loaded. */
-@Composable
-private fun PanelWorkout(apiClient: FitnessApiClient, summary: WorkoutSummaryDto, onOpen: (String) -> Unit) {
-    var workout by remember(summary.id) { mutableStateOf<WorkoutDto?>(null) }
-    var failed by remember(summary.id) { mutableStateOf(false) }
-    LaunchedEffect(summary.id) {
-        try {
-            workout = apiClient.getWorkout(summary.id)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            failed = true // DES-001's catch-all message (standing answer SA-2)
-        }
-    }
-    val time = summary.performedAt.dateTime.time
-    fun Int.pad() = toString().padStart(2, '0')
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    Column(
-        // Pressed like a button, but its texts stay separate nodes (a clickable would merge them into one label).
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .pointerInput(summary.id) { detectTapGestures { onOpen(summary.id) } }
-            // Keyboard: the row takes focus (shown by the theme's focus ring) and Enter or Space opens it (WCAG 2.1.1).
-            .onKeyEvent { event ->
-                val opens = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar
-                if (opens && event.type == KeyEventType.KeyUp) onOpen(summary.id)
-                opens
-            }
-            .then(if (focused) Modifier.border(AppTheme.todayRing, AppTheme.focus, RoundedCornerShape(AppTheme.cornerSmall)) else Modifier)
-            .focusable(interactionSource = interaction)
-            .semantics {
-                role = Role.Button
-                // The button's name is what a merged row would say, the time and the exercise names; its texts stay separate nodes.
-                contentDescription = (listOf("${time.hour.pad()}:${time.minute.pad()}") + summary.exerciseNames).joinToString(" ")
-                onClick { onOpen(summary.id).let { true } }
-            },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Line("${time.hour.pad()}:${time.minute.pad()}")
-        val exercises = workout?.exercises
-        if (exercises == null) {
-            summary.exerciseNames.forEach { ExerciseName(it) }
-        } else {
-            exercises.forEach { exercise ->
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    ExerciseName(exercise.exerciseName)
-                    exercise.sets.forEach { Line("${it.reps} × ${plainNumber(it.weightKg)}") }
-                }
-            }
-        }
-        if (failed) Message(Res.string.auth_error_unexpected, isError = true)
     }
 }
 
@@ -485,42 +412,6 @@ private fun Legend() {
                         Line(ScreenLabels.muscleGroup(group))
                     }
                 }
-            }
-        }
-    }
-}
-
-/**
- * A workout of the tapped day on a phone: its time, then each exercise's name and sets once getWorkout has loaded them (the names
- * only until then); pressing it opens the workout. TASK-23 gives the sets their final form.
- */
-@Composable
-private fun WorkoutRow(apiClient: FitnessApiClient, summary: WorkoutSummaryDto, onOpen: (String) -> Unit) {
-    var workout by remember(summary.id) { mutableStateOf<WorkoutDto?>(null) }
-    LaunchedEffect(summary.id) {
-        workout =
-            try {
-                apiClient.getWorkout(summary.id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                null // the names stay; the load error belongs to TASK-23
-            }
-    }
-    val time = summary.performedAt.dateTime.time
-    fun Int.pad() = toString().padStart(2, '0')
-    Column(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { onOpen(summary.id) },
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Line("${time.hour.pad()}:${time.minute.pad()}")
-        val exercises = workout?.exercises
-        if (exercises == null) {
-            summary.exerciseNames.forEach { Line(it) }
-        } else {
-            exercises.forEach { exercise ->
-                Line(exercise.exerciseName)
-                exercise.sets.forEach { Line("${it.reps} × ${plainNumber(it.weightKg)}") }
             }
         }
     }
