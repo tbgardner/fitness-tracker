@@ -57,42 +57,51 @@ class CalendarDayWorkoutsUiTest {
     private val pullUp = Triple("weighted-pull-up", FakeExercises.PULL_UP, MuscleGroup.BACK)
 
     @Test
-    fun `tst_005_tc_7_1_2 two workouts of one day are listed with time, exercise and set, and the one of 18 30 opens`() =
-        runComposeUiTest {
-            // Given two workouts on 2026-12-22, at 07:30 with Back Squat, 5 × 100, and at 18:30 with Barbell Bench Press, 8 × 70
-            val api = FakeHistoryApi(
-                workouts = mutableListOf(
-                    savedWorkout("00000000-0000-4000-8000-000000000701", "2026-12-22T07:30:00+02:00", SQUAT, sets = listOf(SetDto(5, 100.0))),
-                    savedWorkout("00000000-0000-4000-8000-000000000702", "2026-12-22T18:30:00+02:00", BENCH, sets = listOf(SetDto(8, 70.0))),
+    fun `tst_005_tc_7_1_2 two workouts of one day are listed with time, exercise and set, and the one of 18 30 opens`() = runComposeUiTest {
+        // Given two workouts on 2026-12-22, at 07:30 with Back Squat, 5 × 100, and at 18:30 with Barbell Bench Press, 8 × 70
+        val api = FakeHistoryApi(
+            workouts = mutableListOf(
+                savedWorkout(
+                    "00000000-0000-4000-8000-000000000701",
+                    "2026-12-22T07:30:00+02:00",
+                    SQUAT,
+                    sets = listOf(SetDto(5, 100.0)),
                 ),
-            )
-            startCalendarApp(api, now = FixedTime.DRAFT_NOW, heightDp = 800)
-            waitForMonth("December 2026", "2026-12")
-            waitForDot("2026-12-22", MuscleGroup.LEGS)
+                savedWorkout(
+                    "00000000-0000-4000-8000-000000000702",
+                    "2026-12-22T18:30:00+02:00",
+                    BENCH,
+                    sets = listOf(SetDto(8, 70.0)),
+                ),
+            ),
+        )
+        startCalendarApp(api, now = FixedTime.DRAFT_NOW, heightDp = 800)
+        waitForMonth("December 2026", "2026-12")
+        waitForDot("2026-12-22", MuscleGroup.LEGS)
 
-            // When the user selects the day
-            openDay("2026-12-22")
-            waitForWorkoutGroupText("07:30", "5 × 100")
-            waitForWorkoutGroupText("18:30", "8 × 70")
+        // When the user selects the day
+        openDay("2026-12-22")
+        waitForWorkoutGroupText("07:30", "5 × 100")
+        waitForWorkoutGroupText("18:30", "8 × 70")
 
-            // Then both are listed, each with its own time, exercise and set
-            val morning = workoutGroupReading("07:30")!!
-            assertTrue(FakeExercises.BACK_SQUAT in morning, "the workout of 07:30 lists Back Squat: $morning")
-            assertTrue("5 × 100" in morning, "the workout of 07:30 lists the set 5 × 100: $morning")
-            assertTrue(FakeExercises.BENCH_PRESS !in morning, "the workout of 07:30 does not list Barbell Bench Press: $morning")
-            val evening = workoutGroupReading("18:30")!!
-            assertTrue(FakeExercises.BENCH_PRESS in evening, "the workout of 18:30 lists Barbell Bench Press: $evening")
-            assertTrue("8 × 70" in evening, "the workout of 18:30 lists the set 8 × 70: $evening")
-            assertTrue(FakeExercises.BACK_SQUAT !in evening, "the workout of 18:30 does not list Back Squat: $evening")
+        // Then both are listed, each with its own time, exercise and set
+        val morning = workoutGroupReading("07:30")!!
+        assertTrue(FakeExercises.BACK_SQUAT in morning, "the workout of 07:30 lists Back Squat: $morning")
+        assertTrue("5 × 100" in morning, "the workout of 07:30 lists the set 5 × 100: $morning")
+        assertTrue(FakeExercises.BENCH_PRESS !in morning, "the workout of 07:30 does not list Barbell Bench Press: $morning")
+        val evening = workoutGroupReading("18:30")!!
+        assertTrue(FakeExercises.BENCH_PRESS in evening, "the workout of 18:30 lists Barbell Bench Press: $evening")
+        assertTrue("8 × 70" in evening, "the workout of 18:30 lists the set 8 × 70: $evening")
+        assertTrue(FakeExercises.BACK_SQUAT !in evening, "the workout of 18:30 does not list Back Squat: $evening")
 
-            // When the user opens the one of 18:30
-            openWorkoutGroup("18:30")
+        // When the user opens the one of 18:30
+        openWorkoutGroup("18:30")
 
-            // Then the workout with Barbell Bench Press opens
-            assertButtonShown(WorkoutTexts.SAVE_WORKOUT)
-            assertShownText(FakeExercises.BENCH_PRESS)
-            assertNotShownText(FakeExercises.BACK_SQUAT)
-        }
+        // Then the workout with Barbell Bench Press opens
+        assertButtonShown(WorkoutTexts.SAVE_WORKOUT)
+        assertShownText(FakeExercises.BENCH_PRESS)
+        assertNotShownText(FakeExercises.BACK_SQUAT)
+    }
 
     @Test
     fun `tst_005_tc_7_1_3 a workout of 40 exercises of 3 sets each can be reached by scrolling`() = runComposeUiTest {
@@ -117,7 +126,17 @@ class CalendarDayWorkoutsUiTest {
     fun `tst_005_tc_7_2_1 sets that cannot be loaded leave the workout listed with Back Squat and an error, and it can be opened`() =
         runComposeUiTest {
             // Given a workout of 2026-12-22 with Back Squat, whose sets cannot be loaded
-            val api = FakeHistoryApi(workouts = mutableListOf(savedWorkout("00000000-0000-4000-8000-000000000703", "2026-12-22T08:00:00+02:00", SQUAT, sets = listOf(SetDto(5, 100.0)))))
+            val api =
+                FakeHistoryApi(
+                    workouts = mutableListOf(
+                        savedWorkout(
+                            "00000000-0000-4000-8000-000000000703",
+                            "2026-12-22T08:00:00+02:00",
+                            SQUAT,
+                            sets = listOf(SetDto(5, 100.0)),
+                        ),
+                    ),
+                )
             api.failWorkoutDetails = true
             startCalendarApp(api, now = FixedTime.DRAFT_NOW, heightDp = 800)
             waitForMonth("December 2026", "2026-12")
@@ -193,7 +212,9 @@ class CalendarDayWorkoutsUiTest {
         // When the user adds Pull-Up to a new workout and looks at the previous performance
         startWorkoutWith(Lift.PULL_UP, sets = 1)
         val label = ExerciseTexts.previousOfSet(1)
-        waitUntil("the previous performance of set 1 is shown", 5_000) { runCatching { textOfLabelled(label) }.getOrDefault("").isNotEmpty() }
+        waitUntil("the previous performance of set 1 is shown", 5_000) {
+            runCatching { textOfLabelled(label) }.getOrDefault("").isNotEmpty()
+        }
 
         // Then it reads "8 reps", with no weight
         assertEquals("8 reps", textOfLabelled(label), "previous performance of set 1")

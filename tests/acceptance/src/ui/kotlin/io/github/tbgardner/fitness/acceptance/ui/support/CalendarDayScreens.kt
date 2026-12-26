@@ -168,8 +168,10 @@ fun ComposeUiTest.assertLogWorkoutAtBottomRight(where: String) {
     val window = onNodeWithTag(TEST_WINDOW_TAG).fetchSemanticsNode().boundsInRoot
     val slack = 0.5f
     assertTrue(
-        button.left >= window.left - slack && button.right <= window.right + slack &&
-            button.top >= window.top - slack && button.bottom <= window.bottom + slack,
+        button.left >= window.left - slack &&
+            button.right <= window.right + slack &&
+            button.top >= window.top - slack &&
+            button.bottom <= window.bottom + slack,
         "$where: \"${DayTexts.LOG_WORKOUT}\" ($button) is inside the window ($window)",
     )
     val centre = button.center
@@ -188,7 +190,10 @@ fun ComposeUiTest.assertLineClearOfLogWorkout(text: String) {
     assertEquals(1, lines.size, "\"$text\" is shown once")
     val line = lines.single().boundsInRoot
     val window = onNodeWithTag(TEST_WINDOW_TAG).fetchSemanticsNode().boundsInRoot
-    assertTrue(line.top >= window.top - 0.5f && line.bottom <= window.bottom + 0.5f, "the last line \"$text\" ($line) is inside the window ($window)")
+    assertTrue(
+        line.top >= window.top - 0.5f && line.bottom <= window.bottom + 0.5f,
+        "the last line \"$text\" ($line) is inside the window ($window)",
+    )
     val button = logWorkoutButtons().single().boundsInRoot
     assertTrue(!line.overlaps(button), "the last line \"$text\" ($line) is clear of \"${DayTexts.LOG_WORKOUT}\" ($button)")
 }
@@ -216,7 +221,10 @@ fun ComposeUiTest.scrollScreenToEnd(check: (where: String) -> Unit) {
     assertTrue(first != null, "the screen scrolls: a vertical scroll area has content beyond its window")
     val id = first.id
     fun node() = onAllNodes(SemanticsMatcher("node $id") { it.id == id }, useUnmergedTree = true)
-    fun position() = node().fetchSemanticsNodes().single().config[SemanticsProperties.VerticalScrollAxisRange].let { it.value() to it.maxValue() }
+    fun position() = node().fetchSemanticsNodes().single().config[SemanticsProperties.VerticalScrollAxisRange].let {
+        it.value() to
+            it.maxValue()
+    }
     check("at the start")
     var steps = 0
     while (position().let { it.first < it.second } && steps++ < 200) {

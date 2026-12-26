@@ -157,7 +157,11 @@ class FakeHistoryApi(
                             headers = json,
                         )
                         id != null && request.method == HttpMethod.Get && failWorkoutDetails ->
-                            respond("""{"code":"INTERNAL_ERROR","message":"the workout cannot be read"}""", HttpStatusCode.InternalServerError, json)
+                            respond(
+                                """{"code":"INTERNAL_ERROR","message":"the workout cannot be read"}""",
+                                HttpStatusCode.InternalServerError,
+                                json,
+                            )
                         id != null && request.method == HttpMethod.Get ->
                             workouts.firstOrNull { it.id == id }?.let { respond(ApiJson.encodeToString(it), headers = json) }
                                 ?: respond("""{"code":"NOT_FOUND","message":"no such workout"}""", HttpStatusCode.NotFound, json)

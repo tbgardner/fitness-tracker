@@ -23,7 +23,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.assertTitleBetweenArrow
 import io.github.tbgardner.fitness.acceptance.ui.support.buttonsInside
 import io.github.tbgardner.fitness.acceptance.ui.support.dayCellMatcher
 import io.github.tbgardner.fitness.acceptance.ui.support.dayCellParts
-import io.github.tbgardner.fitness.acceptance.ui.support.dayPanelShows
 import io.github.tbgardner.fitness.acceptance.ui.support.emptyMonthMessageShown
 import io.github.tbgardner.fitness.acceptance.ui.support.openDay
 import io.github.tbgardner.fitness.acceptance.ui.support.pressControl
@@ -39,7 +38,6 @@ import io.github.tbgardner.fitness.acceptance.ui.support.waitForDot
 import io.github.tbgardner.fitness.acceptance.ui.support.waitForMonth
 import io.github.tbgardner.fitness.acceptance.ui.support.workoutOfFortyExercises
 import io.github.tbgardner.fitness.acceptance.ui.support.workoutOn
-import io.github.tbgardner.fitness.acceptance.ui.support.FakeExercises
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -72,7 +70,10 @@ class CalendarHeaderUiTest {
         assertOrderedLeftToRight(HistoryTexts.WEEKDAYS)
         fun columnOf(isoDate: String, header: String) {
             val cell = onNode(dayCellMatcher(isoDate)).fetchSemanticsNode().boundsInRoot
-            val title = onAllNodes(androidx.compose.ui.test.hasText(header), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+            val title = onAllNodes(
+                androidx.compose.ui.test.hasText(header),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes().first().boundsInRoot
             assertTrue(
                 kotlin.math.abs(cell.center.x - title.center.x) <= cell.width / 2,
                 "$isoDate is in the column of \"$header\" (cell $cell, header $title)",
@@ -132,24 +133,34 @@ class CalendarHeaderUiTest {
         val next = arrowButtons("Next month")
         assertEquals(1, previous.size, "one button is read as \"Previous month\"")
         assertEquals(1, next.size, "one button is read as \"Next month\"")
-        assertTrue(previous.single().boundsInRoot.right <= next.single().boundsInRoot.left, "\"Previous month\" comes before \"Next month\"")
+        assertTrue(
+            previous.single().boundsInRoot.right <= next.single().boundsInRoot.left,
+            "\"Previous month\" comes before \"Next month\"",
+        )
     }
 
     // ---- CP-005/US-8.AC-2, AC-3: a month without a workout ------------------------------------------------------------------
 
     @Test
-    fun `tst_005_tc_8_2_1 an empty month says so without a button of its own and the screen has one Log workout button`() = runComposeUiTest {
-        // Given a user without a workout in March 2027
-        // When the calendar shows March 2027
-        startCalendarApp(FakeHistoryApi(), now = march2027)
-        waitForMonth("March 2027", "2027-03")
+    fun `tst_005_tc_8_2_1 an empty month says so without a button of its own and the screen has one Log workout button`() =
+        runComposeUiTest {
+            // Given a user without a workout in March 2027
+            // When the calendar shows March 2027
+            startCalendarApp(FakeHistoryApi(), now = march2027)
+            waitForMonth("March 2027", "2027-03")
 
-        // Then "No workouts this month" is shown without a button of its own
-        waitUntil("\"No workouts this month\" is shown", 5_000) { emptyMonthMessageShown() }
-        assertEquals(emptyList(), buttonsInside(NavigationTexts.EMPTY_MONTH).map { it.config }, "the empty month has no button of its own")
-        // and the screen has exactly one "Log workout" button
-        assertExactlyOneLogWorkoutButton()
-    }
+            // Then "No workouts this month" is shown without a button of its own
+            waitUntil("\"No workouts this month\" is shown", 5_000) { emptyMonthMessageShown() }
+            assertEquals(
+                emptyList(),
+                buttonsInside(NavigationTexts.EMPTY_MONTH).map {
+                    it.config
+                },
+                "the empty month has no button of its own",
+            )
+            // and the screen has exactly one "Log workout" button
+            assertExactlyOneLogWorkoutButton()
+        }
 
     @Test
     fun `tst_005_tc_8_3_1 an empty month still shows its days, weekday headers, title, arrows and legend`() = runComposeUiTest {
@@ -225,7 +236,7 @@ class CalendarHeaderUiTest {
         }
 
     @Test
-    fun `tst_005_tc_8_5_1 in the web app of 1280 by 800 the Log workout button stays at the bottom right and the last line scrolls clear of it`() =
+    fun `tst_005_tc_8_5_1 in the web app of 1280 by 800 the Log workout button stays at the bottom right, the last line is clear`() =
         runComposeUiTest {
             // Given a selected day with 40 exercises, so that the content scrolls, in the web app of 1280 × 800 px
             val api = FakeHistoryApi(workouts = mutableListOf(workoutOfFortyExercises(1, "2026-12-22")))
