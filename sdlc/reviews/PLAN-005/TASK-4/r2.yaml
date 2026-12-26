@@ -1,0 +1,98 @@
+id: REV-TASK-4-r2
+type: review
+task: PLAN-005/TASK-4
+change_request: "pull request #789"
+commit: "4b16d9d2e1546b31c440615adb9325fe1b6a746f"
+round: 2
+date: 2026-12-26
+packet: "aa2140161018284a288b128e34773b3db91254278ae8abb2d6b714a9817cd299"
+agents:
+  author: "coder@7 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme): success
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend): success; runs :shared:jvmTest :shared:testDebugUnitTest :shared:wasmJsNodeTest (pr-pipeline.yml:161). Kotlin (iOS): skipped (FLC-035, only on workflow_dispatch)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success; the task has no cases
+  contract: pass           # Acceptance gate: success
+  security_scan: pass      # no separate scan job reported; pr-pipeline: success
+  scope: pass              # sdlc validators (check_change.py): success; the diff touches only shared/** (COMP-1) and app/src/{common,android,ios,wasmJs}Main (COMP-2, COMP-3)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases: []           # the task's tests and writes_tests are empty
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/draft/DocumentDraftStore.kt:41-63: one JSON document per user, with format 1. A document with an unknown format, or one that can't be parsed or read, is removed. Every handler now catches Throwable (lines 44, 56, 79)"
+        - "shared/src/wasmJsMain/kotlin/io/github/tbgardner/fitness/shared/draft/DeviceDraftStore.wasmJs.kt:28-33: read catches the JS error of a switched-off localStorage and returns null; the key is fiare.drafts.<user id> (line 26)"
+        - "shared/src/androidMain/kotlin/io/github/tbgardner/fitness/shared/draft/DeviceDraftStore.android.kt:11,18-25: noBackupFilesDir/drafts, read and written through AtomicFile"
+        - "shared/src/iosMain/kotlin/io/github/tbgardner/fitness/shared/draft/DeviceDraftStore.ios.kt:41-48: Application Support, NSFileProtectionCompleteUntilFirstUserAuthentication, NSURLIsExcludedFromBackupKey"
+        - "LocalStorageDraftsTest.aFullOrSwitchedOffStorageDoesNotThrowAndTheDraftStaysInMemory now throws a real JavaScript error (LocalStorageDraftsTest.kt:54) and runs in :shared:wasmJsNodeTest, which passed"
+    - id: "ARCH-005 §3.1 (draft store: read, write, remove, clear; InMemoryDraftStore)"
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/draft/DraftStore.kt:8-41"
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/draft/WorkoutDraft.kt:52-70"
+        - "DraftStoreTest.atMostOneDraftOfEachKindPerUser, removeTakesAwayOnlyThatKind, clearRemovesOnlyThatUsersDrafts, anUnreadableDocumentIsIgnoredAndRemoved (JVM, Android unit and Node)"
+    - id: "ARCH-005 §9 (no email or token in a draft; no draft content logged)"
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:56-70: no email and no token fields"
+        - "The new code makes no log calls. DocumentDraftStore.kt:76-82 drops the exception, and LocalStorageDocuments drops the JS error (DeviceDraftStore.wasmJs.kt:30-32)"
+    - id: CP-005/NFR-4
+      verdict: met
+      evidence:
+        - "The store stays on the device. There is no network code in shared/.../draft/, and the JVM store is in memory only (DeviceDraftStore.jvm.kt:4)"
+    - id: "Task: App() gets the store as a parameter, with the platform's store as its default"
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:49 (draftStore = rememberDeviceDraftStore()), provided as LocalDraftStore"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/DraftStorage.kt:13-16, with actuals in androidMain, iosMain and wasmJsMain"
+  resolves:
+    - F-1    # read catches Throwable in LocalStorageDocuments and in DocumentDraftStore.load; the test's fake throws a real JS error
+    - F-2    # Android read calls AtomicFile.readFully without the exists() check and maps FileNotFoundException to null
+  findings:
+    - id: F-3
+      severity: note
+      about: "DocumentDraftStore.kt:42-47; DeviceDraftStore.ios.kt:35-38"
+      text: >-
+        Carried from round 1. On iOS, any read exception still deletes the document, and that includes a read before the
+        first unlock. This is not a defect now, because no screen reads the store yet. The workout keeper's task should
+        read only after the device has been unlocked.
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "DocumentDraftStore.kt:33-39"
+      text: >-
+        Carried from round 1. File I/O blocks the caller's dispatcher while the Mutex is held. The workout keeper should
+        call the store from Dispatchers.Default or IO.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "WorkoutDraft.kt; DocumentDraftStore.kt:23"
+      text: >-
+        Carried from round 1. Putting format on the document instead of on each draft fits SA-7, because nobody outside
+        the store sees the document. Defaults aren't written, so changing one later would change what an old document
+        means.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "DocumentDraftStore.kt:44,56,79"
+      text: >-
+        The common code now catches Throwable, so on the JVM and Android it also swallows Errors such as
+        OutOfMemoryError. No suspension point is inside these blocks, so no CancellationException is swallowed. This is
+        acceptable for a store that must never throw, and it is the fix round 1 suggested.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
