@@ -97,7 +97,9 @@ object ScreenLabels {
     fun muscleGroup(group: MuscleGroup) = group.name.lowercase().replaceFirstChar { it.uppercase() }
 
     const val DELETE_ACCOUNT = "Delete account"
-    const val CONFIRM_YOUR_EMAIL = "Confirm your email"
+
+    /** The field of the deletion confirmation (ARCH-004 §3.2; replaces "Confirm your email"). */
+    const val TYPE_DELETE_TO_CONFIRM = "Type DELETE to confirm"
     const val CONFIRM_DELETION = "Confirm deletion"
 
     /** The heading of the deletion confirmation (SA-1, for DES-001 §3.2's next version). */

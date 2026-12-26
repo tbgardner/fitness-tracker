@@ -1,0 +1,84 @@
+id: REV-TASK-36-r1
+type: review
+task: PLAN-004/TASK-36
+change_request: "pull request #762"
+commit: "f0fbc6bb736efe709fee0b300036d4af35041de2"
+round: 1
+date: 2026-12-26
+packet: "65ad56285b962b90d5370362137caa2f151e196d9eb484fc80cbd6fb85ae4837"
+agents:
+  author: "coder@7 (packet b9b0b0785ff3a16f72ec888ecadf60395363fce48fa4bdc97d9b47c924bfcb08)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin lint; Release lanes (ubuntu-latest): success
+  tests: pass              # Kotlin unit tests; Acceptance tests (compile all levels, helper, ui); Workflows and release scripts (actionlint, shellcheck, release gate test, Secret scan (fixtures)): success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success; the task has no cases
+  contract: pass           # sdlc validators job (contracts/ equal their approved artifacts): success
+  security_scan: pass      # sdlc validators job, step "Secret scan (tracked files)": success
+  scope: pass              # diff touches only .github/** (COMP-11); no acceptance test changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers list is empty
+  test_cases: []           # the task has no tests or writes_tests
+  architecture_conformance:
+    - id: ARCH-004/D-9
+      verdict: met
+      evidence:
+        - ".github/scripts/check-secrets.sh:14 PEM private-key header (matches BEGIN PRIVATE KEY, RSA, EC, OPENSSH, ENCRYPTED)"
+        - ".github/scripts/check-secrets.sh:15 Google client secret GOCSPX- followed by 20 or more characters"
+        - ".github/scripts/check-secrets.sh:17-18,28 Apple keyId (10 capitals or digits) and a privateKey value in one file"
+        - ".github/scripts/check-secrets.sh:16 JWT (eyJ.eyJ.signature)"
+        - ".github/scripts/check-secrets.sh:22 reads only `git ls-files -z`; :21 prints file and pattern, never the match"
+        - ".github/workflows/pr-pipeline.yml:97-98 runs in the sdlc job, which has no `if:` and so runs on every pull request; pipeline job 'sdlc validators': success"
+        - ".github/workflows/pr-pipeline.yml:412-414 fixture test in the delivery job; .github/workflows/pr-pipeline.yml:397 both scripts in the shellcheck list; job 'Workflows and release scripts': success"
+        - "Local run: test-check-secrets.sh 14 ok, exit 0; check-secrets.sh on the 1142 tracked files: no secret found (about 9 s)"
+        - "Verifies CP-004/NFR-2 through ARCH-004 §8 (the new secret-check script in the pipeline)"
+  findings:
+    - id: F-1
+      severity: minor
+      about: ".github/scripts/check-secrets.sh:17-18 (Apple key id next to a private key)"
+      text: "The Apple rule only knows the D-9 JSON field names `keyId` and `privateKey`. Env-style names (`APPLE_KEY_ID=ABCDE12345` with `APPLE_PRIVATE_KEY=MIG...`, the key body without its PEM header) pass the scan; I confirmed this with a made-up input in a temporary repository. A .p8 key with its header is still caught by the PEM rule, so the remaining gap is small."
+      suggestion: "Make the key-name match case-insensitive and allow an optional prefix and `_` (for example `[A-Za-z_]*key_?id` / `[A-Za-z_]*private_?key` with grep -i), and add a fixture for the env form."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: ".github/scripts/check-secrets.sh:16 (JWT)"
+      text: "The JWT pattern needs 10 or more characters after the second dot, so an unsigned JWT (`eyJ...eyJ...` followed by an empty signature) is not flagged. Such a token can't be used as a credential against a verifier that checks signatures, so the risk is low."
+      suggestion: "Allow an empty signature part (`\\.[A-Za-z0-9_-]*`), or record the choice under Other choices."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: ".github/scripts/test-check-secrets.sh:18"
+      text: "The check that the script 'never prints the matched text' only looks for the whole fixture content in the output. A script that printed just the secret part (the GOCSPX-... value, for example) would still pass this test."
+      suggestion: "Also look for a distinctive part of each secret (the filler, for example) in the output."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: ".github/workflows/pr-pipeline.yml:94-98"
+      text: "The new step sits between the PLAN-002/TASK-14 comment and the theme step that comment explains. That comment now reads as if it were about the secret scan, and the secret scan step has no PLAN-004/TASK-36 reference."
+      suggestion: "Put the secret-scan step and its comment (with the PLAN-004/TASK-36 and D-9 reference) above the TASK-14 comment."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: ".github/scripts/check-secrets.sh:25-28"
+      text: "If grep itself fails on a tracked file (exit 2, for example an unreadable file), that file is counted as clean without any message. This is unlikely on a fresh checkout. Files that are binary or empty are also skipped (:24), so a key stored inside a binary file is not scanned."
+      suggestion: "Optionally report a grep exit of 2 and exit 2 from the script."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Other choices (SA-7) in the change request"
+      text: "How the coder read 'an Apple key id next to a private key' (same file) and 'GOCSPX-…' (20 or more characters) are reasonable SA-7 choices inside COMP-11. They also keep the documents that mention `GOCSPX-…` from being flagged. No open question is needed."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

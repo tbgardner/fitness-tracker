@@ -27,7 +27,7 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
       `fitness-${environmentName}-account-deletion-start-failed`,
       `fitness-${environmentName}-api-5xx-rate`,
       `fitness-${environmentName}-api-latency`,
-      ...(environmentName === 'prod' ? ['fitness-prod-mail-forwarder-errors'] : []),
+      ...(environmentName === 'prod' ? ['fitness-prod-mail-forwarder-errors'] : ['fitness-dev-test-provider-cap-reached']),
     ].sort());
     for (const alarm of alarms) {
       expect(alarm.Properties.AlarmActions).toEqual([topic]);
@@ -64,6 +64,32 @@ describe.each(['dev', 'prod'] as const)('observability of %s', (environmentName)
       Statistic: 'Sum',
       Threshold: 0,
       EvaluationPeriods: 1,
+    });
+  });
+
+  // PLAN-004/TASK-37 (ARCH-004 D-8, §11.2): a metric filter on the stand-in's cap line and one alarm, in dev only.
+  test('alarms when the stand-in reaches its monthly cap, in dev only', () => {
+    if (environmentName === 'prod') {
+      expect(template.findResources('AWS::Logs::MetricFilter')).toEqual({});
+      expect(JSON.stringify(template.toJSON())).not.toContain('test-provider-cap');
+      return;
+    }
+    const logGroup = stack.getLogicalId(stack.testProvider!.logGroup.node.defaultChild as never);
+    template.hasResourceProperties('AWS::Logs::MetricFilter', {
+      LogGroupName: { Ref: logGroup },
+      FilterPattern: '"test provider: cap reached"',
+      MetricTransformations: [
+        { MetricNamespace: 'Fitness', MetricName: 'TestProviderCapReached', MetricValue: '1', DefaultValue: 0 },
+      ],
+    });
+    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+      AlarmName: 'fitness-dev-test-provider-cap-reached',
+      Namespace: 'Fitness',
+      MetricName: 'TestProviderCapReached',
+      Statistic: 'Sum',
+      Threshold: 0,
+      EvaluationPeriods: 1,
+      AlarmActions: [topic],
     });
   });
 

@@ -618,3 +618,108 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51839086783
   status: to_confirm
   risk: failing tests
+- id: D-47
+  at: '2026-12-25T21:30:01Z'
+  kind: gate_approval
+  subject: FLC-075 v1
+  text: 'approved by the AI gate in place of the tech_lead: I checked the record against the Fast lane rules 1–7, the fastlane
+    card''s Musts and the template. I checked the diff (app/build.gradle.kts, TestProviders.kt, BuildConfigurationTest.kt)
+    line by line against task.change. All three files are in the paths of COMP-2 and COMP-3, and neither component is review:
+    human. The type, maintenance, is right: nothing reads the new values yet and there are no artifact changes. Every eligibility
+    check holds, because ARCH-004 §3.1, D-7 and D-8 already name AuthDomain, the redirect addresses and testProviders. The
+    values come from stack outputs, not secrets, so the change adds no cost, account, secret or platform setting. Verified
+    here: the generated BuildConfigurationValues.kt holds "true" only for -Pfitness.testProviders=true ("false" for TRUE or
+    no property) and holds the given authDomain and redirectUrl values, or "" without them. BuildConfigurationTest passes
+    on iosSimulatorArm64Test (2 tests, 0 failures). Approved.'
+  link: sdlc/reviews/gates/FLC-075-v1-r1.yaml
+  status: to_confirm
+  task: TASK-14
+- id: D-48
+  at: '2026-12-25T21:35:15Z'
+  kind: flc_done
+  subject: FLC-075
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: BuildConfigurationTest passes in :app:wasmJsBrowserTest,
+    without TASK-14''s work; The generated BuildConfigurationValues.kt holds TEST_PROVIDERS = "true" with -Pfitness.testProviders=true,
+    and "false" with another value or without the property; The generated file holds the values of -Pfitness.authDomain and
+    -Pfitness.redirectUrl, and "" without them; Lint and all existing tests pass; sdlc validators pass; With main merged into
+    TASK-14''s branch, BuildConfigurationTest still passes there, and TASK-14 meets its item "a prod build has no testProviders
+    setting; a dev build can set it" by pointing at BuildConfigurationTest and at the line of its own dev-stack-properties.sh
+    that passes the property; Q-TASK-14-1 is closed on PLAN-004/TASK-14''s change request as resolved by FLC-075'
+  link: '#757 merged (1d40cae)'
+  status: to_confirm
+- id: D-49
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-1 — SA-4 — kept the old constructor of RequestAccountDeletion (it ignores `accounts`),
+    so that tests/acceptance-helper's stand-in compiles. A fast-lane change should move it to the new constructor and then
+    remove the old one.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-50
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-2 — SA-3 — the 202 answer carries appleAccessRemoved:false until PLAN-004/TASK-30 adds
+    the revoker.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-51
+  at: '2026-12-25T22:16:08Z'
+  kind: decision
+  subject: PLAN-004/TASK-17
+  text: (standing answer) Q-TASK-17-3 — SA-2 — the 422 CONFIRMATION_MISMATCH message is "Invalid input"; the Architecture
+    gives no specific message.
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+- id: D-52
+  at: '2026-12-25T22:16:08Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-17
+  text: two AI reviews approved it instead of you, because the Plan asks for two AI reviewers
+  link: https://github.com/tbgardner/fitness-tracker/pull/760
+  status: to_confirm
+  risk: sensitive code
+- id: D-53
+  at: '2026-12-25T23:12:45Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-36
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/762
+  status: to_confirm
+  risk: sensitive code
+- id: D-54
+  at: '2026-12-25T23:12:45Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-1
+  text: 'MS-1 on dev: TC-2.4.2 fails: tst_004_tc_2_4_2_aProviderAccountSeesNoneOfAnotherProviderAccountsData[jvm] [fail] (run
+    51857245624); TC-5.4.1 fails: tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[choose to go
+    back, sign in again][jvm] [fail] (run 51857245624); tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations[close
+    the app, sign in again][jvm] [fail] (run 51857245624); no result: TC-1.3.1, TC-2.3.1, TC-4.1.1, TC-4.2.1, TC-4.4.2, TC-4.6.1,
+    TC-5.1.1, TC-5.2.1, TC-5.3.1, TC-6.1.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/51857245624
+  status: to_confirm
+  risk: failing tests
+- id: D-55
+  at: '2026-12-25T23:55:53Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-37
+  text: two AI reviews approved it instead of you, because type infra
+  link: https://github.com/tbgardner/fitness-tracker/pull/768
+  status: to_confirm
+  risk: sensitive code
+- id: D-56
+  at: '2026-12-26T05:13:24Z'
+  kind: gate_approval
+  subject: PLAN-004 v5
+  text: 'approved by the AI gate in place of the tech_lead: v5 differs from the approved v4 only in the header (version 5,
+    draft, approval cleared), a changelog entry and a may_change list on TASK-19 (contracts/theme.yaml, contracts/sources.yaml,
+    contracts/README.md, .github/scripts/generate-theme.py), the form of the answer to Q-TASK-19-1 that the changelog records.
+    All four paths are owned by COMP-11 in sdlc/scope.yaml (contracts/**, .github/**), none is protected or an acceptance-test
+    path (conventions: Task execution, may_change rule), and COMP-11 carries no review: human, so TASK-19''s review: ai is
+    unchanged. The paths follow from the approved UXD-004-theme.yaml header and contracts/README.md''s own rule. No behaviour,
+    case, dependency or cost is added; the view was regenerated. Approve.'
+  link: sdlc/reviews/gates/PLAN-004-v5-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-19
