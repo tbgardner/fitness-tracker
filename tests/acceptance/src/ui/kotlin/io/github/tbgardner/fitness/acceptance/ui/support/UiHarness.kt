@@ -34,6 +34,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.App
+import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.allStringResources
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -133,15 +134,37 @@ fun ComposeUiTest.setAppContent(
     }
 }
 
-/** The one place that calls the app root; it passes `allowWide` (D-4). */
+/**
+ * The one place that calls the app root; it passes `allowWide` (D-4) and, for a [FakeCognitoClient], its provider call
+ * (PLAN-004/TASK-20, SA-6: before, every press on a provider button failed, whatever outcome the test set).
+ */
 @Composable
 private fun AppUnderTest(cognito: CognitoClient, api: FitnessApiClient, allowWide: Boolean, clock: Clock?, timeZone: TimeZone?) {
+    val provider = (cognito as? FakeCognitoClient)?.providerSignIn ?: ProviderSignInLauncher.Unavailable
     when {
-        clock != null && timeZone != null ->
-            App(cognitoClient = cognito, apiClient = api, clock = clock, timeZone = timeZone, allowWide = allowWide)
-        clock != null -> App(cognitoClient = cognito, apiClient = api, clock = clock, allowWide = allowWide)
-        timeZone != null -> App(cognitoClient = cognito, apiClient = api, timeZone = timeZone, allowWide = allowWide)
-        else -> App(cognitoClient = cognito, apiClient = api, allowWide = allowWide)
+        clock != null && timeZone != null -> App(
+            cognitoClient = cognito,
+            apiClient = api,
+            clock = clock,
+            timeZone = timeZone,
+            allowWide = allowWide,
+            providerSignIn = provider,
+        )
+        clock != null -> App(
+            cognitoClient = cognito,
+            apiClient = api,
+            clock = clock,
+            allowWide = allowWide,
+            providerSignIn = provider,
+        )
+        timeZone != null -> App(
+            cognitoClient = cognito,
+            apiClient = api,
+            timeZone = timeZone,
+            allowWide = allowWide,
+            providerSignIn = provider,
+        )
+        else -> App(cognitoClient = cognito, apiClient = api, allowWide = allowWide, providerSignIn = provider)
     }
 }
 
