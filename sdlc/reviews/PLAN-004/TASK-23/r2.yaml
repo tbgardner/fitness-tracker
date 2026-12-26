@@ -1,0 +1,95 @@
+id: REV-TASK-23-r2
+type: review
+task: PLAN-004/TASK-23
+change_request: "pull request #750"
+commit: "c2d36b1c50bfbb4428c54ef48dad7b066a4caa8b"
+round: 2
+date: 2026-12-26
+packet: "74c304fa1db2f5ada44cdd0e7306ca4566a0db7f847c8884c6b8dee082901c9d"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend): success
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui): success. The integration level runs against dev in the post-deployment job and was not run on this change request.
+  cases: pass              # Acceptance gate: success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # The diff touches only tests/acceptance/src/integration/** (COMP-11) and no implementation code
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # covers is empty (a test task)
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "JoinAccountsTest.tst_004_tc_3_1_1_aVerifiedPasswordAccountIsJoinedByAGoogleSignin (JoinAccountsTest.kt:48)"
+        - "Data: the JOINED_GOOGLE fixed account and Deadlift 1 x 5 at 100 kg (JoinSupport.kt:43)"
+        - "Then: the session has the password account's sub and shows the Deadlift workout (JoinSupport.kt:63-65). This is the 'no second account' proof per TST-004/Q-2. The TestGoogle identity is linked (JoinAccountsTest.kt:62-63). GET /profile answers 200, so no notice step is shown (JoinAccountsTest.kt:65)."
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "JoinAccountsTest.tst_004_tc_3_2_1_aVerifiedPasswordAccountIsJoinedByAnAppleSignin (JoinAccountsTest.kt:70)"
+        - "JOINED_APPLE, not hidden. Same sub and workout, TestApple identity linked (JoinAccountsTest.kt:81-83)."
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "JoinAccountsTest.tst_004_tc_3_3_1_thePasswordStillLogsInToTheJoinedAccount (JoinAccountsTest.kt:88)"
+        - "Joined by Google (JoinAccountsTest.kt:92-95). Then a password login, with the same sub and workout (JoinAccountsTest.kt:98-103)."
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "DroppedSignUpTest.tst_004_tc_3_4_1_aGoogleSigninDropsAnUnverifiedSignupAndDoesNotGetIntoIt (DroppedSignUpTest.kt:118)"
+        - "Data: 'Attacker-Pass-1', victim as user+newuser-victim@example.com, PENDING asserted (DroppedSignUpTest.kt:35,97-107)"
+        - "Then: the dropped sub is gone. The session is in the new TestGoogle_ user, which has no privacy version, and GET /profile answers 403 PRIVACY_NOTICE_REQUIRED (DroppedSignUpTest.kt:123-135)."
+        - "Opt-in: runs only with ACCEPTANCE_DEV_DESTRUCTIVE=true (DroppedSignUpTest.kt:89-92). The source set uses JUnit 4 (build.gradle.kts:381-420), so Assume skips it."
+    - id: TC-3.4.2
+      verdict: proven
+      evidence:
+        - "DroppedSignUpTest.tst_004_tc_3_4_2_theDroppedSignupsPasswordAndCodeLetNobodyIn (DroppedSignUpTest.kt:139)"
+        - "Starts from the TC-3.4.1 state. The password login and the old code both return Failure and leave no session (DroppedSignUpTest.kt:145-153)."
+    - id: TC-3.5.1
+      verdict: proven
+      evidence:
+        - "JoinAccountsTest.tst_004_tc_3_5_1_anAppleSigninOnAGoogleAccountsVerifiedEmailLandsInTheSameAccount (JoinAccountsTest.kt:107)"
+        - "BOTH, with Apple on the same verified address, not hidden. Same sub and workout, TestApple identity linked (JoinAccountsTest.kt:116-127)."
+    - id: TC-7.3.1
+      verdict: proven
+      evidence:
+        - "JoinAccountsTest.tst_004_tc_7_3_1_aHiddenAppleEmailMakesASecondAccountAndLeavesThePasswordAccountAsItWas (JoinAccountsTest.kt:132)"
+        - "The notice step answers 403, then is accepted with 200. The session has a different sub. The new account has no workouts in 2025-02-01..2025-04-03 (the API's 62-day window around the workout day) and no personal records at all (JoinAccountsTest.kt:155-159; FitnessApiClient.kt:116). The password account keeps its sub and workout and has no linked identity (JoinAccountsTest.kt:162-166)."
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "Join (c): same sub plus a linked identity (JoinAccountsTest.kt:61-63, 81-83, 124-127). Drop (d): DroppedSignUpTest.kt:123-135. Hidden email matches nothing: JoinAccountsTest.kt:152-166."
+    - id: D-8
+      verdict: met
+      evidence:
+        - "The new-user scenario is opt-in (DroppedSignUpTest.kt:86-92), so a deploy job adds no billed user (resolves F-1)."
+        - "The leftover stand-in user is deleted only through requestAccountDeletion, with no direct-delete fallback, and deleteIfExists is removed (DroppedSignUpTest.kt:63-81). This follows the recorded answer to Q-TASK-23-1."
+        - "The deletion writes its DELETED# unit once TASK-30 is merged; recordDeletion has no caller in backend main yet. PLAN-004/TASK-38, which turns the switch on, depends on TASK-30, so no counted run happens before that."
+  findings:
+    - id: F-6
+      severity: note
+      about: "DroppedSignUpTest.kt:72-75"
+      text: "The timeout check in the polling loop is split over three lines (`if (start.elapsedNow() >` / `2.minutes` / `)`), which is hard to read. It is probably ktlint's wrapping."
+      suggestion: "Put the threshold in a local value (for example `val limit = 2.minutes`) so the condition fits on one line."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
+  - F-3
+  - F-4
+  - F-5
