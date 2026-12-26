@@ -128,6 +128,7 @@ class SaveInBackgroundUiTest {
 
     @Test
     fun `tst_005_tc_3_3_2 a date only the server refuses leaves the day Not saved and opens with the date message`() = runComposeUiTest {
+        // TST-005 TC-3.3.2
         // Given a workout that passes the checks on the device, but whose date the server refuses as in the future
         val api = DraftApi().also { it.saveBehaviour = ApiBehaviour.Fails(HttpStatusCode.UnprocessableEntity, "FUTURE_DATE") }
         openApp(api)
