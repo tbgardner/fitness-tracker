@@ -984,3 +984,19 @@ entries:
   link: sdlc/reviews/gates/FLC-078-v1-r1.yaml
   status: to_confirm
   task: TASK-13
+- id: D-74
+  at: '2026-12-26T07:00:29Z'
+  kind: flc_done
+  subject: FLC-078
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: resetProviderUserData accepts new.provider1
+    and returning-google as TestGoogle, new.apple and returning-apple as TestApple, and refuses any other pair (HelperServiceTest);
+    resetProviderNotice still refuses the two returning accounts (HelperServiceTest); The local stand-in clears the data of
+    the same four accounts and keeps the users (InMemoryApiTest); :acceptance-helper-server:test, :acceptance-helper-client:jvmTest
+    and ktlint of both modules pass, without TASK-13''s work; test-wait-for-dev-accounts.sh passes: a later run waits for
+    an earlier one, an earlier run doesn''t wait for a later one, and the time-out fails and names the run; actionlint, shellcheck
+    and the deploy gate''s checks pass in the pull-request pipeline; sdlc validators pass; With main merged into TASK-13''s
+    branch, the Givens of TC-2.1.1 (returning-google) and TC-2.2.1 (returning-apple) call helper.resetProviderUserData(...)
+    on the browser and the Android row, and the cases pass or fail for another reason; Q-TASK-13-2 and Q-TASK-13-3 are closed
+    on PLAN-004/TASK-13''s change request as resolved by FLC-078'
+  link: '#795 merged (abd5d28)'
+  status: to_confirm
