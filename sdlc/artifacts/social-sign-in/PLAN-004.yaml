@@ -1489,7 +1489,8 @@ tasks:
   description: On Android open the authorize address in a Custom Tab (androidx.browser, added with a comment in gradle/libs.versions.toml) and
     receive the fiare://auth/callback through an intent filter; on iOS use ASWebAuthenticationSession with the scheme fiare, not ephemeral, and
     register the scheme in Info.plist. Each platform passes its sheet (the Custom Tab or ASWebAuthenticationSession) as the ProviderSheet when it creates ProviderSignIn. Closing the sheet is ProviderCancelled on both. Cancel and failure return to the screen the user started
-    from with the messages of §3.2 on all platforms.
+    from with the messages of §3.2 on all platforms. The Custom Tab shares the browser's cookies, so the Android test setup (BlackboxApp.kt, acceptance support)
+    also clears the browser's data before each case; else a case meets the Cognito session of the one before it.
   covers:
   - CP-004/US-1.AC-1
   - CP-004/US-1.AC-2
@@ -1537,7 +1538,7 @@ tasks:
   - CP-004/US-7
   definition_of_done:
   - 'Test cases pass: TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1, TC-2.4.1, TC-4.3.1, TC-4.4.1'
-  - TC-7.1.1 passes only with TASK-41 (its second sign-in needs the start page of ARCH-004 D-11); on Android another case can meet the session of the case before it until then
+  - On Android each case starts without a browser session of an earlier case; BlackboxApp.kt clears the data of the browser that shows the sheet, next to the app's own data
   - The cases pass on the browser and on the Android emulator, with a screenshot per case; the iOS rows are the PM's manual check (TST-004/Q-3)
   - The dependency is named with a comment naming this task (CON/P-3)
   - The iOS app builds (the pull-request pipeline job, when started by hand)
@@ -1839,7 +1840,9 @@ tasks:
   context:
   - UXD-004 §3
   - UXD-004-theme.yaml
+  - ARCH-004 §3
   - ARCH-004 §3.1
+  - ARCH-004 §3.2
   - ARCH-004 §4 D-11
   - ARCH-004 §4 D-7
   - ARCH-004 §9
@@ -1967,5 +1970,6 @@ changelog:
   author: AI (Claude, project thread)
   change: 'Follows ARCH-004 v5 and TST-004 v5 (D-11: every provider sign-in ends the previous Cognito session first). New TASK-41 (MS-2, after
     TASK-33) builds the start page, the sign-out address and the begin address. TC-7.1.1 and CP-004/US-7.AC-1 move from TASK-33 to TASK-41,
-    because the second sign-in of the case needs the page. No other task changed, none removed or renumbered. v5 was approved on 2026-12-26 by
+    because the second sign-in of the case needs the page. TASK-33 also clears the browser''s data before each Android case (BlackboxApp.kt), so no
+    case meets the session of an earlier one. No other task changed, none removed or renumbered. v5 was approved on 2026-12-26 by
     AI gate (gate-reviewer@3, claude-opus-5-5)'
