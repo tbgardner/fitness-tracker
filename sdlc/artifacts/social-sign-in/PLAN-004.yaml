@@ -1,11 +1,11 @@
 id: PLAN-004
 type: plan
 title: Fiare — sign in with Apple and Google
-version: 7
+version: 8
 status: approved
 parents:
 - id: ARCH-004
-  version: 6
+  version: 7
 - id: TST-004
   version: 5
 - id: UXD-004
@@ -1348,6 +1348,7 @@ tasks:
   description: 'In requestAccountDeletion add the AppleAccessRevoker of D-6: read Apple''s id from the account''s identities (AP-6), read the
     stored token, sign the client secret from fiare/identity/apple and call Apple''s revoke endpoint; the 202 body (always false since TASK-17)
     now says appleAccessRemoved true or false; any failure never stops the deletion; the token item is deleted with the account in both cases.
+    The deletion function reads the account''s identities itself (AdminGetUser, the lookup of AP-6) when the payload carries no Apple id, and deletes Apple''s token item before it removes the account: token, profile, partition, account last. If the account is already gone (UserNotFoundException on a repeated run) it skips that step; if the read or the DeleteItem fails it throws, so Lambda retries and the dead-letter queue catches a run that keeps failing. Its role gets cognito-idp:AdminGetUser on its stack''s pool only (ARCH-004 §9), with a CDK test.
     In dev the deletion function also records a DELETED item for a test-provider user (AP-7). Grants as ARCH-004 §9 lists them.'
   covers:
   - CP-004/US-6.AC-3
@@ -1386,8 +1387,10 @@ tasks:
   - 'Test cases pass: TC-6.3.2, TC-6.5.1, TC-7.2.1'
   - 'Unit tests of the revoker with a faked Apple: 200 is removed, a missing token or an error is not removed, and the token item is deleted in
     both cases'
+  - 'Unit tests of the deletion function: a payload without an Apple id for a linked account still deletes the token item; a failed identity
+    read throws and deletes neither the data nor the account; a repeated run after the account is gone does not fail'
   - No token, client secret or email is logged
-  - The CDK test of grants lists them by role, key and secret
+  - The CDK test of grants lists them by role, key and secret, and shows the deletion function has cognito-idp:AdminGetUser on its stack's pool only
   - Lint, type checks and existing tests pass
   - sdlc validators pass
 - id: TASK-31
@@ -1977,3 +1980,7 @@ changelog:
   date: '2026-12-26'
   author: Claude (planning agent, sdlc/run revise), for the tech lead
   change: 'Parent ARCH-004 v5 -> v6, from TASK-29''s Q-TASK-29-3. The answer: option (a), run the inbound federation handler in the test JVM; a fast-lane change in COMP-11 adds projects.backend to the acceptance tests and a PutItem grant on APPLETOKEN#* to the test role, and ARCH-004 §9 lists the grant. TASK-29: description says that after the change is merged it merges origin/main, implements FederationTrigger.invoke as a harness fix and runs TC-1.5.2 against dev. TASK-30 and TASK-41 name §9 in their context and need no change. No task added, removed or renumbered, and no dependency, case, scope or acceptance criterion moved. v6 was approved on 2026-12-26 by AI gate (gate-reviewer@3, claude-opus-5-5)'
+- version: 8
+  date: '2026-12-26'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: 'Parent ARCH-004 v6 -> v7, from TASK-30''s Q-TASK-30-2. The answer: option B, the deletion function reads the account''s identities itself (AdminGetUser) when the payload carries no Apple id and deletes Apple''s token item before it removes the account; ARCH-004 §9 gives the function AdminGetUser on its pool and §5.3 AP-6 lists it as a user. TASK-30: description and definition of done say so (read, skip on a gone account, throw on failure; three unit tests; CDK test of the grant). No task added, removed or renumbered, and no dependency, case, scope or acceptance criterion moved. v7 was approved on 2026-12-26 by AI gate (gate-reviewer@3, claude-opus-5-5)'
