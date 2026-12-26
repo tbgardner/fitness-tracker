@@ -50,6 +50,9 @@ class ProviderAccount(
 
     fun accountId(): String = if (newUser) "newuser-$key" else email().substringBefore('@').replace('+', '.')
 
+    /** The user name Cognito makes for it: `TestGoogle_<id>` or `TestApple_<id>` (ARCH-004 D-8). */
+    val userName: String get() = "${provider.identityProvider}_${accountId()}"
+
     /** The email Cognito gets from the provider: the typed one, or for "Hide my email" the relay address. */
     fun shownEmail(): String = if (hideEmail) "${accountId()}@privaterelay.example.com" else email()
 
@@ -75,6 +78,9 @@ object ProviderAccounts {
             returningGoogle, returningApple, hiddenApple, joinedGoogle, joinedApple, bothGoogle, bothApple, newProvider1, newApple,
             unverified,
         )
+
+    /** The accounts of the notice step (ARCH-004 D-8, 7 and 8): the only ones the helper resets to "not accepted" (FLC-077). */
+    val noticeStep: List<ProviderAccount> = listOf(newProvider1, newApple)
 
     private fun newUser(key: String, provider: StandInProvider, hide: Boolean = false) =
         ProviderAccount(key, provider, "user@example.com", hideEmail = hide, newUser = true)

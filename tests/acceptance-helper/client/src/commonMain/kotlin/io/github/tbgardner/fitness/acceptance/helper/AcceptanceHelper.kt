@@ -115,6 +115,23 @@ class AcceptanceHelper(private val host: String = defaultHelperHost, private val
         return response.code ?: throw AcceptanceHelperException("no access code in the response")
     }
 
+    /**
+     * Resets the notice-step provider account [accountId] of [provider] to "not accepted" (FLC-077, ARCH-004 D-8), so its next sign-in
+     * meets the notice step: its accepted privacy-notice version and its profile go, the account stays. Returns how many of the two were
+     * removed; 0 when the account has no user yet. The helper refuses every account but [ProviderAccounts.noticeStep].
+     */
+    suspend fun resetProviderNotice(provider: StandInProvider, accountId: String): Int =
+        resetProvider(HelperProtocol.OP_RESET_PROVIDER_NOTICE, provider, accountId)
+
+    /** [resetUserData] for a notice-step provider account (FLC-077): the same accounts as [resetProviderNotice]. */
+    suspend fun resetProviderUserData(provider: StandInProvider, accountId: String): Int =
+        resetProvider(HelperProtocol.OP_RESET_PROVIDER_USER_DATA, provider, accountId)
+
+    private suspend fun resetProvider(op: String, provider: StandInProvider, accountId: String): Int {
+        val response = call(HelperRequest(op, provider = provider.identityProvider, accountId = accountId))
+        return response.removed ?: throw AcceptanceHelperException("no result in the response")
+    }
+
     private suspend fun call(request: HelperRequest): HelperResponse {
         val line = exchange(HelperProtocol.json.encodeToString(HelperRequest.serializer(), request))
         val response = HelperProtocol.json.decodeFromString(HelperResponse.serializer(), line)

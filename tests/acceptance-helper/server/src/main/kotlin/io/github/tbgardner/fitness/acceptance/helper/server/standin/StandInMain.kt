@@ -71,6 +71,7 @@ fun main() {
             { email, password -> cognito.prepareFixedAccount(email, password, HelperProtocol.FIXED_ACCOUNT_PRIVACY_VERSION) },
             { state.signUps },
             { providers.accessCode },
+            api::resetProviderNotice,
         )
 
     val executor = Executors.newVirtualThreadPerTaskExecutor()

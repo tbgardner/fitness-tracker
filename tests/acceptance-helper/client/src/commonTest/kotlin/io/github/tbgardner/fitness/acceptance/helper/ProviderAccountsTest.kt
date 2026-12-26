@@ -13,6 +13,14 @@ class ProviderAccountsTest {
     }
 
     @Test
+    fun `the notice-step accounts have the user names Cognito makes`() {
+        assertEquals(
+            listOf("TestGoogle_new.provider1.fixed-new-provider1", "TestApple_new.apple.fixed-new-apple"),
+            ProviderAccounts.noticeStep.map { it.userName },
+        )
+    }
+
+    @Test
     fun `the hidden Apple address is on example com and new-user ids carry no fixed tag`() {
         assertEquals("hidden.apple.fixed-hidden-apple@privaterelay.example.com", ProviderAccounts.hiddenApple.shownEmail())
         assertEquals("newuser-victim", ProviderAccounts.newUsers.first().accountId())
