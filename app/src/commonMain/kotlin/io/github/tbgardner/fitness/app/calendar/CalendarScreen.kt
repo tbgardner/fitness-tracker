@@ -101,6 +101,7 @@ internal fun CalendarScreen(
     onDay: (LocalDate?) -> Unit,
     wide: Boolean = false,
     cache: DayWorkoutCache = remember { DayWorkoutCache() },
+    startText: String = ScreenLabels.LOG_WORKOUT,
 ) {
     val today = LocalClock.current.now().toLocalDateTime(LocalTimeZone.current).date
     var month by remember { mutableStateOf(LocalDate(today.year, today.month, 1)) }
@@ -132,7 +133,7 @@ internal fun CalendarScreen(
     }
 
     if (wide) {
-        WideCalendar(apiClient, cache, loaded, summaries, selected, onOpenWorkout, onLogWorkout, monthSection)
+        WideCalendar(apiClient, cache, loaded, summaries, selected, onOpenWorkout, onLogWorkout, monthSection, startText)
         return
     }
     monthSection()
@@ -212,6 +213,7 @@ private fun WideCalendar(
     onOpenWorkout: (String) -> Unit,
     onLogWorkout: () -> Unit,
     monthSection: @Composable () -> Unit,
+    startText: String,
 ) {
     val dayWorkouts = summaries.filter { it.localDate == selected }
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -227,7 +229,7 @@ private fun WideCalendar(
                     // The one "Log workout" button, at the bottom right of the panel, outside its scrolling content (CP-005/US-8.AC-5).
                     Box(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                         StartButton(
-                            ScreenLabels.LOG_WORKOUT,
+                            startText,
                             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                             onClick = onLogWorkout,
                         )

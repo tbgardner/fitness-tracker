@@ -22,6 +22,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -162,7 +163,7 @@ class DeleteAccountTest {
     }
 
     private suspend fun ComposeUiTest.openConfirmation(client: CognitoClient, api: DeletionApi) {
-        setContent { App(cognitoClient = client, apiClient = api.client) }
+        setContent { App(cognitoClient = client, apiClient = api.client, draftStore = InMemoryDraftStore()) }
         onNode(hasSetTextAction() and hasText("Email")).performTextInput("user@example.com")
         onNode(hasSetTextAction() and hasText("Password")).performTextInput("Lift2026")
         press("Log in")

@@ -12,5 +12,5 @@ import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 @Composable
 internal expect fun rememberDeviceDraftStore(): DraftStore
 
-/** The draft store of the app. No screen reads it yet; the workout keeper of ARCH-005 §3.1 will. */
+/** The draft store of the app. Read and written by the workout keeper of ARCH-005 §3.1. */
 internal val LocalDraftStore = compositionLocalOf<DraftStore> { InMemoryDraftStore() }

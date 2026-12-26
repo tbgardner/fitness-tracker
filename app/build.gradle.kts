@@ -128,6 +128,8 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.compose.ui.test)
             implementation(libs.ktor.client.mock)
+            // PLAN-005/TASK-29: the workout keeper's tests call its suspending store functions.
+            implementation(libs.kotlinx.coroutines.test)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
