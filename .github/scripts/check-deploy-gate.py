@@ -173,6 +173,8 @@ def decide(path, scenario):
         "needs.changes.outputs.class": s["class"],
         "inputs.deploy_prod": s["deploy_prod"],
         "inputs.override_reason": s["override_reason"],
+        # PLAN-004/TASK-14: the manual run that deploys dev's web app with the real providers; absent in older scenarios
+        "inputs.dev_web_real_providers": s.get("dev_web_real_providers", False),
     }
     for job, result in s["results"].items():
         ctx[f"needs.{job}.result"] = result
