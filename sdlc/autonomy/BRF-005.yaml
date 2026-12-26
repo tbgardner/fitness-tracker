@@ -454,3 +454,38 @@ entries:
     as resolved by FLC-077'
   link: '#902 merged (da07237)'
   status: to_confirm
+- id: D-39
+  at: '2026-12-26T20:20:08Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-31
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/HistoryScreens.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/905
+  status: to_confirm
+  risk: sensitive code
+- id: D-40
+  at: '2026-12-26T20:20:08Z'
+  kind: decision
+  subject: PLAN-005/TASK-31
+  text: 'Q-TASK-31-1: - **Q-TASK-31-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests], changes_artifact:
+    none): `EditWorkoutUiTest` tc_10_1_2 fails once a saved workout shows its unsaved-changes line and "Discard changes".
+    Options: - **A (I recommend this):** edit `EditWorkoutUiTest.kt:99-104` so `editRepsMessages` ignores those two texts,
+    and keep the UXD behaviour. In that edit, change `val editRepsMessages = newMessagesAfter {…}` to `newMessagesAfter {…}
+    - setOf("This workout has unsaved changes.", "Discard changes")`. - **B:** show the line and the button on every saved
+    workout, even without — decided: Option A. In tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/history/EditWorkoutUiTest.kt,
+    test tc_10_1_2 (lines 99-104), subtract the two texts of a saved workout with unsaved changes from the edit-side set:
+    `val editRepsMessages = newMessagesAfter { replaceValue(repsField, "101"); saveWorkout() } - setOf("This workout has unsaved
+    changes.", UnsavedChangesTexts.DISCARD_CHANGES)`. Use the existing constant from support/UnsavedChangesScreens.kt for
+    "Discard changes" (or the literal if the object''s name differs), and the UXD-005 §5 / ARCH-005 §3.2 literal for the line.
+    Leave every other line and assertion as it is, including `assertEquals(logRepsMessages, editRepsMessages, ...)`, the updateCalls
+    checks and both FUTURE_DATE checks. The app keeps the UXD-005 §3 behaviour: the line and "Discard changes" show only once
+    there are unsaved changes. After the fast-lane change, TASK-31''s agent reruns tc_10_1_2 together with its own cases..
+    Why: TC-10.1.2 asks only that a blocked save shows the same messages as logging. The unsaved-changes line and button are
+    not save messages. They are the approved state of a changed saved workout (UXD-005 §3, ARCH-005 §3.2), which a new workout
+    can''t have. Leaving them out keeps every check the case asks for. Rejected: B (show the line and the button on every
+    saved workout): goes against UXD-005 §3 and breaks TC-1.5.3. Filtering the texts inside the shared helper newMessagesAfter:
+    changes what a support function measures for every caller, a wider change than one test needs, and not a harness defect
+    under SA-6.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/905
+  status: to_confirm
+  risk: unsettled question
