@@ -1,0 +1,108 @@
+id: REV-TASK-19-r2
+type: review
+task: PLAN-005/TASK-19
+change_request: "pull request #824"
+commit: "d865351883554e5e7c4a5a0e4ec5bdd4420a97c9"
+round: 2
+date: 2026-12-26
+packet: "3f58e529856417397cd2b0d06454972d730fb2419a64af5fd47170a6b161a058"
+agents:
+  author: "coder@7 (packet 2613169cd32f2a0eec7dc697ea96d0a861534ea20b29882b8cf3db0e7e0b428a)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # acceptance gate, contract level: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; c728b92..d865351 touches two doc comments in app/ only
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-4.AC-11
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseCard.kt:58 (custom = source == CUSTOM)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:94-97 (cardGroups adds \" · Custom\")"
+        - "ExerciseCardsUiTest.tst_005_tc_4_11_1 (unchanged since round 1)"
+    - id: CP-005/US-6.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseCard.kt:38-67"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:101-106"
+        - "ExerciseCardsUiTest.tst_005_tc_6_1_1"
+    - id: CP-005/US-6.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseCard.kt:54"
+        - "ExerciseCardsUiTest.tst_005_tc_6_2_1"
+    - id: CP-005/US-6.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExercisePicker.kt:86 (filterExercises unchanged)"
+        - "ExerciseCardsUiTest.tst_005_tc_6_3_1"
+    - id: CP-005/US-6.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:132 (clearAndSetSemantics {})"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseCard.kt:49,67"
+        - "ExerciseCardsUiTest.tst_005_tc_6_4_1"
+  test_cases:
+    - id: TC-4.11.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.tst_005_tc_4_11_1: ui level, case data and assertions checked in round 1; unchanged"
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.tst_005_tc_6_1_1: both examples, texts and pixels; unchanged"
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.tst_005_tc_6_2_1: My Row back/arms; unchanged"
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.tst_005_tc_6_3_1: search \"squat\" and filter Chest; unchanged"
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.tst_005_tc_6_4_1: texts == [name, groups line], labels == []; unchanged"
+  architecture_conformance:
+    - id: D-8
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:68-94 (one fixed set of shapes, front and back)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:101-106 (theme colours, secondary_opacity, neutral)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:132 (hidden from the accessibility tree)"
+        - "Match with the UXD-005 mockups accepted by the recorded answer to Q-TASK-19-2, option (a) (tbgardner, 2026-12-26T10:17:32Z)"
+    - id: "ARCH-005 §3.2 Exercise picker card and details button"
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:94-97"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseCard.kt:67,73-79"
+  findings:
+    - id: F-7
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:64"
+      text: "The corrected KDoc line is about 160 characters, longer than the lines around it. ktlint passed, so this is style only."
+      suggestion: "Optionally rewrap it in a later change."
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Carried from round 1 (F-4, F-5, F-6)"
+      text: "Q-TASK-19-1 option (a) and Q-TASK-19-2 option (a) are listed for the human to confirm. The harness fix in ExerciseScreens.openDetailsOf is support code only, and it makes the review human. 'Create exercise' with a plus icon (UXD-005 §3) is still not built, and no task covers it."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]
