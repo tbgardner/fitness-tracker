@@ -4,7 +4,7 @@ id: FLC-080
 version: 1
 type: maintenance          # test tooling only; no product code or behaviour changes
 title: "Let the helper tell whether a new-user provider account exists, and clear the hidden Apple account's data"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-26: #826 merged (1c7c646)
 resolves_questions: [PLAN-004/Q-TASK-25-3, PLAN-004/Q-TASK-25-1]
 origin: >
   Two questions of PLAN-004/TASK-25 (change request #825), both needs_change_in COMP-11 and blocking: yes.

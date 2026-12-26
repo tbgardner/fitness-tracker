@@ -1151,3 +1151,21 @@ entries:
   link: sdlc/reviews/gates/FLC-080-v1-r1.yaml
   status: to_confirm
   task: TASK-25
+- id: D-87
+  at: '2026-12-26T10:30:28Z'
+  kind: flc_done
+  subject: FLC-080
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: providerUserExists answers true or false
+    for each of the six accounts of ProviderAccounts.newUsers, and refuses every other pair of provider and account id without
+    asking the user pool (HelperServiceTest); In dev the operation makes one AdminGetUser call with <identityProvider>_<accountId>
+    and no other call; UserNotFoundException is false (HelperServiceTest); The local stand-in answers true while the user
+    exists and false after it is removed (InMemoryApiTest); resetProviderUserData accepts hidden-apple as TestApple; resetProviderNotice
+    still refuses it (HelperServiceTest); the user is kept (InMemoryApiTest); :acceptance-helper-server:test, :acceptance-helper-client:jvmTest
+    and ktlint of both modules pass, without TASK-25''s work; sdlc validators pass; With main merged into TASK-25''s branch,
+    tst_004_tc_5_5_1 confirms with helper.providerUserExists(...) that the notice-delete user exists at the notice step, and
+    after the choice polls until it is gone, with a bounded timeout; the case passes or fails for another reason; With main
+    merged into TASK-25''s branch, the Given of tst_004_tc_7_1_1 calls helper.resetProviderUserData(...) for hidden-apple
+    on the browser and on Android; the case passes or fails for another reason; Q-TASK-25-3 and Q-TASK-25-1 are closed on
+    PLAN-004/TASK-25''s change request as resolved by FLC-080'
+  link: '#826 merged (1c7c646)'
+  status: to_confirm
