@@ -723,3 +723,69 @@ entries:
   status: to_confirm
   risk: changed planning documents
   task: TASK-19
+- id: D-57
+  at: '2026-12-26T05:39:50Z'
+  kind: decision
+  subject: PLAN-004/TASK-19
+  text: (standing answer) SA-3 — `ProviderSignInLauncher.Unavailable` is the default until the platform tasks pass a real
+    call.
+  link: https://github.com/tbgardner/fitness-tracker/pull/773
+  status: to_confirm
+- id: D-58
+  at: '2026-12-26T05:39:50Z'
+  kind: decision
+  subject: PLAN-004/TASK-19
+  text: (standing answer) SA-6 — the harness fix above.
+  link: https://github.com/tbgardner/fitness-tracker/pull/773
+  status: to_confirm
+- id: D-59
+  at: '2026-12-26T05:39:50Z'
+  kind: decision
+  subject: PLAN-004/TASK-19
+  text: (standing answer) SA-7 — any provider error other than "cancelled" shows the failed message; the button content starts
+    at the left with a 16 dp padding.
+  link: https://github.com/tbgardner/fitness-tracker/pull/773
+  status: to_confirm
+- id: D-60
+  at: '2026-12-26T05:39:50Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-19
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/AuthScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/773
+  status: to_confirm
+  risk: sensitive code
+- id: D-61
+  at: '2026-12-26T05:39:50Z'
+  kind: decision
+  subject: PLAN-004/TASK-19
+  text: 'Q-TASK-19-1: - **Q-TASK-19-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): `check_change.py` fails
+    on `.github/scripts/generate-theme.py`, `contracts/README.md`, `contracts/sources.yaml` and `contracts/theme.yaml`. UXD-004-theme.yaml
+    says this task makes those changes, but they are COMP-11''s paths. Options: (1) a fast-lane change lands the four files
+    in COMP-11, and this branch then merges `origin/main` (recommended); (2) the human accepts the four files in this change
+    request; (3) the task moves to COMP-11 or the COMP-11 paths are added to it (a Plan change). — decided: Option 3, in its
+    may_change form. The planning agent drafts a new version of PLAN-004 that adds `may_change: [''contracts/theme.yaml'',
+    ''contracts/sources.yaml'', ''contracts/README.md'', ''.github/scripts/generate-theme.py'']` to TASK-19, with a comment
+    naming UXD-004-theme.yaml''s header as the reason. TASK-19''s components stay [COMP-2, COMP-3]. Nothing else in the Plan
+    changes. Once that version is approved, the TASK-19 agent changes no code. It keeps commit 28632a8 as it is, including
+    the four files, and runs check_change.py again; the check should pass. Then it updates the change request description:
+    list the four paths as allowed by may_change (PLAN-004 new version), and close Q-TASK-19-1 as resolved by that Plan version..
+    Why: The approved UXD-004-theme.yaml says the task that builds the buttons makes these four edits. The generator in generate-theme.py
+    and the generated Theme.kt (COMP-2), plus AppThemeProvider.kt and the font, must change together, or the pipeline''s theme
+    check and the build break. may_change is the mechanism check_change.py and conventions offer for exactly this, and PLAN-003
+    already uses it. It is the smallest change and can be undone. Rejected: (1) Fast-lane change in COMP-11 first: generate-theme.py
+    alone would make main''s Theme.kt differ from a fresh generation, and its output (FontRole.ProviderTitle) needs the COMP-2
+    changes too. The fast-lane change would then carry most of the task. (2) The human accepts the files: that merges past
+    a failing check_change.py, which makes a check easier to pass than its rule. (3a) Moving the task to COMP-11 or adding
+    COMP-11 to its components: much wider than the four files the UX design names.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/773
+  status: to_confirm
+  risk: unsettled question
+- id: D-62
+  at: '2026-12-26T05:39:50Z'
+  kind: dev_tests
+  subject: PLAN-004/MS-3
+  text: 'MS-3 on dev: TC-6.3.2 fails: tst_004_tc_6_3_2_afterDeletionFiareNoLongerStoresARefreshTokenForTheAppleAccount[jvm]
+    [fail] (run 51867415463); no result: TC-1.3.1, TC-5.6.1'
+  link: https://github.com/tbgardner/fitness-tracker/actions/runs/51867415463
+  status: to_confirm
+  risk: failing tests
