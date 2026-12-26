@@ -123,7 +123,11 @@ class AcceptanceHelper(private val host: String = defaultHelperHost, private val
     suspend fun resetProviderNotice(provider: StandInProvider, accountId: String): Int =
         resetProvider(HelperProtocol.OP_RESET_PROVIDER_NOTICE, provider, accountId)
 
-    /** [resetUserData] for a notice-step provider account (FLC-077): the same accounts as [resetProviderNotice]. */
+    /**
+     * [resetUserData] for the provider account [accountId] of [provider] (FLC-077, FLC-078): removes its workouts and custom exercises,
+     * never the user. Returns how many items were removed; 0 when the account has no user yet. The helper refuses every account but
+     * [ProviderAccounts.userDataReset], which holds more accounts than [resetProviderNotice] accepts.
+     */
     suspend fun resetProviderUserData(provider: StandInProvider, accountId: String): Int =
         resetProvider(HelperProtocol.OP_RESET_PROVIDER_USER_DATA, provider, accountId)
 

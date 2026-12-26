@@ -21,6 +21,19 @@ class ProviderAccountsTest {
     }
 
     @Test
+    fun `the user-data reset is for the notice-step and the returning accounts`() {
+        assertEquals(
+            listOf(
+                "TestGoogle_new.provider1.fixed-new-provider1",
+                "TestApple_new.apple.fixed-new-apple",
+                "TestGoogle_returning.google.fixed-returning-google",
+                "TestApple_returning.apple.fixed-returning-apple",
+            ),
+            ProviderAccounts.userDataReset.map { it.userName },
+        )
+    }
+
+    @Test
     fun `the hidden Apple address is on example com and new-user ids carry no fixed tag`() {
         assertEquals("hidden.apple.fixed-hidden-apple@privaterelay.example.com", ProviderAccounts.hiddenApple.shownEmail())
         assertEquals("newuser-victim", ProviderAccounts.newUsers.first().accountId())
