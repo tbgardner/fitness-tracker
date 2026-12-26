@@ -433,6 +433,9 @@ jobs:
         run: .github/scripts/test-check-secrets.sh
       - name: Stored-data check of the CDK diff (fixtures)
         run: .github/scripts/test-check-cdk-diff.py
+      # PLAN-005/TASK-3 (ARCH-005 D-8): the theme generator's block muscle_picture, also a missing value.
+      - name: Theme generator (tests)
+        run: .github/scripts/test-generate-theme.py
 
   # FLC-018 (conventions: pipeline and release changes are proven in the pipeline): the release lanes on both release runners,
   # with the Ruby and the locked gems of release.yml. No secrets, no environment, no upload keystore.

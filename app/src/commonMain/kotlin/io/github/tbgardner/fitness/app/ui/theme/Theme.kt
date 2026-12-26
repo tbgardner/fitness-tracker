@@ -137,6 +137,12 @@ object AppTheme {
     val touchTargetMin: Dp = 48.dp
     val todayRing: Dp = 2.dp
     val dot: Dp = 6.dp
+
+    /** The muscle picture on an exercise card (UXD-005 6, ARCH-005 D-8): its height, the grey of every part the exercise
+     *  does not work, and the opacity of the secondary muscle group (the main one is drawn at full strength). */
+    val musclePictureHeight: Dp = 84.dp
+    val musclePictureNeutral = Color(0xFF3A414C)
+    const val musclePictureSecondaryOpacity = 0.42f
 }
 
 /** Screens read the theme through this local (DES-002 D-2). */
