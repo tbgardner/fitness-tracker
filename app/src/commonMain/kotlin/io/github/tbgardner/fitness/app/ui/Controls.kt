@@ -399,12 +399,13 @@ fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
  * placed by the caller outside the scrolling area.
  */
 @Composable
-fun StartButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun StartButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .heightIn(min = MinTouchTarget)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .background(AccentColour, PillCorner)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center,
     ) {

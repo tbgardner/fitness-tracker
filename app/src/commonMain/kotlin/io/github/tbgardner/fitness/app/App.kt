@@ -16,6 +16,7 @@ import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
 import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
+import io.github.tbgardner.fitness.app.workouts.asWorkoutServer
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.AuthResult
@@ -61,7 +62,8 @@ fun App(
                     SessionState.SignedOut -> ScreenFrame { AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() }) }
                     is SessionState.SignedIn -> {
                         // The keeper of the unfinished workout lives above the screens, one per signed-in user (ARCH-005 D-6).
-                        val keeper = remember(current.userId, draftStore) { WorkoutKeeper(current.userId, draftStore) }
+                        val keeper =
+                            remember(current.userId, draftStore) { WorkoutKeeper(current.userId, draftStore, apiClient.asWorkoutServer()) }
                         DisposableEffect(keeper) { onDispose { keeper.close() } }
                         DisposableEffect(sessionEnd) {
                             sessionEnd.started()

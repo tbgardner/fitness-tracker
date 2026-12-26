@@ -117,6 +117,8 @@ internal fun LogWorkoutScreen(
     onCoversNavigation: (Boolean) -> Unit = {},
     keeper: WorkoutKeeper? = null,
     onDiscarded: () -> Unit = {},
+    // A new workout's save was handed to the keeper (ARCH-005 D-6); told the workout's day, so that the calendar shows it.
+    onSaving: (LocalDate) -> Unit = { onSaved() },
 ) {
     val excludeWorkoutId = existing?.id
     val clock = LocalClock.current
@@ -155,6 +157,9 @@ internal fun LogWorkoutScreen(
         onCoversNavigation(picking)
         onDispose { onCoversNavigation(false) }
     }
+    // A workout that was "Not saved" and is opened again says so, until it is changed (CP-005/US-3.AC-3, AC-7).
+    val reopened = remember { if (existing == null) keeper?.unsaved?.takeIf { it.state == UnsavedState.NotSaved } else null }
+    var notSavedLine by remember { mutableStateOf(reopened != null) }
     var saving by remember { mutableStateOf(false) }
     var problems by remember { mutableStateOf(emptyList<WorkoutProblem>()) }
     var failure by remember { mutableStateOf<SaveFailure?>(null) }
@@ -171,6 +176,7 @@ internal fun LogWorkoutScreen(
 
     // What the screen said about the workout no longer holds once it is changed.
     fun changed() {
+        notSavedLine = false
         problems = emptyList()
         failure = null
         full = null
@@ -210,7 +216,16 @@ internal fun LogWorkoutScreen(
         draft.exercises.forEach { entry -> entry.sets.forEach { it.saveTried = true } }
         problems = draft.problems(clock.now())
         offerDelete = existing != null && draft.exercises.isEmpty()
-        if (problems.isEmpty()) draft.toInput()?.let(::send)
+        if (problems.isEmpty()) {
+            val moment = draft.performedAt()
+            if (kept != null && moment != null && kept.save(draft)) {
+                // The calendar comes first; the request runs in the keeper, which leaving this screen can't cancel (D-6).
+                gone.value = true
+                onSaving(moment.localDate)
+            } else if (kept == null) {
+                draft.toInput()?.let(::send)
+            }
+        }
     }
 
     if (confirmingDelete && existing != null) {
@@ -246,6 +261,14 @@ internal fun LogWorkoutScreen(
         return
     }
 
+    if (notSavedLine) {
+        // For a date only the server refused, the existing message about the date instead (ARCH-005 §3.2).
+        if (reopened?.errorCode == ErrorCode.FUTURE_DATE.name) {
+            ProblemMessage(WorkoutProblem.FutureDate)
+        } else {
+            Message(Res.string.workout_error_not_saved, isError = true)
+        }
+    }
     LabelledField(
         ScreenLabels.DATE_AND_TIME,
         draft.dateTime,
