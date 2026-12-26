@@ -1,0 +1,156 @@
+id: REV-TASK-30-r1
+type: review
+task: PLAN-005/TASK-30
+change_request: "pull request #897"
+commit: "e37cee3bb06f7d260c966cbc1f3998904c8122cd"
+round: 1
+date: 2026-12-26
+packet: "d2466cae62eb268908a480cf914c649e05bde2adc357b3bf2b55f0c8e88deffc"
+agents:
+  author: "coder@7 (Claude Agent SDK / Claude Sonnet 5.5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend)
+  tests: pass              # Kotlin unit tests; Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra)
+  contract: pass           # Acceptance gate (contract)
+  security_scan: pass      # pr-pipeline: success (no separate scan job is listed in the results)
+  scope: pass              # Which parts changed: success; harness fix limited to acceptance_support (support/**)
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-3.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:221 (keeper.save, then onSaving before any request answers)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:473 (cell label part Saving / Not saved, with a shape mark)"
+        - "SaveInBackgroundUiTest.tst_005_tc_3_1_1"
+    - id: CP-005/US-3.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutKeeper.kt finish(): kept = null, store.remove, lastSaved, savedCount++"
+        - "CalendarScreen.kt:129 (month reloaded behind the shown data), CalendarScreen.kt:150-158 (answer shown on its day without another request)"
+        - "WorkoutKeeperTest: a save is written as saving before the request, and removed once the server confirms"
+        - "ComeBackE2eTest.tst_005_tc_3_2_1 (e2e; run by the post-deployment job)"
+    - id: CP-005/US-3.AC-3
+      verdict: not_met
+      evidence:
+        - "Phone layout met: CalendarScreen.kt:182 DayItems, UnsavedWorkoutCard.kt; LogWorkoutScreen.kt:264 message"
+        - "Wide layout not met with no connection: CalendarScreen.kt:320, see F-1"
+        - "SaveInBackgroundUiTest.tst_005_tc_3_3_1 (both rows), tst_005_tc_3_3_2, tst_005_tc_3_3_3 (both rows)"
+    - id: CP-005/US-3.AC-4
+      verdict: not_met
+      evidence:
+        - "WorkoutKeeper.kt:208 retry() resends the same draft and id"
+        - "Phone layout met: SaveInBackgroundUiTest.tst_005_tc_3_4_1"
+        - "Wide layout: Try again is not reachable when the month fails to load, see F-1"
+    - id: CP-005/US-3.AC-6
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt load() starts check(); WorkoutKeeper.kt:233 getWorkout with the draft's id, same content means saved, otherwise notSaved"
+        - "CalendarScreen.kt:150 (the listed copy is filtered by the shared id)"
+        - "SaveInBackgroundUiTest.tst_005_tc_3_6_1 (both rows); WorkoutKeeperTest: a draft found saving at the start ..."
+    - id: CP-005/US-3.AC-7
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:75 (text), SignedInShell.kt:184 and CalendarScreen.kt:279 (enabled = !keeper.saving); Controls.kt StartButton clickable(enabled)"
+        - "SaveInBackgroundUiTest.tst_005_tc_3_7_1, tst_005_tc_3_7_2"
+    - id: CP-005/US-3.AC-9
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt: month and selected from initialDay; SignedInShell.kt onSaving sets returnedTo"
+        - "SaveInBackgroundUiTest.tst_005_tc_3_9_2"
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_1_1 (ui; NeverAnswers server, 1 s limit, cell part Saving)"]
+    - id: TC-3.2.1
+      verdict: proven
+      evidence: ["ComeBackE2eTest.tst_005_tc_3_2_1 in e2eBrowser and e2eAndroid (e2e, written by the test task; asserts the mark is gone, the Legs dot, 5 × 100 and an enabled Log workout); not run by the PR pipeline, the post-deployment job runs it"]
+    - id: TC-3.3.1
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_3_1 the device has no connection ...", "SaveInBackgroundUiTest.tst_005_tc_3_3_1 the server answers with an error ..."]
+    - id: TC-3.3.2
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_3_2 (422 FUTURE_DATE; date message and entries after Open workout)"]
+    - id: TC-3.3.3
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_3_3 reps 0 with weight 100 ...", "SaveInBackgroundUiTest.tst_005_tc_3_3_3 a date and time of tomorrow ..."]
+    - id: TC-3.4.1
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_4_1 (phone layout)"]
+    - id: TC-3.6.1
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_6_1 ... the server stored ...", "SaveInBackgroundUiTest.tst_005_tc_3_6_1 ... never arrived ..."]
+    - id: TC-3.7.1
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_7_1"]
+    - id: TC-3.7.2
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_7_2"]
+    - id: TC-3.9.2
+      verdict: proven
+      evidence: ["SaveInBackgroundUiTest.tst_005_tc_3_9_2"]
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt:191 save(): written as saving before the request; SAVE_LIMIT 15 s at WorkoutKeeper.kt:221; failure gives notSaved with the error code"
+        - "WorkoutKeeper.kt:233 start check with getWorkout; WorkoutKeeper.kt:165 no edit while saving; one save at a time (save() returns false)"
+        - "Keeper created above the screens in App.kt; CalendarScreen.kt:150 shows the workout once by id"
+        - "The calendar-side states of D-6 are incomplete on the wide layout: F-1"
+    - id: D-1
+      verdict: met
+      evidence: ["shared/.../FitnessApiClient.kt createWorkout(CreateWorkoutInputDto); WorkoutKeeper.kt save() sends stored.workoutId; WorkoutKeeperTest Try again sends the same id"]
+    - id: CP-005/BR-6
+      verdict: met
+      evidence: ["retry() resends the same id (WorkoutKeeper.kt:208); WorkoutKeeperTest: a failed save ... Try again sends the same id"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "CP-005/US-3.AC-3, US-3.AC-4; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:320"
+      text: "On the wide layout, DayPanel shows nothing unless the month's list loaded (`loaded !is Loaded.Workouts || !daySelected -> Unit`). Without a connection, the calendar shown after Save workout is a new composition: it requests listWorkouts, the request fails, and loaded becomes Failed. So on the web's wide layout the 'Not saved' card, 'Try again' and 'Open workout' never appear, and the same happens while the save is Saving and the list is still loading. The phone layout renders DayItems whatever 'loaded' is (CalendarScreen.kt:182), so it works there. The UI tests fail only the save and run the phone layout, so they don't show this."
+      suggestion: "Render the unsaved workout's card in DayPanel whatever 'loaded' is (when Loading or Failed too), and add a unit or ui test in the app's own tests for the wide layout with listWorkouts failing."
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "UXD-005 §5 (Saving); app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/UnsavedWorkoutCard.kt:107"
+      text: "The approved UXD-005 §5 says the saving ring turns, and stands still only when the device asks for reduced motion. The change draws a ring that never moves and lists this as 'Decided by the agent (to confirm)' (Q-TASK-30-1), saying no artifact change is needed. That isn't so: a static ring departs from an approved design, and no standing answer covers it (SA-7 is only for choices nobody outside the task sees)."
+      suggestion: "Either animate the ring and keep it still under reduced motion (an expect/actual inside COMP-1 is in the task's paths), or raise Q-TASK-30-1 as a real open question with changes_artifact: [UXD-005] and blocking: yes, so the PM decides. The second option would make this finding wait on that question."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:59; WorkoutKeeper.kt:134, 247"
+      text: "recoveredDay is a plain var. It is set when check() finishes, and that happens after the server answers, so after 'ready' has already turned true. remember(keeper.ready) reads it at that moment, gets null, and nothing triggers a new read. So the 'recovered day is selected' path never runs in the app. The Change proposal doesn't ask for that selection, either."
+      suggestion: "Remove recoveredDay and the recovered state, or make it snapshot state if the selection is wanted, and list it as a choice to confirm."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ARCH-005 D-6 'After a lost answer'; WorkoutKeeper.kt track()"
+      text: "Editing a 'Not saved' draft turns it back into an editing draft, so keeper.unsaved becomes null. If the lost answer's copy is on the server, the calendar then shows that copy as saved while the button says 'Continue workout'. D-6's 'shown once' still holds while the draft is notSaved. This is outside the cases; it is recorded here for a later task."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "UXD-005 §3 'Calendar, saving'; CalendarScreen.kt DayCell"
+      text: "UXD-005 §3 says the ring is drawn 'in place of the dots'. The mark is drawn after the dots of the day's other saved workouts. On a day where only the unsaved workout exists, the two readings look the same."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Harness fix, tests/acceptance/src/ui/.../support/{DraftHarness,HistoryScreens,WorkoutScreens}.kt (commit 98660b3)"
+      text: "I checked the harness fix. It changes only support code (acceptance_support). The fakes now decode CreateWorkoutInputDto, and DraftApi stores a workout under the sent id and replaces an earlier one with that id, as ARCH-005 D-1 describes. No test, case data or assertion changed, and no case becomes easier to pass. sdlc/scope.yaml marks such a fix as 'review becomes human'."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
