@@ -1,0 +1,138 @@
+id: REV-TASK-14-r1
+type: review
+task: PLAN-004/TASK-14
+change_request: "pull request #759"
+commit: "2c22793dc6b7124d0901f405eac97034cc0d7528"
+round: 1
+date: 2026-12-25
+packet: "da3a47201fd038060ae1e0eced887de271a8ad3c7bfc570f7ced2884a28e9610"
+agents:
+  author: "coder@7 (packet 82a4ee6856671d5987d94cc93a2804457c3f8a2c2f4135d02c4cde4a463cc999)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme); Kotlin (iOS) skipped
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra)
+  contract: pass           # Acceptance gate (contract)
+  security_scan: pass      # no separate job reported; pr-pipeline success
+  scope: pass              # Which parts changed: success; the diff touches only COMP-11 paths and no acceptance tests
+  sdlc_validators: pass    # sdlc validators: success; also CDK synth and diff, Workflows and release scripts (actionlint, shellcheck, release gate test), Kotlin lint, Release lanes: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # the task covers no AC
+  test_cases: []            # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: ARCH-004/D-7
+      verdict: met
+      evidence:
+        - "infra/lib/config.ts:61 MOBILE_REDIRECT_ADDRESS = 'fiare://auth/callback'"
+        - "infra/lib/config.ts:63-65 webRedirectAddress -> https://dev.fiare.app/ and https://fiare.app/ (same derivation as the web client's callback, infra/lib/fitness-stack.ts:112 and infra/lib/web-hosting/fitness-web-hosting.ts:125); no localhost"
+        - ".github/workflows/deploy.yml:208,215 and :515,522 pass the web root address to the web builds"
+        - ".github/scripts/dev-stack-properties.sh:20 and .github/scripts/release-prepare.sh:35 pass the mobile callback to the mobile builds"
+        - "infra/test/app-redirects.test.ts (2 tests)"
+        - "Reviewer ran bin/app-redirects.ts dev|prod|foo locally: correct JSON and exit 2 for an unknown environment"
+    - id: ARCH-004/D-1
+      verdict: met
+      evidence:
+        - "The existing client ids are still passed (deploy.yml:203 WebAppClientId; dev-stack-properties.sh:16 mobileAppClientId); the auth domain is added next to them"
+    - id: "ARCH-004 §3.1 Configuration"
+      verdict: unclear
+      evidence:
+        - "AuthDomain is read with output() like ApiUrl (deploy.yml:206, :513) and put in dev-stack.json and prod-stack.json (deploy.yml:226, :533); TestProviderUrl in dev-stack.json (deploy.yml:226). No secret is read"
+        - "testProviders: only dev-stack-properties.sh:21 sets it (apps under test); release-prepare.sh and the deployed web builds don't; BuildConfigurationTest.aBuildWithoutTheSettingsHasNoTestProvidersAndEmptyAddresses (app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/BuildConfigurationTest.kt:20) proves the default is false"
+        - "Unclear only because of F-2 (the deployed dev web app, which the browser e2e tests use, has no testProviders)"
+    - id: "ARCH-004 §10"
+      verdict: unclear
+      evidence:
+        - "§10.1 step 7 met: no new secret or variable"
+        - "'apps built with testProviders for tests' vs the deployed dev web app: see F-2"
+  findings:
+    - id: F-1
+      severity: blocking
+      about: ".github/workflows/deploy.yml:208, :515, :227-229, :534-536; .github/scripts/dev-stack-properties.sh:19-21; .github/scripts/release-prepare.sh:34-35"
+      text: >-
+        The change edits how the apps are built and deployed, but no pull-request check runs the changed parts
+        (conventions, Task execution, 'Pipeline and release changes are proven in the pipeline'). The deploy jobs run
+        only on main. actionlint and shellcheck lint the code without running the new `npx ts-node bin/app-redirects.ts`
+        command, the `jq -s add` merge or the new jq lines. dev-stack-properties.sh isn't even shellchecked. jest tests
+        the config functions, not the script. A broken command or path would first show up in a real dev or prod deploy.
+      suggestion: >-
+        Add a pull-request check with no secrets, for example a step in the infra or delivery job that:
+        (1) runs `npx ts-node --prefer-ts-exts bin/app-redirects.ts dev` and `prod` from infra/ and checks the JSON;
+        (2) runs the deploy step's `jq -s 'add'` merge on a sample cdk-outputs file;
+        (3) runs dev-stack-properties.sh on the resulting sample dev-stack.json and checks that the
+        -Pfitness.authDomain, -Pfitness.redirectUrl=fiare://auth/callback and -Pfitness.testProviders=true lines are there;
+        (4) runs release-prepare.sh gradle-properties on a sample prod-stack.json (with GITHUB_REF_NAME and HOME set to
+        temporary values) and checks that fitness.authDomain and fitness.redirectUrl are there and fitness.testProviders
+        is absent. Point (4) also proves the DoD item 'a prod build has no testProviders setting' on the real release path.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: ".github/workflows/deploy.yml:207-216 (Build the web app for dev); Q-TASK-14-2"
+      text: >-
+        The coder put Q-TASK-14-2 under 'Decided by the agent (to confirm)' and picked (b): the deployed dev web app gets
+        no testProviders setting. Approved sources disagree on this. TST-004's e2e strategy asks for 'a dev build that has
+        testProviders on' for 'a browser and the Android emulator in every post-deployment run'. The browser e2e tests
+        open the deployed dev web app (tests/acceptance/build.gradle.kts:14, acceptance.webAppUrl). ARCH-004 §10 says 'apps
+        built with testProviders for tests'. But D-8 and §10.2 keep the real providers in the dev pool for manual
+        checks on the dev web app, and a build without testProviders uses them. One deployed dev web app can't serve
+        both. With (b), the browser e2e provider cases (TC-1.1.1, TC-1.2.1, TC-2.1.1, TC-2.2.1 on the browser) can't
+        reach the stand-in. This choice is visible behaviour that affects tests. It is not SA-7, and §2 says it must be
+        a real open question.
+      suggestion: >-
+        Raise Q-TASK-14-2 as an open question, blocking: yes, with these options:
+        (a) build the deployed dev web app with -Pfitness.testProviders=true (one line in deploy.yml:215); the manual
+        real-account web checks then need another way in;
+        (b) keep it off; then TST-004's browser e2e strategy changes (changes_artifact: [TST-004]);
+        (c) deploy a second dev web build with testProviders at another address (changes_artifact: [ARCH-004, PLAN-004]).
+      waits_on: Q-TASK-14-2
+    - id: F-3
+      severity: minor
+      about: ".github/workflows/deploy.yml:208 and :515"
+      text: >-
+        `web_redirect_url=$(cd ... && npx ts-node ... | jq -r .webRedirectUrl)` runs under GitHub's default `bash -e`,
+        without pipefail. If ts-node fails, jq gets empty input and exits 0. The web app is then built and deployed
+        with REDIRECT_URL="" and nothing reports it. The other values go through output(), which fails when a value
+        is empty.
+      suggestion: "Check that the value isn't empty (as output() does), or add `set -o pipefail` to the step."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: ".github/scripts/release-prepare.sh:37"
+      text: >-
+        The required-key check still lists only userPoolId, appClientId and apiUrl. A store build from a prod-stack.json
+        made before this change, or without AuthDomain, would ship with empty AUTH_DOMAIN and REDIRECT_URL. Provider
+        sign-in would be broken and nothing would say so.
+      suggestion: "Add authDomain and redirectUrl to the loop, once prod has the sign-in address."
+      waits_on: null
+    - id: F-5
+      severity: minor
+      about: "infra/lib/config.ts:61"
+      text: >-
+        MOBILE_REDIRECT_ADDRESS duplicates MOBILE_CALLBACK_URL (infra/lib/identity/fitness-user-pool.ts:52), which the
+        mobile client registers as its callback. Two constants for one D-7 address can drift apart: the builds would
+        then send a redirect_uri the pool doesn't accept.
+      suggestion: "Define it once in config.ts and use it from fitness-user-pool.ts, or derive one from the other."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Definition of done"
+      text: >-
+        actionlint: met (Workflows and release scripts job, success). Values from stack outputs, not secrets: met.
+        PR pipeline green: met (pr-pipeline success). Lint, types and tests: met (Kotlin lint, CDK synth and diff, unit
+        jobs). sdlc validators: met. 'A prod build has no testProviders setting; a dev build can set it': the Gradle
+        default is proven by BuildConfigurationTest.kt:20 (FLC-075), and the scripts follow it, but no check runs the
+        release path (F-1). Q-TASK-14-1 is correctly resolved by FLC-075 (commit 1d40cae on the protected branch).
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

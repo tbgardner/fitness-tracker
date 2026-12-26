@@ -1,0 +1,92 @@
+id: REV-TASK-14-r2
+type: review
+task: PLAN-004/TASK-14
+change_request: "pull request #759"
+commit: "b93e09db388783d54368c337c22519cff682e959"
+round: 2
+date: 2026-12-26
+packet: "2fc355a4904663f4356867c1f4029dab9813df7335c920ed7c17b6c6c62e377f"
+agents:
+  author: "coder@7 (packet 82a4ee6856671d5987d94cc93a2804457c3f8a2c2f4135d02c4cde4a463cc999)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme): success; Kotlin (iOS) skipped
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui): success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline success (secret scan steps in the pipeline)
+  scope: pass              # Which parts changed: success; diff touches COMP-11 paths only, no acceptance test changed
+  sdlc_validators: pass    # sdlc validators: success; CDK synth and diff, Workflows and release scripts (actionlint, shellcheck, release gate test), Kotlin lint, Release lanes: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # the task covers no AC
+  test_cases: []            # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: ARCH-004/D-7
+      verdict: met
+      evidence:
+        - "infra/lib/config.ts MOBILE_REDIRECT_ADDRESS = 'fiare://auth/callback'; webRedirectAddress -> https://dev.fiare.app/ and https://fiare.app/; no localhost"
+        - "infra/bin/app-redirects.ts prints both as JSON, exit 2 for an unknown environment"
+        - ".github/scripts/stack-config.sh adds them to dev-stack.json and prod-stack.json; deploy.yml dev and prod web builds pass -Pfitness.redirectUrl with a check for an empty value"
+        - ".github/scripts/dev-stack-properties.sh and release-prepare.sh pass fitness.redirectUrl to the mobile builds"
+        - "infra/test/app-redirects.test.ts (3 tests, incl. MOBILE_CALLBACK_URL == MOBILE_REDIRECT_ADDRESS): reviewer ran it locally, 3 passed"
+    - id: ARCH-004/D-1
+      verdict: met
+      evidence:
+        - "Existing client ids still passed (deploy.yml WebAppClientId; dev-stack-properties.sh mobileAppClientId; release-prepare.sh appClientId); the auth domain is added next to them; no client change"
+    - id: "ARCH-004 §3.1 Configuration"
+      verdict: met
+      evidence:
+        - "AuthDomain read with output() like ApiUrl in both web builds; AuthDomain and TestProviderUrl (dev only) picked from cdk-outputs.json into the stack files; no secret read"
+        - "testProviders: dev apps under test via dev-stack-properties.sh; deployed dev web app via dev-web-properties.sh unless dev_web_real_providers; never prod web or release-prepare.sh (test-stack-config.sh checks all three, incl. no literal testProviders in deploy.yml and none in the prod web step)"
+        - "BuildConfigurationTest (FLC-075) proves the Gradle default is false"
+    - id: "ARCH-004 §10"
+      verdict: met
+      evidence:
+        - "Dev apps built with testProviders for tests, per the answer to Q-TASK-14-2 (option a plus the manual switch); acceptance-dev and deploy-prod skipped when the switch is on (deploy.yml if: conditions; fixtures dev-web-real-providers*.json expect skip)"
+        - "§10.1 step 7: no new secret or variable; the only new input is the boolean workflow_dispatch input the answer asked for"
+  findings:
+    - id: F-7
+      severity: minor
+      about: ".github/scripts/test-stack-config.sh (deployed dev web app block); .github/workflows/deploy.yml 'Build the web app for dev' env"
+      text: >-
+        The check proves dev-web-properties.sh itself and that deploy.yml has no literal testProviders, but not that
+        the dev web build step calls dev-web-properties.sh with REAL_PROVIDERS taken from inputs.dev_web_real_providers.
+        Removing the mapfile line or the env entry would keep the check green and silently change the dev web build.
+      suggestion: "Add a grep in test-stack-config.sh for 'REAL_PROVIDERS: ${{ inputs.dev_web_real_providers }}' and 'dev-web-properties.sh' inside the dev web build step, like the prod-step sed check."
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Q-TASK-14-3"
+      text: >-
+        F-5 is resolved for this task by the equality test; the single definition stays with the proposed fast-lane change
+        in COMP-4 (Q-TASK-14-3, blocking: no). Nothing for this task to do.
+      suggestion: ""
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "Definition of done"
+      text: >-
+        actionlint passes in the PR pipeline (Workflows and release scripts job): met. Prod build has no testProviders,
+        dev can set it: met (BuildConfigurationTest; test-stack-config.sh in the delivery job, reviewer ran it locally:
+        'stack configuration checks passed'). Values from stack outputs, not secrets: met. PR pipeline green: met
+        (pr-pipeline success on b93e09d). Lint, types and tests: met. sdlc validators: met. Reviewer also ran
+        test-check-deploy-gate.sh locally: all ok.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # test-stack-config.sh runs app-redirects.ts, stack-config.sh, dev-stack-properties.sh, dev-web-properties.sh and release-prepare.sh on sample outputs in the delivery job
+  - F-2   # answered by Q-TASK-14-2 (option a plus dev_web_real_providers), implemented in deploy.yml and dev-web-properties.sh
+  - F-3   # the redirect address is captured without a pipe and checked for empty in both web builds
+  - F-4   # release-prepare.sh requires authDomain and redirectUrl; test-stack-config.sh proves a stack file without authDomain stops the release
+  - F-5   # equality test in infra/test/app-redirects.test.ts; full fix proposed in Q-TASK-14-3
