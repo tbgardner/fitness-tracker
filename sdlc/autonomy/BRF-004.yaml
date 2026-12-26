@@ -1896,3 +1896,21 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/901
   status: to_confirm
   risk: sensitive code
+- id: D-137
+  at: '2026-12-26T20:51:24Z'
+  kind: gate_approval
+  subject: FLC-086 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second, independent review. I checked the record against
+    Fast lane rules 1–7, the fastlane card and template. I checked its change (git diff origin/main...HEAD, commit bbdf6b6)
+    against change items 1–5, and each changed test against its TST-004 case and against what it checked before. Type bug
+    fits: today''s cell hid its number and dots from Android''s accessibility tree, against ARCH-001 §3.2, ARCH-002 §3.2 and
+    CP-001/NFR-7. Every eligibility check holds, and there are no artifact or feature changes. The diff stays in app/src/commonMain
+    (COMP-2/COMP-3, neither review: human) and in the e2eAndroidBlackbox support code. It adds no cost, account, secret, platform
+    setting or stored-data change, and it doesn''t touch identity. No given, when, then or check is removed. Every set is
+    still read back, the keyboard and scroll steps check nothing themselves, and the dot is still required in today''s cell,
+    found by its exact date. The merged label keeps its order (date, dots, "Today" last), so dayCellParts/todayCells in the
+    ui tests still hold. Approve. The two minor findings of round 1 stay minor.'
+  link: sdlc/reviews/gates/FLC-086-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-33
