@@ -357,7 +357,7 @@ fun ComposeUiTest.assertButtonShown(label: String) {
 /** Presses the control with this text or accessibility label. */
 fun ComposeUiTest.pressControl(label: String) {
     waitUntilControlShown(labelled(label) and hasClickAction(), "the control \"$label\"")
-    onNode(labelled(label) and hasClickAction()).performClick()
-    waitForIdle()
+    // A control below the window gets the click only after it is scrolled into view (as "Save workout" does).
+    scrollToAndClick(labelled(label) and hasClickAction())
     scanAccessibility()
 }

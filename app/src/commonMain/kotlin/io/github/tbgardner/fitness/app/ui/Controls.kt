@@ -44,8 +44,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -322,10 +324,12 @@ fun LabelledField(
     modifier: Modifier = Modifier,
     errorMessage: String? = null,
     drawCaption: Boolean = true,
+    enabled: Boolean = true,
 ) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
+        enabled = enabled,
         modifier = modifier.fillMaxWidth()
             // Without a drawn caption (a set's fields, under column headings) the label is the field's accessibility name.
             .then(if (drawCaption) Modifier.fieldName(label) else Modifier.semantics { contentDescription = label })
@@ -432,6 +436,12 @@ fun TextButton(text: String, enabled: Boolean = true, accessibilityLabel: String
     }
 }
 
+/** The semantics of a button that only has [label] for its words; a disabled one says so. */
+private fun SemanticsPropertyReceiver.named(label: String, enabled: Boolean) {
+    text = AnnotatedString(label)
+    if (!enabled) disabled()
+}
+
 /**
  * A secondary action drawn as a button with a plus icon (UXD-005 §3: "Add set", "Add exercise"): a filled, outlined box with the
  * icon before [text]. [accessibilityLabel], when given, names it for screen readers.
@@ -449,7 +459,7 @@ fun PlusButton(text: String, enabled: Boolean = true, accessibilityLabel: String
             .clip(ButtonCorner)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             // The label replaces the drawn words in the accessibility tree, as the drawn text of a button does elsewhere.
-            .then(accessibilityLabel?.let { label -> Modifier.clearAndSetSemantics { this.text = AnnotatedString(label) } } ?: Modifier),
+            .then(accessibilityLabel?.let { label -> Modifier.clearAndSetSemantics { named(label, enabled) } } ?: Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

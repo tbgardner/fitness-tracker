@@ -270,7 +270,7 @@ fun ComposeUiTest.addSet(exercise: String) {
  * A click is a touch at the node's place, which a node below the window never gets: the page is scrolled to it first, as a user
  * does.
  */
-private fun ComposeUiTest.scrollToAndClick(matcher: SemanticsMatcher) {
+internal fun ComposeUiTest.scrollToAndClick(matcher: SemanticsMatcher) {
     // A node in a bar outside the scrolling area (the bottom bar, UXD-002 §3) has nothing to scroll in and is always in view.
     val node = onNode(matcher)
     var parent = node.fetchSemanticsNode().parent

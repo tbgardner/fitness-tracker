@@ -15,8 +15,10 @@ import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.workouts.LogWorkoutScreen
+import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
+import kotlinx.datetime.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -31,6 +33,10 @@ internal fun OpenedWorkout(
     onDeleted: () -> Unit = onSaved,
     onCoversNavigation: (Boolean) -> Unit = {},
     cache: DayWorkoutCache = DayWorkoutCache(),
+    // The keeper holds the changes to the workout, and runs the save (ARCH-005 D-6); without it the screen saves by itself.
+    keeper: WorkoutKeeper? = null,
+    onDiscarded: () -> Unit = {},
+    onSaving: (LocalDate) -> Unit = { onSaved() },
 ) {
     var workout by remember(workoutId) { mutableStateOf<WorkoutDto?>(null) }
     var failed by remember(workoutId) { mutableStateOf(false) }
@@ -44,7 +50,18 @@ internal fun OpenedWorkout(
             failed = true
         }
     }
-    workout?.let { LogWorkoutScreen(apiClient, onSaved, existing = it, onDeleted = onDeleted, onCoversNavigation = onCoversNavigation) }
+    workout?.let {
+        LogWorkoutScreen(
+            apiClient,
+            onSaved,
+            existing = it,
+            onDeleted = onDeleted,
+            onCoversNavigation = onCoversNavigation,
+            keeper = keeper,
+            onDiscarded = onDiscarded,
+            onSaving = onSaving,
+        )
+    }
     if (failed) {
         // The sets can't be loaded: the workout still opens, read-only, with what the calendar listed, and editing it would lose its sets.
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

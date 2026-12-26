@@ -222,7 +222,8 @@ internal class WorkoutDraft(
 
 /** The draft of a saved [workout], opened for viewing or editing (SPEC-001/US-8.AC-4), with its sets as saved. */
 internal fun savedWorkoutDraft(workout: WorkoutDto, openedAt: Instant, timeZone: TimeZone): WorkoutDraft {
-    val draft = WorkoutDraft(openedAt, timeZone, workout.performedAt)
+    // It keeps the saved workout's id: the changes to it are kept under that id (CP-005/US-1.AC-5).
+    val draft = WorkoutDraft(openedAt, timeZone, workout.performedAt, id = workout.id)
     workout.exercises.forEach { saved ->
         // Only the id and the name of the exercise are used by the screen; the rest of the exercise is not in a workout.
         val exercise = ExerciseDto(

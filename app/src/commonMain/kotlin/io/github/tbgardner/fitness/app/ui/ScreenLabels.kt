@@ -57,6 +57,24 @@ object ScreenLabels {
     /** The parts a day cell's label gets after its dots, and before ", Today" (ARCH-005 §3.2). */
     const val CELL_SAVING = "Saving"
 
+    /** The part of a day cell's label, and the text on the card, of a saved workout with unsaved changes (UXD-005 §5, ARCH-005 §3.2). */
+    const val UNSAVED_CHANGES = "Unsaved changes"
+
+    /** The line at the top of a saved workout with unsaved changes, and its button, above "Delete workout" (UXD-005 §5). */
+    const val THIS_WORKOUT_HAS_UNSAVED_CHANGES = "This workout has unsaved changes."
+    const val DISCARD_CHANGES = "Discard changes"
+
+    /** The confirmation of "Discard changes": its heading and the line under it (UXD-005 §5, ARCH-005 §3.2). */
+    const val DISCARD_YOUR_CHANGES = "Discard your changes?"
+    const val DISCARD_CHANGES_WARNING = "The workout stays as it was last saved. You can’t undo this."
+
+    /** The question of a first change in a second saved workout, and its button (UXD-005 §5, ARCH-005 §3.2). */
+    const val SAVE_OTHER_CHANGES_FIRST = "Save your other changes first?"
+    const val SAVE_CHANGES = "Save changes"
+
+    /** "You have unsaved changes in your workout of 8 December." (UXD-005 §5). */
+    fun otherChangesIn(day: Int, month: String) = "You have unsaved changes in your workout of $day $month."
+
     /** The button of an unfinished new workout, and the confirmation's button (UXD-005 §5, ARCH-005 §3.2). */
     const val DISCARD_WORKOUT = "Discard workout"
 
