@@ -1244,3 +1244,58 @@ entries:
     of test-role.test.ts by the task; Q-TASK-27-1 is closed on PLAN-004/TASK-27''s change request as resolved by FLC-081'
   link: '#832 merged (08c47db)'
   status: to_confirm
+- id: D-92
+  at: '2026-12-26T11:20:06Z'
+  kind: decision
+  subject: PLAN-004/TASK-27
+  text: (standing answer) SA-4 — the pool-policy wiring and the stand-in environment variable sit in COMP-4 paths, as `fitness-user-pool.ts`
+    already does for the stand-in.
+  link: https://github.com/tbgardner/fitness-tracker/pull/835
+  status: to_confirm
+- id: D-93
+  at: '2026-12-26T11:20:06Z'
+  kind: decision
+  subject: PLAN-004/TASK-27
+  text: '(standing answer) SA-7 (other choices): A provider account counts as verified unless its flag is explicitly `"false"`.
+    A failed pool call refuses the sign-in and logs only the exception class. An unknown provider name is refused as `refused-unverified`.
+    An event with no pool id is refused and logged as the extra case `error`. A failed pool call is logged as `error` with
+    the exception class.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/835
+  status: to_confirm
+- id: D-94
+  at: '2026-12-26T11:20:06Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-27
+  text: 'two AI reviews approved it instead of you, because touches COMP-4 (review: human in sdlc/scope.yaml)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/835
+  status: to_confirm
+  risk: sensitive code
+- id: D-95
+  at: '2026-12-26T11:20:06Z'
+  kind: decision
+  subject: PLAN-004/TASK-27
+  text: 'Q-TASK-27-1: - **Q-TASK-27-1** (status: open, blocking: yes, needs_change_in: [COMP-11]): `infra/test/test-role.test.ts`
+    (COMP-11) must list the trigger role''s grants, or three of its tests fail in the pipeline. - Option A: a fast-lane COMP-11
+    change makes the edits listed in the reply (`ADMIN_CALLS`, `allowed().adminCalls`, the "no other product role" filter,
+    bad-grant cases). Recommended. - Option B: none; the grants D-3 requires can''t pass that check unchanged. — decided:
+    A fast-lane change in COMP-11 edits infra/test/test-role.test.ts. It reapplies the edit that commit 02d17df took out on
+    the TASK-27 branch, without its new per-role test: (1) add ''cognito-idp:AdminLinkProviderForUser'' to ADMIN_CALLS; (2)
+    in allowed().adminCalls add [logicalId(s, s.preSignUp.role)]: [''cognito-idp:ListUsers'', ''cognito-idp:AdminLinkProviderForUser'',
+    ''cognito-idp:AdminDeleteUser''], with the comment that cites ARCH-004 D-3 and PLAN-004/TASK-27; (3) in the "rejects reads
+    ... and admin calls beyond the named roles" test, destructure triggerRole as the third key and add these cases to `bad`:
+    grant(triggerRole, ''cognito-idp:AdminLinkProviderForUser'', ''*''), grant(triggerRole, ''cognito-idp:AdminDisableUser'',
+    pool), grant(triggerRole, ''cognito-idp:AdminUpdateUserAttributes'', pool), grant(apiRole, ''cognito-idp:AdminLinkProviderForUser'',
+    pool); (4) in the dev/prod "Cognito calls" describe, define triggerRole = logicalId(s, s.preSignUp.role) and add !g.roles.includes(triggerRole)
+    to the "no other product role makes a Cognito admin call" filter. Leave out the exact-grants test "the pre-sign-up trigger''s
+    role may call only ListUsers, AdminLinkProviderForUser and AdminDeleteUser". On main the role has no Cognito grants yet,
+    so that test would fail there; infra/test/identity/identity.test.ts on the task branch already checks the same thing.
+    The fast-lane change merges before TASK-27, and the task''s coding agent needs no further edit.. Why: D-3 and the task
+    description require these three grants on the trigger''s role. The COMP-11 check rejects any admin grant to a role not
+    on its allow-list, and only a COMP-11 change may edit that file. The edit adds exactly the approved grants plus new cases
+    the check must reject, so the check stays as strict and still passes on main before TASK-27 lands. Rejected: Option B
+    (no change) leaves three pipeline tests failing with no way to pass them, so the task can never merge. Editing the file
+    inside TASK-27 is outside its paths (check_change.py rejects it). Keeping the per-role exact test in the fast-lane change
+    would make main fail until TASK-27 merges.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/835
+  status: to_confirm
+  risk: unsettled question
