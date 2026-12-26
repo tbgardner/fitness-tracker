@@ -1,0 +1,83 @@
+id: REV-TASK-22-r1
+type: review
+task: PLAN-005/TASK-22
+change_request: "pull request #868"
+commit: "474f2bc9b6386dd928874be6ab1fc8bf1c8f5368"
+round: 1
+date: 2026-12-26
+packet: "f08a7166216ea697cc7b3a2a5186e5fa728ded935d4b4189956c916cf42a9b9e"
+agents:
+  author: "coder@7 (Claude Agent SDK / Claude)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of the acceptance gate: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; diff touches app/ (COMP-2/COMP-3), app commonTest, and one acceptance_support file
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - { id: CP-005/US-3.AC-9, verdict: met, evidence: ["app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:170-178 (header with ArrowButton, MonthGrid, Legend)", "CalendarHeaderUiTest.tst_005_tc_3_9_1 Calendar shows December 2026 with weeks from Monday, arrows for the months and a legend"] }
+    - { id: CP-005/US-8.AC-1, verdict: met, evidence: ["CalendarScreen.kt:170-174 (month in a weighted Box between two ArrowButtons)", "CalendarScreen.kt:182-205 (ArrowButton: 48 dp, Role.Button, contentDescription = label, a drawn chevron and no text)", "CalendarHeaderUiTest.tst_005_tc_8_1_1 (both examples)", "CalendarHeaderUiTest.tst_005_tc_8_1_2"] }
+    - { id: CP-005/US-8.AC-2, verdict: met, evidence: ["CalendarScreen.kt:178 EmptyMonth() without callback; CalendarScreen.kt:350-370 (the card holds only Line(NO_WORKOUTS_THIS_MONTH))", "CalendarHeaderUiTest.tst_005_tc_8_2_1"] }
+    - { id: CP-005/US-8.AC-3, verdict: met, evidence: ["CalendarScreen.kt:170-178 (header, grid, legend shown for an empty month)", "CalendarHeaderUiTest.tst_005_tc_8_3_1"] }
+    - { id: CP-005/US-8.AC-4, verdict: met, evidence: ["CalendarScreen.kt:278 (empty day -> Line(ScreenLabels.NO_WORKOUTS_ON_THIS_DAY), no button)", "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:78", "CalendarHeaderUiTest.tst_005_tc_8_4_1 (2026-03-12 and 2026-12-31)"] }
+    - { id: CP-005/US-8.AC-5, verdict: met, evidence: ["CalendarScreen.kt:234-243 (StartButton at BottomEnd of an overlay box as wide as the 480 dp panel, outside its verticalScroll)", "CalendarScreen.kt:273-281 (72 dp spacer at the end of the panel)", "CalendarScreen.kt:155-156 (72 dp spacer on phone)", "CalendarHeaderUiTest.tst_005_tc_8_5_1 phone and 1280 x 800"] }
+  test_cases:
+    - { id: TC-3.9.1, verdict: proven, evidence: ["CalendarHeaderUiTest.`tst_005_tc_3_9_1 ...`: level ui, clock FixedTime.DRAFT_NOW (2026-12-25); checks December 2026, the weekdays from Mon with 2026-12-07 under Mon, one control for each month and the legend; written by TASK-20, unchanged here"] }
+    - { id: TC-8.1.1, verdict: proven, evidence: ["CalendarHeaderUiTest.`tst_005_tc_8_1_1 the left arrow opens November 2026`", "CalendarHeaderUiTest.`tst_005_tc_8_1_1 the right arrow opens January 2027`: title between the arrows, the words not drawn, the month opened; both examples"] }
+    - { id: TC-8.1.2, verdict: proven, evidence: ["CalendarHeaderUiTest.`tst_005_tc_8_1_2 ...`: one button each with the labels Previous month and Next month, in that order"] }
+    - { id: TC-8.2.1, verdict: proven, evidence: ["CalendarHeaderUiTest.`tst_005_tc_8_2_1 ...`: March 2027, no button inside the empty month, assertExactlyOneLogWorkoutButton"] }
+    - { id: TC-8.3.1, verdict: proven, evidence: ["CalendarHeaderUiTest.`tst_005_tc_8_3_1 ...`: days 2027-03-01..31, weekdays from Monday, March 2027 between the arrows, legend"] }
+    - { id: TC-8.4.1, verdict: proven, evidence: ["CalendarHeaderUiTest.`tst_005_tc_8_4_1 the day panel of 2026-03-12 ...`", "CalendarHeaderUiTest.`tst_005_tc_8_4_1 the day panel of the future day 2026-12-31 ...`: wide layout, empty-day text, no button in the panel, exactly one Log workout"] }
+    - { id: TC-8.5.1, verdict: proven, evidence: ["CalendarHeaderUiTest.`tst_005_tc_8_5_1 on a phone ...`", "CalendarHeaderUiTest.`tst_005_tc_8_5_1 in the web app of 1280 by 800 ...`: the button at the bottom right at each scroll step, '40 × 110' clear of it at the end"] }
+  architecture_conformance:
+    - { id: "ARCH-005 §3.2 Calendar / Month header", verdict: met, evidence: ["CalendarScreen.kt:172-174, 182-205: '<Month> <yyyy>' between buttons labelled Previous month / Next month, words not drawn"] }
+    - { id: "ARCH-005 §3.2 Calendar / Empty month", verdict: met, evidence: ["CalendarScreen.kt:350-370: 'No workouts this month', without a button"] }
+    - { id: "ARCH-005 §3.2 Calendar, wide layout / Day panel", verdict: met, evidence: ["CalendarScreen.kt:278, ScreenLabels.kt:78: 'No workouts on this day'"] }
+    - { id: "ARCH-005 §3.2 Calendar / Start button", verdict: met, evidence: ["CalendarScreen.kt:236-242: the only StartButton on the wide calendar; the empty month and the day panel buttons are removed; assertExactlyOneLogWorkoutButton passes"] }
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:212, 252, 350"
+      text: "Three KDoc comments still describe the old behaviour. WideCalendar says the 'Log workout' button stays at the top and that an empty day has a second button of its own. DayPanel says a day with no workout shows 'only the button Log workout'. EmptyMonth says the card has a 'Log workout' button next to the message."
+      suggestion: "Rewrite the three comments to describe one bottom-right button, the empty-day text and an empty-month card without a button (CP-005/US-8)."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt:231-239 (harness fix)"
+      text: "Checked as second reviewer. The change is inside acceptance_support ('tests/acceptance/src/**/support/**'). It changes no test, case data or assertion. The click action is used only when the button's centre is outside the test root. That happens because the harness puts a 1280 dp window in a 1024 dp root, which a real user never sees. Inside the root, the button is still pressed as a user does. TC-2.8.2 ('at 1280 px the exercise picker keeps the rail on the left') still checks the rail. The matcher that finds the button is unchanged, including the exclusion of the empty-month and day-panel ancestors. The fix makes no case easier to pass."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Q-TASK-22-1 / CalendarScreen.kt:498-527 (phone WorkoutRow)"
+      text: "On a phone, the selected day's row now loads getWorkout and lists each exercise's sets as plain lines. This uses the same text and load pattern as the existing PanelWorkout (CalendarScreen.kt:342). Without it, TC-8.5.1 on a phone can't reach '1 × 100' and '40 × 110'. The option the agent picked needs no change to an approved artifact, and the behaviour is in the Change proposal (sets on the calendar, US-7). The '<reps> reps' form for added weight 0 (ARCH-005 §3.2) is not here yet. That is TASK-23's work, as the change request says. It adds no cost and exposes no new data: it calls the same authenticated getWorkout the day panel already uses."
+      suggestion: "TASK-23 replaces these lines with the tiles and the bodyweight form."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/LogWorkoutFlowTest.kt:96-98"
+      text: "This is an app unit test in the component's own paths, not an acceptance test. It now presses the arrow by its accessibility label instead of by drawn text, because the arrow has no drawn words. It still asserts the same outcome (2026-10-01 shown)."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Decided by standing answer: SA-7"
+      text: "This matches SA-7: the chevron's drawing and its 48 dp touch target are a layout detail inside the task's paths, and 48 dp is the theme's touch_target_min. Security, data and cost: the diff adds no endpoint, query or stored data and uses no paid service."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

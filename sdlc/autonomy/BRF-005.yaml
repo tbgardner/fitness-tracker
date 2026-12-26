@@ -302,3 +302,31 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/848
   status: to_confirm
   risk: unsettled question
+- id: D-26
+  at: '2026-12-26T16:08:43Z'
+  kind: decision
+  subject: PLAN-005/TASK-22
+  text: '(standing answer) SA-7: the arrow is a drawn chevron on a 48 dp touch target, and one existing test in `LogWorkoutFlowTest.kt`
+    now presses the arrow by its label.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/868
+  status: to_confirm
+- id: D-27
+  at: '2026-12-26T16:08:43Z'
+  kind: decision
+  subject: PLAN-005/TASK-22
+  text: '(agent) Q-TASK-22-1: TC-8.5.1 on a phone needs the day''s sets (''1 × 100'', ''40 × 110''), which the Plan gives
+    to TASK-23, which depends on TASK-22. Options: (a) accept a minimal phone version here, which TASK-23 replaces; (b) change
+    PLAN-005 to move the phone sets into TASK-22. Pick: (a), because this task''s own case can''t pass without it and (b)
+    needs a new Plan version. The phone row loads getWorkout and lists each exercise''s name and sets as plain lines, and
+    keeps its merged click semantics. TASK-23 builds the tiles, the drops and the cache on top. `status: answered`, `blocking:
+    no`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/868
+  status: to_confirm
+- id: D-28
+  at: '2026-12-26T16:08:43Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-22
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/868
+  status: to_confirm
+  risk: sensitive code
