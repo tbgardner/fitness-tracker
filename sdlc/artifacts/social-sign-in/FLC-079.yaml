@@ -1,0 +1,107 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-18's Q-TASK-18-901.
+
+id: FLC-079
+version: 1
+type: bug                  # the trigger refuses sign-ins that ARCH-004 D-3 lets through; one test could never run
+title: "Let the stand-in's provider sign-ins through the pre-sign-up trigger, and make TC-5.3.1 run"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-004/Q-TASK-18-901]
+origin: >
+  PLAN-004/TASK-18's Q-TASK-18-901, found by sdlc/run: on dev, on main at e30844f (run 51918918519), TC-2.4.2 and both rows of TC-5.4.1
+  fail, and the gate finds no test named after TC-5.3.1. The answer: find out whether the code or the test is wrong against the
+  approved case, and fix that one; a test may never check less than its case.
+
+  Measured in that run's JUnit results: TC-2.4.2 and TC-5.4.1 stop in their Given, at the first provider sign-in ("Expected
+  AuthResult.Success, actual AuthResult.Failure"). They never reach the notice gate or the API. In this run every other
+  integration test that needs a provider sign-in stops there too; the harness smoke test did so in the four earlier kept runs as well.
+  TC-5.3.1 is reported as initializationError: "Method tst_004_tc_5_3_1_… should be void".
+
+  (1) The code is wrong for TC-2.4.2 and TC-5.4.1. PreSignUpHandler refuses every event without custom:privacy_version. An account's
+  first provider sign-in (PreSignUp_ExternalProvider) never has one: the user accepts the notice after it. ARCH-004 D-3 case 2(f)
+  says that Cognito makes the account, "which has no privacy version yet" (D-4). This cause is read from the code; the trigger's log on
+  dev was not read. The Plan gives D-3 case 2 to TASK-27 (MS-2), but TASK-18's cases (MS-1) need it and TASK-18 doesn't depend on it.
+  (2) The test is wrong for TC-5.3.1. Its body ends in assertNotNull(…), so the function returns a value, and JUnit 4 refuses the class.
+  Its last check, ProviderAccounts.profileItem, would then fail too: it calls GetItem, which the test role does not have (ARCH-004 §9;
+  infra/lib/test-role.ts gives it Query, BatchWriteItem and DeleteItem). The smoke test calls the same function.
+
+  How the fix is limited:
+  (a) Only the stand-in's accounts (TestApple_, TestGoogle_; dev pool only, D-8) are let through. The real Apple and Google sign-ins stay
+  refused, as today. The trigger can't look up accounts yet (its role has no ListUsers), and an account made now for the owner of a
+  password account could never be joined to it later (D-3, Consequences; CP-004/BR-1). TASK-27 builds the join and lets them in.
+  (b) An unverified email stays refused (D-3 case 2(a)), so TC-4.5.1 keeps passing.
+  (c) Working sign-ins would also start TC-6.3.2, TC-6.5.1 and TC-7.2.1 in every post-deployment run, and each would make new billed
+  users. ARCH-004 D-8 and §11.2 allow them only in the dev-destructive job and say that a deploy run adds no user. Their support code
+  gets that guard. No case or assertion changes. Their implementing task (TASK-30) is not merged, so the gate doesn't require them yet.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-004/US-2.AC-4, CP-004/US-5.AC-3, CP-004/US-5.AC-4]
+  rules: [CP-004/BR-5]
+  nfrs: []
+  test_cases: [TC-2.4.2, TC-5.3.1, TC-5.4.1]   # of TST-004; they fail before the fix, so no case is missing
+
+eligibility:
+  no_new_story_or_capability: true          # approved behaviour (ARCH-004 D-3), for the dev stand-in's accounts only
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one handler, one return type and two support functions
+
+artifact_changes: []
+
+task:
+  id: FLC-079/TASK-1
+  title: "Let the stand-in's provider sign-ins through the pre-sign-up trigger, and make TC-5.3.1 run"
+  type: backend
+  executor: agent
+  size: S
+  review: two_ai             # changes acceptance tests and sign-in code, hands-off run mode (Review rule 6)
+  covers: [CP-004/US-2.AC-4, CP-004/US-5.AC-3, CP-004/US-5.AC-4]
+  tests: [TC-2.4.2, TC-5.3.1, TC-5.4.1]
+  writes_tests: []
+  components: [COMP-6, acceptance_tests]
+  context:
+    - "ARCH-004 D-3 (case 2), D-4, D-8, §9, §11.2"
+    - "TST-004 test_data, paid_services; TC-2.4.2, TC-4.5.1, TC-5.3.1, TC-5.4.1"
+    - "PLAN-004/TASK-27 (the rest of D-3 case 2), PLAN-004/TASK-38 (the dev-destructive job)"
+    - "infra/lib/test-role.ts, infra/lib/identity/fitness-user-pool.ts (what the providers map)"
+  change: >
+    In COMP-6:
+    1. backend/src/main/kotlin/io/github/tbgardner/fitness/backend/presignup/PreSignUpHandler.kt: for the trigger source
+    PreSignUp_ExternalProvider, an event whose userName starts with TestApple_, or with TestGoogle_ and email_verified "true", passes
+    unchanged (prefixes compared without case, as the pool ignores case). Every other provider sign-in is refused, with a message that
+    names no email or provider id. The log line names the outcome (new or rejected) and the trigger source only. Every other trigger
+    source behaves as before: a missing or blank privacy version is refused.
+    2. backend/src/test/kotlin/io/github/tbgardner/fitness/backend/presignup/PreSignUpHandlerTest.kt: four tests: stand-in accounts pass
+    unchanged; an unverified or missing flag from TestGoogle is refused; Google_, SignInWithApple_ and an unknown name are refused; a
+    password sign-up with a stand-in-like name still needs the version. The existing tests stay as they are.
+
+    In tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/ (acceptance_tests):
+    3. gate/PrivacyNoticeGateTest.kt: the test of TC-5.3.1 declares the return type Unit. Its given, when, then and every assertion stay.
+    4. support/PoolUsers.kt: ProviderAccounts.profileItem reads the item with a consistent Query on its full key (PK and SK) instead of
+    GetItem. It returns the same item, or null.
+    5. support/NewUserAccounts.kt: requireRoom skips the test unless the environment variable ACCEPTANCE_DEV_DESTRUCTIVE is "true"; the
+    check of the monthly cap stays after it.
+  definition_of_done:
+    - "aStandInSignInWithAVerifiedEmailPassesUnchangedWithoutAPrivacyVersion (PreSignUpHandlerTest) failed before the change and passes after it"
+    - "Real provider sign-ins, unverified stand-in emails and password sign-ups without a version are still refused (PreSignUpHandlerTest)"
+    - "JUnit starts the test of TC-5.3.1 under its own name; before the change its class ended in initializationError"
+    - "Without ACCEPTANCE_DEV_DESTRUCTIVE, the tests of TC-6.3.2, TC-6.5.1 and TC-7.2.1 are skipped before any call to AWS"
+    - "ktlintCheck, :shared:jvmTest and :backend:test pass; sdlc validators pass"
+    - "After the merge, in the next manual deploy run on dev: TC-2.4.2, TC-5.3.1 and both rows of TC-5.4.1 pass, or fail for another reason, and TC-4.5.1 still passes"
+    - "Q-TASK-18-901 is closed on PLAN-004/TASK-18's change request (#798) as resolved by FLC-079"
+
+follow_up:                   # not part of this record's task
+  - "PLAN-004/TASK-27 replaces the stand-in-only rule with the whole of D-3 case 2. Until it is deployed, no test on dev may sign in with the fixed ids joined-google, joined-apple or both (TASK-23's cases): each would get an account of its own, and Cognito can't join it afterwards."
+  - "PLAN-004/TASK-38's dev-destructive job sets ACCEPTANCE_DEV_DESTRUCTIVE=true for the integration level. Without it the new-user cases are skipped there."
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
+  # pm: not needed for a bug whose cases exist
+
+links:
+  reviews: []
+  release: null

@@ -1050,3 +1050,22 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/803
   status: to_confirm
   risk: sensitive code
+- id: D-81
+  at: '2026-12-26T08:57:15Z'
+  kind: gate_approval
+  subject: FLC-079 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer (hands-off mode). I checked the record against
+    the Fast lane rules, fastlane@3 and its template, and judged the diff (git diff origin/main...HEAD) on my own against
+    ARCH-004 D-3 case 2, D-4, D-8, §9, §11.2, infra/lib/test-role.ts, infra/lib/identity/fitness-user-pool.ts and TST-004
+    TC-5.3.1. Security: only PreSignUp_ExternalProvider events named TestApple_ or TestGoogle_ (Google with email_verified
+    "true") pass. Cognito sets the trigger source and names provider users after their provider, and only the dev pool has
+    those providers. Real providers stay refused, and password and admin sign-ups still need a version. Nothing personal is
+    logged. Existing tests: TC-5.3.1 changes only its return type (Unit). profileItem''s Query on the full key with a consistent
+    read returns the same item, and the test role has Query. The new guard skips the new-user cases outside dev-destructive,
+    as D-8 and §11.2 ask. No assertion, given or then changes, so no test checks less. No stored data is deleted or migrated,
+    and no cost, account or secret is added. I ran it here: PreSignUpHandlerTest passes 9/9 and the integration level compiles.
+    Approved.'
+  link: sdlc/reviews/gates/FLC-079-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-18

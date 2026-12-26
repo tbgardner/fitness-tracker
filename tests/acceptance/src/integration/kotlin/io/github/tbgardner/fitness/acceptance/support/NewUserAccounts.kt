@@ -13,6 +13,9 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
+/** The environment variable with which the `dev-destructive` job lets the new-user cases run. */
+const val DEV_DESTRUCTIVE = "ACCEPTANCE_DEV_DESTRUCTIVE"
+
 /**
  * The stand-in account ids of the cases that need a truly new user, run only in the `dev-destructive` job (ARCH-004 D-8, TST-004
  * test_data: six ids in all, each reused every run). This task uses three: apple-delete (TC-6.3.2), apple-refused (TC-6.5.1) and
@@ -40,8 +43,15 @@ enum class NewUserAccount(val provider: SignInProvider, val key: String, private
      */
     private fun unitsNeeded(): Int = 2 + if (ProviderAccounts.read(userName) != null) 2 else 0
 
-    /** Skips the test when fewer units are left under the stand-in's cap than the case needs (the job reads the count before it starts). */
+    /**
+     * Skips the test outside the `dev-destructive` job, which sets [DEV_DESTRUCTIVE] to `true`: each run bills new users, and the
+     * post-deployment run may add none (ARCH-004 D-8, §11.2; TST-004 paid_services). Also skips it when fewer units
+     * are left under the stand-in's cap than the case needs (the job reads the count before it starts).
+     */
     fun requireRoom() {
+        if (System.getenv(DEV_DESTRUCTIVE) != "true") {
+            throw AssumptionViolatedException("a new-user case runs only in the dev-destructive job ($DEV_DESTRUCTIVE=true)")
+        }
         val left = StandInUsage.unitsLeft()
         val needed = unitsNeeded()
         if (left < needed) {
