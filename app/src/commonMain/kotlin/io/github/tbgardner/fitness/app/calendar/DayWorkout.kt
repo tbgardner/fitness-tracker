@@ -73,6 +73,15 @@ internal class DayWorkoutCache {
         workouts[id] = workout
     }
 
+    private val summaries = mutableMapOf<String, WorkoutSummaryDto>()
+
+    /** The listed workout [id], kept so that it can still be opened (names and time only) when its sets can't be loaded. */
+    fun summary(id: String): WorkoutSummaryDto? = summaries[id]
+
+    fun remember(summary: WorkoutSummaryDto) {
+        summaries[summary.id] = summary
+    }
+
     fun clear() = workouts.clear()
 }
 
@@ -90,6 +99,7 @@ internal fun DayWorkout(
     onOpen: (String) -> Unit,
     card: Boolean,
 ) {
+    cache.remember(summary)
     var workout by remember(summary.id) { mutableStateOf(cache[summary.id]) }
     var failed by remember(summary.id) { mutableStateOf(false) }
     LaunchedEffect(summary.id) {
@@ -125,7 +135,9 @@ internal fun DayWorkout(
             }
             .then(if (focused) Modifier.border(AppTheme.todayRing, AppTheme.focus, RoundedCornerShape(AppTheme.cornerSmall)) else Modifier)
             .focusable(interactionSource = interaction)
-            .semantics {
+            // On phones the group reads as one button (its time is in its text); the wide panel keeps its texts as separate nodes,
+            // which the browser's accessibility tree needs (TC-6.1.1).
+            .semantics(mergeDescendants = card) {
                 role = Role.Button
                 contentDescription = ScreenLabels.workoutGroup(timeText)
                 onClick { onOpen(summary.id).let { true } }

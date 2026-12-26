@@ -98,6 +98,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                         openedWorkout = null
                                     },
                                     onCoversNavigation = { coversNavigation = it },
+                                    cache = dayWorkouts,
                                 )
                             } else {
                                 CalendarScreen(
