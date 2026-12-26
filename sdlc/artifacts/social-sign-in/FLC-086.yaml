@@ -4,7 +4,7 @@ id: FLC-086
 version: 1
 type: bug                  # on Android, today's calendar cell exposes neither its day number nor its dots; the test driver was wrong too
 title: "Expose today's dots to Android's accessibility tree, and make TC-1.2.1, TC-2.1.1 and TC-2.2.1 run on Android"
-status: approved                 # draft | in_review | approved | done | rejected
+status: done                     # draft | in_review | approved | done | rejected — done 2026-12-26: #908 merged (8f532d6)
 resolves_questions: [PLAN-004/Q-TASK-33-901]
 origin: >
   PLAN-004/TASK-33's Q-TASK-33-901, found by sdlc/run: on dev, on main at 41fb033 (run 52000004667), the Android tests of TC-1.2.1,
