@@ -1,0 +1,100 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-29's Q-TASK-29-3.
+
+id: FLC-085
+version: 1
+type: maintenance          # test tooling only: the acceptance tests' classpath and the dev test role; no product change
+title: "Let the integration tests run the inbound federation trigger in the test JVM"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-004/Q-TASK-29-3]
+origin: >
+  PLAN-004/TASK-29's Q-TASK-29-3 (needs_change_in COMP-11, changes_artifact ARCH-004). TST-004's strategy has TC-1.5.2 and TC-6.3.2 call
+  the inbound federation trigger with a synthetic Apple event at integration level. The support code for it, FederationTrigger.invoke in
+  tests/acceptance/src/integration/.../support/ProviderCases.kt, only fails with "not implemented: the inbound federation trigger
+  (ARCH-004 D-6) is not on the acceptance test classpath". The acceptance module does not depend on the backend, and the test role may not
+  put an item with PutItem, the call the trigger makes. Both files are COMP-11's.
+
+  The answer: option (a), run the inbound federation handler in the test JVM. (1) implementation(projects.backend) in the jvmTest
+  dependencies; (2) the statement StoreAppleTokenForTriggerCase in the test role, its doc comment and its CDK test; (3) the PutItem grant
+  in ARCH-004 §9; (4) after the merge, TASK-29's agent implements FederationTrigger.invoke as a harness fix and runs TC-1.5.2 on dev.
+
+  One line more than the answer lists: implementation(libs.aws.lambda.java.core), next to (1). With (1) alone, step (4) does not compile.
+  Measured on 2026-12-26 on TASK-29's branch with (1) applied: a call of InboundFederationHandler.handleRequest from the integration
+  source set fails with "Cannot access 'com.amazonaws.services.lambda.runtime.RequestStreamHandler' which is a supertype of
+  'InboundFederationHandler'" and "Cannot access class 'com.amazonaws.services.lambda.runtime.Context'", because the backend declares that
+  library as `implementation`. With the line, the call compiles, and it ran in the test JVM with a synthetic event and an in-memory token
+  store (no AWS call): the token was stored and the answer held userAttributesToMap. TASK-29 can't add the line: the file is COMP-11's.
+
+  (3) is not in this change. The answer marks it changes_artifact: [ARCH-004], so the architecture agent drafts it with `sdlc/run revise`,
+  together with the PLAN-004 version that pins the new ARCH-004 version. A new ARCH-004 version here alone would break that pin
+  (check_plan.py: PLAN-004 v6 pins ARCH-004 v5). Until it is approved, ARCH-004 §9 does not list this grant, which the comments cite.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-004/US-1.AC-5]
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.5.2, TC-6.3.2]     # of TST-004; neither changes
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true                # the item is ARCH-004 AP-8's, written by the trigger's own code
+  no_new_component_or_decision: true        # TST-004's strategy already has the tests call the trigger; the test role gains one action, on a table where it may already put items (BatchWriteItem, FLC-046)
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: two dependencies, one policy statement, its test
+
+artifact_changes: []       # ARCH-004 §9 goes through sdlc/run revise (see origin and follow_up)
+
+task:
+  id: FLC-085/TASK-1
+  title: "Let the integration tests run the inbound federation trigger in the test JVM"
+  type: infra
+  executor: agent
+  size: S
+  review: ai                 # hands-off run mode (Review rule 6)
+  covers: []
+  tests: []                  # TC-1.5.2 runs in PLAN-004/TASK-29, TC-6.3.2 in the task that builds the revoker
+  writes_tests: []
+  components: [COMP-11]
+  context:
+    - "ARCH-004 D-6, §5.3 AP-8 and §9 (IAM)"
+    - "TST-004 strategy, integration level (TC-1.5.2, TC-6.3.2)"
+    - "PLAN-004/TASK-29"
+  change: >
+    1. tests/acceptance/build.gradle.kts, dependencies of the jvmTest source set, after projects.shared: implementation(projects.backend)
+    and implementation(libs.aws.lambda.java.core), each with a comment that gives the reason. No other source set changes.
+
+    2. infra/lib/test-role.ts, policy AcceptanceTests, after ResetFixedTestAccountData: a statement with sid
+    StoreAppleTokenForTriggerCase, effect Allow, action dynamodb:PutItem, resource props.dataTable.tableArn, condition
+    ForAllValues:StringLike { dynamodb:LeadingKeys: [APPLETOKEN#*] }. It is the condition of the trigger's own role in TASK-29's
+    infra/lib/identity/inbound-federation.ts. The class doc comment lists it. The role exists in the dev stack only.
+
+    3. infra/test/test-role.test.ts: the test of the role's exact policy expects this statement, with its action, resource and condition,
+    and its name says so.
+
+    Unchanged: every other statement of the role, every product role, every acceptance test and its support code.
+  definition_of_done:
+    - "infra: npm run build and npm test pass; the test role's test expects StoreAppleTokenForTriggerCase with its action, resource and condition, and the prod stack still has no test role"
+    - "ktlintCheck, :shared:jvmTest, :backend:test and :acceptance:compileAcceptanceTests pass without TASK-29's work"
+    - "With TASK-29's branch merged in, the integration source set compiles a call of InboundFederationHandler.handleRequest, and the infra tests pass"
+    - "sdlc validators pass"
+    - "After the merge and a dev deployment, TC-1.5.2 on PLAN-004/TASK-29 passes on dev, or fails for another reason than the trigger missing from the test classpath or PutItem being denied"
+    - "Q-TASK-29-3 is closed on PLAN-004/TASK-29's change request (#890) as resolved by FLC-085"
+
+follow_up:                   # not part of this record's task
+  - >-
+    ARCH-004 §9, IAM bullet, through sdlc/run revise (with the PLAN-004 version that pins it): after "...DeleteItem the profile item to reset
+    a fixed account (D-8)", add "and PutItem on fitness-dev limited to the leading key APPLETOKEN#*, so the integration cases run the inbound
+    federation trigger in the test JVM (TST-004 strategy)".
+  - "PLAN-004/TASK-29 merges origin/main and implements FederationTrigger.invoke in support/ProviderCases.kt (SA-6). handleRequest also needs a Lambda Context whose logger works: the test passes a small fake."
+  - "The new grant reaches the test role only with a dev deployment of main, so TC-1.5.2 can't pass on dev before one."
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
