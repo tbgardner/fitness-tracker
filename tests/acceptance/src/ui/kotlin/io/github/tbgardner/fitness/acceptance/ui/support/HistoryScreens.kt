@@ -102,6 +102,9 @@ class FakeHistoryApi(
     val derivePrevious: Boolean = false,
 ) {
     val requests = mutableListOf<Pair<HttpMethod, String>>()
+
+    /** While true getWorkout answers with a server error, so that the sets of a listed workout cannot be loaded (TST-005 TC-7.2.1). */
+    var failWorkoutDetails: Boolean = false
     val updated = mutableListOf<Pair<String, WorkoutInputDto>>()
 
     /** The workouts the app asked the API to store (createWorkout). */
@@ -153,6 +156,12 @@ class FakeHistoryApi(
                             ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records),
                             headers = json,
                         )
+                        id != null && request.method == HttpMethod.Get && failWorkoutDetails ->
+                            respond(
+                                """{"code":"INTERNAL_ERROR","message":"the workout cannot be read"}""",
+                                HttpStatusCode.InternalServerError,
+                                json,
+                            )
                         id != null && request.method == HttpMethod.Get ->
                             workouts.firstOrNull { it.id == id }?.let { respond(ApiJson.encodeToString(it), headers = json) }
                                 ?: respond("""{"code":"NOT_FOUND","message":"no such workout"}""", HttpStatusCode.NotFound, json)
