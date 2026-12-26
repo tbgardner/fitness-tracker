@@ -11,12 +11,15 @@ import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseInputDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.draft.DraftSet
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.validation.addExerciseViolation
 import io.github.tbgardner.fitness.shared.validation.addSetViolation
+import io.github.tbgardner.fitness.shared.validation.isEmptySet
 import io.github.tbgardner.fitness.shared.validation.isValidReps
 import io.github.tbgardner.fitness.shared.validation.isValidWeight
+import io.github.tbgardner.fitness.shared.validation.setsToSave
 import io.github.tbgardner.fitness.shared.validation.validatePerformedAt
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -61,9 +64,18 @@ internal class SetDraft(val bodyweight: Boolean = false) {
     /** A save was tried with this set on screen: from then on an empty field shows its error too. */
     var saveTried by mutableStateOf(false)
 
-    val repsError: Boolean get() = (saveTried || reps.isNotBlank()) && repsOf(reps) == null
+    /** The set as the shared rules read it (CP-005/BR-3): added weight 0 on a bodyweight set with no reps is no weight. */
+    fun asDraft(): DraftSet = DraftSet(reps, if (reps.isBlank() && bodyweight && weightOf(weight, true) == 0.0) "" else weight)
 
-    val weightError: Boolean get() = (saveTried || weight.isNotBlank()) && weightOf(weight, bodyweight) == null
+    /** No reps and no weight (for a bodyweight set: no added weight either): the set is left out when saving (CP-005/BR-3). */
+    val isEmpty: Boolean get() = isEmptySet(asDraft())
+
+    /** The last set is complete when it would be saved as typed: the next set may then appear (CP-005/US-2.AC-1, AC-2). */
+    val isComplete: Boolean get() = toSet() != null
+
+    val repsError: Boolean get() = !isEmpty && (saveTried || reps.isNotBlank()) && repsOf(reps) == null
+
+    val weightError: Boolean get() = !isEmpty && (saveTried || weight.isNotBlank()) && weightOf(weight, bodyweight) == null
 
     fun toSet(): SetDto? {
         val reps = repsOf(reps) ?: return null
@@ -75,6 +87,12 @@ internal class SetDraft(val bodyweight: Boolean = false) {
 /** A workout exercise being entered; the position of a set in [sets] is its number. */
 internal class ExerciseDraft(val exercise: ExerciseDto) {
     val sets = mutableStateListOf<SetDraft>()
+
+    /** The sets to save: the empty ones left out, by the shared function (CP-005/BR-3); numbered 1…n by their place. */
+    fun setsToSave(): List<SetDraft> {
+        val kept = setsToSave(sets.map(SetDraft::asDraft)).size
+        return sets.filterNot { it.isEmpty }.also { check(it.size == kept) }
+    }
 }
 
 /**
@@ -116,6 +134,15 @@ internal class WorkoutDraft(private val openedAt: Instant, private val timeZone:
     }
 
     /**
+     * The next set after [set] was left (CP-005/US-2.AC-1 to AC-5): an empty set below the last one when [set] is the last, it is
+     * complete and the exercise has fewer than 50 sets. Silent at 50: no message. False when nothing was added.
+     */
+    fun addNextSet(entry: ExerciseDraft, set: SetDraft): Boolean {
+        if (entry.sets.lastOrNull() !== set || !set.isComplete) return false
+        return addSet(entry)
+    }
+
+    /**
      * The moment the "Date and time" field names, with the zone's offset at that moment (D-8), or null when its text is not
      * a date and time.
      */
@@ -145,8 +172,8 @@ internal class WorkoutDraft(private val openedAt: Instant, private val timeZone:
             problems += WorkoutProblem.FutureDate
         }
         if (exercises.isEmpty()) problems += WorkoutProblem.NoExercises
-        exercises.filter { it.sets.isEmpty() }.forEach { problems += WorkoutProblem.NoSets(it.exercise.name) }
-        if (exercises.any { entry -> entry.sets.any { it.toSet() == null } }) problems += WorkoutProblem.InvalidSet
+        exercises.filter { it.setsToSave().isEmpty() }.forEach { problems += WorkoutProblem.NoSets(it.exercise.name) }
+        if (exercises.any { entry -> entry.setsToSave().any { it.toSet() == null } }) problems += WorkoutProblem.InvalidSet
         return problems
     }
 
@@ -155,8 +182,9 @@ internal class WorkoutDraft(private val openedAt: Instant, private val timeZone:
         val performedAt = performedAt() ?: return null
         val entries =
             exercises.map { entry ->
-                val sets = entry.sets.mapNotNull { it.toSet() }
-                if (sets.size != entry.sets.size) return null
+                val kept = entry.setsToSave()
+                val sets = kept.mapNotNull { it.toSet() }
+                if (sets.size != kept.size) return null
                 WorkoutExerciseInputDto(entry.exercise.id, sets)
             }
         return WorkoutInputDto(performedAt, entries)

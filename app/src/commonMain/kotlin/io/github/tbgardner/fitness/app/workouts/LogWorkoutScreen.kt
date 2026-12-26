@@ -19,11 +19,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -212,6 +214,8 @@ internal fun LogWorkoutScreen(
                     draft.exercises.remove(entry)
                 }
             },
+            // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
+            onLeaveSet = { set -> if (draft.addNextSet(entry, set)) changed() },
             onAddSet = {
                 changed()
                 if (draft.addSet(entry)) opened = Opened(entry) else full = Full.Exercise(entry)
@@ -320,6 +324,7 @@ private fun ExerciseEntry(
     onRemove: (() -> Unit)?,
     enabled: Boolean,
     onRemoveSet: ((SetDraft) -> Unit)?,
+    onLeaveSet: (SetDraft) -> Unit,
     onAddSet: () -> Unit,
 ) {
     val name = entry.exercise.name
@@ -358,6 +363,7 @@ private fun ExerciseEntry(
                     set,
                     previousSets.getOrNull(index),
                     onChange,
+                    { onLeaveSet(set) },
                     onRemoveSet?.takeIf {
                         enabled
                     }?.let { remove -> { remove(set) } },
@@ -436,8 +442,28 @@ private fun PreviousCell(number: Int, previous: SetDto?, modifier: Modifier) {
     )
 }
 
+/** A modifier that calls [onLeave] when the field it is on loses the focus it had. */
 @Composable
-private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: SetDto?, onChange: () -> Unit, onRemove: (() -> Unit)?) {
+private fun leaveWhenFocusLost(onLeave: () -> Unit): Modifier {
+    var hadFocus by remember { mutableStateOf(false) }
+    val latest by rememberUpdatedState(onLeave)
+    return Modifier.onFocusChanged {
+        if (hadFocus && !it.hasFocus) latest()
+        hadFocus = it.hasFocus
+    }
+}
+
+@Composable
+private fun SetRow(
+    exerciseName: String,
+    number: Int,
+    set: SetDraft,
+    previous: SetDto?,
+    onChange: () -> Unit,
+    onLeave: () -> Unit,
+    onRemove: (() -> Unit)?,
+) {
+    val leave = leaveWhenFocusLost(onLeave)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -453,7 +479,7 @@ private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: S
                 onChange()
             },
             KeyboardType.Number,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).then(leave),
             errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
             drawCaption = false,
         )
@@ -465,7 +491,7 @@ private fun SetRow(exerciseName: String, number: Int, set: SetDraft, previous: S
                 onChange()
             },
             KeyboardType.Decimal,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).then(leave),
             errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
             drawCaption = false,
         )
