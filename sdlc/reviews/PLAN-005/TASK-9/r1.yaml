@@ -1,0 +1,99 @@
+id: REV-TASK-9-r1
+type: review
+task: PLAN-005/TASK-9
+change_request: "pull request #802"
+commit: "8dc960d03feef55714f98bd4abb5213544ec505b"
+round: 1
+date: 2026-12-26
+packet: "339f8bf7a8f26141e1194b2133c104fcfd6feaf78b9a95ecfc17dee304a2a0ec"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Android and web builds": success
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; Kotlin (iOS) skipped by the pipeline
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # "Acceptance gate (unit, contract, ui, infra)": success (ContractTest reads mergedOpenApiDocumentWithArch005)
+  security_scan: not_reported   # the pipeline results list no separate security-scan job
+  scope: pass              # "sdlc validators" (check_change.py): success; the diff touches only shared/** (COMP-1)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-4.AC-9
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/calculation/Calculations.kt:55-59 (prOrder: score desc, reps desc only at score 0, instant, set number)"
+        - "CalculationsTest.tst_005_tc_4_9_1_tiesOfWeightedSetsGoToTheEarlierWorkoutThenTheLowerSetNumber"
+        - "CalculationsTest.tst_005_tc_4_9_1_atScoreZeroTheMostRepsWinThenTheEarlierWorkout"
+  test_cases:
+    - id: TC-4.9.1
+      verdict: proven
+      evidence:
+        - "Unit level (shared/src/commonTest). The names use the underscore form of 'TST-005 TC-4.9.1', which is needed because TST-001 also has a TC-4.9.1."
+        - "Example 1: 5 × 100 on 2026-12-01 and 10 × 50 on 2026-12-08, passed later-first. It asserts the full PersonalRecord (w1, 2026-12-01, set 1, 5 × 100)."
+        - "Example 2: one workout with 10 × 50 as set 1 and 5 × 100 as set 2. It asserts set number 1 and the set 10 × 50."
+        - "Example 3: 8 reps on 2026-12-01 and 12 reps on 2026-12-08 at weight 0. It asserts w2 and 12 reps. Under the old order this would have been w1, so the test tells the two orders apart."
+        - "Example 4: 12 reps on 2026-12-01 and 12 reps on 2026-12-08, passed later-first. It asserts the 2026-12-01 workout (w3)."
+        - "Set score is weight × reps (Calculations.kt:26), so the examples really have equal scores, as the case's given requires."
+  architecture_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "Entities.kt WorkoutSet.drop and ApiModels.kt SetDto.drop default to false and are left out of the JSON (ApiModelsTest.dropAndBodyweightAreLeftOutWhenFalse)"
+        - "Validators.kt setsToSave / withFirstDropOff: the first set's mark is taken off and the others stay (ValidatorsTest.theFirstSetKeepsNoDropMarkAndTheOthersKeepTheirs)"
+        - "Validators.kt validateWorkout: DROP_ON_FIRST_SET with VALIDATION_ERROR (422 ValidationError in the contract) on '$.exercises[i].sets[0].drop' (ValidatorsTest.aDropOnTheFirstSetIsRefusedAndOnAnyOtherSetIsAllowed)"
+    - id: D-3
+      verdict: met
+      evidence:
+        - "Validators.kt isValidWeight(weightKg, bodyweight): 0 is valid only when bodyweight is true. The other limits are unchanged (ValidatorsTest.aBodyweightExerciseTakesAddedWeightZero)."
+        - "validateWorkout takes bodyweightExerciseIds from the caller, not from the request body, so the backend can pass its catalogue's kinds (ValidatorsTest.aWorkoutChecksEachExerciseWithItsKind)"
+        - "ExerciseDto.bodyweight and WorkoutExerciseDto.bodyweight default to false. Callers that pass no kind keep the old behaviour, and :backend:test is green."
+    - id: D-4
+      verdict: met
+      evidence:
+        - "Calculations.kt setText: '5 × 105', '8 reps', '1 rep', with the decimals the weight needs (CalculationsTest.aSetIsWrittenWithRepsAndWeight, aSetWithAddedWeightZeroIsWrittenAsReps)"
+        - "Calculations.kt:55-59: reps break ties only at score 0 (CalculationsTest.aScoreAboveZeroNeverUsesRepsToBreakATie), and drops take part like any set (aDropTakesPartInThePrOrderLikeAnySet)"
+    - id: CP-005/BR-2
+      verdict: met
+      evidence: ["Validators.kt isValidWeight(weightKg, bodyweight), validateSet(set, field, bodyweight)"]
+    - id: CP-005/BR-3
+      verdict: met
+      evidence:
+        - "Validators.kt isEmptySet matches the glossary's 'Empty set' (no reps and no weight). setsToSave leaves empty sets out and keeps the order, so the sets are numbered 1…n (ValidatorsTest.emptySetsAreLeftOutAndTheOthersKeepTheirOrder)."
+    - id: CP-005/BR-4
+      verdict: met
+      evidence: ["Calculations.kt:55-59 prOrder; the TC-4.9.1 tests"]
+    - id: CP-005/BR-5
+      verdict: met
+      evidence: ["Validators.kt validateWorkout refuses a drop on the first set; drops are sets, so the TOO_MANY_SETS count includes them"]
+  findings:
+    - id: F-1
+      severity: note
+      about: "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/validation/Validators.kt"
+      text: "The validation package now imports draft.DraftSet so that setsToSave can live in the file whose coverage is measured. It works, but it couples the validators to the draft model."
+      suggestion: "Optional: later, move the empty-set and drop functions to their own file and add that file to the coverage rule."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "CalculationsTest.tst_005_tc_4_9_1_atScoreZeroTheMostRepsWinThenTheEarlierWorkout"
+      text: "Examples 3 and 4 use the exercise id 'pull-up', but the catalogue id is 'weighted-pull-up' (ARCH-005 D-3). The PR calculation doesn't depend on the id, so this doesn't affect the proof."
+      suggestion: "Optional: use 'weighted-pull-up' to match the catalogue."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/validation/Validators.kt"
+      text: "The coder's other choices (SA-7) all fit SA-7: the new ViolationType DROP_ON_FIRST_SET mapped to VALIDATION_ERROR, and a typed '0' counting as not empty. D-2 and the contract's 422 ValidationError support the first; the glossary ('no weight entered') supports the second."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
