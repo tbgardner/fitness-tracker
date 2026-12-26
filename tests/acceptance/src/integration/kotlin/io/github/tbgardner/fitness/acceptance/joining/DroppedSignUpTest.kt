@@ -135,7 +135,7 @@ class DroppedSignUpTest {
     }
 
     @Test
-    fun tst_004_tc_3_4_2_theDroppedSignupsPasswordAndCodeLetNobodyIn() = runBlocking {
+    fun tst_004_tc_3_4_2_theDroppedSignupsPasswordAndCodeLetNobodyIn(): Unit = runBlocking {
         withTimeout(10.minutes) {
             // Given the state after TC-3.4.1
             val s = scenario()
