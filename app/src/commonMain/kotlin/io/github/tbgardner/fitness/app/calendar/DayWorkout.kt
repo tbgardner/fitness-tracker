@@ -101,9 +101,13 @@ internal fun DayWorkout(
     summary: WorkoutSummaryDto,
     onOpen: (String) -> Unit,
     card: Boolean,
+    // A line above the sets, "Unsaved changes" for a workout whose changes are kept (CP-005/US-1.AC-5).
+    note: String? = null,
+    // The answer of a save that was just confirmed: the sets it holds replace what was shown (ARCH-005 D-6).
+    fresh: WorkoutDto? = null,
 ) {
     cache.remember(summary)
-    var workout by remember(summary.id) { mutableStateOf(cache[summary.id]) }
+    var workout by remember(summary.id, fresh) { mutableStateOf(fresh ?: cache[summary.id]) }
     var failed by remember(summary.id) { mutableStateOf(false) }
     LaunchedEffect(summary.id) {
         if (cache[summary.id] != null) return@LaunchedEffect
@@ -149,6 +153,7 @@ internal fun DayWorkout(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Line(timeText)
+        if (note != null) Line(note)
         val exercises = workout?.exercises
         if (exercises == null) {
             summary.exerciseNames.forEach { ExerciseName(it) }

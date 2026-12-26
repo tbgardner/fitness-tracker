@@ -49,6 +49,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -123,15 +124,23 @@ internal fun LogWorkoutScreen(
     val excludeWorkoutId = existing?.id
     val clock = LocalClock.current
     val timeZone = LocalTimeZone.current
+    // What the saved workout holds as saved: the changes to it are measured against this (CP-005/US-1.AC-5).
+    val original = remember { existing?.let { savedWorkoutDraft(it, clock.now(), timeZone).content() } }
     val draft = remember {
-        existing?.let { savedWorkoutDraft(it, clock.now(), timeZone) }
+        // A saved workout opens with its unsaved changes when it has some (CP-005/US-1.AC-5).
+        existing?.let { keeper?.openEdit(it, clock.now(), timeZone) ?: savedWorkoutDraft(it, clock.now(), timeZone) }
             // The unfinished workout of the keeper opens with its own date and time, whichever day is selected (CP-005/US-1.AC-2).
             ?: keeper?.open({ newWorkoutMoment(day, clock.now(), timeZone) }, timeZone)
             ?: WorkoutDraft(newWorkoutMoment(day, clock.now(), timeZone), timeZone)
     }
     // A new workout is kept on the device from the first entry (CP-005/US-1.AC-1, ARCH-005 D-5).
     val kept = if (existing == null) keeper else null
-    val gone = remember { Gone() }
+    // A saved workout opened while its own changes are being saved can be read, not changed (ARCH-005 Q-1): it keeps nothing.
+    val viewOnly = remember {
+        existing != null &&
+            keeper?.unsavedEdit?.let { it.id == existing.id && it.state == UnsavedState.Saving } == true
+    }
+    val gone = remember { Gone().also { it.value = viewOnly } }
     if (kept != null) {
         LaunchedEffect(draft) { snapshotFlow { draft.toStored() }.collect { kept.track(draft) } }
         // The screen is left: what was entered is written at once, unless the workout was saved or discarded.
@@ -150,7 +159,37 @@ internal fun LogWorkoutScreen(
             }
         }
     }
+    // The changes to a saved workout are kept on the device too, next to the unfinished new workout (CP-005/BR-1).
+    val edit = if (existing != null && original != null) keeper else null
+    // The first change in this workout while the changes to another one are kept is held back, and the question is asked.
+    var held by remember { mutableStateOf(false) }
+    var otherFailed by remember { mutableStateOf(false) }
+    if (edit != null && existing != null && original != null) {
+        LaunchedEffect(draft) {
+            snapshotFlow { draft.content() }.collect {
+                if (!edit.trackEdit(existing.id, original, draft)) held = true
+            }
+        }
+        DisposableEffect(draft) {
+            onDispose {
+                if (!gone.value) {
+                    edit.trackEdit(existing.id, original, draft)
+                    edit.flush()
+                }
+            }
+        }
+        OnAppBackground {
+            if (!gone.value) {
+                edit.trackEdit(existing.id, original, draft)
+                edit.flush()
+            }
+        }
+    }
     var confirmingDiscard by remember { mutableStateOf(false) }
+    var confirmingDiscardChanges by remember { mutableStateOf(false) }
+    // While a save runs an opened saved workout can be read, not changed (ARCH-005 Q-1).
+    val locked = viewOnly || (existing != null && keeper?.saving == true)
+    val ownChanges = existing != null && edit?.unsavedEdit?.id == existing.id
     var picking by remember { mutableStateOf(false) }
     // The exercise screens cover the phone's navigation bar (SPEC-002/US-2.AC-8); the bar returns when the screen is left.
     DisposableEffect(picking) {
@@ -158,7 +197,13 @@ internal fun LogWorkoutScreen(
         onDispose { onCoversNavigation(false) }
     }
     // A workout that was "Not saved" and is opened again says so, until it is changed (CP-005/US-3.AC-3, AC-7).
-    val reopened = remember { if (existing == null) keeper?.unsaved?.takeIf { it.state == UnsavedState.NotSaved } else null }
+    val reopened = remember {
+        if (existing == null) {
+            keeper?.unsaved?.takeIf { it.state == UnsavedState.NotSaved }
+        } else {
+            keeper?.unsavedEdit?.takeIf { it.id == existing.id && it.state == UnsavedState.NotSaved }
+        }
+    }
     var notSavedLine by remember { mutableStateOf(reopened != null) }
     var saving by remember { mutableStateOf(false) }
     var problems by remember { mutableStateOf(emptyList<WorkoutProblem>()) }
@@ -222,6 +267,14 @@ internal fun LogWorkoutScreen(
                 // The calendar comes first; the request runs in the keeper, which leaving this screen can't cancel (D-6).
                 gone.value = true
                 onSaving(moment.localDate)
+            } else if (edit != null && existing != null && original != null) {
+                if (moment != null && edit.saveEdit(draft, original)) {
+                    gone.value = true
+                    onSaving(moment.localDate)
+                } else if (edit.otherEditDay(existing.id) != null) {
+                    // The changes to another saved workout are saved or discarded first (CP-005/US-1.AC-10).
+                    held = true
+                }
             } else if (kept == null) {
                 draft.toInput()?.let(::send)
             }
@@ -229,8 +282,64 @@ internal fun LogWorkoutScreen(
     }
 
     if (confirmingDelete && existing != null) {
-        DeleteWorkoutConfirmation(apiClient, existing, onDeleted = onDeleted, onCancel = { confirmingDelete = false })
+        DeleteWorkoutConfirmation(
+            apiClient,
+            existing,
+            onDeleted = {
+                // The workout and its unsaved changes are gone: leaving the screen keeps nothing (CP-005/BR-1).
+                gone.value = true
+                onDeleted()
+            },
+            onCancel = { confirmingDelete = false },
+        )
         return
+    }
+
+    if (confirmingDiscardChanges && edit != null) {
+        DiscardChangesConfirmation(
+            draft,
+            onDiscard = {
+                gone.value = true
+                edit.discardEdit()
+                onDiscarded()
+            },
+            onCancel = { confirmingDiscardChanges = false },
+        )
+        return
+    }
+
+    // The question is above the workout, which stays as it is on screen (CP-005/US-1.AC-10).
+    if (held && edit != null && existing != null && original != null) {
+        OtherChangesQuestion(
+            edit.otherEditDay(existing.id),
+            otherFailed,
+            onSave = {
+                scope.launch {
+                    if (edit.saveOtherEdit(timeZone)) {
+                        otherFailed = false
+                        held = false
+                        edit.trackEdit(existing.id, original, draft)
+                    } else {
+                        otherFailed = true
+                    }
+                }
+            },
+            onDiscard = {
+                edit.discardEdit()
+                otherFailed = false
+                held = false
+                edit.trackEdit(existing.id, original, draft)
+            },
+            onCancel = {
+                // Both workouts stay as they are: this one goes back to what was saved.
+                val saved = savedWorkoutDraft(existing, clock.now(), timeZone)
+                draft.dateTime = saved.dateTime
+                draft.exercises.clear()
+                draft.exercises.addAll(saved.exercises)
+                otherFailed = false
+                held = false
+            },
+        )
     }
 
     if (confirmingDiscard && kept != null) {
@@ -269,6 +378,7 @@ internal fun LogWorkoutScreen(
             Message(Res.string.workout_error_not_saved, isError = true)
         }
     }
+    if (ownChanges) Message(ScreenLabels.THIS_WORKOUT_HAS_UNSAVED_CHANGES, isError = false)
     LabelledField(
         ScreenLabels.DATE_AND_TIME,
         draft.dateTime,
@@ -277,6 +387,7 @@ internal fun LogWorkoutScreen(
             changed()
         },
         KeyboardType.Text,
+        enabled = !locked,
     )
     draft.exercises.forEach { entry ->
         ExerciseEntry(
@@ -286,7 +397,7 @@ internal fun LogWorkoutScreen(
             opened = opened?.takeIf { it.entry === entry },
             full = (full as? Full.Exercise)?.entry === entry,
             onChange = ::changed,
-            enabled = !saving,
+            enabled = !saving && !locked,
             onRemoveSet = if (existing == null) {
                 null
             } else {
@@ -321,9 +432,9 @@ internal fun LogWorkoutScreen(
             },
         )
     }
-    AddExercise(full = full == Full.Workout, enabled = !saving) { picking = true }
+    AddExercise(full = full == Full.Workout, enabled = !saving && !locked) { picking = true }
     if (kept != null) {
-        DiscardButton {
+        DiscardButton(ScreenLabels.DISCARD_WORKOUT) {
             kept.track(draft)
             kept.flush()
             confirmingDiscard = true
@@ -336,12 +447,19 @@ internal fun LogWorkoutScreen(
         null -> Unit
     }
     // "Save workout" stays in a bar at the bottom while the screen scrolls (UXD-002 §3).
-    BottomBar { PrimaryButton(ScreenLabels.SAVE_WORKOUT, enabled = !saving, onClick = ::save) }
+    BottomBar { PrimaryButton(ScreenLabels.SAVE_WORKOUT, enabled = !saving && !locked, onClick = ::save) }
+    if (ownChanges && edit != null && !locked) {
+        DiscardButton(ScreenLabels.DISCARD_CHANGES) {
+            edit.trackEdit(existing!!.id, original!!, draft)
+            edit.flush()
+            confirmingDiscardChanges = true
+        }
+    }
     if (existing != null) {
         if (offerDelete) {
-            TextButton(ScreenLabels.DELETE_WORKOUT_INSTEAD, enabled = !saving) { confirmingDelete = true }
+            TextButton(ScreenLabels.DELETE_WORKOUT_INSTEAD, enabled = !saving && !locked) { confirmingDelete = true }
         } else {
-            TextButton(ScreenLabels.DELETE_WORKOUT, enabled = !saving) { confirmingDelete = true }
+            TextButton(ScreenLabels.DELETE_WORKOUT, enabled = !saving && !locked) { confirmingDelete = true }
         }
     }
 }
@@ -475,6 +593,7 @@ private fun ExerciseEntry(
                     previousSets.getOrNull(index),
                     onChange,
                     { onLeaveSet(set) },
+                    enabled,
                     onRemoveSet?.takeIf {
                         enabled
                     }?.let { remove -> { remove(set) } },
@@ -582,6 +701,7 @@ private fun SetRow(
     previous: SetDto?,
     onChange: () -> Unit,
     onLeave: () -> Unit,
+    enabled: Boolean,
     onRemove: (() -> Unit)?,
     nextIsDrop: Boolean,
 ) {
@@ -620,6 +740,7 @@ private fun SetRow(
                 modifier = Modifier.weight(1f).then(leave),
                 errorMessage = if (set.repsError) stringResource(Res.string.workout_error_reps) else null,
                 drawCaption = false,
+                enabled = enabled,
             )
             LabelledField(
                 if (set.bodyweight) ScreenLabels.addedWeight(exerciseName, number) else ScreenLabels.weight(exerciseName, number),
@@ -632,10 +753,11 @@ private fun SetRow(
                 modifier = Modifier.weight(1f).then(leave),
                 errorMessage = if (set.weightError) stringResource(Res.string.workout_error_weight) else null,
                 drawCaption = false,
+                enabled = enabled,
             )
             // From set 2 on (CP-005/BR-5, US-5.AC-4); set 1 keeps the slot empty.
             if (number >= 2) {
-                DropButton(ScreenLabels.dropOf(exerciseName, number), set.drop) {
+                DropButton(ScreenLabels.dropOf(exerciseName, number), set.drop, enabled) {
                     set.drop = !set.drop
                     onChange()
                 }
@@ -651,7 +773,7 @@ private fun SetRow(
 
 /** "Drop", a button that is on or off: on, it has a 2 dp accent border (UXD-005 §3); the on state is also in the accessibility tree. */
 @Composable
-private fun DropButton(label: String, on: Boolean, onToggle: () -> Unit) {
+private fun DropButton(label: String, on: Boolean, enabled: Boolean, onToggle: () -> Unit) {
     val shape = RoundedCornerShape(AppTheme.cornerSmall)
     var focused by remember { mutableStateOf(false) }
     val focusColour = AppTheme.focus
@@ -679,18 +801,19 @@ private fun DropButton(label: String, on: Boolean, onToggle: () -> Unit) {
             // the next set under the set the user is marking (CP-005/US-2). The keyboard still reaches it through the focus.
             .onKeyEvent { event ->
                 val toggles = event.key == Key.Enter || event.key == Key.Spacebar
-                if (toggles && event.type == KeyEventType.KeyUp) onToggle()
+                if (enabled && toggles && event.type == KeyEventType.KeyUp) onToggle()
                 toggles
             }
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .pointerInput(on) { detectTapGestures { onToggle() } }
+            .pointerInput(on, enabled) { detectTapGestures { if (enabled) onToggle() } }
             .semantics {
                 contentDescription = label
                 role = Role.Switch
                 toggleableState = if (on) ToggleableState.On else ToggleableState.Off
+                if (!enabled) disabled()
                 onClick {
-                    onToggle()
+                    if (enabled) onToggle()
                     true
                 }
             },
@@ -706,7 +829,7 @@ private fun DropButton(label: String, on: Boolean, onToggle: () -> Unit) {
  * keyboard still reaches it through the focus.
  */
 @Composable
-private fun DiscardButton(onClick: () -> Unit) {
+private fun DiscardButton(text: String, onClick: () -> Unit) {
     val latest by rememberUpdatedState(onClick)
     Box(
         modifier = Modifier
@@ -728,7 +851,7 @@ private fun DiscardButton(onClick: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(ScreenLabels.DISCARD_WORKOUT, style = AppTheme.bodyStrong.toTextStyle(AppTheme.error))
+        BasicText(text, style = AppTheme.bodyStrong.toTextStyle(AppTheme.error))
     }
 }
 

@@ -116,7 +116,9 @@ internal fun CalendarScreen(
     // The wide layout selects today when the screen opens (SPEC-002/US-6.AC-4); the phone layout selects nothing until a tap.
     // A workout that is being saved or not saved on a day of the current month has its day selected when the calendar is opened, so
     // that its card is in sight (CP-005/US-3.AC-6).
-    val unsavedDay = (saves?.unsaved?.date ?: recoveredDay)?.takeIf { it.year == today.year && it.month == today.month }
+    // Changes that only wait for a save don't select a day: the user chooses it (CP-005/US-1.AC-5).
+    val editDay = saves?.edit?.takeIf { it.state != UnsavedState.Changes }?.date
+    val unsavedDay = (saves?.unsaved?.date ?: editDay ?: recoveredDay)?.takeIf { it.year == today.year && it.month == today.month }
     var selected by remember { mutableStateOf<LocalDate?>(initialDay ?: unsavedDay ?: if (wide) today else null) }
     var loaded by remember { mutableStateOf<Loaded>(Loaded.Loading) }
     // The month `loaded` belongs to: a save that is confirmed loads it again behind what is shown, without grey shapes.
@@ -153,16 +155,13 @@ internal fun CalendarScreen(
     val listed = (loaded as? Loaded.Workouts)?.summaries.orEmpty()
     val summaries = buildList {
         // A workout the keeper is saving, or could not save, is shown once, by the id they share (ARCH-005 D-6).
-        addAll(listed.filter { it.id != unsaved?.id })
-        if (loaded is Loaded.Workouts &&
-            answer != null &&
-            listed.none { it.id == answer.id } &&
-            answer.localDate.let { it.year == month.year && it.month == month.month }
-        ) {
+        // The answer of a confirmed save replaces the workout of the list, which may be older (a saved workout that was changed).
+        addAll(listed.filter { it.id != unsaved?.id && it.id != answer?.id })
+        if (loaded is Loaded.Workouts && answer != null && answer.localDate.let { it.year == month.year && it.month == month.month }) {
             add(answer.toSummary())
         }
     }
-    val unsavedInMonth = unsaved?.takeIf { it.date.year == month.year && it.date.month == month.month }
+    val unsavedInMonth = saves?.marked.orEmpty().filter { it.date.year == month.year && it.date.month == month.month }
     val month0 = month
     val monthSection: @Composable () -> Unit = {
         MonthSection(month0, { month = it }, loaded, summaries, selected, today, unsavedInMonth) { selected = it }
@@ -204,7 +203,7 @@ private fun MonthSection(
     summaries: List<WorkoutSummaryDto>,
     selected: LocalDate?,
     today: LocalDate,
-    unsaved: UnsavedWorkout?,
+    unsaved: List<UnsavedWorkout>,
     onSelect: (LocalDate) -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -216,7 +215,7 @@ private fun MonthSection(
     if (loaded == Loaded.Failed) ErrorCard(Res.string.auth_error_unexpected)
     MonthGrid(month, summaries, selected, today, ready = loaded != Loaded.Loading, unsaved = unsaved, onSelect = onSelect)
     Legend()
-    if (loaded is Loaded.Workouts && summaries.isEmpty() && unsaved == null) EmptyMonth()
+    if (loaded is Loaded.Workouts && summaries.isEmpty() && unsaved.isEmpty()) EmptyMonth()
 }
 
 /** A 48 dp arrow button with no drawn words; [label] names it for screen readers. */
@@ -362,9 +361,38 @@ private fun DayItems(
     val items = summaries.filter { it.localDate == day }
     val before = if (unsaved == null) items else items.filter { it.timeText() <= unsaved.time }
     val after = items - before.toSet()
-    before.forEach { DayWorkout(apiClient, cache, it, onOpenWorkout, card = card) }
+    val edit = saves?.edit
+    before.forEach { SavedDayWorkout(apiClient, cache, it, onOpenWorkout, card, saves, edit?.takeIf { e -> e.id == it.id }) }
     if (unsaved != null && saves != null) UnsavedWorkoutCard(unsaved, saves.onTryAgain, saves.onOpen, card)
-    after.forEach { DayWorkout(apiClient, cache, it, onOpenWorkout, card = card) }
+    after.forEach { SavedDayWorkout(apiClient, cache, it, onOpenWorkout, card, saves, edit?.takeIf { e -> e.id == it.id }) }
+}
+
+/**
+ * A saved workout of the day with what the keeper knows of it: with unsaved changes it says so above its saved sets, and while their
+ * save runs or after it failed, its card follows it (CP-005/US-1.AC-5, US-3.AC-8).
+ */
+@Composable
+private fun SavedDayWorkout(
+    apiClient: FitnessApiClient,
+    cache: DayWorkoutCache,
+    summary: WorkoutSummaryDto,
+    onOpenWorkout: (String) -> Unit,
+    card: Boolean,
+    saves: SaveView?,
+    mine: UnsavedWorkout?,
+) {
+    DayWorkout(
+        apiClient,
+        cache,
+        summary,
+        onOpenWorkout,
+        card = card,
+        note = if (mine?.state == UnsavedState.Changes) ScreenLabels.UNSAVED_CHANGES else null,
+        fresh = saves?.answer?.takeIf { it.id == summary.id },
+    )
+    if (mine != null && mine.state != UnsavedState.Changes && saves != null) {
+        UnsavedWorkoutCard(mine, saves.onTryAgainEdit, { saves.onOpenEdit(mine.id) }, card)
+    }
 }
 
 /** The empty month's card (UXD-002 §3): a dashed outline, the message and a "Log workout" button next to it. */
@@ -397,7 +425,7 @@ private fun MonthGrid(
     selected: LocalDate?,
     today: LocalDate,
     ready: Boolean,
-    unsaved: UnsavedWorkout?,
+    unsaved: List<UnsavedWorkout>,
     onSelect: (LocalDate) -> Unit,
 ) {
     // The month sits on `surface`, where the contrast of every dot colour is computed (D-7).
@@ -429,9 +457,7 @@ private fun MonthGrid(
                                 groups,
                                 date == selected,
                                 date == today,
-                                unsaved?.takeIf {
-                                    it.date == date
-                                }?.state,
+                                unsaved.filter { it.date == date }.map { it.state },
                             ) { onSelect(date) }
                         }
                     }
@@ -451,7 +477,7 @@ internal fun DayCell(
     groups: Set<MuscleGroup>,
     selected: Boolean,
     isToday: Boolean,
-    state: UnsavedState? = null,
+    states: List<UnsavedState> = emptyList(),
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(AppTheme.cornerSmall)
@@ -487,22 +513,24 @@ internal fun DayCell(
                     )
                 }
                 // A workout being saved or not saved: a mark and its words after the dots, so not by colour alone (CP-005/US-3.AC-1).
-                if (state != null) {
+                states.distinct().forEach { state ->
                     Box(
                         Modifier.semantics {
-                            contentDescription = if (state == UnsavedState.Saving) ScreenLabels.CELL_SAVING else ScreenLabels.NOT_SAVED
+                            contentDescription = when (state) {
+                                UnsavedState.Saving -> ScreenLabels.CELL_SAVING
+                                UnsavedState.NotSaved -> ScreenLabels.NOT_SAVED
+                                UnsavedState.Changes -> ScreenLabels.UNSAVED_CHANGES
+                            }
                         },
                     ) {
                         SaveMark(
                             state,
                             if (selected) {
                                 AppTheme.onAccent
-                            } else if (state ==
-                                UnsavedState.Saving
-                            ) {
-                                AppTheme.text
-                            } else {
+                            } else if (state == UnsavedState.NotSaved) {
                                 AppTheme.error
+                            } else {
+                                AppTheme.text
                             },
                         )
                     }

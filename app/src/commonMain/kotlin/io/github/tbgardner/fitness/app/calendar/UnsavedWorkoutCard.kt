@@ -40,7 +40,8 @@ import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
 
 /**
  * What the calendar knows about the saves of the keeper (ARCH-005 D-6): the new workout that is being saved or is "Not saved",
- * the answer of the last save that was confirmed, how many were, and what "Try again" and "Open workout" do.
+ * the answer of the last save that was confirmed, how many were, and what "Try again" and "Open workout" do. [edit] is the saved
+ * workout with unsaved changes, whose changes are being saved or were not saved, with its own "Try again" and "Open workout".
  */
 internal class SaveView(
     val unsaved: UnsavedWorkout?,
@@ -48,7 +49,13 @@ internal class SaveView(
     val saved: Int,
     val onTryAgain: () -> Unit,
     val onOpen: () -> Unit,
-)
+    val edit: UnsavedWorkout? = null,
+    val onTryAgainEdit: () -> Unit = {},
+    val onOpenEdit: (String) -> Unit = {},
+) {
+    /** The workouts of the keeper that show a mark in their day's cell. */
+    val marked: List<UnsavedWorkout> get() = listOfNotNull(unsaved, edit)
+}
 
 /** The listed workout of [this] answer: what the calendar shows for it before the month is loaded again. */
 internal fun WorkoutDto.toSummary() = WorkoutSummaryDto(
@@ -101,7 +108,8 @@ internal fun UnsavedWorkoutCard(unsaved: UnsavedWorkout, onTryAgain: () -> Unit,
 }
 
 /**
- * The mark of a day cell for a workout that is being saved (a ring) or was not saved (a warning sign), drawn next to the dots.
+ * The mark of a day cell for a workout that is being saved (a ring), was not saved (a warning sign) or has unsaved changes (a
+ * pencil), drawn next to the dots.
  * Its words are the cell's label part (ARCH-005 §3.2), so the meaning never rests on colour alone (CP-005/US-3.AC-1).
  */
 @Composable
@@ -115,7 +123,14 @@ internal fun SaveMark(state: UnsavedState, colour: Color) {
     }
     Canvas(Modifier.size(AppTheme.dot + 4.dp)) {
         val stroke = 1.5.dp.toPx()
-        if (state == UnsavedState.Saving) {
+        if (state == UnsavedState.Changes) {
+            // A pencil: a slanted line with its tip.
+            val tip = Offset(stroke, size.height - stroke)
+            val end = Offset(size.width - stroke * 1.5f, stroke * 1.5f)
+            drawLine(colour, tip, end, stroke * 2, StrokeCap.Round)
+            drawLine(colour, tip, Offset(stroke, size.height - stroke * 4), stroke, StrokeCap.Round)
+            drawLine(colour, tip, Offset(stroke * 4, size.height - stroke), stroke, StrokeCap.Round)
+        } else if (state == UnsavedState.Saving) {
             // A ring with a gap: the ring of a save that is still running.
             drawArc(
                 colour,

@@ -74,11 +74,24 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     // While a save runs the button is disabled and says what it says (CP-005/US-3.AC-7); after a failed save it continues that workout.
     val startText = if (keeper.hasUnfinished && !keeper.saving) ScreenLabels.CONTINUE_WORKOUT else ScreenLabels.LOG_WORKOUT
     val timeZone = LocalTimeZone.current
-    val saves = SaveView(keeper.unsaved, keeper.lastSaved, keeper.savedCount, onTryAgain = { keeper.retry(timeZone) }, onOpen = {
-        returnedTo = null
-        recoveredUsed = true
-        loggingWorkout = true
-    })
+    val saves = SaveView(
+        keeper.unsaved,
+        keeper.lastSaved,
+        keeper.savedCount,
+        onTryAgain = { keeper.retry(timeZone) },
+        onOpen = {
+            returnedTo = null
+            recoveredUsed = true
+            loggingWorkout = true
+        },
+        edit = keeper.unsavedEdit,
+        onTryAgainEdit = { keeper.retryEdit(timeZone) },
+        onOpenEdit = {
+            returnedTo = null
+            recoveredUsed = true
+            openedWorkout = it
+        },
+    )
     emailToDelete?.let { email ->
         ScreenFrame {
             DeleteAccountConfirmation(apiClient, email, deleteWarning, onDeleted = onSignOut, onCancel = { emailToDelete = null })
@@ -132,8 +145,25 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                         dayWorkouts.clear()
                                         openedWorkout = null
                                     },
+                                    // A deleted workout takes its unsaved changes with it (CP-005/BR-1).
+                                    onDeleted = {
+                                        keeper.deleted(openedWorkout!!)
+                                        dayWorkouts.clear()
+                                        openedWorkout = null
+                                    },
                                     onCoversNavigation = { coversNavigation = it },
                                     cache = dayWorkouts,
+                                    keeper = keeper,
+                                    onDiscarded = {
+                                        returnedTo = null
+                                        recoveredUsed = true
+                                        openedWorkout = null
+                                    },
+                                    // The save runs in the keeper: the calendar is shown on the workout's day at once (D-6).
+                                    onSaving = {
+                                        returnedTo = it
+                                        openedWorkout = null
+                                    },
                                 )
                             } else {
                                 CalendarScreen(
