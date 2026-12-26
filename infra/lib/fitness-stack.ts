@@ -133,9 +133,14 @@ export class FitnessStack extends Stack {
     });
     // Least privilege (DES-001 §8 NFR-2): only what the operations need. getProfile reads and creates the profile item (AP-9)
     // and reads the caller's account in this stack's user pool. requestAccountDeletion disables that account and starts the
-    // deletion function (AP-8, §9).
+    // deletion function (AP-8, §9). acceptPrivacyNotice sets the account's privacy-notice version (ARCH-004 D-4, §9).
     this.table.table.grant(this.apiFunction.function, 'dynamodb:GetItem', 'dynamodb:PutItem');
-    this.identity.userPool.grant(this.apiFunction.function, 'cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser');
+    this.identity.userPool.grant(
+      this.apiFunction.function,
+      'cognito-idp:AdminGetUser',
+      'cognito-idp:AdminDisableUser',
+      'cognito-idp:AdminUpdateUserAttributes',
+    );
     this.accountDeletion.alias.grantInvoke(this.apiFunction.function);
     // The deletion function deletes the profile item, then the rest of the user's partition, then the account (AP-8).
     this.table.table.grant(this.accountDeletion.function, 'dynamodb:DeleteItem', 'dynamodb:Query', 'dynamodb:BatchWriteItem');

@@ -789,3 +789,18 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51867415463
   status: to_confirm
   risk: failing tests
+- id: D-63
+  at: '2026-12-26T05:47:04Z'
+  kind: gate_approval
+  subject: FLC-076 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked FLC-076 v1 against the FLC rules (conventions §6 Fast
+    lane 1, 2, 5, 6), the template''s fields, ARCH-004 D-4, AP-2 and §9 (IAM), and its change (git diff origin/main...HEAD).
+    Type maintenance fits: ARCH-004 §9 already gives the API function AdminUpdateUserAttributes and asks the CDK test of Cognito
+    admin actions to list it; no code on main calls it yet. All eligibility checks hold. The diff touches only infra/lib/fitness-stack.ts
+    and infra/test/test-role.test.ts (COMP-11) and infra/test/service/api-stack.test.ts (COMP-6, the one file Q-FLC-076-1
+    names), does exactly the three steps of `change`, and nothing else. The grant stays on this stack''s pool only, and test-role.test.ts
+    now rejects the action for other roles and on ''*''. Infra type check and full infra jest pass here (20 suites, 242 tests).
+    Approve.'
+  link: sdlc/reviews/gates/FLC-076-v1-r1.yaml
+  status: to_confirm
+  task: TASK-18

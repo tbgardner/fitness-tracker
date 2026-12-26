@@ -77,6 +77,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     expect(statements.flatMap((s) => [s.Action].flat()).sort()).toEqual([
       'cognito-idp:AdminDisableUser',
       'cognito-idp:AdminGetUser',
+      'cognito-idp:AdminUpdateUserAttributes',
       'dynamodb:ConditionCheckItem',
       'dynamodb:DeleteItem',
       'dynamodb:GetItem',
@@ -95,7 +96,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
       PolicyDocument: {
         Statement: Match.arrayWith([
           Match.objectLike({
-            Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser'],
+            Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser', 'cognito-idp:AdminUpdateUserAttributes'],
             Resource: { 'Fn::GetAtt': [logicalId(stack.identity.userPool), 'Arn'] },
           }),
         ]),
