@@ -1,5 +1,6 @@
 package io.github.tbgardner.fitness.app.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -319,11 +321,15 @@ fun LabelledField(
     keyboardType: KeyboardType,
     modifier: Modifier = Modifier,
     errorMessage: String? = null,
+    drawCaption: Boolean = true,
 ) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().fieldName(label).semantics { if (errorMessage != null) error(errorMessage) },
+        modifier = modifier.fillMaxWidth()
+            // Without a drawn caption (a set's fields, under column headings) the label is the field's accessibility name.
+            .then(if (drawCaption) Modifier.fieldName(label) else Modifier.semantics { contentDescription = label })
+            .semantics { if (errorMessage != null) error(errorMessage) },
         singleLine = true,
         textStyle = AppTheme.bodyStrong.toTextStyle(),
         cursorBrush = SolidColor(AccentColour),
@@ -338,7 +344,7 @@ fun LabelledField(
                     .border(if (errorMessage != null) 2.dp else 1.dp, if (errorMessage != null) ErrorColour else AppTheme.border, Corner)
                     .padding(12.dp, 8.dp),
             ) {
-                BasicText(label, style = AppTheme.caption.toTextStyle(MutedColour))
+                if (drawCaption) BasicText(label, style = AppTheme.caption.toTextStyle(MutedColour))
                 input()
             }
         },
@@ -422,6 +428,37 @@ fun TextButton(text: String, enabled: Boolean = true, accessibilityLabel: String
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text, style = AppTheme.bodyStrong.toTextStyle(AccentColour))
+    }
+}
+
+/**
+ * A secondary action drawn as a button with a plus icon (UXD-005 §3: "Add set", "Add exercise"): a filled, outlined box with the
+ * icon before [text]. [accessibilityLabel], when given, names it for screen readers.
+ */
+@Composable
+fun PlusButton(text: String, enabled: Boolean = true, accessibilityLabel: String? = null, onClick: () -> Unit) {
+    val colour = AccentColour
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTouchTarget)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .background(AppTheme.surfaceRaised, ButtonCorner)
+            .border(1.dp, AppTheme.border, ButtonCorner)
+            .clip(ButtonCorner)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            // The label replaces the drawn words in the accessibility tree, as the drawn text of a button does elsewhere.
+            .then(accessibilityLabel?.let { label -> Modifier.clearAndSetSemantics { this.text = AnnotatedString(label) } } ?: Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(Modifier.size(16.dp)) {
+                val stroke = 2.dp.toPx()
+                drawLine(colour, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), stroke)
+                drawLine(colour, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), stroke)
+            }
+            BasicText(text, style = AppTheme.bodyStrong.toTextStyle(AccentColour))
+        }
     }
 }
 

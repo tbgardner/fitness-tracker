@@ -154,7 +154,7 @@ class LogWorkoutFlowTest {
         press("Save workout")
 
         waitForNode(hasText(getString(message)))
-        onNode(hasSetTextAction() and hasText("Bench Press set 1 reps")).assertExists()
+        onNode(hasSetTextAction() and (hasText("Bench Press set 1 reps") or hasContentDescription("Bench Press set 1 reps"))).assertExists()
         onNode(hasText("Save workout") and hasClickAction()).assertExists()
     }
 
@@ -211,7 +211,7 @@ class LogWorkoutFlowTest {
     }
 
     private fun ComposeUiTest.type(label: String, value: String) {
-        onNode(hasSetTextAction() and hasText(label)).performTextReplacement(value)
+        onNode(hasSetTextAction() and (hasText(label) or hasContentDescription(label))).performTextReplacement(value)
         waitForIdle()
     }
 

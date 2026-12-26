@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -98,13 +99,13 @@ class PlaceKeepingTest {
         openWithExercises(api, "Bench Press")
         press("Add set to Bench Press")
         val before = settledPlaces("Bench Press")
-        val reps = onNode(hasSetTextAction() and hasText("Bench Press set 1 reps")).getBoundsInRoot()
+        val reps = onNode(firstReps).getBoundsInRoot()
 
         api.gate.complete(Unit)
         waitForNode(hasText("12 November"))
 
         assertEquals(before, places("Bench Press"))
-        assertEquals(reps, onNode(hasSetTextAction() and hasText("Bench Press set 1 reps")).getBoundsInRoot())
+        assertEquals(reps, onNode(firstReps).getBoundsInRoot())
     }
 
     @Test
@@ -140,6 +141,9 @@ class PlaceKeepingTest {
             press(name)
         }
     }
+
+    /** The reps field of set 1, named by its accessibility label (no caption is drawn). */
+    private val firstReps = hasSetTextAction() and hasContentDescription("Bench Press set 1 reps")
 
     /** The place of every "Add set to ..." and of "Add exercise", which is below all the entries. */
     private fun ComposeUiTest.places(vararg names: String): List<DpRect> =

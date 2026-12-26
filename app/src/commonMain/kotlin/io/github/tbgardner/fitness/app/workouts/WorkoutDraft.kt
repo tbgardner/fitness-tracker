@@ -41,8 +41,8 @@ private val WEIGHT_NUMBER = Regex("""\d+([.,]\d{0,2})?|[.,]\d{1,2}""")
 internal fun repsOf(text: String): Int? = text.trim().takeIf(WHOLE_NUMBER::matches)?.toIntOrNull()?.takeIf { isValidReps(it) }
 
 /** The weight in kg typed in [text], or null when it is not a number SPEC-001/BR-4 allows. */
-internal fun weightOf(text: String): Double? =
-    text.trim().takeIf(WEIGHT_NUMBER::matches)?.replace(',', '.')?.toDoubleOrNull()?.takeIf(::isValidWeight)
+internal fun weightOf(text: String, bodyweight: Boolean = false): Double? =
+    text.trim().takeIf(WEIGHT_NUMBER::matches)?.replace(',', '.')?.toDoubleOrNull()?.takeIf { isValidWeight(it, bodyweight) }
 
 /** The "Date and time" field's text, "yyyy-MM-dd HH:mm" (DES-001 §3.2). */
 internal fun dateTimeText(dateTime: LocalDateTime): String {
@@ -50,21 +50,24 @@ internal fun dateTimeText(dateTime: LocalDateTime): String {
     return with(dateTime) { "${year.pad(4)}-${(month.ordinal + 1).pad()}-${day.pad()} ${hour.pad()}:${minute.pad()}" }
 }
 
-/** One set as typed. */
-internal class SetDraft {
+/**
+ * One set as typed. A set of a [bodyweight] exercise starts with added weight 0, which that kind accepts (CP-005/BR-2,
+ * ARCH-005 D-3); any other weight must be above 0.
+ */
+internal class SetDraft(val bodyweight: Boolean = false) {
     var reps by mutableStateOf("")
-    var weight by mutableStateOf("")
+    var weight by mutableStateOf(if (bodyweight) "0" else "")
 
     /** A save was tried with this set on screen: from then on an empty field shows its error too. */
     var saveTried by mutableStateOf(false)
 
     val repsError: Boolean get() = (saveTried || reps.isNotBlank()) && repsOf(reps) == null
 
-    val weightError: Boolean get() = (saveTried || weight.isNotBlank()) && weightOf(weight) == null
+    val weightError: Boolean get() = (saveTried || weight.isNotBlank()) && weightOf(weight, bodyweight) == null
 
     fun toSet(): SetDto? {
         val reps = repsOf(reps) ?: return null
-        val weight = weightOf(weight) ?: return null
+        val weight = weightOf(weight, bodyweight) ?: return null
         return SetDto(reps, weight)
     }
 }
@@ -108,7 +111,7 @@ internal class WorkoutDraft(private val openedAt: Instant, private val timeZone:
     /** Adds a set to [entry]; false when it is full and nothing was added (SPEC-001/BR-11, US-4.AC-11). */
     fun addSet(entry: ExerciseDraft): Boolean {
         if (addSetViolation(exercises.indexOf(entry), entry.sets.size) != null) return false
-        entry.sets += SetDraft()
+        entry.sets += SetDraft(entry.exercise.bodyweight)
         return true
     }
 
@@ -165,10 +168,17 @@ internal fun savedWorkoutDraft(workout: WorkoutDto, openedAt: Instant, timeZone:
     val draft = WorkoutDraft(openedAt, timeZone, workout.performedAt)
     workout.exercises.forEach { saved ->
         // Only the id and the name of the exercise are used by the screen; the rest of the exercise is not in a workout.
-        val exercise = ExerciseDto(saved.exerciseId, saved.exerciseName, saved.mainMuscleGroup, null, ExerciseSource.CATALOGUE)
+        val exercise = ExerciseDto(
+            id = saved.exerciseId,
+            name = saved.exerciseName,
+            mainMuscleGroup = saved.mainMuscleGroup,
+            secondaryMuscleGroup = null,
+            source = ExerciseSource.CATALOGUE,
+            bodyweight = saved.bodyweight,
+        )
         val entry = ExerciseDraft(exercise)
         saved.sets.forEach { set ->
-            entry.sets += SetDraft().apply {
+            entry.sets += SetDraft(exercise.bodyweight).apply {
                 reps = set.reps.toString()
                 weight = set.weightKg.let { if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString() }
             }
