@@ -4,7 +4,7 @@ id: FLC-079
 version: 1
 type: bug                  # the trigger refuses sign-ins that ARCH-004 D-3 lets through; one test could never run
 title: "Let the stand-in's provider sign-ins through the pre-sign-up trigger, and make TC-5.3.1 run"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-26: #814 merged (d560f02)
 resolves_questions: [PLAN-004/Q-TASK-18-901]
 origin: >
   PLAN-004/TASK-18's Q-TASK-18-901, found by sdlc/run: on dev, on main at e30844f (run 51918918519), TC-2.4.2 and both rows of TC-5.4.1
