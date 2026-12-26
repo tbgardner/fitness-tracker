@@ -14,11 +14,10 @@ import androidx.compose.runtime.setValue
 import io.github.tbgardner.fitness.app.auth.AuthFlow
 import io.github.tbgardner.fitness.app.auth.NoticeStep
 import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
+import io.github.tbgardner.fitness.app.auth.ProviderStart
 import io.github.tbgardner.fitness.app.auth.SigningInScreen
 import io.github.tbgardner.fitness.app.home.SignedInShell
 import io.github.tbgardner.fitness.app.resources.Res
-import io.github.tbgardner.fitness.app.resources.auth_error_network
-import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
@@ -74,7 +73,8 @@ fun App(
                         try {
                             providerSignIn.signIn(provider).also { if (it is AuthResult.Failure) gate = ProviderGate.None }
                         } catch (e: CancellationException) {
-                            // The sign-in screen leaves the composition when the session turns signed in: the gate stays.
+                            // The sign-in screen leaves the composition when the session turns signed in: the gate stays then.
+                            if (cognitoClient.session.value == SessionState.SignedOut) gate = ProviderGate.None
                             throw e
                         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                             gate = ProviderGate.None
@@ -85,9 +85,15 @@ fun App(
             // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
             when {
                 session == SessionState.SignedOut -> {
-                    LaunchedEffect(Unit) { if (gate == ProviderGate.NoticeRequired) gate = ProviderGate.None }
+                    LaunchedEffect(Unit) { gate = ProviderGate.None }
                     ScreenFrame {
-                        AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() }, providerSignIn = gatedSignIn)
+                        AuthFlow(
+                            cognitoClient,
+                            firstNotice = remember { sessionEnd.notice() },
+                            providerSignIn = gatedSignIn,
+                            failedStart = remember { sessionEnd.takeFailedStart() },
+                            onProviderStart = { sessionEnd.providerStarted(it) },
+                        )
                     }
                 }
                 gate == ProviderGate.Checking -> {
@@ -104,13 +110,13 @@ fun App(
                             } else {
                                 // On the app's scope: the session ending leaves this effect.
                                 scope.launch {
-                                    gateFailed(sessionEnd, cognitoClient, Res.string.auth_error_unexpected) { gate = ProviderGate.None }
+                                    gateFailed(sessionEnd, cognitoClient) { gate = ProviderGate.None }
                                 }
                             }
                         } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
                             // Not only exceptions: the web's engine reports a failed request as an Error.
                             scope.launch {
-                                gateFailed(sessionEnd, cognitoClient, Res.string.auth_error_network) { gate = ProviderGate.None }
+                                gateFailed(sessionEnd, cognitoClient) { gate = ProviderGate.None }
                             }
                         }
                     }
@@ -153,11 +159,11 @@ private const val FORBIDDEN = 403
 
 /**
  * getProfile failed for another reason than the notice: nobody is left signed in on a screen with no way on, so the session
- * ends and the login screen says why (the catch-all messages of ARCH-004 §3.2, SA-2).
+ * ends and the screen the sign-in started from shows the failed message (CP-004/US-4.AC-4).
  */
-private suspend fun gateFailed(sessionEnd: SessionEnd, cognitoClient: CognitoClient, message: StringResource, done: () -> Unit) {
+private suspend fun gateFailed(sessionEnd: SessionEnd, cognitoClient: CognitoClient, done: () -> Unit) {
     sessionEnd.askedByApp()
-    sessionEnd.failed(message)
+    sessionEnd.failed()
     cognitoClient.signOut()
     done()
 }
@@ -168,12 +174,20 @@ private suspend fun gateFailed(sessionEnd: SessionEnd, cognitoClient: CognitoCli
  */
 private class SessionEnd {
     private var expired = false
-    private var failure: StringResource? = null
+    private var startedFrom = ProviderStart.Login
+    private var failedFrom: ProviderStart? = null
 
-    /** The message of a provider sign-in that could not be completed, for the login screen that follows. */
-    fun failed(message: StringResource) {
-        failure = message
+    fun providerStarted(from: ProviderStart) {
+        startedFrom = from
     }
+
+    /** The provider sign-in that started on [startedFrom] could not be completed. */
+    fun failed() {
+        failedFrom = startedFrom
+    }
+
+    /** The screen to return to with the failed message, once. */
+    fun takeFailedStart(): ProviderStart? = failedFrom.also { failedFrom = null }
 
     fun started() {
         expired = true
@@ -184,7 +198,7 @@ private class SessionEnd {
     }
 
     /** The message of the login screen that follows. */
-    fun notice(): StringResource? = failure.also { failure = null } ?: Res.string.auth_info_session_expired.takeIf { expired }
+    fun notice(): StringResource? = Res.string.auth_info_session_expired.takeIf { expired }
 }
 
 /**

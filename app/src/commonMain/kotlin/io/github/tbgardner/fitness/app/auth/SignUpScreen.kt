@@ -49,6 +49,7 @@ internal fun SignUpScreen(
     onLogIn: () -> Unit,
     onForgotPassword: () -> Unit,
     providerSignIn: ProviderSignInLauncher = ProviderSignInLauncher.Unavailable,
+    providerOutcome: AuthError? = null,
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -57,7 +58,7 @@ internal fun SignUpScreen(
     var error by remember { mutableStateOf<AuthError?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val provider = rememberProviderSignInState(providerSignIn)
+    val provider = rememberProviderSignInState(providerSignIn, providerOutcome)
     val locked = busy || provider.busy
 
     fun submit() {

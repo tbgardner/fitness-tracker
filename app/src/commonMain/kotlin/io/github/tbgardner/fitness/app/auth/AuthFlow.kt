@@ -8,8 +8,12 @@ import androidx.compose.runtime.setValue
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_password_changed
 import io.github.tbgardner.fitness.app.resources.auth_info_verified_log_in
+import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import org.jetbrains.compose.resources.StringResource
+
+/** The screen a provider sign-in was started from (CP-004/US-4.AC-4: a failure is shown there). */
+internal enum class ProviderStart { Login, SignUp }
 
 /** The screens of a signed-out user. */
 private sealed interface AuthScreen {
@@ -34,8 +38,27 @@ internal fun AuthFlow(
     cognitoClient: CognitoClient,
     firstNotice: StringResource? = null,
     providerSignIn: ProviderSignInLauncher = ProviderSignInLauncher.Unavailable,
+    failedStart: ProviderStart? = null,
+    onProviderStart: (ProviderStart) -> Unit = {},
 ) {
-    var screen by remember { mutableStateOf<AuthScreen>(AuthScreen.Login(firstNotice)) }
+    // A provider sign-in that could not be completed after the provider page (ARCH-004 §3.1: getProfile) comes back to the
+    // screen it started from, with the failed message.
+    var screen by remember {
+        mutableStateOf<AuthScreen>(if (failedStart == ProviderStart.SignUp) AuthScreen.SignUp else AuthScreen.Login(firstNotice))
+    }
+    val failure = AuthError.ProviderFailed.takeIf { failedStart != null }
+    val fromLogin = remember(providerSignIn, onProviderStart) {
+        ProviderSignInLauncher { provider ->
+            onProviderStart(ProviderStart.Login)
+            providerSignIn.signIn(provider)
+        }
+    }
+    val fromSignUp = remember(providerSignIn, onProviderStart) {
+        ProviderSignInLauncher { provider ->
+            onProviderStart(ProviderStart.SignUp)
+            providerSignIn.signIn(provider)
+        }
+    }
     when (val current = screen) {
         is AuthScreen.Login -> LoginScreen(
             cognitoClient = cognitoClient,
@@ -43,14 +66,16 @@ internal fun AuthFlow(
             onSignUp = { screen = AuthScreen.SignUp },
             onForgotPassword = { screen = AuthScreen.ForgotPassword },
             onVerifyYourEmail = { screen = AuthScreen.VerifyYourEmail },
-            providerSignIn = providerSignIn,
+            providerSignIn = fromLogin,
+            providerOutcome = failure.takeIf { failedStart == ProviderStart.Login },
         )
         AuthScreen.SignUp -> SignUpScreen(
             cognitoClient = cognitoClient,
             onSignedUp = { email, password -> screen = AuthScreen.CodeEntry(email, password) },
             onLogIn = { screen = AuthScreen.Login() },
             onForgotPassword = { screen = AuthScreen.ForgotPassword },
-            providerSignIn = providerSignIn,
+            providerSignIn = fromSignUp,
+            providerOutcome = failure.takeIf { failedStart == ProviderStart.SignUp },
         )
         is AuthScreen.CodeEntry -> CodeEntryScreen(
             cognitoClient = cognitoClient,

@@ -44,10 +44,14 @@ fun interface ProviderSignInLauncher {
  * What the two provider buttons of a screen show: [busy] from the press until the launcher returns, and the one [outcome]
  * message, cancelled or failed, until the next press on a provider button or on the form's main button (UXD-004 §5).
  */
-internal class ProviderSignInState(private val launcher: ProviderSignInLauncher, private val scope: CoroutineScope) {
+internal class ProviderSignInState(
+    private val launcher: ProviderSignInLauncher,
+    private val scope: CoroutineScope,
+    initialOutcome: AuthError? = null,
+) {
     var busy by mutableStateOf(false)
         private set
-    var outcome by mutableStateOf<AuthError?>(null)
+    var outcome by mutableStateOf(initialOutcome)
         private set
 
     fun clear() {
@@ -75,9 +79,9 @@ internal class ProviderSignInState(private val launcher: ProviderSignInLauncher,
 }
 
 @Composable
-internal fun rememberProviderSignInState(launcher: ProviderSignInLauncher): ProviderSignInState {
+internal fun rememberProviderSignInState(launcher: ProviderSignInLauncher, initialOutcome: AuthError? = null): ProviderSignInState {
     val scope = rememberCoroutineScope()
-    return remember(launcher) { ProviderSignInState(launcher, scope) }
+    return remember(launcher) { ProviderSignInState(launcher, scope, initialOutcome) }
 }
 
 /**

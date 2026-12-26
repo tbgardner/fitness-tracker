@@ -1,5 +1,6 @@
 package io.github.tbgardner.fitness.app.auth
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,8 +8,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import io.github.tbgardner.fitness.app.BuildConfigurationValues
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_network
@@ -36,7 +41,8 @@ import kotlin.coroutines.cancellation.CancellationException
 @Composable
 internal fun SigningInScreen() {
     Wordmark()
-    Title(ScreenLabels.SIGNING_YOU_IN)
+    // Announced when it appears (UXD-004 §5 Loading).
+    Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { Title(ScreenLabels.SIGNING_YOU_IN) }
 }
 
 /**
