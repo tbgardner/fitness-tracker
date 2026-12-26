@@ -258,6 +258,29 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         device.waitForIdle()
     }
 
+    /** Waits until the notice step ("One more step") or a signed-in screen is shown and tells which; fails with the screen otherwise. */
+    fun noticeStepOrSignedIn(noticeHeading: String): Boolean {
+        val deadline = System.currentTimeMillis() + NEXT_SCREEN_TIMEOUT
+        while (System.currentTimeMillis() < deadline) {
+            if (device.hasObject(By.text(noticeHeading))) return true
+            if (signedInSelectors.any { device.hasObject(it) }) return false
+            Thread.sleep(STALE_WAIT)
+        }
+        failWithScreen("neither the notice step nor a signed-in screen was shown")
+    }
+
+    /** Waits until the field [label] shows the number [expected] (its text read as a number: "60" and "60.0" are the same). */
+    fun seeFieldNumber(label: String, expected: Double) {
+        val deadline = System.currentTimeMillis() + TIMEOUT
+        var shown: String? = null
+        while (System.currentTimeMillis() < deadline) {
+            shown = try { field(label).text } catch (e: StaleObjectException) { null }
+            if (shown?.trim()?.toDoubleOrNull() == expected) return
+            Thread.sleep(STALE_WAIT)
+        }
+        failWithScreen("the field $label holds \"$shown\" instead of $expected")
+    }
+
     fun assertLoginScreenShown() {
         find(By.text(ScreenText.LOG_IN))
     }
@@ -316,6 +339,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         const val APP_PACKAGE = "io.github.tbgardner.fitness"
         private const val TIMEOUT = 10_000L
         private const val SHORT_TIMEOUT = 2_000L
+        private const val NEXT_SCREEN_TIMEOUT = 15_000L
         private const val FOCUS_TIMEOUT = 3_000L
         private const val STALE_RETRIES = 4
         private const val TYPE_ATTEMPTS = 3

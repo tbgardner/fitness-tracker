@@ -101,7 +101,7 @@ class ProviderSignInBlackboxE2eTest {
         app.press(ProviderTexts.PRS)
         app.seeLabelContaining("5 × 60")
         app.screenshot("TC-2.1.1", "pr-dashboard")
-        app.seeTodaysWorkout("Barbell Bench Press")
+        app.seeTodaysWorkout("Barbell Bench Press", reps = 5, weightKg = 60.0)
     }
 
     @Test
@@ -127,7 +127,7 @@ class ProviderSignInBlackboxE2eTest {
         app.press(ProviderTexts.PRS)
         app.seeLabelContaining("5 × 80")
         app.screenshot("TC-2.2.1", "pr-dashboard")
-        app.seeTodaysWorkout("Back Squat")
+        app.seeTodaysWorkout("Back Squat", reps = 5, weightKg = 80.0)
     }
 
     @Test

@@ -119,7 +119,7 @@ class ProviderSignInE2eTest {
             visitor.click(Texts.PRS)
             visitor.page.getByText(HistoryTexts.setPattern(5, 60).toPattern()).first().waitFor()
             visitor.screenshot("pr-dashboard")
-            visitor.seeTodaysWorkout("Barbell Bench Press")
+            visitor.seeTodaysWorkout("Barbell Bench Press", reps = 5, weightKg = 60.0)
         }
 
     @Test
@@ -144,7 +144,7 @@ class ProviderSignInE2eTest {
             visitor.click(Texts.PRS)
             visitor.page.getByText(HistoryTexts.setPattern(5, 80).toPattern()).first().waitFor()
             visitor.screenshot("pr-dashboard")
-            visitor.seeTodaysWorkout("Back Squat")
+            visitor.seeTodaysWorkout("Back Squat", reps = 5, weightKg = 80.0)
         }
 
     @Test

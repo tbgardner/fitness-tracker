@@ -103,28 +103,20 @@ fun BlackboxApp.prepareReturningAccount(account: ProviderAccount, accessCode: St
     openFromLauncher()
     assertLoginScreenShown()
     signInWithProvider(account, accessCode)
-    if (isNoticeStepNext()) acceptNotice()
+    if (noticeStepOrSignedIn(ProviderTexts.ONE_MORE_STEP)) acceptNotice()
     assertLoggedIn()
     logWorkoutOfSets(exercise, sets = 3, reps = 5, weightKg = weightKg)
     signOut()
     assertLoginScreenShown()
 }
 
-/** Waits until the notice step or the signed-in screen is shown, and tells which. */
-private fun BlackboxApp.isNoticeStepNext(): Boolean {
-    val deadline = System.currentTimeMillis() + 15_000
-    while (System.currentTimeMillis() < deadline) {
-        if (isShown(ProviderTexts.ONE_MORE_STEP)) return true
-        if (isShown("Profile")) return false
-        Thread.sleep(300)
-    }
-    return false
-}
-
-/** Opens today's day on the calendar and checks that [exercise] is shown with its 3 sets. */
-fun BlackboxApp.seeTodaysWorkout(exercise: String) {
+/** Opens today's day on the calendar and checks that [exercise] is shown with its 3 sets of [reps] at [weightKg]. */
+fun BlackboxApp.seeTodaysWorkout(exercise: String, reps: Int, weightKg: Double) {
     press(ProviderTexts.CALENDAR)
     pressLabelContaining("Calendar day ${today()}")
     press(exercise)
-    repeat(3) { index -> see("$exercise set ${index + 1} reps") }
+    repeat(3) { index ->
+        seeFieldNumber("$exercise set ${index + 1} reps", reps.toDouble())
+        seeFieldNumber("$exercise set ${index + 1} weight (kg)", weightKg)
+    }
 }

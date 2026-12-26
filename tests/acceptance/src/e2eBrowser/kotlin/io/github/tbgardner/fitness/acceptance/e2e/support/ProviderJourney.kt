@@ -102,10 +102,20 @@ fun Visitor.prepareReturningAccount(account: ProviderAccount, accessCode: String
     seeLoginScreen()
 }
 
-/** Opens today's day on the calendar and checks that [exercise] is shown with its 3 sets. */
-fun Visitor.seeTodaysWorkout(exercise: String) {
+/** Opens today's day on the calendar and checks that [exercise] is shown with its 3 sets of [reps] at [weightKg]. */
+fun Visitor.seeTodaysWorkout(exercise: String, reps: Int, weightKg: Double) {
     click(Texts.CALENDAR)
     dayCellOf(today()).first().clickByMouse()
     choose(exercise)
-    repeat(3) { index -> field(WorkoutTexts.reps(exercise, index + 1)).waitFor() }
+    repeat(3) { index ->
+        seeFieldNumber(WorkoutTexts.reps(exercise, index + 1), reps.toDouble())
+        seeFieldNumber(WorkoutTexts.weight(exercise, index + 1), weightKg)
+    }
+}
+
+/** Waits until the field [label] holds the number [expected] ("60" and "60.0" are the same). */
+private fun Visitor.seeFieldNumber(label: String, expected: Double) {
+    val field = field(label)
+    field.waitFor()
+    waitUntil("the field \"$label\" holds $expected") { field.inputValue().trim().toDoubleOrNull() == expected }
 }
