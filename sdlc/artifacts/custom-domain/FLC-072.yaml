@@ -4,7 +4,7 @@ id: FLC-072
 version: 1
 type: maintenance          # delivery only: no product, infrastructure or test behaviour changes
 title: "Deploy nothing to dev when a merge changes only the app"
-status: approved           # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-26: #734 merged (d66e345); the first app-only merge (1d40cae) skipped the deployment, run 51851398245
 origin: >
   The tech lead asked on 2026-12-25 whether dev needs a deployment after each merge, and agreed to skip it for changes to the app
   only. The hands-off run waits for the workflows on main after each task: measured that day, about 12 minutes with the deployment
