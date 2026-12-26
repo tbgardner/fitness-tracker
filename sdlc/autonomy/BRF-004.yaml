@@ -1015,3 +1015,38 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/798
   status: to_confirm
   risk: sensitive code
+- id: D-77
+  at: '2026-12-26T08:00:03Z'
+  kind: decision
+  subject: PLAN-004/TASK-20
+  text: '(standing answer) Q-TASK-20-2 — SA-1: the words "Signing you in", "One more step", "Continue" and "Already have an
+    account? Log in with your email" come from ARCH-004 §3.2 and are added to `ScreenLabels`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/803
+  status: to_confirm
+- id: D-78
+  at: '2026-12-26T08:00:03Z'
+  kind: decision
+  subject: PLAN-004/TASK-20
+  text: '(standing answer) Q-TASK-20-3 — SA-7: the gate is a private enum in `App.kt`, and the screens are in `auth/NoticeStep.kt`.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/803
+  status: to_confirm
+- id: D-79
+  at: '2026-12-26T08:00:03Z'
+  kind: decision
+  subject: PLAN-004/TASK-20
+  text: '(agent) Q-TASK-20-1: what the app does when getProfile fails after a provider sign-in for a reason other than the
+    403. Options: (a) sign out and show the network or unexpected message on Log in; (b) sign out and show `auth_error_provider_failed`
+    on the screen the sign-in started from; (c) a retry on the Signing in screen. Pick: (b). ARCH-004 §3.1 makes getProfile
+    part of completing the provider sign-in, and CP-004/US-4.AC-4 gives the failure message and the screen. (a) shows Log
+    in even when the user started on Sign up. (c) is a behaviour no source describes.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/803
+  status: to_confirm
+- id: D-80
+  at: '2026-12-26T08:00:03Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-20
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/FakeCognitoClient.kt,
+    tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/UiHarness.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/803
+  status: to_confirm
+  risk: sensitive code

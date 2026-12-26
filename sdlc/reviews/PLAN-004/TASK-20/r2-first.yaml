@@ -1,0 +1,107 @@
+id: REV-TASK-20-r2
+type: review
+task: PLAN-004/TASK-20
+change_request: "pull request #803"
+commit: "c9920cfa914b88e57390052378f6216e1f5874ad"
+round: 2
+date: 2026-12-26
+packet: "784d36de8bb905c9b296e67c4406d217689957494e5fa6115573b7d9d4d64697"
+agents:
+  author: "coder@7 (unknown runtime / model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # the acceptance gate (contract level): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; check_change.py passed, warnings for the harness fix and the shared libs.versions.toml
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-2.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:72 (gate Checking set before the provider call)"
+        - "App.kt:99-103 (getProfile succeeds, so the gate is None and the shell is shown in the else branch)"
+        - "ProviderButtonsUiTest.`tst_004_tc_2_3_1 a returning Google account that accepted the notice sees the calendar and no notice step`"
+    - id: CP-004/US-5.AC-1
+      verdict: met
+      evidence:
+        - "App.kt:105-107 (403 PRIVACY_NOTICE_REQUIRED sets the gate to NoticeRequired)"
+        - "App.kt:124-134 (NoticeStep in a ScreenFrame, outside the shell)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/NoticeStep.kt:95-112 (the same LabelledCheckbox with PRIVACY_NOTICE_CHECKBOX, the READ_THE_NOTICE link, then Continue)"
+        - "ProviderButtonsUiTest.`tst_004_tc_5_1_1 the notice step has the privacy-notice checkbox, its link and a way to continue`"
+    - id: CP-004/US-5.AC-2
+      verdict: met
+      evidence:
+        - "NoticeStep.kt:71-73 (without the tick it returns before acceptPrivacyNotice)"
+        - "NoticeStep.kt:97-106 (errorMessage gives the 2 dp error border; the sign_up_privacy_required message)"
+        - "App.kt:124 (the shell is not reached while the gate is NoticeRequired); the server gate of TASK-18 refuses data"
+        - "ProviderButtonsUiTest.`tst_004_tc_5_2_1 continuing the notice step without the box ticked is refused and the checkbox is highlighted`"
+  test_cases:
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.`tst_004_tc_2_3_1 ...`: ui level; returning.google@example.com with the notice accepted; asserts the calendar and no 'One more step'. Unchanged since round 1, and passed in 'Acceptance tests (compile all levels, helper, ui)'."
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.`tst_004_tc_5_1_1 ...`: ui level; a new account after a first Google sign-in; asserts the checkbox text, 'Read the notice' and 'Continue'; runs the accessibility scan."
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.`tst_004_tc_5_2_1 ...`: ui level; box unchecked, Continue pressed; asserts the step stays, the checkbox is highlighted, no version is accepted and there is no calendar."
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "App.kt:96-121: getProfile after a provider sign-in through the launcher; 403 with PRIVACY_NOTICE_REQUIRED shows the notice step"
+        - "NoticeStep.kt:77: acceptPrivacyNotice(AcceptPrivacyNoticeRequestDto(PRIVACY_NOTICE_VERSION))"
+        - "The user identity comes only from the token (FitnessApiClient's AccessTokenProvider). The server gate is untouched."
+  findings:
+    - id: F-7
+      severity: minor
+      about: "AuthFlow.kt:49, AuthFlow.kt:70, AuthFlow.kt:78; UXD-004 §5 'When a message goes away'"
+      text: >-
+        failedStart is a parameter of AuthFlow that stays the same for the whole signed-out stay. Every new composition of
+        LoginScreen or SignUpScreen gets providerOutcome = ProviderFailed again. Scenario: getProfile fails after a Google
+        sign-in that started on Sign up. The user goes to Log in and back to Sign up. The failed message shows again, although
+        nothing failed again. UXD-004 §5 says the message goes away at the next press. Leaving the screen isn't such a press,
+        but showing the message again is still stale.
+      suggestion: "Hold the outcome in AuthFlow state that is cleared once it has been shown or after the first screen change, or pass it only in the first screen's initial state."
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "app/src/commonTest/kotlin/io/github/tbgardner/fitness/app/ProviderGateTest.kt:61-63"
+      text: >-
+        The extra unit test checks the sign-out and that "Create your account" is shown. It doesn't assert the
+        auth_error_provider_failed message, which is the other half of the behaviour it is named after. No case is affected:
+        this test isn't one of the task's cases.
+      suggestion: "Assert the failed message's text from the resource as well."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "Q-TASK-20-1, listed under 'Decided by the agent (to confirm)'"
+      text: >-
+        The code now takes option (b) from F-1. That option follows CP-004/US-4.AC-4 and ARCH-004 §3.2's
+        auth_error_provider_failed, shown on the screen the sign-in started from (App.kt:162-167, AuthFlow.kt:44-51). It is no
+        longer a standing-answer claim: it is a direct reading of the Change proposal, so F-1 is resolved. The human can still
+        overrule it in review. The change request lists it as a choice for the human to confirm.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # App.kt:111-119 and :162-167 now sign out and show auth_error_provider_failed on the start screen (CP-004/US-4.AC-4); SA-2 is no longer cited
+  - F-2   # NoticeStep.kt:45: polite liveRegion on the "Signing you in" heading; the manual screen-reader pass (ARCH-004 §12) still confirms it
+  - F-3   # App.kt:77 resets the gate when cancelled while signed out; App.kt:88 resets it on every entry to the signed-out screens
