@@ -50,9 +50,7 @@ class PreSignUpHandler(private val providers: Providers, private val poolAccount
     RequestStreamHandler {
     constructor() : this(
         Providers.forStack(System.getenv(ENV_STAND_IN) == "true"),
-        // Made here, not at the first provider sign-in: Lambda makes the handler before the first event, so the time to load the SDK
-        // doesn't count against the 5 s Cognito gives a trigger.
-        CognitoIdentityProviderClient.create().let { client -> { poolId: String -> CognitoPoolAccounts(client, poolId) } },
+        { poolId -> CognitoPoolAccounts(client, poolId) },
     )
 
     override fun handleRequest(input: InputStream, output: OutputStream, context: Context) {
@@ -126,3 +124,5 @@ class PreSignUpHandler(private val providers: Providers, private val poolAccount
 
     private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
 }
+
+private val client: CognitoIdentityProviderClient by lazy { CognitoIdentityProviderClient.create() }
