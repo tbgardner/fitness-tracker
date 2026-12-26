@@ -4,7 +4,7 @@ id: FLC-084
 version: 1
 type: bug                  # the trigger does not answer in time, so an account's first provider sign-in fails (ARCH-004 D-3 case 2)
 title: "Build the pre-sign-up trigger's Cognito client at start-up, so a first provider sign-in is answered in time"
-status: approved                 # draft | in_review | approved | done | rejected
+status: done                     # draft | in_review | approved | done | rejected — done 2026-12-26: #871 merged (843064d)
 resolves_questions: [PLAN-004/Q-TASK-18-904]
 origin: >
   PLAN-004/TASK-18's Q-TASK-18-904, found by sdlc/run: on dev, on main at addfd5a (run 51963017258), TC-2.4.2, TC-5.3.1 and both rows of
