@@ -110,7 +110,7 @@ class UnfinishedWorkoutUiTest {
     }
 
     @Test
-    fun `tst_005_tc_1_1_3 a workout entered without a connection is there when the app is opened again`() = runComposeUiTest {
+    fun `tc_1_1_3 a workout entered without a connection is there when the app is opened again`() = runComposeUiTest {
         // Given a new workout on a device that loses its connection (Back Squat is added while the exercises can still be listed)
         val offline = DraftApi()
         val app = openApp(offline)
@@ -140,7 +140,7 @@ class UnfinishedWorkoutUiTest {
     }
 
     @Test
-    fun `tst_005_tc_1_1_4 an unfinished workout counts in no dots, no PR and no previous performance`() = runComposeUiTest {
+    fun `tc_1_1_4 an unfinished workout counts in no dots, no PR and no previous performance`() = runComposeUiTest {
         // Given an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05, and a saved workout of
         // 2026-12-22 with Back Squat, 5 × 95. No other workouts.
         val saved =
@@ -229,7 +229,7 @@ class UnfinishedWorkoutUiTest {
     }
 
     @Test
-    fun `tst_005_tc_1_2_2 the unfinished workout opens with its own date and time whichever day is selected`() = runComposeUiTest {
+    fun `tc_1_2_2 the unfinished workout opens with its own date and time whichever day is selected`() = runComposeUiTest {
         // Given an unfinished workout with Back Squat, 5 × 100 and 5 × 105, dated 2026-12-25 18:05. 2026-12-08 is selected
         val api = DraftApi()
         openApp(api)
@@ -246,7 +246,7 @@ class UnfinishedWorkoutUiTest {
     }
 
     @Test
-    fun `tst_005_tc_1_2_3 with the selected day not in the month shown a new workout opens with now`() = runComposeUiTest {
+    fun `tc_1_2_3 with the selected day not in the month shown a new workout opens with now`() = runComposeUiTest {
         // Given a logged-in user without an unfinished workout who selected 2026-12-08 and then went to November 2026. Now is 2026-12-25 18:05
         val api = DraftApi()
         openApp(api)
