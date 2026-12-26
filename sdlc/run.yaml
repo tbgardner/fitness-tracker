@@ -73,7 +73,8 @@ local_checks:
     cmd: bash sdlc/ci/sdlc-validate.sh
   - name: Kotlin lint and unit tests (JVM)
     cmd: ./gradlew --quiet ktlintCheck :shared:jvmTest :backend:test
-    when: ['shared/**', 'backend/**', 'app/**', '*.gradle.kts', 'gradle/**', 'gradle.properties']
+    # tests/**: ktlint checks the test modules too, and 9 of 17 failed pull-request pipelines of BRF-004 and BRF-005 were that
+    when: ['shared/**', 'backend/**', 'app/**', 'tests/**', '*.gradle.kts', 'gradle/**', 'gradle.properties']
   - name: CDK build and tests
     cmd: cd infra && npm ci --silent && npm run build --silent && npm test --silent
     when: ['infra/**']
