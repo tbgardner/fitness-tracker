@@ -4,7 +4,7 @@ id: FLC-076
 version: 1
 type: maintenance          # a permission ARCH-004 §9 already gives the API function; no code on main uses it yet, so no product behaviour changes
 title: "Give the API function AdminUpdateUserAttributes on its stack's user pool"
-status: approved                       # draft | in_review | approved | done | rejected
+status: done                           # draft | in_review | approved | done | rejected — done 2026-12-26: #780 merged (0e61f21)
 resolves_questions: [PLAN-004/Q-TASK-18-1, PLAN-004/Q-TASK-18-2]
 origin: >
   PLAN-004/TASK-18's Q-TASK-18-1 (needs_change_in COMP-11, blocking: yes) and Q-TASK-18-2 (needs_change_in COMP-11, SA-4). TASK-18 builds

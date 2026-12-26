@@ -804,3 +804,16 @@ entries:
   link: sdlc/reviews/gates/FLC-076-v1-r1.yaml
   status: to_confirm
   task: TASK-18
+- id: D-64
+  at: '2026-12-26T05:51:02Z'
+  kind: flc_done
+  subject: FLC-076
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: In both stacks the API function''s role
+    has one Cognito statement, with AdminGetUser, AdminDisableUser and AdminUpdateUserAttributes on its own stack''s user
+    pool only (test-role.test.ts, api-stack.test.ts); test-role.test.ts rejects AdminUpdateUserAttributes for another role,
+    for the deletion role and on any resource; The infra type check and the full infra jest pass, without TASK-18''s work;
+    sdlc validators pass; With main merged into TASK-18''s branch and its own grant removed from infra/lib/service/api-routes.ts,
+    the full infra jest passes there; Q-TASK-18-1 and Q-TASK-18-2 are closed on PLAN-004/TASK-18''s change request as resolved
+    by FLC-076'
+  link: '#780 merged (0e61f21)'
+  status: to_confirm
