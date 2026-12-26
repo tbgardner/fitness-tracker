@@ -1567,3 +1567,16 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-21
+- id: D-110
+  at: '2026-12-26T14:38:09Z'
+  kind: flc_done
+  subject: FLC-083
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: Against the local stand-in with a notice
+    step (as in origin), the browser test of TC-1.3.1 failed before the change and passes after it, and TC-1.1.1 and TC-1.2.1
+    pass; No test, case data or assertion is changed, the Android test of TC-1.3.1 included; ktlintCheck and :acceptance:compileE2eBrowserKotlinJvm
+    pass; sdlc validators pass; After the merge, in the next manual deploy run on dev, the browser test of TC-1.3.1 passes,
+    or fails for another reason than a provider page that never opened from the sign-up screen; Q-TASK-21-901 is closed on
+    PLAN-004/TASK-21''s change request (#847) as resolved by FLC-083, for the browser leg; the Android leg is named there
+    as waiting for PLAN-004/TASK-33'
+  link: '#861 merged (5f59622)'
+  status: to_confirm
