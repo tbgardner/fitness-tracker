@@ -1681,3 +1681,105 @@ entries:
     is closed on PLAN-004/TASK-29''s change request (#890) as resolved by FLC-085'
   link: '#892 merged (a8a2ea3)'
   status: to_confirm
+- id: D-119
+  at: '2026-12-26T18:40:40Z'
+  kind: decision
+  subject: ARCH-004 v6 (Q-2)
+  text: 'Which app clients does the provider flow use? — Decided by the agent (to confirm): the existing mobile and web clients,
+    with the code flow turned on and only providers as supported identity providers. Options: new clients for providers. Why:
+    the API authorizer and the builds already know these client ids; an in-place update doesn''t replace the pool.'
+  link: sdlc/artifacts/social-sign-in/ARCH-004.md
+  status: to_confirm
+- id: D-120
+  at: '2026-12-26T18:40:40Z'
+  kind: decision
+  subject: ARCH-004 v6 (Q-3)
+  text: 'Is the confirmation word trimmed, or must it be exactly the five letters (in any capitalisation)? — Decided by the
+    agent (to confirm): compared as typed, any capitalisation, no trimming. Options: ignore spaces around it. Why: CP-004/US-6.AC-2
+    refuses anything but the word, and a stray space is not stated as allowed.'
+  link: sdlc/artifacts/social-sign-in/ARCH-004.md
+  status: to_confirm
+- id: D-121
+  at: '2026-12-26T18:40:40Z'
+  kind: decision
+  subject: ARCH-004 v6 (Q-4)
+  text: 'Which address does a mobile sign-in return to? — Decided by the agent (to confirm): `fiare://auth/callback` on Android
+    and iOS, the web address itself on the web. Options: app links and universal links. Why: no file to host per platform;
+    PKCE protects the code.'
+  link: sdlc/artifacts/social-sign-in/ARCH-004.md
+  status: to_confirm
+- id: D-122
+  at: '2026-12-26T18:40:40Z'
+  kind: decision
+  subject: ARCH-004 v6 (Q-5)
+  text: 'What happens to a provider account whose user never accepts the notice? — Decided by the agent (to confirm): choosing
+    "Log in with your email" deletes the account at once, through requestAccountDeletion, which works without the notice;
+    an abandoned one stays and shows the step again at its next sign-in; no clean-up job. Options: a scheduled job that deletes
+    unaccepted accounts after a day. Why: no AC asks for it, and it adds a component.'
+  link: sdlc/artifacts/social-sign-in/ARCH-004.md
+  status: to_confirm
+- id: D-123
+  at: '2026-12-26T18:40:40Z'
+  kind: decision
+  subject: ARCH-004 v6 (Q-6)
+  text: 'How do automated tests sign in without Apple or Google accounts, and what does it cost? — Decided by the agent (to
+    confirm): a dev-only OpenID Connect stand-in with a monthly cap of 45 billed Cognito users (10 fixed ids + 6 + 6 per run
+    × 4 runs = 40 in v4, D-8), inside Cognito''s 50 free; fixed accounts reused, the notice step reset instead of deleting,
+    new users only in a job that runs at most 4 planned times a month. Options: tests only through synthetic trigger events;
+    real test accounts. Why: only this runs the join, the notice step and the buttons through a real pool at $0. The PM approves
+    the spend with §11.2.'
+  link: sdlc/artifacts/social-sign-in/ARCH-004.md
+  status: to_confirm
+- id: D-124
+  at: '2026-12-26T18:40:40Z'
+  kind: decision
+  subject: ARCH-004 v6 (Q-8)
+  text: 'The AWS documentation couldn''t be read while drafting. How are the Cognito behaviours that the Brief''s §8 doesn''t
+    cite, and the prices of §11, checked? — Decided by the agent (to confirm): assume them as §13 lists, and pin each with
+    the first integration test of its task, before anything is built on it; a failure is a blocking question on that task.
+    Options: hold the draft until they are read. Why: a "no" changes one decision and comes back before the code depends on
+    it.'
+  link: sdlc/artifacts/social-sign-in/ARCH-004.md
+  status: to_confirm
+- id: D-125
+  at: '2026-12-26T18:40:40Z'
+  kind: decision
+  subject: ARCH-004 v6 (Q-10)
+  text: 'Q-7 names the sign-in address of prod. Which one does dev get? — Decided by the agent (to confirm): `auth.dev.fiare.app`.
+    Options: `auth-dev.fiare.app`; Amazon''s prefix domain for dev only. Why: it follows `dev.fiare.app` and `api.dev.fiare.app`;
+    an Amazon address on the shared Google client would block Google''s brand verification.'
+  link: sdlc/artifacts/social-sign-in/ARCH-004.md
+  status: to_confirm
+- id: D-126
+  at: '2026-12-26T18:40:40Z'
+  kind: gate_approval
+  subject: ARCH-004 v6
+  text: 'approved by the AI gate in place of the tech_lead: v6 changes one thing against v5 (approved by the tech lead on
+    2026-12-26): the §9 IAM bullet gives the dev test role PutItem on fitness-dev, limited to the leading key APPLETOKEN#*,
+    so the integration cases TC-1.5.2 and TC-6.3.2 run the inbound federation trigger in the test JVM. That is option (a)
+    of PLAN-004/Q-TASK-29-3. The text is FLC-085''s follow-up word for word, and it matches the grant FLC-085 merged (infra/lib/test-role.ts,
+    StoreAppleTokenForTriggerCase, with its CDK test). The diff touches only §9, the front matter, the reset checklist and
+    the changelog. Hands-off mode: I judged the permission change myself. It is dev only, one action, the same leading-key
+    condition as the trigger''s own role, and the data is synthetic test data. No cost, account, secret or prod change. All
+    open questions Q-1..Q-12 stay answered.'
+  link: sdlc/reviews/gates/ARCH-004-v6-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-29
+- id: D-127
+  at: '2026-12-26T18:42:09Z'
+  kind: gate_approval
+  subject: PLAN-004 v7
+  text: 'approved by the AI gate in place of the tech_lead: v7 differs from v6 (approved by the AI gate on 2026-12-26) in
+    three ways. The parent pin moves from ARCH-004 v5 to v6. One sentence is added to TASK-29''s description. The changelog
+    gets a row, and the front matter goes back to draft. The new sentence carries out option (a) of PLAN-004/Q-TASK-29-3,
+    as FLC-085 (done, #892) and ARCH-004 v6 §9 record it. Once the fast-lane change is merged, TASK-29 merges origin/main,
+    implements the FederationTrigger.invoke stub in support/ProviderCases.kt (ProviderCases.kt:54-58 today) as an SA-6 harness
+    fix, and runs TC-1.5.2 against dev. No task, case, dependency, scope or AC moves, and no task is renumbered. TASK-29 is
+    not merged. TASK-30, which runs TC-6.3.2 through the same stub, depends on TASK-29. The merged tasks that cite §9 (TASK-5,
+    TASK-8, TASK-27) need no follow-up, because FLC-085 already merged the grant. The parents are approved, the view is regenerated,
+    no cost is added, and no open question is left. Verdict: approve.'
+  link: sdlc/reviews/gates/PLAN-004-v7-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-29

@@ -1,0 +1,62 @@
+id: GATE-ARCH-004-v6-r1
+type: gate
+artifact: ARCH-004
+version: 6
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: architecture (sdlc/agents/architecture.md), via sdlc/run revise
+outcome: approve
+summary: 'v6 changes one thing against v5 (approved by the tech lead on 2026-12-26): the §9 IAM bullet gives the dev test
+  role PutItem on fitness-dev, limited to the leading key APPLETOKEN#*, so the integration cases TC-1.5.2 and TC-6.3.2 run
+  the inbound federation trigger in the test JVM. That is option (a) of PLAN-004/Q-TASK-29-3. The text is FLC-085''s follow-up
+  word for word, and it matches the grant FLC-085 merged (infra/lib/test-role.ts, StoreAppleTokenForTriggerCase, with its
+  CDK test). The diff touches only §9, the front matter, the reset checklist and the changelog. Hands-off mode: I judged the
+  permission change myself. It is dev only, one action, the same leading-key condition as the trigger''s own role, and the
+  data is synthetic test data. No cost, account, secret or prod change. All open questions Q-1..Q-12 stay answered.
+
+  '
+checklist:
+- n: 1
+  item: Decisions accepted (tech lead)
+  verdict: true
+  reason: 'D-1..D-11 are unchanged from v5, which the tech lead approved on 2026-12-26. The new grant is not a new decision:
+    it carries out the TST-004 strategy, which already has the integration cases call the trigger (TST-004 lines 47-52), and
+    it uses the leading-key limit of D-6/AP-8''s own role. Hands-off mode: judged and accepted.'
+- n: 2
+  item: Every Change proposal acceptance criterion covered (§6 operations + §12)
+  verdict: true
+  reason: §6, §12 and the contract are unchanged from v5. The grant helps CP-004/US-1.AC-5 (TC-1.5.2) and US-6.AC-3 (TC-6.3.2)
+    get proven and adds no behaviour.
+- n: 3
+  item: '§3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)'
+  verdict: true
+  reason: §3.2 is unchanged from v5. The change adds no screen or control.
+- n: 4
+  item: Every business rule and NFR has an implementation and verification (§7, §8)
+  verdict: true
+  reason: §7 and §8 are unchanged from v5. The grant lets the integration-level verification that TST-004 names actually run.
+- n: 5
+  item: Cost estimate within the Change proposal's cost NFR
+  verdict: true
+  reason: '§11.1 is unchanged: about $1.30 added, product total about $6.70-7.65, within $10. A PutItem per integration run
+    on the dev table costs nothing that counts (on-demand, within the free allowance).'
+- n: 6
+  item: §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+  verdict: true
+  reason: §11.2 is unchanged. The new call is a DynamoDB write on dev and creates no Cognito user, so it adds no billed unit.
+    No new paid service.
+- n: 7
+  item: 'Data files approved by their owner (e.g. PM for product content): none in this Architecture'
+  verdict: true
+  reason: 'data_files: [] in the front matter.'
+- n: 8
+  item: No open questions remain
+  verdict: true
+  reason: §14 has Q-1..Q-12 all answered. v6 raises no new question. PLAN-004/Q-TASK-29-3 is answered (option a) and its code
+    part is done by FLC-085.
+findings: []
+earlier_findings: []
+needs_human: null
