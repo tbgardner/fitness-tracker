@@ -3,7 +3,7 @@ id: ARCH-004
 type: architecture
 title: "Fiare — sign in with Apple and Google"
 version: 4
-status: draft
+status: approved
 parents:
   - id: CP-004
     version: 2
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (architecture agent)"
 created: 2026-12-25
 updated: 2026-12-25
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu"
+approved_at: 2026-12-26
 ---
 
 # Fiare — sign in with Apple and Google — Architecture
@@ -341,14 +341,14 @@ Prices as known when drafting, not read from AWS today ([Q-8](#q-8)); without VA
 | <a id="q-11"></a>Q-11 | (raised on TASK-16's change request, not FLC-071's PLAN-004/Q-TASK-16-1) How does [COMP-1](#comp-1) open the address of the one silent retry of [D-3](#d-3), when completeProviderSignIn has only the callback address as input? | Coding agent (PLAN-004/TASK-16) | §3.1, [D-3](#d-3) | answered | The sheet is a required argument when the client is created; completeProviderSignIn keeps the callback address as its only input; the saved state's `retry` keeps the retry at one when the page reloads. (Tiberiu Gradinariu, 2026-12-25) |
 
 ## 15. Approval checklist
-- [ ] Decisions accepted (tech lead)
-- [ ] Every Change proposal acceptance criterion covered (§6 operations + §12)
-- [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
-- [ ] Every business rule and NFR has an implementation and verification (§7, §8)
-- [ ] Cost estimate within the Change proposal's cost NFR
-- [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
-- [ ] Data files approved by their owner (e.g. PM for product content): none in this Architecture
-- [ ] No open questions remain
+- [x] Decisions accepted (tech lead)
+- [x] Every Change proposal acceptance criterion covered (§6 operations + §12)
+- [x] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
+- [x] Every business rule and NFR has an implementation and verification (§7, §8)
+- [x] Cost estimate within the Change proposal's cost NFR
+- [x] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+- [x] Data files approved by their owner (e.g. PM for product content): none in this Architecture
+- [x] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |

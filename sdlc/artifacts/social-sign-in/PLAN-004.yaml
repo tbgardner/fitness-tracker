@@ -2,7 +2,7 @@ id: PLAN-004
 type: plan
 title: Fiare — sign in with Apple and Google
 version: 4
-status: draft
+status: approved
 parents:
 - id: ARCH-004
   version: 4
@@ -14,8 +14,8 @@ owner: Tiberiu (tech lead)
 drafted_by: AI (planning agent)
 created: '2026-12-25'
 updated: '2026-12-25'
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu"
+approved_at: 2026-12-26
 milestones:
 - id: MS-1
   name: Walking skeleton
