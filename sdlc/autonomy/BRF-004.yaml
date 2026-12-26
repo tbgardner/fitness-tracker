@@ -1233,3 +1233,14 @@ entries:
   link: sdlc/reviews/gates/FLC-081-v1-r1.yaml
   status: to_confirm
   task: TASK-27
+- id: D-91
+  at: '2026-12-26T10:56:15Z'
+  kind: flc_done
+  subject: FLC-081
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The check still refuses the trigger''s
+    role any admin call beyond its three or on another resource than the pool, and refuses the API function''s role AdminLinkProviderForUser
+    (the four new bad grants in test-role.test.ts); The infra build and all infra tests pass on main, without TASK-27''s work;
+    sdlc validators pass; With main merged into TASK-27''s branch, the three tests named in origin pass, with no further edit
+    of test-role.test.ts by the task; Q-TASK-27-1 is closed on PLAN-004/TASK-27''s change request as resolved by FLC-081'
+  link: '#832 merged (08c47db)'
+  status: to_confirm
