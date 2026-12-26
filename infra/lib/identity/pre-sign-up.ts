@@ -7,7 +7,13 @@ import { LOG_RETENTION } from '../observability/log-retention';
 
 /** The trigger's Lambda handler in the backend module (package presignup). */
 export const PRE_SIGN_UP_HANDLER = 'io.github.tbgardner.fitness.backend.presignup.PreSignUpHandler::handleRequest';
-export const PRE_SIGN_UP_MEMORY_MB = 512;
+/**
+ * A function gets processor time in proportion to its memory; 1769 MB is one whole vCPU. With 512 MB the first provider sign-in on
+ * a new instance, which loads the AWS SDK for its Cognito calls, took longer than the 5 s Cognito gives a trigger. Each timeout
+ * restarts the instance, so every provider sign-in failed.
+ */
+export const PRE_SIGN_UP_MEMORY_MB = 1769;
+/** Cognito waits at most 5 s for a trigger, so a longer timeout would change nothing. */
 export const PRE_SIGN_UP_TIMEOUT = Duration.seconds(5);
 
 export interface PreSignUpProps {
