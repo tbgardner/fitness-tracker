@@ -122,7 +122,8 @@ fun ComposeUiTest.startWorkoutWithAnyLayout(lift: Lift) {
         onNode(hasSetTextAction() and (hasText(SEARCH_FIELD) or hasContentDescription(SEARCH_FIELD))).performTextInput(lift.name)
         waitForIdle()
         pressByAction(hasText(lift.name) and hasClickAction() and !hasSetTextAction(), "the card of ${lift.name}")
-        waitUntil("the first set of ${lift.name} is shown", 5_000) { fieldNode(lift.reps(1)) != null }
+        // The card of the exercise is shown; its first set is added below when the screen did not add one (as on the phone).
+        waitUntil("the card of ${lift.name} is shown", 5_000) { onAllNodes(hasText(WorkoutTexts.addSet(lift.name))).fetchSemanticsNodes().isNotEmpty() }
     } else {
         addExercise(lift.name)
     }
