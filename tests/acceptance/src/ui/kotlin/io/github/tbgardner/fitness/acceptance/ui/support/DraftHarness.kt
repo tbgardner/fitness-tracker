@@ -31,6 +31,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.datetime.LocalDate
@@ -149,6 +150,15 @@ sealed interface ApiBehaviour {
 
     /** The request arrives and is never answered. */
     data object NeverAnswers : ApiBehaviour
+
+    /** The request arrives and waits; it is answered as the contract says once the test calls [release] (PLAN-005/TASK-26). */
+    class Held : ApiBehaviour {
+        private val gate = CompletableDeferred<Unit>()
+        suspend fun await() = gate.await()
+        fun release() {
+            gate.complete(Unit)
+        }
+    }
 }
 
 /** One request that reached the fake API. [body] is the request's body as sent, for example a workout as JSON. */
@@ -204,6 +214,10 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
                     when (how) {
                         ApiBehaviour.NoConnection -> throw kotlinx.io.IOException("no connection")
                         ApiBehaviour.NeverAnswers -> awaitCancellation()
+                        is ApiBehaviour.Held -> {
+                            how.await()
+                            answer(request.method, path, request.url.parameters["from"], request.url.parameters["to"], body)
+                        }
                         is ApiBehaviour.Fails -> respond(
                             """{"code":"${how.code}","message":"${how.message}"}""",
                             how.status,
