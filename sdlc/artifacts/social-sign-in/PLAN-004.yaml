@@ -1,11 +1,11 @@
 id: PLAN-004
 type: plan
 title: Fiare — sign in with Apple and Google
-version: 6
+version: 7
 status: approved
 parents:
 - id: ARCH-004
-  version: 5
+  version: 6
 - id: TST-004
   version: 5
 - id: UXD-004
@@ -1299,7 +1299,7 @@ tasks:
   description: 'Add the inbound federation trigger (package federation) to both pools: for SignInWithApple store the refresh token from request.attributes.tokenResponse
     under APPLETOKEN#<Apple user id> in the environment table, replacing the older one, and return an empty userAttributesToMap; do nothing for
     another provider; a failed store never blocks the sign-in. The pre-sign-up trigger deletes the token item when it refuses a sign-in. Grants:
-    PutItem for the trigger and DeleteItem for the refusal, both on the leading key APPLETOKEN#*.'
+    PutItem for the trigger and DeleteItem for the refusal, both on the leading key APPLETOKEN#*. TC-1.5.2 runs the handler in the test JVM (ARCH-004 §9, TST-004 strategy): once the fast-lane change that gives the test role PutItem on APPLETOKEN#* and adds projects.backend to the acceptance tests is merged, merge origin/main and implement FederationTrigger.invoke in support/ProviderCases.kt as a harness fix (SA-6; only the stub and its comment change), then run TC-1.5.2 against dev.'
   covers:
   - CP-004/US-1.AC-5
   implements:
@@ -1973,3 +1973,7 @@ changelog:
     because the second sign-in of the case needs the page. TASK-33 also clears the browser''s data before each Android case (BlackboxApp.kt), so no
     case meets the session of an earlier one. No other task changed, none removed or renumbered. v5 was approved on 2026-12-26 by
     AI gate (gate-reviewer@3, claude-opus-5-5)'
+- version: 7
+  date: '2026-12-26'
+  author: Claude (planning agent, sdlc/run revise), for the tech lead
+  change: 'Parent ARCH-004 v5 -> v6, from TASK-29''s Q-TASK-29-3. The answer: option (a), run the inbound federation handler in the test JVM; a fast-lane change in COMP-11 adds projects.backend to the acceptance tests and a PutItem grant on APPLETOKEN#* to the test role, and ARCH-004 §9 lists the grant. TASK-29: description says that after the change is merged it merges origin/main, implements FederationTrigger.invoke as a harness fix and runs TC-1.5.2 against dev. TASK-30 and TASK-41 name §9 in their context and need no change. No task added, removed or renumbered, and no dependency, case, scope or acceptance criterion moved. v6 was approved on 2026-12-26 by AI gate (gate-reviewer@3, claude-opus-5-5)'

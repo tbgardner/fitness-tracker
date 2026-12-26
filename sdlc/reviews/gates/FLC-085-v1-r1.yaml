@@ -1,0 +1,47 @@
+id: GATE-FLC-085-v1-r1
+type: gate
+artifact: FLC-085
+version: 1
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (sdlc/agents/fastlane.md), drafted from PLAN-004/Q-TASK-29-3
+outcome: approve
+summary: 'Checked the record against the FLC rules (type maintenance, every eligibility check, size S, one task, no artifact_changes)
+  and its diff (origin/main...HEAD) against the record''s task. The diff stays in COMP-11''s paths (tests/acceptance/build.gradle.kts,
+  infra/lib/test-role.ts, infra/test/test-role.test.ts) and does exactly the three changes the record lists. The new grant
+  is dev only (the test role exists only with the code catcher, and the prod-stack tests still pass), PutItem limited to APPLETOKEN#*,
+  the same condition as the trigger''s own role on TASK-29''s branch (APPLE_TOKEN_LEADING_KEY = ''APPLETOKEN#*''); the role
+  already holds an unconditioned BatchWriteItem on the same table (FLC-046), so it gains no new write power. Judged in hands-off
+  mode as a permissions change: acceptable. Ran here: infra npm run build (pass), jest test/test-role.test.ts (15 passed),
+  ./gradlew :acceptance:compileAcceptanceTests (pass). Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: infra/lib/test-role.ts class doc comment and statement comment
+  text: Both comments cite ARCH-004 §9 for the PutItem grant, but the approved ARCH-004 v5 §9 does not list it yet; it comes
+    with the ARCH-004 revision in follow_up. The record says so openly in origin, and the grant is the content the tech lead's
+    answer (option a, item 3) approved, so this does not block. The follow-up must not be dropped.
+  fix: None in this record. Make sure the ARCH-004 §9 revision in follow_up runs together with the PLAN-004 version that pins
+    it.
+- id: G-2
+  severity: note
+  where: tests/acceptance/build.gradle.kts, implementation(libs.aws.lambda.java.core)
+  text: This line is one more than the answer lists. It stays inside COMP-11's file. It is needed because the backend declares
+    the library as `implementation` (backend/build.gradle.kts:18), and the record gives evidence that step (4) of the answer
+    fails to compile without it. Accepted.
+  fix: ''
+- id: G-3
+  severity: note
+  where: infra/lib/test-role.ts, Role description
+  text: The role's description string ("... query and batch-write fitness-dev") already left out DeleteItem before this change,
+    and still does not mention the grants. This was true before the change, no rule asks for it, and it is out of the record's
+    scope.
+  fix: ''
+earlier_findings: []
+needs_human: null
