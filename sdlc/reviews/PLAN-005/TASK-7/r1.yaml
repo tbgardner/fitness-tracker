@@ -1,0 +1,70 @@
+id: REV-TASK-7-r1
+type: review
+task: PLAN-005/TASK-7
+change_request: "pull request #779"
+commit: "adaafebe8b62696e8daa9e16a86d4ad7b4b13156"
+round: 1
+date: 2026-12-26
+packet: "6e243f56e35cdf457078f9305ac21f666171f908cd9c71d4687961227d5604a4"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests; Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Kotlin unit tests
+  cases: pass              # Acceptance gate; the task has no cases
+  contract: pass           # Acceptance gate
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # Which parts changed: success; the diff touches only tests/acceptance/src/** (COMP-11)
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests and no writes_tests
+  architecture_conformance:
+    - id: ARCH-005 §4 D-5
+      verdict: met
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/Journey.kt:364-375: page.close(), then a new page in the same BrowserContext, so localStorage stays and the per-tab session ends; seeLoginScreen() asserts the session ended, and closeTabAndLogInAgain logs in again to the same email"
+        - "DraftHarnessSmokeE2eTest (browser) passes on the local stand-in, per the hand-over"
+    - id: ARCH-005 §3.2
+      verdict: not_met
+      evidence:
+        - "DraftJourney.kt:13-25 and AndroidApp.kt:434-436 use the words of §3.2 (Previous month, Next month, Drop set, Workout <HH:mm>, set texts, drop label); none is made up"
+        - "F-1: the Android seeCalendarMonth matches the month buttons only by content description, which today's app doesn't set"
+  findings:
+    - id: F-1
+      severity: major
+      about: "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/AndroidApp.kt:344-347 (seeCalendarMonth), so DoD 'one smoke test per platform' and 'every existing e2e test still passes'"
+      text: "On Android, seeCalendarMonth waits for hasContentDescription(\"Previous month\") and hasContentDescription(\"Next month\"). The app built from this branch draws those words as text and sets no content description: CalendarScreen.kt:168 and :170 call TextButton(ScreenLabels.PREVIOUS_MONTH / NEXT_MONTH, ...) without accessibilityLabel, and Controls.kt:421 sets contentDescription only when accessibilityLabel is given. The text sits in a BasicText (Controls.kt:424), that is SemanticsProperties.Text, which hasContentDescription doesn't match. ARCH-005 §3.2 says these words will become labels that are not drawn, but no task has built that yet. So the Android smoke test (android/DraftHarnessSmokeE2eTest.kt:23) most likely times out after 10 s in the post-deployment emulator run. That turns the e2e run red and leaves the Android smoke DoD item unproven. The browser version passes only because Playwright's getByRole name also uses the button's text. The author couldn't run the emulator here, so this was never exercised."
+      suggestion: "Match the button by its text or its content description, for example (hasText(PREVIOUS_MONTH) or hasContentDescription(PREVIOUS_MONTH)) and hasClickAction(). That works before and after the §3.2 header change. Say in the hand-over that the Android smoke test still needs its emulator run."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "DraftJourney.kt:58-60 (seeDropSetOfSelectedDay); AndroidApp.kt:370 (seeDropSetOfSelectedDay)"
+      text: "The KDoc says the Drop set group is found on the selected day, but both versions search the whole screen (page.getByLabel / hasContentDescription), not inside workoutOfSelectedDay() / workoutGroup. A Drop set group of another workout on the screen (wide layout, the log-workout screen behind) would satisfy it."
+      suggestion: "Scope it to the selected day's workout, as seeSetOfSelectedDay does, or correct the KDoc."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "DraftJourney.kt:62-75; AndroidApp.kt:372-383; AndroidApp.kt:315-318 (workoutGroup)"
+      text: "No test calls the drop-button helpers or the day and set helpers yet, and the app doesn't build those controls yet. They assume aria-pressed or aria-checked on the web, ToggleableState.On on Android, and a content description 'Workout HH:mm' on the group. The hand-over says this under noticed. The first case task that uses them should confirm them against the built controls."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "paid services: Cognito (dev)"
+      text: "Each smoke test uses a new fixed-account key ('smoke@example.com' with its own test key), so the first e2e run on dev signs up one fixed account per platform. After that the account is reused (FLC-046). That is one or two password users in total, well inside the free allowance, and it follows the existing fixed-account pattern of TST-005 test_data. Information only."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
