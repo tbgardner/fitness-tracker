@@ -1,0 +1,98 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-33's Q-TASK-33-901.
+
+id: FLC-086
+version: 1
+type: bug                  # on Android, today's calendar cell exposes neither its day number nor its dots; the test driver was wrong too
+title: "Expose today's dots to Android's accessibility tree, and make TC-1.2.1, TC-2.1.1 and TC-2.2.1 run on Android"
+status: draft                 # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-004/Q-TASK-33-901]
+origin: >
+  PLAN-004/TASK-33's Q-TASK-33-901, found by sdlc/run: on dev, on main at 41fb033 (run 52000004667), the Android tests of TC-1.2.1,
+  TC-2.1.1 and TC-2.2.1 fail. The answer: find out whether the code or the test is wrong against the approved case, and fix that one; a
+  test may never check less than its case.
+
+  From that run's JUnit results, logs and saved screens: TC-1.2.1 and TC-2.2.1 stop with "the app did not come back from the
+  stand-in's page"; TC-2.1.1 stops with "no button Add set to Barbell Bench Press". Both the test and the code are wrong.
+
+  (1) The test driver is wrong on Apple's page. ProviderSheet taps "Sign in" while the keyboard is open. Apple's page has one checkbox
+  more than Google's, so its button lies lower, where the browser's bar above the keyboard is, and the tap doesn't reach the page. On a
+  local emulator with a copy of the stand-in's page, the same tap did nothing with the keyboard open; with it closed, it sent the form
+  once and the app came back.
+  (2) The test driver is wrong when it logs the workout. press(exercise) taps the search field, which holds the same text, instead of
+  the result's row. "Add set" can lie behind the keyboard, and the third set of the reopened workout below the visible part;
+  UiAutomator sees neither.
+  (3) The code is wrong in the calendar. Today's ring is a labelled box as large as the cell, drawn last. Android leaves out of the
+  accessibility tree what such a node covers, so today's cell exposed "Calendar day <date>" and "Today", but not the day number or the
+  dots. ARCH-001 §3.2 (Q-14) and ARCH-002 §3.2 put each dot in the cell's label, and CP-001/NFR-7 and the product's ux.md need it: a
+  screen reader on Android did not read today's dots. Other days were right. Measured on the emulator, before and after the fix.
+  (4) The test's lookup is wrong. It waits for one text "Calendar day <date>, Chest dot". Android gives the parts of a button's merged
+  label as nodes inside the button, never as one text. The new lookup needs both parts inside the same button.
+
+  (3) and (4) were hidden on dev by (1) and (2): with only the driver corrected, the local journey stopped at the dot.
+
+  How the fix is limited: TST-004 doesn't change. The given, when, then and every check of the three tests stay; the dot is still
+  required in today's cell. The adapted steps follow TST-004 (TC-1.2.1, TC-2.1.1, TC-2.2.1), ARCH-001 §3.2 and ARCH-002 §3.2.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-004/US-1.AC-2, CP-004/US-2.AC-1, CP-004/US-2.AC-2]
+  rules: []
+  nfrs: [CP-001/NFR-7]
+  test_cases: [TC-1.2.1, TC-2.1.1, TC-2.2.1]   # of TST-004; they fail before the fix, so no case is missing
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the label stays as ARCH-001 §3.2 and ARCH-002 §3.2 have it
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one composable and the test support of one module
+
+artifact_changes: []
+
+task:
+  id: FLC-086/TASK-1
+  title: "Expose today's dots to Android's accessibility tree, and make TC-1.2.1, TC-2.1.1 and TC-2.2.1 run on Android"
+  type: mobile
+  executor: agent
+  size: S
+  review: two_ai             # changes acceptance tests, hands-off run mode (Review rule 6)
+  covers: [CP-004/US-1.AC-2, CP-004/US-2.AC-1, CP-004/US-2.AC-2]
+  tests: [TC-1.2.1, TC-2.1.1, TC-2.2.1]
+  writes_tests: []
+  components: [COMP-2, COMP-3, acceptance_tests]   # the calendar is in commonMain, which both apps share
+  context:
+    - "TST-004 TC-1.2.1, TC-2.1.1, TC-2.2.1"
+    - "ARCH-001 §3.2 (Calendar, day cell; Q-14), ARCH-002 §3.2 (day cell; D-6)"
+    - "ARCH-004 §3.2, D-8 (the stand-in's page)"
+  change: >
+    In COMP-2 and COMP-3 (shared code):
+    1. app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt, DayCell: today's ring keeps its look and
+    has no label. The label "Today" is on a 1 dp box at the bottom of the cell, still its last part. The merged label doesn't change.
+
+    In tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/ (acceptance_tests):
+    2. BlackboxApp.kt: closeKeyboard waits until the keyboard is gone, and the provider's page can use it. New steps: pressInForm (close
+    the keyboard, scroll down to the button, press it), scrollToField, and seeButtonLabelled (one button that has both label parts).
+    3. ProviderJourney.kt: logWorkoutOfSets chooses the result's row and presses "Add set" with pressInForm. seeTodaysWorkout scrolls to
+    the second and third set. New step seeDotToday: today's cell has the dot in its label.
+    4. ProviderSheet.kt: signIn closes the keyboard after the access code, before the checkboxes and "Sign in".
+    5. ProviderSignUpLoginBlackboxE2eTest.kt: the three checks of today's dot (TC-1.3.1, TC-2.1.1, TC-2.2.1) use seeDotToday.
+  definition_of_done:
+    - "On an Android emulator, today's cell exposes its day number and dots after the change; before it, neither"
+    - "After the merge, in the next post-deployment run on dev: the Android tests of TC-1.2.1, TC-2.1.1 and TC-2.2.1 pass; they failed in run 52000004667"
+    - "No given, when, then or check of these cases is removed or loosened"
+    - "ktlintCheck, :shared:jvmTest, :backend:test, :app:wasmJsBrowserTest and :acceptance:uiTest pass; every acceptance module compiles; sdlc validators pass"
+    - "Q-TASK-33-901 is closed on PLAN-004/TASK-33's change request (#901) as resolved by FLC-086"
+
+follow_up:                   # not part of this record's task
+  - "PLAN-004/TASK-41's TC-7.1.1 (ProviderSignInBlackboxE2eTest.kt) has its own logWorkout and its own lookup of the dot as one text. It failed in the same run at \"Add set\", and its lookup of the dot can't match on Android. It can use logWorkoutOfSets and seeDotToday."
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for a bug whose cases exist
+
+links:
+  reviews: []
+  release: null
