@@ -123,7 +123,7 @@ class BodyweightExercisesTest {
     }
 
     @Test
-    fun tst_005_tc_4_5_2_theEarlierSetIsThePreviousPerformanceAndThePrOfPullUp() = apiTest {
+    fun tc_4_5_2_theEarlierSetIsThePreviousPerformanceAndThePrOfPullUp() = apiTest {
         // Given a user whose only sets are Weighted Pull-Up, 5 × 20, of 2026-12-01, logged before this change
         val day = daysBeforeToday(24)
         val workoutId = "5e0f1c2a-0000-4000-8000-0000000000a1"
