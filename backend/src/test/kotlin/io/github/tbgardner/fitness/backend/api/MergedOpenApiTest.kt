@@ -12,6 +12,7 @@ class MergedOpenApiTest {
     private val delta = com.fasterxml.jackson.databind.ObjectMapper(com.fasterxml.jackson.dataformat.yaml.YAMLFactory())
         .readTree(java.io.File(checkNotNull(System.getProperty("fitness.openapi.arch004"))))
     private val merged = mergedOpenApiDocument()
+    private val mergedAll = mergedOpenApiDocumentWithArch005()
 
     @Test
     fun operationOfTheDeltaReplacesTheProductOne() {
@@ -35,5 +36,26 @@ class MergedOpenApiTest {
         val untouched = product.path("paths").fields().asSequence()
             .first { it.key !in setOf("/profile", "/profile/deletion", "/profile/privacy-notice") }
         assertEquals(untouched.value, merged.path("paths").path(untouched.key))
+    }
+
+    @Test
+    fun arch005DeltaIsMergedLastAndKeepsArch004() {
+        val schemas = mergedAll.path("components").path("schemas")
+        assertTrue(!schemas.path("CreateWorkoutInput").isMissingNode)
+        assertEquals(
+            "CreateWorkoutInput",
+            mergedAll.path("paths").path("/workouts").path("post").path("requestBody")
+                .path("content").path("application/json").path("schema").path("\$ref").asText().substringAfterLast('/'),
+        )
+        assertTrue(schemas.path("Set").path("properties").has("drop"))
+        assertTrue(schemas.path("Exercise").path("properties").has("bodyweight"))
+        // requestAccountDeletion is still that of ARCH-004, which ARCH-005 doesn't touch.
+        val arch004 = com.fasterxml.jackson.databind.ObjectMapper(com.fasterxml.jackson.dataformat.yaml.YAMLFactory())
+            .readTree(java.io.File(checkNotNull(System.getProperty("fitness.openapi.arch004"))))
+        assertEquals(
+            arch004.path("paths").path("/profile/deletion").path("post"),
+            mergedAll.path("paths").path("/profile/deletion").path("post"),
+        )
+        assertEquals("requestAccountDeletion", mergedAll.path("paths").path("/profile/deletion").path("post").path("operationId").asText())
     }
 }

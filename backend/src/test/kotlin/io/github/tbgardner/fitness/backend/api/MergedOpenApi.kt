@@ -10,10 +10,16 @@ import java.io.File
  * PLAN-004/TASK-15: the product's contract with the delta of ARCH-004 §6 merged over it. An operation of the delta replaces the
  * product's operation with the same path and method; the other operations keep their definitions. Components of the delta
  * (schemas, responses, security schemes) replace those of the same name and add the new ones. The delta's info, servers and security win.
- * Read through the system properties fitness.openapi and fitness.openapi.arch004 (set in the module's build file).
+ * Read through the system properties fitness.openapi, fitness.openapi.arch004 and, for ARCH-005, fitness.openapi.arch005 (set in the module's build file).
  */
 fun mergedOpenApiDocument(): JsonNode =
     mergeOpenApi(readYaml(requiredFile("fitness.openapi")), readYaml(requiredFile("fitness.openapi.arch004")))
+
+/**
+ * PLAN-005/TASK-2: [mergedOpenApiDocument] with the delta of ARCH-005 §6 merged last. No code reads it yet: each contract test
+ * moves from [mergedOpenApiDocument] to this one in the task that changes its code (PLAN-005/TASK-9, TASK-12, TASK-13).
+ */
+fun mergedOpenApiDocumentWithArch005(): JsonNode = mergeOpenApi(mergedOpenApiDocument(), readYaml(requiredFile("fitness.openapi.arch005")))
 
 /** [base] with [delta] merged over it; neither argument is changed. */
 fun mergeOpenApi(base: JsonNode, delta: JsonNode): JsonNode {
