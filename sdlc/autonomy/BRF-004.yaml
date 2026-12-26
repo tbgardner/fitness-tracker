@@ -1652,3 +1652,19 @@ entries:
     or major finding left: approved.'
   link: sdlc/reviews/gates/PLAN-004-v6-r2.yaml
   status: to_confirm
+- id: D-117
+  at: '2026-12-26T18:33:14Z'
+  kind: gate_approval
+  subject: FLC-085 v1
+  text: 'approved by the AI gate in place of the tech_lead: Checked the record against the FLC rules (type maintenance, every
+    eligibility check, size S, one task, no artifact_changes) and its diff (origin/main...HEAD) against the record''s task.
+    The diff stays in COMP-11''s paths (tests/acceptance/build.gradle.kts, infra/lib/test-role.ts, infra/test/test-role.test.ts)
+    and does exactly the three changes the record lists. The new grant is dev only (the test role exists only with the code
+    catcher, and the prod-stack tests still pass), PutItem limited to APPLETOKEN#*, the same condition as the trigger''s own
+    role on TASK-29''s branch (APPLE_TOKEN_LEADING_KEY = ''APPLETOKEN#*''); the role already holds an unconditioned BatchWriteItem
+    on the same table (FLC-046), so it gains no new write power. Judged in hands-off mode as a permissions change: acceptable.
+    Ran here: infra npm run build (pass), jest test/test-role.test.ts (15 passed), ./gradlew :acceptance:compileAcceptanceTests
+    (pass). Approve.'
+  link: sdlc/reviews/gates/FLC-085-v1-r1.yaml
+  status: to_confirm
+  task: TASK-29

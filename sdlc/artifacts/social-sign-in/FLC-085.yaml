@@ -4,7 +4,7 @@ id: FLC-085
 version: 1
 type: maintenance          # test tooling only: the acceptance tests' classpath and the dev test role; no product change
 title: "Let the integration tests run the inbound federation trigger in the test JVM"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-004/Q-TASK-29-3]
 origin: >
   PLAN-004/TASK-29's Q-TASK-29-3 (needs_change_in COMP-11, changes_artifact ARCH-004). TST-004's strategy has TC-1.5.2 and TC-6.3.2 call
@@ -92,7 +92,7 @@ follow_up:                   # not part of this record's task
   - "The new grant reaches the test role only with a dev deployment of main, so TC-1.5.2 can't pass on dev before one."
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
   # pm: not needed for maintenance
 
 links:
