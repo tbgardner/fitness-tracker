@@ -36,7 +36,8 @@ class ProviderHarnessSmokeTest {
             assertIs<AuthResult.Success<*>>(token, "the session has an access token")
 
             val user = assertNotNull(ProviderAccounts.providerUser(SignInProvider.Google, account), "AdminGetUser finds the provider user")
-            assertTrue(user.username.startsWith("TestGoogle_"), "Cognito made the user with the TestGoogle_ prefix")
+            // The pool ignores the case of user names and stores this one in lower case.
+            assertTrue(user.username.startsWith("TestGoogle_", ignoreCase = true), "Cognito made the user with the TestGoogle_ prefix")
             assertTrue(user.sub.isNotEmpty(), "the user has a sub")
             assertEquals(listOf("TestGoogle"), user.identities.map { it.providerName }, "its identity is TestGoogle's")
 

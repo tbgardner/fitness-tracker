@@ -68,8 +68,9 @@ class ProviderSignInE2eTest {
                 // Then they are back on the screen they started from, a message says the sign-in was cancelled,
                 // no account is created (a cancel issues no account id) and nobody is logged in
                 visitor.seeMessage("auth_error_provider_cancelled")
+                // (the sign-up screen has no "Log in" button, so assertNotLoggedIn would wait for one there)
                 if (fromSignUp) visitor.seeSignUpScreen() else visitor.seeLoginScreenNotSignUp()
-                visitor.assertNotLoggedIn()
+                visitor.assertNoNavigation()
                 visitor.screenshot("cancelled")
             }
         }
