@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
@@ -35,7 +36,13 @@ import io.github.tbgardner.fitness.shared.model.ExerciseSource
  * (US-6.AC-4); the details button is outside it, so that the card is named by these two texts alone.
  */
 @Composable
-internal fun ExerciseCard(exercise: ExerciseDto, onChoose: () -> Unit, onDetails: () -> Unit) {
+internal fun ExerciseCard(
+    exercise: ExerciseDto,
+    onChoose: () -> Unit,
+    onDetails: () -> Unit,
+    // 64 dp in the wide workout screen's exercise list (UXD-005 theme `muscle_picture`).
+    pictureHeight: Dp = AppTheme.musclePictureHeight,
+) {
     val corner = RoundedCornerShape(AppTheme.cornerLarge)
     Row(
         modifier = Modifier.fillMaxWidth().background(AppTheme.surface, corner).padding(start = 12.dp),
@@ -45,13 +52,13 @@ internal fun ExerciseCard(exercise: ExerciseDto, onChoose: () -> Unit, onDetails
         Row(
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = AppTheme.musclePictureHeight + 16.dp)
+                .heightIn(min = pictureHeight + 16.dp)
                 .clickable(role = Role.Button, onClick = onChoose)
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MusclePicture(exercise.mainMuscleGroup, exercise.secondaryMuscleGroup)
+            MusclePicture(exercise.mainMuscleGroup, exercise.secondaryMuscleGroup, pictureHeight)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 BasicText(exercise.name, style = AppTheme.bodyStrong.toTextStyle(AppTheme.text))
                 BasicText(

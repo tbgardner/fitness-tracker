@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -94,28 +95,44 @@ private val Body @Composable get() = AppTheme.body.toTextStyle()
  * width of the column of content.
  */
 @Composable
-fun ScreenFrame(insets: Boolean = true, maxWidth: Dp = 400.dp, content: @Composable () -> Unit) {
+fun ScreenFrame(
+    insets: Boolean = true,
+    maxWidth: Dp = 400.dp,
+    // The wide workout screen stays at the left of the window when the window is wider than its content (UXD-005 §3).
+    alignStart: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val bottomBar = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     CompositionLocalProvider(LocalBottomBar provides bottomBar) {
         Column(
             modifier = Modifier.fillMaxSize().background(AppTheme.background).then(if (insets) Modifier.safeDrawingPadding() else Modifier),
         ) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Column(
-                    // 8 dp at the sides, so that the calendar's seven day cells are each at least 48 dp wide on a 360 dp phone (NFR-7).
-                    modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth().padding(horizontal = 8.dp, vertical = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+            BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                // The height the content can use without scrolling, less the frame's own padding (ARCH-005 D-9).
+                val viewport = maxHeight - FrameVerticalPadding * 2
+                Box(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    contentAlignment = if (alignStart) Alignment.TopStart else Alignment.TopCenter,
                 ) {
-                    content()
+                    Column(
+                        // 8 dp at the sides, so that the calendar's seven day cells are each at least 48 dp wide on a 360 dp phone (NFR-7).
+                        modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = FrameVerticalPadding),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        CompositionLocalProvider(LocalViewportHeight provides viewport) { content() }
+                    }
                 }
             }
             bottomBar.value?.invoke()
         }
     }
 }
+
+private val FrameVerticalPadding = 24.dp
+
+/** The height of the frame's area, less its padding: what a screen that lays itself out in columns (the wide workout) can fill. */
+internal val LocalViewportHeight = compositionLocalOf { 600.dp }
 
 private val LocalBottomBar = compositionLocalOf<MutableState<(@Composable () -> Unit)?>> { mutableStateOf(null) }
 

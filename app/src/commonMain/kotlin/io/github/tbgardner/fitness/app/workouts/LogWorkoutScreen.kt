@@ -11,17 +11,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -76,6 +81,7 @@ import io.github.tbgardner.fitness.app.ui.Card
 import io.github.tbgardner.fitness.app.ui.CardTitle
 import io.github.tbgardner.fitness.app.ui.ColumnHeading
 import io.github.tbgardner.fitness.app.ui.LabelledField
+import io.github.tbgardner.fitness.app.ui.LocalViewportHeight
 import io.github.tbgardner.fitness.app.ui.Message
 import io.github.tbgardner.fitness.app.ui.PlusButton
 import io.github.tbgardner.fitness.app.ui.PrimaryButton
@@ -85,6 +91,7 @@ import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.ErrorCode
+import io.github.tbgardner.fitness.shared.api.ExerciseDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
 import io.github.tbgardner.fitness.shared.api.SetDto
@@ -120,6 +127,8 @@ internal fun LogWorkoutScreen(
     onDiscarded: () -> Unit = {},
     // A new workout's save was handed to the keeper (ARCH-005 D-6); told the workout's day, so that the calendar shows it.
     onSaving: (LocalDate) -> Unit = { onSaved() },
+    // The wide layout of the web (ARCH-005 D-9): two columns of cards and the exercise list always open at the right.
+    wide: Boolean = false,
 ) {
     val excludeWorkoutId = existing?.id
     val clock = LocalClock.current
@@ -226,6 +235,14 @@ internal fun LogWorkoutScreen(
         failure = null
         full = null
         offerDelete = false
+    }
+
+    fun chooseExercise(exercise: ExerciseDto) {
+        changed()
+        val entry = draft.addExercise(exercise)
+        if (entry == null) full = Full.Workout
+        opened = entry?.let(::Opened)
+        picking = false
     }
 
     fun send(input: WorkoutInputDto) {
@@ -355,41 +372,33 @@ internal fun LogWorkoutScreen(
         return
     }
 
-    if (picking) {
-        ExercisePicker(
-            apiClient,
-            onChoose = { exercise ->
-                changed()
-                val entry = draft.addExercise(exercise)
-                if (entry == null) full = Full.Workout
-                opened = entry?.let(::Opened)
-                picking = false
-            },
-            onClose = { picking = false },
-        )
+    if (picking && !wide) {
+        ExercisePicker(apiClient, onChoose = { chosen -> chooseExercise(chosen) }, onClose = { picking = false })
         return
     }
 
-    if (notSavedLine) {
-        // For a date only the server refused, the existing message about the date instead (ARCH-005 §3.2).
-        if (reopened?.errorCode == ErrorCode.FUTURE_DATE.name) {
-            ProblemMessage(WorkoutProblem.FutureDate)
-        } else {
-            Message(Res.string.workout_error_not_saved, isError = true)
+    val topMessages: @Composable () -> Unit = {
+        if (notSavedLine) {
+            // For a date only the server refused, the existing message about the date instead (ARCH-005 §3.2).
+            if (reopened?.errorCode == ErrorCode.FUTURE_DATE.name) {
+                ProblemMessage(WorkoutProblem.FutureDate)
+            } else {
+                Message(Res.string.workout_error_not_saved, isError = true)
+            }
         }
+        if (ownChanges) Message(ScreenLabels.THIS_WORKOUT_HAS_UNSAVED_CHANGES, isError = false)
+        LabelledField(
+            ScreenLabels.DATE_AND_TIME,
+            draft.dateTime,
+            {
+                draft.dateTime = it
+                changed()
+            },
+            KeyboardType.Text,
+            enabled = !locked,
+        )
     }
-    if (ownChanges) Message(ScreenLabels.THIS_WORKOUT_HAS_UNSAVED_CHANGES, isError = false)
-    LabelledField(
-        ScreenLabels.DATE_AND_TIME,
-        draft.dateTime,
-        {
-            draft.dateTime = it
-            changed()
-        },
-        KeyboardType.Text,
-        enabled = !locked,
-    )
-    draft.exercises.forEach { entry ->
+    val entryView: @Composable (ExerciseDraft) -> Unit = { entry ->
         ExerciseEntry(
             entry,
             previous = previous(apiClient, draft, entry, excludeWorkoutId),
@@ -432,37 +441,95 @@ internal fun LogWorkoutScreen(
             },
         )
     }
+    val discardWorkout: @Composable () -> Unit = {
+        if (kept != null) {
+            DiscardButton(ScreenLabels.DISCARD_WORKOUT) {
+                kept.track(draft)
+                kept.flush()
+                confirmingDiscard = true
+            }
+        }
+    }
+    val messages: @Composable () -> Unit = {
+        problems.forEach { ProblemMessage(it) }
+        when (failure) {
+            SaveFailure.NoConnection -> Message(Res.string.workout_error_not_saved, isError = true)
+            SaveFailure.Unexpected -> Message(Res.string.auth_error_unexpected, isError = true)
+            null -> Unit
+        }
+    }
+    val savedWorkoutButtons: @Composable () -> Unit = {
+        if (ownChanges && edit != null && !locked) {
+            DiscardButton(ScreenLabels.DISCARD_CHANGES) {
+                edit.trackEdit(existing!!.id, original!!, draft)
+                edit.flush()
+                confirmingDiscardChanges = true
+            }
+        }
+        if (existing != null) {
+            if (offerDelete) {
+                TextButton(ScreenLabels.DELETE_WORKOUT_INSTEAD, enabled = !saving && !locked) { confirmingDelete = true }
+            } else {
+                TextButton(ScreenLabels.DELETE_WORKOUT, enabled = !saving && !locked) { confirmingDelete = true }
+            }
+        }
+    }
+    val saveButton: @Composable () -> Unit = { PrimaryButton(ScreenLabels.SAVE_WORKOUT, enabled = !saving && !locked, onClick = ::save) }
+
+    if (wide) {
+        // The wide layout (ARCH-005 D-9): the exercise cards in two columns, left to right, then down, and the exercise list as a
+        // column of 304 dp at the right, always open, with its own scrolling. The draft is the same one as the phone's.
+        Row(Modifier.fillMaxWidth().height(LocalViewportHeight.current), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    topMessages()
+                    if (full == Full.Workout) Message(Res.string.workout_error_too_many_exercises, isError = true)
+                    draft.exercises.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            pair.forEach { entry -> Box(Modifier.weight(1f)) { key(entry) { entryView(entry) } } }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    messages()
+                    savedWorkoutButtons()
+                }
+                // The buttons at the bottom right of the workout, outside the scrolling (UXD-005 §3).
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Each button has its own width: both fill the width they are given.
+                    Box(Modifier.width(WideButtonWidth)) { discardWorkout() }
+                    Box(Modifier.width(WideButtonWidth)) { saveButton() }
+                }
+            }
+            Column(Modifier.width(WideListWidth).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+                CardTitle(ScreenLabels.ADD_EXERCISE)
+                ExercisePicker(apiClient, onChoose = { chosen -> chooseExercise(chosen) }, onClose = null, compact = true)
+            }
+        }
+        return
+    }
+
+    topMessages()
+    draft.exercises.forEach { entry -> key(entry) { entryView(entry) } }
     AddExercise(full = full == Full.Workout, enabled = !saving && !locked) { picking = true }
-    if (kept != null) {
-        DiscardButton(ScreenLabels.DISCARD_WORKOUT) {
-            kept.track(draft)
-            kept.flush()
-            confirmingDiscard = true
-        }
-    }
-    problems.forEach { ProblemMessage(it) }
-    when (failure) {
-        SaveFailure.NoConnection -> Message(Res.string.workout_error_not_saved, isError = true)
-        SaveFailure.Unexpected -> Message(Res.string.auth_error_unexpected, isError = true)
-        null -> Unit
-    }
+    discardWorkout()
+    messages()
     // "Save workout" stays in a bar at the bottom while the screen scrolls (UXD-002 §3).
-    BottomBar { PrimaryButton(ScreenLabels.SAVE_WORKOUT, enabled = !saving && !locked, onClick = ::save) }
-    if (ownChanges && edit != null && !locked) {
-        DiscardButton(ScreenLabels.DISCARD_CHANGES) {
-            edit.trackEdit(existing!!.id, original!!, draft)
-            edit.flush()
-            confirmingDiscardChanges = true
-        }
-    }
-    if (existing != null) {
-        if (offerDelete) {
-            TextButton(ScreenLabels.DELETE_WORKOUT_INSTEAD, enabled = !saving && !locked) { confirmingDelete = true }
-        } else {
-            TextButton(ScreenLabels.DELETE_WORKOUT, enabled = !saving && !locked) { confirmingDelete = true }
-        }
-    }
+    BottomBar(saveButton)
+    savedWorkoutButtons()
 }
+
+/** The width of the exercise list in the wide workout screen (ARCH-005 D-9). */
+private val WideListWidth = 304.dp
+
+/** The width of "Discard workout" and "Save workout" at the bottom right of the wide workout screen. */
+private val WideButtonWidth = 200.dp
 
 /**
  * The previous performance of [entry]'s exercise for the workout's date (SPEC-001/BR-3, getPreviousPerformance), fetched when
