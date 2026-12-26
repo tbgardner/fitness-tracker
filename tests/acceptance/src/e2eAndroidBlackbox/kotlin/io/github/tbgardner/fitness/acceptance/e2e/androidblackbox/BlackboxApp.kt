@@ -252,6 +252,73 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         assertTrue(device.wait(Until.hasObject(By.desc(value)), TIMEOUT), "the message's accessibility label is shown")
     }
 
+    /** From the login screen to the sign-up screen: waits for what only that screen shows (its privacy-notice checkbox). */
+    fun openSignUpScreen() {
+        press(ScreenText.SIGN_UP_BUTTON)
+        waitForScreen(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true), "sign-up")
+    }
+
+    /** The sign-up screen is shown (PLAN-004/TASK-25): its privacy-notice checkbox. */
+    fun assertSignUpScreenShown() = waitForScreen(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true), "sign-up")
+
+    /** The login screen is shown and the sign-up screen is not. */
+    fun assertLoginScreenNotSignUp() {
+        assertLoginScreenShown()
+        assertTrue(!device.hasObject(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true)), "the sign-up screen is not shown")
+    }
+
+    /** The text or the accessibility label [text] is shown (waits for it). */
+    fun see(text: String) {
+        val shown = device.wait(Until.hasObject(By.text(text)), TIMEOUT) || device.wait(Until.hasObject(By.desc(text)), SHORT_TIMEOUT)
+        if (!shown) failWithScreen("not shown: $text")
+    }
+
+    /** After a provider sign-in: waits until the notice step ("One more step") or the signed-in screen is shown. */
+    fun assertNoticeOrSignedIn() {
+        val shown = device.wait(Until.hasObject(By.text("One more step").pkg(packageName)), TIMEOUT) ||
+            device.wait(Until.hasObject(By.text(PROFILE)), TIMEOUT)
+        if (!shown) failWithScreen("neither the notice step nor a signed-in screen is shown")
+    }
+
+    /** True when the text or label [text] is shown now. */
+    fun isShown(text: String): Boolean = device.hasObject(By.text(text)) || device.hasObject(By.desc(text))
+
+    /** An element whose label or text matches [pattern] (the whole value) is shown (waits for it). */
+    fun seeMatching(pattern: String) {
+        val regex = java.util.regex.Pattern.compile(pattern, java.util.regex.Pattern.DOTALL)
+        val shown = device.wait(Until.hasObject(By.desc(regex)), TIMEOUT) || device.wait(Until.hasObject(By.text(regex)), SHORT_TIMEOUT)
+        if (!shown) failWithScreen("nothing shown matches $pattern")
+    }
+
+    /** Presses the last element with this text or label: the floating "Log workout" button is drawn after the screen's content. */
+    fun pressLast(text: String) {
+        retryWhenStale {
+            device.wait(Until.hasObject(By.text(text)), TIMEOUT)
+            val all = device.findObjects(By.text(text)) + device.findObjects(By.desc(text))
+            (all.lastOrNull() ?: failWithScreen("no button $text")).click()
+        }
+        device.waitForIdle()
+    }
+
+    /** Presses the row or button [name] that is not the search field holding the same text. */
+    fun chooseRow(name: String) {
+        retryWhenStale {
+            device.wait(Until.hasObject(By.text(name)), TIMEOUT)
+            val row = (device.findObjects(By.text(name)) + device.findObjects(By.desc(name)))
+                .firstOrNull { it.className != "android.widget.EditText" && it.parent?.className != "android.widget.EditText" }
+                ?: failWithScreen("no row $name")
+            row.click()
+        }
+        device.waitForIdle()
+    }
+
+    /** Ticks the checkbox with the text [text] (a click on its text, as a user's tap) and closes the keyboard. */
+    fun tick(text: String) {
+        closeKeyboard()
+        find(byLabel(text, substring = true)).click()
+        device.waitForIdle()
+    }
+
     /** A screenshot per case in the test APK's external files folder evidence/<case-id>/. */
     fun screenshot(caseId: String, name: String) {
         val folder = File(instrumentation.context.getExternalFilesDir(null), "evidence/$caseId").also { it.mkdirs() }
