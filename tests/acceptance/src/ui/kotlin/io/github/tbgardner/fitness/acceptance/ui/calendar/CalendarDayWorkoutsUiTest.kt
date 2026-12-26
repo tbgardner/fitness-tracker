@@ -152,10 +152,9 @@ class CalendarDayWorkoutsUiTest {
             waitUntil("the error message \"$message\" is shown", 5_000) { shown(message) }
             assertNotShownText("5 × 100")
 
-            // and the workout can still be opened (the failure is over when the user opens it)
-            api.failWorkoutDetails = false
+            // and the workout can still be opened while its sets still cannot be loaded
             openWorkoutGroup("08:00")
-            assertButtonShown(WorkoutTexts.SAVE_WORKOUT)
+            waitUntil("the opened workout is shown", 5_000) { shown(WorkoutTexts.DATE_TIME) }
             assertShownText(FakeExercises.BACK_SQUAT)
         }
 
