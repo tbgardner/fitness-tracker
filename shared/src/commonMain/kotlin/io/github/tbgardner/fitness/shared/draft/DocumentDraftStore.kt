@@ -41,7 +41,7 @@ internal class DocumentDraftStore(private val documents: DraftDocuments) : Draft
     private fun load(userId: String): UserDrafts {
         val text = try {
             documents.read(userId)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             null.also { attempt { documents.delete(userId) } }
         }
         text ?: return UserDrafts()
@@ -53,7 +53,7 @@ internal class DocumentDraftStore(private val documents: DraftDocuments) : Draft
                 } else {
                     json.decodeFromJsonElement(DraftDocument.serializer(), element).drafts
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 null
             }
         if (drafts == null) {
@@ -76,7 +76,7 @@ internal class DocumentDraftStore(private val documents: DraftDocuments) : Draft
     private inline fun attempt(action: () -> Unit) {
         try {
             action()
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             // Nothing to do: the draft is kept in memory by the keeper.
         }
     }

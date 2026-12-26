@@ -11,15 +11,18 @@ class LocalStorageDraftsTest {
     private var off = false
     private val local =
         object : LocalStore {
-            override fun get(key: String): String? = if (off) error("off") else entries[key]
+            override fun get(key: String): String? {
+                if (off) throwJsError()
+                return entries[key]
+            }
 
             override fun set(key: String, value: String) {
-                check(!off) { "full" }
+                if (off) throwJsError()
                 entries[key] = value
             }
 
             override fun remove(key: String) {
-                check(!off) { "off" }
+                if (off) throwJsError()
                 entries.remove(key)
             }
         }
@@ -46,3 +49,6 @@ class LocalStorageDraftsTest {
         assertEquals(UserDrafts(), store.read("u1"))
     }
 }
+
+/** What a browser throws when site data is blocked: a JavaScript error, which Kotlin/Wasm sees as a Throwable, not an Exception. */
+private fun throwJsError(): Unit = js("{ throw new Error('off'); }")

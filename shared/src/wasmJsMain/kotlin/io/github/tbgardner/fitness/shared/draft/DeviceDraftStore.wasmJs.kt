@@ -25,7 +25,12 @@ internal class LocalStorageDocuments(private val local: LocalStore) : DraftDocum
 
     private fun key(userId: String) = "fiare.drafts.$userId"
 
-    override fun read(userId: String): String? = memory[userId] ?: local.get(key(userId))
+    override fun read(userId: String): String? = memory[userId] ?: try {
+        local.get(key(userId))
+    } catch (e: Throwable) {
+        // Switched off: a JavaScript error is a Throwable, not an Exception, in Kotlin/Wasm. Nothing is kept.
+        null
+    }
 
     override fun write(userId: String, text: String) {
         memory[userId] = text
