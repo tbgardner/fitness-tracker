@@ -111,7 +111,7 @@ class UnfinishedWorkoutUiTest {
 
     @Test
     fun `tc_1_1_3 a workout entered without a connection is there when the app is opened again`() = runComposeUiTest {
-        // Given a new workout on a device that loses its connection (Back Squat is added while the exercises can still be listed)
+        // Given a new workout with Back Squat on a device that then loses its connection (Q-TASK-25-1, option a)
         val offline = DraftApi()
         val app = openApp(offline)
         startNewWorkoutWithSquat()
