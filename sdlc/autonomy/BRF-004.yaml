@@ -1436,3 +1436,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-14
+- id: D-103
+  at: '2026-12-26T11:53:38Z'
+  kind: flc_done
+  subject: FLC-082
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: Every infra acceptance test passes on
+    main, without TASK-14''s work (npm run test:acceptance in infra/, 54 of 54); The test still fails when the workflow has
+    a manual input other than deploy_prod, override_reason and dev_web_real_providers; sdlc validators pass; With main merged
+    into TASK-14''s branch, every infra acceptance test passes there (54 of 54), with no edit of this file by the task; Q-TASK-14-4
+    is closed on PLAN-004/TASK-14''s change request as resolved by FLC-082'
+  link: '#841 merged (4f03cc5)'
+  status: to_confirm

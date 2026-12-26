@@ -4,7 +4,7 @@ id: FLC-082
 version: 1
 type: maintenance          # one harness test's expectation; no product, workflow or infrastructure change
 title: "Let the deploy workflow harness test accept the input dev_web_real_providers"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-26: #841 merged (4f03cc5)
 resolves_questions: [PLAN-004/Q-TASK-14-4]
 origin: >
   Q-TASK-14-4 of PLAN-004/TASK-14 (needs_change_in acceptance_tests, blocking: yes; change request #759). The task adds a third manual
