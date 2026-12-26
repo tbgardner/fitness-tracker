@@ -1,0 +1,76 @@
+id: REV-TASK-11-r2
+type: review
+task: PLAN-005/TASK-11
+change_request: "pull request #807"
+commit: "a1bba5ec66c90811bab79f7ca029059a39b0e603"
+round: 2
+date: 2026-12-26
+packet: "d0b6e5988fcf1c30fc2f070752acdd7d40d7acefe224d8becaddda501a80f36f"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline; Android and web builds; Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate (unit, contract, ui, infra)
+  cases: pass              # Acceptance gate; this task's integration cases run only against dev, in the post-deployment run
+  contract: pass           # Acceptance gate (contract)
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # Which parts changed; the diff touches only tests/acceptance/src/integration/** (COMP-11)
+  sdlc_validators: pass    # sdlc validators
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases:
+    - id: TC-3.5.1
+      verdict: proven
+      evidence:
+        - "RepeatedSaveAndDropTest.kt:25 tst_005_tc_3_5_1_aRepeatedSaveMakesOneWorkoutAndOnePr: unchanged since round 1"
+        - "RepeatedSaveAndDropTest.kt:27-43: the same body with one id is sent twice; the second save must answer 201 with the same id; the day has exactly [id] with 5 × 100; Back Squat is in listPersonalRecords once (BR-6)"
+    - id: TC-5.2.2
+      verdict: proven
+      evidence:
+        - "RepeatedSaveAndDropTest.kt:47 tc_5_2_2_aWorkoutSavedBeforeThisChangeShowsItsSetsWithoutDrop"
+        - "RepeatedSaveAndDropTest.kt:51-57: old-form items without drop are put through putOldFormWorkout, as the TST-005 strategy asks; the data is 8 × 60 and 6 × 40"
+        - "RepeatedSaveAndDropTest.kt:63-65: the new assertions check localDate == day, the performedAt instant equals the stored ${day}T10:00:00Z, and exerciseId == lat-pulldown. That is the 'same date, exercises' part of the CP-005/NFR-3 approach (resolves F-1)"
+        - "RepeatedSaveAndDropTest.kt:68-72: two sets of their own, neither a drop, with the same reps and weights"
+    - id: TC-5.7.1
+      verdict: proven
+      evidence:
+        - "RepeatedSaveAndDropTest.kt:76 tc_5_7_1_theDropCountsForThePrOfItsExercise: the only Lat Pulldown sets are 5 × 60 and the drop 10 × 40; the test asserts one PR with reps 10, weightKg 40.0 and setScore 400.0 (:88-96)"
+    - id: TC-5.8.1
+      verdict: proven
+      evidence:
+        - "RepeatedSaveAndDropTest.kt:114 tc_5_8_1_aDropOf6x70IsSavedAsADrop and :117 tc_5_8_1_aDropOf6x60IsSavedAsADrop, one test per example"
+        - "RepeatedSaveAndDropTest.kt:98-111 dropIsSaved: the sets are 8 × 60 then the example with drop = true; both the createWorkout answer and getWorkout must equal them"
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "RepeatedSaveSupport.kt:22 newWorkoutId makes a random UUID; RepeatedSaveSupport.kt:25-28 sends it as `id`; RepeatedSaveSupport.kt:33-36 requires 201 on the repeat"
+    - id: D-2
+      verdict: met
+      evidence:
+        - "TC-5.2.2 reads stored sets without `drop` as no drop (RepeatedSaveAndDropTest.kt:68-72); TC-5.7.1 and TC-5.8.1 put `drop` only on sets after the first"
+    - id: "ARCH-005 §9"
+      verdict: met
+      evidence:
+        - "RepeatedSaveIsolationTest.kt:17-37: user B creates a workout with user A's id W, with other content; B has exactly [W] with B's content; A's getWorkout(W) equals A's original answer, and A still has one workout"
+        - "Only the fixed accounts user.a@example.com and user.b@example.com are used; no test signs up a user (DoD; CP-005/NFR-6)"
+  findings:
+    - id: F-4
+      severity: note
+      about: "Test names"
+      text: "Carried over from round 1 and unchanged. tc_5_2_2_, tc_5_7_1_ and tc_5_8_1_ are valid under L-041, because no earlier Test design has these ids. A tst_005_ prefix would match TC-3.5.1."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-3]
