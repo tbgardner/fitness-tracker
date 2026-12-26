@@ -3,6 +3,7 @@
 package io.github.tbgardner.fitness.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.draft.DraftStore
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
@@ -34,7 +36,8 @@ import kotlin.time.ExperimentalTime
  * by its public results) and an [apiClient] whose HTTP engine answers from DES-001.openapi.yaml (PLAN-001/TASK-6).
  * [clock] and [timeZone] are the current time and zone for every screen, provided as [LocalClock] and [LocalTimeZone]:
  * the system's in the apps, fixed ones in ui tests (FLC-003, TC-4.2.1). [allowWide] is set only by the web entry point: it
- * lets the signed-in shell use the wide layout in a window of 1024 dp or more (DES-002 D-4).
+ * lets the signed-in shell use the wide layout in a window of 1024 dp or more (DES-002 D-4). [draftStore] keeps the drafts of
+ * workouts (ARCH-005 D-5), the platform's by default, provided as [LocalDraftStore]; no screen uses it yet (PLAN-005/TASK-4).
  */
 @Composable
 fun App(
@@ -43,30 +46,33 @@ fun App(
     clock: Clock = Clock.System,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     allowWide: Boolean = false,
+    draftStore: DraftStore = rememberDeviceDraftStore(),
 ) {
-    ProvideAppTheme {
-        ProvideAppTime(clock, timeZone) {
-            val session by cognitoClient.session.collectAsState()
-            val sessionEnd = remember(cognitoClient) { SessionEnd() }
-            // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
-            val scope = rememberCoroutineScope()
-            // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
-            when (session) {
-                SessionState.SignedOut -> ScreenFrame { AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() }) }
-                is SessionState.SignedIn -> {
-                    DisposableEffect(sessionEnd) {
-                        sessionEnd.started()
-                        onDispose {}
+    CompositionLocalProvider(LocalDraftStore provides draftStore) {
+        ProvideAppTheme {
+            ProvideAppTime(clock, timeZone) {
+                val session by cognitoClient.session.collectAsState()
+                val sessionEnd = remember(cognitoClient) { SessionEnd() }
+                // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
+                val scope = rememberCoroutineScope()
+                // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
+                when (session) {
+                    SessionState.SignedOut -> ScreenFrame { AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() }) }
+                    is SessionState.SignedIn -> {
+                        DisposableEffect(sessionEnd) {
+                            sessionEnd.started()
+                            onDispose {}
+                        }
+                        // The shell has its own frame, so that its navigation stays outside the scrolling area.
+                        SignedInShell(
+                            apiClient = apiClient,
+                            allowWide = allowWide,
+                            onSignOut = {
+                                sessionEnd.askedByApp()
+                                scope.launch { cognitoClient.signOut() }
+                            },
+                        )
                     }
-                    // The shell has its own frame, so that its navigation stays outside the scrolling area.
-                    SignedInShell(
-                        apiClient = apiClient,
-                        allowWide = allowWide,
-                        onSignOut = {
-                            sessionEnd.askedByApp()
-                            scope.launch { cognitoClient.signOut() }
-                        },
-                    )
                 }
             }
         }
