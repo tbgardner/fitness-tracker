@@ -1,0 +1,146 @@
+id: REV-TASK-33-r1
+type: review
+task: PLAN-004/TASK-33
+change_request: "pull request #901"
+commit: "7e4474a55a443816893392ff88ddcd1979e43131"
+round: 1
+date: 2026-12-26
+packet: "7775875fc0c034715c068559e71cad8fb7ac904fbc60cb854f6d2e99192f5d37"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped (see F-1)
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Kotlin lint (ktlint, Android lint)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)" and "Acceptance tests (compile all levels, helper, ui)": success; the task's e2e cases run in the deploy job (F-3)
+  contract: pass
+  security_scan: pass
+  scope: pass              # "Which parts changed": success; the one acceptance-test file changed is a listed harness fix (acceptance_support, sdlc/scope.yaml:75)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-1.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/MobileProviderSignIn.kt:20-26 (begin, open sheet, callback to completeProviderSignIn)"
+        - "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/CustomTabSheet.kt:25-46; app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/WebAuthenticationSheet.kt:30-56"
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_1_1_1_aNewGoogleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid"
+        - "MobileProviderSignInTest.aCallbackIsCompletedAndTheSheetOpenedTheAuthorizeAddress"
+    - id: CP-004/US-1.AC-2
+      verdict: met
+      evidence:
+        - "MobileProviderSignIn.kt:20-26; MobileApp.kt:41-53"
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_1_2_1_aNewAppleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid"
+    - id: CP-004/US-2.AC-1
+      verdict: met
+      evidence:
+        - "MobileApp.kt:23-60 (App gets the mobile launcher; tokens are stored through the same CognitoClient)"
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_2_1_1_aReturningGoogleUserSeesTheSameWorkoutCalendarAndPr_onAndroid"
+    - id: CP-004/US-2.AC-2
+      verdict: met
+      evidence:
+        - "MobileApp.kt:23-60"
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_2_2_1_aReturningAppleUserSeesTheSameWorkoutCalendarAndPr_onAndroid"
+    - id: CP-004/US-4.AC-3
+      verdict: met
+      evidence:
+        - "MobileProviderSignIn.kt:24 (Closed -> ProviderCancelled); CustomTabSheet.kt:59-61 (resumed with no callback -> Closed); WebAuthenticationSheet.kt:43 (CanceledLogin -> Closed)"
+        - "ProviderSignInSection.kt:66-76 (ProviderSignInState keeps the starting screen and shows the cancelled message)"
+        - "ProviderSignInBlackboxE2eTest.tst_004_tc_4_3_1_cancellingOnTheProvidersPageLeadsBackToTheScreenTheVisitorStartedFromWithNoAccount"
+        - "MobileProviderSignInTest.aClosedSheetIsProviderCancelledAndCompletesNothing"
+    - id: CP-004/US-4.AC-4
+      verdict: met
+      evidence:
+        - "MobileProviderSignIn.kt:25 (CouldNotOpen -> ProviderFailed); CustomTabSheet.kt:33-41; WebAuthenticationSheet.kt:31,44,52-55"
+        - "ProviderSignInBlackboxE2eTest.tst_004_tc_4_4_1_anErrorOnTheProvidersPageLeadsBackToLoginWithAFailureMessageAndNoAccount"
+        - "MobileProviderSignInTest.aSheetThatCouldNotOpenIsProviderFailed"
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_1_1_1_aNewGoogleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid (e2e; new.provider1@example.com; asserts the notice step and no password or code asked). It runs in the deploy job's emulator step (F-3). The browser and iOS rows belong to the browser e2e and the PM's manual check (TST-004/Q-3)"
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_1_2_1_aNewAppleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid (new.provider2 mapped to the fixed account new.apple per TST-004 test_data)"
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_2_1_1_aReturningGoogleUserSeesTheSameWorkoutCalendarAndPr_onAndroid (Bench Press, 5 x 60, calendar dot, PR)"
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_2_2_1_aReturningAppleUserSeesTheSameWorkoutCalendarAndPr_onAndroid (Squat, 5 x 80, calendar dot, PR)"
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_2_4_1_afterLoggingOutOfAGoogleLoginTheCalendarNeedsALoginAgain_onAndroid"
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInBlackboxE2eTest.tst_004_tc_4_3_1_cancellingOnTheProvidersPageLeadsBackToTheScreenTheVisitorStartedFromWithNoAccount (all four example rows; cancelled message from the resource, starting screen, not logged in)"
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInBlackboxE2eTest.tst_004_tc_4_4_1_anErrorOnTheProvidersPageLeadsBackToLoginWithAFailureMessageAndNoAccount"
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "Android: CustomTabSheet.kt:33 (CustomTabsIntent); AndroidManifest.xml:16,22-28 (singleTask, VIEW/BROWSABLE fiare://auth/callback); MainActivity.kt:25-40"
+        - "iOS: WebAuthenticationSheet.kt:33-48 (callbackURLScheme fiare, prefersEphemeralWebBrowserSession = false); Info.plist CFBundleURLTypes fiare; project.pbxproj links AuthenticationServices"
+        - "Closed -> ProviderCancelled and CouldNotOpen -> ProviderFailed: MobileProviderSignIn.kt:24-25. The same sheet is passed to ProviderSignIn for the retry: MobileApp.kt:42-53 (ARCH-004 §3.1)"
+        - "androidx.browser named in gradle/libs.versions.toml:6-7,37-38 with a comment naming PLAN-004/TASK-33 (CON/P-3)"
+    - id: D-1
+      verdict: met
+      evidence:
+        - "MobileApp.kt:41-50: the existing mobile app client (APP_CLIENT_ID), AuthDomain and the fiare redirect. The deploy job passes -Pfitness.redirectUrl=fiare://auth/callback to the dev apps and store builds (.github/scripts/test-stack-config.sh:38,55). The password sign-in through CognitoClient is unchanged"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "Definition of done: The iOS app builds (the pull-request pipeline job, when started by hand)"
+      text: "The 'Kotlin (iOS)' job was skipped on 7e4474a. The only evidence for this item is the author's local xcodebuild and :app:linkDebugFrameworkIosSimulatorArm64. The definition of done names the pipeline job, started by hand."
+      suggestion: "Start the Kotlin (iOS) job by hand on this commit before merging, and record its result on the change request."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "app/src/iosMain/kotlin/io/github/tbgardner/fitness/app/WebAuthenticationSheet.kt:62-63"
+      text: "presentationAnchorForWebAuthenticationSession uses UIApplication.keyWindow, which is deprecated since iOS 13. When it is null, the code falls back to a new UIWindow() that is not on screen, and the sheet may not show."
+      suggestion: "Take the key window of the active UIWindowScene (connectedScenes) instead."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-1.1.1 to TC-4.4.1; BlackboxApp.kt harness fix"
+      text: "The e2e cases have not run on this change. The deploy job's emulator step (google_apis image, deploy.yml:368-393) runs them after merge. BlackboxApp now runs `pm clear` on the resolved browser, with com.android.chrome as the fallback, before every Android blackbox case, including the ones that don't use a provider. Chrome then starts fresh in the Custom Tab, and ProviderSheet.awaitShown already dismisses the first-run questions. The harness fix changes support code only (acceptance_support, sdlc/scope.yaml:75). It changes no test, case data or assertion, and it makes no case easier to pass. Because it is a harness fix, the review becomes human."
+      suggestion: "Check the screenshots of the deploy job's emulator run for every case."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ARCH-004 §3.1 'The start page'"
+      text: "The apps don't set startPage yet. This matches PLAN-004 v5, which moved the start page and TC-7.1.1 to TASK-41, and TASK-41's description sets it on Android and iOS."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/CustomTabSheet.kt, MobileApp.kt:51"
+      text: "The pending sign-in is kept in memory, as ARCH-004 §3.1 says for mobile. If Android ends the app's process or recreates the activity while the Custom Tab is open, the callback is ignored. The user is then back on the login screen with no message. No case covers this."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "PLAN-004/TASK-33 covers vs tests"
+      text: "TC-2.4.1 verifies CP-004/US-2.AC-4, but the task's covers doesn't list US-2.AC-4. The author noticed this too. It is a Plan inconsistency, not a defect in this change."
+      suggestion: "Add CP-004/US-2.AC-4 to TASK-33's covers in the next Plan version."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true           # harness fix in BlackboxApp.kt (conventions: Task execution)
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
