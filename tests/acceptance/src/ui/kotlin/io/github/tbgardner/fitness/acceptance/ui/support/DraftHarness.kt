@@ -90,11 +90,7 @@ class RestartableApp(
      * Opens the app, a new composition on the same store, with [cognito] (a client that is signed out) and [api]. The time
      * is [clock] ([FixedTime.DRAFT_NOW] by default) in UTC+2. The string resources are read first (see [startLoggedInApp]).
      */
-    suspend fun open(
-        cognito: CognitoClient,
-        api: FitnessApiClient,
-        clock: Clock = FixedTime.clock(FixedTime.DRAFT_NOW),
-    ) {
+    suspend fun open(cognito: CognitoClient, api: FitnessApiClient, clock: Clock = FixedTime.clock(FixedTime.DRAFT_NOW)) {
         check(!isOpen) { "the app is open: close it first" }
         Res.allStringResources.values.forEach { getString(it) }
         running = Run(cognito, api, clock, FixedTime.UTC_PLUS_2)
@@ -167,10 +163,7 @@ data class ApiRequest(val method: HttpMethod, val path: String, val body: String
  * On a success createWorkout and updateWorkout store the workout, so that the calendar lists it; the exercises are those of
  * [FakeExercises]; [workouts] and [records] are what the calendar and the PR screen read.
  */
-class DraftApi(
-    val workouts: MutableList<WorkoutDto> = mutableListOf(),
-    val records: MutableList<PersonalRecordDto> = mutableListOf(),
-) {
+class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val records: MutableList<PersonalRecordDto> = mutableListOf()) {
     var behaviour: ApiBehaviour = ApiBehaviour.Succeeds
     var saveBehaviour: ApiBehaviour? = null
 
@@ -216,14 +209,26 @@ class DraftApi(
                             how.status,
                             json,
                         )
-                        ApiBehaviour.Succeeds -> answer(request.method, path, request.url.parameters["from"], request.url.parameters["to"], body)
+                        ApiBehaviour.Succeeds -> answer(
+                            request.method,
+                            path,
+                            request.url.parameters["from"],
+                            request.url.parameters["to"],
+                            body,
+                        )
                     }
                 }
             },
         ),
     )
 
-    private fun MockRequestHandleScope.answer(method: HttpMethod, path: String, from: String?, to: String?, body: String): io.ktor.client.request.HttpResponseData {
+    private fun MockRequestHandleScope.answer(
+        method: HttpMethod,
+        path: String,
+        from: String?,
+        to: String?,
+        body: String,
+    ): io.ktor.client.request.HttpResponseData {
         val id = path.removePrefix("/workouts/").takeIf { path.startsWith("/workouts/") }
         return when {
             path == "/exercises" -> respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
