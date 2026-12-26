@@ -1,13 +1,21 @@
 package io.github.tbgardner.fitness.acceptance.support
 
+import com.amazonaws.services.lambda.runtime.ClientContext
+import com.amazonaws.services.lambda.runtime.CognitoIdentity
+import com.amazonaws.services.lambda.runtime.Context
+import com.amazonaws.services.lambda.runtime.LambdaLogger
 import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.backend.federation.DynamoDbAppleTokens
+import io.github.tbgardner.fitness.backend.federation.InboundFederationHandler
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue
+import java.io.ByteArrayOutputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /** "Nobody is logged in" after a provider sign-in: no tokens stored, session signed out. */
 suspend fun assertNobodyLoggedIn(app: ProviderApp) {
@@ -47,13 +55,35 @@ fun assertOnlyProviderAttributes(user: PoolUser) {
 
 /**
  * The inbound federation trigger of ARCH-004 D-6 (COMP-6, package `federation`), run in the test JVM against the dev table with a
- * synthetic event (TST-004 strategy: integration; TC-1.5.2). The acceptance classpath has no COMP-6 code and the trigger does not exist
- * yet, so this fails with "not implemented" until the task that builds the trigger connects it. Returns the event with the trigger's
- * answer in `response` (Cognito's shape), so a test can assert on `userAttributesToMap`.
+ * synthetic event (TST-004 strategy: integration; TC-1.5.2, TC-6.3.2). The test role may PutItem on `APPLETOKEN#*` for it (ARCH-004 §9).
+ * Returns the trigger's answer (Cognito's shape: the event with the answer in `response`), so a test can assert on
+ * `userAttributesToMap`. The trigger's log goes to standard output, where [LogCapture] reads it.
  */
 object FederationTrigger {
-    @Suppress("UNUSED_PARAMETER")
+    @Suppress("RedundantSuspendModifier")
     suspend fun invoke(event: JsonObject): JsonObject {
-        fail("not implemented: the inbound federation trigger (ARCH-004 D-6) is not on the acceptance test classpath")
+        val handler = InboundFederationHandler(DynamoDbAppleTokens(DevPool.dynamoDb, DevStack.DATA_TABLE_NAME))
+        val output = ByteArrayOutputStream()
+        handler.handleRequest(event.toString().byteInputStream(), output, StdoutContext)
+        return Json.parseToJsonElement(output.toString(Charsets.UTF_8)).jsonObject
+    }
+
+    /** A Lambda context for the handler: only its logger is used, and it writes to standard output as Lambda's log does. */
+    private object StdoutContext : Context {
+        override fun getAwsRequestId() = "synthetic"
+        override fun getLogGroupName() = "synthetic"
+        override fun getLogStreamName() = "synthetic"
+        override fun getFunctionName() = "inbound-federation"
+        override fun getFunctionVersion() = "1"
+        override fun getInvokedFunctionArn() = "synthetic"
+        override fun getIdentity(): CognitoIdentity? = null
+        override fun getClientContext(): ClientContext? = null
+        override fun getRemainingTimeInMillis() = 5_000
+        override fun getMemoryLimitInMB() = 512
+        override fun getLogger() = object : LambdaLogger {
+            override fun log(message: String) = print(message)
+
+            override fun log(message: ByteArray) = print(message.decodeToString())
+        }
     }
 }
