@@ -54,5 +54,7 @@ class DynamoDbAppleTokens(private val client: DynamoDbClient, private val tableN
 }
 
 /** The store of the Lambda: the client is built when the function starts, which does not count towards the 5-second limit. */
-internal fun appleTokensFromEnvironment(): AppleTokens =
-    DynamoDbAppleTokens(DynamoDbClient.create(), checkNotNull(System.getenv(ENV_TABLE_NAME)) { "environment variable $ENV_TABLE_NAME is not set" })
+internal fun appleTokensFromEnvironment(): AppleTokens {
+    val tableName = checkNotNull(System.getenv(ENV_TABLE_NAME)) { "environment variable $ENV_TABLE_NAME is not set" }
+    return DynamoDbAppleTokens(DynamoDbClient.create(), tableName)
+}

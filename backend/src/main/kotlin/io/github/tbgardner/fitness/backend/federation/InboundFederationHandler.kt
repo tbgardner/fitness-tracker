@@ -66,9 +66,9 @@ class InboundFederationHandler(private val tokens: AppleTokens) : RequestStreamH
         val response = buildJsonObject { put("userAttributesToMap", buildJsonObject {}) }
         val request = event?.get("request") as? JsonObject
         val attributes = request?.get("attributes") as? JsonObject
-        val safeRequest = if (request == null) null else JsonObject(
-            request + if (attributes == null) emptyMap() else mapOf("attributes" to JsonObject(attributes - "tokenResponse")),
-        )
+        val safeRequest = request?.let {
+            if (attributes == null) it else JsonObject(it + ("attributes" to JsonObject(attributes - "tokenResponse")))
+        }
         val base = event?.filterKeys { it != "response" && it != "request" } ?: emptyMap<String, JsonElement>()
         return JsonObject(base + listOfNotNull(safeRequest?.let { "request" to it }) + ("response" to response))
     }

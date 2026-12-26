@@ -17,10 +17,16 @@ class InboundFederationHandlerTest {
     private val token = "r-made-up-refresh-token"
     private val tokens = FakeTokens()
 
-    private fun event(providerType: String, userName: String = "SignInWithApple_001.abc", idToken: String = """"idToken":{"sub":"001.abc"},""") =
-        """{"version":"1","triggerSource":"InboundFederation_ExternalProvider","userPoolId":"eu-central-1_Pool","userName":"$userName",
-        |"request":{"providerType":"$providerType",$idToken"attributes":{"tokenResponse":{"refresh_token":"$token","token_type":"Bearer"},"email":"a@example.com"}},
-        |"response":{}}""".trimMargin()
+    private fun event(
+        providerType: String,
+        userName: String = "SignInWithApple_001.abc",
+        idToken: String = """"idToken":{"sub":"001.abc"},""",
+    ): String {
+        val tokenResponse = """"tokenResponse":{"refresh_token":"$token"}"""
+        val request = """"providerType":"$providerType",$idToken"attributes":{$tokenResponse,"email":"a@example.com"}"""
+        val head = """"triggerSource":"InboundFederation_ExternalProvider","userName":"$userName""""
+        return """{$head,"request":{$request},"response":{}}"""
+    }
 
     private fun run(json: String, logged: StringBuilder = StringBuilder()): JsonObject {
         val out = ByteArrayOutputStream()
