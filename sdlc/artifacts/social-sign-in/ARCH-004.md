@@ -3,7 +3,7 @@ id: ARCH-004
 type: architecture
 title: "Fiare — sign in with Apple and Google"
 version: 5
-status: in_review
+status: approved
 parents:
   - id: CP-004
     version: 2
@@ -15,8 +15,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (architecture agent)"
 created: 2026-12-25
 updated: 2026-12-26
-approved_by: null
-approved_at: null
+approved_by: "Tiberiu Gradinariu (tech lead)"
+approved_at: 2026-12-26
 ---
 
 # Fiare — sign in with Apple and Google — Architecture
@@ -358,14 +358,14 @@ Prices as known when drafting, not read from AWS today ([Q-8](#q-8)); without VA
 | <a id="q-12"></a>Q-12 | (raised by TC-7.1.1 on dev) After a log-out, "Continue with Apple" signs the same person in again with no page of the provider, because Cognito's own browser session is left. Should logging out of Fiare end it? Options: (a) yes, on the web and the phones; (b) leave it and change the test. | AI (Claude, project thread) | [D-11](#d-11), §9 | answered | (a): after a log-out the next sign-in goes back to Google or Apple. (Tiberiu Gradinariu, 2026-12-26) How, decided by the agent (to confirm): the old session is ended at the start of the next sign-in, not at the log-out. Why: one way for all three platforms, and no browser sheet opens on the phones when the user logs out. |
 
 ## 15. Approval checklist
-- [ ] Decisions accepted (tech lead)
-- [ ] Every Change proposal acceptance criterion covered (§6 operations + §12)
-- [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
-- [ ] Every business rule and NFR has an implementation and verification (§7, §8)
-- [ ] Cost estimate within the Change proposal's cost NFR
-- [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
-- [ ] Data files approved by their owner (e.g. PM for product content): none in this Architecture
-- [ ] No open questions remain
+- [x] Decisions accepted (tech lead)
+- [x] Every Change proposal acceptance criterion covered (§6 operations + §12)
+- [x] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
+- [x] Every business rule and NFR has an implementation and verification (§7, §8)
+- [x] Cost estimate within the Change proposal's cost NFR
+- [x] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+- [x] Data files approved by their owner (e.g. PM for product content): none in this Architecture
+- [x] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
