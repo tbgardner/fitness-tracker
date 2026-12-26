@@ -30,6 +30,12 @@ private const val UNCONFIRMED = "UNCONFIRMED"
 /** The message of a refused provider sign-in. It names no email address and no provider id. */
 const val PROVIDER_SIGN_IN_REFUSED_MESSAGE = "This provider sign-in is not accepted."
 
+/** The message of a password sign-up refused because the email has a provider account or a disabled one (ARCH-004 D-3 case 1). */
+const val ACCOUNT_EXISTS_MESSAGE = "ACCOUNT_EXISTS"
+
+/** The trigger source of a password sign-up. */
+private const val PASSWORD_SIGN_UP = "PreSignUp_SignUp"
+
 /** Thrown to make Cognito reject the sign-up: Cognito then creates no user. */
 class SignUpRejectedException(message: String = MISSING_PRIVACY_VERSION_MESSAGE) : RuntimeException(message)
 
@@ -64,9 +70,38 @@ class PreSignUpHandler(private val providers: Providers, private val poolAccount
         } else if (attributesOf(root)?.text(PRIVACY_VERSION_ATTRIBUTE).isNullOrBlank()) {
             context.logger.log("pre-sign-up: rejected: no privacy-notice version\n")
             throw SignUpRejectedException()
+        } else {
+            refuseWhenEmailBelongsToAProvider(root!!, context)
         }
         // Unchanged: Cognito takes the event back as the answer; the response fields keep their defaults.
         output.write(event.encodeToByteArray())
+    }
+
+    /**
+     * D-3 case 1: a password sign-up is refused with [ACCOUNT_EXISTS_MESSAGE] when an account with the email belongs to a provider
+     * or is disabled (BR-3, US-4.AC-6). Cognito itself refuses a second password account. A call to the pool that fails refuses the
+     * sign-up: nothing is let through on a guess.
+     */
+    private fun refuseWhenEmailBelongsToAProvider(event: JsonObject, context: Context) {
+        val email = attributesOf(event)?.text("email")
+        // Without an address nothing can match.
+        if (email.isNullOrBlank()) return
+        val poolId = event.text("userPoolId")
+        if (poolId.isNullOrBlank()) {
+            context.logger.log("pre-sign-up: error: $PASSWORD_SIGN_UP\n")
+            throw SignUpRejectedException(PROVIDER_SIGN_IN_REFUSED_MESSAGE)
+        }
+        val exists = try {
+            poolAccounts(poolId).findByEmail(email).any { !it.enabled || providers.of(it.userName) != null }
+        } catch (e: Exception) {
+            // The SDK's message can quote the request, which holds the email address: log the class only.
+            context.logger.log("pre-sign-up: error: $PASSWORD_SIGN_UP ${e.javaClass.simpleName}\n")
+            throw SignUpRejectedException(PROVIDER_SIGN_IN_REFUSED_MESSAGE)
+        }
+        if (exists) {
+            context.logger.log("pre-sign-up: refused-exists: $PASSWORD_SIGN_UP\n")
+            throw SignUpRejectedException(ACCOUNT_EXISTS_MESSAGE)
+        }
     }
 
     private fun signInWithProvider(event: JsonObject, context: Context) {

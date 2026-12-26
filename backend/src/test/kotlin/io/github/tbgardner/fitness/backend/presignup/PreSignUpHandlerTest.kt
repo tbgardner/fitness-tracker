@@ -18,7 +18,7 @@ class PreSignUpHandlerTest {
     private var providers = Providers.forStack(withStandIn = true)
 
     private fun event(attributes: String) =
-        """{"triggerSource":"PreSignUp_SignUp","request":{"userAttributes":{$attributes}},"response":{}}"""
+        """{"triggerSource":"PreSignUp_SignUp","userPoolId":"eu-central-1_Pool","request":{"userAttributes":{$attributes}},"response":{}}"""
 
     private fun run(json: String, logged: StringBuilder = StringBuilder()): String {
         val output = ByteArrayOutputStream()
@@ -269,9 +269,59 @@ class PreSignUpHandlerTest {
         assertEquals(emptyList(), pool.calls)
     }
 
+    private fun signUp() = event(""""email":"$email","custom:privacy_version":"1"""")
+
     @Test
-    fun aPasswordSignUpDoesNotTouchThePool() {
-        run(event(""""email":"$email","custom:privacy_version":"1""""))
+    fun aPasswordSignUpWithNoProviderOrDisabledAccountPassesUnchanged() {
+        pool.accounts += password("uuid-1")
+        pool.accounts += password("uuid-2", status = "UNCONFIRMED", verified = "false")
+        val logged = StringBuilder()
+        assertEquals(signUp(), run(signUp(), logged))
+        assertEquals(listOf("find"), pool.calls)
+        assertEquals("", logged.toString())
+    }
+
+    @Test
+    fun aPasswordSignUpForAProviderEmailIsRefusedWithAccountExists() {
+        listOf("Google_1", "SignInWithApple_2", "TestGoogle_3").forEach { name ->
+            pool.accounts.clear()
+            pool.accounts += PoolAccount(name, true, "EXTERNAL_PROVIDER", "true")
+            val logged = StringBuilder()
+            val e = assertFailsWith<SignUpRejectedException> { run(signUp(), logged) }
+            assertEquals("ACCOUNT_EXISTS", e.message)
+            assertEquals("pre-sign-up: refused-exists: PreSignUp_SignUp\n", logged.toString())
+        }
+        assertFalse(pool.calls.any { it.startsWith("link") || it.startsWith("delete") })
+    }
+
+    @Test
+    fun aPasswordSignUpForADisabledAccountIsRefusedWithAccountExists() {
+        pool.accounts += password(enabled = false)
+        assertEquals("ACCOUNT_EXISTS", assertFailsWith<SignUpRejectedException> { run(signUp()) }.message)
+    }
+
+    @Test
+    fun aMissingVersionIsRefusedWithoutAskingThePool() {
+        assertRejected(event(""""email":"$email""""))
+        assertEquals(emptyList(), pool.calls)
+    }
+
+    @Test
+    fun aFailingPoolCallRefusesAPasswordSignUpAndLogsNoEmail() {
+        pool.failWith = IllegalStateException("quoted $email")
+        val logged = StringBuilder()
+        val e = assertFailsWith<SignUpRejectedException> { run(signUp(), logged) }
+        assertFalse(e.message!!.contains(email))
+        assertFalse(logged.contains(email))
+        assertEquals("pre-sign-up: error: PreSignUp_SignUp IllegalStateException\n", logged.toString())
+    }
+
+    @Test
+    fun aPasswordSignUpWithoutAPoolIdOrAnEmailIsHandled() {
+        val noPool = signUp().replace("\"userPoolId\":\"eu-central-1_Pool\",", "")
+        assertFailsWith<SignUpRejectedException> { run(noPool) }
+        val noEmail = event(""""custom:privacy_version":"1"""")
+        assertEquals(noEmail, run(noEmail))
         assertEquals(emptyList(), pool.calls)
     }
 
