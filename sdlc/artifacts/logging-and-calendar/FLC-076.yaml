@@ -4,7 +4,7 @@ id: FLC-076
 version: 1
 type: maintenance          # one harness smoke test; no product or infrastructure change
 title: "Let the draft harness smoke test write its drafts after the app closes"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-005/Q-TASK-29-1]
 origin: >
   PLAN-005/TASK-29's Q-TASK-29-1 (needs_change_in acceptance_tests): the smoke test "harness smoke test two starts on one store, a
@@ -83,7 +83,7 @@ task:
     - "Q-TASK-29-1 is closed on PLAN-005/TASK-29's change request as resolved by FLC-076"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
   # pm: not needed for maintenance
 
 links:
