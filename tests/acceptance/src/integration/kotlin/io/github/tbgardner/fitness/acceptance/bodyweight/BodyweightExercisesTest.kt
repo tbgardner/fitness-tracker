@@ -194,7 +194,10 @@ class BodyweightExercisesTest {
         // When they open the PR dashboard, and add each of the two exercises to a new workout
         val records = api.listPersonalRecords()
         val before = nowAsPerformedAt()
-        val ownPrevious = assertNotNull(api.getPreviousPerformance(customId, before).previous, "their own Pull-Up has a previous performance")
+        val ownPrevious = assertNotNull(
+            api.getPreviousPerformance(customId, before).previous,
+            "their own Pull-Up has a previous performance",
+        )
         val cataloguePrevious = assertNotNull(api.getPreviousPerformance(PULL_UP, before).previous, "the catalogue's Pull-Up has one")
 
         // Then their own Pull-Up has the PR 5 × 15 and the previous performance 5 × 15
