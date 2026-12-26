@@ -1888,3 +1888,11 @@ entries:
   status: to_confirm
   risk: changed planning documents
   task: TASK-30
+- id: D-136
+  at: '2026-12-26T19:47:53Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-33
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/BlackboxApp.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/901
+  status: to_confirm
+  risk: sensitive code

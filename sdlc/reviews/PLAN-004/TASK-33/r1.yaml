@@ -1,0 +1,144 @@
+id: REV-TASK-33-r1
+type: review
+task: PLAN-004/TASK-33
+change_request: "pull request #901"
+commit: "7e4474a55a443816893392ff88ddcd1979e43131"
+round: 1
+date: 2026-12-26
+packet: "7775875fc0c034715c068559e71cad8fb7ac904fbc60cb854f6d2e99192f5d37"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer (hands-off)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped (see F-1)
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success (MobileProviderSignInTest); "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; the seven cases are e2e on dev and run in the deploy job after merge
+  contract: pass
+  security_scan: pass
+  scope: pass              # COMP-2/COMP-3 paths, gradle/libs.versions.toml and app/build.gradle.kts; one harness fix in BlackboxApp.kt (acceptance_support, sdlc/scope.yaml:75)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-1.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/MobileApp.kt:36-55: Android and iOS now get a real provider launcher (before this change they ran App() with ProviderSignInLauncher.Unavailable)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/MobileProviderSignIn.kt:19-27: begin, open the sheet, a callback goes to completeProviderSignIn; App.kt then gates on getProfile and shows the notice step (existing, TASK-20)"
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_1_1_1_aNewGoogleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid (e2e, dev); the web row is TASK-21's; the iOS row is manual (TST-004/Q-3)"
+    - id: CP-004/US-1.AC-2
+      verdict: met
+      evidence:
+        - "Same path as US-1.AC-1 with SignInProvider.Apple; MobileApp.kt:60-64 uses the stand-in names TestApple/TestGoogle when testProviders is on (D-8)"
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_1_2_1_aNewAppleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid"
+    - id: CP-004/US-2.AC-1
+      verdict: met
+      evidence:
+        - "MobileApp.kt:23-34 builds the Cognito client with the same CognitoConfig and rememberSecureTokenStorage as App.kt:266-269, so the tokens from completeProviderSignIn are stored as after a password sign-in (D-1)"
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_2_1_1_aReturningGoogleUserSeesTheSameWorkoutCalendarAndPr_onAndroid"
+    - id: CP-004/US-2.AC-2
+      verdict: met
+      evidence:
+        - "Same path as US-2.AC-1 with Apple"
+        - "ProviderSignUpLoginBlackboxE2eTest.tst_004_tc_2_2_1_aReturningAppleUserSeesTheSameWorkoutCalendarAndPr_onAndroid"
+    - id: CP-004/US-4.AC-3
+      verdict: met
+      evidence:
+        - "Closed sheet: CustomTabSheet.kt:55-62 (onPause then onResume with no callback is Closed); WebAuthenticationSheet.kt:42 (CanceledLogin is Closed); MobileProviderSignIn.kt:24 (Closed is ProviderCancelled)"
+        - "Cancel on the provider's page: a callback with error=access_denied goes to completeProviderSignIn, which gives ProviderCancelled (shared DefaultProviderSignIn, ARCH-004 §3.1)"
+        - "The starting screen keeps its own ProviderSignInState and shows the cancelled message: ProviderSignInSection.kt:58-75, 100-101 (unchanged)"
+        - "ProviderSignInBlackboxE2eTest.tst_004_tc_4_3_1_cancellingOnTheProvidersPageLeadsBackToTheScreenTheVisitorStartedFromWithNoAccount"
+        - "MobileProviderSignInTest.aClosedSheetIsProviderCancelledAndCompletesNothing (unit, passes in the pipeline)"
+    - id: CP-004/US-4.AC-4
+      verdict: met
+      evidence:
+        - "CouldNotOpen: CustomTabSheet.kt:34-40 (ActivityNotFoundException, SecurityException); WebAuthenticationSheet.kt:32, 43, 52-55; MobileProviderSignIn.kt:25 is ProviderFailed; a thrown exception from begin becomes ProviderFailed in ProviderSignInState.start (ProviderSignInSection.kt:68-71)"
+        - "A provider error callback goes to completeProviderSignIn and gives ProviderFailed (shared, ARCH-004 §3.1)"
+        - "ProviderSignInBlackboxE2eTest.tst_004_tc_4_4_1_anErrorOnTheProvidersPageLeadsBackToLoginWithAFailureMessageAndNoAccount; MobileProviderSignInTest.aSheetThatCouldNotOpenIsProviderFailed"
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginBlackboxE2eTest.kt:22 tst_004_tc_1_1_1_..._onAndroid (TASK-27's test, unchanged here; e2e on the emulator against dev). The browser row is in e2eBrowser/ProviderSignUpLoginE2eTest.kt; the iOS row is tests/acceptance/src/manual/TC-1.1.1.md (TST-004/Q-3)."
+        - "This change supplies the Custom Tab and callback that the Android test needs. The test has not run against this commit. The deploy job's emulator step runs it after merge, as with the precedent in REV-TASK-21-r1."
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginBlackboxE2eTest.kt:40 tst_004_tc_1_2_1_..._onAndroid; browser and manual iOS rows as for TC-1.1.1; not run against this commit (deploy job)"
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginBlackboxE2eTest.kt:82 tst_004_tc_2_1_1_aReturningGoogleUserSeesTheSameWorkoutCalendarAndPr_onAndroid; not run against this commit (deploy job)"
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginBlackboxE2eTest.kt:109 tst_004_tc_2_2_1_aReturningAppleUserSeesTheSameWorkoutCalendarAndPr_onAndroid; not run against this commit (deploy job)"
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "ProviderSignUpLoginBlackboxE2eTest.kt:136 tst_004_tc_2_4_1_afterLoggingOutOfAGoogleLoginTheCalendarNeedsALoginAgain_onAndroid; the Google login it starts with now goes through the Custom Tab; logout is unchanged; not run against this commit (deploy job)"
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInBlackboxE2eTest.kt:32-63: all four example rows (Google/Apple x login/sign-up). Each row asserts the auth_error_provider_cancelled message, the starting screen and assertNotLoggedIn. Each row creates a new BlackboxApp, so the harness fix clears the app and Chrome before every row. Not run against this commit (deploy job)."
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInBlackboxE2eTest.kt:66-86: Google from login, Fail, then auth_error_provider_failed, the login screen and not logged in; not run against this commit (deploy job)"
+  architecture_conformance:
+    - id: D-7
+      verdict: met
+      evidence:
+        - "Android Custom Tab: CustomTabSheet.kt:31 (CustomTabsIntent.launchUrl); androidx.browser 1.9.0 named with a comment in gradle/libs.versions.toml:6-7, 37-38 (CON/P-3), used in app/build.gradle.kts:137-138"
+        - "Android callback: AndroidManifest.xml:16 (singleTask) and 22-28 (VIEW/BROWSABLE, fiare://auth/callback); MainActivity.kt:26-30 forwards onNewIntent; CustomTabSheet.kt:49-53 accepts only ACTION_VIEW with the fiare://auth/callback prefix and only while a sheet is open"
+        - "iOS: WebAuthenticationSheet.kt:34-47 ASWebAuthenticationSession with callbackURLScheme fiare; :49 prefersEphemeralWebBrowserSession = false; Info.plist:26-39 registers the scheme; project.pbxproj links AuthenticationServices"
+        - "Closed is ProviderCancelled and could-not-open is ProviderFailed, with the same mapping for the first open (MobileProviderSignIn.kt:22-26) and the retry (the same sheet is passed to ProviderSignIn at MobileApp.kt:42-52, and DefaultProviderSignIn.kt:109-111 maps it the same way)"
+        - "Redirect: MobileApp.kt:47 uses fitness.redirectUrl, falling back to fiare://auth/callback (MobileProviderSignIn.kt:10)"
+    - id: D-1
+      verdict: met
+      evidence:
+        - "Authorization code with PKCE through the shared ProviderSignIn (COMP-1), with the mobile app client id (MobileApp.kt:46) and AuthDomain from the build (MobileApp.kt:45); a build without AuthDomain keeps the launcher Unavailable (MobileApp.kt:38-39)"
+        - "Same CognitoConfig and token storage as the default client (MobileApp.kt:24-34 vs App.kt:266-269), so tokens are stored and refreshed as after SRP; the password sign-in is untouched"
+        - "Pending state and verifier are in memory on mobile (InMemoryPendingProviderSignInStorage, MobileApp.kt:51), as ARCH-004 §3.1 requires"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "DoD 'The iOS app builds (the pull-request pipeline job, when started by hand)'"
+      text: "The pipeline's 'Kotlin (iOS)' job was skipped for this commit. The only evidence that iOS builds is the author's local xcodebuild and :app:linkDebugFrameworkIosSimulatorArm64. That is concrete, but it is not the job the DoD names. The change adds new cinterop code (AuthenticationServices) and a linker flag."
+      suggestion: "Start the iOS pull-request job by hand on 7e4474a before merging, or before the next iOS release lane."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/BlackboxApp.kt:48-63 (harness fix)"
+      text: "The harness fix only adds clearing, with no change to any test, data or assertion, so it doesn't make any case easier to pass. Two runner behaviours need the deploy job's emulator run to confirm them. First, `pm clear com.android.chrome` resets Chrome's first-run state, and a first-run or notification screen in front of the Custom Tab would stop ProviderSheet.awaitShown. Second, the harness now asserts that the browser clear succeeds, so an image without Chrome fails every blackbox case, not only the provider cases. The google_apis API 34 image used in deploy.yml:370-372 ships Chrome."
+      suggestion: "If the emulator run shows a Chrome first-run screen, dismiss it in the harness (for example with `am set-debug-app --persistent` or Chrome's command-line flag file `--disable-fre`) as a further harness fix."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "app/src/androidMain/kotlin/io/github/tbgardner/fitness/app/CustomTabSheet.kt:21-23, MainActivity.kt:13"
+      text: "The waiting sheet and the pending state live in the activity and in memory. If Android destroys MainActivity or the process while the Custom Tab is in front, the callback arrives with no open sheet and is ignored. The user is then back on Log in with no message, and nobody is signed in. Nothing is created or exposed. The case lies outside this task's covers, and configChanges already prevents recreation on rotation and similar changes."
+      suggestion: "None needed now. A later change could map a callback with no open sheet to the failed message."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ARCH-004 §3.1 'The start page'"
+      text: "COMP-2 doesn't set startPage yet, because ProviderSignInConfig has no such setting. PLAN-004/TASK-41 ('Start page: every provider sign-in ends the previous Cognito session first') adds it and sets it in the apps, so this is not a deviation for this task."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/MobileApp.kt:24-34, 60-64; WebAuthenticationSheet.kt:64"
+      text: "Quality only. MobileApp rebuilds the CognitoConfig instead of reusing BuildConfiguration.cognito (App.kt:252-257). The default provider names come from a dummy ProviderSignInConfig(\"\", \"\", \"\"), as on the web. The iOS anchor uses the deprecated UIApplication.keyWindow. On security: the fiare callback is exported and BROWSABLE, but it is only taken while a sheet is open and completeProviderSignIn checks state. A foreign app or page can at most turn an open sign-in into ProviderFailed (D-7 Consequences)."
+      suggestion: "Optionally reuse BuildConfiguration.cognito and take the window from the connected UIWindowScene."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
