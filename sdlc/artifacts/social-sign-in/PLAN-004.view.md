@@ -1,4 +1,4 @@
-# PLAN-004 v4 — Fiare — sign in with Apple and Google
+# PLAN-004 v5 — Fiare — sign in with Apple and Google
 
 > Generated from `PLAN-004.yaml` — do not edit. Status: **approved**. Parent: ARCH-004 v4, TST-004 v4, UXD-004 v1.
 
