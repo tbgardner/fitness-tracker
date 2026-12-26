@@ -45,12 +45,15 @@ class SignUpRejectedException(message: String = MISSING_PRIVACY_VERSION_MESSAGE)
  * A call to the pool that fails refuses the sign-in: nothing is joined on a guess.
  *
  * An event it can't read is rejected too, with no part of the event in the message.
+ *
+ * The no-argument constructor, which Lambda calls at start-up, builds the Cognito client: start-up does not count towards the
+ * function's 5-second limit. Built during the first provider sign-in, it took most of that limit (FLC-084).
  */
 class PreSignUpHandler(private val providers: Providers, private val poolAccounts: (userPoolId: String) -> PoolAccounts) :
     RequestStreamHandler {
     constructor() : this(
         Providers.forStack(System.getenv(ENV_STAND_IN) == "true"),
-        { poolId -> CognitoPoolAccounts(client, poolId) },
+        poolAccountsWith { CognitoIdentityProviderClient.create() },
     )
 
     override fun handleRequest(input: InputStream, output: OutputStream, context: Context) {
@@ -124,5 +127,3 @@ class PreSignUpHandler(private val providers: Providers, private val poolAccount
 
     private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
 }
-
-private val client: CognitoIdentityProviderClient by lazy { CognitoIdentityProviderClient.create() }
