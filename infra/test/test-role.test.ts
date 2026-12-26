@@ -145,7 +145,7 @@ describe('dev stack test role', () => {
     });
   });
 
-  test('allows only dynamodb:Query on fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool, Query and BatchWriteItem on fitness-dev (FLC-046), AdminDeleteUserAttributes on the dev user pool and DeleteItem on fitness-dev (ARCH-004 D-8 reset), and GetSecretValue on the secret of the stand-in provider (ARCH-004 D-8)', () => {
+  test('allows only dynamodb:Query on fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool, Query and BatchWriteItem on fitness-dev (FLC-046), AdminDeleteUserAttributes on the dev user pool and DeleteItem on fitness-dev (ARCH-004 D-8 reset), PutItem on fitness-dev for the leading key APPLETOKEN#* only (ARCH-004 §9, FLC-085), and GetSecretValue on the secret of the stand-in provider (ARCH-004 D-8)', () => {
     const [role] = Object.values(roles);
     expect(role.Properties.ManagedPolicyArns).toBeUndefined();
     expect(role.Properties.PermissionsBoundary).toBeUndefined();
@@ -172,6 +172,13 @@ describe('dev stack test role', () => {
               Effect: 'Allow',
               Action: ['dynamodb:Query', 'dynamodb:BatchWriteItem', 'dynamodb:DeleteItem'],
               Resource: { 'Fn::GetAtt': [logicalId(s, s.table.table), 'Arn'] },
+            },
+            {
+              Sid: 'StoreAppleTokenForTriggerCase',
+              Effect: 'Allow',
+              Action: 'dynamodb:PutItem',
+              Resource: { 'Fn::GetAtt': [logicalId(s, s.table.table), 'Arn'] },
+              Condition: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['APPLETOKEN#*'] } },
             },
             {
               Sid: 'ReadTestProviderAccessCode',
