@@ -66,7 +66,7 @@ class ComeBackE2eTest {
         comeBackCase("prs") { visitor, _ -> visitor.openPrsAndReturnToCalendar() }
 
     @Test
-    fun `tst_005_tc_1_1_1 after the tab is closed and the web app opened again the button says Continue workout and the workout is as entered`() =
+    fun `tst_005_tc_1_1_1 after the tab is closed and opened again the button says Continue workout and the workout is as entered`() =
         comeBackCase("tab") { visitor, email -> visitor.closeTabAndLogInAgain(email, password) }
 
     @Test
