@@ -68,6 +68,11 @@ object ScreenLabels {
     const val DISCARD_YOUR_CHANGES = "Discard your changes?"
     const val DISCARD_CHANGES_WARNING = "The workout stays as it was last saved. You can’t undo this."
 
+    /** The confirmation of "Log out" with a workout that isn't saved: its heading, the line under it and its button (UXD-005 §5). */
+    const val LOG_OUT_AND_DISCARD_HEADING = "Log out and discard your workout?"
+    const val LOG_OUT_WARNING = "You have a workout that isn’t saved. It is removed from this device when you log out."
+    const val LOG_OUT_AND_DISCARD = "Log out and discard"
+
     /** The question of a first change in a second saved workout, and its button (UXD-005 §5, ARCH-005 §3.2). */
     const val SAVE_OTHER_CHANGES_FIRST = "Save your other changes first?"
     const val SAVE_CHANGES = "Save changes"

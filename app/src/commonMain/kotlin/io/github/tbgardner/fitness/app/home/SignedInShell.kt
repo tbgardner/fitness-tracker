@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,9 +33,11 @@ import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.StartButton
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
+import io.github.tbgardner.fitness.app.workouts.LogOutConfirmation
 import io.github.tbgardner.fitness.app.workouts.LogWorkoutScreen
 import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,6 +66,9 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     // An exercise screen (picker, details, create) is shown over Log workout: the phone's bar is left out (SPEC-002/US-2.AC-8).
     var coversNavigation by remember { mutableStateOf(false) }
     var emailToDelete by remember { mutableStateOf<String?>(null) }
+    var confirmingLogOut by remember { mutableStateOf(false) }
+    // Outlives the screens: the drafts are cleared before the session ends (CP-005/US-1.AC-6, US-1.AC-8).
+    val scope = rememberCoroutineScope()
     // Read while the user is on the other screens, so that the text is loaded when the confirmation is first drawn (FLC-042).
     val deleteWarning = stringResource(Res.string.delete_account_warning)
     // What the device kept is read first: until then the calendar can't tell "Log workout" from "Continue workout".
@@ -94,7 +100,33 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     )
     emailToDelete?.let { email ->
         ScreenFrame {
-            DeleteAccountConfirmation(apiClient, email, deleteWarning, onDeleted = onSignOut, onCancel = { emailToDelete = null })
+            DeleteAccountConfirmation(
+                apiClient,
+                email,
+                deleteWarning,
+                // The account's drafts are removed from the device with it (CP-005/US-1.AC-8).
+                onDeleted = {
+                    scope.launch {
+                        keeper.clearAll()
+                        onSignOut()
+                    }
+                },
+                onCancel = { emailToDelete = null },
+            )
+        }
+        return
+    }
+    if (confirmingLogOut) {
+        ScreenFrame {
+            LogOutConfirmation(
+                onLogOut = {
+                    scope.launch {
+                        keeper.clearAll()
+                        onSignOut()
+                    }
+                },
+                onCancel = { confirmingLogOut = false },
+            )
         }
         return
     }
@@ -192,7 +224,8 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                         HomeScreen.Profile ->
                             ProfileScreen(
                                 apiClient,
-                                onLogOut = onSignOut,
+                                // With an unfinished workout or unsaved changes the user is asked first (CP-005/US-1.AC-6).
+                                onLogOut = { if (keeper.hasDrafts) confirmingLogOut = true else onSignOut() },
                                 onDeleteAccount = { emailToDelete = it },
                                 onAccountGone = onSignOut,
                             )
