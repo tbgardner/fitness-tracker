@@ -277,3 +277,28 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/840
   status: to_confirm
   risk: unsettled question
+- id: D-25
+  at: '2026-12-26T15:25:32Z'
+  kind: decision
+  subject: PLAN-005/TASK-25
+  text: 'Q-TASK-25-1: - "**Q-TASK-25-1** (status: open, blocking: yes, changes_artifact: [TST-005]): TC-1.1.3 says the connection
+    is lost before Back Squat is added, but the exercise picker needs listExercises (ExercisePicker.kt:52-55), so no exercise
+    can be chosen offline. Options: (a) recommended: keep the test as written (exercise chosen online, sets entered offline)
+    and reword TC-1.1.3''s given in the next TST-005 as ''A new workout with Back Squat on a device that then loses its connection.
+    The user enters 5 × 100.'' (b) choosing an exercise works offline: changes_artifact [CP-005, ARCH-005] so the picker keeps
+    i — decided: Option (a). Keep UnfinishedWorkoutUiTest.kt `tc_1_1_3 ...` as committed at f0bd129: Back Squat is added while
+    the fake API is online, then DraftApi goes to NoConnection, then 5 × 100 is entered, the app is closed and opened again,
+    and "Continue workout" shows Back Squat with 5 × 100, with no workout request. The test-design agent writes the next TST-005
+    version, where TC-1.1.3''s `given` becomes: "A new workout with Back Squat on a device that then loses its connection.
+    The user then enters 5 × 100." Its `when` and `then` stay as they are. Leave the test''s name and comments alone except
+    one line: the given comment at :114 gets the new wording. No code changes in the app. Q-TASK-25-1 stays blocking until
+    the new TST-005 is approved, then it closes as resolved by that version. Once it is approved, the reviewer checks TC-1.1.3
+    against the new wording.. Why: CP-005 promises that what the user enters offline is kept (line 105). It doesn''t promise
+    that choosing an exercise works offline, and ARCH-005 loads the picker from listExercises. The test already proves what
+    CP-005/US-1.AC-1 asks: sets typed with no connection survive closing the app. So the case''s wording is wrong, not the
+    product. Rejected: (b) Making the exercise picker work offline would change the approved Change proposal and the Architecture:
+    new behaviour that CP-005 doesn''t state. A decider can''t make that change. Rewriting the test to go offline before addExercise
+    would only fail, because the product doesn''t support that.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/848
+  status: to_confirm
+  risk: unsettled question
