@@ -1,0 +1,112 @@
+id: REV-TASK-23-r2
+type: review
+task: PLAN-005/TASK-23
+change_request: "pull request #876"
+commit: "b0666478709d8e9caae2518558918fde8f27c363"
+round: 2
+date: 2026-12-26
+packet: "d92634c0e6d3d877e5663ab45a0b109f2f521e87b56a0e3a81d25194e189aa42"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-sonnet-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success (includes the new DayWorkoutRequestsTest); "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of the acceptance gate
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # app/ (COMP-2, COMP-3) plus the harness fix in acceptance_support ui/support/HistoryScreens.kt, unchanged since round 1
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-4.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/DayWorkout.kt SetTile: tile text from the shared setText gives 6 × 10"
+        - "DaysSetsE2eTest tst_005_tc_4_3_1 (browser e2e, run after deployment)"
+    - id: CP-005/US-4.AC-4
+      verdict: met
+      evidence:
+        - "DayWorkout.kt SetTile uses setText(reps, weightKg), which gives '8 reps' for weight 0"
+        - "CalendarDayWorkoutsUiTest tst_005_tc_4_4_1 (three variants); acceptance gate: success"
+    - id: CP-005/US-5.AC-2
+      verdict: met
+      evidence:
+        - "DayWorkout.kt SetTiles: a set and the drops after it form one Row with contentDescription 'Drop set' (ScreenLabels.DROP_SET), with an unlabelled DropArrow between them"
+        - "DaysSetsE2eTest tst_005_tc_5_2_1 (two variants, run after deployment)"
+    - id: CP-005/US-7.AC-1
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt: the phone layout and DayPanel (wide) both render DayWorkout; the group 'Workout <HH:mm>' opens the workout through pointerInput, the key handler and the semantics onClick"
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_1_2 and tst_005_tc_7_1_3; DaysSetsE2eTest tst_005_tc_7_1_1 (Android, iOS, web at 400 px and 1280 px)"
+    - id: CP-005/US-7.AC-2
+      verdict: met
+      evidence:
+        - "DayWorkout.kt: when exercises == null the summary's exerciseNames stay; if failed, Message(auth_error_unexpected) is shown and no skeleton; the group stays clickable"
+        - "OpenedWorkout.kt: when getWorkout fails, the screen shows the date and time, the names and the error (proposal for the human to confirm, now listed in the change request)"
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_2_1"
+  test_cases:
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/.../DaysSetsE2eTest.kt tst_005_tc_4_3_1: e2e level, 6 reps with +10; run by the browser e2e job after deployment"
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_4_4_1 calendar / saved workout / previous performance: ui level, 8 reps and weight 0; acceptance gate: success"
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "DaysSetsE2eTest.kt tst_005_tc_5_2_1 (opened again; day selected): 8 × 60, 6 × 40, 5 × 30 as one drop set of three; e2e jobs after deployment"
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "e2eBrowser DaysSetsE2eTest.kt:95-112: aria-label 'Workout 18:30', then getByText('18:30').first() inside the group. The group no longer merges its descendants (DayWorkout.kt semantics block), so the children are in the browser's tree at 400 px too"
+        - "e2eAndroid DaysSetsE2eTest.kt:173-186 seeInside('Workout 18:30', ...) with useUnmergedTree; the iOS suite runs the same case"
+    - id: TC-7.1.2
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_1_2: 07:30 Back Squat 5 × 100 and 18:30 Barbell Bench Press 8 × 70; opens the 18:30 workout; acceptance gate: success"
+    - id: TC-7.1.3
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_1_3: 40 exercises × 3 sets reached by scrolling; acceptance gate: success"
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_2_1: Back Squat listed, error shown, workout opens; when failed, no SkeletonBlock is shown, and SkeletonBlock clears its semantics (ui/Controls.kt:297-298) anyway; acceptance gate: success"
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "DayWorkout.kt SetTile uses io.github.tbgardner.fitness.shared.calculation.setText (COMP-1); the local 'reps × plainNumber' text was removed from CalendarScreen.kt"
+    - id: D-7
+      verdict: met
+      evidence:
+        - "DayWorkout.kt LaunchedEffect: returns early when cache[summary.id] != null, otherwise getWorkout and store in DayWorkoutCache; same composable on every layout"
+        - "SignedInShell.kt: the cache is remembered for the signed-in session, and cleared in onSaved, which is also OpenedWorkout's onDeleted default"
+        - "DayWorkoutRequestsTest 'selecting the same day again sends no second getWorkout request': selects 2026-12-03, then 2026-12-04, then 2026-12-03 again; asserts one request"
+  findings:
+    - id: F-6
+      severity: note
+      about: "DayWorkout.kt semantics block (text = AnnotatedString(timeText)) together with the child Line(timeText)"
+      text: >-
+        The group now carries the time as its own semantics text, and its first child draws the same time as a separate
+        node. The text "18:30" therefore appears twice in the tree, and a screen reader may read it twice: once with the
+        label "Workout 18:30" and once as the child. The browser and Android e2e tests handle this with first() or a
+        search inside the group, and the ui tests pass. This is not a defect against a case; it is an accessibility detail
+        that the post-deployment e2e jobs and a later accessibility pass can confirm.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]

@@ -330,3 +330,21 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/868
   status: to_confirm
   risk: sensitive code
+- id: D-29
+  at: '2026-12-26T17:24:55Z'
+  kind: decision
+  subject: PLAN-005/TASK-23
+  text: '(standing answer) none by standing answer. One proposal for the human to confirm (not SA-7, because users see it):
+    when getWorkout fails on opening, the opened workout is a read-only screen with "Date and time", the date and time, the
+    exercise names and the load error message. Editing it would save a workout without its sets, so it has no editing controls.
+    CP-005/US-7.AC-2 asks only that the workout "can still be opened".'
+  link: https://github.com/tbgardner/fitness-tracker/pull/876
+  status: to_confirm
+- id: D-30
+  at: '2026-12-26T17:24:55Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-23
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/HistoryScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/876
+  status: to_confirm
+  risk: sensitive code
