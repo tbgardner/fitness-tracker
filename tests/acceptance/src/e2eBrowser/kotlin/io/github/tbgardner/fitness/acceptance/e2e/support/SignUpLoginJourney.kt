@@ -33,10 +33,15 @@ fun resetNoticeStepAccount(helper: AcceptanceHelper, account: ProviderAccount) =
     Unit
 }
 
-/** A fresh visitor is on the login screen; "Sign up" opens the sign-up screen, where the two provider buttons are. */
+/**
+ * A fresh visitor is on the login screen; "Sign up" opens the sign-up screen, where the two provider buttons are. The login screen
+ * has the same two buttons at another height, so they don't tell that the sign-up screen is shown: its privacy-notice checkbox does.
+ * Without that wait the next click lands where the login screen's button was, and no provider page opens (FLC-083).
+ */
 fun Visitor.openSignUpScreen() {
     seeLoginScreen()
     click(Texts.SIGN_UP)
+    seeSignUpScreen()
     seeOffer(ProviderTexts.continueWith(StandInProvider.GOOGLE))
 }
 
