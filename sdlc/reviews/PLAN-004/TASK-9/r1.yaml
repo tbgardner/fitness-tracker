@@ -1,0 +1,128 @@
+id: REV-TASK-9-r1
+type: review
+task: PLAN-004/TASK-9
+change_request: "pull request #739"
+commit: "d61ea7c8feb319b08ef31251e63adedd7e62fc61"
+round: 1
+date: 2026-12-25
+packet: "a89a160b5e50c59e15cde0c8144cbfb010fb74d97c9b5e0251d93b0932cc1073"
+agents:
+  author: "implementation-test@7"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # Acceptance gate: success; the task has no cases (tests: [], writes_tests: [])
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; every path is COMP-11 (.github/**, tests/acceptance-helper/**) or tests/acceptance/src/** of a test task
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests or writes_tests
+  architecture_conformance:
+    - id: "ARCH-004 §3.2 Test provider page"
+      verdict: met
+      evidence:
+        - "tests/acceptance-helper/client/src/commonMain/kotlin/io/github/tbgardner/fitness/acceptance/helper/ProviderAccounts.kt:10-21 (the page's words and the heading 'Test sign-in with <provider>')"
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/ProviderPage.kt:21-45 (fields by label, buttons by role and name, exact)"
+        - "tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/ProviderSheet.kt:39-56 (by text; the field is the EditText below its label, which matches label{display:block} in backend/.../testprovider/Page.kt:20)"
+    - id: "ARCH-004 §3.1 Configuration (testProviders, AuthDomain)"
+      verdict: met
+      evidence:
+        - ".github/workflows/deploy.yml:206-215 (only the dev web build gets fitness.authDomain and fitness.testProviders=true; the prod paths at deploy.yml:538 and release-matrix.yml:102 do not)"
+        - ".github/scripts/dev-stack-properties.sh:19 (only when dev-stack.json has authDomain, which only the dev deploy writes, deploy.yml:225)"
+        - "the authorize address in ProviderPageSmokeE2eTest.kt:47-56 matches the §3.1 beginProviderSignIn address (scope, identity_provider, state, S256 challenge)"
+    - id: "ARCH-004 D-8"
+      verdict: unclear
+      evidence:
+        - "access code read with the test role from fiare/dev/test-provider, field accessCode (Main.kt secretsManagerAccessCode; backend/.../testprovider/Secret.kt:10; grant at infra/lib/test-role.ts:111); never printed"
+        - "the smoke test uses a fixed account, ProviderPageSmokeE2eTest.kt:39"
+        - "the count of billed users per run slot is open: see F-1 (waits_on Q-TASK-9-3)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "ARCH-004 D-8 cost guard; TST-004 test_data; ProviderPage.kt:12, ProviderAccounts.kt:45, ProviderPageSmokeE2eTest.kt:39"
+      text: >-
+        Each run slot gets its own provider account ids. The account id comes from the email
+        `<local>+fixed-<slot>-<key>@example.com`, and the e2e slot is `acceptance.accountSlot` or "web" (ProviderPage.kt:12).
+        The integration level, already merged, uses "integration" (FixedAccounts.kt:26). So the smoke test's returning-google
+        in slot "web" is a different stand-in id, and a different Cognito user, from the integration level's. The comment at
+        ProviderPageSmokeE2eTest.kt:39 and the change request both say it "adds no billed user", and that is wrong. The release
+        matrix runs e2eBrowserTest against dev with 8 slots (`rm-<browser>-east|west`, release-matrix.yml:190-192), and Android
+        runs use `rm-api-<n>`. In a month with one release-matrix run, the smoke test alone adds 1 + 8 units to the integration
+        level's 10. Add 5 dev-destructive runs (30) and the total is 49, past the stand-in's cap of 45. The page then refuses the
+        sign-ins and the runs fail. Once the e2e cases use all ten accounts per slot, the cap is passed in any month. ARCH-004 D-8
+        budgets each fixed account as one user a month, nine in all (ten after the Q-TASK-9-2 answer). TST-004 test_data takes
+        the per-slot tag from TST-001 and also says "the nine fixed provider accounts". The sources conflict, and the harness
+        picked one reading.
+      suggestion: >-
+        Raise Q-TASK-9-3 (status: open, blocking: yes, changes_artifact: [TST-004, ARCH-004] for option b):
+        "Are the stand-in's fixed provider accounts shared by every level and slot, or one set per slot?"
+        Option (a): one set for all levels and slots. Build the provider email without the slot (for example
+        `<local>+fixed-<key>@example.com`) in ProviderAccounts.kt:45 and PoolUsers.kt:164. This stays at 10 units a month.
+        The parallel release-matrix jobs would share accounts, so the notice-step resets would need those cases to run one
+        after another. That may need a TST-004 note.
+        Option (b): one set per slot. ARCH-004 §11.2 and D-8, and the TST-004 paid_services count, become
+        10 × (number of slots) + 6 × runs. This is more than the cap of 45 and the 50 free users.
+        Under either option, fix the comment at ProviderPageSmokeE2eTest.kt:39 and the "Noticed" line of the change request.
+        This could be folded into the revision that Q-TASK-9-2 already starts.
+      waits_on: Q-TASK-9-3
+    - id: F-2
+      severity: minor
+      about: "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/ProviderPage.kt:56-60"
+      text: >-
+        holdCallback relies on page.route to answer the callback navigation with an empty page. The callback is the last hop of
+        a redirect chain: a form POST, then a 302 from idpresponse, then a 302 to the callback. Playwright's route handler is
+        called only for the first address of a redirect. So the real web app probably loads at the callback, and the KDoc's
+        "no app is loaded" is likely untrue. Today the test still passes: waitForURL fires when the navigation commits, before
+        the app could trade the code or strip the query. When a later app task handles `?code=` on load, the smoke test may
+        sign in through the app and become racy. Not verified on a runner; the post-deployment run will show it.
+      suggestion: >-
+        Check it in the first dev run. If the route doesn't fire, use a callback the app doesn't serve, or read the address
+        from the 302 response with page.waitForResponse on the idpresponse hop, and fix the KDoc.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: ".github/scripts/dev-stack-properties.sh:19"
+      text: >-
+        The new jq line, which adds -Pfitness.authDomain and -Pfitness.testProviders=true when authDomain is present, runs in no
+        pull-request check. shellcheck lints the shell and does not check the jq program. The change is the same pattern as the
+        lines above it, and the app does not read the two settings yet, so the risk is low. A wrong filter would show only in
+        the manual dev run.
+      suggestion: >-
+        Add a fixture test to the "Workflows and release scripts" job. Run the script on a dev-stack.json with and without
+        authDomain and compare the output, as check-secrets.sh does with its fixture test.
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "ProviderAccounts.kt:72-78 (10 fixed ids); Q-TASK-9-2"
+      text: >-
+        There are ten fixed ids, because both@example.com has a Google id and an Apple id. That follows the recorded answer to
+        Q-TASK-9-2. ARCH-004 v3 D-8 still says "nine in all", until ARCH-004 v4 and the next TST-004 are approved. No change is
+        needed in this task.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "definition_of_done: smoke test on dev; Android driver"
+      text: >-
+        The smoke test passed only on the local stand-in. The dev run is in the post-deployment acceptance-dev job, which gets
+        acceptance.authDomain and acceptance.webAppClientId from dev-stack.json (deploy.yml:225, 289). Its callback,
+        WebAppUrl + "/", is the dev web client's callback, `${webHosting.origin}/` (infra/lib/fitness-stack.ts:112, 162), and
+        that client lists the test providers (fitness-user-pool.ts:162). ProviderSheet has never run on an emulator. Its first
+        run is the post-deployment job's.
+      suggestion: ""
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

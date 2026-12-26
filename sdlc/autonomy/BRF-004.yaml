@@ -817,3 +817,125 @@ entries:
     by FLC-076'
   link: '#780 merged (0e61f21)'
   status: to_confirm
+- id: D-65
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: '(agent) **Review F-2 (callback read):** the page route sees only the first hop of a redirect chain. Options: (1)
+    keep the route, (2) read the callback from the `Location` header of the last redirect. Picked (2): it does not depend
+    on what the app does when it loads.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+- id: D-66
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: (agent) **Review F-3 (jq fixture):** added `test-dev-stack-properties.sh` to the "Workflows and release scripts" job,
+    as the other script tests are.
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+- id: D-67
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: 'Q-TASK-9-1: - **Q-TASK-9-1** (status: open, blocking: no, needs_change_in: [COMP-13]): the provider page''s CSP `form-action
+    ''self'' https:` blocked the redirect to an http callback in Chromium. The local stand-in relaxes it. On Android the callback
+    is `fiare://auth/callback`, which may be blocked the same way. Options: (a) recommended: add `fiare:` to form-action in
+    `backend/.../testprovider/TestProvider.kt`; (b) drop form-action; (c) leave it if the emulator run shows no block. The
+    fix is in COMP-13''s code, outside this task''s paths, and no standing answer covers it. Proposed fast-lane change: (a).
+    — decided: Option (a), as a fast-lane change in COMP-13. In backend/src/main/kotlin/io/github/tbgardner/fitness/backend/testprovider/TestProvider.kt,
+    the html() helper (line 322), change the content-security-policy value to "default-src ''none''; style-src ''unsafe-inline'';
+    form-action ''self'' https: fiare:; frame-ancestors ''none''". Keep everything else. Add or extend the unit test of the
+    page''s headers to assert that form-action allows exactly ''self'', https: and fiare:. TASK-9 keeps its local stand-in''s
+    http://127.0.0.1:* relaxation (ProviderStandIn.kt:93) as it is. Once the FLC is done, close the question as ''resolved
+    by FLC-NNN''. It stays blocking: no, so TASK-9 goes on.. Why: Chromium checks form-action on every redirect after a form
+    post: page → Cognito (https) → callback. The Android Custom Tab is Chromium, so fiare://auth/callback would be blocked
+    the way the http callback was. Adding the one scheme the Architecture names (D-7) fixes it and keeps the policy otherwise
+    as strict. Rejected: (b) dropping form-action removes a protection for no gain. (c) waiting for the emulator run costs
+    a round on a block that is very likely, given the Chromium behaviour already seen.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+  risk: unsettled question
+- id: D-68
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: 'Q-TASK-9-2: - **Q-TASK-9-2** (status: open, blocking: yes, changes_artifact: [ARCH-004, TST-004]): 10 fixed provider
+    ids (both@example.com uses a Google and an Apple id) make 46 billed users against the cap of 45. Options: (a) recommended:
+    ARCH-004 v4 and TST-004 set the fixed accounts to 10 and the cap to 46 (or 50); (b) serve TC-3.5.1''s Apple identity with
+    an id that is already counted. The harness keeps 10 fixed ids until this is decided. — decided: Keep the cap at 45 and
+    keep the 10 fixed provider ids in the harness (fixed account 6 uses a Google id and an Apple id, both@example.com). Change
+    no code. Correct the count in the artifacts. ARCH-004 v4: in D-8 (''Fixed accounts, never deleted''), §11.2''s Cognito
+    OpenID Connect row, the NFR-1 row and the §13 risk row, state that the nine fixed accounts make 10 units of the guard
+    (account 6 counts its Google and its Apple id), and Cognito bills at most 9 users for them. Set the estimate to ''10 units
+    of fixed accounts + 6 ids of the new-user cases + 6 per dev-destructive run: 10 + 6 + 6 × 4 Monday runs = 40''. State
+    that the reserve run starts only when the existing pre-check finds at least 6 units left, which in a month with all four
+    Monday runs it does not (5 left). The cap stays 45, inside the 50 free, $0. TST-004 next version: in the strategy''s paid-services
+    line (per_run) and the cap sentence, use the same numbers: ''10 units of fixed accounts (9 accounts; both@example.com
+    counts its Google and Apple ids) + 6 + 6 per dev-destructive run x 4 Monday runs = 40; a reserve run only when 6 units
+    are left; the stand-in refuses a sign-in past 45''. TASK-9 needs no change of its own beyond keeping the 10 ids.. Why:
+    Raising the cap would loosen an approved cost limit. Keeping 45 stays inside what is approved and still fails safe: the
+    job''s pre-check already refuses a run that doesn''t fit, and nothing is billed. The cost is that the reserve run is lost
+    in a month that used all four Monday runs. The human can still raise the cap to 46 at the end, and that can be undone.
+    Rejected: (a) cap 46 or 50: costs $0, but it raises an approved limit, so it is the human''s call, not mine. (b) an Apple
+    id that is already counted: every counted Apple id belongs to an account with another email (accounts 2, 3, 5), so TC-3.5.1''s
+    same-email join to both@example.com could not be tested. Not counting the unverified-email account 9: needs a guard code
+    change and goes against D-8''s explicit rule.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+  risk: unsettled question
+- id: D-69
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: 'Q-TASK-9-2: - **Q-TASK-9-2** (status: open, blocking: yes, changes_artifact: [ARCH-004, TST-004]): the cap stays
+    at 45 and the harness keeps 10 fixed ids. ARCH-004 v4 and the next TST-004 correct the count to "10 + 6 + 6 × 4 = 40",
+    with the reserve run only when 6 units are left. It stays blocking until those versions are approved. — decided: Keep
+    the human''s recorded answer. The cap stays at 45 and the harness keeps the 10 fixed provider ids it has now (ProviderAccounts.kt:72-78;
+    both@example.com has a Google id and an Apple id). ARCH-004 v4 (D-8 "ten in all", §11.2 and the risk row) and TST-004
+    v4 (paid_services per_run, test_data "the ten fixed provider accounts") change the count to "10 fixed + 6 new-user ids
+    + 6 per dev-destructive run × 4 runs = 40". A reserve fifth run starts only when the count shows at least 6 units left.
+    TASK-9 changes no code for this. Do this in the same revise branch as Q-TASK-9-3, and keep the question blocking until
+    both new versions are approved.. Why: The human already gave this answer. All that is left is the artifact revision it
+    needs. Doing it together with Q-TASK-9-3 means one revision instead of two. Rejected: Nine fixed ids (drop both@example.com''s
+    second id): it goes against the human''s answer, and TC-3.5.1 needs both identities. Raising the cap above 45: it leaves
+    too little room under Cognito''s 50 free users, and the human kept 45.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+  risk: unsettled question
+- id: D-70
+  at: '2026-12-26T06:12:27Z'
+  kind: decision
+  subject: PLAN-004/TASK-9
+  text: 'Q-TASK-9-3: - **Q-TASK-9-3** (status: open, blocking: yes, changes_artifact: [TST-004, ARCH-004] for option b): are
+    the stand-in''s fixed provider accounts shared by every level and run slot, or one set per slot? - Today the slot (`integration`,
+    `web`, 8 release-matrix slots, Android slots) is in each account id. In one month with one release-matrix run: 10 + 1
+    + 8 + 30 = 49 units, past the cap of 45. - (a) Recommended: one set for all levels and slots. The provider email is built
+    without the slot in `ProviderAccounts.kt` and in TASK-8''s `PoolUsers.kt`. It stays at 10 units a month. Parallel release-matrix
+    — decided: Option (a): one set of fixed provider accounts for every level and run slot. Code, in TASK-9''s own paths (it
+    is a test task, so tests/acceptance/src/** is allowed): (1) ProviderAccounts.kt:45-51: build the email of a fixed provider
+    account without the slot, as `<case local>+fixed-<key>@example.com`, and the account id as that local part with `+` turned
+    into `.`. Drop the `slot` parameter from email/accountId/shownEmail/form, or ignore it for fixed provider accounts. New-user
+    ids stay `newuser-<key>`. (2) PoolUsers.kt:164: make the same change, `"$caseEmailLocal+fixed-$key@example.com"`, so the
+    integration level and e2e use the same ten ids. This also covers the password accounts joined to a provider identity (D-8
+    accounts 4 and 5), because their email must match the provider''s. Password accounts that are not linked keep their slot
+    tag (FixedAccounts.kt, TST-001), because they are not billed provider users. (3) Fix the comment at ProviderPageSmokeE2eTest.kt:39
+    so it says the smoke test reuses the shared returning-google account and adds no billed user beyond the ten fixed ones.
+    Also fix the KDoc at ProviderAccounts.kt:32 and PoolUsers.kt:123. Update the change request''s Noticed line to match.
+    (4) Update the unit tests of the helper to match. Artifacts, in the same revise branch as Q-TASK-9-2: - TST-004 v4 test_data:
+    "Provider accounts are the stand-in''s. The fixed provider accounts are one set shared by every level and run slot, with
+    the tag user+fixed-<key>@example.com and no slot. The account id is the tagged local part. Tests that reset or clean a
+    shared fixed account (notice-step resets, removing workouts) must not run at the same time as another run that uses the
+    same account. The task that adds such cases to an overlapping pipeline run (the release-matrix browser jobs, post-deployment
+    acceptance-dev, the integration level) runs them one after another, for example with max-parallel: 1 for the jobs that
+    run provider cases. A concurrency group is not enough, because it cancels queued jobs beyond one." - ARCH-004 v4 D-8:
+    add one sentence, "The fixed accounts are shared by every test level and run slot; a slot never makes its own provider
+    id." The billed-user count stays as in Q-TASK-9-2 (40, cap 45).. Why: ARCH-004 D-8 and §11.2 already count each fixed
+    account as one user a month. Only one shared set matches that and stays under the cap of 45. One set per slot reaches
+    49 users in a month with one release-matrix run, so the stand-in would refuse sign-ins and fail the runs. TST-004''s per-slot
+    wording is the part that conflicts, so TST-004 gets the fix. Rejected: (b) One set per slot: 10 × slots + 6 × runs is
+    past the cap of 45 and the 50 free users. It needs spending §11.2 doesn''t approve, so I couldn''t choose it. A slot tag
+    only on the integration and web levels: it still multiplies users across the release-matrix and Android slots.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/739
+  status: to_confirm
+  risk: unsettled question
