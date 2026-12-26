@@ -1,0 +1,99 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-25's Q-TASK-25-3 and Q-TASK-25-1.
+
+id: FLC-080
+version: 1
+type: maintenance          # test tooling only; no product code or behaviour changes
+title: "Let the helper tell whether a new-user provider account exists, and clear the hidden Apple account's data"
+status: draft              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-004/Q-TASK-25-3, PLAN-004/Q-TASK-25-1]
+origin: >
+  Two questions of PLAN-004/TASK-25 (change request #825), both needs_change_in COMP-11 and blocking: yes.
+
+  Q-TASK-25-3: TC-5.5.1 says that leaving the notice step for the email login creates nothing. The test can't check that: the helper has
+  no operation that says whether a provider user exists (accountStatus takes only an example.com email, not a provider user name). The
+  answer: option A, a read-only operation providerUserExists(provider, accountId) that calls AdminGetUser with the user name
+  <identityProvider>_<accountId> and answers false on UserNotFoundException. It accepts only ProviderAccounts.newUsers, matched by
+  provider and account id together, and never deletes or changes a user.
+
+  Q-TASK-25-1: the Given of TC-7.1.1 must clear the workouts of the fixed account hidden-apple, but resetProviderUserData (FLC-077,
+  FLC-078) refuses it. The answer: option A, hiddenApple joins ProviderAccounts.userDataReset; resetProviderNotice stays limited to
+  noticeStep, and the user is never deleted.
+
+  Evidence, read in the code on main at eda1780: HelperProtocol has no such operation; ProviderAccounts.userDataReset holds four accounts
+  without hiddenApple; HelperService guards the user-data reset with that shared list only, so there is no separate server allow-list to
+  change. The test role already has cognito-idp:AdminGetUser on the dev user pool (infra/lib/test-role.ts), so no permission changes.
+
+  How the answer is applied where its text leaves room: the local stand-in implements UserPoolAdmin too, so it gets the same method,
+  answered from its in-memory users.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # the product's API contract is unchanged; the operation is the test helper's own protocol
+  no_data_model_change: true
+  no_new_component_or_decision: true        # TST-004 test_data already has the fixture remove a fixed account's workouts and custom exercises
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one small module
+
+artifact_changes: []
+
+task:
+  id: FLC-080/TASK-1
+  title: "Let the helper tell whether a new-user provider account exists, and clear the hidden Apple account's data"
+  type: infra
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]                     # tests/acceptance-helper/** only
+  context:
+    - "TST-004 test_data (fixed provider accounts; new-user accounts), TC-5.5.1, TC-7.1.1"
+    - "ARCH-004 D-8 (stand-in accounts)"
+    - "FLC-077, FLC-078 (the two provider resets)"
+  change: >
+    In tests/acceptance-helper/, for Q-TASK-25-3:
+    1. Client, Protocol.kt: OP_PROVIDER_USER_EXISTS = "providerUserExists"; HelperResponse gets the optional field exists; the comments of
+    HelperRequest.provider and accountId name the operation.
+    2. Client, AcceptanceHelper.kt: providerUserExists(provider: StandInProvider, accountId: String): Boolean.
+    3. Server, HelperService.kt: UserPoolAdmin.exists(username); the operation goes through withProviderAccount with
+    ProviderAccounts.newUsers and answers exists.
+    4. Server, Aws.kt: CognitoUserPoolAdmin.exists calls AdminGetUser with the user name; UserNotFoundException is false, any other error
+    fails the request. Stand-in, StandInState.kt: exists looks the user up in memory.
+
+    For Q-TASK-25-1:
+    5. Client, ProviderAccounts.kt: userDataReset = noticeStep + listOf(returningGoogle, returningApple, hiddenApple), and its comment.
+
+    For both:
+    6. README.md: the new operation, and the fifth account of the user-data reset.
+    7. Tests: HelperServiceTest gets the new operation's allowed and refused accounts, its call through the client, its AdminGetUser call
+    in dev (found, not found), and hidden-apple accepted for the user-data reset and refused for the notice reset; ProviderAccountsTest
+    pins the five user names of userDataReset; InMemoryApiTest runs the user-data reset for the five accounts and the new operation over
+    the stand-in's state.
+  definition_of_done:
+    - "providerUserExists answers true or false for each of the six accounts of ProviderAccounts.newUsers, and refuses every other pair of provider and account id without asking the user pool (HelperServiceTest)"
+    - "In dev the operation makes one AdminGetUser call with <identityProvider>_<accountId> and no other call; UserNotFoundException is false (HelperServiceTest)"
+    - "The local stand-in answers true while the user exists and false after it is removed (InMemoryApiTest)"
+    - "resetProviderUserData accepts hidden-apple as TestApple; resetProviderNotice still refuses it (HelperServiceTest); the user is kept (InMemoryApiTest)"
+    - ":acceptance-helper-server:test, :acceptance-helper-client:jvmTest and ktlint of both modules pass, without TASK-25's work"
+    - "sdlc validators pass"
+    - "With main merged into TASK-25's branch, tst_004_tc_5_5_1 confirms with helper.providerUserExists(...) that the notice-delete user exists at the notice step, and after the choice polls until it is gone, with a bounded timeout; the case passes or fails for another reason"
+    - "With main merged into TASK-25's branch, the Given of tst_004_tc_7_1_1 calls helper.resetProviderUserData(...) for hidden-apple on the browser and on Android; the case passes or fails for another reason"
+    - "Q-TASK-25-3 and Q-TASK-25-1 are closed on PLAN-004/TASK-25's change request as resolved by FLC-080"
+
+approvals:
+  tech_lead: { by: null, at: null }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null
