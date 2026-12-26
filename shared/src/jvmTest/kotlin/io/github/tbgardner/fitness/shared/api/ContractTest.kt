@@ -15,12 +15,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Contract tests for SPEC-001/NFR-9 (PLAN-001/TASK-5): every schema in the merged document (contracts/openapi.yaml with contracts/ARCH-004.openapi.yaml over it, PLAN-004/TASK-17) has a model,
+ * Contract tests for SPEC-001/NFR-9 (PLAN-001/TASK-5): every schema in the merged document (contracts/openapi.yaml with ARCH-004.openapi.yaml and then ARCH-005.openapi.yaml over it, PLAN-005/TASK-9) has a model,
  * the model has exactly the schema's properties and required properties, and every sample serialised by the model
  * validates against the schema in the approved OpenAPI document (JSON Schema 2020-12, formats asserted).
  */
 class ContractTest {
-    private val document: JsonNode = mergedOpenApiDocument()
+    private val document: JsonNode = mergedOpenApiDocumentWithArch005()
     private val schemas: JsonNode = document.path("components").path("schemas")
     private val jsonReader = ObjectMapper()
     private val schemaFactory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)

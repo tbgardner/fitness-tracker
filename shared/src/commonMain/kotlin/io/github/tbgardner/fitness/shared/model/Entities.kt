@@ -25,6 +25,8 @@ data class Exercise(
     val mainMuscleGroup: MuscleGroup,
     val secondaryMuscleGroup: MuscleGroup? = null,
     val source: ExerciseSource,
+    /** ARCH-005 D-3: a bodyweight exercise, whose weight is the added weight and may be 0 (CP-005/BR-2). Never true for a custom one. */
+    val bodyweight: Boolean = false,
 )
 
 /**
@@ -46,11 +48,12 @@ data class Workout(
 data class WorkoutExercise(val exerciseId: String, val sets: List<WorkoutSet>)
 
 /**
- * A set (glossary: Set): [reps] 1–100, [weightKg] > 0 and ≤ 1000 with at most 2 decimals.
- * Its position in the list is the set number (SPEC-001/BR-4).
+ * A set (glossary: Set): [reps] 1–100, [weightKg] > 0 and ≤ 1000 with at most 2 decimals; for a bodyweight exercise it is the
+ * added weight and may be 0 (CP-005/BR-2). [drop] marks a drop of the set before it (CP-005/BR-5, ARCH-005 D-2); the first set
+ * of an exercise is never one. Its position in the list is the set number (SPEC-001/BR-4).
  * Named `WorkoutSet` so it does not hide Kotlin's `Set`.
  */
-data class WorkoutSet(val reps: Int, val weightKg: Double)
+data class WorkoutSet(val reps: Int, val weightKg: Double, val drop: Boolean = false)
 
 /** Internal per-exercise performance index (D-6). Written with each workout, never edited directly. */
 data class PerformanceItem(val exerciseId: String, val workoutId: String, val performedAt: PerformedAt, val sets: List<WorkoutSet>)

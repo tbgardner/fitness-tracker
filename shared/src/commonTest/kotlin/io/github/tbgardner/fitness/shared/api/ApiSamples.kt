@@ -36,6 +36,9 @@ object ApiSamples {
 
     val sets = listOf(SetDto(reps = 8, weightKg = 82.5), SetDto(reps = 6, weightKg = 85.25))
 
+    /** Sets with a drop (the second) and, for a bodyweight exercise, added weight 0 (ARCH-005 D-2, D-3). */
+    val setsWithDrop = listOf(SetDto(reps = 8, weightKg = 0.0), SetDto(reps = 6, weightKg = 0.0, drop = true))
+
     val workoutInput =
         WorkoutInputDto(
             performedAt = performedAt,
@@ -43,6 +46,13 @@ object ApiSamples {
                 WorkoutExerciseInputDto(exerciseId = "barbell-bench-press", sets = sets),
                 WorkoutExerciseInputDto(exerciseId = CUSTOM_EXERCISE_ID, sets = listOf(SetDto(reps = 12, weightKg = 20.5))),
             ),
+        )
+
+    val createWorkoutInput =
+        CreateWorkoutInputDto(
+            performedAt = performedAt,
+            exercises = workoutInput.exercises,
+            id = WORKOUT_ID,
         )
 
     val workout =
@@ -60,6 +70,15 @@ object ApiSamples {
             ),
             createdAt = createdAt,
             updatedAt = updatedAt,
+        )
+
+    val bodyweightExercise =
+        WorkoutExerciseDto(
+            exerciseId = "weighted-pull-up",
+            sets = setsWithDrop,
+            exerciseName = "Pull-Up",
+            mainMuscleGroup = MuscleGroup.BACK,
+            bodyweight = true,
         )
 
     val error =
@@ -115,6 +134,16 @@ object ApiSamples {
                     ),
                     Sample(
                         ExerciseDto(
+                            id = "weighted-pull-up",
+                            name = "Pull-Up",
+                            mainMuscleGroup = MuscleGroup.BACK,
+                            source = ExerciseSource.CATALOGUE,
+                            bodyweight = true,
+                        ),
+                        ExerciseDto.serializer(),
+                    ),
+                    Sample(
+                        ExerciseDto(
                             id = CUSTOM_EXERCISE_ID,
                             name = "Band pull-apart",
                             mainMuscleGroup = MuscleGroup.SHOULDERS,
@@ -135,11 +164,20 @@ object ApiSamples {
                     ),
                     Sample(ExerciseInputDto(name = "Hanging leg raise", mainMuscleGroup = MuscleGroup.CORE), ExerciseInputDto.serializer()),
                 ),
-            "Set" to sets.map { Sample(it, SetDto.serializer()) },
+            "Set" to (sets + setsWithDrop).map { Sample(it, SetDto.serializer()) },
             "WorkoutExerciseInput" to workoutInput.exercises.map { Sample(it, WorkoutExerciseInputDto.serializer()) },
             "WorkoutInput" to listOf(Sample(workoutInput, WorkoutInputDto.serializer())),
-            "WorkoutExercise" to workout.exercises.map { Sample(it, WorkoutExerciseDto.serializer()) },
-            "Workout" to listOf(Sample(workout, WorkoutDto.serializer())),
+            "CreateWorkoutInput" to
+                listOf(
+                    Sample(createWorkoutInput, CreateWorkoutInputDto.serializer()),
+                    Sample(createWorkoutInput.copy(id = null), CreateWorkoutInputDto.serializer()),
+                ),
+            "WorkoutExercise" to (workout.exercises + bodyweightExercise).map { Sample(it, WorkoutExerciseDto.serializer()) },
+            "Workout" to
+                listOf(
+                    Sample(workout, WorkoutDto.serializer()),
+                    Sample(workout.copy(exercises = workout.exercises + bodyweightExercise), WorkoutDto.serializer()),
+                ),
             "WorkoutSummary" to
                 listOf(
                     Sample(
