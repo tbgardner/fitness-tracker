@@ -348,3 +348,19 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/876
   status: to_confirm
   risk: sensitive code
+- id: D-31
+  at: '2026-12-26T18:05:35Z'
+  kind: gate_approval
+  subject: FLC-076 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, hands-off mode. I judged the record and
+    its change (git diff origin/epic/BRF-005...HEAD) on my own, against conventions §6 Fast lane, the template and the fast-lane
+    card. I looked hardest at the existing smoke test it changes. The diff touches only the record and DraftHarnessSmokeTest.kt
+    (acceptance_tests / acceptance_support), and makes exactly the three edits in task.change. Every assertion, its expected
+    value and the test''s name are unchanged. Moving the store writes after the close is the human''s own answer, option (a).
+    The third start, option (i), is agent setup between blocks: it changes no assertion and no shared helper. There is no
+    cost, account, secret, identity, permission or production change, and no stored user data is touched; store.clear acts
+    on the test''s in-memory store. Approve.'
+  link: sdlc/reviews/gates/FLC-076-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-29

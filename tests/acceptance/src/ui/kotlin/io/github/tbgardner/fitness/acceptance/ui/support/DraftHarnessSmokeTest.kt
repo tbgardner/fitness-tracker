@@ -18,8 +18,9 @@ import kotlin.time.ExperimentalTime
 
 /**
  * Harness smoke test (PLAN-005/TASK-5; no case id): starts the app twice on one draft store, saves a workout against the API
- * that never answers and reads the store, the way the ui cases will run, against the app as it is. No screen writes drafts yet
- * (PLAN-005/TASK-4), so the drafts it reads are the ones the test writes through the store the app was given.
+ * that never answers and reads the store, the way the ui cases will run, against the app as it is. The app writes the open workout
+ * to the store when it closes (PLAN-005/TASK-29), so the test writes its own drafts after the close and reads them back across the
+ * next start.
  */
 class DraftHarnessSmokeTest {
     @Test
@@ -46,12 +47,12 @@ class DraftHarnessSmokeTest {
         assertEquals(1, silent.createCalls, "the save reached the API, which never answered")
         assertEquals(1, silent.saveCalls)
         assertTrue(silent.created.isEmpty(), "the silent API stored nothing")
-        store.write(DraftUsers.FIRST_ID, first)
-        store.write(DraftUsers.SECOND_ID, second)
 
         // Closing the app keeps the store; a new start is a new composition on the same store
         app.close()
         assertTrue(!app.isOpen)
+        store.write(DraftUsers.FIRST_ID, first)
+        store.write(DraftUsers.SECOND_ID, second)
         assertEquals(first, store.read(DraftUsers.FIRST_ID).new)
 
         // Second start: the second user is a second session on the same store; the first user's draft is untouched
@@ -66,6 +67,11 @@ class DraftHarnessSmokeTest {
         assertNull(store.read(DraftUsers.SECOND_ID).edit)
         assertNotNull(store.read(DraftUsers.FIRST_ID).new)
         scanAccessibility()
+
+        // Third start: the second user's draft is removed while the app is closed, so the calendar offers a new workout (FLC-076)
+        app.close()
+        store.clear(DraftUsers.SECOND_ID)
+        app.openAndLogIn(DraftUsers.cognito(), answering.client(), email = DraftUsers.SECOND_EMAIL)
 
         // The API that succeeds, fails and has no connection counts its requests
         answering.saveBehaviour = ApiBehaviour.Fails(io.ktor.http.HttpStatusCode.UnprocessableEntity, "FUTURE_DATE")
