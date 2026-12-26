@@ -110,3 +110,26 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/824
   status: to_confirm
   risk: unsettled question
+- id: D-11
+  at: '2026-12-26T14:32:53Z'
+  kind: decision
+  subject: PLAN-005/TASK-33
+  text: (agent) The wide workout layout is detected by the picker's "Search exercises" field being on screen next to the sets.
+    The phone layout shows it only after "Add exercise".
+  link: https://github.com/tbgardner/fitness-tracker/pull/858
+  status: to_confirm
+- id: D-12
+  at: '2026-12-26T14:32:53Z'
+  kind: decision
+  subject: PLAN-005/TASK-33
+  text: (agent) The two-column check compares where the first set of each exercise sits. The picker check asks for the field
+    to be right of all the cards.
+  link: https://github.com/tbgardner/fitness-tracker/pull/858
+  status: to_confirm
+- id: D-13
+  at: '2026-12-26T14:32:53Z'
+  kind: decision
+  subject: PLAN-005/TASK-33
+  text: (agent) TC-9.3.1 is three tests, one per example row, so each row reports separately.
+  link: https://github.com/tbgardner/fitness-tracker/pull/858
+  status: to_confirm
