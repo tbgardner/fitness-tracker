@@ -51,6 +51,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
       'POST /exercises',
       'POST /profile/deletion',
       'POST /workouts',
+      'PUT /profile/privacy-notice',
       'PUT /workouts/{workoutId}',
     ]);
     for (const route of routes) {
