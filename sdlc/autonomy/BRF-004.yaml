@@ -1624,3 +1624,17 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/actions/runs/51974925708
   status: to_confirm
   risk: failing tests
+- id: D-115
+  at: '2026-12-26T18:06:31Z'
+  kind: gate_approval
+  subject: TST-004 v5 (strategy)
+  text: 'approved by the AI gate in place of the tech_lead: Judged the strategy part of TST-004 v5 against ARCH-004 v5 (approved
+    by the tech lead), CP-004 v2, the TST rules of the conventions and test-design@4 (revision from a task question). The
+    v4 to v5 diff touches only strategy text: the integration level opens the authorize address directly (ARCH-004 §3.1 says
+    the integration tests do), TC-7.1.1 at e2e pins D-11 as ARCH-004 §13 asks, and the infra level adds a non-case check of
+    the start page and a CDK assertion of the sign-out address (D-11, COMP-4, COMP-8). Cases, their levels, paid services,
+    test data and counts are unchanged (42 cases, 40 automated, 95%; check_test.py passes). No new cost, account, secret or
+    platform setting. The change to identity is ARCH-004 v5''s, which the tech lead approved; this part only tests it. Approved,
+    with three minor notes.'
+  link: sdlc/reviews/gates/TST-004-v5-strategy-r1.yaml
+  status: to_confirm
