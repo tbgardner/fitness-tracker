@@ -58,6 +58,44 @@ class PreSignUpHandlerTest {
         assertEquals(json, run(json))
     }
 
+    // FLC-079: the provider sign-ins of the dev stand-in (ARCH-004 D-3 case 2(a) and 2(f), D-8).
+    private fun providerEvent(userName: String, attributes: String) =
+        """{"triggerSource":"PreSignUp_ExternalProvider","userName":"$userName",""" +
+            """"request":{"userAttributes":{$attributes}},"response":{}}"""
+
+    @Test
+    fun aStandInSignInWithAVerifiedEmailPassesUnchangedWithoutAPrivacyVersion() {
+        listOf(
+            providerEvent("TestGoogle_lifter", """"email":"$email","email_verified":"true""""),
+            // The pool ignores case, so Cognito may give the name in lower case.
+            providerEvent("testgoogle_lifter", """"email":"$email","email_verified":"true""""),
+            // Apple's emails are always verified: the pool maps no flag for it.
+            providerEvent("TestApple_lifter", """"email":"$email""""),
+        ).forEach { json ->
+            val logged = StringBuilder()
+            assertEquals(json, run(json, logged))
+            assertFalse(logged.contains("lifter"), "the log names the account")
+        }
+    }
+
+    @Test
+    fun aStandInGoogleSignInWithoutAVerifiedEmailIsRejected() {
+        assertRejected(providerEvent("TestGoogle_lifter", """"email":"$email","email_verified":"false""""))
+        assertRejected(providerEvent("TestGoogle_lifter", """"email":"$email""""))
+    }
+
+    @Test
+    fun aRealProviderSignInIsStillRejectedUntilTheTriggerCanJoinAccounts() {
+        assertRejected(providerEvent("Google_123", """"email":"$email","email_verified":"true""""))
+        assertRejected(providerEvent("SignInWithApple_123", """"email":"$email""""))
+        assertRejected(providerEvent("lifter", """"email":"$email","email_verified":"true""""))
+    }
+
+    @Test
+    fun aPasswordSignUpNamedLikeAStandInAccountStillNeedsThePrivacyVersion() = assertRejected(
+        """{"triggerSource":"PreSignUp_SignUp","userName":"TestApple_lifter","request":{"userAttributes":{"email":"$email"}}}""",
+    )
+
     private class FakeContext(private val logged: StringBuilder) : Context {
         override fun getAwsRequestId() = "request"
         override fun getLogGroupName() = "group"
