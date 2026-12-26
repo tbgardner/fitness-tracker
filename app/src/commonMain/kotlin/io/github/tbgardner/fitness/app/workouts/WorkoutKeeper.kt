@@ -131,7 +131,7 @@ internal class WorkoutKeeper(
         private set
 
     /** The day of a workout the check at the start found saved: the calendar selects it when it opens (CP-005/US-3.AC-6). */
-    var recoveredDay: LocalDate? = null
+    var recoveredDay: LocalDate? by mutableStateOf(null)
         private set
 
     private var lastWrite: TimeMark? = null

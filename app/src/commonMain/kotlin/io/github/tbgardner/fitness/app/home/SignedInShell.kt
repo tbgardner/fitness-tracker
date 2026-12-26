@@ -56,7 +56,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     // The day of the workout that was just saved: the calendar opens on its month with it selected (CP-005/US-3.AC-9).
     var returnedTo by remember { mutableStateOf<LocalDate?>(null) }
     // The day of a workout the keeper found saved at the start, once the device's drafts are read.
-    var recovered by remember(keeper.ready) { mutableStateOf(keeper.recoveredDay) }
+    var recoveredUsed by remember { mutableStateOf(false) }
     var openedWorkout by remember { mutableStateOf<String?>(null) }
     // The sets of the workouts the calendar has shown, kept until a save or a deletion changes them (ARCH-005 D-7).
     val dayWorkouts = remember { DayWorkoutCache() }
@@ -76,7 +76,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     val timeZone = LocalTimeZone.current
     val saves = SaveView(keeper.unsaved, keeper.lastSaved, keeper.savedCount, onTryAgain = { keeper.retry(timeZone) }, onOpen = {
         returnedTo = null
-        recovered = null
+        recoveredUsed = true
         loggingWorkout = true
     })
     emailToDelete?.let { email ->
@@ -91,7 +91,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
             Navigation(mode, shown) { screen ->
                 shown = screen
                 returnedTo = null
-                recovered = null
+                recoveredUsed = true
                 loggingWorkout = false
                 openedWorkout = null
                 coversNavigation = false
@@ -114,7 +114,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                     keeper = keeper,
                                     onDiscarded = {
                                         returnedTo = null
-                                        recovered = null
+                                        recoveredUsed = true
                                         loggingWorkout = false
                                     },
                                     // The save runs in the keeper: the calendar is shown on the workout's day at once (D-6).
@@ -140,12 +140,12 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                     apiClient,
                                     onOpenWorkout = {
                                         returnedTo = null
-                                        recovered = null
+                                        recoveredUsed = true
                                         openedWorkout = it
                                     },
                                     onLogWorkout = {
                                         returnedTo = null
-                                        recovered = null
+                                        recoveredUsed = true
                                         loggingWorkout = true
                                     },
                                     onDay = { calendarDay = it },
@@ -154,7 +154,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                     startText = startText,
                                     startEnabled = !keeper.saving,
                                     initialDay = returnedTo,
-                                    recoveredDay = recovered,
+                                    recoveredDay = keeper.recoveredDay.takeIf { !recoveredUsed },
                                     saves = saves,
                                 )
                             }
@@ -184,7 +184,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                 enabled = !keeper.saving,
                             ) {
                                 returnedTo = null
-                                recovered = null
+                                recoveredUsed = true
                                 loggingWorkout = true
                             }
                         }

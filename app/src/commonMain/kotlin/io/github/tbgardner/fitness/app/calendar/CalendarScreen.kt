@@ -121,6 +121,12 @@ internal fun CalendarScreen(
     var loaded by remember { mutableStateOf<Loaded>(Loaded.Loading) }
     // The month `loaded` belongs to: a save that is confirmed loads it again behind what is shown, without grey shapes.
     var loadedMonth by remember { mutableStateOf<LocalDate?>(null) }
+    // A workout found saved when the app started, which the check settles after the calendar is shown (CP-005/US-3.AC-6).
+    LaunchedEffect(recoveredDay) {
+        if (recoveredDay != null && selected == null && recoveredDay.year == today.year && recoveredDay.month == today.month) {
+            selected = recoveredDay
+        }
+    }
     LaunchedEffect(wide) { if (wide && selected == null) selected = today }
     // A day selected in a month that is no longer shown is out of sight, so it doesn't date a new workout.
     val visibleDay = selected?.takeIf { it.year == month.year && it.month == month.month }
@@ -316,6 +322,16 @@ private fun DayPanel(
         // The button floats over the panel's bottom right: the content scrolls clear of it.
         val clearOfButton = Modifier.height(72.dp)
         when {
+            // The workout that is being saved or not saved is shown whatever the month's list did (CP-005/US-3.AC-3).
+            unsavedOfDay != null && loaded !is Loaded.Workouts -> DayItems(
+                apiClient,
+                cache,
+                emptyList(),
+                day!!,
+                saves,
+                onOpenWorkout,
+                card = false,
+            )
             loaded == Loaded.Loading && daySelected -> SkeletonBlock()
             loaded !is Loaded.Workouts || !daySelected -> Unit
             dayWorkouts.isEmpty() && unsavedOfDay == null -> Line(ScreenLabels.NO_WORKOUTS_ON_THIS_DAY)

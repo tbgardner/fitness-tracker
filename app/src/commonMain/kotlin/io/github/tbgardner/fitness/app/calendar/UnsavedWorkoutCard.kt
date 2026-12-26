@@ -1,5 +1,10 @@
 package io.github.tbgardner.fitness.app.calendar
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.ui.Line
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
+import io.github.tbgardner.fitness.app.ui.rememberReducedMotion
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.ui.theme.toTextStyle
 import io.github.tbgardner.fitness.app.workouts.UnsavedState
@@ -100,13 +106,20 @@ internal fun UnsavedWorkoutCard(unsaved: UnsavedWorkout, onTryAgain: () -> Unit,
  */
 @Composable
 internal fun SaveMark(state: UnsavedState, colour: Color) {
+    // The ring turns; with reduced motion set on the device it stands still (UXD-005 §5).
+    val turning = state == UnsavedState.Saving && !rememberReducedMotion()
+    val angle = if (turning) {
+        rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing))).value
+    } else {
+        0f
+    }
     Canvas(Modifier.size(AppTheme.dot + 4.dp)) {
         val stroke = 1.5.dp.toPx()
         if (state == UnsavedState.Saving) {
             // A ring with a gap: the ring of a save that is still running.
             drawArc(
                 colour,
-                startAngle = -60f,
+                startAngle = -60f + angle,
                 sweepAngle = 280f,
                 useCenter = false,
                 style = Stroke(stroke, cap = StrokeCap.Round),
