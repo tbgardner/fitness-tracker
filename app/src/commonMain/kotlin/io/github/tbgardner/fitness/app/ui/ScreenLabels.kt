@@ -84,6 +84,9 @@ object ScreenLabels {
 
     fun addedWeight(exerciseName: String, set: Int) = "$exerciseName set $set added weight (kg)"
 
+    /** The drop button of set [set], from 2 on (ARCH-005 §3.2). */
+    fun dropOf(exerciseName: String, set: Int) = "$exerciseName set $set is a drop of set ${set - 1}"
+
     fun previousOfSet(set: Int) = "Previous performance set $set"
 
     fun filter(group: MuscleGroup) = "${muscleGroup(group)} filter"
