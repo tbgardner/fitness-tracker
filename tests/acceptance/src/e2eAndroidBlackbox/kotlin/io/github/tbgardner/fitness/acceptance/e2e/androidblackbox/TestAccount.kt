@@ -26,7 +26,12 @@ class TestAccount private constructor(
     private val isFixed: Boolean,
 ) : AutoCloseable {
     constructor(base: String, password: String, helper: AcceptanceHelper = AcceptanceHelper()) :
-        this(base.substringBefore('@') + "+" + Random.nextLong(Long.MAX_VALUE).toString(36) + "@" + base.substringAfter('@'), password, helper, false) {
+        this(
+            base.substringBefore('@') + "+" + Random.nextLong(Long.MAX_VALUE).toString(36) + "@" + base.substringAfter('@'),
+            password,
+            helper,
+            false,
+        ) {
         // FLC-047 (TST-001 test_data: Monthly cap): a brand-new user, so the test is skipped once the month's sign-ups in the dev
         // pool reached the cap (the instrumentation argument signUpCap, default 9000).
         val cap = InstrumentationRegistry.getArguments().getString("signUpCap")?.toIntOrNull() ?: HelperProtocol.DEFAULT_SIGN_UP_CAP
