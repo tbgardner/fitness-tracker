@@ -1638,3 +1638,17 @@ entries:
     with three minor notes.'
   link: sdlc/reviews/gates/TST-004-v5-strategy-r1.yaml
   status: to_confirm
+- id: D-116
+  at: '2026-12-26T18:14:12Z'
+  kind: gate_approval
+  subject: PLAN-004 v6
+  text: 'approved by the AI gate in place of the tech_lead: Round 2 checks the corrections of commit c901255 against round
+    1 (GATE-PLAN-004-v6-r1) and the Plan rules. TASK-33 no longer speaks of TC-7.1.1 (TASK-41 owns it). Its new definition-of-done
+    line can be checked: BlackboxApp.kt clears the data of the browser that shows the sheet, next to the existing `pm clear`
+    of the app (BlackboxApp.kt:47). That is a harness fix the conventions allow ("state that leaks between tests", Task execution;
+    TST-004 v5 strategy, ownership), in an `acceptance_support` path of sdlc/scope.yaml; it changes no test, case data or
+    assertion and adds no product behaviour. TASK-41 now cites ARCH-004 §3 and §3.2. The rest of v6 is unchanged since round
+    1, which found it within ARCH-004 v5 and TST-004 v5 and adding no cost, account, secret or platform setting. No blocking
+    or major finding left: approved.'
+  link: sdlc/reviews/gates/PLAN-004-v6-r2.yaml
+  status: to_confirm
