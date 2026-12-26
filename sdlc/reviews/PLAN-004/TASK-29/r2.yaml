@@ -1,0 +1,109 @@
+id: REV-TASK-29-r2
+type: review
+task: PLAN-004/TASK-29
+change_request: "pull request #890"
+commit: "65344aa0c19e4e35926c3ebbb00970f03838c806"
+round: 2
+date: 2026-12-26
+packet: "c539cc19c16b54c1da2728b7d75c9a70194888b9df3dfd211442c86dd994b6b8"
+agents:
+  author: "coder@7 (packet aaf7bab4dc8a3b0d57f9aec10aed2bc520ceabfdb013bf2f355324e2897d5aaf)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5), second reviewer, two_ai"
+
+checks:
+  build: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Android and web builds; CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # pr-pipeline success; TC-1.5.1 and TC-1.5.2 are integration cases, run by the post-deployment job
+  contract: pass
+  security_scan: pass
+  scope: pass              # 10 paths: 9 in COMP-4/COMP-6, 1 harness fix in acceptance support (ProviderCases.kt); no test or assertion changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-1.AC-5
+      verdict: met
+      evidence:
+        - "federation/InboundFederationHandler.kt:37-53 stores only the refresh token, only for SignInWithApple; :66-75 answers an empty userAttributesToMap and drops request.attributes.tokenResponse"
+        - "federation/AppleTokens.kt:32-42 item PK APPLETOKEN#<id>, SK TOKEN, refreshToken only"
+        - "Proven by ProviderAccountsTest tst_004_tc_1_5_1_… and tst_004_tc_1_5_2_… (integration, post-deployment job); TC-1.5.2 can now run, because support/ProviderCases.kt:62-70 runs the real handler"
+  test_cases:
+    - id: TC-1.5.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_5_1_onlyTheEmailAndTheProvidersIdAreStoredFromAGoogleAccount: integration level, the case's data (Test Provider, photo, new.provider1@example.com), asserts the attributes and every record of the account; unchanged by this change"
+        - "Runs after the dev deployment; see F-4 for the event-shape risk it will show"
+    - id: TC-1.5.2
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_5_2_onlyTheEmailApplesIdAndApplesRefreshTokenAreStoredFromAnAppleAccount: name starts with the case ID; NEW_APPLE (new.apple@example.com); integration level; asserts email, Apple's id, exactly one token item holding only PK/SK/refreshToken with the token; also checks the log holds no token or email"
+        - "support/ProviderCases.kt:62-70 FederationTrigger.invoke now runs InboundFederationHandler(DynamoDbAppleTokens(DevPool.dynamoDb, DevStack.DATA_TABLE_NAME)), the production class against the dev table; the synthetic event (support/AppleFederation.kt:52-101) puts request.idToken.sub and attributes.tokenResponse.refresh_token where the handler reads them (InboundFederationHandler.kt:40-41,57)"
+        - "FLC-085 is on the branch: infra/lib/test-role.ts:110-114 StoreAppleTokenForTriggerCase PutItem on APPLETOKEN#*; tests/acceptance/build.gradle.kts:312 implementation(projects.backend)"
+        - "Not run here (needs dev credentials and the deployed grant); the post-deployment job runs it"
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "InboundFederationHandler.kt:38 Apple only; :47-52 a failed store logs only its class and never throws (InboundFederationHandlerTest.aFailedStoreNeverBlocksTheSignInAndLogsOnlyTheClass)"
+        - "PreSignUpHandler.kt:119-135 a refused Apple sign-in deletes the token; a failed delete keeps the refusal (PreSignUpHandlerTest.aRefusedAppleSignInDeletesItsRefreshToken, aFailedTokenDeleteDoesNotChangeTheRefusal, aRefusedGoogleSignInOrPasswordSignUpDeletesNoToken)"
+        - "fitness-user-pool.ts:168-181 LambdaConfig.InboundFederation V1_0 plus a Cognito invoke permission scoped to the pool ARN, in both stacks (identity.test.ts 'the pool calls the trigger …')"
+    - id: D-2
+      verdict: met
+      evidence:
+        - "InboundFederationHandler.kt:67 empty userAttributesToMap for every provider (anotherProviderStoresNothingAndMapsNothing)"
+    - id: AP-8
+      verdict: met
+      evidence:
+        - "AppleTokens.kt:32-53 PutItem (replaces) and DeleteItem on PK APPLETOKEN#<id> / SK TOKEN (aLaterAppleSignInReplacesTheOlderToken)"
+    - id: CP-004/BR-4
+      verdict: met
+      evidence:
+        - "Only refreshToken is stored; the answer never holds the token (InboundFederationHandlerTest run() helper asserts it on every case); the log has neither the token nor the id"
+    - id: "ARCH-004 §9 IAM"
+      verdict: met
+      evidence:
+        - "inbound-federation.ts:32-39,64 the trigger role gets PutItem only, under ForAllValues:StringLike dynamodb:LeadingKeys APPLETOKEN#*; pre-sign-up.ts:48-49 DeleteItem only, same condition"
+        - "identity.test.ts 'its role has its logs and PutItem on the leading key APPLETOKEN#* only' (exactly 2 statements) and 'the pre-sign-up trigger has … DeleteItem …', both environments"
+  findings:
+    - id: F-3
+      severity: note
+      about: "Q-TASK-29-1 (SA-4)"
+      text: "Carried from round 1: the SA-4 wording says the wiring belongs in COMP-11, which goes further than D-6 ('wired by COMP-4'). Only the lookup of the 'Database' child stands in for a prop."
+      suggestion: "None in this task."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "D-6 / D-2 event shape"
+      text: "Still open: (1) the empty userAttributesToMap is assumed to keep the mapped email, and the trigger runs for every federated sign-in in both pools, prod included, so a wrong assumption would drop the email on every provider sign-in after deployment; (2) Apple's id comes from idToken.sub or the user name. I couldn't check this against AWS's docs, because the docs tool wasn't permitted. The synthetic event of TC-1.5.2 uses the same assumed shape, so only TC-1.5.1 after deployment, the §13 pinned test and the §10.2 manual check confirm it."
+      suggestion: "The first post-deployment run of TC-1.5.1 on dev must pass before the prod deployment. Watch it and the §13 pinned test."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Q-TASK-29-2"
+      text: "PK/SK is the right choice. ARCH-004 v6 §5.1 still writes pk/sk, so the next Architecture version should fix the casing."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Harness fix, support/ProviderCases.kt:55-89"
+      text: "Checked as second reviewer: only the stub body, its KDoc, the imports and a private Lambda Context (logger to stdout, which LogCapture tees) changed. No test, case data or assertion changed. The fix runs production code against the real dev table, so the case is no easier to pass than it states. The test role's write stays limited to APPLETOKEN#* by FLC-085, so a test can't overwrite other data."
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Data and cost"
+      text: "No path deletes or overwrites anything outside APPLETOKEN#* items. The pool change is a LambdaConfig update, not a replacement (the CDK synth and diff check passed). The pre-sign-up handler's no-argument constructor now needs TABLE_NAME (appleTokensFromEnvironment checkNotNull). Both stacks set it (identity.test.ts), but a stack without the 'Database' child would fail at Lambda start-up. Cost: one 1769 MB Lambda call per federated sign-in, and one dev-table PutItem per TC-1.5.2/TC-6.3.2 run. That is negligible, and no paid service outside the existing dev stack is used."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # FederationTrigger.invoke implemented as a harness fix after FLC-085 (test-role PutItem on APPLETOKEN#*, :backend on the acceptance classpath, ARCH-004 v6 §9)
+  - F-2   # InboundFederationHandler.kt:59 matches the prefix ignoring case; InboundFederationHandlerTest.theUserNameIsMatchedIgnoringCase

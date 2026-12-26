@@ -1,0 +1,89 @@
+id: REV-TASK-29-r2
+type: review
+task: PLAN-004/TASK-29
+change_request: "pull request #890"
+commit: "65344aa0c19e4e35926c3ebbb00970f03838c806"
+round: 2
+date: 2026-12-26
+packet: "c539cc19c16b54c1da2728b7d75c9a70194888b9df3dfd211442c86dd994b6b8"
+agents:
+  author: "coder@7 (packet aaf7bab4dc8a3b0d57f9aec10aed2bc520ceabfdb013bf2f355324e2897d5aaf)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Android and web builds; CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); acceptance tests compile at all levels
+  cases: pass              # pr-pipeline success; TC-1.5.1 and TC-1.5.2 are integration cases, run by the post-deployment job
+  contract: pass
+  security_scan: pass
+  scope: pass              # 10 paths: 9 in COMP-4 and COMP-6, plus one harness fix in support/** (acceptance_support)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-1.AC-5
+      verdict: met
+      evidence:
+        - "federation/InboundFederationHandler.kt:37-53 stores only the refresh token, and only for SignInWithApple; :62-74 answers an empty userAttributesToMap and drops request.attributes.tokenResponse"
+        - "federation/AppleTokens.kt:32-42: item PK APPLETOKEN#<id>, SK TOKEN, refreshToken and nothing else"
+        - "TC-1.5.2 can now run: support/ProviderCases.kt:62-69 runs InboundFederationHandler against the dev table; TC-1.5.1 is unchanged (see test_cases)"
+  test_cases:
+    - id: TC-1.5.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_5_1_onlyTheEmailAndTheProvidersIdAreStoredFromAGoogleAccount: integration level, the case's data, asserts the attributes and every record of USER#<sub>; the trigger's empty mapping on the Google path is covered by InboundFederationHandlerTest.anotherProviderStoresNothingAndMapsNothing; run after deployment (F-4 of r1)"
+    - id: TC-1.5.2
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_5_2_onlyTheEmailApplesIdAndApplesRefreshTokenAreStoredFromAnAppleAccount (integration; new.apple@example.com) asserts the email, Apple's id, one token item holding only PK/SK/refreshToken, and that no token or email is logged"
+        - "FederationTrigger.invoke (support/ProviderCases.kt:62-69) now builds InboundFederationHandler(DynamoDbAppleTokens(DevPool.dynamoDb, DevStack.DATA_TABLE_NAME)), as the answer to Q-TASK-29-3 says; the handler's log goes to stdout (StdoutContext:72-87), which LogCapture.capture tees (LogCapture.kt:25-41), so the log assertion still checks the real log"
+        - "AppleFederationEvents.event (AppleFederation.kt:64) sets userName SignInWithApple_<appleId>, so the handler's fallback id is the identity's userId the test asserts"
+        - "Prerequisites are on main: tests/acceptance/build.gradle.kts:312 implementation(projects.backend); infra/lib/test-role.ts:110 StoreAppleTokenForTriggerCase (FLC-085). The case runs against dev in the post-deployment job"
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "InboundFederationHandler.kt:38 Apple only; :47-52 a failed store is logged by class only and doesn't throw (InboundFederationHandlerTest.aFailedStoreNeverBlocksTheSignInAndLogsOnlyTheClass)"
+        - "PreSignUpHandler.kt:119-135: a refused Apple sign-in deletes the token, and a failed delete keeps the refusal (PreSignUpHandlerTest.aRefusedAppleSignInDeletesItsRefreshToken, aFailedTokenDeleteDoesNotChangeTheRefusal)"
+        - "fitness-user-pool.ts:168-181 sets LambdaConfig.InboundFederation V1_0 in both stacks (identity.test.ts, 'the pool calls the trigger ...')"
+    - id: D-2
+      verdict: met
+      evidence:
+        - "InboundFederationHandler.kt:67 empty userAttributesToMap (InboundFederationHandlerTest.theTokenIsStoredForAppleUnderTheAppleUserIdAndNoAttributeIsMapped)"
+    - id: AP-8
+      verdict: met
+      evidence:
+        - "AppleTokens.kt:32-53: PutItem (replaces) and DeleteItem on PK APPLETOKEN#<id> / SK TOKEN (InboundFederationHandlerTest.aLaterAppleSignInReplacesTheOlderToken)"
+    - id: CP-004/BR-4
+      verdict: met
+      evidence:
+        - "Only the refresh token is stored; the answer never holds it (InboundFederationHandler.kt:66-75; the run() helper in InboundFederationHandlerTest asserts this on every test)"
+    - id: "ARCH-004 §9 IAM"
+      verdict: met
+      evidence:
+        - "inbound-federation.ts:32-39, 64-65: trigger role PutItem under dynamodb:LeadingKeys APPLETOKEN#*; pre-sign-up.ts:48-49 DeleteItem only; identity.test.ts asserts both roles in both environments"
+  findings:
+    - id: F-6
+      severity: note
+      about: "TC-1.5.2 run against dev"
+      text: "The answer to Q-TASK-29-3 and the task description ask the author to run TC-1.5.2 against dev and report the result. The author reports it as not run here: no credentials, and FLC-085's grant isn't deployed yet. Shared §11 allows this. The post-deployment job is the first real run."
+      suggestion: "Watch the first post-deployment run of TC-1.5.2 and TC-6.3.2, together with r1's F-4."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "Harness fix (SA-6)"
+      text: "The harness fix changes only FederationTrigger.invoke and its comment, in tests/acceptance/src/**/support/** (acceptance_support). It changes no test, case data or assertion. It runs the production handler unchanged, so it doesn't make the case easier to pass. It matches SA-6 and the recorded answer to Q-TASK-29-3."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true           # check_change.py: a harness fix makes the review human
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1
+  - F-2
