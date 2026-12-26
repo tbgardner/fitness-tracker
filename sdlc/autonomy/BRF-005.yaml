@@ -364,3 +364,14 @@ entries:
   status: to_confirm
   risk: changed tests
   task: TASK-29
+- id: D-32
+  at: '2026-12-26T18:12:11Z'
+  kind: flc_done
+  subject: FLC-076
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: The smoke test passes on epic/BRF-005
+    without TASK-29''s work; With TASK-29''s work, the smoke test failed before the change and passes after it; No assertion
+    of the smoke test is changed or removed; Lint and sdlc validators pass; With this change merged into TASK-29''s branch,
+    :acceptance:wasmJsBrowserTest passes the smoke test there; Q-TASK-29-1 is closed on PLAN-005/TASK-29''s change request
+    as resolved by FLC-076'
+  link: '#884 merged (3dfe32f)'
+  status: to_confirm
