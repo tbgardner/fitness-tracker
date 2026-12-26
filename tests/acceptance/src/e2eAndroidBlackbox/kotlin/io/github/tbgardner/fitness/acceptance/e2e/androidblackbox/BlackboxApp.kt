@@ -18,6 +18,7 @@ import kotlin.test.fail
 private const val LOG_OUT = "Log out"
 private const val PROFILE = "Profile"
 private const val NAVIGATION_BAR = "Navigation bar"
+private const val LOG_WORKOUT = "Log workout"
 
 /** The texts of the screens (DES-001 §3.2; PLAN-001/TASK-14 Q-TASK-14-1). */
 object ScreenText {
@@ -244,6 +245,61 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         assertLoggedIn()
         press(PROFILE)
         press(LOG_OUT)
+    }
+
+    /** Waits for the signed-in screen; when the login screen comes instead (the session ended), logs in again. */
+    fun seeSignedInOrLogInAgain(email: String, password: String) {
+        val signedIn = By.text(PROFILE)
+        val login = By.text(ScreenText.LOG_IN)
+        val deadline = System.currentTimeMillis() + TIMEOUT
+        while (!device.hasObject(signedIn) && !device.hasObject(login) && System.currentTimeMillis() < deadline) Thread.sleep(200)
+        if (!device.hasObject(signedIn)) logIn(email, password)
+        assertLoggedIn()
+    }
+
+    /**
+     * Starts a new workout with the calendar's own "Log workout" button. An empty month and a selected day without a workout each
+     * have a button with that text too (ARCH-005 §3.2): the app draws the floating button after the screen's content, so it comes
+     * last in the tree's order, and that one is pressed.
+     */
+    fun startNewWorkout() {
+        retryWhenStale {
+            device.wait(Until.hasObject(By.text(LOG_WORKOUT)), TIMEOUT)
+            (device.findObjects(By.text(LOG_WORKOUT)).lastOrNull() ?: failWithScreen("no button $LOG_WORKOUT")).click()
+        }
+        device.waitForIdle()
+    }
+
+    /** Waits for the button [text] of the calendar's start button (the last one in the tree, as in [startNewWorkout]) and presses it. */
+    fun pressLastButton(text: String) {
+        retryWhenStale {
+            device.wait(Until.hasObject(By.text(text)), TIMEOUT)
+            (device.findObjects(By.text(text)).lastOrNull() ?: failWithScreen("no button $text")).click()
+        }
+        device.waitForIdle()
+    }
+
+    /** Waits for the search result row [name] of the exercise picker and chooses it (the search field holds the same text). */
+    fun chooseResult(name: String) {
+        retryWhenStale {
+            device.wait(Until.hasObject(By.text(name).clickable(true)), TIMEOUT)
+            (device.findObjects(By.text(name).clickable(true)).firstOrNull() ?: failWithScreen("no result $name")).click()
+        }
+        device.waitForIdle()
+    }
+
+    /** Closes the keyboard when it is shown, so that the buttons below the fields can be reached. */
+    fun hideKeyboard() = closeKeyboard()
+
+    /** The text the field [label] holds. */
+    fun fieldText(label: String): String = field(label).text.orEmpty()
+
+    /** A button or text shown now (not waited for). */
+    fun isShown(text: String): Boolean = device.hasObject(By.text(text))
+
+    /** Waits until [text] is shown. */
+    fun see(text: String) {
+        if (!device.wait(Until.hasObject(By.text(text)), TIMEOUT)) failWithScreen("not shown: $text")
     }
 
     /** The text and the accessibility label of the message are shown: each equals [value] (waits for both). */

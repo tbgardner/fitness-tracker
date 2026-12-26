@@ -1,0 +1,42 @@
+id: GATE-TST-005-v2-strategy-r1
+type: gate
+artifact: TST-005
+version: 2
+part: strategy
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: test-design@4
+outcome: approve
+summary: 'Judged the strategy part of TST-005 v2 against the TST rules (conventions Test design 1–14), the test-design card''s
+  run 3c and revision Musts, and its parents CP-005 v2 and ARCH-005 v2 (both approved). The strategy is unchanged from v1,
+  whose strategy the tech lead approved on 2026-12-25. The changes from ARCH-005 v1 to v2 (one §3.2 example date) and CP-005
+  v1 to v2 (US-4.AC-4 wording) leave every level, environment, the test data, ownership, NFR approach and paid services valid.
+  The two reworded cases (TC-1.1.3, TC-4.4.1) keep `level: ui`, still the lowest level that proves their ACs. paid_services
+  matches ARCH-005 §11.2 row for row with $0 of Cognito charges; nothing adds cost, an account, a secret or a platform setting,
+  and nothing touches identity, account deletion or permissions. check_test.py passes: 89 cases, 61/61 ACs, 89/89 automated.
+  Verdict: approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: file header comment, line 2
+  text: 'The header comment still says the cases were written from CP-005 v1 and the strategy from ARCH-005 v1, while the
+    parents are now v2. The `parents` field and the changelog are right, so nothing is wrong in the data.
+
+    '
+  fix: In a later version, say v2 in the comment, or drop the version numbers from it.
+- id: G-2
+  severity: note
+  where: strategy.levels.ui / TC-4.4.1
+  text: 'TC-4.4.1''s "the saved workout" example now asserts the field values 8 and 0 under the "+ kg" column heading. The
+    ui level, which finds elements by the words of ARCH-005 §3.2, can prove it: §3.2 lists "+ kg" for a bodyweight exercise
+    (ARCH-005.md:81). No strategy change is needed.
+
+    '
+  fix: None.
+earlier_findings: []
+needs_human: null

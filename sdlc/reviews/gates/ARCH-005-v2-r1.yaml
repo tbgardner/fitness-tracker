@@ -1,0 +1,106 @@
+id: GATE-ARCH-005-v2-r1
+type: gate
+artifact: ARCH-005
+version: 2
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: architecture@4
+outcome: approve
+summary: 'ARCH-005 v2 is a revision from task questions. Its only parent change is CP-005 v2 (US-4.AC-4: the opened workout
+  shows a bodyweight set in its fields, 8 and 0). The diff from the approved v1 (commit f035cc3 → 4635bbc) touches only the
+  front matter, §2 (parent version), one §3.2 example (PR date "11 Dec" → "11 December 2026", now the same as the PM-approved
+  TST-005/TC-4.10.1) and §15/Changelog. Decisions, components, API contract, data model, catalogue, cost and §11.2 are unchanged
+  from v1, which the tech lead approved on 2026-12-25. No new cost, account, secret, platform setting or change to identity,
+  account deletion or permissions. All checklist items hold; approve.
+
+  '
+checklist:
+- n: 1
+  item: Decisions accepted (tech lead)
+  verdict: true
+  reason: 'D-1 to D-9 are word for word as in v1, which the tech lead approved on 2026-12-25. Each still has a real alternative
+    and its consequences, and none conflicts with CP-005 v2. The changed AC US-4.AC-4 needs no new decision: D-4''s set text
+    is used on the calendar, in previous performance and in PRs, never in the opened workout''s fields. So the opened workout
+    shows 8 and 0 in its fields as CP-005 v2 asks.
+
+    '
+- n: 2
+  item: Every Change proposal acceptance criterion covered (§6 operations + §12)
+  verdict: true
+  reason: 'CP-005 v2 has the same AC ids as v1. §12 lists US-1.AC-1–10, US-2.AC-1–5/8/9, US-3.AC-1/3/7/8/9, US-4.AC-4, US-5.AC-1/4,
+    US-6.AC-1–4, US-7.AC-2, US-8.AC-1–5 and US-9.AC-1–3. The rest are served by §6''s operations (createWorkout, getWorkout,
+    updateWorkout, listPersonalRecords, listExercises, getPreviousPerformance) through x-sdlc-covers in the contract, which
+    did not change. check_architecture.py passed on this version. US-4.AC-4''s new wording is covered by the §12 row (set
+    text, D-4) plus the §3.2 "Fields of a set" row (added-weight field).
+
+    '
+- n: 3
+  item: '§3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)'
+  verdict: true
+  reason: '§3.2 has the rows for the UXD-005 screens (Calendar, its wide layout, Log workout, the Discard, Discard changes,
+    Other unsaved changes and Log out confirmations, Exercise picker, wide Workout, PRs). Texts copied from CP-005 match it:
+    "Log workout"/"Continue workout", "Not saved", "Try again", "Open workout", "Discard workout", "Discard changes", "No
+    workouts this month", "Previous month"/"Next month", "12 reps". US-4.AC-4 v2''s opened workout uses the existing reps
+    and "added weight (kg)" field labels. The one changed example ("11 December 2026") is the same as TST-005/TC-4.10.1.
+
+    '
+- n: 4
+  item: Every business rule and NFR has an implementation and verification (§7, §8)
+  verdict: true
+  reason: '§7 has rows for BR-1 to BR-6 and for the cited CP-001/BR-7 and BR-11. §8 has rows for NFR-1 to NFR-6, each with
+    a verification method, plus the cited CP-001/NFR-7. CP-005 v2 changed no rule or NFR.
+
+    '
+- n: 5
+  item: Cost estimate within the Change proposal's cost NFR
+  verdict: true
+  reason: '§11.1 is unchanged: about $0.02 added a month, so the product stays at about $6.70–7.65, within NFR-6''s $10. No
+    new AWS resource.
+
+    '
+- n: 6
+  item: §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+  verdict: true
+  reason: '§11.2 is unchanged from v1 (approved with that version). It lists Cognito dev with $0, guarded by fixed accounts
+    and no sign-ups, and Lambda/API Gateway/DynamoDB dev at < $0.01. The v2 changes add no test level or service, so there
+    is no new spend to approve.
+
+    '
+- n: 7
+  item: Data files approved by their owner (e.g. PM for product content)
+  verdict: true
+  reason: 'ARCH-005-catalogue.yaml is status approved, approved_by "Tiberiu Gradinariu (PM)", 2026-12-25. It did not change
+    in commit 4635bbc.
+
+    '
+- n: 8
+  item: No open questions remain
+  verdict: true
+  reason: '§14 Q-1 and Q-2 are answered by the tech lead (2026-12-25). This version raises no new question. The open-questions
+    validator passed.
+
+    '
+findings:
+- id: G-1
+  severity: note
+  where: Changelog v2
+  text: 'The v2 row cites Q-TASK-20-2 as the reason for the §3.2 date example. No record of PLAN-005''s Q-TASK-20-2 exists
+    in the repository (only PLAN-001''s of the same name, in the archive). The change is still justified: the example now
+    matches the PM-approved TST-005/TC-4.10.1, and CP-005 gives no date format.
+
+    '
+  fix: None needed. A later version could name TC-4.10.1 as the source of the example as well.
+- id: G-2
+  severity: minor
+  where: §12 row CP-005/US-4.AC-4
+  text: 'Since CP-005 v2, US-4.AC-4 also covers the opened workout''s fields (8 and 0). The §12 row names only COMP-1''s set
+    text (D-4). The fields are COMP-2/COMP-3 and are described in §3.2, so coverage holds, but the row is less complete than
+    the AC.
+
+    '
+  fix: 'Optional, in a later version: add ''COMP-2, COMP-3: the reps and added-weight fields (§3.2)'' to the row.'
+earlier_findings: []
+needs_human: null

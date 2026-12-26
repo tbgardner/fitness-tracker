@@ -16,6 +16,7 @@ import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceResultDto
+import io.github.tbgardner.fitness.shared.api.ProfileDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
@@ -34,6 +35,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.datetime.LocalDate
@@ -42,6 +44,7 @@ import kotlinx.serialization.encodeToString
 import org.jetbrains.compose.resources.getString
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 /*
  * The ui harness of PLAN-005/TASK-5 (TST-005 strategy ui): the app started again on one draft store, sessions of two users on
@@ -152,6 +155,15 @@ sealed interface ApiBehaviour {
 
     /** The request arrives and is never answered. */
     data object NeverAnswers : ApiBehaviour
+
+    /** The request arrives and waits; it is answered as the contract says once the test calls [release] (PLAN-005/TASK-26). */
+    class Held : ApiBehaviour {
+        private val gate = CompletableDeferred<Unit>()
+        suspend fun await() = gate.await()
+        fun release() {
+            gate.complete(Unit)
+        }
+    }
 }
 
 /** One request that reached the fake API. [body] is the request's body as sent, for example a workout as JSON. */
@@ -185,6 +197,9 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
     /** The number of requests that save a workout (createWorkout and updateWorkout). */
     val saveCalls: Int get() = saveRequests.size
 
+    /** The bodies of the requests to delete the account (requestAccountDeletion), as sent. */
+    val deletions = mutableListOf<String>()
+
     /** The workouts the API stored, as the app sent them. */
     val created = mutableListOf<WorkoutInputDto>()
     val updated = mutableListOf<Pair<String, WorkoutInputDto>>()
@@ -210,6 +225,18 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
                     when (how) {
                         ApiBehaviour.NoConnection -> throw kotlinx.io.IOException("no connection")
                         ApiBehaviour.NeverAnswers -> awaitCancellation()
+                        is ApiBehaviour.Held -> {
+                            how.await()
+                            answer(
+                                request.method,
+                                path,
+                                request.url.parameters["from"],
+                                request.url.parameters["to"],
+                                body,
+                                request.url.parameters["before"],
+                                request.url.parameters["excludeWorkoutId"],
+                            )
+                        }
                         is ApiBehaviour.Fails -> respond(
                             """{"code":"${how.code}","message":"${how.message}"}""",
                             how.status,
@@ -249,6 +276,22 @@ class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val reco
                 ),
                 headers = json,
             )
+            path == "/profile" && method == HttpMethod.Get -> respond(
+                ApiJson.encodeToString(
+                    ProfileDto(
+                        userId = "00000000-0000-4000-8000-000000000001",
+                        email = DraftUsers.FIRST_EMAIL,
+                        privacyNoticeVersion = "1",
+                        privacyAcceptedAt = Instant.parse("2026-03-01T10:00:00Z"),
+                    ),
+                ),
+                headers = json,
+            )
+            // requestAccountDeletion: only recorded and answered 202, as the contract says; no account is deleted (PLAN-005/TASK-27)
+            path == "/profile/deletion" && method == HttpMethod.Post -> {
+                deletions += body
+                respond("", HttpStatusCode.Accepted)
+            }
             path == "/personal-records" ->
                 respond(ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records), headers = json)
             path == "/workouts" && method == HttpMethod.Post -> {

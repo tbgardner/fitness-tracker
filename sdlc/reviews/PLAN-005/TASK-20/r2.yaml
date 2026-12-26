@@ -1,0 +1,100 @@
+id: REV-TASK-20-r2
+type: review
+task: PLAN-005/TASK-20
+change_request: "pull request #840"
+commit: "8a22ab49ad088a360496237e2cee51f8e1a5eed0"
+round: 2
+date: 2026-12-26
+packet: "ca0c6e75c96bc8cf1e44051a06ac04371290f1fc91a1fa75ad82d3c8c078b799"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-3.9.1
+      verdict: proven
+      evidence:
+        - "CalendarHeaderUiTest `tst_005_tc_3_9_1 Calendar shows December 2026 with weeks from Monday, arrows for the months and a legend` (CalendarHeaderUiTest.kt:80): FixedTime.DRAFT_NOW, asserts December 2026, weekdays from Mon, 2026-12-07 under Mon, one Previous/Next month control and the legend. Unchanged since r1"
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "calendar example: `tst_005_tc_4_4_1 the selected day on the calendar reads 8 reps ...` (CalendarDayWorkoutsUiTest.kt:167) asserts \"8 reps\" in the group and no × or kg"
+        - "saved-workout example (TST-005 v2, TST-005.yaml:511): CalendarDayWorkoutsUiTest.kt:185-203 asserts reps field \"8\", added-weight field \"0\", no \"8 × 0\" and no \"×\" text, which covers the example's 'no \"× <weight>\" text'. Resolves F-2"
+        - "previous-performance example: CalendarDayWorkoutsUiTest.kt:205-221 asserts exactly \"8 reps\" under the label 'Previous performance set 1'"
+    - id: TC-4.10.1
+      verdict: proven
+      evidence:
+        - "PrListUiTest `tst_005_tc_4_10_1 Back Squat shows weight, reps, score and date, Pull-Up only its reps and date` (PrListUiTest.kt:28): \"5 × 105 kg\", \"Score: 525\", \"22 December 2026\"; Pull-Up \"12 reps\", \"11 December 2026\", no kg, × or Score. Now agrees with ARCH-005 v2 §3.2 ('\"12 reps\" and \"11 December 2026\"')"
+    - id: TC-7.1.2
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest `tst_005_tc_7_1_2 two workouts of one day are listed ...` (CalendarDayWorkoutsUiTest.kt:60): the case's data, the groups \"Workout 07:30\" and \"Workout 18:30\" each with its own exercise and set; opening 18:30 shows Bench Press and not Back Squat"
+    - id: TC-7.1.3
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest `tst_005_tc_7_1_3 a workout of 40 exercises of 3 sets each can be reached by scrolling` (CalendarDayWorkoutsUiTest.kt:107): 40 × 3 distinct set texts, scrolled to the end, every name and set seen"
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest `tst_005_tc_7_2_1 ...` (CalendarDayWorkoutsUiTest.kt:126-159): failWorkoutDetails stays true for the whole test, as the answer to Q-TASK-20-3 asked. Asserts the group of 08:00 with Back Squat and the existing load error (auth_error_unexpected), no \"5 × 100\". After openWorkoutGroup(\"08:00\") it waits for the 'Date and time' field (WorkoutScreens.kt:64) and asserts Back Squat. No assertion on the sets or 'Save workout'. Resolves F-3"
+    - id: TC-8.1.1
+      verdict: proven
+      evidence:
+        - "CalendarHeaderUiTest `tst_005_tc_8_1_1 the left arrow opens November 2026` and `... the right arrow opens January 2027` (CalendarHeaderUiTest.kt:132-140): title between the arrows, the words not drawn, each arrow opens the month of its example row"
+    - id: TC-8.1.2
+      verdict: proven
+      evidence:
+        - "CalendarHeaderUiTest `tst_005_tc_8_1_2 a screen reader reads the two arrow buttons as Previous month and Next month` (CalendarHeaderUiTest.kt:142): one clickable node per label in the merged tree, Previous to the left of Next"
+    - id: TC-8.2.1
+      verdict: proven
+      evidence:
+        - "CalendarHeaderUiTest.kt:162-181: FixedTime.DRAFT_NOW, then goToMonth(2027, 3) with three Next month presses (helper at :60-76, which waits for each month). Asserts \"No workouts this month\", no button inside the empty month, exactly one Log workout button. Resolves F-1"
+    - id: TC-8.3.1
+      verdict: proven
+      evidence:
+        - "CalendarHeaderUiTest.kt:183-206: fixed clock, then the arrows to March 2027. Asserts days 2027-03-01 to 31, weekdays from Monday, \"March 2027\" between the arrows, the legend. Resolves F-1"
+    - id: TC-8.4.1
+      verdict: proven
+      evidence:
+        - "example 2026-03-12: CalendarHeaderUiTest.kt:210-232: wide layout at 1280 × 800, fixed clock, goToMonth(2026, 3) with nine Previous month presses, a workout on 2026-03-08 only. Asserts \"No workouts on this day\", no button inside the Day panel, one Log workout button. Resolves F-1"
+        - "example 2026-12-31: CalendarHeaderUiTest.kt:234-238, the same assertions on the future day with the fixed clock"
+    - id: TC-8.5.1
+      verdict: proven
+      evidence:
+        - "phone: CalendarHeaderUiTest.kt:242-257, 40 exercises, bottom right at every scroll step, \"40 × 110\" clear of the button at the end"
+        - "web 1280 × 800: CalendarHeaderUiTest.kt:259-276, the same in the day panel. Threshold: see F-5"
+  architecture_conformance: []
+  findings:
+    - id: F-5
+      severity: note
+      about: "TC-8.5.1; CalendarDayScreens.kt:179"
+      text: "Carried over from r1. The test reads 'bottom right' as the button's centre in the right 40% and the bottom 25% of the window. The description lists this under SA-7, and the human still has to confirm it."
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: minor
+      about: "CalendarHeaderUiTest.kt:48-50 (class comment)"
+      text: "The class comment still says 'The clock is 2026-12-25 18:05, except in the cases of March 2027 and March 2026, which set it inside that month.' The F-1 fix made this wrong: every test now keeps the fixed clock and reaches March by the arrows."
+      suggestion: "Change the comment to say that the clock is always 2026-12-25 18:05 and that the March months are reached by the arrows."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]
