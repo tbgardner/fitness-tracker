@@ -1,6 +1,7 @@
 package io.github.tbgardner.fitness.acceptance.e2e.support
 
 import com.microsoft.playwright.Page
+import com.microsoft.playwright.TimeoutError
 import io.github.tbgardner.fitness.acceptance.DevStack
 import java.net.URI
 import java.net.http.HttpClient
@@ -51,6 +52,23 @@ fun Visitor.pageAddress(): String = page.url()
 
 /** The browser's network log of this visitor's page, from its first load. */
 fun Visitor.requestLog(): RequestLog = log
+
+/**
+ * The page's API requests, read once each has its answer or after 10 s: a request made just before is still open when the screen is
+ * already shown. One that never gets an answer keeps the status null, for the test to fail on. Waits through the page, because
+ * Playwright hands out the answers only while one of its calls runs.
+ */
+fun Visitor.answeredApiRequests(): List<LoggedRequest> {
+    try {
+        page.waitForCondition(
+            { log.apiRequests().let { requests -> requests.isNotEmpty() && requests.all { it.status != null } } },
+            Page.WaitForConditionOptions().setTimeout(10_000.0),
+        )
+    } catch (_: TimeoutError) {
+        // The caller's assertion tells what is missing.
+    }
+    return log.apiRequests()
+}
 
 /** What a plain HTTP request got: no redirect is followed, so a redirect's status and `Location` can be read. */
 data class PlainResponse(val status: Int, val location: String?, val body: String)

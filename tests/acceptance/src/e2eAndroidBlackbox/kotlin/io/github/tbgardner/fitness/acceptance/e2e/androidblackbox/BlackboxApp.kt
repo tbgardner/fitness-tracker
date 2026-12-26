@@ -219,6 +219,8 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     fun logIn(email: String, password: String) {
         type(ScreenText.EMAIL_FIELD, email)
         type(ScreenText.PASSWORD_FIELD, password)
+        // The keyboard covers "Log in" since the Apple and Google buttons moved the form down: close it first, as signUp does.
+        closeKeyboard()
         press(ScreenText.LOG_IN)
     }
 
