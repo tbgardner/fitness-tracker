@@ -1,7 +1,6 @@
 package io.github.tbgardner.fitness.acceptance.e2e.support
 
 import com.microsoft.playwright.Page
-import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
 import io.github.tbgardner.fitness.acceptance.helper.ProviderAccount
 import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
@@ -72,20 +71,15 @@ fun Visitor.prepareReturningAccount(account: ProviderAccount, exercise: String, 
     seeLoginScreen()
 }
 
-/** Opens today's day on the calendar and checks that [exercise] is shown with its 3 sets of [reps] at [weightKg]. */
-fun Visitor.seeTodaysWorkout(exercise: String, reps: Int, weightKg: Double) {
+/**
+ * Chooses today on the calendar and checks that the workout is shown with [exercise] and its 3 sets of [reps] at [weightKg]. The
+ * browser window has the wide layout, where the group "Day panel" beside the month lists the day's workouts with their sets.
+ */
+fun Visitor.seeTodaysWorkout(exercise: String, reps: Int, weightKg: Int) {
     click(Texts.CALENDAR)
     dayCellOf(today()).first().clickByMouse()
-    choose(exercise)
-    repeat(3) { index ->
-        seeFieldNumber(WorkoutTexts.reps(exercise, index + 1), reps.toDouble())
-        seeFieldNumber(WorkoutTexts.weight(exercise, index + 1), weightKg)
-    }
-}
-
-/** Waits until the field [label] holds the number [expected] ("60" and "60.0" are the same). */
-private fun Visitor.seeFieldNumber(label: String, expected: Double) {
-    val field = field(label)
-    field.waitFor()
-    waitUntil("the field \"$label\" holds $expected") { field.inputValue().trim().toDoubleOrNull() == expected }
+    dayPanel().waitFor()
+    page.getByText(exercise, Page.GetByTextOptions().setExact(true)).first().waitFor()
+    val sets = setTexts(WorkoutSet(reps, weightKg))
+    waitUntil("the 3 sets $reps × $weightKg of $exercise are listed") { sets.count() == 3 }
 }

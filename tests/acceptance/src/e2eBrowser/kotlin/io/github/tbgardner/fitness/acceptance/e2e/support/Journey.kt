@@ -333,6 +333,11 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     /** Not signed in: the login screen is shown, with no navigation entry. */
     fun seeNotSignedIn() {
         seeLoginScreen()
+        assertNoNavigation()
+    }
+
+    /** No navigation entry is shown, as every signed-in screen has: nobody is logged in, whichever screen this is. */
+    fun assertNoNavigation() {
         assertEquals(
             0,
             page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.PROFILE)).count(),
