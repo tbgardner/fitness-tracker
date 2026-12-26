@@ -222,6 +222,42 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         press(ScreenText.LOG_IN)
     }
 
+    /** Waits until the text [text] (exactly) is shown on the screen. */
+    fun see(text: String) {
+        if (!device.wait(Until.hasObject(By.text(text)), TIMEOUT) && !device.wait(Until.hasObject(By.desc(text)), SHORT_TIMEOUT)) {
+            failWithScreen("not shown: $text")
+        }
+    }
+
+    /** Waits until an element whose text or accessibility label contains [part] is shown (a calendar day's merged label, for one). */
+    fun seeLabelContaining(part: String) {
+        val shown = device.wait(Until.hasObject(By.descContains(part)), TIMEOUT) ||
+            device.wait(Until.hasObject(By.textContains(part)), SHORT_TIMEOUT)
+        if (!shown) failWithScreen("no element is labelled with \"$part\"")
+    }
+
+    /** Presses the element whose accessibility label contains [part], as a user taps it. */
+    fun pressLabelContaining(part: String) {
+        retryWhenStale {
+            val element = device.wait(Until.findObject(By.descContains(part)), TIMEOUT)
+                ?: failWithScreen("no element is labelled with \"$part\"")
+            element.click()
+        }
+        device.waitForIdle()
+    }
+
+    /** Whether an element with this text or accessibility label is shown now (no wait). */
+    fun isShown(text: String): Boolean = device.hasObject(By.text(text)) || device.hasObject(By.desc(text))
+
+    /** Whether a field with this label is shown now (no wait). */
+    fun hasField(label: String): Boolean = device.hasObject(fieldSelector(label))
+
+    /** Checks the box with this text, by tapping it as a user does. */
+    fun tick(label: String) {
+        retryWhenStale { find(By.text(label)).click() }
+        device.waitForIdle()
+    }
+
     fun assertLoginScreenShown() {
         find(By.text(ScreenText.LOG_IN))
     }
