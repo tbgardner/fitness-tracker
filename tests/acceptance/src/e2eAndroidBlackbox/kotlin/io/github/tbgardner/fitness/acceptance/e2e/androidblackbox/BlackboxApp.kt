@@ -5,6 +5,7 @@ import android.util.Base64
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -18,6 +19,8 @@ import kotlin.test.fail
 private const val LOG_OUT = "Log out"
 private const val PROFILE = "Profile"
 private const val NAVIGATION_BAR = "Navigation bar"
+private const val KEYBOARD_TIMEOUT = 5_000L
+private const val KEYBOARD_POLL = 200L
 
 /** The texts of the screens (DES-001 §3.2; PLAN-001/TASK-14 Q-TASK-14-1). */
 object ScreenText {
@@ -29,6 +32,19 @@ object ScreenText {
     const val VERIFY_BUTTON = "Verify"
     const val SIGN_UP_BUTTON = "Sign up"
     const val PRIVACY_NOTICE_CHECKBOX = "privacy notice"
+}
+
+/**
+ * Closes the keyboard when it is shown, and waits until it is gone: the back key would leave the screen when it is not shown. The
+ * browser's page needs it too ([ProviderSheet], FLC-086).
+ */
+internal fun UiDevice.closeKeyboard() {
+    fun shown() = executeShellCommand("dumpsys input_method").contains("mInputShown=true")
+    if (!shown()) return
+    executeShellCommand("input keyevent KEYCODE_BACK")
+    val deadline = System.currentTimeMillis() + KEYBOARD_TIMEOUT
+    while (shown() && System.currentTimeMillis() < deadline) Thread.sleep(KEYBOARD_POLL)
+    waitForIdle()
 }
 
 /**
@@ -198,13 +214,30 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 
-    /** Closes the keyboard when it is shown: the back key would leave the screen when it is not. */
-    private fun closeKeyboard() {
-        if (shell("dumpsys input_method").contains("mInputShown=true")) {
-            shell("input keyevent KEYCODE_BACK")
+    /** Closes the keyboard when it is shown. */
+    fun closeKeyboard() = device.closeKeyboard()
+
+    /**
+     * Scrolls the screen down, as a user does, until [selector] is shown: UiAutomator does not see what is below the visible part
+     * (FLC-086). It checks nothing itself: the step that follows looks the element up and fails when it is not there.
+     */
+    private fun scrollDownTo(selector: BySelector) {
+        repeat(SCROLLS) {
+            if (device.wait(Until.hasObject(selector), SHORT_TIMEOUT)) return
+            retryWhenStale { device.findObject(By.pkg(packageName).scrollable(true))?.scroll(Direction.DOWN, SCROLL_PERCENT) }
             device.waitForIdle()
         }
     }
+
+    /** Presses the button [text] of a form: closes the keyboard, which covers the form's lower part, and scrolls down to it. */
+    fun pressInForm(text: String) {
+        closeKeyboard()
+        scrollDownTo(By.text(text))
+        press(text)
+    }
+
+    /** Scrolls down to the field [label] when it is below the visible part of the screen. */
+    fun scrollToField(label: String) = scrollDownTo(fieldSelector(label))
 
     fun signUp(email: String, password: String) {
         press(ScreenText.SIGN_UP_BUTTON)
@@ -244,6 +277,15 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         val shown = device.wait(Until.hasObject(By.descContains(part)), TIMEOUT) ||
             device.wait(Until.hasObject(By.textContains(part)), SHORT_TIMEOUT)
         if (!shown) failWithScreen("no element is labelled with \"$part\"")
+    }
+
+    /**
+     * Waits until the button whose label has the parts [first] and [other] is shown, such as a calendar day and its dot. Android gives
+     * the parts of a button's merged label as nodes inside the button, never as one text (FLC-086); a screen reader reads them together.
+     */
+    fun seeButtonLabelled(first: String, other: String) {
+        val button = By.clickable(true).hasChild(By.desc(first)).hasChild(By.desc(other))
+        if (!device.wait(Until.hasObject(button), TIMEOUT)) failWithScreen("no button is labelled with \"$first\" and \"$other\"")
     }
 
     /** Presses the element whose accessibility label contains [part], as a user taps it. */
@@ -418,6 +460,8 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         private const val STALE_RETRIES = 4
         private const val TYPE_ATTEMPTS = 3
         private const val STALE_WAIT = 300L
+        private const val SCROLLS = 6
+        private const val SCROLL_PERCENT = 0.3f
 
         /** Where a failing step saves the screen; run-android-e2e.sh pulls it (FLC-016). */
         const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"

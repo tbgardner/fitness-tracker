@@ -39,6 +39,9 @@ class ProviderSheet(private val appPackage: String = BlackboxApp.APP_PACKAGE) {
         type(Text.ACCOUNT_ID, form.accountId)
         type(Text.EMAIL, form.email)
         type(Text.ACCESS_CODE, accessCode)
+        // The keyboard covers the page's lower part: on Apple's page, one checkbox longer than Google's, a tap on "Sign in" did not
+        // reach the button (FLC-086).
+        device.closeKeyboard()
         setChecked(Text.EMAIL_IS_VERIFIED, form.emailVerified)
         if (checkbox(Text.HIDE_MY_EMAIL, wait = false) != null) {
             setChecked(Text.HIDE_MY_EMAIL, form.hideEmail)

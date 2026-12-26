@@ -73,7 +73,7 @@ class ProviderSignUpLoginBlackboxE2eTest {
         app.see(ProviderTexts.CALENDAR)
         app.screenshot("TC-1.3.1", "calendar")
         app.logWorkoutOfSets("Barbell Bench Press", sets = 1, reps = 5, weightKg = "60")
-        app.seeLabelContaining("Calendar day ${today()}, ${ProviderTexts.CHEST_DOT}")
+        app.seeDotToday(ProviderTexts.CHEST_DOT)
         app.assertNoPasswordOrCodeAsked()
         app.screenshot("TC-1.3.1", "workout-logged")
     }
@@ -97,7 +97,7 @@ class ProviderSignUpLoginBlackboxE2eTest {
         // Then they are logged in and see the same workout, calendar and PR
         app.assertLoggedIn()
         app.see(ProviderTexts.CALENDAR)
-        app.seeLabelContaining("Calendar day ${today()}, ${ProviderTexts.CHEST_DOT}")
+        app.seeDotToday(ProviderTexts.CHEST_DOT)
         app.screenshot("TC-2.1.1", "calendar-with-workout")
         app.press(ProviderTexts.PRS)
         app.seeLabelContaining("5 × 60")
@@ -124,7 +124,7 @@ class ProviderSignUpLoginBlackboxE2eTest {
         // Then they are logged in and see the same workout, calendar and PR
         app.assertLoggedIn()
         app.see(ProviderTexts.CALENDAR)
-        app.seeLabelContaining("Calendar day ${today()}, ${ProviderTexts.LEGS_DOT}")
+        app.seeDotToday(ProviderTexts.LEGS_DOT)
         app.screenshot("TC-2.2.1", "calendar-with-workout")
         app.press(ProviderTexts.PRS)
         app.seeLabelContaining("5 × 80")
