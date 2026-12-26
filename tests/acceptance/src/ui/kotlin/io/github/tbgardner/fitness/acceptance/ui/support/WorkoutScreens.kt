@@ -26,6 +26,7 @@ import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.allStringResources
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.CreateWorkoutInputDto
 import io.github.tbgardner.fitness.shared.api.ExerciseDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
@@ -135,7 +136,9 @@ class FakeWorkoutApi {
                         request.method == HttpMethod.Get && request.url.encodedPath == "/exercises" ->
                             respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
                         request.method == HttpMethod.Post && request.url.encodedPath == "/workouts" -> {
-                            val input = ApiJson.decodeFromString<WorkoutInputDto>(request.body.toByteArray().decodeToString())
+                            // The app sends the workout's own id with a new workout (ARCH-005 D-1); the fake keeps the content.
+                            val input = ApiJson.decodeFromString<CreateWorkoutInputDto>(request.body.toByteArray().decodeToString())
+                                .let { WorkoutInputDto(it.performedAt, it.exercises) }
                             createdWorkouts += input
                             respond(ApiJson.encodeToString(created(input)), HttpStatusCode.Created, json)
                         }

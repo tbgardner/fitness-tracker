@@ -18,6 +18,7 @@ import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.workout_error_future_date
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.CreateWorkoutInputDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
@@ -139,7 +140,9 @@ class FakeHistoryApi(
                                 headers = json,
                             )
                         path == "/workouts" && request.method == HttpMethod.Post -> {
-                            val input = ApiJson.decodeFromString<WorkoutInputDto>(request.body.toByteArray().decodeToString())
+                            // The app sends the workout's own id with a new workout (ARCH-005 D-1); the fake stores the content as before.
+                            val input = ApiJson.decodeFromString<CreateWorkoutInputDto>(request.body.toByteArray().decodeToString())
+                                .let { WorkoutInputDto(it.performedAt, it.exercises) }
                             created += input
                             respond(ApiJson.encodeToString(createdWorkout(input)), HttpStatusCode.Created, json)
                         }
