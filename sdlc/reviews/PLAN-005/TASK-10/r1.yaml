@@ -1,0 +1,105 @@
+id: REV-TASK-10-r1
+type: review
+task: PLAN-005/TASK-10
+change_request: "pull request #805"
+commit: "33b88fe866108191caa31ce71144ab9e929fce6f"
+round: 1
+date: 2026-12-26
+packet: "16b4acea12b2ce61e985e3962d6a2ea389a45e00656f77bea9ec81a400160a93"
+agents:
+  author: "implementation-test@7 (Claude Code / Claude Sonnet 5.5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []
+  test_cases:
+    - id: TC-2.6.2
+      verdict: proven
+      evidence:
+        - "BodyweightExercisesTest.tst_005_tc_2_6_2_theValidLimitsOfASetAreSaved (BodyweightExercisesTest.kt:41): the five rows of the examples (Back Squat 1/0.01, 100/1000, 5/82.25; Pull-Up 1/0, 100/1000), one workout per row, read back with getWorkout and the exercise id and the single set asserted"
+        - "Prefixed name tst_005_ is needed: TST-002 also has TC-2.6.2"
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "BodyweightExercisesTest.tst_005_tc_4_1_1_theBodyweightExercisesAreListedUnderTheirNewNames (BodyweightExercisesTest.kt:63): listExercises filtered to CATALOGUE; the four new names are asserted present and the three Weighted names absent"
+    - id: TC-4.1.2
+      verdict: proven
+      evidence:
+        - "BodyweightExercisesTest.tst_005_tc_4_1_2_aCustomExerciseWithABodyweightNameIsRefused (BodyweightExercisesTest.kt:74): the four names of the examples"
+        - "support/ExerciseSupport.kt:54 expectDuplicate asserts 409, ErrorCode.DUPLICATE_NAME and DUPLICATE_NAME_MESSAGE (the message for a name that exists already)"
+        - "'Without custom exercises': FixedAccounts.prepare -> resetData (support/FixedAccounts.kt:73)"
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "BodyweightExercisesTest.tst_005_tc_4_2_1_aPullUpWithoutAddedWeightIsSavedWithWeightZero (BodyweightExercisesTest.kt:82): one Pull-Up set 8 reps and weight 0 is saved, then the single exercise weighted-pull-up and its sets == [SetDto(8, 0.0)] are asserted. At this level the API's answer is what is shown (TST-005 strategy), and the comment explains that 'leaves added weight as it is' arrives as 0"
+    - id: TC-4.5.1
+      verdict: proven
+      evidence:
+        - "BodyweightExercisesTest.tst_005_tc_4_5_1_earlierSetsOfTheWeightedExercisesBelongToTheNewNames (BodyweightExercisesTest.kt:95): old-form items put with putOldFormWorkout (support/OldFormItems.kt:57, sets without drop, as the strategy asks) for weighted-pull-up, weighted-chin-up and weighted-dip, 5 x 20, on 2026-12-01 moved to today-24 (TST-005 test_data)"
+        - "Asserts the same id, the new names Pull-Up, Chin-Up and Dip, the set [5 x 20] and the same local date (CP-005/NFR-3)"
+    - id: TC-4.5.2
+      verdict: proven
+      evidence:
+        - "BodyweightExercisesTest.tc_4_5_2_theEarlierSetIsThePreviousPerformanceAndThePrOfPullUp (BodyweightExercisesTest.kt:126): the only set is an old-form Weighted Pull-Up 5 x 20 at today-24"
+        - "Previous performance before now: the workout id, [5 x 20] and the date are asserted. PR: the name Pull-Up, reps 5, weight 20, score 100 and the workout id are asserted"
+        - "A bare name is valid: TC-4.5.2 first appears in TST-005 (sdlc_lib.needs_prefix). See F-1"
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "BodyweightExercisesTest.tst_005_tc_4_7_1_withoutAddedWeightTheSetWithMoreRepsIsThePr (BodyweightExercisesTest.kt:149): Pull-Up 8/0 and 12/0 are the only sets; the PR is asserted as 12 reps, weight 0, the workout of the 12-rep set"
+    - id: TC-4.8.1
+      verdict: proven
+      evidence:
+        - "BodyweightExercisesTest.tst_005_tc_4_8_1_aSetWithAddedWeightBeatsASetWithoutIt (BodyweightExercisesTest.kt:164): Pull-Up 12/0 and 5/10; the PR is asserted as reps 5, weight 10, score 50, the workout of the 5/10 set"
+    - id: TC-4.11.2
+      verdict: proven
+      evidence:
+        - "BodyweightExercisesTest.tst_005_tc_4_11_2_aCustomPullUpAndTheCataloguesPullUpKeepTheirOwnHistory (BodyweightExercisesTest.kt:180): the fixture puts the custom exercise 'Pull-Up' and its 5 x 15 workout of 2026-12-01 (today-24) as old-form items (putOldFormExercise, support/OldFormItems.kt:101), as the strategy requires because the API now refuses the name; the user then logs catalogue Pull-Up 8/0"
+        - "Asserts the custom PR 5 x 15 and the custom previous performance [5 x 15]; the catalogue PR 8 reps with weight 0 (the new workout) and the catalogue previous performance [8 x 0], which is '8 reps' at API level"
+  architecture_conformance:
+    - id: "ARCH-005 §4 D-3"
+      verdict: met
+      evidence:
+        - "BodyweightExercisesTest.kt:25-27 uses the permanent ids weighted-pull-up, weighted-chin-up and weighted-dip under the new names; old-form sets need no migration (TC-4.5.1, TC-4.5.2); weightKg holds the added weight (TC-4.8.1)"
+    - id: "ARCH-005 §11.2"
+      verdict: met
+      evidence:
+        - "Every test uses apiTest with fresh=false (support/ApiUser.kt:70-82): fixed accounts, no sign-up in the tests themselves. See F-2"
+  findings:
+    - id: F-1
+      severity: minor
+      about: TC-4.5.2
+      text: "TC-4.5.2 is the only test in the file with the bare name (tc_4_5_2_…). The other eight start with tst_005_, including TC-4.1.2, which is also new in TST-005. Both forms are valid by check_cases.py and sdlc_lib.needs_prefix, because TST-005 is the first Test design with TC-4.5.2. But the TST-005 ownership text and the task's DoD ask for tests 'named after TST-005 and its case', and commit 93e5ab9 gives no reason for the switch."
+      suggestion: "In a later change to this file, use one form for every case, preferably tst_005_tc_4_5_2_…, so that a future Test design with TC-4.5.2 doesn't make the bare name ambiguous."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "ARCH-005 §11.2; DoD 'No test signs up a user'"
+      text: "The fixed account's key is a hash of the test class and method (support/FixedAccounts.kt:38-55). So the first dev run of these nine new tests signs up nine new fixed accounts per run slot through FixedAccounts.prepare, and later runs reuse them. This is the existing harness pattern of TST-001 (not changed here). The SignUpCap guard applies, and the cost stays inside Cognito's free allowance ($0), but it is not literally 'the fixed accounts that exist'."
+      suggestion: "No change in this task. If the PM wants literally no new accounts, a harness change could let a group of tests share one key."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "contracts/catalogue.yaml"
+      text: "The author notes that contracts/catalogue.yaml still has the Weighted names and no Push-Up. These tests read names from the API, not from that file, so nothing here depends on it. It is for the feature task that updates the catalogue."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
