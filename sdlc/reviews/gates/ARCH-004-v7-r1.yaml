@@ -1,0 +1,69 @@
+id: GATE-ARCH-004-v7-r1
+type: gate
+artifact: ARCH-004
+version: 7
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: architecture@ (sdlc/run revise), Claude Sonnet 5.5
+outcome: approve
+summary: 'v7 changes two lines of v6 (approved): §5.3 AP-6 adds the deletion function as a user when the payload has no Apple
+  id, and §9 IAM gives the deletion function cognito-idp:AdminGetUser on its own stack''s pool. Both match, word for word,
+  the deciding agent''s answer to PLAN-004/TASK-30''s Q-TASK-30-2 (option B), which also said D-6''s text stays. The change
+  serves D-6 ("the stored token is deleted with the account in both cases") and CP-004/NFR-4 and BR-4, adds no cost, account,
+  secret, platform setting, contract or data-model change, and widens no CP-004 or UX design item. It is a read-only grant
+  on the account-deletion path, which hands-off mode leaves to this gate: it is the least privilege that closes the token
+  gap. Everything else of v6 is unchanged (diff 22f7ff6 vs 9f745e6). Approve.'
+checklist:
+- n: 1
+  item: Decisions accepted (tech lead)
+  verdict: true
+  reason: No decision text changed; v6's decisions were approved. The new grant follows D-6 (token deleted with the account
+    in both cases) and is scoped to the stack's own pool, read-only; the rejected alternatives in the Q-TASK-30-2 answer (accept
+    the gap, stop deletion, second token key) would break D-6/NFR-4, US-6.AC-5 or §5.1.
+- n: 2
+  item: Every Change proposal acceptance criterion covered (§6 operations + §12)
+  verdict: true
+  reason: §6 and §12 unchanged from v6, where every CP-004 AC was covered. The change strengthens CP-004/US-6.AC-3 (token
+    gone with the account) without touching US-6.AC-5 (deletion never stopped by Apple).
+- n: 3
+  item: '§3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)'
+  verdict: true
+  reason: §3.2 unchanged; the change has no user-visible text.
+- n: 4
+  item: Every business rule and NFR has an implementation and verification (§7, §8)
+  verdict: true
+  reason: §7 and §8 unchanged. BR-4's and NFR-4's verification (no token item left after a deletion) now has an implementation
+    for the case the API function could not read the identities; the answer's unit tests and CDK grant test are carried by
+    PLAN-004 v8's TASK-30.
+- n: 5
+  item: Cost estimate within the Change proposal's cost NFR
+  verdict: true
+  reason: §11.1 unchanged (≈ $1.30 added, product ≈ $6.70–7.65 of $10). One AdminGetUser per deletion run is a free Cognito
+    admin call; no new resource.
+- n: 6
+  item: §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+  verdict: true
+  reason: §11.2 unchanged; the change adds no paid service and no test level that uses one (unit and CDK tests only).
+- n: 7
+  item: 'Data files approved by their owner (e.g. PM for product content): none in this Architecture'
+  verdict: true
+  reason: 'data_files: [] in the front matter; none added.'
+- n: 8
+  item: No open questions remain
+  verdict: true
+  reason: '§14: Q-1 to Q-12 all answered; v7 adds none. Q-TASK-30-2 is answered (decide.json, option B) and v7 applies exactly
+    that answer.'
+findings:
+- id: G-1
+  severity: minor
+  where: §5.3 AP-8 (used by)
+  text: AP-8's used-by names requestAccountDeletion and the pre-sign-up trigger's refusal as the deleters of Apple's token
+    item, but not the deletion function, which §9 already lets GetItem/DeleteItem those keys and which, per the Q-TASK-30-2
+    answer and v7's changelog, now deletes the item before it removes the account. Pre-existing since v6's §9, made more visible
+    by v7; it does not mislead the task, whose definition of done and §9 say it.
+  fix: In a later version, add 'the deletion function (delete, before the account)' to AP-8's used-by.
+earlier_findings: []
+needs_human: null

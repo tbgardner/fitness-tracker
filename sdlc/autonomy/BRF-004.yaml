@@ -1855,3 +1855,36 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/890
   status: to_confirm
   risk: unsettled question
+- id: D-134
+  at: '2026-12-26T19:17:26Z'
+  kind: gate_approval
+  subject: ARCH-004 v7
+  text: 'approved by the AI gate in place of the tech_lead: v7 changes two lines of v6 (approved): §5.3 AP-6 adds the deletion
+    function as a user when the payload has no Apple id, and §9 IAM gives the deletion function cognito-idp:AdminGetUser on
+    its own stack''s pool. Both match, word for word, the deciding agent''s answer to PLAN-004/TASK-30''s Q-TASK-30-2 (option
+    B), which also said D-6''s text stays. The change serves D-6 ("the stored token is deleted with the account in both cases")
+    and CP-004/NFR-4 and BR-4, adds no cost, account, secret, platform setting, contract or data-model change, and widens
+    no CP-004 or UX design item. It is a read-only grant on the account-deletion path, which hands-off mode leaves to this
+    gate: it is the least privilege that closes the token gap. Everything else of v6 is unchanged (diff 22f7ff6 vs 9f745e6).
+    Approve.'
+  link: sdlc/reviews/gates/ARCH-004-v7-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-30
+- id: D-135
+  at: '2026-12-26T19:18:37Z'
+  kind: gate_approval
+  subject: PLAN-004 v8
+  text: 'approved by the AI gate in place of the tech_lead: v8 changes only the header (version 8, draft, ARCH-004 v6 -> v7,
+    approval cleared), TASK-30''s description and definition of done, and one changelog entry (diff 9f745e6..6bc47fc). The
+    view shows the new version, status and parent. TASK-30 is not merged, so the planning card lets it change. Its new text
+    matches the deciding agent''s answer to Q-TASK-30-2 (option B) and ARCH-004 v7 §5.3 AP-6 and §9. It names the read (AdminGetUser
+    when the payload has no Apple id), the order (token, profile, partition, account last), skipping an account that is already
+    gone, throwing on failure, the grant limited to the stack''s pool, and the three unit tests and the CDK test as checkable
+    done items. No task, case, dependency, coverage or number moved. It adds no cost, account, secret, platform setting or
+    change to the Brief, Change proposal or UX design. It does add a read-only permission on the account-deletion path. Hands-off
+    mode leaves that to this gate, and it is the grant ARCH-004 v7 approved. Approve.'
+  link: sdlc/reviews/gates/PLAN-004-v8-r1.yaml
+  status: to_confirm
+  risk: changed planning documents
+  task: TASK-30
