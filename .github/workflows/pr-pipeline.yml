@@ -105,7 +105,16 @@ jobs:
         env:
           TITLE: ${{ github.event.pull_request.title }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: sdlc/ci/sdlc-change-check.sh "$TITLE" "$(sdlc/ci/pr-base.sh "$BASE_SHA")"
+        # A pull request that brings main into an epic is compared with main: what main added passed this check there, also a
+        # change of the feature folders. Everything the epic itself changes is still checked.
+        run: |
+          base="$(sdlc/ci/pr-base.sh "$BASE_SHA")"
+          if [[ "$GITHUB_BASE_REF" == epic/* ]]; then
+            main="$(git merge-base HEAD origin/main)"
+            git merge-base --is-ancestor "$main" "$base" || base="$main"
+          fi
+          echo "Compared with $base"
+          sdlc/ci/sdlc-change-check.sh "$TITLE" "$base"
       - name: Framework change records a lesson
         if: github.event_name == 'pull_request'
         env:
