@@ -1,0 +1,101 @@
+id: REV-TASK-16-r1
+type: review
+task: PLAN-005/TASK-16
+change_request: "pull request #821"
+commit: "a8f2cf9afcdcafa91b52d80a3bc0b3456ae07d93"
+round: 1
+date: 2026-12-26
+packet: "afd94f6ba7201d2246ec05a68d3cf78696b38432685709d442d1f2cd35dac55a"
+agents:
+  author: "coder@7 (packet 7aa0aea785d028c91aa3f4633c03700e8ded1f98ce35cb08ccbcc4d4887a19e2)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin (iOS) skipped by the pipeline
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra)
+  contract: pass           # part of the Acceptance gate
+  security_scan: "not reported"   # no separate security-scan job in the pipeline results given
+  scope: pass              # Which parts changed; diff only touches app/src (COMP-2/COMP-3), no acceptance tests
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-2.AC-6
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:44 weightOf(text, bodyweight) calls shared isValidWeight(w, bodyweight)"
+        - "WorkoutDraft.kt:66 weightError with the exercise's kind; LogWorkoutScreen.kt:461 bodyweight field named '<exercise> set <n> added weight (kg)'"
+        - "SetRowsUiTest nine tests 'tst_005_tc_2_6_1 ...' pass (re-run locally in headless Chromium)"
+    - id: CP-005/US-2.AC-9
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/Controls.kt:439 PlusButton: filled, outlined box, Role.Button (:449), plus icon drawn (:455)"
+        - "LogWorkoutScreen.kt:381 Add set (label 'Add set to <exercise name>'), LogWorkoutScreen.kt:307 Add exercise"
+        - "SetRowsUiTest 'tst_005_tc_2_9_1 Add set and Add exercise are buttons with a plus icon, and Add set adds an empty set' passes; failed on base 0f51b48"
+    - id: CP-005/US-4.AC-6
+      verdict: met
+      evidence:
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/validation/Validators.kt:84 weight 0 valid only when bodyweight"
+        - "WorkoutDraft.kt:57-59, :114 SetDraft takes entry.exercise.bodyweight; a catalogue or custom non-bodyweight exercise refuses 0"
+        - "SetRowsUiTest 'tst_005_tc_4_6_1 Back Squat with weight 0 shows an error on weight' and 'tst_005_tc_4_6_1 the custom exercise Belt Squat with weight 0 shows an error on weight' pass"
+  test_cases:
+    - id: TC-2.6.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/workouts/SetRowsUiTest.kt:229-271: one test per example (0, 101, 5.5, empty reps; empty, 1000.01, 82.255 weight; Pull-Up 1000.01, 2.255 added weight) with the case's data"
+        - "wrongSet (SetRowsUiTest.kt:211) asserts the named field shows an error, api.saveCalls == 0 and still on the workout screen; Pull-Up field is 'added weight (kg)' (SetRowScreens.kt:46); level ui"
+    - id: TC-2.9.1
+      verdict: proven
+      evidence:
+        - "SetRowsUiTest.kt:384 'tst_005_tc_2_9_1 ...': Back Squat with one set; asserts button shape and plus icon for both, then Add set gives an empty set 2; level ui"
+    - id: TC-4.6.1
+      verdict: proven
+      evidence:
+        - "SetRowsUiTest.kt:423 and :428, both examples (Back Squat, custom Belt Squat): 5 reps, weight 0, save; asserts weight-field error and no save request; level ui"
+  architecture_conformance:
+    - id: CP-005/BR-2
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:44 uses shared Validators.kt:84; reps via shared isValidReps (WorkoutDraft.kt:41); no re-implemented rule"
+    - id: D-3
+      verdict: met
+      evidence:
+        - "Kind comes from ExerciseDto.bodyweight (WorkoutDraft.kt:114) and from the saved workout (WorkoutDraft.kt:177); weightKg holds the added weight; bodyweight sets start at '0' (WorkoutDraft.kt:59)"
+    - id: D-4
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:275 previous performance uses the shared setText (Calculations.kt:127): '5 × 105', '8 reps'"
+    - id: ARCH-005 §3.2 (Log workout headings, fields, buttons)
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:416 'kg' / '+ kg'; :458, :470 fields have no drawn caption, accessibility names via Controls.kt:331; :381 'Add set' with label 'Add set to <exercise name>'"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:381"
+      text: "The drawn text \"Add set\" is a string literal, while \"Add exercise\" and the other screen texts come from ScreenLabels."
+      suggestion: "Add an ADD_SET constant to ScreenLabels next to ADD_EXERCISE and use it."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "DoD: 360 dp"
+      text: "The coder did not measure this. The existing cases TST-002 TC-4.4.1 and TC-4.4.2 (PreviousPerformanceColumnUiTest, 'tst_002_tc_4_4_1 at 360 dp ...' and 'tst_002_tc_4_4_2 ...') check the new row with its number column. Both pass when re-run locally, so the DoD item has evidence."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: ":acceptance:uiTest"
+      text: "Full UI suite compared with base 0f51b48: 27 failures on the base, 24 on the head, and no regression. The fixed ones are the two Pull-Up TC-2.6.1 tests and TC-2.9.1. The remaining failures (TC-2.1.1, 2.2.1, 2.5.2, 2.7.x, 2.8.1, DropSetUiTest, ExerciseCardsUiTest, 7 ProviderButtonsUiTest cases) fail on the base too and belong to other tasks. Pull-Up sets now start with '0'. The empty-set cases TC-2.7.3 and TC-2.8.1, which other tasks implement, rely on this."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
