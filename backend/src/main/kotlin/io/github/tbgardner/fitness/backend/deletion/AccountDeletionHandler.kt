@@ -9,6 +9,7 @@ import io.github.tbgardner.fitness.backend.federation.DynamoDbAppleTokens
 import io.github.tbgardner.fitness.backend.testprovider.DynamoDbUsageStore
 import io.github.tbgardner.fitness.backend.testprovider.MonthlyUsage
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import java.io.InputStream
 import java.io.OutputStream
@@ -49,11 +50,22 @@ private fun productionDeleteAccount(): DeleteAccount {
     val dynamoDb = DynamoDbClient.create()
     val tableName = requireEnv(ENV_TABLE_NAME)
     val counts = System.getenv(ENV_COUNT_TEST_PROVIDER_DELETIONS) == "true"
+    val cognito = CognitoIdentityProviderClient.create()
+    val userPoolId = requireEnv(ENV_USER_POOL_ID)
+    val identities = CognitoAppleIdentities(cognito, userPoolId)
     return DeleteAccount(
         DynamoDbUserData(dynamoDb, tableName),
         if (counts) TestProviderDeletions(MonthlyUsage(DynamoDbUsageStore(dynamoDb, tableName))) else null,
         AppleTokenRemover(DynamoDbAppleTokens(dynamoDb, tableName)::delete),
-        CognitoAccountAdmin(CognitoIdentityProviderClient.create(), requireEnv(ENV_USER_POOL_ID)),
+        // An account that is gone (a repeated run) has no identities to read: skip the step.
+        AppleIdentities {
+            try {
+                identities.appleUserId(it)
+            } catch (e: UserNotFoundException) {
+                null
+            }
+        },
+        CognitoAccountAdmin(cognito, userPoolId),
     )
 }
 

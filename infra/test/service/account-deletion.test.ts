@@ -46,6 +46,8 @@ describe.each(['dev', 'prod'] as const)('account deletion in the %s stack', (env
       .flatMap((p) => p.Properties.PolicyDocument.Statement);
     expect(statements.flatMap((s) => [s.Action].flat()).sort()).toEqual([
       'cognito-idp:AdminDeleteUser',
+      // ARCH-004 §9 (Q-TASK-30-2): Apple's id when the API function could not find it.
+      'cognito-idp:AdminGetUser',
       'dynamodb:BatchWriteItem',
       'dynamodb:DeleteItem',
       // ARCH-004 §9: GetItem on Apple's token items, and in dev PutItem on the stand-in's count (AP-7).
@@ -67,6 +69,10 @@ describe.each(['dev', 'prod'] as const)('account deletion in the %s stack', (env
     expect(conditioned('dynamodb:PutItem')).toEqual(
       stack.testProvider ? [{ 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['TESTPROVIDER#*'] } }] : [],
     );
+    const getUser = statements.filter((s) => s.Action === 'cognito-idp:AdminGetUser');
+    expect(getUser).toHaveLength(1);
+    expect(JSON.stringify(getUser[0].Resource)).toContain(logicalId(stack.identity.userPool));
+    expect(JSON.stringify(getUser[0].Resource)).not.toContain('"*"');
     const secrets = statements.filter((s) => JSON.stringify(s.Action).includes('secretsmanager:'));
     expect(JSON.stringify(secrets.map((s) => s.Resource))).toContain(':secret:fiare/identity/apple-');
     expect(JSON.stringify(secrets.map((s) => s.Resource))).not.toContain('"*"');

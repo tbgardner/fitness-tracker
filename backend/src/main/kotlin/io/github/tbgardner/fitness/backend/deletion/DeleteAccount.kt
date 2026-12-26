@@ -36,21 +36,36 @@ class DeleteAccount private constructor(
     private val accounts: AccountRemover,
     private val usage: DeletionUsageRecorder?,
     private val tokens: AppleTokenRemover?,
+    private val identities: AppleIdentities?,
 ) {
-    constructor(data: UserData, accounts: AccountRemover) : this(data, accounts, null, null)
+    constructor(data: UserData, accounts: AccountRemover) : this(data, accounts, null, null, null)
 
     /** With [usage], which counts the deletion of a stand-in user first (dev only, AP-7). */
-    constructor(data: UserData, usage: DeletionUsageRecorder?, accounts: AccountRemover) : this(data, accounts, usage, null)
+    constructor(data: UserData, usage: DeletionUsageRecorder?, accounts: AccountRemover) : this(data, accounts, usage, null, null)
 
     /** With [tokens] too: Apple's token item goes with the account, and a run that fails is repeated (ARCH-004 D-6). */
     constructor(data: UserData, usage: DeletionUsageRecorder?, tokens: AppleTokenRemover?, accounts: AccountRemover) :
-        this(data, accounts, usage, tokens)
+        this(data, accounts, usage, tokens, null)
+
+    /**
+     * With [identities] too (ARCH-004 AP-6, Q-TASK-30-2): when the payload has no Apple id, the account is read for it. Returns null
+     * from [identities] for an account that is gone. A failed read or delete throws, so that Lambda retries the run.
+     */
+    constructor(
+        data: UserData,
+        usage: DeletionUsageRecorder?,
+        tokens: AppleTokenRemover,
+        identities: AppleIdentities,
+        accounts: AccountRemover,
+    ) : this(data, accounts, usage, tokens, identities)
 
     operator fun invoke(deletion: AccountDeletion) {
         // Before anything is removed and as one idempotent put, so a run that failed and is repeated still counts the unit once.
         usage?.record(deletion)
         // The API function already tried; this is the one that is retried. Idempotent.
-        deletion.appleUserId?.let { tokens?.delete(it) }
+        if (tokens != null) {
+            (deletion.appleUserId ?: identities?.appleUserId(deletion.username))?.let(tokens::delete)
+        }
         data.deleteProfile(deletion.userId)
         data.deleteAll(deletion.userId)
         accounts.delete(deletion.username)

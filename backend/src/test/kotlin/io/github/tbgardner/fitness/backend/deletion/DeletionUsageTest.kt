@@ -98,4 +98,56 @@ class DeletionUsageTest {
         )
         assertEquals(AccountDeletion("sub-2", "u"), AccountDeletion.fromEvent(AccountDeletion("sub-2", "u").toEvent()))
     }
+
+    // Q-TASK-30-2: without an Apple id in the payload, the deletion function reads the account for it.
+    private fun recording(calls: MutableList<String>) = object : UserData {
+        override fun deleteProfile(userId: String) {
+            calls += "profile"
+        }
+
+        override fun deleteAll(userId: String) {
+            calls += "all"
+        }
+    }
+
+    @Test
+    fun aLinkedAccountWithNoIdInThePayloadStillHasItsTokenItemDeletedFirst() {
+        val calls = mutableListOf<String>()
+        val deleteAccount = DeleteAccount(recording(calls), null, { calls += "token $it" }, { "001.linked" }) { calls += "account" }
+
+        deleteAccount(AccountDeletion("sub-1", "Google_1"))
+
+        assertEquals(listOf("token 001.linked", "profile", "all", "account"), calls)
+    }
+
+    @Test
+    fun aFailedIdentityReadThrowsAndDeletesNeitherTheDataNorTheAccount() {
+        val calls = mutableListOf<String>()
+        val deleteAccount = DeleteAccount(recording(calls), null, { calls += "token $it" }, { error("throttled") }) { calls += "account" }
+
+        kotlin.test.assertFailsWith<IllegalStateException> { deleteAccount(AccountDeletion("sub-1", "Google_1")) }
+
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun aFailedTokenDeleteThrowsAndDeletesNeitherTheDataNorTheAccount() {
+        val calls = mutableListOf<String>()
+        val deleteAccount = DeleteAccount(recording(calls), null, { error("unavailable") }, { null }) { calls += "account" }
+
+        kotlin.test.assertFailsWith<IllegalStateException> { deleteAccount(AccountDeletion("sub-1", "u", "001.abc")) }
+
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun aRepeatedRunAfterTheAccountIsGoneDoesNotFail() {
+        val calls = mutableListOf<String>()
+        // The handler's lookup answers null for an account that is gone.
+        val deleteAccount = DeleteAccount(recording(calls), null, { calls += "token $it" }, { null }) { calls += "account" }
+
+        deleteAccount(AccountDeletion("sub-1", "Google_1"))
+
+        assertEquals(listOf("profile", "all", "account"), calls)
+    }
 }

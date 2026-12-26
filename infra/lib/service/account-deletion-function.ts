@@ -61,7 +61,7 @@ export class AccountDeletionFunction extends Construct {
       snapStart: SnapStartConf.ON_PUBLISHED_VERSIONS,
       logGroup: new LogGroup(this, 'LogGroup', { retention: LOG_RETENTION }),
     });
-    this.grantApple();
+    this.grantApple(props.environment.USER_POOL_ID);
     this.alias = new Alias(this, 'LiveAlias', {
       aliasName: 'live',
       version: this.function.currentVersion,
@@ -75,10 +75,20 @@ export class AccountDeletionFunction extends Construct {
    * the Apple key `fiare/identity/apple` and, on the leading key APPLETOKEN#*, reads Apple's token item (it can delete items already).
    * In dev only it also puts the stand-in's `DELETED#` item, on the leading key TESTPROVIDER#* (AP-7).
    */
-  private grantApple() {
+  private grantApple(userPoolId: string | undefined) {
     Secret.fromSecretNameV2(this, 'AppleKey', APPLE_SECRET_NAME).grantRead(this.function);
     const table = environmentTable(this);
     if (table) this.function.addToRolePolicy(appleTokenStatement(table, 'dynamodb:GetItem'));
+    // ARCH-004 §9 (Q-TASK-30-2): finds Apple's id when the API function could not, with AdminGetUser on this stack's pool only.
+    if (userPoolId) {
+      this.function.addToRolePolicy(
+        new PolicyStatement({
+          effect: Effect.ALLOW,
+          actions: ['cognito-idp:AdminGetUser'],
+          resources: [Stack.of(this).formatArn({ service: 'cognito-idp', resource: 'userpool', resourceName: userPoolId })],
+        }),
+      );
+    }
     if (table && Stack.of(this).node.tryFindChild(TEST_PROVIDER_CONSTRUCT_ID)) {
       this.function.addEnvironment(COUNT_TEST_PROVIDER_DELETIONS, 'true');
       this.function.addToRolePolicy(
