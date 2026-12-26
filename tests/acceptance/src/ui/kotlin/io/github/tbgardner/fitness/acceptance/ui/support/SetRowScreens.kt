@@ -4,7 +4,6 @@ package io.github.tbgardner.fitness.acceptance.ui.support
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -17,6 +16,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.tbgardner.fitness.app.resources.Res
@@ -148,16 +148,13 @@ private fun Color.distanceTo(other: Color): Int =
     abs(((red - other.red) * 255).roundToInt()) + abs(((green - other.green) * 255).roundToInt()) +
         abs(((blue - other.blue) * 255).roundToInt())
 
-private fun PixelMap.mostFrequent(): Color {
-    val counts = HashMap<Color, Int>()
-    for (x in 0 until width) for (y in 0 until height) counts[this[x, y]] = (counts[this[x, y]] ?: 0) + 1
-    return counts.maxBy { it.value }.key
-}
-
 /**
- * The control is a button (role button and a click action: "the shape of a button") and draws something besides its words: the
- * plus icon, which has no label of its own (it is drawn, not named; ARCH-005 §3.2). It is read from the pixels: inside the button,
- * away from its border and from the drawn [word], some pixels differ from the button's own colour.
+ * The control looks like a button and draws a plus icon (CP-005/US-2.AC-9; UXD-005 §2: they "look like buttons"). Read from the
+ * pixels of the whole window, so that what is checked is what the user sees:
+ * - shape: the button's leftmost pixels, at the middle of its height (clear of rounded corners), differ from the screen just
+ *   outside its bounds: it has a fill or an outline. A control in the page's own colour has neither;
+ * - icon: only in the two strips that have the height of the drawn [word], beside it and inside the button's padding (never at
+ *   the corners or the edges), at least 8 pixels differ from the strip's own colour. The role of a button is asserted too.
  */
 private fun ComposeUiTest.assertButtonWithPlus(button: SemanticsMatcher, word: String, what: String) {
     assertTrue(reachable(button), "the $what button is on the screen")
@@ -174,18 +171,35 @@ private fun ComposeUiTest.assertButtonWithPlus(button: SemanticsMatcher, word: S
         .map { it.boundsInRoot }
         .firstOrNull { it.left >= box.left - 1 && it.right <= box.right + 1 && it.top >= box.top - 1 && it.bottom <= box.bottom + 1 }
         ?: box
-    val image = interaction.captureToImage().toPixelMap()
-    val own = image.mostFrequent()
-    val inset = 4
+    val image = onRoot().captureToImage().toPixelMap()
+    fun at(x: Float, y: Float): Color = image[x.roundToInt().coerceIn(0, image.width - 1), y.roundToInt().coerceIn(0, image.height - 1)]
+
+    // Shape
+    val middle = (box.top + box.bottom) / 2
+    val screen = at(box.left - 4, middle)
+    val edge = (0..6).map { at(box.left + it, middle) }
+    assertTrue(
+        edge.any { it.distanceTo(screen) > 30 },
+        "$what has the shape of a button: its edge looks like the screen around it (no fill, no outline)",
+    )
+
+    // Icon
     val pad = 3
-    var drawn = 0
-    for (x in inset until image.width - inset) {
-        for (y in inset until image.height - inset) {
-            val px = x + box.left
-            val py = y + box.top
-            val inWords = px >= words.left - pad && px <= words.right + pad && py >= words.top - pad && py <= words.bottom + pad
-            if (!inWords && image[x, y].distanceTo(own) > 60) drawn++
+    val inset = 6f
+    val strips = listOf(
+        (box.left + inset)..(words.left - pad) to (words.top..words.bottom),
+        (words.right + pad)..(box.right - inset) to (words.top..words.bottom),
+    )
+    val drawn = strips.sumOf { (xs, ys) ->
+        if (xs.start >= xs.endInclusive) {
+            0
+        } else {
+            val pixels = (xs.start.roundToInt()..xs.endInclusive.roundToInt()).flatMap { x ->
+                (ys.start.roundToInt()..ys.endInclusive.roundToInt()).map { y -> at(x.toFloat(), y.toFloat()) }
+            }
+            val own = pixels.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+            if (own == null) 0 else pixels.count { it.distanceTo(own) > 60 }
         }
     }
-    assertTrue(drawn >= 8, "$what has a plus icon: only $drawn pixels besides its words and its border differ from the button's colour")
+    assertTrue(drawn >= 8, "$what has a plus icon beside its words: only $drawn pixels there differ from the button's colour")
 }

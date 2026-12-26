@@ -186,7 +186,7 @@ class SetRowsUiTest {
     }
 
     @Test
-    fun `tc_2_5_2 filling set 49 adds an empty set 50`() = runComposeUiTest {
+    fun `tst_005_tc_2_5_2 filling set 49 adds an empty set 50`() = runComposeUiTest {
         // Given Back Squat with 48 filled sets and an empty set 49
         val lift = Lift.BACK_SQUAT
         openApp(DraftApi())
@@ -347,6 +347,8 @@ class SetRowsUiTest {
         val api = DraftApi()
         openApp(api)
         startWorkoutWith(lift, sets)
+        assertEquals("", repsOf(lift, 1), "set 1 has empty reps")
+        if (lift.bodyweight) assertEquals("0", weightOf(lift, 1), "set 1 has added weight 0")
 
         // When the user saves the workout
         saveWorkout()
