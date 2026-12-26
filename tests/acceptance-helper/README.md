@@ -55,11 +55,13 @@ For the e2e cases of TST-004 (social sign-in) the harness drives the stand-in pr
   Apple id) and the six new-user ones (`newuser-<key>`, `user+newuser-<key>@example.com`).
 - **Access code**: `AcceptanceHelper.testProviderAccessCode()`. Against dev the helper reads `fiare/dev/test-provider` (field `accessCode`; secret name in
   `TEST_PROVIDER_SECRET_NAME`) with the test role; the local stand-in makes its own at start. It is a secret: type it, never print it.
-- **Resets** (FLC-077, FLC-078): `AcceptanceHelper.resetProviderNotice(provider, accountId)` puts a notice-step account back to "not accepted" (removes
+- **Resets** (FLC-077, FLC-078, FLC-080): `AcceptanceHelper.resetProviderNotice(provider, accountId)` puts a notice-step account back to "not accepted" (removes
   `custom:privacy_version` and the profile, never the user), and `resetProviderUserData(provider, accountId)` removes its workouts and custom
   exercises, never the user. The notice reset takes only `ProviderAccounts.noticeStep` (new.provider1 with Google, new.apple with Apple); the
-  user-data reset takes `ProviderAccounts.userDataReset`: those two, returning-google with Google and returning-apple with Apple. Both answer 0
-  when the account has no user yet.
+  user-data reset takes `ProviderAccounts.userDataReset`: those two, returning-google with Google, returning-apple with Apple and hidden-apple
+  with Apple. Both answer 0 when the account has no user yet.
+- **Existence** (FLC-080): `AcceptanceHelper.providerUserExists(provider, accountId)` answers whether a new-user account has a user in the pool. It takes
+  only `ProviderAccounts.newUsers` and only reads (AdminGetUser). A deletion on dev is asynchronous: poll it with a bounded timeout.
 - **Build settings** of the dev builds (the deploy workflow and `dev-stack-properties.sh` pass them): `fitness.authDomain` (the sign-in address's host) and
   `fitness.testProviders=true`, which makes the two buttons use `TestApple` and `TestGoogle`. The tests get `acceptance.authDomain` (`DevStack.AUTH_DOMAIN`).
   The prod build gets neither.
@@ -82,7 +84,7 @@ One JVM process, bound to `127.0.0.1` only, holding everything in memory, with n
 | Web app | serves the web app's local build (`app/build/dist/wasmJs/productionExecutable`) |
 | API | runs COMP-6's own router (`apiRouter`, DES-001.openapi.yaml) in-process, against in-memory stores in place of the table and the user pool. An API-Gateway-like layer answers 401/403 for a missing or invalid token or a token without the scope (DES-001 §6) |
 | Cognito | the JSON API actions the COMP-1 client makes: SignUp, ConfirmSignUp, ResendConfirmationCode, InitiateAuth (SRP and refresh), RespondToAuthChallenge, RevokeToken, ForgotPassword, ConfirmForgotPassword. SRP is checked on the server, so a wrong password fails. Codes are stored instead of emailed |
-| Helper | the helper's protocol on port 47613, backed by the same state: `newestCode`, `accountStatus`, `deleteUser`, `logWorkout`, `resetProviderNotice` and the others of `HelperProtocol` |
+| Helper | the helper's protocol on port 47613, backed by the same state: `newestCode`, `accountStatus`, `deleteUser`, `logWorkout`, `resetProviderNotice`, `providerUserExists` and the others of `HelperProtocol` |
 
 The app calls `https://cognito-idp.<region>.amazonaws.com/` and has no setting for another address. The script therefore starts
 Playwright's headless Chromium through a wrapper that adds two flags, `--host-resolver-rules` (that host goes to the stand-in) and
