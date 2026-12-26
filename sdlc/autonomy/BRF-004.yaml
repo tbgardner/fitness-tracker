@@ -1668,3 +1668,16 @@ entries:
   link: sdlc/reviews/gates/FLC-085-v1-r1.yaml
   status: to_confirm
   task: TASK-29
+- id: D-118
+  at: '2026-12-26T18:37:32Z'
+  kind: flc_done
+  subject: FLC-085
+  text: 'marked done by the autonomous run; nobody confirmed its definition of done: infra: npm run build and npm test pass;
+    the test role''s test expects StoreAppleTokenForTriggerCase with its action, resource and condition, and the prod stack
+    still has no test role; ktlintCheck, :shared:jvmTest, :backend:test and :acceptance:compileAcceptanceTests pass without
+    TASK-29''s work; With TASK-29''s branch merged in, the integration source set compiles a call of InboundFederationHandler.handleRequest,
+    and the infra tests pass; sdlc validators pass; After the merge and a dev deployment, TC-1.5.2 on PLAN-004/TASK-29 passes
+    on dev, or fails for another reason than the trigger missing from the test classpath or PutItem being denied; Q-TASK-29-3
+    is closed on PLAN-004/TASK-29''s change request (#890) as resolved by FLC-085'
+  link: '#892 merged (a8a2ea3)'
+  status: to_confirm

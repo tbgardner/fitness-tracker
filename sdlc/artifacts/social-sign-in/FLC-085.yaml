@@ -4,7 +4,7 @@ id: FLC-085
 version: 1
 type: maintenance          # test tooling only: the acceptance tests' classpath and the dev test role; no product change
 title: "Let the integration tests run the inbound federation trigger in the test JVM"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-26: #892 merged (a8a2ea3)
 resolves_questions: [PLAN-004/Q-TASK-29-3]
 origin: >
   PLAN-004/TASK-29's Q-TASK-29-3 (needs_change_in COMP-11, changes_artifact ARCH-004). TST-004's strategy has TC-1.5.2 and TC-6.3.2 call
