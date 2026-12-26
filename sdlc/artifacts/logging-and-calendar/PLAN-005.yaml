@@ -1,21 +1,21 @@
 id: PLAN-005
 type: plan
 title: Fiare — quicker workout logging and a clearer calendar
-version: 1
+version: 2
 status: approved
 parents:
 - id: ARCH-005
-  version: 1
+  version: 2
 - id: TST-005
-  version: 1
+  version: 2
 - id: UXD-005
-  version: 1
+  version: 2
 owner: Tiberiu (tech lead)
 drafted_by: AI (Claude, project thread)
 created: '2026-12-25'
-updated: '2026-12-25'
-approved_by: "Tiberiu Gradinariu (tech lead)"
-approved_at: 2026-12-25
+updated: '2026-12-26'
+approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
+approved_at: 2026-12-26
 milestones:
 - id: MS-1
   name: 'Walking skeleton: rules and API'
@@ -1691,3 +1691,7 @@ changelog:
   date: '2026-12-25'
   author: AI (Claude, project thread)
   change: Initial plan from ARCH-005 v1, TST-005 v1 and UXD-005 v1
+- version: 2
+  date: '2026-12-26'
+  author: AI (Claude, project thread)
+  change: 'Parents ARCH-005, TST-005 and UXD-005 v1 → v2. No change to tasks, scope, coverage, dependencies or numbering.'

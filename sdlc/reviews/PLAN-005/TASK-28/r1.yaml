@@ -1,0 +1,74 @@
+id: REV-TASK-28-r1
+type: review
+task: PLAN-005/TASK-28
+change_request: "pull request #856"
+commit: "0a44b2611649e9abeb63018c5009dc5cefdbeb07"
+round: 1
+date: 2026-12-26
+packet: "713362f4a8bb2dca542799234158447026e544886cb92fd0eafee5c5679a4970"
+agents:
+  author: "implementation-test@7 (packet ce78a968c0c0f7f62bdf3ba7702f7efde7540d44f19e291b220425934d56f72a)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "Acceptance tests (compile all levels, helper, ui)": compiles e2eBrowser and acceptance-android
+  tests: pass              # "Kotlin unit tests", "Acceptance gate (unit, contract, ui, infra)"; the e2e cases run only in the post-deployment run against dev
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)"
+  contract: pass
+  security_scan: pass      # no separate job reported; no secrets in the diff (the fixed-account password is the existing test-data value)
+  scope: pass              # four files, all under tests/acceptance/src (COMP-11); no implementation code
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases:
+    - id: TC-1.1.1
+      verdict: not_proven
+      evidence:
+        - "F-1: the Android row 'closes the mobile app and opens it again' never ends the app's process"
+        - "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/ComeBackE2eTest.kt:92-93 tst_005_tc_1_1_1_afterTheAppIsClosedAndOpenedAgainTheButtonSaysContinueWorkoutAndTheWorkoutIsAsEntered uses app.closeAndOpen()"
+        - "tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/AndroidApp.kt:170-173 closeAndOpen() = ActivityScenario.close() + launch, in the instrumentation's own process"
+        - "PRs row: e2eBrowser ComeBackE2eTest.kt:64-65 and e2eAndroid ComeBackE2eTest.kt:87-90. Proven, with the case's data (Back Squat, 5 × 100 and 5 × 105, 18:05)."
+        - "Browser tab row: e2eBrowser ComeBackE2eTest.kt:68-69 uses closeTabAndLogInAgain (Journey.kt:371: page.close(), a new page in the same context, then a new log-in, per ARCH-005 D-5). Proven."
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "e2eBrowser ComeBackE2eTest.kt:72-105 `tst_005_tc_3_2_1 when the server confirms the save the saving mark goes and the day shows the legs dot and 5 × 100`"
+        - "e2eAndroid ComeBackE2eTest.kt:95-138 tst_005_tc_3_2_1_whenTheServerConfirmsTheSaveTheSavingMarkGoesAndTheDayShowsTheLegsDotAnd5x100"
+        - "It asserts every part of the then: no ', Saving' in the day cell and no 'Saving workout…'; 'Legs dot' in the cell; '5 × 100' in the group 'Workout <HH:mm>'; 'Log workout' enabled and no 'Continue workout'. Data: Back Squat, 5 × 100, the day of the run (TST-005 test_data). Level: e2e. See F-2 on the given."
+  architecture_conformance: []   # the task implements no decision, rule, access pattern or operation
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-1.1.1, Android row 'closes the mobile app and opens it again'; tests/acceptance/src/e2eAndroid/kotlin/io/github/tbgardner/fitness/acceptance/e2e/android/ComeBackE2eTest.kt:93"
+      text: "TST-005's e2e strategy says 'TC-1.1.1 really closes the app'. AndroidApp.closeAndOpen() (AndroidApp.kt:170) only closes the ActivityScenario and starts the activity again. The app's process, which is also the test's process, keeps running, so every in-memory singleton survives. An app that holds drafts in memory only, and never writes them to the no-backup file of ARCH-005 D-5, would pass this test. So the row doesn't prove that the workout survives a real close of the app. The repository already has a harness that ends the app's process from a separate process: e2eAndroidBlackbox/BlackboxApp.kt:59-66 (sendToBackgroundAndEndProcess, openFromLauncher). It is inside COMP-11's paths."
+      suggestion: "Write the Android 'closes the mobile app' row so that the process really ends: in e2eAndroidBlackbox, with Home, then ending the process (am kill or force-stop), then opening the app from the launcher. Assert that the pid differs, as in VerifyYourEmailBlackboxE2eTest. Or give another way that ends the app's process. Keep the PRs row as it is."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-3.2.1 given 'that is being saved'; e2eBrowser ComeBackE2eTest.kt:88, e2eAndroid ComeBackE2eTest.kt:110-115"
+      text: "Neither test checks that the workout was ever shown as being saved before the mark goes. If the calendar appeared only after the server answered (the behaviour before this change), the wait would pass at once and the test would still pass. The case's then holds in that situation too, and seeing a short-lived mark against dev would be flaky. The ui case TC-3.1.1 proves the mark appears, so this is only a weaker given."
+      suggestion: "Optional: record whether ', Saving' or 'Saving workout…' was seen while waiting, and attach it to the evidence (a screenshot or a log line), without failing on it."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "TC-1.1.1 date and time; e2eBrowser ComeBackE2eTest.kt:41, e2eAndroid ComeBackE2eTest.kt:42"
+      text: "The workout is dated '<day of the run> 18:05'. A run before 18:05 local time enters a date and time in the future, against TST-005 test_data ('so that none is in the future'). The workout is never saved, so no refusal is expected. But if the log screen checks the date when the field is left, the case would run in a state it doesn't describe."
+      suggestion: "Use a time that can't be in the future (the day before the run at 18:05), or state the reading as an SA-7 choice and confirm that the date field shows no error."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Android compile"
+      text: "The author couldn't compile the Android tests locally. The pull-request job 'Acceptance tests (compile all levels, helper, ui)' runs ':acceptance-android:assembleDebug' and passed on 0a44b26. Every helper used exists: AndroidApp.kt:170, 193, 222, 350, 356, 362, 400; TestAccount.kt:71. Names follow L-041 (tst_005_tc_…), and fixed accounts are used with no sign-up."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
