@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
@@ -38,9 +39,13 @@ import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.allStringResources
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
+import io.github.tbgardner.fitness.shared.draft.DraftStore
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toInstant
 import org.jetbrains.compose.resources.getString
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -62,12 +67,21 @@ object WindowWidth {
     const val WIDER = 1280
 }
 
+/** The height of the wide cases' window (TST-005 strategy ui: 1280 x 800 dp), with [WindowWidth.WIDER]. */
+object WindowHeight {
+    const val WIDE = 800
+}
+
 /** The fixed time of TST-002 (test_data): today is 2026-12-15, in a time zone that is given with it (D-6). */
 object FixedTime {
     val TODAY: LocalDate = LocalDate(2026, 12, 15)
     val UTC_PLUS_2: TimeZone = TimeZone.of("UTC+2")
 
     /** The clock of a case: always [now]. */
+    /** The clock of TST-005's ui cases: 2026-12-25 18:05, in the zone of this harness's other fixed clocks, UTC+2. */
+    val DRAFT_NOW: Instant = LocalDateTime(2026, 12, 25, 18, 5).toInstant(UTC_PLUS_2)
+    val DRAFT_TODAY: LocalDate = LocalDate(2026, 12, 25)
+
     fun clock(now: Instant): Clock = object : Clock {
         override fun now(): Instant = now
     }
@@ -97,7 +111,8 @@ const val TEST_WINDOW_TAG = "Test window"
  * - [allowWide]: the web entry point's flag (D-4), passed to the app root by [AppUnderTest];
  * - [clock] and [timeZone]: LocalClock and LocalTimeZone (D-6); null leaves the app's own;
  * - [appearance]: the device's light setting (D-3);
- * - [uriHandler]: what opens a link (the sign-up screen's "Read the notice"); null leaves the platform's own.
+ * - [uriHandler]: what opens a link (the sign-up screen's "Read the notice"); null leaves the platform's own;
+ * - [draftStore]: the store of workout drafts (PLAN-005/TASK-5); null gives the app a new in-memory one for this composition.
  */
 fun ComposeUiTest.setAppContent(
     cognito: CognitoClient,
@@ -109,40 +124,65 @@ fun ComposeUiTest.setAppContent(
     appearance: DeviceAppearance = DeviceAppearance.Dark,
     heightDp: Int? = null,
     uriHandler: UriHandler? = null,
+    draftStore: DraftStore? = null,
 ) {
-    setContent {
-        val system = if (appearance == DeviceAppearance.Light) SystemTheme.Light else SystemTheme.Dark
-        val handler = uriHandler ?: LocalUriHandler.current
-        CompositionLocalProvider(LocalSystemTheme provides system, LocalUriHandler provides handler) {
-            if (widthDp == null) {
-                AppUnderTest(cognito, api, allowWide, clock, timeZone)
-            } else {
-                Box(Modifier.fillMaxSize()) {
-                    // Starts at the left edge of the test root: a window wider than the root (1280 dp in a 1024 dp root) is placed
-                    // there, not centred, so that its left part (the rail) can be reached by a click.
-                    val height = heightDp?.let { Modifier.requiredHeight(it.dp) } ?: Modifier
-                    Box(
-                        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).then(height)
-                            .testTag(TEST_WINDOW_TAG),
-                    ) {
-                        AppUnderTest(cognito, api, allowWide, clock, timeZone)
-                    }
+    setContent { AppWindow(cognito, api, widthDp, allowWide, clock, timeZone, appearance, heightDp, uriHandler, draftStore) }
+}
+
+/** What [setAppContent] shows, so that [RestartableApp] can show it again in a new composition. */
+@Composable
+internal fun AppWindow(
+    cognito: CognitoClient,
+    api: FitnessApiClient,
+    widthDp: Int? = null,
+    allowWide: Boolean = false,
+    clock: Clock? = null,
+    timeZone: TimeZone? = null,
+    appearance: DeviceAppearance = DeviceAppearance.Dark,
+    heightDp: Int? = null,
+    uriHandler: UriHandler? = null,
+    draftStore: DraftStore? = null,
+) {
+    val system = if (appearance == DeviceAppearance.Light) SystemTheme.Light else SystemTheme.Dark
+    val handler = uriHandler ?: LocalUriHandler.current
+    CompositionLocalProvider(LocalSystemTheme provides system, LocalUriHandler provides handler) {
+        if (widthDp == null) {
+            AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore)
+        } else {
+            Box(Modifier.fillMaxSize()) {
+                // Starts at the left edge of the test root: a window wider than the root (1280 dp in a 1024 dp root) is placed
+                // there, not centred, so that its left part (the rail) can be reached by a click.
+                val height = heightDp?.let { Modifier.requiredHeight(it.dp) } ?: Modifier
+                Box(
+                    Modifier.wrapContentWidth(Alignment.Start, unbounded = true).requiredWidth(widthDp.dp).then(height)
+                        .testTag(TEST_WINDOW_TAG),
+                ) {
+                    AppUnderTest(cognito, api, allowWide, clock, timeZone, draftStore)
                 }
             }
         }
     }
 }
 
-/** The one place that calls the app root; it passes `allowWide` (D-4). */
+/** The one place that calls the app root; it passes `allowWide` (D-4) and, when a test gives one, the draft store (ARCH-005 D-5). */
 @Composable
-private fun AppUnderTest(cognito: CognitoClient, api: FitnessApiClient, allowWide: Boolean, clock: Clock?, timeZone: TimeZone?) {
-    when {
-        clock != null && timeZone != null ->
-            App(cognitoClient = cognito, apiClient = api, clock = clock, timeZone = timeZone, allowWide = allowWide)
-        clock != null -> App(cognitoClient = cognito, apiClient = api, clock = clock, allowWide = allowWide)
-        timeZone != null -> App(cognitoClient = cognito, apiClient = api, timeZone = timeZone, allowWide = allowWide)
-        else -> App(cognitoClient = cognito, apiClient = api, allowWide = allowWide)
-    }
+private fun AppUnderTest(
+    cognito: CognitoClient,
+    api: FitnessApiClient,
+    allowWide: Boolean,
+    clock: Clock?,
+    timeZone: TimeZone?,
+    draftStore: DraftStore?,
+) {
+    val store = draftStore ?: remember { InMemoryDraftStore() }
+    App(
+        cognitoClient = cognito,
+        apiClient = api,
+        clock = clock ?: Clock.System,
+        timeZone = timeZone ?: TimeZone.currentSystemDefault(),
+        allowWide = allowWide,
+        draftStore = store,
+    )
 }
 
 /** The width of the window the app was given by [setAppContent] with a [WindowWidth], in dp. */

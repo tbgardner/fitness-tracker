@@ -28,6 +28,14 @@ class FakeCognitoClient : CognitoClient {
 
     val calls = mutableListOf<Call>()
 
+    /**
+     * The user id of the session an email gets (PLAN-005/TASK-5: two users on one device). An email without an entry gets
+     * "user-1", as before. The app keys the drafts of a user by this id (ARCH-005 §3.1).
+     */
+    val userIds = mutableMapOf<String, String>()
+
+    private fun userIdOf(email: String) = userIds[email] ?: "user-1"
+
     /** The privacy-notice version each account has stored (the sign-up's `custom:privacy_version`), by email (PLAN-003/TASK-3). */
     private val storedVersions = mutableMapOf<String, String>()
 
@@ -77,7 +85,7 @@ class FakeCognitoClient : CognitoClient {
         calls += Call("confirmSignUpAndSignIn", email, password, code)
         if ((confirmSignUpAndSignInResult as? AuthResult.Success)?.value is AuthSuccess.SignedIn) {
             state.value =
-                SessionState.SignedIn("user-1", email)
+                SessionState.SignedIn(userIdOf(email), email)
         }
         return confirmSignUpAndSignInResult
     }
@@ -94,7 +102,7 @@ class FakeCognitoClient : CognitoClient {
 
     override suspend fun signIn(email: String, password: String): AuthResult<AuthSuccess.SignedIn> {
         calls += Call("signIn", email, password)
-        if (signInResult is AuthResult.Success) state.value = SessionState.SignedIn("user-1", email)
+        if (signInResult is AuthResult.Success) state.value = SessionState.SignedIn(userIdOf(email), email)
         return signInResult
     }
 

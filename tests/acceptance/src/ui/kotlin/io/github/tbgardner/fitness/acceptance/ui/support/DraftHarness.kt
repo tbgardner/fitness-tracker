@@ -1,0 +1,295 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalTime::class)
+
+package io.github.tbgardner.fitness.acceptance.ui.support
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import io.github.tbgardner.fitness.app.resources.Res
+import io.github.tbgardner.fitness.app.resources.allStringResources
+import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
+import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.FitnessApiClient
+import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
+import io.github.tbgardner.fitness.shared.api.WorkoutDto
+import io.github.tbgardner.fitness.shared.api.WorkoutExerciseDto
+import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.api.WorkoutSummaryDto
+import io.github.tbgardner.fitness.shared.auth.CognitoClient
+import io.github.tbgardner.fitness.shared.draft.DraftStore
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.encodeToString
+import org.jetbrains.compose.resources.getString
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+
+/*
+ * The ui harness of PLAN-005/TASK-5 (TST-005 strategy ui): the app started again on one draft store, sessions of two users on
+ * one store, an API fake that answers, fails, has no connection or never answers and counts its requests, the clock at
+ * 2026-12-25 18:05 ([FixedTime.DRAFT_NOW]) and a window of a given size ([WindowWidth], [WindowHeight]).
+ *
+ * The helpers that find controls ([startNewWorkout], [addExercise], [enterSet], [saveWorkout], [openDay], ...) are those of the
+ * other ui support files. They look for words that exist before and after this change (ARCH-005 §3.2 keeps "Log workout",
+ * "Add exercise", "Add set to <exercise>", "<exercise> set <n> reps", "Save workout", "Calendar day <date>"), and none of
+ * them reads a word that only the new app has.
+ */
+
+/** The ids of the two users of a case with two users on one device (ARCH-005 §3.1: drafts are kept per user id). */
+object DraftUsers {
+    const val FIRST_EMAIL = "user@example.com"
+    const val FIRST_ID = "user-1"
+    const val SECOND_EMAIL = "other@example.com"
+    const val SECOND_ID = "user-2"
+    const val PASSWORD = "Lift2026"
+
+    /** A client in which the second email is the second user. */
+    fun cognito(): FakeCognitoClient = FakeCognitoClient().also { it.userIds[SECOND_EMAIL] = SECOND_ID }
+}
+
+/**
+ * The app on one [store] that is started, closed and started again, as a case that "closes and opens the app" needs, and
+ * that two users on one device need (two sessions on one store). The store outlives every composition: closing the app drops
+ * its composition, its in-memory state and its session, not the store.
+ *
+ * The test window is [widthDp] by [heightDp] dp when given (the wide cases: [WindowWidth.WIDER] by [WindowHeight.WIDE]).
+ */
+class RestartableApp(
+    private val test: ComposeUiTest,
+    val store: DraftStore = InMemoryDraftStore(),
+    private val widthDp: Int? = null,
+    private val heightDp: Int? = null,
+    private val allowWide: Boolean = widthDp != null && widthDp >= WindowWidth.WIDE,
+    private val device: DeviceAppearance = DeviceAppearance.Dark,
+) {
+    private class Run(val cognito: CognitoClient, val api: FitnessApiClient, val clock: Clock, val zone: kotlinx.datetime.TimeZone)
+
+    private var running by mutableStateOf<Run?>(null)
+    private var composed = false
+
+    /** Whether the app is open (started and not closed). */
+    val isOpen: Boolean get() = running != null
+
+    /**
+     * Opens the app, a new composition on the same store, with [cognito] (a client that is signed out) and [api]. The time
+     * is [clock] ([FixedTime.DRAFT_NOW] by default) in UTC+2. The string resources are read first (see [startLoggedInApp]).
+     */
+    suspend fun open(cognito: CognitoClient, api: FitnessApiClient, clock: Clock = FixedTime.clock(FixedTime.DRAFT_NOW)) {
+        check(!isOpen) { "the app is open: close it first" }
+        Res.allStringResources.values.forEach { getString(it) }
+        running = Run(cognito, api, clock, FixedTime.UTC_PLUS_2)
+        if (!composed) {
+            composed = true
+            test.setContent {
+                running?.let { run ->
+                    key(run) {
+                        AppWindow(
+                            cognito = run.cognito,
+                            api = run.api,
+                            widthDp = widthDp,
+                            allowWide = allowWide,
+                            clock = run.clock,
+                            timeZone = run.zone,
+                            appearance = device,
+                            heightDp = heightDp,
+                            draftStore = store,
+                        )
+                    }
+                }
+            }
+        }
+        test.waitForIdle()
+    }
+
+    /** Opens the app and logs in as [email]. */
+    suspend fun openAndLogIn(
+        cognito: CognitoClient,
+        api: FitnessApiClient,
+        email: String = DraftUsers.FIRST_EMAIL,
+        clock: Clock = FixedTime.clock(FixedTime.DRAFT_NOW),
+    ) {
+        open(cognito, api, clock)
+        test.logInAs(email, DraftUsers.PASSWORD)
+        test.waitForIdle()
+    }
+
+    /** Closes the app: its composition is dropped, as when the user closes the app or the tab. The store is kept. */
+    fun close() {
+        running = null
+        test.waitForIdle()
+    }
+}
+
+/** What the fake API [DraftApi] does with a request. */
+sealed interface ApiBehaviour {
+    /** Answers as the contract says. */
+    data object Succeeds : ApiBehaviour
+
+    /** Answers with [status] and the contract's error body `{"code", "message"}`. */
+    data class Fails(val status: HttpStatusCode, val code: String, val message: String = code) : ApiBehaviour
+
+    /** No connection: the call fails as one without a network does. */
+    data object NoConnection : ApiBehaviour
+
+    /** The request arrives and is never answered. */
+    data object NeverAnswers : ApiBehaviour
+}
+
+/** One request that reached the fake API. [body] is the request's body as sent, for example a workout as JSON. */
+data class ApiRequest(val method: HttpMethod, val path: String, val body: String)
+
+/**
+ * The API faked from the contract for the cases of PLAN-005 (TST-005 strategy ui): a success, an error, no connection, or no
+ * answer. [behaviour] is what every request gets; [saveBehaviour], when set, is what createWorkout and updateWorkout get
+ * instead, so that a case can have a calendar that loads and a save that fails or hangs. Tests change both between steps.
+ * Every request is counted, also one that fails or never gets an answer.
+ *
+ * On a success createWorkout and updateWorkout store the workout, so that the calendar lists it; the exercises are those of
+ * [FakeExercises]; [workouts] and [records] are what the calendar and the PR screen read.
+ */
+class DraftApi(val workouts: MutableList<WorkoutDto> = mutableListOf(), val records: MutableList<PersonalRecordDto> = mutableListOf()) {
+    var behaviour: ApiBehaviour = ApiBehaviour.Succeeds
+    var saveBehaviour: ApiBehaviour? = null
+
+    /** Every request, in the order it arrived. */
+    val requests = mutableListOf<ApiRequest>()
+
+    /** The requests that save a workout: createWorkout (POST /workouts) and updateWorkout (PUT /workouts/<id>). */
+    val saveRequests: List<ApiRequest> get() = requests.filter { isSave(it.method, it.path) }
+
+    val createCalls: Int get() = requests.count { it.method == HttpMethod.Post && it.path == "/workouts" }
+    val updateCalls: Int get() = requests.count { it.method == HttpMethod.Put && it.path.startsWith("/workouts/") }
+
+    /** The number of requests that save a workout (createWorkout and updateWorkout). */
+    val saveCalls: Int get() = saveRequests.size
+
+    /** The workouts the API stored, as the app sent them. */
+    val created = mutableListOf<WorkoutInputDto>()
+    val updated = mutableListOf<Pair<String, WorkoutInputDto>>()
+
+    private val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+
+    private fun isSave(method: HttpMethod, path: String) =
+        (method == HttpMethod.Post && path == "/workouts") || (method == HttpMethod.Put && path.startsWith("/workouts/"))
+
+    fun client(): FitnessApiClient = FitnessApiClient(
+        baseUrl = "https://api.example.com",
+        tokenProvider = AccessTokenProvider { "fake-access-token" },
+        // The test and the app share the browser's one thread, and the helpers never yield it: the fake answers on the calling
+        // coroutine, so the answer is there when waitForIdle() returns (as in FakeWorkoutApi).
+        engine = MockEngine(
+            MockEngineConfig().apply {
+                dispatcher = Dispatchers.Unconfined
+                addHandler { request ->
+                    val path = request.url.encodedPath.trimEnd('/')
+                    val body = request.body.toByteArray().decodeToString()
+                    requests += ApiRequest(request.method, path, body)
+                    val how = (if (isSave(request.method, path)) saveBehaviour else null) ?: behaviour
+                    when (how) {
+                        ApiBehaviour.NoConnection -> throw kotlinx.io.IOException("no connection")
+                        ApiBehaviour.NeverAnswers -> awaitCancellation()
+                        is ApiBehaviour.Fails -> respond(
+                            """{"code":"${how.code}","message":"${how.message}"}""",
+                            how.status,
+                            json,
+                        )
+                        ApiBehaviour.Succeeds -> answer(
+                            request.method,
+                            path,
+                            request.url.parameters["from"],
+                            request.url.parameters["to"],
+                            body,
+                        )
+                    }
+                }
+            },
+        ),
+    )
+
+    private fun MockRequestHandleScope.answer(
+        method: HttpMethod,
+        path: String,
+        from: String?,
+        to: String?,
+        body: String,
+    ): io.ktor.client.request.HttpResponseData {
+        val id = path.removePrefix("/workouts/").takeIf { path.startsWith("/workouts/") }
+        return when {
+            path == "/exercises" -> respond(ApiJson.encodeToString(FakeExercises.all), headers = json)
+            path.endsWith("/previous-performance") -> respond("""{"previous":null}""", headers = json)
+            path == "/personal-records" ->
+                respond(ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records), headers = json)
+            path == "/workouts" && method == HttpMethod.Post -> {
+                val input = ApiJson.decodeFromString<WorkoutInputDto>(body)
+                created += input
+                val workout = stored(NEW_ID, input)
+                workouts += workout
+                respond(ApiJson.encodeToString(workout), HttpStatusCode.Created, json)
+            }
+            path == "/workouts" && method == HttpMethod.Get -> {
+                val range = LocalDate.parse(from!!)..LocalDate.parse(to!!)
+                val inRange = workouts.filter { it.localDate in range }.sortedBy { it.performedAt.instant }
+                respond(
+                    ApiJson.encodeToString(ListSerializer(WorkoutSummaryDto.serializer()), inRange.map(::summary)),
+                    headers = json,
+                )
+            }
+            id != null && method == HttpMethod.Get ->
+                workouts.firstOrNull { it.id == id }?.let { respond(ApiJson.encodeToString(it), headers = json) }
+                    ?: respond("""{"code":"NOT_FOUND","message":"no such workout"}""", HttpStatusCode.NotFound, json)
+            id != null && method == HttpMethod.Put -> {
+                val input = ApiJson.decodeFromString<WorkoutInputDto>(body)
+                updated += id to input
+                val workout = stored(id, input)
+                val at = workouts.indexOfFirst { it.id == id }
+                if (at >= 0) workouts[at] = workout
+                respond(ApiJson.encodeToString(workout), headers = json)
+            }
+            id != null && method == HttpMethod.Delete -> {
+                workouts.removeAll { it.id == id }
+                respond("", HttpStatusCode.NoContent)
+            }
+            else -> respond("[]", headers = json)
+        }
+    }
+
+    private fun stored(id: String, input: WorkoutInputDto) = WorkoutDto(
+        id = id,
+        performedAt = input.performedAt,
+        localDate = input.performedAt.localDate,
+        exercises = input.exercises.map { entry ->
+            val exercise = FakeExercises.all.first { it.id == entry.exerciseId }
+            WorkoutExerciseDto(entry.exerciseId, entry.sets, exercise.name, exercise.mainMuscleGroup)
+        },
+        createdAt = input.performedAt.instant,
+        updatedAt = input.performedAt.instant,
+    )
+
+    private fun summary(workout: WorkoutDto) = WorkoutSummaryDto(
+        id = workout.id,
+        performedAt = workout.performedAt,
+        localDate = workout.localDate,
+        mainMuscleGroups = workout.exercises.map { it.mainMuscleGroup }.distinct().sortedBy { it.ordinal },
+        exerciseNames = workout.exercises.map { it.exerciseName },
+    )
+
+    private companion object {
+        const val NEW_ID = "7c1f0c5e-0b8e-4c52-9a3f-2f6b1f0c5e05"
+    }
+}
