@@ -1,0 +1,41 @@
+id: GATE-FLC-083-v1-r1
+type: gate
+artifact: FLC-083
+version: 1
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (sdlc/run flc)
+outcome: approve
+summary: 'Checked the record against conventions FLC rules 1-7 and the Gates table, and its change (git diff origin/main...HEAD)
+  as the review agent would. The record is a maintenance change with no artifact or feature changes; every eligibility check
+  holds. The diff is one added call, seeSignUpScreen(), plus a comment naming FLC-083, in openSignUpScreen of SignUpLoginJourney.kt,
+  exactly as the record''s change says, inside acceptance_tests / acceptance_support. It adds a wait and removes no step or
+  assertion, so no test checks less than its case. :acceptance:compileE2eBrowserKotlinJvm and ktlintCheck pass here. No cost,
+  account, secret, production, identity or data change. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: origin / definition_of_done item 4
+  text: 'The cause on dev is not confirmed: the record says so itself, and the same dev run had stand-in sign-in integration
+    cases failing too. Definition of done item 4 allows for that ("or fails for another reason"), so it can be met; the Android
+    leg of TC-1.3.1 stays red until PLAN-004/TASK-33, as the record and its follow_up state.
+
+    '
+  fix: None needed in this record.
+- id: G-2
+  severity: note
+  where: task.change / SignUpLoginJourney.kt openSignUpScreen
+  text: 'seeSignUpScreen() waits for the PRIVACY_NOTICE text, which seeLoginScreenNotSignUp() (ProviderJourney.kt:92) already
+    treats as absent on the login screen, so it does tell the two screens apart. The comment calls it the checkbox; the wait
+    is on the notice text. Harmless.
+
+    '
+  fix: None needed.
+earlier_findings: []
+needs_human: null

@@ -4,7 +4,7 @@ id: FLC-083
 version: 1
 type: maintenance          # one wait in the browser tests' support code; no product change
 title: "Wait for the sign-up screen before the browser tests choose a provider"
-status: draft              # draft | in_review | approved | done | rejected
+status: approved              # draft | in_review | approved | done | rejected
 resolves_questions: [PLAN-004/Q-TASK-21-901]
 origin: >
   PLAN-004/TASK-21's Q-TASK-21-901, found by sdlc/run: on dev, on main at 4486833 (run 51949507034), both tests of TC-1.3.1 fail, the
@@ -89,7 +89,7 @@ follow_up:                   # not part of this record's task
   - "The local stand-in (tests/acceptance-helper, COMP-11) has no notice step: getProfile answers 500 for a provider account. Until it has one, the notice-step cases can't pass locally."
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
   # pm: not needed for maintenance
 
 links:
