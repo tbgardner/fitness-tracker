@@ -159,3 +159,36 @@ entries:
     check_test.py passes: 89 cases, 61/61 ACs, 89/89 automated. Verdict: approve.'
   link: sdlc/reviews/gates/TST-005-v2-strategy-r1.yaml
   status: to_confirm
+- id: D-16
+  at: '2026-12-26T14:47:03Z'
+  kind: decision
+  subject: PLAN-005 v2 (Q-2)
+  text: 'Contract tests, app and tests change together with the shared models. Options: (a) one task brings the contract copy
+    (TASK-2) and each later task moves its own tests; (b) one large task changes all. — Decided by the agent (to confirm):
+    (a), as PLAN-004 did (its Q-4). Why: (b) is more than one review can hold.'
+  link: sdlc/artifacts/logging-and-calendar/PLAN-005.yaml
+  status: to_confirm
+- id: D-17
+  at: '2026-12-26T14:47:03Z'
+  kind: decision
+  subject: PLAN-005 v2 (Q-3)
+  text: 'From TASK-12 on the backend renames the three weighted exercises, while the workout screen allows weight 0 only from
+    TASK-16 on. Options: (a) accept this on dev for the tasks in between; (b) hold the catalogue back until the screens are
+    ready. — Decided by the agent (to confirm): (a). Why: production is deployed only after TASK-34, and (b) would leave the
+    integration cases without their data.'
+  link: sdlc/artifacts/logging-and-calendar/PLAN-005.yaml
+  status: to_confirm
+- id: D-18
+  at: '2026-12-26T14:47:03Z'
+  kind: gate_approval
+  subject: PLAN-005 v2
+  text: 'approved by the AI gate in place of the tech_lead: PLAN-005 v2 is a parents-only revision: ARCH-005, TST-005 and
+    UXD-005 v1 → v2, after CP-005 v2 changed US-4.AC-4 (an opened workout shows a bodyweight set in its fields). All three
+    parents are approved at v2 (ARCH-005 and the TST-005 strategy by the AI gate, the TST-005 cases and UXD-005 by the PM).
+    I compared the parents'' v1→v2 diffs with the plan. No task''s content has to change: TC-4.4.1 (new example) stays with
+    TASK-23, which comes after the set fields of TASK-16 through TASK-18 → TASK-17 → TASK-16; TC-1.1.3 (new given) stays with
+    TASK-29; the new §3.2 example of the PR row reaches TASK-24 through its context. The test tasks that write those cases
+    (TASK-20, TASK-25) are not merged yet, so no merged task needs a follow-up. check_plan.py passes (89/89 cases, 61/61 ACs,
+    6/6 ops, APs, BRs, NFRs and COMPs). One minor finding about the changelog entry. Verdict: approve.'
+  link: sdlc/reviews/gates/PLAN-005-v2-r1.yaml
+  status: to_confirm
