@@ -1,0 +1,83 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-005/TASK-31's Q-TASK-31-1.
+
+id: FLC-077
+version: 1
+type: maintenance          # one acceptance test adapted to the approved UXD-005 and ARCH-005; no product or infrastructure change
+title: "Leave the unsaved-changes texts out of the message comparison of tc_10_1_2"
+status: approved              # draft | in_review | approved | done | rejected
+resolves_questions: [PLAN-005/Q-TASK-31-1]
+origin: >
+  PLAN-005/TASK-31's Q-TASK-31-1 (needs_change_in acceptance_tests): tc_10_1_2 in EditWorkoutUiTest.kt (TST-001/TC-10.1.2) compares
+  every text that appears after typing 101 reps and pressing "Save workout" in a saved workout with those in a new one. With TASK-31,
+  the first change to a saved workout also brings up the line "This workout has unsaved changes." and "Discard changes", so the
+  comparison fails. The approved artifacts ask for both texts: UXD-005 v2 §3 (Saved workout with unsaved changes) and §5, ARCH-005 v2
+  §3.2, for CP-005/US-1.AC-5. They are no messages of the blocked save, which is what the case compares.
+  The human's answer is option A: the test subtracts those two texts from editRepsMessages, every other line and assertion stays, and
+  the app keeps the UXD-005 §3 behaviour.
+
+  The answer names the constant UnsavedChangesTexts.DISCARD_CHANGES, "or the literal if the object's name differs". The object in
+  support/UnsavedChangesScreens.kt is called UnsavedTexts, so the change uses the literal "Discard changes", and needs no import.
+
+  Measured with `./gradlew :acceptance:wasmJsBrowserTest --tests '*EditWorkoutUiTest*'` (Playwright's headless Chromium 159).
+  (1) TASK-31's commit 67599e5, which is based on epic/BRF-005 at da9f702, test unchanged: tc_10_1_2 fails with "101 reps gives the
+  same messages when logging and when editing. Expected <[]>, actual <[This workout has unsaved changes., Discard changes]>"; the
+  other two cases of the class pass. (2) The same commit with this change, in a local copy that was not pushed: all three pass.
+  (3) epic/BRF-005 at da9f702 with this change, without TASK-31: all three pass; the two texts are not there, so nothing is subtracted.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: [TST-001/TC-10.1.2]   # its given, when and then don't change
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the two texts are UXD-005 §3 and ARCH-005 §3.2, already approved
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one expression in one test
+
+artifact_changes: []
+
+task:
+  id: FLC-077/TASK-1
+  title: "Leave the unsaved-changes texts out of the message comparison of tc_10_1_2"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # acceptance tests, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TST-001/TC-10.1.2]
+  writes_tests: []
+  components: [acceptance_tests]
+  context:
+    - "UXD-005 §3 and §5"
+    - "ARCH-005 §3.2"
+    - "CP-001/US-10.AC-1 and CP-005/US-1.AC-5"
+    - "PLAN-005/TASK-31"
+  change: >
+    One file, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/history/EditWorkoutUiTest.kt, in tc_10_1_2.
+    1. The closing brace of `val editRepsMessages = newMessagesAfter { … }` becomes
+    `} - setOf("This workout has unsaved changes.", "Discard changes")`.
+    2. One comment line above that statement says why: any unsaved change to a saved workout brings up the two texts (UXD-005 §3).
+    Every other line stays: the test's name, `assertEquals(logRepsMessages, editRepsMessages, …)`, the fieldShowsError and
+    updateCalls checks and both FUTURE_DATE checks. logRepsMessages is not filtered. Nothing else changes.
+  definition_of_done:
+    - "tc_10_1_2 passes on epic/BRF-005 without TASK-31's work"
+    - "With TASK-31's work, tc_10_1_2 failed before the change and passes after it"
+    - "No assertion of tc_10_1_2 is changed or removed"
+    - "Lint and sdlc validators pass"
+    - "With this change merged into TASK-31's branch, its agent reruns tc_10_1_2 together with its own cases, and tc_10_1_2 passes"
+    - "Q-TASK-31-1 is closed on PLAN-005/TASK-31's change request as resolved by FLC-077"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

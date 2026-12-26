@@ -1,0 +1,56 @@
+id: GATE-FLC-077-v1-r2
+type: gate
+artifact: FLC-077
+version: 1
+part: null
+round: 2
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Second reviewer, because the change touches an existing acceptance test. I checked FLC-077 v1 again on my own against
+  the Fast lane rules, the fastlane card and the gate table, with its change (git diff origin/epic/BRF-005...HEAD: the record
+  and one file, EditWorkoutUiTest.kt, in acceptance_tests). The diff is exactly the record''s `change`: one comment line and
+  `- setOf("This workout has unsaved changes.", "Discard changes")` on editRepsMessages in tc_10_1_2. I compared the test
+  with its approved case TST-001/TC-10.1.2 (given a saved workout; when 101 reps or tomorrow''s date; then saving is blocked
+  with the same messages as when logging) and with what it checked before: every assertion stays, and the subtraction removes
+  only two texts that ARCH-005 §3.2 and UXD-005 §3/§5 require for any unsaved change to a saved workout, not messages of the
+  save. The test checks no less. No security, stored-data, cost, account or secret impact. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: EditWorkoutUiTest.kt:78-81, tc_10_1_2
+  text: 'Does the test check less than before? No. newMessagesAfter (support/HistoryScreens.kt:316) returns the Set<String>
+    of non-clickable texts that appeared during the action; the change removes exactly two fixed strings from that set. Any
+    other text the blocked save shows on the edit screen (an error under the field, a different or extra message) still reaches
+    `assertEquals(logRepsMessages, editRepsMessages, ...)` (line 105), so a difference between editing and logging still fails
+    the case. The fieldShowsError and both updateCalls == 0 checks and both FUTURE_DATE checks are unchanged. Neither text
+    can be a message of a blocked save: ARCH-005 §3.2 lines 78 and 80 give them as the edit draft''s heading and its button,
+    character for character. logRepsMessages is left unfiltered; the new-workout screen uses "Discard workout", so if it ever
+    showed either text the case would fail, never pass falsely.
+
+    '
+  fix: none needed
+- id: G-2
+  severity: note
+  where: FLC-077 eligibility and task
+  text: 'Maintenance type is right: no story, API, data model, component, NFR or constitution change, size S, one test file
+    in acceptance_tests, review two_ai. The change follows the human''s answer to PLAN-005/Q-TASK-31-1 (option A), including
+    its own fallback to the literal because the support object is UnsavedTexts. The changed comment line is 138 characters,
+    inside .editorconfig''s max_line_length 140. The definition of done can be met; its last two items fall to TASK-31''s
+    change request.
+
+    '
+  fix: none needed
+earlier_findings:
+- id: GATE-FLC-077-v1-r1/G-1
+  resolved: true
+  evidence: A note, no fix asked; I confirm it independently in G-1 above.
+- id: GATE-FLC-077-v1-r1/G-2
+  resolved: true
+  evidence: 'A note, no fix asked; confirmed: UnsavedTexts in support/UnsavedChangesScreens.kt, line length 138.'
+needs_human: null

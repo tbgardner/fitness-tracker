@@ -426,3 +426,20 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/897
   status: to_confirm
   risk: sensitive code
+- id: D-37
+  at: '2026-12-26T19:46:31Z'
+  kind: gate_approval
+  subject: FLC-077 v1
+  text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, because the change touches an existing acceptance
+    test. I checked FLC-077 v1 again on my own against the Fast lane rules, the fastlane card and the gate table, with its
+    change (git diff origin/epic/BRF-005...HEAD: the record and one file, EditWorkoutUiTest.kt, in acceptance_tests). The
+    diff is exactly the record''s `change`: one comment line and `- setOf("This workout has unsaved changes.", "Discard changes")`
+    on editRepsMessages in tc_10_1_2. I compared the test with its approved case TST-001/TC-10.1.2 (given a saved workout;
+    when 101 reps or tomorrow''s date; then saving is blocked with the same messages as when logging) and with what it checked
+    before: every assertion stays, and the subtraction removes only two texts that ARCH-005 §3.2 and UXD-005 §3/§5 require
+    for any unsaved change to a saved workout, not messages of the save. The test checks no less. No security, stored-data,
+    cost, account or secret impact. Approve.'
+  link: sdlc/reviews/gates/FLC-077-v1-r2.yaml
+  status: to_confirm
+  risk: changed tests
+  task: TASK-31
