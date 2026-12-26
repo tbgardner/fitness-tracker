@@ -80,7 +80,7 @@ Only the rows this change adds or changes. Every other screen and word of ARCH-0
 | Log in, Sign up | Cancelled message (string resource `auth_error_provider_cancelled`) | A line saying the sign-in was cancelled, shown on the screen the user started from ([CP-004/US-4.AC-3](CP-004.md#us-4-ac-3)); the tests compare with the resource's value |
 | Log in, Sign up | Failed message (`auth_error_provider_failed`) | A line saying the sign-in failed and to try again or to use email and password ([CP-004/US-4.AC-4](CP-004.md#us-4-ac-4)) |
 | Sign up | Account-exists message (`auth_error_account_exists`) | The existing line, with "Log in" and "Forgot password" as today, and a sentence that the Apple and Google buttons can be used ([CP-004/US-4.AC-6](CP-004.md#us-4-ac-6)) |
-| Signing in (after the provider page, while the code is traded) | Heading | "Signing you in" |
+| Signing in (after the provider page, while the code is traded), and the sign-in start page `/sign-in-start.html` before it ([D-11](#d-11)) | Heading | "Signing you in" |
 | Notice step | Heading | "One more step" |
 | Notice step | Checkbox | "I accept the privacy notice" (Change proposal, [CP-001/US-1.AC-2](../../archive/fitness-tracker/CP-001.md#us-1-ac-2), unchanged) |
 | Notice step | Link under the checkbox | "Read the notice" (unchanged) |
@@ -239,7 +239,7 @@ Full contract in `ARCH-004.openapi.yaml`, a delta on the product's contract (ope
 | [CP-004/NFR-3](CP-004.md#nfr-3) | The conditions of [D-3](#d-3) (confirmed and verified on both sides; unconfirmed dropped; unverified provider email refused) | Named integration cases for [CP-004/US-3.AC-4](CP-004.md#us-3-ac-4) and its reverse, and two review agents |
 | [CP-004/NFR-4](CP-004.md#nfr-4) | Pool, secrets, stand-in and the token item in eu-central-1; only the certificate of the sign-in address is in us-east-1, without user data ([D-2](#d-2)); mapping of [D-2](#d-2); Apple's refresh token only to end Apple's access, deleted with the account ([D-6](#d-6)) | CDK assertion tests on the region of every new resource, with the edge stacks' certificates as the one exception; the attribute-list test of [CP-004/US-1.AC-5](CP-004.md#us-1-ac-5); a check of the stored token after a deletion and after a refused sign-in |
 | [CP-004/NFR-5](CP-004.md#nfr-5) | The buttons are 48 dp or taller, labelled, and follow the providers' button rules; the notice step reuses the existing checkbox (§3.2) | The automated accessibility scan on every UI run; manual design review against the providers' rules before release |
-| [CP-004/NFR-6](CP-004.md#nfr-6) | One redirect and one token call after the provider's page ([D-1](#d-1)); the notice step is one screen; no cold start on the path of the first screens beyond the existing API function's | Timed manual test at acceptance, once per provider (real accounts) |
+| [CP-004/NFR-6](CP-004.md#nfr-6) | Two redirects before the provider's page, which end the old session ([D-11](#d-11), estimated under a second); one redirect and one token call after it ([D-1](#d-1)); the notice step is one screen; no cold start on the path of the first screens beyond the existing API function's | Timed manual test at acceptance, once per provider (real accounts) |
 | [CP-004/NFR-7](CP-004.md#nfr-7) | One flow on every client ([D-1](#d-1), [D-7](#d-7)) | Device and browser matrix with the stand-in on web and Android; real accounts by hand on iOS (§10.2) |
 
 ## 9. Security
@@ -358,14 +358,14 @@ Prices as known when drafting, not read from AWS today ([Q-8](#q-8)); without VA
 | <a id="q-12"></a>Q-12 | (raised by TC-7.1.1 on dev) After a log-out, "Continue with Apple" signs the same person in again with no page of the provider, because Cognito's own browser session is left. Should logging out of Fiare end it? Options: (a) yes, on the web and the phones; (b) leave it and change the test. | AI (Claude, project thread) | [D-11](#d-11), §9 | answered | (a): after a log-out the next sign-in goes back to Google or Apple. (Tiberiu Gradinariu, 2026-12-26) How, decided by the agent (to confirm): the old session is ended at the start of the next sign-in, not at the log-out. Why: one way for all three platforms, and no browser sheet opens on the phones when the user logs out. |
 
 ## 15. Approval checklist
-- [x] Decisions accepted (tech lead)
-- [x] Every Change proposal acceptance criterion covered (§6 operations + §12)
-- [x] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
-- [x] Every business rule and NFR has an implementation and verification (§7, §8)
-- [x] Cost estimate within the Change proposal's cost NFR
-- [x] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
-- [x] Data files approved by their owner (e.g. PM for product content): none in this Architecture
-- [x] No open questions remain
+- [ ] Decisions accepted (tech lead)
+- [ ] Every Change proposal acceptance criterion covered (§6 operations + §12)
+- [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
+- [ ] Every business rule and NFR has an implementation and verification (§7, §8)
+- [ ] Cost estimate within the Change proposal's cost NFR
+- [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+- [ ] Data files approved by their owner (e.g. PM for product content): none in this Architecture
+- [ ] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
@@ -374,4 +374,4 @@ Prices as known when drafting, not read from AWS today ([Q-8](#q-8)); without VA
 | 2 | 2026-12-25 | AI (Claude, project thread) | The tech lead's answer to [Q-7](#q-7), "let's use auth.fiare.app": Fiare's own sign-in addresses instead of Cognito prefix domains. Changed: §1, §2, §3 ([COMP-4](#comp-4), [COMP-12](#comp-12)), §3.1 (the value of `AuthDomain`), [D-1](#d-1) and [D-2](#d-2) (certificates in the edge stacks, a wider exception to CON/P-8), §8, §10, §10.1 (steps 1, 4 and 6; Google's rule for the support email), §10.2 (Google's brand verification), §11.1, §13, [Q-7](#q-7), new [Q-10](#q-10). Unchanged: every other decision, the contract, the data model, the screen texts and the secrets. v1 was approved by Tiberiu Gradinariu on 2026-12-25 |
 | 3 | 2026-12-25 | Claude (architecture agent, sdlc/run revise), for the tech lead | The answer to the question raised on TASK-16's change request (not FLC-071's PLAN-004/Q-TASK-16-1): the browser sheet is a required argument when the provider sign-in client is created, and completeProviderSignIn keeps the callback address as its only input; the saved sign-in state gets `retry`, so the one silent retry of [D-3](#d-3) holds when the page reloads. Changed: §3.1 (both rows, new paragraph on the provider sheet), new [Q-11](#q-11). Fix after review: ProviderSheet.open returns Callback, Closed or CouldNotOpen, so the retry maps a closed sheet to ProviderCancelled like the first one; the interface is for the retry only, and the first open maps the same three results (§3.1, [D-7](#d-7)); Q-11 is told apart from FLC-071's question. Unchanged: components, decisions, API contract, data model, screen texts, costs. v2 was approved on 2026-12-25 by Tiberiu Gradinariu (tech lead) |
 | 4 | 2026-12-25 | Claude (architecture agent, sdlc/run revise), for the tech lead | The answers to TASK-9's Q-TASK-9-2 and Q-TASK-9-3: the cap stays at 45 and the harness keeps 10 fixed provider ids (account (6) has a Google id and an Apple id); the billed-user count becomes 10 + 6 + 6 × 4 planned runs = 40, and a reserve fifth run starts only when at least 6 units are left; the fixed accounts are shared by every test level and run slot, and a slot never makes its own provider id. Changed: [D-8](#d-8), §11.2, §13 (risk row), [Q-6](#q-6)'s answer text. Unchanged: components, decisions, API contract, data model, screen texts, the cap. v3 was approved on 2026-12-25 by Tiberiu Gradinariu (tech lead) |
-| 5 | 2026-12-26 | AI (Claude, project thread) | The tech lead's answer to [Q-12](#q-12): after a log-out the next provider sign-in goes back to Google or Apple. Changed: new [D-11](#d-11) (the start page), §3 ([COMP-1](#comp-1), [COMP-4](#comp-4), [COMP-8](#comp-8)), §3.1 (both rows, new paragraph on the start page), the last consequence of [D-1](#d-1), §9, §13 (two rows), new [Q-12](#q-12). Unchanged: every other decision, the API contract, the data model, the screen texts of §3.2, costs. v4 was approved on 2026-12-26 by Tiberiu Gradinariu (tech lead) |
+| 5 | 2026-12-26 | AI (Claude, project thread) | The tech lead's answer to [Q-12](#q-12): after a log-out the next provider sign-in goes back to Google or Apple. Changed: new [D-11](#d-11) (the start page), §3 ([COMP-1](#comp-1), [COMP-4](#comp-4), [COMP-8](#comp-8)), §3.1 (both rows, new paragraph on the start page), the last consequence of [D-1](#d-1), §3.2 (the "Signing in" row also covers the start page), §8 (the [CP-004/NFR-6](CP-004.md#nfr-6) row), §9, §13 (two rows), new [Q-12](#q-12). Unchanged: every other decision, the API contract, the data model, the wording of the screen texts, costs. v4 was approved on 2026-12-26 by Tiberiu Gradinariu (tech lead) |
