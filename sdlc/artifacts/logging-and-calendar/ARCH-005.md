@@ -3,7 +3,7 @@ id: ARCH-005
 type: architecture
 title: "Fiare — quicker workout logging and a clearer calendar"
 version: 2
-status: draft
+status: approved
 parents:
   - id: CP-005
     version: 2
@@ -16,8 +16,8 @@ owner: "Tiberiu (tech lead)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-25
 updated: 2026-12-26
-approved_by: null
-approved_at: null
+approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
+approved_at: 2026-12-26
 ---
 
 # Fiare — quicker workout logging and a clearer calendar — Architecture
@@ -262,14 +262,14 @@ The backend works with the apps of before and after, except as §13 says. No set
 | <a id="q-2"></a>Q-2 | After how long without an answer is a save "Not saved"? (1) 15 seconds: longer than the API's own limit of 10, so a slow save is not called failed. (2) 30 seconds: more patient on a bad connection, but the button stays disabled longer. Recommendation: (1). | Architecture agent | [D-6](#d-6), [CP-005/US-3.AC-3](CP-005.md#us-3-ac-3) | answered | (1): 15 seconds (Tiberiu Gradinariu, 2026-12-25) |
 
 ## 15. Approval checklist
-- [ ] Decisions accepted (tech lead)
-- [ ] Every Change proposal acceptance criterion covered (§6 operations + §12)
-- [ ] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
-- [ ] Every business rule and NFR has an implementation and verification (§7, §8)
-- [ ] Cost estimate within the Change proposal's cost NFR
-- [ ] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
-- [ ] Data files approved by their owner (e.g. PM for product content)
-- [ ] No open questions remain
+- [x] Decisions accepted (tech lead)
+- [x] Every Change proposal acceptance criterion covered (§6 operations + §12)
+- [x] §3.2 Screen texts complete: every screen the stories need, every control a user sees or a test finds (UI products)
+- [x] Every business rule and NFR has an implementation and verification (§7, §8)
+- [x] Cost estimate within the Change proposal's cost NFR
+- [x] §11.2 lists every paid service development and tests use, with its estimate and guard (PM approves the spend)
+- [x] Data files approved by their owner (e.g. PM for product content)
+- [x] No open questions remain
 
 ## Changelog
 | Version | Date | Author | Change |
