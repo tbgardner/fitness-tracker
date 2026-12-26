@@ -1,0 +1,140 @@
+id: REV-TASK-31-r1
+type: review
+task: PLAN-005/TASK-31
+change_request: "pull request #905"
+commit: "5bfd2832986f7b5be0b5ea91803b3b1db500fd9e"
+round: 1
+date: 2026-12-26
+packet: "15b702655a27df16e76d1767b1094e69b1f0cde32a9fe82be3ac490af920fb81"
+agents:
+  author: "coder@7 (Claude Agent SDK / model not stated in the hand-over)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Kotlin (iOS)" skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Kotlin lint (ktlint, Android lint)"
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)", "Acceptance tests (compile all levels, helper, ui)"
+  contract: pass           # covered by the acceptance gate; no contract file changed
+  security_scan: pass      # pr-pipeline success; no separate scan job reported failing
+  scope: pass              # "Which parts changed"; diff touches app/ (COMP-2, COMP-3) plus acceptance_support harness fix only
+  sdlc_validators: pass    # "sdlc validators"
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-1.AC-5
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutKeeper.kt:209 (trackEdit keeps the changes in the edit slot)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:390 (Unsaved changes note above the saved sets), DayWorkout.kt:156"
+        - "WorkoutKeeper.kt:186 openEdit; LogWorkoutScreen.kt:381, :452 (heading and Discard changes)"
+        - "UnsavedChangesUiTest tst_005_tc_1_5_1..tc_1_5_4"
+    - id: CP-005/US-1.AC-9
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt newSlot/editSlot (two Slots, one per DraftKind)"
+        - "UnsavedChangesUiTest tst_005_tc_1_9_1; WorkoutKeeperTest `a change to a saved workout is kept next to the unfinished one, and a change back removes it`"
+    - id: CP-005/US-1.AC-10
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt:209 trackEdit returns false for a change in a second saved workout; LogWorkoutScreen.kt:170 held; DiscardWorkoutConfirmation.kt OtherChangesQuestion"
+        - "UnsavedChangesUiTest tst_005_tc_1_10_1; see F-1 for the Save changes path"
+    - id: CP-005/US-3.AC-8
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt:275 saveEdit, finish → NOT_SAVED; CalendarScreen.kt:375-394 SavedDayWorkout keeps the saved sets and adds UnsavedWorkoutCard"
+        - "UnsavedChangesUiTest tst_005_tc_3_8_1, tst_005_tc_3_8_2"
+  test_cases:
+    - { id: TC-1.5.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_1 (UnsavedChangesUiTest.kt:107): 2026-12-08, 5 × 100 → 5 × 105, asserts saved set shown, changed set absent, day says unsaved changes"] }
+    - { id: TC-1.5.2, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_2 (:121): reps 5, weight 105, Save workout and Discard changes shown"] }
+    - { id: TC-1.5.3, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_3 (:138): Discard changes, confirms if asked, day shows 5 × 100 and no unsaved mark"] }
+    - { id: TC-1.5.4, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_4 (:159): workout gone from the calendar and nothing kept; see F-2 for a flow outside the case's data"] }
+    - { id: TC-1.9.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_9_1 (:328): unfinished workout opens as entered, 2026-12-08 says unsaved changes"] }
+    - { id: TC-1.10.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_10_1 (:350): 2026-12-10 8 × 60 → 8 × 65; question with Save changes / Discard changes / Cancel; stored edit is 5 × 105 of 2026-12-08; 2026-12-10 still 8 × 60"] }
+    - { id: TC-3.8.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_3_8_1 (:395): no connection, day shows 5 × 100, cell Not saved, Try again and Open workout"] }
+    - { id: TC-3.8.2, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_3_8_2 (:410): Try again, 5 × 105 shown, no Saving / Not saved, one update"] }
+  architecture_conformance:
+    - id: D-6
+      verdict: not_met
+      evidence:
+        - "Met: WorkoutKeeper.kt:322 start writes `saving` before the request; :130 one save at a time; :163 load checks drafts found saving; LogWorkoutScreen.kt:191 locked (Q-1); SignedInShell.kt:163 onSaving shows the calendar at once"
+        - "Not met: F-1. The Save changes save of the AC-10 question runs in the screen's scope (LogWorkoutScreen.kt:318, WorkoutKeeper.kt:301), so leaving the screen cancels it"
+    - id: CP-005/BR-1
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt:244 discardEdit, :251 deleted; SignedInShell.kt:150; at most one edit draft (trackEdit :209, saveEdit :275)"
+        - "WorkoutKeeperTest `deleting a workout removes its unsaved changes`, `discarding the changes removes them`"
+    - id: CP-005/NFR-5
+      verdict: met
+      evidence: ["verified by the task's ui cases, all green in the acceptance gate"]
+  findings:
+    - id: F-1
+      severity: major
+      about: "D-6; app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:318, WorkoutKeeper.kt:301"
+      text: >-
+        "Save changes" in the question of CP-005/US-1.AC-10 calls the suspend saveOtherEdit from the screen's
+        rememberCoroutineScope (LogWorkoutScreen.kt:217, :318). saveOtherEdit sets editSlot to SAVING and then waits for the
+        request in that coroutine. If the user leaves the screen before the answer (back, navigation, the app closed),
+        the coroutine is cancelled and finish never runs. The edit draft then stays SAVING in memory for the rest of the
+        session: keeper.saving stays true, "Log workout" stays disabled, every opened saved workout stays read-only, and
+        discardEdit / saveEdit refuse. D-6 says the keeper lives above the screens "so leaving a screen never cancels a save".
+      suggestion: >-
+        Run the request in the keeper's own scope, as save and saveEdit do through start(). For example, start the save with
+        start(editSlot, …) and let the screen observe unsavedEdit, or launch inside the keeper and await the Job. Add a
+        WorkoutKeeperTest that cancels the caller during saveOtherEdit and checks that `saving` ends.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "CP-005/US-1 edge case (deleting a saved workout), TC-1.5.4; WorkoutKeeper.kt:251, :372; CalendarScreen.kt:159-161; SignedInShell.kt:150"
+      text: >-
+        keeper.lastSaved is never cleared. CalendarScreen adds the answer of the last confirmed save to the month's list
+        whenever it is in the month shown (:160-161), now without checking the listed workouts. Flow: change 2026-12-08,
+        save (lastSaved = that workout), open it again, then "Delete workout". The server deletes it and
+        keeper.deleted(id) removes only the edit draft. The reloaded month lacks the workout, but the answer is added back,
+        so the deleted workout still shows on 2026-12-08 with its sets until the app restarts. TC-1.5.4's then ("the workout
+        is gone from the calendar") fails in this flow, which this task makes reachable by saving the changes to a saved workout.
+      suggestion: "In deleted(workoutId), also clear lastSaved when lastSaved?.id == workoutId. Cover it in WorkoutKeeperTest."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "WorkoutKeeper.kt:291 retryEdit"
+      text: >-
+        retryEdit restores the draft without the saved PerformedAt, so every "Try again" on changes, also in the same session,
+        sends the date with the device time zone's offset, not the workout's saved offset. The hand-over lists this as an
+        SA-7 choice "after a restart" only. It is invisible to the user today. The hand-over should state it for every retry.
+      suggestion: "Keep the saved offset in the edit draft (stored.original or a field), or correct the SA-7 wording."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "LogWorkoutScreen.kt, OtherChangesQuestion onCancel"
+      text: >-
+        "Cancel" resets the opened workout to its saved values (SA-7 choice). This matches "until they choose, both workouts
+        stay as they are" in CP-005/US-1.AC-10. Listed for the human to confirm.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Harness fix b2d4bf0 (tests/acceptance/.../support/HistoryScreens.kt, WorkoutScreens.kt)"
+      text: >-
+        Checked: it changes only acceptance_support code. pressControl now scrolls the control into view before the click,
+        then waits for idle as before (WorkoutScreens.kt:282-283). No test, case data or assertion changed. It doesn't make
+        any case easier to pass.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "change request description"
+      text: >-
+        The description names packet 06bed5ea…; this review ran on packet 15b70265…. The task, cases and paths in front of
+        me match the description.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
