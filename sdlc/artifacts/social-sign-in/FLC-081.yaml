@@ -4,7 +4,7 @@ id: FLC-081
 version: 1
 type: maintenance          # an infrastructure unit test only; no product code, permission or behaviour changes
 title: "Let the test of Cognito admin calls accept the pre-sign-up trigger's role"
-status: draft
+status: approved
 resolves_questions: [PLAN-004/Q-TASK-27-1]
 origin: >
   Q-TASK-27-1 of PLAN-004/TASK-27 (needs_change_in COMP-11, blocking: yes; no change request yet). The task gives the pre-sign-up
@@ -80,7 +80,7 @@ task:
     - "Q-TASK-27-1 is closed on PLAN-004/TASK-27's change request as resolved by FLC-081"
 
 approvals:
-  tech_lead: { by: null, at: null }   # always
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
   # pm: not needed for maintenance
 
 links:
