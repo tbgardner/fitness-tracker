@@ -64,6 +64,12 @@ class InboundFederationHandlerTest {
     }
 
     @Test
+    fun theUserNameIsMatchedIgnoringCase() {
+        run(event("SignInWithApple", userName = "signinwithapple_001.abc", idToken = ""))
+        assertEquals(listOf("001.abc" to token), tokens.puts)
+    }
+
+    @Test
     fun anotherProviderStoresNothingAndMapsNothing() {
         listOf("Google", "OIDC", "TestApple").forEach { assertEmptyMapping(run(event(it, userName = "${it}_1"))) }
         assertEquals(emptyList(), tokens.puts)

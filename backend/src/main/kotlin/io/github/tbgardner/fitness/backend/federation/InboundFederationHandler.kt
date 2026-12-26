@@ -53,10 +53,10 @@ class InboundFederationHandler(private val tokens: AppleTokens) : RequestStreamH
         }
     }
 
-    /** Apple's user id: `idToken.sub`, else the part of the user name after the provider prefix. */
+    /** Apple's user id: `idToken.sub`, else the part of the user name after the provider prefix (matched ignoring case, as the pool does). */
     private fun appleUserId(event: JsonObject, request: JsonObject, attributes: JsonObject?): String? =
         ((attributes?.get("idToken") ?: request["idToken"]) as? JsonObject)?.text("sub")?.takeIf { it.isNotBlank() }
-            ?: event.text("userName")?.takeIf { it.startsWith(USER_NAME_PREFIX) }?.removePrefix(USER_NAME_PREFIX)
+            ?: event.text("userName")?.takeIf { it.startsWith(USER_NAME_PREFIX, ignoreCase = true) }?.substring(USER_NAME_PREFIX.length)
 
     /**
      * The event as Cognito takes it back, with `response.userAttributesToMap` empty and without `request.attributes.tokenResponse`:
