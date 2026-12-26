@@ -133,3 +133,15 @@ entries:
   text: (agent) TC-9.3.1 is three tests, one per example row, so each row reports separately.
   link: https://github.com/tbgardner/fitness-tracker/pull/858
   status: to_confirm
+- id: D-14
+  at: '2026-12-26T14:42:47Z'
+  kind: gate_approval
+  subject: ARCH-005 v2
+  text: 'approved by the AI gate in place of the tech_lead: ARCH-005 v2 is a revision from task questions. Its only parent
+    change is CP-005 v2 (US-4.AC-4: the opened workout shows a bodyweight set in its fields, 8 and 0). The diff from the approved
+    v1 (commit f035cc3 → 4635bbc) touches only the front matter, §2 (parent version), one §3.2 example (PR date "11 Dec" →
+    "11 December 2026", now the same as the PM-approved TST-005/TC-4.10.1) and §15/Changelog. Decisions, components, API contract,
+    data model, catalogue, cost and §11.2 are unchanged from v1, which the tech lead approved on 2026-12-25. No new cost,
+    account, secret, platform setting or change to identity, account deletion or permissions. All checklist items hold; approve.'
+  link: sdlc/reviews/gates/ARCH-005-v2-r1.yaml
+  status: to_confirm
