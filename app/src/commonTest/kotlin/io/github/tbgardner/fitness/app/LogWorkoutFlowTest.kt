@@ -6,6 +6,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -138,6 +141,36 @@ class LogWorkoutFlowTest {
     }
 
     @Test
+    fun theNextSetAppearsWhenTheLastSetIsLeftAndTheFocusAndPlaceStay() = runComposeUiTest {
+        openWithOneSet(WorkoutApi())
+        val reps = field("Bench Press set 1 reps")
+        val weight = field("Bench Press set 1 weight (kg)")
+        onNode(weight).performSemanticsAction(SemanticsActions.RequestFocus)
+        waitForIdle()
+        val before = onNode(weight).getBoundsInRoot()
+        onAllNodes(field("Bench Press set 2 reps")).assertCountEquals(0)
+
+        // The user leaves the weight field: the focus goes to the reps field of the same set.
+        onNode(reps).performSemanticsAction(SemanticsActions.RequestFocus)
+        waitForIdle()
+
+        onNode(field("Bench Press set 2 reps")).assertExists()
+        onNode(reps).assertIsFocused()
+        assertEquals(before, onNode(weight).getBoundsInRoot(), "the set did not move when set 2 appeared")
+    }
+
+    @Test
+    fun anEmptySetIsLeftOutWhenSavingWithoutAnError() = runComposeUiTest {
+        val api = WorkoutApi()
+        openWithOneSet(api)
+        press("Add set to Bench Press")
+        press("Save workout")
+
+        waitForNode(hasText("Log workout") and hasClickAction())
+        assertEquals(listOf(SetDto(10, 60.0)), api.created.single().exercises.single().sets)
+    }
+
+    @Test
     fun theServersFutureDateRefusalIsShownAndTheSetsStay() = refused(
         HttpStatusCode.UnprocessableEntity,
         """{"code":"FUTURE_DATE","message":"x"}""",
@@ -182,6 +215,8 @@ class LogWorkoutFlowTest {
         type("Bench Press set 1 reps", "10")
         type("Bench Press set 1 weight (kg)", weight)
     }
+
+    private fun field(label: String) = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
 
     private fun dayCell(isoDate: String) = hasContentDescription("Calendar day $isoDate", substring = true) and hasClickAction()
 
