@@ -1,0 +1,101 @@
+id: REV-TASK-11-r1
+type: review
+task: PLAN-005/TASK-11
+change_request: "pull request #807"
+commit: "d2405ccc409f7ea06debede0af2f46a95af2ceee"
+round: 1
+date: 2026-12-26
+packet: "d0b6e5988fcf1c30fc2f070752acdd7d40d7acefe224d8becaddda501a80f36f"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline; Android and web builds; Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate (unit, contract, ui, infra)
+  cases: pass              # Acceptance gate; the integration cases of this task run only against dev in the post-deployment run (not run in the pull-request pipeline)
+  contract: pass           # Acceptance gate (contract)
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # Which parts changed; check_change.py (author's run). Diff touches only tests/acceptance/src/integration/** (COMP-11)
+  sdlc_validators: pass    # sdlc validators
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty
+  test_cases:
+    - id: TC-3.5.1
+      verdict: proven
+      evidence:
+        - "RepeatedSaveAndDropTest.kt:23 tst_005_tc_3_5_1_aRepeatedSaveMakesOneWorkoutAndOnePr: the TST-005 prefix is needed because TST-003 and TST-004 also have TC-3.5.1 (L-041)"
+        - "RepeatedSaveAndDropTest.kt:25-31: the same createWorkout body, with one client id, is sent twice through createWorkoutJson; the first answer is ignored, which stands for the lost answer (ARCH-005 D-1)"
+        - "RepeatedSaveAndDropTest.kt:34-37: the repeated save answers 201 with the same id; listWorkouts for the day returns exactly [id]; getWorkout shows 5 × 100"
+        - "RepeatedSaveAndDropTest.kt:40: Back Squat appears exactly once in listPersonalRecords (BR-6)"
+        - "Data is Back Squat (back-squat in ARCH-005-catalogue.yaml:40), 5 × 100. The fixed-account fixture (ApiUser.kt:70, FixedAccounts.prepare) clears the account, which gives 'without other workouts'. Integration level, over HTTP."
+    - id: TC-5.2.2
+      verdict: not_proven
+      evidence:
+        - "RepeatedSaveAndDropTest.kt:45 tc_5_2_2_aWorkoutSavedBeforeThisChangeShowsItsSetsWithoutDrop"
+        - "RepeatedSaveAndDropTest.kt:49-55: the old-form workout and performance items are put through OldFormItems.kt:58, without drop, as the TST-005 strategy asks; the data is 8 × 60 and 6 × 40"
+        - "RepeatedSaveAndDropTest.kt:61-65: the `then` (two sets of their own, no drop) is asserted"
+        - "See F-1: the case verifies CP-005/NFR-3, and TST-005 nfr_approach says TC-5.2.2 proves it by reading back the same date, exercises, reps and weights. The test asserts neither the date nor the exercise id."
+    - id: TC-5.7.1
+      verdict: proven
+      evidence:
+        - "RepeatedSaveAndDropTest.kt:69 tc_5_7_1_theDropCountsForThePrOfItsExercise"
+        - "RepeatedSaveAndDropTest.kt:71-79: Lat Pulldown with 5 × 60 and the drop 10 × 40 (drop = true); the fixture clears the account, so these are its only sets"
+        - "RepeatedSaveAndDropTest.kt:82-88: exactly one Lat Pulldown PR, with reps 10, weightKg 40.0 and setScore 400.0"
+    - id: TC-5.8.1
+      verdict: proven
+      evidence:
+        - "RepeatedSaveAndDropTest.kt:107 tc_5_8_1_aDropOf6x70IsSavedAsADrop and :110 tc_5_8_1_aDropOf6x60IsSavedAsADrop, one test per example"
+        - "RepeatedSaveAndDropTest.kt:90-101 dropIsSaved: the sets are 8 × 60, then the example with drop = true; both the createWorkout answer and getWorkout must equal those sets"
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "RepeatedSaveSupport.kt:22 newWorkoutId makes a random UUID; RepeatedSaveSupport.kt:25-28 sends it as `id`; RepeatedSaveSupport.kt:33-36 requires 201 on the repeat"
+    - id: D-2
+      verdict: met
+      evidence:
+        - "TC-5.2.2 reads items without `drop` as no drop (RepeatedSaveAndDropTest.kt:61-65); TC-5.7.1 and TC-5.8.1 send `drop` on sets after the first only"
+    - id: "ARCH-005 §9"
+      verdict: met
+      evidence:
+        - "RepeatedSaveIsolationTest.kt:17-37 tst_005_isolation_userBCreatesAWorkoutWithTheIdOfUserAs: B creates a workout with A's id W, with other content"
+        - "RepeatedSaveIsolationTest.kt:28-31: B has exactly [W] on the day, with B's own content"
+        - "RepeatedSaveIsolationTest.kt:35-36: A's getWorkout(W) equals A's original answer, and A still has one workout. This meets the DoD item."
+        - "Both users are fixed accounts (apiTest and asOtherUser with fresh = false, ExerciseSupport.kt:67); no test signs up a user (DoD; CP-005/NFR-6)"
+  findings:
+    - id: F-1
+      severity: major
+      about: TC-5.2.2
+      text: "TC-5.2.2 verifies CP-005/NFR-3. TST-005 nfr_approach says how: 'TC-4.5.1 and TC-5.2.2 at integration level: items of the old form are read back with the same date, exercises, reps and weights.' The test checks reps, weights and no drop (RepeatedSaveAndDropTest.kt:61-65). It never checks the workout's date (localDate or performedAt), and opened.exercises.single() checks only how many exercises there are, not that the exercise is lat-pulldown. So the case does not prove what the Test design assigns to it."
+      suggestion: "After the call at RepeatedSaveAndDropTest.kt:58, also assert that opened.localDate equals day and that opened.exercises.single().exerciseId equals LAT_PULLDOWN, plus performedAt if it should match the stored value. Keep the existing set assertion."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-3.5.1, TC-5.7.1, TC-5.8.1, isolation test"
+      text: "The case dates are moved to past days: 1 day before the run for 2026-12-25, and 2, 3 and 4 days before for the cases with no date. Keeping 2026-12-25 at the same distance from the ui clock would put it on the day of the run. At 10:00Z that can be in the future when the run starts before 10:00 UTC, which the test_data rule forbids. The choice is reasonable; it is recorded here only for the human."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "RepeatedSaveAndDropTest.kt:75 and :97"
+      text: "WorkoutExerciseInputDto is written with its fully qualified name instead of an import."
+      suggestion: "Import io.github.tbgardner.fitness.shared.api.WorkoutExerciseInputDto."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Test names"
+      text: "TC-5.2.2, TC-5.7.1 and TC-5.8.1 use the bare underscore form (tc_5_2_2_…). That is valid under conventions L-041 because no earlier Test design has these ids, and check_change.py passes. The DoD wording 'named after TST-005 and its case' and the strategy's example suggest the prefix; adding tst_005_ would make the names consistent with TC-3.5.1."
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
