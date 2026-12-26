@@ -22,6 +22,15 @@ interface PoolAccounts {
 private const val MAX_RESULTS = 10
 private const val COGNITO_SUBJECT = "Cognito_Subject"
 
+/**
+ * The pools' accounts, by pool id, all with one client. [createClient] is called here and not at the first pool call, so the caller
+ * decides when the client is built (FLC-084).
+ */
+internal fun poolAccountsWith(createClient: () -> CognitoIdentityProviderClient): (userPoolId: String) -> PoolAccounts {
+    val client = createClient()
+    return { userPoolId -> CognitoPoolAccounts(client, userPoolId) }
+}
+
 class CognitoPoolAccounts(private val client: CognitoIdentityProviderClient, private val userPoolId: String) : PoolAccounts {
     override fun findByEmail(email: String): List<PoolAccount> {
         // The filter is `email = "<address>"`; a quote or backslash in the address must not end the string.
