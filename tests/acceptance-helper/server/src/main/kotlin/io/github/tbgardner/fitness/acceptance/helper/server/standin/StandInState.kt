@@ -99,6 +99,8 @@ class StandInState :
 
     override fun delete(email: String): Boolean = remove(email)
 
+    override fun exists(username: String): Boolean = user(username) != null
+
     @Synchronized fun newRefreshToken(username: String): String = UUID.randomUUID().toString().replace(
         "-",
         "",

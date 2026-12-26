@@ -53,8 +53,8 @@ class GetProfileTest {
 
         assertEquals(200, answer.status)
         assertEquals(setOf(USER_ID), store.items.keys)
-        // Once to create the profile, once more to check that the account is still enabled.
-        assertEquals(listOf("name-1", "name-1"), accounts.asked)
+        // The gate, then ensure-profile to create the profile, then once more to check that the account is still enabled.
+        assertEquals(listOf("name-1", "name-1", "name-1"), accounts.asked)
     }
 
     @Test
@@ -73,15 +73,24 @@ class GetProfileTest {
     }
 
     @Test
-    fun anAccountWithoutAPrivacyNoticeVersionOrEmailCreatesNoProfile() {
-        for (account in listOf(Account(true, EMAIL, null, SIGNED_UP_AT), Account(true, null, "2026-11-01", SIGNED_UP_AT))) {
-            val store = InMemoryProfileStore()
+    fun anAccountWithoutAPrivacyNoticeVersionCreatesNoProfileAndIsRefusedByTheGate() {
+        val store = InMemoryProfileStore()
 
-            val answer = handler(store, FakeAccounts(mutableMapOf(USER_ID to account))).call()
+        val answer = handler(store, FakeAccounts(mutableMapOf(USER_ID to Account(true, EMAIL, null, SIGNED_UP_AT)))).call()
 
-            assertEquals(500, answer.status)
-            assertTrue(store.items.isEmpty())
-        }
+        // ARCH-004 D-4: the notice step, not an unexpected failure.
+        assertEquals(403, answer.status)
+        assertTrue(store.items.isEmpty())
+    }
+
+    @Test
+    fun anAccountWithoutAnEmailCreatesNoProfile() {
+        val store = InMemoryProfileStore()
+
+        val answer = handler(store, FakeAccounts(mutableMapOf(USER_ID to Account(true, null, "2026-11-01", SIGNED_UP_AT)))).call()
+
+        assertEquals(500, answer.status)
+        assertTrue(store.items.isEmpty())
     }
 
     @Test

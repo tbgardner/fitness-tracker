@@ -1,154 +1,142 @@
 package io.github.tbgardner.fitness.acceptance.e2e.androidblackbox
 
 import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
+import io.github.tbgardner.fitness.acceptance.helper.ProviderAccount
 import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
+import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
-import kotlin.test.assertFalse
+import java.time.LocalDate
+import kotlin.test.assertTrue
 
 /**
- * Signing up and logging in with Apple and Google, the Android row of the examples (TST-004 levels: e2e; CP-004/US-1, CP-004/US-2).
- * The app (a dev build with `testProviders` on) runs as its own app and the provider's page is the stand-in's, shown in the Custom
- * Tab. The cases use the fixed provider accounts of TST-004 test_data (the case's address is mapped to the fixed account's). The
- * access code is read from the test secret through the helper and never printed. The web row is ProviderSignInE2eTest; the iOS row
- * is the PM's manual check (TST-004/Q-3).
+ * Cancelling and failing on the stand-in's page, and an Apple user who hides their email (TST-004 e2e on the Android emulator;
+ * PLAN-004/TASK-25): the full app against dev with a build that has `testProviders` on, the stand-in's page in the Custom Tab driven
+ * by [ProviderSheet]. Each test runs in its own process state (`pm clear` in [BlackboxApp]). These cases use Cancel, Fail or a
+ * fixed account id, so they add no billed user. TC-5.5.1 and TC-6.4.1 need a new user and run on the browser only (ARCH-004 D-8:
+ * six new users per dev-destructive run). The hidden email itself is read from the profile in the browser case: this module sees the
+ * app only through the accessibility tree and holds no token.
  */
 class ProviderSignInBlackboxE2eTest {
-    private val helper = AcceptanceHelper()
+    private fun accessCode() = runBlocking { AcceptanceHelper().testProviderAccessCode() }
 
-    private fun accessCode() = runBlocking { helper.testProviderAccessCode() }
-
-    @Test
-    fun tst_004_tc_1_1_1_aNewGoogleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid() {
-        // Given a visitor with no Fiare account, on the sign-up screen; the Google account is new.provider1@example.com
-        resetNoticeStepAccount(helper, ProviderAccounts.newProvider1)
-        val app = BlackboxApp()
-        app.openFromLauncher()
-        app.openSignUpScreen()
-        app.screenshot("TC-1.1.1", "sign-up-screen")
-
-        // When they choose Google and finish Google's page with that account
-        app.signInWithProvider(ProviderAccounts.newProvider1, accessCode())
-
-        // Then they are back in Fiare on the notice step, and were not asked for a password or a code
-        app.seeNoticeStep()
-        app.assertNoPasswordOrCodeAsked()
-        app.screenshot("TC-1.1.1", "notice-step")
+    private fun BlackboxApp.signInWith(account: ProviderAccount) {
+        press("Continue with ${account.provider.label}")
+        val sheet = ProviderSheet()
+        sheet.awaitShown(account.provider)
+        sheet.signIn(account.form(), accessCode())
+        sheet.awaitClosed()
     }
 
     @Test
-    fun tst_004_tc_1_2_1_aNewAppleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid() {
-        // Given a visitor with no Fiare account, on the sign-up screen; the Apple account is new.provider2@example.com, which
-        // TST-004 test_data maps to the fixed account new.apple
-        resetNoticeStepAccount(helper, ProviderAccounts.newApple)
-        val app = BlackboxApp()
-        app.openFromLauncher()
-        app.openSignUpScreen()
-        app.screenshot("TC-1.2.1", "sign-up-screen")
+    fun tst_004_tc_4_3_1_cancellingOnTheProvidersPageLeadsBackToTheScreenTheVisitorStartedFromWithNoAccount() {
+        // examples: (provider, started from the sign-up screen)
+        val rows = listOf(
+            StandInProvider.GOOGLE to false,
+            StandInProvider.APPLE to false,
+            StandInProvider.GOOGLE to true,
+            StandInProvider.APPLE to true,
+        )
+        for ((provider, fromSignUp) in rows) {
+            val row = "${provider.label.lowercase()}-from-${if (fromSignUp) "sign-up" else "login"}"
+            // Given a visitor on the login (or sign-up) screen who chose Google (or Apple)
+            val app = BlackboxApp()
+            app.openFromLauncher()
+            app.assertLoginScreenShown()
+            if (fromSignUp) app.openSignUpScreen()
+            app.press("Continue with ${provider.label}")
+            val sheet = ProviderSheet()
+            sheet.awaitShown(provider)
+            app.screenshot("TC-4.3.1", "$row-provider-page")
 
-        // When they choose Apple and finish Apple's page with that account
-        app.signInWithProvider(ProviderAccounts.newApple, accessCode())
+            // When they cancel in the provider's page
+            sheet.cancel()
+            sheet.awaitClosed()
 
-        // Then they are back in Fiare on the notice step, and were not asked for a password or a code
-        app.seeNoticeStep()
-        app.assertNoPasswordOrCodeAsked()
-        app.screenshot("TC-1.2.1", "notice-step")
+            // Then they are back on the screen they started from, a message says the sign-in was cancelled, no account is
+            // created (a cancel issues no account id) and nobody is logged in
+            app.assertMessage(app.message("auth_error_provider_cancelled"))
+            if (fromSignUp) app.assertSignUpScreenShown() else app.assertLoginScreenNotSignUp()
+            app.assertNotLoggedIn()
+            app.screenshot("TC-4.3.1", "$row-cancelled")
+        }
     }
 
     @Test
-    fun tst_004_tc_1_3_1_acceptingTheNoticeAfterAGoogleSignInShowsTheCalendarAndTheUserCanLogAWorkout_onAndroid() {
-        // Given a new user on the notice step after a Google sign-in with new.provider1@example.com
-        resetNoticeStepAccount(helper, ProviderAccounts.newProvider1)
-        val app = BlackboxApp()
-        app.openFromLauncher()
-        app.openSignUpScreen()
-        app.signInWithProvider(ProviderAccounts.newProvider1, accessCode())
-        app.seeNoticeStep()
-
-        // When they check the privacy-notice box and continue
-        app.acceptNotice()
-
-        // Then the calendar is shown and the account is usable: they can log a workout, with no password or code typed
-        app.assertLoggedIn()
-        app.see(ProviderTexts.CALENDAR)
-        app.screenshot("TC-1.3.1", "calendar")
-        app.logWorkoutOfSets("Barbell Bench Press", sets = 1, reps = 5, weightKg = "60")
-        app.seeLabelContaining("Calendar day ${today()}, ${ProviderTexts.CHEST_DOT}")
-        app.assertNoPasswordOrCodeAsked()
-        app.screenshot("TC-1.3.1", "workout-logged")
-    }
-
-    @Test
-    fun tst_004_tc_2_1_1_aReturningGoogleUserSeesTheSameWorkoutCalendarAndPr_onAndroid() {
-        // Given the Google account returning.google@example.com (the fixed account returning-google) that accepted the notice and
-        // logged Bench Press 3 sets of 5 at 60 kg
-        val account = ProviderAccounts.returningGoogle
-        val code = accessCode()
-        BlackboxApp().prepareReturningAccount(account, code, "Barbell Bench Press", "60")
-        // and a client where nobody is logged in
+    fun tst_004_tc_4_4_1_anErrorOnTheProvidersPageLeadsBackToLoginWithAFailureMessageAndNoAccount() {
+        // Given a visitor on the login screen who chose Google
         val app = BlackboxApp()
         app.openFromLauncher()
         app.assertLoginScreenShown()
+        app.press("Continue with Google")
+        val sheet = ProviderSheet()
+        sheet.awaitShown(StandInProvider.GOOGLE)
+        app.screenshot("TC-4.4.1", "provider-page")
 
-        // When the user chooses Google on the login screen and finishes Google's page with the same account
-        app.signInWithProvider(account, code)
+        // When the provider's page finishes with an error
+        sheet.fail()
+        sheet.awaitClosed()
 
-        // Then they are logged in and see the same workout, calendar and PR
-        app.assertLoggedIn()
-        app.see(ProviderTexts.CALENDAR)
-        app.seeLabelContaining("Calendar day ${today()}, ${ProviderTexts.CHEST_DOT}")
-        app.screenshot("TC-2.1.1", "calendar-with-workout")
-        app.press(ProviderTexts.PRS)
-        app.seeLabelContaining("5 × 60")
-        app.screenshot("TC-2.1.1", "pr-dashboard")
-        app.seeTodaysWorkout("Barbell Bench Press", reps = 5, weightKg = 60.0)
+        // Then they are back on the login screen, a message says the sign-in failed and to try again or to use email and
+        // password, no account is created and nobody is logged in
+        app.assertMessage(app.message("auth_error_provider_failed"))
+        app.assertLoginScreenNotSignUp()
+        app.assertNotLoggedIn()
+        app.screenshot("TC-4.4.1", "failed")
     }
 
     @Test
-    fun tst_004_tc_2_2_1_aReturningAppleUserSeesTheSameWorkoutCalendarAndPr_onAndroid() {
-        // Given the Apple account returning.apple@example.com (the fixed account returning-apple) that accepted the notice and
-        // logged Squat 3 sets of 5 at 80 kg
-        val account = ProviderAccounts.returningApple
-        val code = accessCode()
-        BlackboxApp().prepareReturningAccount(account, code, "Back Squat", "80")
-        // and a client where nobody is logged in
+    fun tst_004_tc_7_1_1_anAppleUserWhoHidesTheirEmailLogsAWorkoutAndLogsInAgainToTheSameAccount() {
+        // Given a visitor who signs in with Apple and chooses to hide their email address (the fixed hidden-email account),
+        // whose workouts of earlier runs are removed first (the helper never deletes the user)
+        val account = ProviderAccounts.hiddenApple
+        runBlocking { AcceptanceHelper().resetProviderUserData(account.provider, account.accountId()) }
         val app = BlackboxApp()
         app.openFromLauncher()
         app.assertLoginScreenShown()
+        app.signInWith(account)
 
-        // When the user chooses Apple on the login screen and finishes Apple's page with the same account
-        app.signInWithProvider(account, code)
-
-        // Then they are logged in and see the same workout, calendar and PR
+        // When they accept the notice step (a fixed account has accepted it in an earlier run), log a workout
+        // (Overhead Press 3 sets of 5 at 40 kg), then log out and log in again with Apple
+        app.assertNoticeOrSignedIn()
+        if (app.isShown("One more step")) {
+            app.tick("I accept the privacy notice")
+            app.press("Continue")
+        }
         app.assertLoggedIn()
-        app.see(ProviderTexts.CALENDAR)
-        app.seeLabelContaining("Calendar day ${today()}, ${ProviderTexts.LEGS_DOT}")
-        app.screenshot("TC-2.2.1", "calendar-with-workout")
-        app.press(ProviderTexts.PRS)
-        app.seeLabelContaining("5 × 80")
-        app.screenshot("TC-2.2.1", "pr-dashboard")
-        app.seeTodaysWorkout("Back Squat", reps = 5, weightKg = 80.0)
-    }
+        val today = LocalDate.now().toString()
+        logWorkout(app, "Overhead Press", sets = 3, reps = 5, weightKg = "40")
 
-    @Test
-    fun tst_004_tc_2_4_1_afterLoggingOutOfAGoogleLoginTheCalendarNeedsALoginAgain_onAndroid() {
-        // Given a user who logged in with Google (the fixed account returning-google) and then logged out
-        val app = BlackboxApp()
-        app.openFromLauncher()
-        app.assertLoginScreenShown()
-        app.signInWithProvider(ProviderAccounts.returningGoogle, accessCode())
-        app.assertLoggedIn()
+        // Then the workout shows on the calendar and its PR is shown
+        app.seeMatching("Calendar day $today.*Shoulders dot.*")
+        app.press("PRs")
+        app.see("Overhead Press")
+        app.seeMatching(".*\\b5\\s*×\\s*40(\\.0+)?\\b.*")
+        app.screenshot("TC-7.1.1", "workout-and-pr")
+        app.press("Calendar")
+
         app.signOut()
         app.assertLoginScreenShown()
+        app.signInWith(account)
 
-        // When they open a screen with user data, such as the calendar (the app is ended and opened again)
-        app.sendToBackgroundAndEndProcess()
-        app.openFromLauncher()
+        // and the second login with Apple is to the same account: no notice step, and the workout is still there
+        app.assertLoggedIn()
+        assertTrue(!app.isShown("One more step"), "the second login is not at the notice step")
+        app.seeMatching("Calendar day $today.*Shoulders dot.*")
+        app.screenshot("TC-7.1.1", "second-login")
+    }
 
-        // Then login is required again
-        app.assertLoginScreenShown()
-        app.assertNotLoggedIn()
-        assertFalse(app.isShown(ProviderTexts.CALENDAR), "no user data is shown after logout")
-        app.screenshot("TC-2.4.1", "login-screen")
+    private fun logWorkout(app: BlackboxApp, exercise: String, sets: Int, reps: Int, weightKg: String) {
+        app.pressLast("Log workout")
+        app.press("Add exercise")
+        app.type("Search exercises", exercise)
+        app.chooseRow(exercise)
+        for (n in 1..sets) {
+            app.press("Add set to $exercise")
+            app.type("$exercise set $n reps", reps.toString())
+            app.type("$exercise set $n weight (kg)", weightKg)
+        }
+        app.press("Save workout")
+        app.see("Log workout")
     }
 }

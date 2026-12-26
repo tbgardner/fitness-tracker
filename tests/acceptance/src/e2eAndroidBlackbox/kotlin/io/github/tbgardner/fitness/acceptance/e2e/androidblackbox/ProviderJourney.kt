@@ -41,6 +41,12 @@ fun resetNoticeStepAccount(helper: AcceptanceHelper, account: ProviderAccount) =
     Unit
 }
 
+/** Given: a returning account has no workouts or custom exercises left from an earlier run (FLC-078, TST-004 test_data). */
+fun resetReturningAccountData(helper: AcceptanceHelper, account: ProviderAccount) = runBlocking {
+    helper.resetProviderUserData(account.provider, account.accountId())
+    Unit
+}
+
 /** From the login screen, "Sign up" opens the sign-up screen, where the provider buttons are. */
 fun BlackboxApp.openSignUpScreen() {
     assertLoginScreenShown()

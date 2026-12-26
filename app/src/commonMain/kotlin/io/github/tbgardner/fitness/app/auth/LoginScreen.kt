@@ -17,6 +17,7 @@ import io.github.tbgardner.fitness.app.ui.PrimaryButton
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.TextButton
 import io.github.tbgardner.fitness.app.ui.Wordmark
+import io.github.tbgardner.fitness.shared.auth.AuthError
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import kotlinx.coroutines.launch
@@ -34,6 +35,7 @@ internal fun LoginScreen(
     onForgotPassword: () -> Unit,
     onVerifyYourEmail: () -> Unit,
     providerSignIn: ProviderSignInLauncher = ProviderSignInLauncher.Unavailable,
+    providerOutcome: AuthError? = null,
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -41,7 +43,7 @@ internal fun LoginScreen(
     var messageIsError by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val provider = rememberProviderSignInState(providerSignIn)
+    val provider = rememberProviderSignInState(providerSignIn, providerOutcome)
     val locked = busy || provider.busy
 
     fun logIn() {

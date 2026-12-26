@@ -1,0 +1,157 @@
+id: REV-TASK-25-r1
+type: review
+task: PLAN-004/TASK-25
+change_request: "pull request #825"
+commit: "152b68af7627f4068f71adb64dbd86fd6d22faaa"
+round: 1
+date: 2026-12-26
+packet: "ec98627a766921329a366a84a38188905b28b007dfae971d332a3ae26420c863"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass               # "Android and web builds (web size, theme)": success; "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass               # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass               # pr-pipeline: success (e2e cases run only in the post-deployment and dev-destructive jobs, not run on the pull request)
+  contract: pass            # "Acceptance gate (unit, contract, ui, infra)": success
+  security_scan: pass       # pr-pipeline: success
+  scope: pass               # diff touches only tests/acceptance/src/e2eBrowser/** (acceptance tests, a test task); "Which parts changed": success
+  sdlc_validators: pass     # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []   # the task's covers is empty
+  test_cases:
+    - id: TC-4.3.1
+      verdict: not_proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:40 tst_004_tc_4_3_1 (browser): all four example rows, cancelled message by resource key (line 66), screen started from (line 67), not logged in (line 68)"
+        - "No Android emulator test: see F-1"
+    - id: TC-4.4.1
+      verdict: not_proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:74 tst_004_tc_4_4_1 (browser): Fail on the stand-in's page, auth_error_provider_failed (line 87), login screen (line 88), not logged in (line 89)"
+        - "No Android emulator test: see F-1"
+    - id: TC-5.5.1
+      verdict: not_proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:94 tst_004_tc_5_5_1: the link's text is shown (line 104), the login screen and not logged in (lines 110-111), the notice step is gone (lines 112-116)"
+        - "'creates nothing' is not asserted: see F-2"
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:122 tst_004_tc_6_4_1: dev-destructive only (line 123), google-delete account (TST-004 test_data maps returning.google to it), one workout with a custom exercise (line 133), DELETE typed in 'Type DELETE to confirm' through AccountJourney.kt:36 (line 140)"
+        - "logged out (line 143), workouts and custom exercises not retrievable with the old token (line 146, AccountJourney.kt:81; the server property is proven at integration, SA-5)"
+        - "signing in again shows the notice step (lines 151-152) and the new account has no workouts or custom exercises (line 157)"
+    - id: TC-7.1.1
+      verdict: not_proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:163 tst_004_tc_7_1_1 (browser): hidden-email fixed account, Overhead Press 3 x 5 at 40 kg (line 175), profile email equals <id>@privaterelay.example.com (line 179), calendar dot and PR (lines 181-185), log out and log in again with no notice step and the dot (lines 188-199)"
+        - "No Android emulator test: see F-1. The fixture doesn't clear workouts: see F-3"
+  architecture_conformance:
+    - id: ARCH-004/D-8
+      verdict: met
+      evidence:
+        - "ProviderJourney.kt:35 requireDevDestructive: TC-5.5.1 and TC-6.4.1 run only with ACCEPTANCE_DEV_DESTRUCTIVE=true, and use the newuser ids notice-delete and google-delete"
+        - "TC-4.3.1, TC-4.4.1 and TC-7.1.1 use Cancel and Fail (no id) or the fixed hidden-email id, so a post-deployment run adds no billed user"
+        - "The stand-in's page is driven by its texts only (ProviderPage.kt from TASK-9); the access code comes from the helper and is never printed (ProviderJourney.kt:54)"
+    - id: ARCH-004 §3.2
+      verdict: met
+      evidence:
+        - "ProviderJourney.kt:19-25: 'Continue with <provider>', 'One more step', 'I accept the privacy notice', 'Continue', 'Already have an account? Log in with your email'"
+        - "Messages are compared by resource key: ProviderSignInE2eTest.kt:66, :87 (Journey.kt:275 seeMessage checks the text and the label)"
+        - "Deletion uses 'Type DELETE to confirm' and 'Confirm deletion' (AccountJourney.kt:17-18)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-4.3.1, TC-4.4.1, TC-7.1.1 (Q-TASK-25-2)"
+      text: >-
+        The e2e cases exist only as browser tests. TST-004 strategy (e2e) runs the full app on a browser and on the Android
+        emulator in every post-deployment run, and TASK-33's definition of done ("The cases pass on the browser and on the
+        Android emulator") covers TC-4.3.1, TC-4.4.1 and TC-7.1.1 with TASK-25 as its only test-writing dependency. No other task
+        writes those Android tests. The Android harness for the stand-in's sheet already exists (e2eAndroidBlackbox/ProviderSheet.kt,
+        TASK-9), and these three cases use Cancel, Fail or a fixed id, so the Android runs add no billed user. Q-TASK-25-2 is not
+        a standing answer (§2a). Listing it as "Decided by the agent" settles a scope question that belongs to the human.
+      suggestion: >-
+        Add Android emulator tests for TC-4.3.1 (all four rows), TC-4.4.1 and TC-7.1.1, with a screenshot per case. If you think
+        the Plan leaves them to another task, raise Q-TASK-25-2 as an open question (blocking: yes, changes_artifact: [PLAN-004]
+        for the follow-up task option) instead of deciding it. TC-5.5.1 and TC-6.4.1 can stay browser-only: an Android run of
+        them would add billed users beyond the 6 per dev-destructive run of ARCH-004 D-8.
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "TC-5.5.1"
+      text: >-
+        The case's then says choosing the link "creates nothing". The test checks only that the user is not logged in and the
+        notice step is gone (ProviderSignInE2eTest.kt:110-116). Both would still pass if the TestGoogle_newuser-notice-delete
+        user and its profile stayed in the pool after the link. ARCH-004 D-8 says the step's link deletes the account. TST-004
+        names TC-5.5.1 as the only case that verifies CP-004/US-5.AC-5, at e2e, so this clause is proven nowhere else (SA-5).
+      suggestion: >-
+        After the link, assert that the account no longer exists, for example by reading the pool user through the acceptance
+        helper (polling, as the deletion is asynchronous). If the helper has no operation that can read a provider user, raise
+        an open question with needs_change_in: [COMP-11], as TASK-13 did for FLC-078.
+      waits_on: null
+    - id: F-3
+      severity: major
+      about: "TC-7.1.1 fixture (Q-TASK-25-1)"
+      text: >-
+        TST-004 test_data says that before a test, its fixture removes the account's workouts and custom exercises. TC-7.1.1's
+        fixture can't do this, because ProviderAccounts.userDataReset (FLC-078) excludes hiddenApple. So every post-deployment
+        run (up to 10 a day) adds an Overhead Press workout dated today to the shared fixed account. The same-day dot and PR
+        assertions (lines 181-185, 199) can then pass because of an earlier run's workout. Q-TASK-25-1 is not a standing
+        answer: the same gap in TASK-13 went to the human as Q-TASK-13-2 (blocking: yes, needs_change_in: COMP-11) and FLC-078.
+      suggestion: >-
+        Raise Q-TASK-25-1 as an open question (needs_change_in: [COMP-11]) proposing to add hiddenApple to
+        ProviderAccounts.userDataReset, then clear the account in the test's Given.
+      waits_on: "Q-TASK-25-1"
+    - id: F-4
+      severity: minor
+      about: "TC-7.1.1, ProviderSignInE2eTest.kt:192-199"
+      text: >-
+        After the second login, "the same account" rests on no notice step and today's dot. The profile is not read again,
+        although UserIdentity and profileEmail are at hand.
+      suggestion: "After the second login, read the profile again with the new token and compare it with the first (the email, or the identity)."
+      waits_on: null
+    - id: F-5
+      severity: minor
+      about: "ProviderJourney.kt:42, :97"
+      text: >-
+        Wrong KDoc. providerPage() names a [provider] parameter it doesn't have. strictlyNoWorkoutsOrCustomExercises is described
+        as "The token and API address of the app's newest API request" when it asserts the new account is empty.
+      suggestion: "Fix the two comments."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "ProviderJourney.kt:35 requireDevDestructive"
+      text: >-
+        Unlike the integration level's NewUserAccount.requireRoom, the e2e guard does not read the stand-in's remaining units.
+        D-8 puts the count check on the job (TASK-38), and the stand-in refuses past 45, so this is not a cost risk. A test-side
+        check would make a near-cap run skip instead of fail.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "TC-6.4.1, ProviderSignInE2eTest.kt:125-132"
+      text: >-
+        TC-6.4.1 starts from the account the last run left (accepting its notice step) instead of deleting the leftover first,
+        as TST-004 test_data describes. This saves a deletion unit per run and the Given still holds, so it is not a finding.
+        TASK-38's job should know the e2e case leaves an accepted google-delete user behind on purpose.
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "TC-4.3.1, TC-4.4.1"
+      text: >-
+        "No account is created" is not asserted. D-8 says Cancel and Fail issue no id, so there is no account to look up. This is acceptable.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

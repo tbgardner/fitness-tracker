@@ -1,0 +1,145 @@
+id: REV-TASK-23-r1
+type: review
+task: PLAN-004/TASK-23
+change_request: "pull request #750"
+commit: "d0129010b635f5dcbe98b0a0a248c8ac32846d18"
+round: 1
+date: 2026-12-25
+packet: "b4c07131bfce40cd0cecf926257d98c674eca2c06d7e266f2cadf6036e338928"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend)
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui). The integration level runs only in the post-deployment job and was not run on this change request.
+  cases: pass              # Acceptance gate: success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # Only tests/acceptance/src/integration/** (COMP-11 acceptance tests and support); no implementation code changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (a test task)
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "JoinAccountsTest.tst_004_tc_3_1_1_aVerifiedPasswordAccountIsJoinedByAGoogleSignin (JoinAccountsTest.kt:48)"
+        - "Data: JOINED_GOOGLE fixed account (PoolUsers.kt:145, 'joined' tagged), Deadlift 1 x 5 at 100 kg (JoinSupport.kt:47)"
+        - "Then: the same sub as the password account plus the Deadlift workout (JoinSupport.kt:64-66), the TestGoogle identity on the password account (JoinAccountsTest.kt:61-62), no notice step = GET /profile 200 (JoinAccountsTest.kt:65). 'No second account' is the same sub, per TST-004/Q-2."
+    - id: TC-3.2.1
+      verdict: proven
+      evidence:
+        - "JoinAccountsTest.tst_004_tc_3_2_1_aVerifiedPasswordAccountIsJoinedByAnAppleSignin (JoinAccountsTest.kt:69)"
+        - "JOINED_APPLE (PoolUsers.kt:148), not hidden; the same sub, the workout, the TestApple identity linked (JoinAccountsTest.kt:80-83)"
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "JoinAccountsTest.tst_004_tc_3_3_1_thePasswordStillLogsInToTheJoinedAccount (JoinAccountsTest.kt:88)"
+        - "Given: joined by the Google sign-in (JoinAccountsTest.kt:92-95); a password login, then the same sub and workout (JoinAccountsTest.kt:98-103)"
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "DroppedSignUpTest.tst_004_tc_3_4_1_aGoogleSigninDropsAnUnverifiedSignupAndDoesNotGetIntoIt (DroppedSignUpTest.kt:77)"
+        - "Data: 'Attacker-Pass-1', victim as user+newuser-victim@example.com, the code is never entered, PENDING asserted (DroppedSignUpTest.kt:31,44,60-68)"
+        - "Then: the old sub is gone (AdminGetUser by sub is meaningful because the pool uses signInAliases email, infra/lib/identity/fitness-user-pool.ts:123), the session is not in the old sub, it is in the new TestGoogle_ user with no privacy version, and the gate answers 403 PRIVACY_NOTICE_REQUIRED (DroppedSignUpTest.kt:82-94)"
+        - "Where it runs: see F-1"
+    - id: TC-3.4.2
+      verdict: proven
+      evidence:
+        - "DroppedSignUpTest.tst_004_tc_3_4_2_theDroppedSignupsPasswordAndCodeLetNobodyIn (DroppedSignUpTest.kt:98)"
+        - "Starts from the scenario of TC-3.4.1 (built on demand when run alone); the password login and the old code are both a Failure and leave no session (DroppedSignUpTest.kt:105-114)"
+        - "Where it runs: see F-1"
+    - id: TC-3.5.1
+      verdict: proven
+      evidence:
+        - "JoinAccountsTest.tst_004_tc_3_5_1_anAppleSigninOnAGoogleAccountsVerifiedEmailLandsInTheSameAccount (JoinAccountsTest.kt:107)"
+        - "BOTH fixed account (PoolUsers.kt:151); Apple with the same verified address, not hidden (JoinAccountsTest.kt:116); the same sub, the workout, the TestApple identity linked (JoinAccountsTest.kt:123-127)"
+    - id: TC-7.3.1
+      verdict: proven
+      evidence:
+        - "JoinAccountsTest.tst_004_tc_7_3_1_aHiddenAppleEmailMakesASecondAccountAndLeavesThePasswordAccountAsItWas (JoinAccountsTest.kt:132)"
+        - "HIDDEN_EMAIL_APPLE (PoolUsers.kt:142); the notice gate answers 403 and is then accepted with 200; a different sub; the password account still logs in with the same sub and workout and has no identities (JoinAccountsTest.kt:143-162)"
+        - "The 'no workouts' check covers one day only: see F-3"
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "The join (c) is asserted as the same sub plus a linked identity (JoinAccountsTest.kt:61-63, 82-83, 125-127); the drop (d) in DroppedSignUpTest.kt:82-94; the hidden email that matches nothing in JoinAccountsTest.kt:150-161"
+    - id: D-8
+      verdict: not_met
+      evidence:
+        - "F-1 (the new-user case runs in the deploy job)"
+        - "F-2 (the cleanup deletion is not counted; waits on ARCH-004)"
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-3.4.1, TC-3.4.2; DroppedSignUpTest.kt:40-72; ARCH-004 §11.2 and D-8; TST-004 strategy (dev-destructive only); _shared.md §9a"
+      text: >-
+        DroppedSignUpTest is a new-user case, but nothing keeps it out of the deploy job. `:acceptance:integrationTest` is
+        `jvmTest` with no filter (tests/acceptance/build.gradle.kts:458-461), and deploy.yml:312 runs it on every
+        post-deployment run. Each run deletes TestGoogle_user.newuser-victim with a direct AdminDeleteUser
+        (JoinSupport.kt:69-75) and creates it again at the Google sign-in. A deleted and re-created user is a new billed
+        Cognito OpenID Connect user. The stand-in counts only one SEEN# unit per user name per month
+        (backend/.../MonthlyUsage.kt:52-58), so the cap of 45 never sees these users. Each run also signs up a new password
+        user. ARCH-004 §11.2 says a deploy "runs only the 9 fixed accounts and adds none", and §9a says code that uses a paid
+        service on every run needs §11.2's approval before it is merged. TASK-38 will later run these cases by name in
+        dev-destructive and keep them out of the deploy job. Until then, this change makes every deploy bill one user
+        outside the guard.
+      suggestion: >-
+        Inside the task's paths (COMP-11 owns tests/acceptance/src and tests/acceptance/build.gradle.kts), make the new-user
+        class opt-in. For example, skip it with an assumption unless a property like `acceptance.devDestructive` is set, or
+        exclude it from the integrationTest task with a filter. Name the switch in the hand-over so TASK-38 can turn it on.
+        TASK-25's description already expects new-user cases to be "tagged for the dev-destructive job".
+      waits_on: null
+    - id: F-2
+      severity: major
+      about: "DroppedSignUpTest.kt:55-57 and JoinSupport.kt:69-75; ARCH-004 D-8 (each deletion of a test user counts one more unit); TST-004 test_data"
+      text: >-
+        D-8 and TST-004 test_data say the run begins by deleting what the last run left, and that this deletion is also
+        counted (a DELETED# unit). The cleanup here calls AdminDeleteUser directly and records no unit. Even in the
+        dev-destructive job, the count would then be lower than what Cognito bills by one for each run after the first in a
+        month. D-8 says the count "is never lower than what Cognito bills". The author can't fix this in the task's paths:
+        the test role has no PutItem on TESTPROVIDER# items (infra/lib/test-role.ts:97 and its description at :76), and
+        nothing in backend/src/main calls MonthlyUsage.recordDeletion yet.
+      suggestion: >-
+        Question for the human (changes_artifact: [ARCH-004]): how is a test's cleanup deletion counted? (a) Grant the dev
+        test role PutItem on TESTPROVIDER# items, so the fixture writes DELETED#<user name>#<sub> before AdminDeleteUser
+        (ARCH-004 §9 and infra/lib/test-role.ts). (b) The cleanup goes through requestAccountDeletion, once the deletion
+        function records the unit in dev. (c) Accept the undercount and state it in D-8 and §11.2.
+      waits_on: ARCH-004
+    - id: F-3
+      severity: minor
+      about: "TC-7.3.1, JoinAccountsTest.kt:152-154"
+      text: >-
+        "A second account with no workouts" is checked only for 2025-03-10 (JOIN_WORKOUT_DAY). It catches the main defect,
+        the password account's workout showing up, but the check is narrower than the case's wording.
+      suggestion: "List workouts over a wide range (or every day the API allows), and assert that the list is empty."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "JoinAccountsTest.kt:63, 83, 127"
+      text: >-
+        `assertEquals(password.sub, account.sub)` compares two reads of the same user, so it can't fail. "No second account"
+        is really proven by the session sub in assertInAccountWithWorkout (JoinSupport.kt:64).
+      suggestion: "Drop the assertion, or put a comment saying the session-sub check is the proof (TST-004/Q-2)."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "JoinAccountsTest.kt:97, 157"
+      text: >-
+        `io.github.tbgardner.fitness.acceptance.support.App()` is written fully qualified, while the file imports other
+        names from the same package.
+      suggestion: "Import App."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -70,12 +70,13 @@ object ProviderAccounts {
         }
     }
 
-    /** The profile item of [sub], or null. */
-    fun profileItem(sub: String): Map<String, AttributeValue>? = DevPool.dynamoDb.getItem {
+    /** The profile item of [sub], or null. A Query on its full key: the test role may not GetItem (infra/lib/test-role.ts). */
+    fun profileItem(sub: String): Map<String, AttributeValue>? = DevPool.dynamoDb.query {
         it.tableName(DevStack.DATA_TABLE_NAME)
-            .key(mapOf("PK" to AttributeValue.fromS("USER#$sub"), "SK" to AttributeValue.fromS("PROFILE")))
+            .keyConditionExpression("PK = :pk AND SK = :sk")
+            .expressionAttributeValues(mapOf(":pk" to AttributeValue.fromS("USER#$sub"), ":sk" to AttributeValue.fromS("PROFILE")))
             .consistentRead(true)
-    }.item().takeIf { it.isNotEmpty() }
+    }.items().firstOrNull()
 
     /** The items of Apple's refresh token for [appleUserId] (`APPLETOKEN#<id>`, ARCH-004 AP-8): empty when none is left. */
     fun appleTokenItems(appleUserId: String): List<Map<String, AttributeValue>> = DevPool.dynamoDb.query {

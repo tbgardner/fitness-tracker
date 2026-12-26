@@ -1,175 +1,224 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
-import io.github.tbgardner.fitness.acceptance.DevStack
 import io.github.tbgardner.fitness.acceptance.e2e.support.HistoryTexts
+import io.github.tbgardner.fitness.acceptance.e2e.support.ProviderTexts
 import io.github.tbgardner.fitness.acceptance.e2e.support.Texts
-import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNotice
-import io.github.tbgardner.fitness.acceptance.e2e.support.assertNoPasswordOrCodeAsked
+import io.github.tbgardner.fitness.acceptance.e2e.support.UserIdentity
+import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNoticeStep
+import io.github.tbgardner.fitness.acceptance.e2e.support.acceptNoticeStepIfShownAndSeeSignedIn
+import io.github.tbgardner.fitness.acceptance.e2e.support.assertNotLoggedIn
+import io.github.tbgardner.fitness.acceptance.e2e.support.assertNothingRetrievable
+import io.github.tbgardner.fitness.acceptance.e2e.support.chooseLogInWithYourEmail
+import io.github.tbgardner.fitness.acceptance.e2e.support.chooseProvider
+import io.github.tbgardner.fitness.acceptance.e2e.support.deleteAccount
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
-import io.github.tbgardner.fitness.acceptance.e2e.support.logWorkoutOfSets
-import io.github.tbgardner.fitness.acceptance.e2e.support.openSignUpScreen
-import io.github.tbgardner.fitness.acceptance.e2e.support.prepareReturningAccount
-import io.github.tbgardner.fitness.acceptance.e2e.support.resetNoticeStepAccount
+import io.github.tbgardner.fitness.acceptance.e2e.support.logWorkoutSets
+import io.github.tbgardner.fitness.acceptance.e2e.support.logWorkoutWithNewCustomExercise
+import io.github.tbgardner.fitness.acceptance.e2e.support.noticeStepIsShown
+import io.github.tbgardner.fitness.acceptance.e2e.support.profileField
+import io.github.tbgardner.fitness.acceptance.e2e.support.requireDevDestructive
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeDotInside
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeLoginScreenNotSignUp
 import io.github.tbgardner.fitness.acceptance.e2e.support.seeNoticeStep
-import io.github.tbgardner.fitness.acceptance.e2e.support.seeTodaysWorkout
+import io.github.tbgardner.fitness.acceptance.e2e.support.seeSignUpScreen
 import io.github.tbgardner.fitness.acceptance.e2e.support.signInWithProvider
+import io.github.tbgardner.fitness.acceptance.e2e.support.strictlyNoWorkoutsOrCustomExercises
 import io.github.tbgardner.fitness.acceptance.e2e.support.today
 import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
 import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
+import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
- * Signing up and logging in with Apple and Google, the web row of the examples (TST-004 levels: e2e; CP-004/US-1, CP-004/US-2). The
- * full web app runs against dev with a build that has `testProviders` on, and the provider's page is the stand-in's (ARCH-004 D-8).
- * The cases use the fixed provider accounts of TST-004 test_data: the case's address is mapped to the fixed account's (the tag
- * `user+fixed-<key>@example.com`, no slot). The access code is read from the test secret through the helper and never printed.
- * The Android row is in the e2eAndroidBlackbox source set; the iOS row is the PM's manual check (TST-004/Q-3).
+ * Cancelling and failing on the stand-in's page, leaving the notice step, deleting a Google account and an Apple user who hides
+ * their email (TST-004 e2e, CP-004/US-4, US-5, US-6, US-7): the full web app against dev, signing in through the stand-in's page
+ * (ARCH-004 D-8) with a dev build that has `testProviders` on. TC-5.5.1 and TC-6.4.1 need a new or re-created user and run only in
+ * the `dev-destructive` job; run them apart by name (`--tests '*tst_004_tc_5_5_1*'`).
  */
 class ProviderSignInE2eTest {
-    private fun accessCode(helper: AcceptanceHelper) = runBlocking { helper.testProviderAccessCode() }
+    @Test
+    fun `tst_004_tc_4_3_1 cancelling on the provider's page leads back to the screen the visitor started from with no account`() =
+        e2eTest("TC-4.3.1") { _, newVisitor ->
+            // examples: (provider, started from the sign-up screen)
+            val rows = listOf(
+                StandInProvider.GOOGLE to false,
+                StandInProvider.APPLE to false,
+                StandInProvider.GOOGLE to true,
+                StandInProvider.APPLE to true,
+            )
+            for ((provider, fromSignUp) in rows) {
+                val row = "${provider.label.lowercase()}-from-${if (fromSignUp) "sign-up" else "login"}"
+                // Given a visitor on the login (or sign-up) screen who chose Google (or Apple)
+                val visitor = newVisitor("TC-4.3.1-$row")
+                visitor.seeLoginScreen()
+                if (fromSignUp) {
+                    visitor.click(Texts.SIGN_UP)
+                    visitor.seeSignUpScreen()
+                }
+                val providerPage = visitor.chooseProvider(provider)
+                visitor.screenshot("provider-page")
+
+                // When they cancel in the provider's page
+                providerPage.cancel()
+
+                // Then they are back on the screen they started from, a message says the sign-in was cancelled,
+                // no account is created (a cancel issues no account id) and nobody is logged in
+                visitor.seeMessage("auth_error_provider_cancelled")
+                if (fromSignUp) visitor.seeSignUpScreen() else visitor.seeLoginScreenNotSignUp()
+                visitor.assertNotLoggedIn()
+                visitor.screenshot("cancelled")
+            }
+        }
 
     @Test
-    fun `tst_004_tc_1_1_1 a new Google user lands on the notice step without a password or a code, on the web`() =
-        e2eTest("TC-1.1.1") { accounts, newVisitor ->
-            // Given a visitor with no Fiare account, on the sign-up screen; the Google account is new.provider1@example.com
-            val account = ProviderAccounts.newProvider1
-            resetNoticeStepAccount(accounts.helper, account)
-            val code = accessCode(accounts.helper)
-            val visitor = newVisitor("TC-1.1.1")
-            visitor.openSignUpScreen()
-            visitor.screenshot("sign-up-screen")
+    fun `tst_004_tc_4_4_1 an error on the provider's page leads back to login with a failure message and no account`() =
+        e2eTest("TC-4.4.1") { _, newVisitor ->
+            // Given a visitor on the login screen who chose Google
+            val visitor = newVisitor("TC-4.4.1")
+            visitor.seeLoginScreen()
+            val providerPage = visitor.chooseProvider(StandInProvider.GOOGLE)
+            visitor.screenshot("provider-page")
 
-            // When they choose Google and finish Google's page with that account
-            visitor.signInWithProvider(account, code)
+            // When the provider's page finishes with an error
+            providerPage.fail()
 
-            // Then they are back in Fiare on the notice step, and were not asked for a password or a code
+            // Then they are back on the login screen, a message says the sign-in failed and to try again or to use email and
+            // password, no account is created and nobody is logged in
+            visitor.seeMessage("auth_error_provider_failed")
+            visitor.seeLoginScreenNotSignUp()
+            visitor.assertNotLoggedIn()
+            visitor.screenshot("failed")
+        }
+
+    @Test
+    fun `tst_004_tc_5_5_1 the notice step's link to log in with email leaves the step, creates nothing and shows login`() {
+        requireDevDestructive()
+        e2eTest("TC-5.5.1") { _, newVisitor ->
+            val helper = AcceptanceHelper()
+            // Given the notice step (a new Google user, the stand-in account notice-delete)
+            val account = ProviderAccounts.newUsers.first { it.key == "notice-delete" }
+            val visitor = newVisitor("TC-5.5.1")
+            visitor.seeLoginScreen()
+            visitor.signInWithProvider(account)
             visitor.seeNoticeStep()
-            visitor.assertNoPasswordOrCodeAsked()
+            assertTrue(
+                runBlocking { helper.providerUserExists(account.provider, account.accountId()) },
+                "given: the new user exists while the notice step is shown",
+            )
+
+            // When it is shown, and the user chooses to log in with their email
+            visitor.see(ProviderTexts.LOG_IN_WITH_YOUR_EMAIL) // it says "Already have an account? Log in with your email"
             visitor.screenshot("notice-step")
+            visitor.chooseLogInWithYourEmail()
+
+            // Then the step is left and the login screen is shown
+            visitor.seeLoginScreenNotSignUp()
+            visitor.assertNotLoggedIn()
+            assertTrue(!visitor.noticeStepIsShown(), "the notice step is gone")
+            visitor.screenshot("login")
+            // and nothing is created: the new user is gone (the deletion is asynchronous, so this waits for it)
+            var exists = true
+            val deadline = System.currentTimeMillis() + USER_GONE_MS
+            while (exists && System.currentTimeMillis() < deadline) {
+                exists = runBlocking { helper.providerUserExists(account.provider, account.accountId()) }
+                if (exists) visitor.page.waitForTimeout(POLL_MS)
+            }
+            if (exists) fail("the new user still exists ${USER_GONE_MS / 1000} s after the link was chosen")
         }
+    }
 
     @Test
-    fun `tst_004_tc_1_2_1 a new Apple user lands on the notice step without a password or a code, on the web`() =
-        e2eTest("TC-1.2.1") { accounts, newVisitor ->
-            // Given a visitor with no Fiare account, on the sign-up screen; the Apple account is new.provider2@example.com,
-            // which TST-004 test_data maps to the fixed account new.apple
-            val account = ProviderAccounts.newApple
-            resetNoticeStepAccount(accounts.helper, account)
-            val code = accessCode(accounts.helper)
-            val visitor = newVisitor("TC-1.2.1")
-            visitor.openSignUpScreen()
-            visitor.screenshot("sign-up-screen")
+    fun `tst_004_tc_6_4_1 deleting a Google account logs the user out, and signing in again makes a new account`() {
+        requireDevDestructive()
+        e2eTest("TC-6.4.1") { _, newVisitor ->
+            // Given a logged-in user with a Google account (the stand-in account google-delete) and one logged workout with a
+            // custom exercise. The run begins on what the last run left: a new account at the notice step, which is accepted.
+            val account = ProviderAccounts.newUsers.first { it.key == "google-delete" }
+            val visitor = newVisitor("TC-6.4.1")
+            val identityOf = UserIdentity(visitor)
+            visitor.seeLoginScreen()
+            visitor.signInWithProvider(account)
+            visitor.acceptNoticeStepIfShownAndSeeSignedIn()
+            visitor.logWorkoutWithNewCustomExercise("Landmine Press", 8, "30")
+            val today = visitor.today()
+            val identity = identityOf.await(visitor)
+            visitor.seeDotInside(today, ProviderTexts.SHOULDERS_DOT)
+            visitor.screenshot("before-deletion")
 
-            // When they choose Apple and finish Apple's page with that account
-            visitor.signInWithProvider(account, code)
+            // When they typed DELETE and the deletion completes
+            visitor.deleteAccount("DELETE")
 
-            // Then they are back in Fiare on the notice step, and were not asked for a password or a code
+            // Then they were logged out by the deletion
+            visitor.assertNotLoggedIn()
+            visitor.screenshot("logged-out")
+            // and their account, workout and custom exercises are no longer retrievable by anyone
+            visitor.assertNothingRetrievable(identity, today)
+            visitor.screenshot("nothing-retrievable")
+
+            // and when they sign in with the same Google account again, it makes a new account, which starts on the notice step
+            val again = UserIdentity(visitor)
+            visitor.signInWithProvider(account)
             visitor.seeNoticeStep()
-            visitor.assertNoPasswordOrCodeAsked()
-            visitor.screenshot("notice-step")
-        }
-
-    @Test
-    fun `tst_004_tc_1_3_1 accepting the notice after a Google sign-in shows the calendar and the user can log a workout, on the web`() =
-        e2eTest("TC-1.3.1") { accounts, newVisitor ->
-            // Given a new user on the notice step after a Google sign-in with new.provider1@example.com
-            val account = ProviderAccounts.newProvider1
-            resetNoticeStepAccount(accounts.helper, account)
-            val code = accessCode(accounts.helper)
-            val visitor = newVisitor("TC-1.3.1")
-            visitor.openSignUpScreen()
-            visitor.signInWithProvider(account, code)
-            visitor.seeNoticeStep()
-
-            // When they check the privacy-notice box and continue
-            visitor.acceptNotice()
-
-            // Then the calendar is shown and the account is usable: they can log a workout, with no password or code typed
+            visitor.screenshot("new-account-notice-step")
+            // with no workouts (the notice step is accepted so that the API can be read; it is left for the next run)
+            visitor.acceptNoticeStep()
             visitor.seeSignedIn()
-            visitor.see(Texts.CALENDAR)
-            visitor.screenshot("calendar")
-            visitor.logWorkoutOfSets("Barbell Bench Press", sets = 1, reps = 5, weightKg = "60")
-            visitor.seeDotInside(visitor.today(), WorkoutTexts.CHEST_DOT)
-            visitor.assertNoPasswordOrCodeAsked()
-            visitor.screenshot("workout-logged")
+            visitor.strictlyNoWorkoutsOrCustomExercises(again.await(visitor), today)
+            visitor.screenshot("new-account")
         }
+    }
 
     @Test
-    fun `tst_004_tc_2_1_1 a returning Google user sees the same workout, calendar and PR, on the web`() =
-        e2eTest("TC-2.1.1") { accounts, newVisitor ->
-            // Given a Google account (returning.google@example.com, the fixed account returning-google) that accepted the notice and
-            // logged Bench Press 3 sets of 5 at 60 kg, and a client where nobody is logged in
-            val account = ProviderAccounts.returningGoogle
-            val code = accessCode(accounts.helper)
-            newVisitor("TC-2.1.1-given").prepareReturningAccount(account, code, "Barbell Bench Press", "60")
-            val visitor = newVisitor("TC-2.1.1")
+    fun `tst_004_tc_7_1_1 an Apple user who hides their email logs a workout and logs in again to the same account`() =
+        e2eTest("TC-7.1.1") { _, newVisitor ->
+            // Given a visitor who signs in with Apple and chooses to hide their email address (the fixed hidden-email account),
+            // whose workouts of earlier runs are removed first (the helper never deletes the user)
+            val account = ProviderAccounts.hiddenApple
+            runBlocking { AcceptanceHelper().resetProviderUserData(account.provider, account.accountId()) }
+            val visitor = newVisitor("TC-7.1.1")
+            val identityOf = UserIdentity(visitor)
             visitor.seeLoginScreen()
+            visitor.signInWithProvider(account)
 
-            // When the user chooses Google on the login screen and finishes Google's page with the same account
-            visitor.signInWithProvider(account, code)
+            // When they accept the notice step (a fixed account has accepted it in an earlier run), log a workout
+            // (Overhead Press 3 sets of 5 at 40 kg), then log out and log in again with Apple
+            visitor.acceptNoticeStepIfShownAndSeeSignedIn()
+            visitor.logWorkoutSets("Overhead Press", sets = 3, reps = 5, weightKg = "40")
+            val today = visitor.today()
 
-            // Then they are logged in and see the same workout, calendar and PR
-            visitor.seeSignedIn()
-            visitor.see(Texts.CALENDAR)
-            visitor.seeDotInside(visitor.today(), WorkoutTexts.CHEST_DOT)
-            visitor.screenshot("calendar-with-workout")
+            // Then an account is created with the hidden email,
+            val first = identityOf.await(visitor)
+            assertEquals(account.shownEmail(), visitor.profileField(first, "email"), "the account has the hidden email")
+            val userId = visitor.profileField(first, "userId")
+            // the workout shows on the calendar and its PR is shown
+            visitor.seeDotInside(today, ProviderTexts.SHOULDERS_DOT)
             visitor.click(Texts.PRS)
-            visitor.page.getByText(HistoryTexts.setPattern(5, 60).toPattern()).first().waitFor()
-            visitor.screenshot("pr-dashboard")
-            visitor.seeTodaysWorkout("Barbell Bench Press", reps = 5, weightKg = 60.0)
-        }
+            visitor.see("Overhead Press")
+            visitor.page.getByText(HistoryTexts.setPattern(5, 40).toPattern()).first().waitFor()
+            visitor.screenshot("workout-and-pr")
+            visitor.click(Texts.CALENDAR)
 
-    @Test
-    fun `tst_004_tc_2_2_1 a returning Apple user sees the same workout, calendar and PR, on the web`() =
-        e2eTest("TC-2.2.1") { accounts, newVisitor ->
-            // Given an Apple account (returning.apple@example.com, the fixed account returning-apple) that accepted the notice and
-            // logged Squat 3 sets of 5 at 80 kg, and a client where nobody is logged in
-            val account = ProviderAccounts.returningApple
-            val code = accessCode(accounts.helper)
-            newVisitor("TC-2.2.1-given").prepareReturningAccount(account, code, "Back Squat", "80")
-            val visitor = newVisitor("TC-2.2.1")
-            visitor.seeLoginScreen()
-
-            // When the user chooses Apple on the login screen and finishes Apple's page with the same account
-            visitor.signInWithProvider(account, code)
-
-            // Then they are logged in and see the same workout, calendar and PR
-            visitor.seeSignedIn()
-            visitor.see(Texts.CALENDAR)
-            visitor.seeDotInside(visitor.today(), HistoryTexts.LEGS_DOT)
-            visitor.screenshot("calendar-with-workout")
-            visitor.click(Texts.PRS)
-            visitor.page.getByText(HistoryTexts.setPattern(5, 80).toPattern()).first().waitFor()
-            visitor.screenshot("pr-dashboard")
-            visitor.seeTodaysWorkout("Back Squat", reps = 5, weightKg = 80.0)
-        }
-
-    @Test
-    fun `tst_004_tc_2_4_1 after logging out of a Google login the calendar needs a login again, on the web`() =
-        e2eTest("TC-2.4.1") { accounts, newVisitor ->
-            // Given a user who logged in with Google (the fixed account returning-google) and then logged out
-            val account = ProviderAccounts.returningGoogle
-            val code = accessCode(accounts.helper)
-            val visitor = newVisitor("TC-2.4.1")
-            visitor.seeLoginScreen()
-            visitor.signInWithProvider(account, code)
-            visitor.seeSignedIn()
             visitor.signOut()
             visitor.seeLoginScreen()
+            val secondIdentity = UserIdentity(visitor)
+            visitor.signInWithProvider(account)
 
-            // When they open a screen with user data, such as the calendar (back navigation, then the app's address)
-            visitor.page.goBack()
-            if (!visitor.page.url().startsWith(DevStack.WEB_APP_URL)) visitor.page.navigate(DevStack.WEB_APP_URL)
-            visitor.seeLoginScreen()
-            assertEquals(0, visitor.page.getByText(Texts.CALENDAR).count(), "no user data is shown after going back")
-            visitor.page.navigate(DevStack.WEB_APP_URL)
-
-            // Then login is required again
-            visitor.seeLoginScreen()
-            assertEquals(0, visitor.page.getByText(Texts.CALENDAR).count(), "no user data is shown after logout")
-            visitor.screenshot("login-screen")
+            // and the second login with Apple is to the same account: no notice step, the workout is still there, same profile
+            visitor.seeSignedIn()
+            assertTrue(!visitor.noticeStepIsShown(), "the second login is not at the notice step")
+            visitor.seeDotInside(today, ProviderTexts.SHOULDERS_DOT)
+            val second = secondIdentity.await(visitor)
+            assertEquals(userId, visitor.profileField(second, "userId"), "the second login is to the same account")
+            assertEquals(account.shownEmail(), visitor.profileField(second, "email"), "the same hidden email")
+            visitor.screenshot("second-login")
         }
+
+    private companion object {
+        const val USER_GONE_MS = 60_000L
+        const val POLL_MS = 1_000.0
+    }
 }

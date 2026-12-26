@@ -47,8 +47,17 @@ object HelperProtocol {
      */
     const val OP_RESET_PROVIDER_NOTICE = "resetProviderNotice"
 
-    /** [OP_RESET_USER_DATA] for a provider account (FLC-077): the same accounts and fields as [OP_RESET_PROVIDER_NOTICE]. */
+    /**
+     * [OP_RESET_USER_DATA] for a provider account (FLC-077, FLC-078): removes its workouts and custom exercises, never the user. Only for
+     * [ProviderAccounts.userDataReset], named by `provider` and `accountId`.
+     */
     const val OP_RESET_PROVIDER_USER_DATA = "resetProviderUserData"
+
+    /**
+     * Whether a new-user provider account has a user in the pool (FLC-080, TC-5.5.1): AdminGetUser only, it changes nothing. Only for
+     * [ProviderAccounts.newUsers], named by `provider` and `accountId`. The answer is in `exists`.
+     */
+    const val OP_PROVIDER_USER_EXISTS = "providerUserExists"
 
     /** The default monthly cap on new test users (FLC-047, TST-001 test_data: Monthly cap). */
     const val DEFAULT_SIGN_UP_CAP = 9000
@@ -75,9 +84,9 @@ data class HelperRequest(
     val password: String? = null,
     /** The workout to log (logWorkout only). */
     val workout: HelperWorkout? = null,
-    /** Cognito's name of the account's provider, `TestGoogle` or `TestApple` (resetProviderNotice, resetProviderUserData). */
+    /** Cognito's name of the account's provider, `TestGoogle` or `TestApple` (the two provider resets, providerUserExists). */
     val provider: String? = null,
-    /** The account id typed on the stand-in's page (resetProviderNotice, resetProviderUserData). */
+    /** The account id typed on the stand-in's page (the two provider resets, providerUserExists). */
     val accountId: String? = null,
 ) {
     override fun toString(): String = "HelperRequest(op=$op, kind=$kind, email=${if (email == null) null else "***"}, " +
@@ -114,4 +123,6 @@ data class HelperResponse(
     val created: Boolean? = null,
     /** The month's sign-up count (signUpsThisMonth only). */
     val count: Int? = null,
+    /** Whether the provider account has a user (providerUserExists only). */
+    val exists: Boolean? = null,
 )

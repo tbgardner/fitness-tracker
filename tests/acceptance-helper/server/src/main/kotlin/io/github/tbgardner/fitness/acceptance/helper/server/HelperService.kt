@@ -6,6 +6,7 @@ import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
 import io.github.tbgardner.fitness.acceptance.helper.HelperResponse
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
+import io.github.tbgardner.fitness.acceptance.helper.ProviderAccount
 import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
 import io.github.tbgardner.fitness.acceptance.helper.StoredCode
 
@@ -21,6 +22,9 @@ interface UserPoolAdmin {
 
     /** False when there was no account. */
     fun delete(email: String): Boolean
+
+    /** Whether the pool has the user [username] (`TestGoogle_<id>`, `TestApple_<id>`; FLC-080). Reads only. */
+    fun exists(username: String): Boolean
 }
 
 /** Logs a workout through the HTTP API as the test user (FLC-004). Returns the new workout's id. */
@@ -143,24 +147,34 @@ class HelperService(
             val read = providerAccessCode ?: return HelperResponse(ok = false, error = "testProviderAccessCode is not configured")
             HelperResponse(ok = true, code = read())
         }
-        HelperProtocol.OP_RESET_PROVIDER_NOTICE -> withNoticeStepAccount(request) { username ->
+        HelperProtocol.OP_RESET_PROVIDER_NOTICE -> withProviderAccount(request, ProviderAccounts.noticeStep) { username ->
             val reset = providerNotice
-                ?: return@withNoticeStepAccount HelperResponse(ok = false, error = "resetProviderNotice is not configured")
+                ?: return@withProviderAccount HelperResponse(ok = false, error = "resetProviderNotice is not configured")
             HelperResponse(ok = true, removed = reset.reset(username))
         }
-        HelperProtocol.OP_RESET_PROVIDER_USER_DATA -> withNoticeStepAccount(request) { username ->
+        HelperProtocol.OP_RESET_PROVIDER_USER_DATA -> withProviderAccount(request, ProviderAccounts.userDataReset) { username ->
             val reset = userData
-                ?: return@withNoticeStepAccount HelperResponse(ok = false, error = "resetProviderUserData is not configured")
+                ?: return@withProviderAccount HelperResponse(ok = false, error = "resetProviderUserData is not configured")
             HelperResponse(ok = true, removed = reset.reset(username))
+        }
+        HelperProtocol.OP_PROVIDER_USER_EXISTS -> withProviderAccount(request, ProviderAccounts.newUsers) { username ->
+            HelperResponse(ok = true, exists = users.exists(username))
         }
         else -> HelperResponse(ok = false, error = "unknown operation")
     }
 
-    /** FLC-077: only the two notice-step accounts, matched by provider and account id together; [action] gets the user name. */
-    private inline fun withNoticeStepAccount(request: HelperRequest, action: (String) -> HelperResponse): HelperResponse {
-        val account = ProviderAccounts.noticeStep.firstOrNull {
+    /**
+     * FLC-077, FLC-078, FLC-080: only the [accepted] accounts of the operation, matched by provider and account id together; [action] gets the
+     * user name.
+     */
+    private inline fun withProviderAccount(
+        request: HelperRequest,
+        accepted: List<ProviderAccount>,
+        action: (String) -> HelperResponse,
+    ): HelperResponse {
+        val account = accepted.firstOrNull {
             it.provider.identityProvider == request.provider && it.accountId() == request.accountId
-        } ?: return HelperResponse(ok = false, error = "not a notice-step provider account: ${request.op} is only for those")
+        } ?: return HelperResponse(ok = false, error = "${request.op} does not accept this provider account")
         return action(account.userName)
     }
 

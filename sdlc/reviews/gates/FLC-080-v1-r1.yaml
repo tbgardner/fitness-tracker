@@ -1,0 +1,43 @@
+id: GATE-FLC-080-v1-r1
+type: gate
+artifact: FLC-080
+version: 1
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Checked the record against the Fast lane rules, the fastlane card''s Musts and the template, and its change (git
+  diff origin/main...HEAD) line by line against `change` steps 1–7. Type maintenance, no artifact changes, pm left out; every
+  eligibility check holds: the new operation is the test helper''s own protocol, not the product API. The diff stays in tests/acceptance-helper/**
+  (COMP-11) and the record. providerUserExists reads only (AdminGetUser, which the test role already has, infra/lib/test-role.ts:97),
+  is limited to ProviderAccounts.newUsers through the shared withProviderAccount guard. hidden-apple joins only userDataReset;
+  the notice reset still refuses it. The server and client tests and ktlint of both modules pass here (HelperServiceTest 30/30,
+  InMemoryApiTest 4/4). Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.definition_of_done item 2 / HelperServiceTest `in dev providerUserExists only reads the user`
+  text: 'DoD item 2 also says that any AdminGetUser error other than UserNotFoundException fails the request (change step
+    4). The code lets that exception through to the server''s general error handling, which is correct. No test covers that
+    path, but the DoD doesn''t require one.
+
+    '
+  fix: None needed. The task's reviewer can ask for a test that an access-denied error fails the request, if they want one.
+- id: G-2
+  severity: note
+  where: Cost and risk (gate-reviewer card, What to check 5)
+  text: 'The user-data reset now removes the workouts and custom exercises of the fixed dev account hidden-apple. That is
+    test data on the dev stack, which TST-004 test_data and FLC-078 already allow for the other fixed accounts. It is not
+    stored user data being deleted or migrated, and it touches no production data. No account, secret, permission or paid
+    service is added.
+
+    '
+  fix: None.
+earlier_findings: []
+needs_human: null

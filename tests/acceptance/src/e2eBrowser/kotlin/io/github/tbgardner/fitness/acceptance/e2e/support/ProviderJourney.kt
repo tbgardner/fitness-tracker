@@ -2,120 +2,129 @@ package io.github.tbgardner.fitness.acceptance.e2e.support
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.options.AriaRole
+import com.microsoft.playwright.options.RequestOptions
 import io.github.tbgardner.fitness.acceptance.e2e.WorkoutTexts
 import io.github.tbgardner.fitness.acceptance.helper.AcceptanceHelper
 import io.github.tbgardner.fitness.acceptance.helper.ProviderAccount
 import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
 import kotlinx.coroutines.runBlocking
+import org.junit.AssumptionViolatedException
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.fail
 
-/**
- * How the browser e2e tests of signing up and logging in with Apple and Google (TST-004 e2e level) move through the app. The texts
- * are those of ARCH-004 §3.2: "Continue with Apple", "Continue with Google", "One more step", "I accept the privacy notice",
- * "Continue". The provider's own page is the stand-in's ([ProviderPage]); the access code comes from the test secret through the
- * acceptance helper and is typed, never printed.
+/*
+ * How the browser e2e tests of social sign-in (PLAN-004/TASK-25, TST-004 e2e) drive the app: by the words of ARCH-004 §3.2, with the
+ * dev build's `testProviders` on, so "Continue with Apple" and "Continue with Google" lead to the stand-in's page (ARCH-004 D-8).
  */
 object ProviderTexts {
-    const val CONTINUE_WITH_GOOGLE = "Continue with Google"
-    const val ONE_MORE_STEP = "One more step"
-    const val ACCEPT_NOTICE = "I accept the privacy notice"
-    const val CONTINUE = "Continue"
-
     fun continueWith(provider: StandInProvider) = "Continue with ${provider.label}"
+    const val ONE_MORE_STEP = "One more step"
+    const val ACCEPT_PRIVACY_NOTICE = "I accept the privacy notice"
+    const val CONTINUE = "Continue"
+    const val LOG_IN_WITH_YOUR_EMAIL = "Already have an account? Log in with your email"
+    const val SHOULDERS_DOT = "Shoulders dot"
 }
+
+/** The environment variable with which the `dev-destructive` job lets the new-user cases run (as at the integration level). */
+const val DEV_DESTRUCTIVE = "ACCEPTANCE_DEV_DESTRUCTIVE"
 
 /**
- * Given: the notice-step account is "not accepted" and has no workouts (FLC-077, TST-004 test_data), so its next sign-in meets the
- * notice step. The account stays; only its accepted version, profile and data go.
+ * Skips the test outside the `dev-destructive` job: a case that needs a new or re-created user bills a user of the stand-in each
+ * run, and a post-deployment run may add none (ARCH-004 D-8, §11.2; TST-004 e2e). The job reads the count before it starts.
  */
-fun resetNoticeStepAccount(helper: AcceptanceHelper, account: ProviderAccount) = runBlocking {
-    helper.resetProviderNotice(account.provider, account.accountId())
-    helper.resetProviderUserData(account.provider, account.accountId())
-    Unit
+fun requireDevDestructive() {
+    if (System.getenv(DEV_DESTRUCTIVE) != "true") {
+        throw AssumptionViolatedException("a new-user case runs only in the dev-destructive job ($DEV_DESTRUCTIVE=true)")
+    }
 }
 
-/** A fresh visitor is on the login screen; "Sign up" opens the sign-up screen, where the two provider buttons are. */
-fun Visitor.openSignUpScreen() {
-    seeLoginScreen()
-    click(Texts.SIGN_UP)
-    seeOffer(ProviderTexts.CONTINUE_WITH_GOOGLE)
+/** Presses "Continue with <provider>" on the screen the visitor is on and waits for the stand-in's page. */
+fun Visitor.chooseProvider(provider: StandInProvider): ProviderPage {
+    click(ProviderTexts.continueWith(provider))
+    return ProviderPage(page).also { it.awaitShown(provider) }
 }
 
-/** Chooses the provider's button on the screen the visitor is on, and finishes the stand-in's page with [account]. */
-fun Visitor.signInWithProvider(account: ProviderAccount, accessCode: String) {
-    val provider = account.provider
-    page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(ProviderTexts.continueWith(provider)).setExact(true)).clickByMouse()
-    val providerPage = ProviderPage(page)
-    providerPage.awaitShown(provider)
+/** Chooses the account's provider, types its form on the stand-in's page and presses "Sign in" (the access code from the helper). */
+fun Visitor.signInWithProvider(account: ProviderAccount) {
+    val providerPage = chooseProvider(account.provider)
     screenshot("provider-page")
-    providerPage.signIn(account.form(), accessCode)
+    providerPage.signIn(account.form(), runBlocking { AcceptanceHelper().testProviderAccessCode() })
 }
 
-/** The notice step is shown: its heading, the checkbox and "Continue". */
+/** The notice step is shown: its heading. */
 fun Visitor.seeNoticeStep() {
-    see(ProviderTexts.ONE_MORE_STEP)
-    page.getByText(ProviderTexts.ACCEPT_NOTICE, Page.GetByTextOptions().setExact(true)).first().waitFor()
-    seeOffer(ProviderTexts.CONTINUE)
+    page.getByText(ProviderTexts.ONE_MORE_STEP, Page.GetByTextOptions().setExact(true)).first().waitFor()
 }
 
-/** Nothing on the screen asks for a password or a code: no field with those labels is shown. */
-fun Visitor.assertNoPasswordOrCodeAsked() {
-    assertEquals(0, page.getByLabel(Texts.PASSWORD, Page.GetByLabelOptions().setExact(true)).count(), "no password is asked for")
-    assertEquals(0, page.getByLabel(Texts.CODE, Page.GetByLabelOptions().setExact(true)).count(), "no code is asked for")
-}
+/** True while the notice step's heading is on the screen. */
+fun Visitor.noticeStepIsShown(): Boolean = page.getByText(ProviderTexts.ONE_MORE_STEP, Page.GetByTextOptions().setExact(true)).count() > 0
 
-/** Checks the privacy-notice box and presses "Continue" on the notice step. */
-fun Visitor.acceptNotice() {
-    page.getByText(ProviderTexts.ACCEPT_NOTICE, Page.GetByTextOptions().setExact(true)).clickByMouse()
+/** Ticks "I accept the privacy notice" and presses "Continue" on the notice step. */
+fun Visitor.acceptNoticeStep() {
+    seeNoticeStep()
+    page.getByText(ProviderTexts.ACCEPT_PRIVACY_NOTICE).first().clickByMouse()
     page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(ProviderTexts.CONTINUE).setExact(true)).clickByMouse()
 }
 
-/** Logs [exercise] with [sets] sets of [reps] at [weightKg], dated now, and saves it; the user is on the signed-in screen. */
-fun Visitor.logWorkoutOfSets(exercise: String, sets: Int, reps: Int, weightKg: String) {
+/** Chooses the link out of the notice step, a button or a link with its text. */
+fun Visitor.chooseLogInWithYourEmail() {
+    page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(ProviderTexts.LOG_IN_WITH_YOUR_EMAIL))
+        .or(page.getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName(ProviderTexts.LOG_IN_WITH_YOUR_EMAIL)))
+        .first().clickByMouse()
+}
+
+/** After a sign-in: accepts the notice step when it comes (a new or reset account), and waits for the signed-in screen. */
+fun Visitor.acceptNoticeStepIfShownAndSeeSignedIn() {
+    val notice = page.getByText(ProviderTexts.ONE_MORE_STEP, Page.GetByTextOptions().setExact(true))
+    val profile = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.PROFILE))
+    notice.or(profile).first().waitFor()
+    if (notice.count() > 0) acceptNoticeStep()
+    seeSignedIn()
+}
+
+/** The sign-up form is shown: its privacy-notice checkbox, which only that screen has among the screens before sign-in. */
+fun Visitor.seeSignUpScreen() {
+    page.getByText(Texts.PRIVACY_NOTICE, Page.GetByTextOptions().setExact(false)).first().waitFor()
+}
+
+/** The login screen is shown, and not the sign-up form. */
+fun Visitor.seeLoginScreenNotSignUp() {
+    seeLoginScreen()
+    assertEquals(0, page.getByText(Texts.PRIVACY_NOTICE, Page.GetByTextOptions().setExact(false)).count(), "the sign-up form is not shown")
+}
+
+/** Asserts with [identity] (the API address and token of the app's request) that the account has no workouts of [date] and no custom exercise. */
+fun Visitor.strictlyNoWorkoutsOrCustomExercises(identity: Pair<String, String>, date: String) {
+    val (base, token) = identity
+    fun get(path: String) = page.request().get(base + path, RequestOptions.create().setHeader("Authorization", token))
+    val workouts = get("/workouts?from=$date&to=$date")
+    val exercises = get("/exercises")
+    assertEquals(200, workouts.status(), "the new account's workouts can be read")
+    assertEquals("[]", workouts.text().trim(), "the new account has no workouts")
+    assertEquals(200, exercises.status(), "the new account's exercises can be read")
+    assertTrue(!exercises.text().contains("\"custom\""), "the new account has no custom exercises")
+}
+
+/** A field of the user's profile (getProfile), read with [identity]. */
+fun Visitor.profileField(identity: Pair<String, String>, field: String): String {
+    val (base, token) = identity
+    val response = page.request().get("$base/profile", RequestOptions.create().setHeader("Authorization", token))
+    assertEquals(200, response.status(), "the profile can be read")
+    val match = Regex("\"$field\"\\s*:\\s*\"([^\"]*)\"").find(response.text())
+    return match?.groupValues?.get(1) ?: fail("the profile has no $field")
+}
+
+/** Logs one workout dated now with one exercise and [sets] sets of [reps] at [weightKg], and saves it. */
+fun Visitor.logWorkoutSets(exercise: String, sets: Int, reps: Int, weightKg: String) {
     startNewWorkout()
     click(WorkoutTexts.ADD_EXERCISE)
     fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
     choose(exercise)
-    repeat(sets) { index ->
+    for (n in 1..sets) {
         addSet(exercise)
-        fill(WorkoutTexts.reps(exercise, index + 1), reps.toString())
-        fill(WorkoutTexts.weight(exercise, index + 1), weightKg)
+        fill(WorkoutTexts.reps(exercise, n), reps.toString())
+        fill(WorkoutTexts.weight(exercise, n), weightKg)
     }
     saveWorkout()
-}
-
-/**
- * The Given of the returning-account cases: the provider account accepted the notice and logged [exercise] 3 × 5 at [weightKg].
- * The visitor signs in with the provider from the login screen, accepts the notice when the step is shown, logs the workout and
- * logs out, so the client is left with nobody logged in.
- */
-fun Visitor.prepareReturningAccount(account: ProviderAccount, accessCode: String, exercise: String, weightKg: String) {
-    seeLoginScreen()
-    signInWithProvider(account, accessCode)
-    val notice = page.getByText(ProviderTexts.ONE_MORE_STEP, Page.GetByTextOptions().setExact(true))
-    val signedIn = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.PROFILE))
-    notice.or(signedIn).first().waitFor()
-    if (notice.count() > 0) acceptNotice()
-    seeSignedIn()
-    logWorkoutOfSets(exercise, sets = 3, reps = 5, weightKg = weightKg)
-    signOut()
-    seeLoginScreen()
-}
-
-/** Opens today's day on the calendar and checks that [exercise] is shown with its 3 sets of [reps] at [weightKg]. */
-fun Visitor.seeTodaysWorkout(exercise: String, reps: Int, weightKg: Double) {
-    click(Texts.CALENDAR)
-    dayCellOf(today()).first().clickByMouse()
-    choose(exercise)
-    repeat(3) { index ->
-        seeFieldNumber(WorkoutTexts.reps(exercise, index + 1), reps.toDouble())
-        seeFieldNumber(WorkoutTexts.weight(exercise, index + 1), weightKg)
-    }
-}
-
-/** Waits until the field [label] holds the number [expected] ("60" and "60.0" are the same). */
-private fun Visitor.seeFieldNumber(label: String, expected: Double) {
-    val field = field(label)
-    field.waitFor()
-    waitUntil("the field \"$label\" holds $expected") { field.inputValue().trim().toDoubleOrNull() == expected }
 }
