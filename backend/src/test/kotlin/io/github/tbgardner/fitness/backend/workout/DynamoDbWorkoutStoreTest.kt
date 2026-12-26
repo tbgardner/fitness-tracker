@@ -90,7 +90,7 @@ class DynamoDbWorkoutStoreTest {
     fun aCreateChecksTheProfileAndPutsTheWorkoutAndOnePerformanceItemPerExerciseInOneTransaction() {
         val table = FakeTable()
 
-        assertEquals(WorkoutCreateResult.DONE, DynamoDbWorkoutStore(table, "fitness-dev").create(USER_ID, workout))
+        assertEquals(WorkoutCreateResult.DONE, DynamoDbWorkoutStore(table, "fitness-dev").createOnce(USER_ID, workout))
 
         val items = table.writes.single().transactItems()
         assertEquals(4, items.size)
@@ -231,7 +231,7 @@ class DynamoDbWorkoutStoreTest {
 
     @Test
     fun aFailedProfileCheckStoresNothingAnExistingIdIsReportedAndAnyOtherCancellationFails() {
-        fun create(vararg codes: String) = DynamoDbWorkoutStore(FakeTable(codes.toList()), "fitness-dev").create(USER_ID, workout)
+        fun create(vararg codes: String) = DynamoDbWorkoutStore(FakeTable(codes.toList()), "fitness-dev").createOnce(USER_ID, workout)
 
         assertEquals(WorkoutCreateResult.NO_PROFILE, create("ConditionalCheckFailed", "None", "None", "None"))
         assertEquals(WorkoutCreateResult.EXISTS, create("None", "ConditionalCheckFailed", "None", "None"))

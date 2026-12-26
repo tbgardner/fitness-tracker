@@ -102,9 +102,9 @@ class CreateWorkoutTest {
 
                 override fun performanceItems(userId: String): List<PerformanceItem> = emptyList()
 
-                override fun create(userId: String, workout: Workout): WorkoutCreateResult {
+                override fun create(userId: String, workout: Workout): Boolean {
                     attempts++
-                    return WorkoutCreateResult.NO_PROFILE
+                    return false
                 }
 
                 override fun update(userId: String, previous: Workout, updated: Workout) = ChangeResult.DONE
@@ -230,7 +230,7 @@ class CreateWorkoutTest {
 
                 override fun performanceItems(userId: String): List<PerformanceItem> = emptyList()
 
-                override fun create(userId: String, workout: Workout) = WorkoutCreateResult.DONE
+                override fun create(userId: String, workout: Workout) = true
 
                 override fun update(userId: String, previous: Workout, updated: Workout) = ChangeResult.DONE
 

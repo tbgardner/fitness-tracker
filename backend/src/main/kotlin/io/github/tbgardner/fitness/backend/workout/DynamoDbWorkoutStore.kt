@@ -69,7 +69,9 @@ class DynamoDbWorkoutStore(private val client: DynamoDbClient, private val table
         return found
     }
 
-    override fun create(userId: String, workout: Workout): WorkoutCreateResult {
+    override fun create(userId: String, workout: Workout): Boolean = createOnce(userId, workout) == WorkoutCreateResult.DONE
+
+    override fun createOnce(userId: String, workout: Workout): WorkoutCreateResult {
         val profileExists =
             TransactWriteItem.builder()
                 .conditionCheck { it.tableName(tableName).key(profileKey(userId)).conditionExpression("attribute_exists(PK)") }

@@ -36,10 +36,20 @@ interface WorkoutStore {
 
     /**
      * Stores [workout] and one performance item per exercise (DES-001 D-6, AP-3) in one transaction, which also checks that the
-     * user's profile exists (§9 "Deleted accounts") and that the user has no workout with this id (ARCH-005 D-1, AP-1).
-     * Nothing is stored unless the result is [WorkoutCreateResult.DONE].
+     * user's profile exists (§9 "Deleted accounts"). False when nothing is stored: there is no profile (or, for a store that checks
+     * it, the id exists).
      */
-    fun create(userId: String, workout: Workout): WorkoutCreateResult
+    fun create(userId: String, workout: Workout): Boolean
+
+    /**
+     * Like [create], but only when the user has no workout with this id (ARCH-005 D-1, AP-1); [WorkoutCreateResult.EXISTS] otherwise.
+     * The default looks first and then creates; a store that can do it in one transaction overrides it.
+     */
+    fun createOnce(userId: String, workout: Workout): WorkoutCreateResult = when {
+        find(userId, workout.id) != null -> WorkoutCreateResult.EXISTS
+        create(userId, workout) -> WorkoutCreateResult.DONE
+        else -> WorkoutCreateResult.NO_PROFILE
+    }
 
     /**
      * Replaces [previous] by [updated] (same id) in one transaction (DES-001 D-6, AP-3): the workout item, the performance items of
