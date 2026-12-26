@@ -375,3 +375,28 @@ entries:
     as resolved by FLC-076'
   link: '#884 merged (3dfe32f)'
   status: to_confirm
+- id: D-33
+  at: '2026-12-26T18:42:19Z'
+  kind: decision
+  subject: PLAN-005/TASK-29
+  text: 'Q-TASK-29-1: - **Q-TASK-29-1** (status: open, blocking: yes, needs_change_in: [acceptance_tests]): `DraftHarnessSmokeTest`
+    (lines 49–55) writes drafts by hand while the app is open, then expects them after closing the app. The keeper now writes
+    the open workout on close, which overwrites them. Fix: move the two `store.write(...)` lines after `app.close()`. Alternative:
+    leave it to a later task. — decided: Option (a), done as a fast-lane change to the acceptance tests. In tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarnessSmokeTest.kt,
+    move the two lines `store.write(DraftUsers.FIRST_ID, first)` and `store.write(DraftUsers.SECOND_ID, second)` (now lines
+    49–50) to just after `assertTrue(!app.isOpen)` (line 54) and before `assertEquals(first, store.read(DraftUsers.FIRST_ID).new)`
+    (line 55). Keep every assertion as it is. Change the doc comment''s sentence ''No screen writes drafts yet (PLAN-005/TASK-4),
+    so the drafts it reads are the ones the test writes through the store the app was given.'' to: ''The app writes the open
+    workout to the store when it closes (PLAN-005/TASK-29), so the test writes its own drafts after the close and reads them
+    back across the next start.'' TASK-29''s code stays as it is. After the fast-lane change, the coding agent re-runs :acceptance:wasmJsBrowserTest
+    and closes the question as ''resolved by FLC-NNN''.. Why: The smoke test has no case id. It was written when no screen
+    wrote drafts, and TASK-29 now correctly saves the open workout on close (D-5, D-6). With the writes moved after the close,
+    the test still proves everything it was for: the store survives a restart, each user keeps a separate draft, and a second
+    user''s start leaves the first user''s draft alone (lines 64–67). Rejected: (b) Leave it to a later task: TASK-29''s ''existing
+    tests pass'' item would stay failing, and every later task that keeps drafts would hit the same conflict. Changing the
+    app so it doesn''t save on close: that goes against D-5 and CP-005/US-1. Rewriting the test to check the draft the keeper
+    wrote: a bigger change to a test that has no case behind it, and the UnfinishedWorkoutUiTest cases already cover that
+    behaviour.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/891
+  status: to_confirm
+  risk: unsettled question
