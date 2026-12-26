@@ -45,6 +45,18 @@ object ScreenLabels {
 
     const val DELETE_WORKOUT = "Delete workout"
 
+    /** The start button of Calendar while a new workout is unfinished (UXD-005 §5, ARCH-005 §3.2). */
+    const val CONTINUE_WORKOUT = "Continue workout"
+
+    /** The button of an unfinished new workout, and the confirmation's button (UXD-005 §5, ARCH-005 §3.2). */
+    const val DISCARD_WORKOUT = "Discard workout"
+
+    /** The heading of the discard confirmation (ARCH-005 §3.2). */
+    const val DISCARD_THIS_WORKOUT = "Discard this workout?"
+
+    /** The line under that heading (UXD-005 §5). */
+    const val DISCARD_WARNING = "Everything you entered in it is removed from this device. You can’t undo this."
+
     /** The offer shown when saving is blocked because the last exercise was removed (DES-001 §3.2). */
     const val DELETE_WORKOUT_INSTEAD = "Delete workout instead"
 

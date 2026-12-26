@@ -30,6 +30,7 @@ import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceResultDto
 import io.github.tbgardner.fitness.shared.api.SetDto
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.github.tbgardner.fitness.shared.model.PerformedAt
@@ -120,7 +121,7 @@ class PlaceKeepingTest {
     @Test
     fun theDeletionWarningIsThereInTheFirstFrameOfTheConfirmation() = runComposeUiTest {
         val api = PreviousApi(answer = PreviousPerformanceResultDto(null))
-        setContent { App(SignedInClient, api.client) }
+        setContent { App(SignedInClient, api.client, draftStore = InMemoryDraftStore()) }
         press("Profile")
         waitForNode(hasText("Delete account") and hasClickAction())
         press("Delete account")
@@ -133,7 +134,7 @@ class PlaceKeepingTest {
         val clock = object : Clock {
             override fun now() = now
         }
-        setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2")) }
+        setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2"), draftStore = InMemoryDraftStore()) }
         pressInView("Log workout")
         names.forEach { name ->
             press("Add exercise")

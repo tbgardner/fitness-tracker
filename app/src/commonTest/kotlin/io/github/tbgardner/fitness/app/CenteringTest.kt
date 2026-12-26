@@ -25,6 +25,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -51,7 +52,7 @@ class CenteringTest {
             override suspend fun signIn(email: String, password: String): AuthResult<AuthSuccess.SignedIn> =
                 AuthResult.Failure(AuthError.InvalidCredentials)
         }
-        setContent { App(cognitoClient = client, apiClient = api()) }
+        setContent { App(cognitoClient = client, apiClient = api(), draftStore = InMemoryDraftStore()) }
         onNode(hasSetTextAction() and hasText("Email")).performTextInput("user@example.com")
         onNode(hasSetTextAction() and hasText("Password")).performTextInput("Lift2026")
         onNode(hasText("Log in") and hasClickAction()).performClick()
@@ -64,7 +65,7 @@ class CenteringTest {
     @Test
     fun theProfileEmailIsCentered() = runComposeUiTest {
         val client = SignInClient()
-        setContent { App(cognitoClient = client, apiClient = api()) }
+        setContent { App(cognitoClient = client, apiClient = api(), draftStore = InMemoryDraftStore()) }
         onNode(hasSetTextAction() and hasText("Email")).performTextInput("user@example.com")
         onNode(hasSetTextAction() and hasText("Password")).performTextInput("Lift2026")
         onNode(hasText("Log in") and hasClickAction()).performClick()

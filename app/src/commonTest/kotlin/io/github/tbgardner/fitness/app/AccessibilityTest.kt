@@ -28,6 +28,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.ktor.client.engine.mock.MockEngine
@@ -103,7 +104,7 @@ class AccessibilityTest {
         setContent {
             screenDensity = LocalDensity.current
             Box(Modifier.requiredSize(360.dp, 800.dp)) {
-                App(cognitoClient = client, apiClient = api, clock = clock, timeZone = TimeZone.UTC)
+                App(cognitoClient = client, apiClient = api, clock = clock, timeZone = TimeZone.UTC, draftStore = InMemoryDraftStore())
             }
         }
     }

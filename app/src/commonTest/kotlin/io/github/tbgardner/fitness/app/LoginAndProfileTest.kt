@@ -27,6 +27,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -54,7 +55,7 @@ class LoginAndProfileTest {
     @Test
     fun aLoginLeadsToTheCalendarAndALogoutBackToAnEmptyLoginForm() = runComposeUiTest {
         val client = SessionClient()
-        setContent { App(cognitoClient = client, apiClient = profileApi { profile() }) }
+        setContent { App(cognitoClient = client, apiClient = profileApi { profile() }, draftStore = InMemoryDraftStore()) }
 
         logIn()
 
@@ -71,7 +72,7 @@ class LoginAndProfileTest {
 
     @Test
     fun theProfileScreenShowsTheProfileOfGetProfile() = runComposeUiTest {
-        setContent { App(cognitoClient = SessionClient(), apiClient = profileApi { profile() }) }
+        setContent { App(cognitoClient = SessionClient(), apiClient = profileApi { profile() }, draftStore = InMemoryDraftStore()) }
         logIn()
 
         press("Profile")
@@ -86,7 +87,7 @@ class LoginAndProfileTest {
             gate.await()
             profile()
         }
-        setContent { App(cognitoClient = SessionClient(), apiClient = api) }
+        setContent { App(cognitoClient = SessionClient(), apiClient = api, draftStore = InMemoryDraftStore()) }
         logIn()
         press("Profile")
         val before = onNode(hasText("Log out")).getBoundsInRoot()
@@ -102,7 +103,7 @@ class LoginAndProfileTest {
     fun aProfileThatIsNotFoundSignsOutWithoutSayingTheSessionExpired() = runComposeUiTest {
         val client = SessionClient()
         val api = profileApi { respond("""{"code":"NOT_FOUND","message":"gone"}""", HttpStatusCode.NotFound, jsonHeaders) }
-        setContent { App(cognitoClient = client, apiClient = api) }
+        setContent { App(cognitoClient = client, apiClient = api, draftStore = InMemoryDraftStore()) }
         logIn()
 
         press("Profile")
@@ -126,7 +127,7 @@ class LoginAndProfileTest {
     @Test
     fun aSessionThatEndsByItselfIsSaidOnTheLoginScreen() = runComposeUiTest {
         val client = SessionClient()
-        setContent { App(cognitoClient = client, apiClient = profileApi { profile() }) }
+        setContent { App(cognitoClient = client, apiClient = profileApi { profile() }, draftStore = InMemoryDraftStore()) }
         logIn()
 
         client.state.value = SessionState.SignedOut
@@ -177,7 +178,7 @@ class LoginAndProfileTest {
 
     private fun profileFailure(message: StringResource, answer: MockRequestHandleScope.() -> HttpResponseData) = runComposeUiTest {
         val client = SessionClient()
-        setContent { App(cognitoClient = client, apiClient = profileApi(answer)) }
+        setContent { App(cognitoClient = client, apiClient = profileApi(answer), draftStore = InMemoryDraftStore()) }
         logIn()
 
         press("Profile")
@@ -188,7 +189,7 @@ class LoginAndProfileTest {
     }
 
     private fun ComposeUiTest.openCodeStep(client: CognitoClient) {
-        setContent { App(cognitoClient = client, apiClient = profileApi { profile() }) }
+        setContent { App(cognitoClient = client, apiClient = profileApi { profile() }, draftStore = InMemoryDraftStore()) }
         press("Forgot password")
         enter("Email", "user@example.com ")
         press("Send reset code")

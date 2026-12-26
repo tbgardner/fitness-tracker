@@ -15,6 +15,7 @@ import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
+import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.auth.AuthResult
@@ -37,7 +38,7 @@ import kotlin.time.ExperimentalTime
  * [clock] and [timeZone] are the current time and zone for every screen, provided as [LocalClock] and [LocalTimeZone]:
  * the system's in the apps, fixed ones in ui tests (FLC-003, TC-4.2.1). [allowWide] is set only by the web entry point: it
  * lets the signed-in shell use the wide layout in a window of 1024 dp or more (DES-002 D-4). [draftStore] keeps the drafts of
- * workouts (ARCH-005 D-5), the platform's by default, provided as [LocalDraftStore]; no screen uses it yet (PLAN-005/TASK-4).
+ * workouts (ARCH-005 D-5), the platform's by default, provided as [LocalDraftStore]; the workout keeper writes the unfinished workout to it (PLAN-005/TASK-29).
  */
 @Composable
 fun App(
@@ -56,9 +57,12 @@ fun App(
                 // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
                 val scope = rememberCoroutineScope()
                 // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
-                when (session) {
+                when (val current = session) {
                     SessionState.SignedOut -> ScreenFrame { AuthFlow(cognitoClient, firstNotice = remember { sessionEnd.notice() }) }
                     is SessionState.SignedIn -> {
+                        // The keeper of the unfinished workout lives above the screens, one per signed-in user (ARCH-005 D-6).
+                        val keeper = remember(current.userId, draftStore) { WorkoutKeeper(current.userId, draftStore) }
+                        DisposableEffect(keeper) { onDispose { keeper.close() } }
                         DisposableEffect(sessionEnd) {
                             sessionEnd.started()
                             onDispose {}
@@ -67,6 +71,7 @@ fun App(
                         SignedInShell(
                             apiClient = apiClient,
                             allowWide = allowWide,
+                            keeper = keeper,
                             onSignOut = {
                                 sessionEnd.askedByApp()
                                 scope.launch { cognitoClient.signOut() }

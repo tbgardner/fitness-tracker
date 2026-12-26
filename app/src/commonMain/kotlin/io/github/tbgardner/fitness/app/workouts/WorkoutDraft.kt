@@ -32,6 +32,8 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 // What the user has entered on the log-workout screen (SPEC-001/US-4), kept as typed, so that nothing is lost or rewritten
 // when saving fails (US-4.AC-7). The business rules are the shared validators' (DES-001 §7, D-1).
@@ -126,8 +128,17 @@ internal fun newWorkoutMoment(day: LocalDate?, now: Instant, timeZone: TimeZone)
  * A new workout. Its date and time is the moment it starts at, [openedAt], in [timeZone] (SPEC-001/US-4.AC-2, DES-001 D-8).
  * A saved workout opened for viewing or editing ([saved], SPEC-001/US-8.AC-4) starts with its own date and time and offset.
  */
-internal class WorkoutDraft(private val openedAt: Instant, private val timeZone: TimeZone, private val saved: PerformedAt? = null) {
+internal class WorkoutDraft(
+    val openedAt: Instant,
+    private val timeZone: TimeZone,
+    private val saved: PerformedAt? = null,
+    /** The id the workout is saved under, made when the draft is made and kept with it (ARCH-005 D-1). */
+    @OptIn(ExperimentalUuidApi::class) val id: String = Uuid.random().toString(),
+) {
     private val openedText = dateTimeText(saved?.dateTime ?: openedAt.toLocalDateTime(timeZone))
+
+    /** The draft equals its start: no exercise, and the date and time as it was opened. Nothing is kept for it (CP-005/US-1.AC-3). */
+    val isAtStart: Boolean get() = exercises.isEmpty() && dateTime == openedText
 
     var dateTime by mutableStateOf(openedText)
 

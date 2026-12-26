@@ -29,6 +29,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.ktor.client.engine.mock.MockEngine
@@ -211,7 +212,7 @@ class ExercisePickerFlowTest {
     }
 
     private fun ComposeUiTest.openPicker(api: ExerciseApi) {
-        setContent { App(cognitoClient = SignedInClient, apiClient = api.client) }
+        setContent { App(cognitoClient = SignedInClient, apiClient = api.client, draftStore = InMemoryDraftStore()) }
         press("Log workout")
         press("Add exercise")
     }

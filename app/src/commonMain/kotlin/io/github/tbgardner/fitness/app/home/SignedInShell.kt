@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.StartButton
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
 import io.github.tbgardner.fitness.app.workouts.LogWorkoutScreen
+import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -44,7 +46,7 @@ import org.jetbrains.compose.resources.stringResource
  * The confirmation of account deletion, started on the profile, is shown alone until it is cancelled or accepted.
  */
 @Composable
-internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSignOut: () -> Unit) {
+internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSignOut: () -> Unit, keeper: WorkoutKeeper) {
     var shown by remember { mutableStateOf(HomeScreen.Calendar) }
     var loggingWorkout by remember { mutableStateOf(false) }
     // The day selected on the calendar, which a new workout is logged on (CP-002/US-3.AC-2); every "Log workout" button uses it.
@@ -57,6 +59,13 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
     var emailToDelete by remember { mutableStateOf<String?>(null) }
     // Read while the user is on the other screens, so that the text is loaded when the confirmation is first drawn (FLC-042).
     val deleteWarning = stringResource(Res.string.delete_account_warning)
+    // What the device kept is read first: until then the calendar can't tell "Log workout" from "Continue workout".
+    LaunchedEffect(keeper) { keeper.load() }
+    if (!keeper.ready) {
+        Box(Modifier.fillMaxSize().background(AppTheme.background))
+        return
+    }
+    val startText = if (keeper.hasUnfinished) ScreenLabels.CONTINUE_WORKOUT else ScreenLabels.LOG_WORKOUT
     emailToDelete?.let { email ->
         ScreenFrame {
             DeleteAccountConfirmation(apiClient, email, deleteWarning, onDeleted = onSignOut, onCancel = { emailToDelete = null })
@@ -87,6 +96,8 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                     onSaved = { loggingWorkout = false },
                                     day = calendarDay,
                                     onCoversNavigation = { coversNavigation = it },
+                                    keeper = keeper,
+                                    onDiscarded = { loggingWorkout = false },
                                 )
                             } else if (openedWorkout != null) {
                                 OpenedWorkout(
@@ -108,6 +119,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                                     onDay = { calendarDay = it },
                                     wide = wideCalendar,
                                     cache = dayWorkouts,
+                                    startText = startText,
                                 )
                             }
                         HomeScreen.Prs -> PrDashboardScreen(apiClient)
@@ -131,7 +143,7 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.widthIn(max = if (mode == LayoutMode.Wide) WideColumn else PhoneColumn).fillMaxSize()) {
                             StartButton(
-                                ScreenLabels.LOG_WORKOUT,
+                                startText,
                                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                             ) { loggingWorkout = true }
                         }

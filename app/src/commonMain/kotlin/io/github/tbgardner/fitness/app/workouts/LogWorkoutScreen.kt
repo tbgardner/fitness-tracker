@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,14 +115,40 @@ internal fun LogWorkoutScreen(
     existing: WorkoutDto? = null,
     onDeleted: () -> Unit = onSaved,
     onCoversNavigation: (Boolean) -> Unit = {},
+    keeper: WorkoutKeeper? = null,
+    onDiscarded: () -> Unit = {},
 ) {
     val excludeWorkoutId = existing?.id
     val clock = LocalClock.current
     val timeZone = LocalTimeZone.current
     val draft = remember {
         existing?.let { savedWorkoutDraft(it, clock.now(), timeZone) }
+            // The unfinished workout of the keeper opens with its own date and time, whichever day is selected (CP-005/US-1.AC-2).
+            ?: keeper?.open({ newWorkoutMoment(day, clock.now(), timeZone) }, timeZone)
             ?: WorkoutDraft(newWorkoutMoment(day, clock.now(), timeZone), timeZone)
     }
+    // A new workout is kept on the device from the first entry (CP-005/US-1.AC-1, ARCH-005 D-5).
+    val kept = if (existing == null) keeper else null
+    val gone = remember { Gone() }
+    if (kept != null) {
+        LaunchedEffect(draft) { snapshotFlow { draft.toStored() }.collect { kept.track(draft) } }
+        // The screen is left: what was entered is written at once, unless the workout was saved or discarded.
+        DisposableEffect(draft) {
+            onDispose {
+                if (!gone.value) {
+                    kept.track(draft)
+                    kept.flush()
+                }
+            }
+        }
+        OnAppBackground {
+            if (!gone.value) {
+                kept.track(draft)
+                kept.flush()
+            }
+        }
+    }
+    var confirmingDiscard by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     // The exercise screens cover the phone's navigation bar (SPEC-002/US-2.AC-8); the bar returns when the screen is left.
     DisposableEffect(picking) {
@@ -155,6 +182,11 @@ internal fun LogWorkoutScreen(
         scope.launch {
             try {
                 if (existing == null) apiClient.createWorkout(input) else apiClient.updateWorkout(existing.id, input)
+                // Saved: nothing is left to continue.
+                if (kept != null) {
+                    gone.value = true
+                    kept.discard()
+                }
                 onSaved()
             } catch (e: CancellationException) {
                 throw e
@@ -183,6 +215,19 @@ internal fun LogWorkoutScreen(
 
     if (confirmingDelete && existing != null) {
         DeleteWorkoutConfirmation(apiClient, existing, onDeleted = onDeleted, onCancel = { confirmingDelete = false })
+        return
+    }
+
+    if (confirmingDiscard && kept != null) {
+        DiscardWorkoutConfirmation(
+            draft,
+            onDiscard = {
+                gone.value = true
+                kept.discard()
+                onDiscarded()
+            },
+            onCancel = { confirmingDiscard = false },
+        )
         return
     }
 
@@ -239,7 +284,14 @@ internal fun LogWorkoutScreen(
                 }
             },
             // Leaving a field of the last set may add the next one; the focus and the scroll position stay (CP-005/US-2).
-            onLeaveSet = { set -> if (draft.addNextSet(entry, set)) changed() },
+            onLeaveSet = { set ->
+                if (draft.addNextSet(entry, set)) changed()
+                // A field was left: what was entered is written at once (ARCH-005 D-5).
+                kept?.let {
+                    it.track(draft)
+                    it.flush()
+                }
+            },
             onAddSet = {
                 changed()
                 if (draft.addSet(entry)) opened = Opened(entry) else full = Full.Exercise(entry)
@@ -247,6 +299,13 @@ internal fun LogWorkoutScreen(
         )
     }
     AddExercise(full = full == Full.Workout, enabled = !saving) { picking = true }
+    if (kept != null) {
+        DiscardButton {
+            kept.track(draft)
+            kept.flush()
+            confirmingDiscard = true
+        }
+    }
     problems.forEach { ProblemMessage(it) }
     when (failure) {
         SaveFailure.NoConnection -> Message(Res.string.workout_error_not_saved, isError = true)
@@ -307,6 +366,11 @@ internal val MONTH_NAMES =
 
 /** "<day> <month>", for example "8 March" (DES-001 §3.2). */
 private fun previousDate(date: LocalDate) = "${date.day} ${MONTH_NAMES[date.month.ordinal]}"
+
+/** Set once the workout was saved or discarded: leaving the screen then keeps nothing. Not state: nothing is drawn from it. */
+private class Gone {
+    var value = false
+}
 
 private enum class SaveFailure { NoConnection, Unexpected }
 
@@ -610,6 +674,38 @@ private fun DropButton(label: String, on: Boolean, onToggle: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         BasicText("Drop", style = AppTheme.bodyStrong.toTextStyle(if (on) AppTheme.accent else AppTheme.text))
+    }
+}
+
+/**
+ * "Discard workout" in the error colour (UXD-005 §3). Pressing it must not take the focus from the field being edited, or leaving
+ * that field would add the next set under it and move the button away from the press (CP-005/US-2), as with [DropButton]. The
+ * keyboard still reaches it through the focus.
+ */
+@Composable
+private fun DiscardButton(onClick: () -> Unit) {
+    val latest by rememberUpdatedState(onClick)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = AppTheme.touchTargetMin)
+            .onKeyEvent { event ->
+                val presses = event.key == Key.Enter || event.key == Key.Spacebar
+                if (presses && event.type == KeyEventType.KeyUp) latest()
+                presses
+            }
+            .focusable()
+            .pointerInput(Unit) { detectTapGestures { latest() } }
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                onClick {
+                    latest()
+                    true
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(ScreenLabels.DISCARD_WORKOUT, style = AppTheme.bodyStrong.toTextStyle(AppTheme.error))
     }
 }
 

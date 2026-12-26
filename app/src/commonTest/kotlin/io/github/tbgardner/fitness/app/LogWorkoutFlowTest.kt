@@ -30,6 +30,7 @@ import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.ktor.client.engine.mock.MockEngine
@@ -199,7 +200,7 @@ class LogWorkoutFlowTest {
             object : Clock {
                 override fun now() = now
             }
-        setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2")) }
+        setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2"), draftStore = InMemoryDraftStore()) }
         onCalendar()
         pressInView("Log workout")
         press("Add exercise")
