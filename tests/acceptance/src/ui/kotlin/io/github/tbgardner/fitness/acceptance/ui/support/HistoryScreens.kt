@@ -218,7 +218,16 @@ fun savedWorkout(id: String, at: String, vararg exercises: Triple<String, String
         id = id,
         performedAt = performedAt,
         localDate = performedAt.localDate,
-        exercises = exercises.map { (exerciseId, name, group) -> WorkoutExerciseDto(exerciseId, sets, name, group, bodyweight = exerciseId == "weighted-pull-up") },
+        exercises = exercises.map { (exerciseId, name, group) ->
+            WorkoutExerciseDto(
+                exerciseId,
+                sets,
+                name,
+                group,
+                bodyweight =
+                exerciseId == "weighted-pull-up",
+            )
+        },
         createdAt = performedAt.instant,
         updatedAt = performedAt.instant,
     )
