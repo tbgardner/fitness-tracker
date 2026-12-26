@@ -106,6 +106,7 @@ internal class ExerciseDraft(val exercise: ExerciseDto) {
     fun removeSet(set: SetDraft) {
         sets.remove(set)
         val first = sets.firstOrNull() ?: return
+        // Only the marks are read: the reps and weight here are placeholders for the shared function's sets.
         val marks = withFirstDropOff(sets.map { WorkoutSet(1, 1.0, it.drop) })
         first.drop = marks.first().drop
     }
