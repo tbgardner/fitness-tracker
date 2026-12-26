@@ -195,10 +195,11 @@ class CalendarDayWorkoutsUiTest {
         val lift = Lift.PULL_UP
         waitForField(lift.reps(1))
 
-        // Then the set has 8 reps and no weight: the added weight is 0, and no weight is written as "8 × 0"
+        // Then (TST-005 v2) the reps field of set 1 holds 8 and its added-weight field holds 0; no "8 × 0" and no "× <weight>" text is shown
         assertEquals("8", repsOf(lift, 1), "the reps of set 1")
         assertEquals("0", weightOf(lift, 1), "the added weight of set 1")
         assertNotShownText("8 × 0")
+        assertNotShownText("×")
     }
 
     @Test
