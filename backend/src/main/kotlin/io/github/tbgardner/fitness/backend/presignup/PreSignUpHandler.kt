@@ -2,6 +2,9 @@ package io.github.tbgardner.fitness.backend.presignup
 
 import com.amazonaws.services.lambda.runtime.Context
 import com.amazonaws.services.lambda.runtime.RequestStreamHandler
+import io.github.tbgardner.fitness.backend.federation.APPLE_PROVIDER_TYPE
+import io.github.tbgardner.fitness.backend.federation.AppleTokens
+import io.github.tbgardner.fitness.backend.federation.appleTokensFromEnvironment
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -55,11 +58,15 @@ class SignUpRejectedException(message: String = MISSING_PRIVACY_VERSION_MESSAGE)
  * The no-argument constructor, which Lambda calls at start-up, builds the Cognito client: start-up does not count towards the
  * function's 5-second limit. Built during the first provider sign-in, it took most of that limit (FLC-084).
  */
-class PreSignUpHandler(private val providers: Providers, private val poolAccounts: (userPoolId: String) -> PoolAccounts) :
-    RequestStreamHandler {
+class PreSignUpHandler(
+    private val providers: Providers,
+    private val poolAccounts: (userPoolId: String) -> PoolAccounts,
+    private val appleTokens: AppleTokens,
+) : RequestStreamHandler {
     constructor() : this(
         Providers.forStack(System.getenv(ENV_STAND_IN) == "true"),
         poolAccountsWith { CognitoIdentityProviderClient.create() },
+        appleTokensFromEnvironment(),
     )
 
     override fun handleRequest(input: InputStream, output: OutputStream, context: Context) {
@@ -104,7 +111,30 @@ class PreSignUpHandler(private val providers: Providers, private val poolAccount
         }
     }
 
+    /**
+     * A refused provider sign-in of an Apple user also deletes the refresh token that the inbound federation trigger just kept
+     * (ARCH-004 D-6, AP-8, CP-004/BR-4): no account is made, so nothing would delete it later. A failed delete is logged by class
+     * and never changes the refusal.
+     */
     private fun signInWithProvider(event: JsonObject, context: Context) {
+        try {
+            decideProviderSignIn(event, context)
+        } catch (e: SignUpRejectedException) {
+            dropAppleToken(event.text("userName").orEmpty(), context)
+            throw e
+        }
+    }
+
+    private fun dropAppleToken(userName: String, context: Context) {
+        val provider = providers.of(userName)?.takeIf { it.name == APPLE_PROVIDER_TYPE } ?: return
+        try {
+            appleTokens.delete(providers.idOf(userName, provider))
+        } catch (e: Exception) {
+            context.logger.log("pre-sign-up: error: apple-token-delete ${e.javaClass.simpleName}\n")
+        }
+    }
+
+    private fun decideProviderSignIn(event: JsonObject, context: Context) {
         val userName = event.text("userName").orEmpty()
         val provider = providers.of(userName)
         val attributes = attributesOf(event)
