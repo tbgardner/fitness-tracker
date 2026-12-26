@@ -1,0 +1,157 @@
+id: REV-TASK-23-r1
+type: review
+task: PLAN-005/TASK-23
+change_request: "pull request #876"
+commit: "58fed362ecca19b97c2e6270d2d893478c2eae0f"
+round: 1
+date: 2026-12-26
+packet: "d92634c0e6d3d877e5663ab45a0b109f2f521e87b56a0e3a81d25194e189aa42"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-sonnet-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of the acceptance gate
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # app/ (COMP-2, COMP-3) plus one harness fix in acceptance_support, ui/support/HistoryScreens.kt
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-4.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/DayWorkout.kt:206 (tile text from shared setText gives 6 × 10)"
+        - "DaysSetsE2eTest tst_005_tc_4_3_1 (browser e2e; not run in the PR pipeline)"
+    - id: CP-005/US-4.AC-4
+      verdict: met
+      evidence:
+        - "DayWorkout.kt:206 uses setText(reps, weightKg); shared Calculations.kt:127 gives '8 reps' for weight 0"
+        - "CalendarDayWorkoutsUiTest tst_005_tc_4_4_1 (three variants), acceptance gate: success"
+    - id: CP-005/US-5.AC-2
+      verdict: met
+      evidence:
+        - "DayWorkout.kt:174 groups a set with the drops that follow it; DayWorkout.kt:182 group 'Drop set'; DayWorkout.kt:187 arrow between them"
+        - "DaysSetsE2eTest tst_005_tc_5_2_1 (two variants; browser e2e, not run in the PR pipeline)"
+    - id: CP-005/US-7.AC-1
+      verdict: met
+      evidence:
+        - "CalendarScreen.kt:142 (phone) and CalendarScreen.kt:271 (wide) both use DayWorkout; DayWorkout.kt:140-143 group 'Workout <HH:mm>' that opens the workout"
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_1_2, tst_005_tc_7_1_3; DaysSetsE2eTest tst_005_tc_7_1_1 (web 400 and 1280)"
+    - id: CP-005/US-7.AC-2
+      verdict: met
+      evidence:
+        - "DayWorkout.kt:150 keeps the summary's exercise names; DayWorkout.kt:159 shows the load error; the group stays clickable"
+        - "OpenedWorkout.kt:48-58: the opened workout still shows when getWorkout fails"
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_2_1"
+  test_cases:
+    - id: TC-4.3.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/.../DaysSetsE2eTest.kt:28 tst_005_tc_4_3_1: e2e level, the case's data (6 reps, +10). The browser e2e job runs it after deployment."
+    - id: TC-4.4.1
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_4_4_1 calendar / saved workout / previous performance: ui level; covers all three examples with 8 reps and weight 0; acceptance gate: success"
+        - "The harness fix in HistoryScreens.kt:221-229 sets bodyweight for weighted-pull-up, matching contracts/catalogue.yaml:35. It changes no test, data or assertion."
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "DaysSetsE2eTest.kt:63 and :83: e2e level, 8 × 60, 6 × 40, 5 × 30; one drop set of three on both. The browser e2e job runs them after deployment."
+    - id: TC-7.1.1
+      verdict: proven
+      evidence:
+        - "DaysSetsE2eTest.kt:94-128 web 400 and 1280 px; the Android and iOS e2e suites have their own DaysSetsE2eTest. Not run in the PR pipeline; see F-2 for the 400 px variant."
+    - id: TC-7.1.2
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_1_2: ui level; 07:30 Back Squat 5 × 100 and 18:30 Barbell Bench Press 8 × 70; opens the 18:30 one; acceptance gate: success"
+    - id: TC-7.1.3
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_1_3: 40 exercises × 3 sets on a phone, reached by scrolling; acceptance gate: success"
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "CalendarDayWorkoutsUiTest tst_005_tc_7_2_1: failWorkoutDetails; Back Squat listed, auth_error_unexpected shown, no '5 × 100', the workout opens; acceptance gate: success"
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "DayWorkout.kt:206 uses io.github.tbgardner.fitness.shared.calculation.setText (COMP-1). The old local text 'reps × plainNumber(weight)' was removed from CalendarScreen.kt."
+    - id: D-7
+      verdict: met
+      evidence:
+        - "DayWorkout.kt:105-117: getWorkout for each workout of the selected day on every layout; the result is stored in DayWorkoutCache"
+        - "SignedInShell.kt:54 the cache lives for the signed-in session; SignedInShell.kt:96-98 it is cleared on save, and on delete through OpenedWorkout's onDeleted default"
+        - "DayWorkout.kt:150,159: on failure the names from listWorkouts stay, the error shows, and the workout still opens"
+  findings:
+    - id: F-1
+      severity: major
+      about: "UXD-005 §5 (Loading); DayWorkout.kt:148-151"
+      text: >-
+        UXD-005 §5 says "Loading: grey shapes as today, for a selected day's sets too." While getWorkout runs,
+        DayWorkout shows only the exercise names and no grey shapes. The change request lists this under
+        "Other choices (SA-7)": "No loading skeleton for a day's sets". SA-7 covers only choices nobody outside
+        the task sees. A loading state is visible to users, and here the approved design states it, so this
+        is a deviation from the design, not a free choice.
+      suggestion: >-
+        While the workout is neither loaded nor failed, show SkeletonBlock (ui/Controls.kt:297) shapes in
+        place of the set tiles, under each exercise name or once for the workout. Keep the names, so the
+        group's reading and TC-7.2.1 still hold. Remove the entry from "Other choices".
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-7.1.1 web 400 px; DayWorkout.kt:140 (semantics(mergeDescendants = card))"
+      text: >-
+        On phone layouts, including the web app at 400 px, the group merges its descendants. The code's own
+        comment says the wide panel keeps separate nodes "which the browser's accessibility tree needs".
+        DaysSetsE2eTest web-400 looks inside the group for the text "18:30", for "Back Squat" and for the
+        "Drop set" label. If the browser exposes the merged node without its children, that variant fails.
+        No pipeline job before merge runs it.
+      suggestion: >-
+        Run the browser e2e class DaysSetsE2eTest against the local stand-in before the next hand-over. If
+        the 400 px variant fails, merge only on Android and iOS, or keep separate nodes on the web.
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "Definition of done: selecting the same day again sends no second request"
+      text: >-
+        DayWorkoutCacheTest checks only the map's get, set and clear. Nothing shows that selecting a day
+        again sends no getWorkout request. The code reads as correct (DayWorkout.kt:104-106), but the DoD
+        item rests on reading the code alone.
+      suggestion: >-
+        Add an app unit test that composes CalendarScreen with a counting fake FitnessApiClient, selects the
+        day twice and asserts exactly one getWorkout call per workout.
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "OpenedWorkout.kt:48-58; change request 'Other choices (SA-7)'"
+      text: >-
+        When getWorkout fails, the opened workout is now a read-only screen with "Date and time", the date
+        and time, the names and the error. CP-005/US-7.AC-2 asks only that the workout "can still be opened",
+        so this reading is allowed. But users see it, so it is not an SA-7 choice. It should be put to the
+        human under "Decided by standing answer (to confirm)" or as a non-blocking proposal.
+      suggestion: "Move the entry out of SA-7 in the change request so the human confirms it."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "DayWorkout.kt:79-87 (DayWorkoutCache)"
+      text: >-
+        clear() empties the loaded workouts but not the summaries map. Harmless, because summary() is only a
+        fallback, and the cache is dropped at sign-out with SignedInShell, so nothing leaks between users.
+      suggestion: ""
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []
