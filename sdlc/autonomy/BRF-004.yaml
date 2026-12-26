@@ -1783,3 +1783,75 @@ entries:
   status: to_confirm
   risk: changed planning documents
   task: TASK-29
+- id: D-128
+  at: '2026-12-26T18:53:32Z'
+  kind: decision
+  subject: PLAN-004/TASK-29
+  text: '(standing answer) Q-TASK-29-1 (status: answered, blocking: no, answer: "SA-4: wrote the stack wiring inside COMP-4
+    and COMP-6 paths; the pool and `PreSignUp` find the stack''s `Database` child, as the stand-in''s wiring does"). D-6 says
+    "wired by COMP-4". Only the table lookup stands in for a prop that `fitness-stack.ts` (COMP-11) would pass.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/890
+  status: to_confirm
+- id: D-129
+  at: '2026-12-26T18:53:32Z'
+  kind: decision
+  subject: PLAN-004/TASK-29
+  text: '(standing answer) SA-7 — names, log lines `inbound-federation: stored|no-token|error: <class>`, the user-id fallback
+    from the user name (matched ignoring case).'
+  link: https://github.com/tbgardner/fitness-tracker/pull/890
+  status: to_confirm
+- id: D-130
+  at: '2026-12-26T18:53:32Z'
+  kind: decision
+  subject: PLAN-004/TASK-29
+  text: (standing answer) SA-6 — the harness fix above.
+  link: https://github.com/tbgardner/fitness-tracker/pull/890
+  status: to_confirm
+- id: D-131
+  at: '2026-12-26T18:53:32Z'
+  kind: decision
+  subject: PLAN-004/TASK-29
+  text: '(agent) Q-TASK-29-2 (status: answered, blocking: no): the Architecture writes `pk`/`sk`; the table uses `PK`/`SK`.
+    I used `PK`/`SK`. ARCH-004 v6 still writes `pk`/`sk` in §5.1, so the next Architecture version should fix the casing.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/890
+  status: to_confirm
+- id: D-132
+  at: '2026-12-26T18:53:32Z'
+  kind: review_mode
+  subject: PLAN-004/TASK-29
+  text: 'two AI reviews approved it instead of you, because touches COMP-4 (review: human in sdlc/scope.yaml)'
+  link: https://github.com/tbgardner/fitness-tracker/pull/890
+  status: to_confirm
+  risk: sensitive code
+- id: D-133
+  at: '2026-12-26T18:53:32Z'
+  kind: decision
+  subject: PLAN-004/TASK-29
+  text: 'Q-TASK-29-3: - **Q-TASK-29-3** (status: open, blocking: yes, needs_change_in: [COMP-11], changes_artifact: [ARCH-004]):
+    TC-1.5.2 calls `FederationTrigger.invoke` (`tests/acceptance/src/integration/.../support/ProviderCases.kt:54-59`), a stub
+    that fails with "not implemented" until the task that builds the trigger connects it. This is that task, but connecting
+    it needs changes outside its paths. - Option (a), recommended: run the handler in the test JVM, as the TST-004 strategy
+    says. - `tests/acceptance/build.gradle.kts` (COMP-11): add `:backend` to the integration classpath. - `infra/lib/test-role.ts`
+    (COM — decided: Option (a): run the inbound federation handler in the test JVM. A fast-lane change in COMP-11 makes these
+    changes. (1) tests/acceptance/build.gradle.kts: in the jvmTest source set''s dependencies (next to projects.shared), add
+    implementation(projects.backend). (2) infra/lib/test-role.ts: add one statement to the AcceptanceTests policy, sid ''StoreAppleTokenForTriggerCase'',
+    actions [''dynamodb:PutItem''], resources [props.dataTable.tableArn], condition ForAllValues:StringLike { ''dynamodb:LeadingKeys'':
+    [''APPLETOKEN#*''] }. This is the same condition the trigger''s own role uses in infra/lib/identity/inbound-federation.ts.
+    Update the class doc comment to list it ("dev only, ARCH-004 §9: PutItem on APPLETOKEN#*, to run the inbound federation
+    trigger in the test JVM for TC-1.5.2 and TC-6.3.2"). Extend the existing CDK test of the test role (infra/test/*) to assert
+    this statement, its action and its condition. (3) ARCH-004 §9, IAM bullet: after "...DeleteItem the profile item to reset
+    a fixed account (D-8)", add "and PutItem on fitness-dev limited to the leading key APPLETOKEN#*, so the integration cases
+    run the inbound federation trigger in the test JVM (TST-004 strategy)". (4) When the fast-lane change is merged, TASK-29''s
+    agent merges origin/main into its branch. As a harness fix (SA-6) in support/ProviderCases.kt, it implements FederationTrigger.invoke:
+    build InboundFederationHandler(DynamoDbAppleTokens(DevPool.dynamoDb, DevStack.DATA_TABLE_NAME)), pass the event''s JSON
+    as the handler''s input stream, and parse the output stream into the returned JsonObject. Only the stub and its comment
+    change; no test, case data or assertion changes. Then it runs TC-1.5.2 against dev and reports the result.. Why: TST-004''s
+    approved strategy runs TC-1.5.2''s trigger in the test JVM, and only this option keeps LogCapture''s log assertions meaningful.
+    The test role already has BatchWriteItem and DeleteItem on the whole dev table, so a PutItem limited to APPLETOKEN#* adds
+    very little risk. The same classpath change also serves TC-6.3.2 in TASK-30. Rejected: Option (b), invoking the deployed
+    trigger: the deployed function''s log isn''t captured, so TC-1.5.2''s log assertions would check nothing. It also needs
+    a new stack output and a deployed stack before the case can run, and it departs from the strategy''s "in the test JVM".
+    Not connecting the stub would leave TC-1.5.2 unable to pass, which the task''s definition of done doesn''t allow.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/890
+  status: to_confirm
+  risk: unsettled question
