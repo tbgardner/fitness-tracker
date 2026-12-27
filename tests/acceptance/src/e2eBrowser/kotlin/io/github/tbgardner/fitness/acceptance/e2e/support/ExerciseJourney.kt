@@ -38,11 +38,16 @@ fun Visitor.openExercisePicker() {
 /** Picks [group] (a group's name such as "shoulders") in the form's selector with the label [selector]. */
 fun Visitor.chooseGroup(selector: String, group: String) {
     val options = page.getByText(ExerciseTexts.group(group), Page.GetByTextOptions().setExact(true))
+    // Every list shows every group, so another group's name tells when this list has closed again.
+    val other = page.getByText(ExerciseTexts.group(if (group == "core") "legs" else "core"), Page.GetByTextOptions().setExact(true))
+    val otherBefore = other.count()
     // The group's name can be on the screen already, such as in the other selector: the open list adds one more.
     val before = options.count()
     field(selector).clickByMouse()
     waitUntil("the list of \"$selector\" shows $group") { options.count() > before }
     options.last().clickByMouse()
+    // A list that is still closing would be counted as "on the screen already" by the next choice.
+    waitUntil("the list of \"$selector\" has closed") { other.count() <= otherBefore }
 }
 
 /** The create-exercise form from the picker, filled and saved (SPEC-001/US-7.AC-1). */

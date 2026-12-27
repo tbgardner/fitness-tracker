@@ -57,7 +57,7 @@ for entry in "$real"/*; do
       rel="${file#"$entry"/}"
       mkdir -p "$shim/$name/$(dirname "$rel")"
       if [[ "$(basename "$rel")" == chrome-headless-shell ]]; then
-        printf '#!/bin/sh\nexec "%s" "$@" --ignore-certificate-errors "--host-resolver-rules=MAP cognito-idp.*.amazonaws.com 127.0.0.1:%s, MAP *.fiare.app ~NOTFOUND"\n' \
+        printf '#!/bin/sh\nexec "%s" "$@" --ignore-certificate-errors "--host-resolver-rules=MAP cognito-idp.*.amazonaws.com 127.0.0.1:%s, MAP *.fiare.app ~NOTFOUND, MAP fiare.app ~NOTFOUND"\n' \
           "$file" "$cognito_port" >"$shim/$name/$rel"
         chmod +x "$shim/$name/$rel"
       else
