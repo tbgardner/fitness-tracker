@@ -20,9 +20,7 @@ class ProviderSignInBlackboxE2eTest {
     private fun accessCode() = runBlocking { AcceptanceHelper().testProviderAccessCode() }
 
     private fun BlackboxApp.signInWith(account: ProviderAccount) {
-        press("Continue with ${account.provider.label}")
-        val sheet = ProviderSheet()
-        sheet.awaitShown(account.provider)
+        val sheet = openProviderSheet(account.provider)
         sheet.signIn(account.form(), accessCode())
         sheet.awaitClosed()
     }
@@ -43,9 +41,7 @@ class ProviderSignInBlackboxE2eTest {
             app.openFromLauncher()
             app.assertLoginScreenShown()
             if (fromSignUp) app.openSignUpScreen()
-            app.press("Continue with ${provider.label}")
-            val sheet = ProviderSheet()
-            sheet.awaitShown(provider)
+            val sheet = app.openProviderSheet(provider)
             app.screenshot("TC-4.3.1", "$row-provider-page")
 
             // When they cancel in the provider's page
@@ -67,9 +63,7 @@ class ProviderSignInBlackboxE2eTest {
         val app = BlackboxApp()
         app.openFromLauncher()
         app.assertLoginScreenShown()
-        app.press("Continue with Google")
-        val sheet = ProviderSheet()
-        sheet.awaitShown(StandInProvider.GOOGLE)
+        val sheet = app.openProviderSheet(StandInProvider.GOOGLE)
         app.screenshot("TC-4.4.1", "provider-page")
 
         // When the provider's page finishes with an error

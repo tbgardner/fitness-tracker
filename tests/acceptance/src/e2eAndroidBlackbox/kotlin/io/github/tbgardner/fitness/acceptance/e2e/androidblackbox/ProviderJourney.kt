@@ -5,6 +5,7 @@ import io.github.tbgardner.fitness.acceptance.helper.ProviderAccount
 import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
 import kotlinx.coroutines.runBlocking
 import kotlin.test.assertFalse
+import kotlin.test.fail
 
 /**
  * How the Android e2e tests of signing up and logging in with Apple and Google (TST-004 e2e level) move through the app. The texts
@@ -48,11 +49,26 @@ fun resetReturningAccountData(helper: AcceptanceHelper, account: ProviderAccount
     Unit
 }
 
+/**
+ * Chooses the button of [provider] on the screen the app is on and waits for the stand-in's page. When Chrome does not give the test
+ * the page's content ([ProviderSheet.awaitShown]), the page is left with Back and opened again, up to [OPEN_ATTEMPTS] times in all.
+ */
+fun BlackboxApp.openProviderSheet(provider: StandInProvider): ProviderSheet {
+    val sheet = ProviderSheet()
+    repeat(OPEN_ATTEMPTS) { attempt ->
+        press(ProviderTexts.continueWith(provider))
+        if (sheet.awaitShown(provider)) return sheet
+        println("The content of the stand-in's page is missing in the accessibility tree (attempt ${attempt + 1} of $OPEN_ATTEMPTS)")
+        sheet.leave()
+    }
+    fail("Chrome gave no content of the stand-in's page in $OPEN_ATTEMPTS attempts")
+}
+
+private const val OPEN_ATTEMPTS = 3
+
 /** Chooses the provider's button on the screen the app is on, finishes the stand-in's page with [account] and waits for the app. */
 fun BlackboxApp.signInWithProvider(account: ProviderAccount, accessCode: String) {
-    val sheet = ProviderSheet()
-    press(ProviderTexts.continueWith(account.provider))
-    sheet.awaitShown(account.provider)
+    val sheet = openProviderSheet(account.provider)
     sheet.signIn(account.form(), accessCode)
     sheet.awaitClosed()
 }
