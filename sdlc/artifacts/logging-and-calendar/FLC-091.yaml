@@ -1,6 +1,6 @@
 # FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-005/TASK-34's Q-TASK-34-1.
 
-id: FLC-091
+id: FLC-091                   # FLC-078 on epic/BRF-005 until 2026-12-27, when main turned out to use that number too
 version: 1
 type: small_change         # two acceptance tests, and the `when` of one approved test case; no product or infrastructure change
 title: "Let two wide-window tests use the exercise picker that is already open"
@@ -55,7 +55,7 @@ feature_changes:
       picker is already open at the right (UXD-005 layout A, ARCH-005 D-9)'. `given`, `then` and `verifies` stay.
       build_feature.py, run after the edit, also writes its current header comment (it replaces the one from before L-063).
   - file: sdlc/features/look-and-brand/spec.md
-    change: "A Change log row naming FLC-091"
+    change: "A Change log row naming FLC-078, this record's first number"
 
 task:
   id: FLC-091/TASK-1

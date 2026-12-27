@@ -106,12 +106,20 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         # A pull request that brings main into an epic is compared with main: what main added passed this check there, also a
-        # change of the feature folders. Everything the epic itself changes is still checked.
+        # change of the feature folders. What the epic had changed there passed it on the epic. So a feature file must equal one of
+        # the two sides; one that differs from both is a change of this pull request, and is checked.
         run: |
           base="$(sdlc/ci/pr-base.sh "$BASE_SHA")"
           if [[ "$GITHUB_BASE_REF" == epic/* ]]; then
             main="$(git merge-base HEAD origin/main)"
-            git merge-base --is-ancestor "$main" "$base" || base="$main"
+            if ! git merge-base --is-ancestor "$main" "$base"; then
+              own="$(comm -12 <(git diff --name-only "$base" HEAD -- sdlc/features | sort) \
+                              <(git diff --name-only "$main" HEAD -- sdlc/features | sort))"
+              if [ -z "$own" ] && [[ ! "$TITLE" =~ ^PLAN- ]]; then
+                echo "Brings main in, and every feature file equals the epic's or main's: ok"; exit 0
+              fi
+              base="$main"
+            fi
           fi
           echo "Compared with $base"
           sdlc/ci/sdlc-change-check.sh "$TITLE" "$base"
