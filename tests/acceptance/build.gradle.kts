@@ -392,6 +392,10 @@ val e2eBrowserTest by tasks.registering(Test::class) {
     // PLAN-002/TASK-29: the store screenshots cases read the pipeline output of the Android and iOS runs, not the web app: they run in
     // their own task (storeScreenshotsTest), after both sets exist.
     filter { excludeTestsMatching("*StoreScreenshotsE2eTest") }
+    // The local run (run-browser-e2e-local.sh) never touches dev: the custom-domain cases open dev's own addresses.
+    if (providers.gradleProperty("acceptance.standIn").orNull == "true") {
+        filter { excludeTestsMatching("*CustomDomainE2eTest") }
+    }
 }
 
 // PLAN-003/TASK-5 (TST-003 e2e-prod): the prod addresses' checks. acceptance.prodTarget chooses where the prod host names lead:

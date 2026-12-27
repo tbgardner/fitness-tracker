@@ -43,7 +43,7 @@ done
 grep -q "standin ready" "$work/standin.log" || { cat "$work/standin.log"; echo "the stand-in did not start in 60 s" >&2; exit 1; }
 
 # 3. Playwright's headless Chromium, started through a wrapper that adds two flags: map the app's Cognito host to the stand-in and
-#    accept its throwaway certificate. The tests and the app stay as they are. The real browser folder is mirrored with links.
+#    accept its throwaway certificate. The deployed app's addresses lead nowhere, so no test of a local run can reach dev or prod. The tests and the app stay as they are. The real browser folder is mirrored with links.
 real="${PLAYWRIGHT_BROWSERS_PATH:-}"
 if [[ -z "$real" ]]; then
   case "$(uname -s)" in Darwin) real="$HOME/Library/Caches/ms-playwright" ;; *) real="$HOME/.cache/ms-playwright" ;; esac
@@ -57,7 +57,7 @@ for entry in "$real"/*; do
       rel="${file#"$entry"/}"
       mkdir -p "$shim/$name/$(dirname "$rel")"
       if [[ "$(basename "$rel")" == chrome-headless-shell ]]; then
-        printf '#!/bin/sh\nexec "%s" "$@" --ignore-certificate-errors "--host-resolver-rules=MAP cognito-idp.*.amazonaws.com 127.0.0.1:%s"\n' \
+        printf '#!/bin/sh\nexec "%s" "$@" --ignore-certificate-errors "--host-resolver-rules=MAP cognito-idp.*.amazonaws.com 127.0.0.1:%s, MAP *.fiare.app ~NOTFOUND"\n' \
           "$file" "$cognito_port" >"$shim/$name/$rel"
         chmod +x "$shim/$name/$rel"
       else
@@ -72,7 +72,7 @@ done
 # 4. The browser e2e level against the stand-in. Test failures don't fail the build (check_cases.py gates the JUnit results), so the
 #    results are in tests/acceptance/build/test-results/e2eBrowserTest/.
 status=0
-PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" \
+PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest -Pacceptance.standIn=true "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" \
   "-Pacceptance.apiUrl=http://127.0.0.1:$web_port" \
   "-Pacceptance.authDomain=127.0.0.1:$cognito_port" -Pacceptance.webAppClientId=standin-web-client "$@" || status=$?
 # What the stand-in printed (its own errors only: an error's class, never an email, a code or a token).
