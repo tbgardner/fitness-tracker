@@ -33,20 +33,24 @@ No real personal address or data in the evidence: hide the PM's own Apple ID, na
 ## Record
 | Check | Result |
 |---|---|
-| Fiare listed in the Apple account settings before | yes / no |
-| User logged out when the deletion completed | yes / no |
-| Note that Fiare can be removed in the Apple account settings was shown | yes / no |
-| Fiare no longer listed in the Apple account settings right after the deletion | yes / no |
-| Token item gone from the dev table | yes / no |
-| Log in again to the old account does not work, and the workout is not back (checked last) | yes / no |
-| New account made by that log in deleted again | yes / no |
-| Evidence files | |
+| Fiare listed in the Apple account settings before | yes (11:27) |
+| User logged out when the deletion completed | yes |
+| Note that Fiare can be removed in the Apple account settings was shown | no (Fiare had removed its own access) |
+| Fiare no longer listed in the Apple account settings right after the deletion | yes (deletion 11:34:22, screenshot 11:34) |
+| Token item gone from the dev table | yes, and the account is gone from the pool (read at 11:37) |
+| Log in again to the old account does not work, and the workout is not back (checked last) | yes, a new sign-in starts a new account |
+| New account made by that log in deleted again | yes |
+| Evidence files | [before](evidence/TC-6.3.1-apple-list-before-2026-12-27.png), [after](evidence/TC-6.3.1-apple-list-after-2026-12-27.png) |
 
-Findings:
+Times are Bucharest time, 2026-12-27. In the screenshots only the first letter of the other apps' names is left; the list is in
+alphabetical order, so Fiare would stand between "e" and "G". The logged-out screen and the new sign-in were seen by the PM; no
+screenshots of them are attached.
+
+Findings: none. A first "after" screenshot (11:28) was not used, because Fiare had been removed by hand in the settings before it.
 
 ## Result
 Where the PM records it: this file (Outputs table of `runbooks/TASK-39.md`).
 
-- Result (confirmed / not confirmed):
-- PM name:
-- Date:
+- Result (confirmed / not confirmed): confirmed
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-27

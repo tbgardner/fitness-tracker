@@ -1,0 +1,17 @@
+# The JVM test classes (levels integration and e2e in a browser) that sign in with the stand-in's fixed provider accounts, one simple
+# class name a line. Those accounts are one set for every level (TST-004 test_data, ARCH-004 D-8), so deploy.yml runs these classes, and
+# the Android provider cases, one after another in one job; everything else runs beside them (-Pacceptance.tests, build.gradle.kts).
+# A new class that uses a provider account belongs here: .github/scripts/check-provider-tests.py checks it in the pull-request pipeline.
+# integration
+AccountDeletionTest
+DroppedSignUpTest
+JoinAccountsTest
+PrivacyNoticeAcceptTest
+PrivacyNoticeRefusedTest
+ProviderAccountsTest
+ProviderDataIsolationTest
+ProviderHarnessSmokeTest
+# e2e in a browser
+ProviderPageSmokeE2eTest
+ProviderSignInE2eTest
+ProviderSignUpLoginE2eTest

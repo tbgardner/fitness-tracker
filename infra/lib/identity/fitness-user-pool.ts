@@ -199,8 +199,9 @@ export class FitnessUserPool extends Construct {
   }
 
   /**
-   * ARCH-004 D-2: `Google` (scopes `openid email`, mapping `email` and `email_verified`) and `SignInWithApple` (scope `email`, no
-   * `name`, mapping `email`). Nothing else is mapped. The keys are dynamic references to the secrets of D-9.
+   * ARCH-004 D-2: `Google` (scopes `openid email`) and `SignInWithApple` (scope `email`, no `name`), both mapping `email` and
+   * `email_verified`: without the flag Cognito marks the email of an account as unverified at each sign-in. Nothing else is mapped.
+   * The keys are dynamic references to the secrets of D-9.
    */
   private addProviders(): IDependable[] {
     const google = new UserPoolIdentityProviderGoogle(this, 'GoogleProvider', {
@@ -217,7 +218,7 @@ export class FitnessUserPool extends Construct {
       keyId: secretField(APPLE_SECRET_NAME, 'keyId').unsafeUnwrap(),
       privateKeyValue: secretField(APPLE_SECRET_NAME, 'privateKey'),
       scopes: ['email'],
-      attributeMapping: { email: ProviderAttribute.APPLE_EMAIL },
+      attributeMapping: { email: ProviderAttribute.APPLE_EMAIL, emailVerified: ProviderAttribute.APPLE_EMAIL_VERIFIED },
     });
     this.userPool.registerIdentityProvider(google);
     this.userPool.registerIdentityProvider(apple);
@@ -226,8 +227,8 @@ export class FitnessUserPool extends Construct {
 
   /**
    * ARCH-004 D-8: `TestApple` and `TestGoogle`, OpenID Connect providers that point at the stand-in (`<url>apple`, `<url>google`),
-   * with the mapping of D-2 (Google: `email`, `email_verified`; Apple: `email`, which the stand-in gives as `<id>@privaterelay.example.com`
-   * when "Hide my email" is chosen). The secret is a placeholder: the stand-in's access code must never reach Cognito, where
+   * with the mapping of D-2 (`email` and `email_verified`; Apple's email is `<id>@privaterelay.example.com` when "Hide my email" is
+   * chosen). The secret is a placeholder: the stand-in's access code must never reach Cognito, where
    * DescribeIdentityProvider could read it.
    */
   private addTestProviders(url: string): IDependable[] {
@@ -245,12 +246,10 @@ export class FitnessUserPool extends Construct {
       this.userPool.registerIdentityProvider(provider);
       return provider;
     };
+    const mapping = { email: ProviderAttribute.other('email'), emailVerified: ProviderAttribute.other('email_verified') };
     return [
-      make('TestAppleProvider', TEST_APPLE_PROVIDER_NAME, 'apple', { email: ProviderAttribute.other('email') }),
-      make('TestGoogleProvider', TEST_GOOGLE_PROVIDER_NAME, 'google', {
-        email: ProviderAttribute.other('email'),
-        emailVerified: ProviderAttribute.other('email_verified'),
-      }),
+      make('TestAppleProvider', TEST_APPLE_PROVIDER_NAME, 'apple', mapping),
+      make('TestGoogleProvider', TEST_GOOGLE_PROVIDER_NAME, 'google', mapping),
     ];
   }
 
