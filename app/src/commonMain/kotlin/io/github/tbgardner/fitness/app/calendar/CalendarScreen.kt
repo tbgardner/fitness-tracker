@@ -541,14 +541,12 @@ internal fun DayCell(
                 }
             }
         }
-        // The ring is the last part of the cell, so its label ends the cell's merged label (DES-002 §3.2).
+        // The ring is drawn without a label: Android leaves out of the accessibility tree what a labelled node covers, so a labelled
+        // ring hid today's number and dots from screen readers (CP-001/NFR-7, FLC-086). "Today" is on a small box below the dots
+        // instead, the last part of the cell, so that it ends the cell's merged label (DES-002 §3.2).
         if (isToday) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .border(AppTheme.todayRing, AppTheme.focus, shape)
-                    .semantics { contentDescription = ScreenLabels.TODAY },
-            )
+            Box(Modifier.matchParentSize().border(AppTheme.todayRing, AppTheme.focus, shape))
+            Box(Modifier.align(Alignment.BottomCenter).size(1.dp).semantics { contentDescription = ScreenLabels.TODAY })
         }
     }
 }

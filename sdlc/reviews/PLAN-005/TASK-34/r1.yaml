@@ -100,7 +100,7 @@ ai_review:
       about: "Decided by standing answer"
       text: >-
         SA-7 (bottom buttons 200 dp wide, rows built with chunked(2)) is an internal layout detail that no artifact covers, so it
-        matches SA-7. Q-TASK-34-1 is answered and resolved by FLC-078. The DoD item "local browser run at 1280 × 800 and 400 px"
+        matches SA-7. Q-TASK-34-1 is answered and resolved by FLC-091. The DoD item "local browser run at 1280 × 800 and 400 px"
         relies on the ui-level runs at those widths, with no manual session. The pipeline is green for the lint, existing-tests
         and validators items.
       suggestion: ""

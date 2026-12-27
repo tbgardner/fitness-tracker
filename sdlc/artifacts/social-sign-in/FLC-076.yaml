@@ -1,0 +1,86 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-18's Q-TASK-18-1 and Q-TASK-18-2.
+
+id: FLC-076
+version: 1
+type: maintenance          # a permission ARCH-004 §9 already gives the API function; no code on main uses it yet, so no product behaviour changes
+title: "Give the API function AdminUpdateUserAttributes on its stack's user pool"
+status: done                           # draft | in_review | approved | done | rejected — done 2026-12-26: #780 merged (0e61f21)
+resolves_questions: [PLAN-004/Q-TASK-18-1, PLAN-004/Q-TASK-18-2]
+origin: >
+  PLAN-004/TASK-18's Q-TASK-18-1 (needs_change_in COMP-11, blocking: yes) and Q-TASK-18-2 (needs_change_in COMP-11, SA-4). TASK-18 builds
+  acceptPrivacyNotice, which sets custom:privacy_version with AdminUpdateUserAttributes (ARCH-004 D-4, AP-2). ARCH-004 §9 (IAM) gives the
+  API function that action and says that the CDK test of Cognito admin actions by resource lists each new grant by role and pool. That
+  test, infra/test/test-role.test.ts, and the function's other Cognito grants, in infra/lib/fitness-stack.ts, belong to COMP-11, so
+  TASK-18 can't change them: it wrote the grant in infra/lib/service/api-routes.ts for now, and 3 tests of test-role.test.ts fail there
+  (the "no other role or resource policy" test, and the API role's test for dev and prod).
+  The answer, for both questions: one fast-lane change adds the action to the existing grant call in fitness-stack.ts, not as a separate
+  call, and applies TASK-18's patch to test-role.test.ts, with one statement of three actions expected for the API role. After the merge,
+  TASK-18 removes its own grant from api-routes.ts.
+  The fast-lane agent's own question, Q-FLC-076-1: the answered change alone breaks main. infra/test/service/api-stack.test.ts (COMP-6)
+  lists the API role's exact actions, and its test "the function's own policy allows only its own table, its account calls and starting
+  the account deletion" fails for dev and prod (measured in a trial copy: 2 failed). Options: (a) this record also updates that one file,
+  so COMP-6 is added to its components (recommended); (b) stay inside COMP-11, keep the grant in api-routes.ts and make
+  test-role.test.ts accept both states, which reverses the answer to Q-TASK-18-2. The answer (hands-off mode): take the recommended
+  option, so (a). COMP-6 is named for that one test file only.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # ARCH-004 D-4 and §9 (IAM) already give the API function this action
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one action in one grant, and the two tests that list it
+
+artifact_changes: []
+
+task:
+  id: FLC-076/TASK-1
+  title: "Give the API function AdminUpdateUserAttributes on its stack's user pool"
+  type: infra
+  executor: agent
+  size: S
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11, COMP-6]             # COMP-6: infra/test/service/api-stack.test.ts only (Q-FLC-076-1)
+  context:
+    - "ARCH-004 D-4, §5 AP-2 and §9 (IAM)"
+    - "PLAN-004/TASK-18"
+    - "infra/lib/fitness-stack.ts: the API function's grants"
+  change: >
+    1. infra/lib/fitness-stack.ts: 'cognito-idp:AdminUpdateUserAttributes' is the third action of the existing
+    this.identity.userPool.grant(this.apiFunction.function, …) call, after AdminGetUser and AdminDisableUser; the call is split over
+    lines. The comment above the grants names acceptPrivacyNotice as the operation that needs it.
+    2. infra/test/test-role.test.ts:
+    (a) the API role's adminCalls list gets the action, and its comment names acceptPrivacyNotice;
+    (b) three grants of the action are added to the ones the check must reject: OtherRole on the pool, the deletion role on the pool, and
+    the API role on '*';
+    (c) the API role's test is renamed "…may call only AdminGetUser, AdminDisableUser and AdminUpdateUserAttributes, on this stack's user
+    pool" and expects one statement with the three actions, on the pool.
+    3. infra/test/service/api-stack.test.ts (COMP-6), in the test of the function's own policy: the action is added to the sorted list of
+    all actions, after AdminGetUser, and to the expected Cognito statement, as its third action. Nothing else changes.
+  definition_of_done:
+    - "In both stacks the API function's role has one Cognito statement, with AdminGetUser, AdminDisableUser and AdminUpdateUserAttributes on its own stack's user pool only (test-role.test.ts, api-stack.test.ts)"
+    - "test-role.test.ts rejects AdminUpdateUserAttributes for another role, for the deletion role and on any resource"
+    - "The infra type check and the full infra jest pass, without TASK-18's work"
+    - "sdlc validators pass"
+    - "With main merged into TASK-18's branch and its own grant removed from infra/lib/service/api-routes.ts, the full infra jest passes there"
+    - "Q-TASK-18-1 and Q-TASK-18-2 are closed on PLAN-004/TASK-18's change request as resolved by FLC-076"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

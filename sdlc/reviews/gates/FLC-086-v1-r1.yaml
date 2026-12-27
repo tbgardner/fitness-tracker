@@ -1,0 +1,43 @@
+id: GATE-FLC-086-v1-r1
+type: gate
+artifact: FLC-086
+version: 1
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'I checked the record against the Fast lane rules 1–7 and the template, and its change (git diff origin/main...HEAD,
+  commit bbdf6b6) against the record. Type bug fits: today''s cell hid its number and dots from Android''s accessibility tree,
+  against ARCH-001 §3.2 and ARCH-002 §3.2 (dots in the cell''s label) and CP-001/NFR-7. Every eligibility check holds. The
+  record has no artifact or feature changes, and its three cases fail before the fix (rule 4). The diff stays in the record''s
+  paths (CalendarScreen.kt in COMP-2/COMP-3, four files under tests/acceptance/src; no review: human component). It does what
+  change items 1–5 say and nothing more. No given, when, then or check is removed. The new lookup still needs the dot inside
+  today''s cell, and the TC-1.3.1 check of the dot is kept. It adds no cost, account, secret or platform setting. Approve,
+  with two minor findings.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: affects.test_cases / task.tests vs change item 5
+  text: 'The change also edits the test of TC-1.3.1 (ProviderSignUpLoginBlackboxE2eTest.kt:76: seeDotToday, and logWorkoutOfSets,
+    which it shares). Change item 5 names TC-1.3.1, but affects.test_cases and task.tests list only TC-1.2.1, TC-2.1.1 and
+    TC-2.2.1. The check is kept as it was (the dot in today''s cell), so nothing is lost, but the traceability is incomplete.
+
+    '
+  fix: None needed for this round. The reviewer should confirm that TC-1.3.1 passes in the same post-deployment run.
+- id: G-2
+  severity: minor
+  where: BlackboxApp.kt pressInForm / scrollDownTo
+  text: 'scrollDownTo waits for By.text(text) only, but press also accepts By.desc. If "Add set to <exercise>" is shown only
+    as a description, the step scrolls 6 times before pressing. The press still checks the button, so no case checks less.
+    Only the extra scrolling could hurt the run.
+
+    '
+  fix: 'Optional: let scrollDownTo also match By.desc. The DoD''s post-deployment run shows whether this is needed.'
+earlier_findings: []
+needs_human: null

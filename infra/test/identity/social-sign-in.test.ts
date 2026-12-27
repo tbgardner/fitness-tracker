@@ -86,6 +86,21 @@ describe.each(ENVIRONMENTS)('%s sign-in with Apple and Google', (env) => {
     expect(callbacks[`fitness-${env}-web`]).toEqual([`https://${ADDRESSES[env].webHost}/`]);
   });
 
+  test('D-11: the start page is the only sign-out address of both clients', () => {
+    const clients = Object.values(template.findResources('AWS::Cognito::UserPoolClient')) as { Properties: Record<string, any> }[];
+    expect(clients).toHaveLength(2);
+    for (const client of clients) {
+      expect(client.Properties.LogoutURLs).toEqual([`https://${ADDRESSES[env].webHost}/sign-in-start.html`]);
+    }
+  });
+
+  test('D-11: the clients are updated in place, not replaced', () => {
+    const clients = Object.values(template.findResources('AWS::Cognito::UserPoolClient')) as { Properties: Record<string, any> }[];
+    for (const client of clients) {
+      expect(client.Properties.ClientName).toMatch(new RegExp(`^fitness-${env}-(mobile|web)$`));
+    }
+  });
+
   test('D-1: both app clients wait for both providers', () => {
     const providers = Object.keys(template.findResources('AWS::Cognito::UserPoolIdentityProvider'));
     expect(providers).toHaveLength(env === 'dev' ? 4 : 2);

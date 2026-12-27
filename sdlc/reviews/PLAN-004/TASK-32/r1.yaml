@@ -1,0 +1,87 @@
+id: REV-TASK-32-r1
+type: review
+task: PLAN-004/TASK-32
+change_request: "pull request #924"
+commit: "ca42c5c3a6557d1dac8b2dc5c2a2b4b3a244cdcf"
+round: 1
+date: 2026-12-27
+packet: "b972e8d033f37630cbb3a2b1c5850e88008d0b482cbb51abae974a733f24b3bd"
+agents:
+  author: "coder@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme): success; Kotlin (iOS): skipped
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend): success; Acceptance gate (unit, contract, ui, infra): success
+  cases: pass              # Acceptance tests (compile all levels, helper, ui): success; TC-5.5.1 is e2e and runs only in the dev-destructive job
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # the diff touches only app/src/commonMain/.../auth/NoticeStep.kt and app/src/commonTest/.../NoticeStepTest.kt; no acceptance test changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-5.AC-5
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/NoticeStep.kt:149 the text button ScreenLabels.LOG_IN_WITH_YOUR_EMAIL calls logInWithEmail()"
+        - "NoticeStep.kt:102-126 logInWithEmail(): requestAccountDeletion(AccountDeletionRequestDto(DELETION_CONFIRMATION_WORD)), then onLeave"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:157-164 onLeave = sessionEnd.askedByApp() + cognitoClient.signOut(), so Log in is shown"
+        - "shared/.../auth/DefaultCognitoClient.kt:141-147 signOut sets SessionState.SignedOut in finally, so the user is logged out even if discarding the tokens fails"
+        - "backend/.../api/Router.kt:13 requestAccountDeletion is exempt from the notice gate, so the call reaches the deletion for a gated account"
+        - "tests/acceptance/src/e2eBrowser/.../ProviderSignInE2eTest.kt:101-130 tst_004_tc_5_5_1"
+        - "NoticeStepTest.theLinkSendsTheConfirmationWordWithoutADialogAndThenLeaves"
+  test_cases:
+    - id: TC-5.5.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt:101 tst_004_tc_5_5_1: the name carries the case ID; level e2e; given the notice step for a new provider user (user exists); then it checks the exact text 'Already have an account? Log in with your email', the login screen, not logged in, the step gone, and the new user removed (nothing created)"
+        - "The acceptance test was written by an earlier test task and is unchanged in this diff. It runs in the dev-destructive job, not in this change request's pipeline. This verdict comes from reading the code: the implementation at NoticeStep.kt:102-126 and App.kt:157-164 meets each assertion."
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "NoticeStep.kt:112 sends the confirmation word from shared/.../validation/ConfirmationWord.kt:4 (the COMP-1 constant 'DELETE'), with no dialog"
+        - "NoticeStep.kt:104-107 never sends it once acceptPrivacyNotice has succeeded on this step (acceptanceRecorded set at NoticeStep.kt:88)"
+        - "NoticeStepTest.theLinkSendsTheConfirmationWordWithoutADialogAndThenLeaves asserts exactly POST /profile/deletion with {\"confirmation\":\"DELETE\"}"
+        - "NoticeStepTest.theCallIsNeverMadeForAnAccountThatAccepted (the DoD unit test)"
+    - id: D-4
+      verdict: met
+      evidence:
+        - "App.kt:139-141 the step is shown only after getProfile answers 403 PRIVACY_NOTICE_REQUIRED, which the server gives only for an account with no version and no profile (backend/.../profile/NoticeGate.kt)"
+        - "The gate in the router is unchanged. The phone's back action (NoticeStep.kt:129) still leaves without deleting, and that account stays gated"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "D-5 / NoticeStep.kt:104"
+      text: "The app knows the account has 'no accepted version' only from the getProfile 403 at sign-in and from this step's own acceptanceRecorded flag. Suppose the same new provider account accepts the notice on another device, or in another tab, while this step is still open. The link would then delete an account that has accepted and may already hold workouts, which D-5 says the app never does. The server can't refuse it, because DELETE is a valid confirmation for any account. It is unlikely, needing two sessions of one brand-new account, but a deletion can't be undone."
+      suggestion: "Before requestAccountDeletion, call getProfile and send the deletion only when it answers 403 PRIVACY_NOTICE_REQUIRED. When it succeeds, leave without deleting. Add a unit test for that path."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "NoticeStepTest.kt"
+      text: "The test names don't start with a case ID. That's right for them, since they are the coder's extra tests and not case tests. The test with hold = true never releases the mock if an assertion fails before api.release(), so a failure would show up as a hang rather than an assertion message."
+      suggestion: "Put api.release() in a finally block in theControlsAreDisabledWhileTheDeletionRuns."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Q-TASK-32-1 (SA-2)"
+      text: "The standing answer fits. UXD-004 §5 already names the network and unexpected-error messages for errors on the notice step, and staying on the step when the deletion fails keeps the account gated, with no data exposed. Nothing beyond the Change proposal is added."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Security, data and cost"
+      text: "The user identity comes only from the access token (FitnessApiClient tokenProvider). The request body is a fixed constant. Nothing is logged. No paid service, resource or loop is added. The test uses an example.com address and a fake token."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -51,7 +51,7 @@ A task goes through these steps. With `checkpoints: per_step`, you stop after ea
    2. Build the packet: `build_context.py <plan> <task> --role implementation-test` for `type: test` with `writes_tests`, otherwise `--role coder`. If the tool exits with an error, stop and report it.
    3. Start a **fresh** agent with only the packet, **through the runtime's agent adapter** (`adapters/<runtime>/run_agent`, configured in `sdlc/run.yaml`). Add nothing else from your own context. Never start agents with an agent tool's built-in subagent feature: the adapter is what logs their usage.
    4. The agent pushes commits and opens one change request titled `PLAN-NNN/TASK-n: <task title>`. If the runtime can't push, the agent commits and you push and open it.
-5. **Pipeline:** build, tests, contract tests, `check_cases.py`, `check_change.py`, the sdlc validators and a security scan. A failing pipeline goes back to the same coding agent. That doesn't count as a review round.
+5. **Pipeline:** build, tests, contract tests, `check_cases.py`, `check_change.py`, the sdlc validators and a security scan. A failing pipeline goes back to the same coding agent. That doesn't count as a review round. A change request that conflicts with the protected branch gets no pipeline (result `conflict`): the same agent merges that branch into it, at most twice in a row, and that counts neither as a fix nor as a review round.
 6. **Review:** when the pipeline passes, start a **fresh** review agent with the `--role reviewer` packet, the diff, the pipeline results and earlier rounds. Its record (`REV-<task>-r<n>`) is a pipeline output plus a summary comment on the change request. It is never committed to the branch.
 7. **Rounds:** before the first review, the agent's open questions are answered: a review of work that waits on an answer only repeats the question as a finding. With `changes_requested`, send the findings to the coding agent; it may keep its own context across rounds. With `waiting`, the human answers the questions the findings wait on (`sdlc/run fix --answer`), and the answers go to the coding agent with the review record; that round doesn't count. The next round uses a new review agent, which checks the earlier findings and raises new major findings only on the changes since the previous round (reviewer card: Later rounds). After 3 counted rounds without approval, set the outcome to `escalated` and hand the task to the human.
 8. **Merge** only when every merge rule in conventions (Review rule 3) holds:
@@ -129,8 +129,8 @@ twice: for the setup before the first agent task, and for one approval at the en
    | A question still blocking after the agent's own picks | The deciding agent (`agents/decider.md`, another model), inside the approved documents: `sdlc/run decide`. At most 2 times per task |
    | A revision or fast-lane record its gate doesn't approve | Its author fixes the findings, at most twice (`sdlc/run redraft`). Two gate reviewers for changed acceptance tests and sensitive components |
    | An escalated review, a pipeline still failing after 2 fixes, a step that breaks twice | The task starts over once with fresh agents, which read what went wrong the first time; then it is set aside |
-   | A red protected branch after a merge | `sdlc/run watch`: failed jobs run again once, one fast-lane fix, then the merge is reverted and the task set aside |
-   | A milestone's sign-off | `sdlc/run devtest`: its tests run on dev (`autonomy.dev_tests`), failing cases get at most two rounds of fixes, and the next milestone starts |
+   | A red protected branch after a merge | `sdlc/run watch`: failed jobs run again once, one fast-lane fix, then the merge is reverted and the task set aside. The workflows in `autonomy.watch_later` (e.g. the deployment to dev) aren't waited for: the next task's watch looks at them, and everything has finished before the tests on dev and before the run ends |
+   | A milestone's sign-off | `sdlc/run devtest`: its tests run on dev (`autonomy.dev_tests`), the run repeats once when at most `autonomy.dev_rerun_max` tests failed, failing cases get at most two rounds of fixes, and the next milestone starts |
 
 3. **Set aside** means: the task stops, its change request says why, and the run goes on with every task that doesn't depend
    on it. The human decides at the end (`sdlc/run aside`).
@@ -143,7 +143,7 @@ twice: for the setup before the first agent task, and for one approval at the en
 6. **The end,** in this order, each a stop of `auto`: the tasks set aside (`sdlc/run aside`); the digest, the entries with a risk one
    by one and the others together (`sdlc/run digest BRF-NNN --review`), where agents change what the human overturns and only that
    comes back; then the demo on dev, the production deployment, the final human tasks and one sign-off for all milestones
-   (`sdlc/run signoff BRF-NNN`). The consolidation follows as always.
+   (`sdlc/run signoff BRF-NNN`), which first cleans up what the tasks left in the checkout. The consolidation follows as always.
 
 Merge rule in this mode: a change request the human would have to approve merges when both reviewers approved the same
 commit. `sdlc/run merge --approve` is never used by an agent.

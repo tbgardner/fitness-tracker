@@ -1,0 +1,50 @@
+id: GATE-FLC-083-v1-r2
+type: gate
+artifact: FLC-083
+version: 1
+part: null
+round: 2
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (sdlc/run flc)
+outcome: approve
+summary: 'Second, independent review (hands-off mode, the change touches acceptance support code). I checked the record against
+  the FLC rules, Review rule 6 and Plan rule 19 (review: two_ai fits the hands-off mode), and its eligibility: no story, API,
+  data model, component, NFR or constitution change. The diff (git diff origin/main...HEAD) touches only the record and openSignUpScreen
+  in SignUpLoginJourney.kt (acceptance_support). It adds one call, seeSignUpScreen(), and a comment, exactly as task.change
+  says. I compared it with what the support code checked before: every earlier step and wait is kept, including the wait for
+  "Continue with Google", and one more precondition is added. No caller (TC-1.1.1, TC-1.2.1, TC-1.3.1, all browser) checks
+  less than its case. The Android test is not touched. No security, stored-data, cost, account, secret or production impact.
+  Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.change / SignUpLoginJourney.kt openSignUpScreen comment
+  text: 'seeSignUpScreen() (ProviderJourney.kt:87) waits for the text "privacy notice", not for the checkbox control the new
+    comment names. The wait still tells the two screens apart: seeLoginScreenNotSignUp() (ProviderJourney.kt:92) asserts that
+    the login screen has no such text. The test is no weaker, and seeing the sign-up screen is the case''s own given ("on
+    the sign-up screen"), so the added wait checks that given more strictly. Same as r1/G-2.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: origin / definition_of_done item 4
+  text: 'The cause on dev is inferred from a local run, as the record says itself. DoD item 4 allows another failure reason,
+    so it can be met. The Android leg of TC-1.3.1 stays red until PLAN-004/TASK-33, and the record says so in its origin and
+    follow_up. It does not skip or weaken that test.
+
+    '
+  fix: None needed in this record.
+earlier_findings:
+- id: GATE-FLC-083-v1-r1/G-1
+  resolved: true
+  evidence: A note, not a defect. Confirmed again here as G-2; DoD item 4 already covers it.
+- id: GATE-FLC-083-v1-r1/G-2
+  resolved: true
+  evidence: 'A note, not a defect. Confirmed again as G-1: the PRIVACY_NOTICE text is absent on the login screen (ProviderJourney.kt:92).'
+needs_human: null

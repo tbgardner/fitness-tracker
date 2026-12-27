@@ -66,7 +66,7 @@ class DraftHarnessSmokeTest {
         assertNotNull(store.read(DraftUsers.FIRST_ID).new)
         scanAccessibility()
 
-        // Third start: the second user's draft is removed while the app is closed, so the calendar offers a new workout (FLC-076)
+        // Third start: the second user's draft is removed while the app is closed, so the calendar offers a new workout (FLC-089)
         app.close()
         store.clear(DraftUsers.SECOND_ID)
         app.openAndLogIn(DraftUsers.cognito(), answering.client(), email = DraftUsers.SECOND_EMAIL)

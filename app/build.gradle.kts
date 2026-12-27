@@ -120,6 +120,7 @@ kotlin {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
+            implementation(libs.compose.ui.backhandler)
             // PLAN-001/TASK-6: the auth message resources of DES-001 §3.1 in composeResources/values/strings.xml.
             implementation(libs.compose.components.resources)
         }
@@ -128,11 +129,13 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.compose.ui.test)
             implementation(libs.ktor.client.mock)
-            // PLAN-005/TASK-29: the workout keeper's tests call its suspending store functions.
+            // Coroutine tests: the workout keeper's store functions (PLAN-005/TASK-29) and the provider sheet's results (PLAN-004/TASK-33).
             implementation(libs.kotlinx.coroutines.test)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
+            // PLAN-004/TASK-33 (ARCH-004 D-7): the Custom Tab of the provider sign-in.
+            implementation(libs.androidx.browser)
         }
     }
 }

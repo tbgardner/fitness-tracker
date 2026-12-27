@@ -333,6 +333,11 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     /** Not signed in: the login screen is shown, with no navigation entry. */
     fun seeNotSignedIn() {
         seeLoginScreen()
+        assertNoNavigation()
+    }
+
+    /** No navigation entry is shown, as every signed-in screen has: nobody is logged in, whichever screen this is. */
+    fun assertNoNavigation() {
         assertEquals(
             0,
             page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.PROFILE)).count(),
@@ -355,7 +360,8 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     /** The title of the browser tab (TC-9.2.1). */
     fun tabTitle(): String = page.title()
 
-    fun seeLoginScreen() = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN)).first().waitFor()
+    /** The exact name: the notice step's "Already have an account? Log in with your email" contains it too (TC-5.5.1). */
+    fun seeLoginScreen() = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN).setExact(true)).first().waitFor()
 
     /**
      * "The user closes the tab and opens the app again" (ARCH-005 D-5): the tab is closed and a new one opens the web app, in the

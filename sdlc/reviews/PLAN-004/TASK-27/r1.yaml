@@ -1,0 +1,90 @@
+id: REV-TASK-27-r1
+type: review
+task: PLAN-004/TASK-27
+change_request: "pull request #835"
+commit: "856b4291a74f2bf6a96bd4b8df06393f1c09a311"
+round: 1
+date: 2026-12-26
+packet: "fcb960ea7482a767ce7b110ca5217631adab758b47ef0b85cf5a31ca8b969fb9"
+agents:
+  author: "coder@7 (Claude Agent SDK / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Android and web builds; CDK synth and diff: success
+  tests: pass              # Kotlin unit tests; Acceptance gate (unit, contract, ui, infra): success
+  cases: pass              # Acceptance gate: success. The six integration cases run in the post-deployment job against dev
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # 7 paths, all in COMP-6 (backend presignup) and COMP-4 (infra identity, its test); no file under tests/acceptance changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+  acceptance_criteria:
+    - { id: CP-004/US-3.AC-1, verdict: met, evidence: ["backend/src/main/kotlin/io/github/tbgardner/fitness/backend/presignup/PreSignUpHandler.kt:92-101 (destination = CONFIRMED password account with email_verified true; link)", "backend/.../presignup/PoolAccounts.kt:39-55 (AdminLinkProviderForUser, destination Cognito/<user name>)", "PreSignUpHandlerTest.aConfirmedVerifiedPasswordAccountIsJoined", "JoinAccountsTest.tst_004_tc_3_1_1_aVerifiedPasswordAccountIsJoinedByAGoogleSignin"] }
+    - { id: CP-004/US-3.AC-2, verdict: met, evidence: ["PreSignUpHandler.kt:73 (Apple alwaysVerified)", "Providers.kt:21", "PreSignUpHandlerTest.anAppleSignInIsJoinedWithoutAFlag", "JoinAccountsTest.tst_004_tc_3_2_1_aVerifiedPasswordAccountIsJoinedByAnAppleSignin"] }
+    - { id: CP-004/US-3.AC-3, verdict: met, evidence: ["PoolAccounts.kt:47-48 (the password user stays the destination; nothing changes its password)", "JoinAccountsTest.tst_004_tc_3_3_1_thePasswordStillLogsInToTheJoinedAccount"] }
+    - { id: CP-004/US-3.AC-5, verdict: met, evidence: ["PreSignUpHandler.kt:96-100 (provider account is the destination when no password account is)", "PoolAccounts.kt:49-51", "PreSignUpHandlerTest.aProviderAccountIsTheDestinationWhenThereIsNoPasswordAccount", "JoinAccountsTest.tst_004_tc_3_5_1_anAppleSigninOnAGoogleAccountsVerifiedEmailLandsInTheSameAccount"] }
+    - { id: CP-004/US-4.AC-5, verdict: met, evidence: ["PreSignUpHandler.kt:73-74 (Google email_verified must be \"true\", else refused before any pool call)", "PreSignUpHandlerTest.anUnverifiedGoogleEmailIsRefusedWithoutAskingThePool", "ProviderAccountsTest.tst_004_tc_4_5_1_aGoogleEmailThatIsNotVerifiedIsRefusedAndNoAccountIsMade"] }
+    - { id: CP-004/US-7.AC-3, verdict: met, evidence: ["PreSignUpHandler.kt:92 (a relay address matches nothing; Cognito makes the account, D-3 Consequences: holds without code)", "PreSignUpHandlerTest.withNoMatchCognitoMakesTheAccount", "JoinAccountsTest.tst_004_tc_7_3_1_aHiddenAppleEmailMakesASecondAccountAndLeavesThePasswordAccountAsItWas"] }
+  test_cases:
+    - { id: TC-4.5.1, verdict: proven, evidence: ["tests/acceptance/src/integration/.../provider/ProviderAccountsTest.kt:143 tst_004_tc_4_5_1_aGoogleEmailThatIsNotVerifiedIsRefusedAndNoAccountIsMade, fixed account UNVERIFIED (PoolUsers.kt:160), integration level; runs in the post-deployment job against dev"] }
+    - { id: TC-3.1.1, verdict: proven, evidence: ["tests/acceptance/src/integration/.../joining/JoinAccountsTest.kt:49 tst_004_tc_3_1_1_aVerifiedPasswordAccountIsJoinedByAGoogleSignin, fixed account JOINED_GOOGLE; post-deployment job"] }
+    - { id: TC-3.2.1, verdict: proven, evidence: ["JoinAccountsTest.kt:70 tst_004_tc_3_2_1_aVerifiedPasswordAccountIsJoinedByAnAppleSignin, fixed account JOINED_APPLE; post-deployment job"] }
+    - { id: TC-3.3.1, verdict: proven, evidence: ["JoinAccountsTest.kt:88 tst_004_tc_3_3_1_thePasswordStillLogsInToTheJoinedAccount; post-deployment job"] }
+    - { id: TC-3.5.1, verdict: proven, evidence: ["JoinAccountsTest.kt:108 tst_004_tc_3_5_1_anAppleSigninOnAGoogleAccountsVerifiedEmailLandsInTheSameAccount, fixed account BOTH; post-deployment job; pins §13 (1)"] }
+    - { id: TC-7.3.1, verdict: proven, evidence: ["JoinAccountsTest.kt:133 tst_004_tc_7_3_1_aHiddenAppleEmailMakesASecondAccountAndLeavesThePasswordAccountAsItWas, fixed account HIDDEN_EMAIL_APPLE; post-deployment job"] }
+  architecture_conformance:
+    - { id: D-3, verdict: met, evidence: ["(a) PreSignUpHandler.kt:73-74", "(b) PreSignUpHandler.kt:94 and :88 (any disabled match refuses, before link or delete)", "(c) PreSignUpHandler.kt:96-101", "(d) PreSignUpHandler.kt:103-105", "(e) PreSignUpHandler.kt:96-97 (CONFIRMED with email_verified not true, or a provider account with \"false\", is never a destination; test aConfirmedAccountWhoseEmailIsNotVerifiedIsIgnored)", "(f) PreSignUpHandler.kt:105", "logs: PreSignUpHandler.kt:109 logs the case and the trigger source only; :83 logs only the exception class; tests assertLoggedOnly and aFailingPoolCallRefusesTheSignInAndLogsNoEmail", "separate Policy: infra/lib/identity/fitness-user-pool.ts:152-161", "stand-in prefixes only with the stand-in: Providers.kt:24, pre-sign-up.ts:50 (see F-1)"] }
+    - { id: AP-3, verdict: met, evidence: ["PoolAccounts.kt:27-36: ListUsers, filter email = \"<address>\" with quotes and backslashes escaped, limit 10; email passed as typed (test theLookupIsAskedForTheEmailAsGiven)"] }
+    - { id: AP-4, verdict: met, evidence: ["PoolAccounts.kt:39-55: AdminLinkProviderForUser; source <Provider>/Cognito_Subject/<id>; destination Cognito/<user name> or <Provider>/<id>"] }
+    - { id: CP-004/BR-1, verdict: met, evidence: ["PreSignUpHandler.kt:73-74 and :96 (both flags verified); :103-105 (an unconfirmed sign-up is dropped, never joined); test anUnconfirmedAccountWithAVerifiedFlagIsStillNotADestination"] }
+    - { id: CP-004/BR-2, verdict: met, evidence: ["PreSignUpHandler.kt:96-101 (a verified match is joined, so no second account appears)", "JoinAccountsTest TC-3.1.1, TC-3.2.1, TC-3.5.1 assert no second account"] }
+    - { id: ARCH-004 §9 IAM, verdict: met, evidence: ["fitness-user-pool.ts:154-160 (three actions, resource is the stack's pool ARN only)", "infra/test/identity/identity.test.ts:310-334", "infra/test/test-role.test.ts:218-219 (from FLC-081)"] }
+  findings:
+    - id: F-1
+      severity: minor
+      about: "infra/lib/identity/pre-sign-up.ts:50; task description (stand-in prefixes only when the stack has the stand-in)"
+      text: "No CDK test shows that the dev trigger gets STAND_IN_PROVIDERS=true and the prod one gets no such variable. The wiring depends on the order of construction: tryFindChild('TestProvider') works only because fitness-stack.ts:81 builds TestProvider before PreSignUp at :92. Today the order is correct. Swapping it would silently refuse every stand-in sign-in on dev. Nothing would show it before the post-deployment job."
+      suggestion: "In identity.test.ts, assert Environment.Variables.STAND_IN_PROVIDERS is 'true' for dev and absent for prod (or add it to the prod check of ARCH-004 §9)."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "PreSignUpHandler.kt:103-105 (D-3 case 2(d), AP-5)"
+      text: "Deleting an UNCONFIRMED password account (AP-5, US-3.AC-4) belongs to TASK-28 in PLAN-004. It is not in this task's covers or implements. It is consistent with D-3 and the AdminDeleteUser grant this task asks for. FLC-081's approved test-role entry also credits the drop to TASK-27. The deletion touches only password accounts with no provider prefix that are UNCONFIRMED, and only when there is no destination. TC-3.4.1 and TC-3.4.2 still have to prove it under TASK-28."
+      suggestion: "TASK-28 should treat (d) as built and prove it with its own cases. Its hand-over should say so."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "PreSignUpHandler.kt:97 (SA-7: a provider account counts as verified unless its flag is \"false\")"
+      text: "This choice decides who can be joined, which is security, not just an internal choice. It follows D-3(c) (\"verified, as its flag came from the provider\"). Apple accounts carry no flag, so a null flag has to be accepted. It is safe only because the pool's autoVerify email (fitness-user-pool.ts:129) makes Cognito reset email_verified to false when a user changes their email. That is the §13 risk 'changes their account's email through Cognito's own API'. The human should confirm this choice in the digest."
+      suggestion: "None required. A later integration case could pin that a changed email on a provider account gets email_verified=false."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "PreSignUpHandler.kt:78 and :83; D-3 log cases"
+      text: "Two choices are not in the SA-7 list. A provider event without an email is logged as 'new' and goes on without a lookup. A failed pool call is logged with an extra case, 'error', which D-3's list of cases doesn't have. Neither exposes data. The real pool always maps email, so the no-email path shouldn't occur."
+      suggestion: "Add both to the Architecture's list of log cases at its next version."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "PreSignUpHandler.kt:97"
+      text: "A first sign-in with a new Google sub whose email matches an existing Google account would try to link Google to Google. Cognito will probably refuse that, and the trigger then refuses the sign-in ('error'). That is safe, and it is a rare edge case."
+      suggestion: "None in this task."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "infra eslint (coder's 'noticed')"
+      text: "The coder's local infra eslint could not start because of a config format error. The pipeline's lint jobs passed. Whether infra eslint runs in the pipeline at all is outside this task."
+      suggestion: "The orchestrator could check whether infra eslint is wired into the pipeline."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

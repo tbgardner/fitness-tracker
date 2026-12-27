@@ -1,0 +1,90 @@
+id: REV-TASK-31-r1
+type: review
+task: PLAN-004/TASK-31
+change_request: "pull request #921"
+commit: "93c207c1f397325d2bdb6ac4a5379bff70f6ddc3"
+round: 1
+date: 2026-12-27
+packet: "627084bd30ad4b501c98794fbf47d879e8c2fc8457f5c614c9e9b12fceb2a8be"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success; TC-6.4.1 (e2e) runs in the post-deployment dev-destructive job
+  contract: pass           # covered by the acceptance gate; the client only reads AccountDeletionAccepted.appleAccessRemoved
+  security_scan: pass      # no separate scan job listed; pr-pipeline: success
+  scope: pass              # "Which parts changed": success; check_change.py passed (author); 8 app paths, no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+  acceptance_criteria:
+    - id: CP-004/US-6.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/DeleteAccountConfirmation.kt:60-61 (onDeleted after requestAccountDeletion is accepted)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:180-184 (onAccountDeleted: askedByApp, so no session-expired notice, then cognitoClient.signOut on the app scope that outlives the shell)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:64 (the dialog's onDeleted is onAccountDeleted)"
+        - "DeleteAccountTest.anAcceptedDeletionLogsOutWithoutSayingTheSessionExpired (existing, still passes on wasmJs)"
+        - "Server-side removal and the new account on the notice step are earlier tasks' work (TASK-10, TASK-20, TASK-25, TASK-30), proven end to end by ProviderSignInE2eTest tst_004_tc_6_4_1"
+  test_cases:
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt:136-174, `tst_004_tc_6_4_1 deleting a Google account logs the user out, and signing in again makes a new account`: e2e level (browser, dev-destructive). Given: Google stand-in account, one logged workout with a custom exercise. When: deleteAccount(\"DELETE\"), then the same Google account signs in again. Then: assertNotLoggedIn, assertNothingRetrievable(identity, today), seeNoticeStep, strictlyNoWorkoutsOrCustomExercises. Every part of the case's `then` is asserted, and nothing more."
+        - "This change does not edit the test. A Google account answers appleAccessRemoved true (ARCH-004.openapi.yaml:190-194), so the new note can't get in the way of the test's Log in checks. The post-deployment job runs it; it was not run here."
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "DeleteAccountConfirmation.kt:60 still sends AccountDeletionRequestDto(typed) as typed; the validator gating from TASK-17 is unchanged"
+        - "No email is read for deletion; the diff adds only the read of the 202 answer body"
+    - id: CP-004/BR-6
+      verdict: met
+      evidence:
+        - "Confirmation still by the word DELETE for every account (DeleteAccountConfirmation.kt, unchanged gating); DeleteAccountTest.deletionCanBeConfirmedOnlyWithTheWordDelete still passes"
+    - id: "UXD-004 §3 Log in after a deletion that Apple didn't accept"
+      verdict: met
+      evidence:
+        - "ProviderSignInSection.kt:122: note under the two buttons, in the cancelled message's place, Message(isError = false, centered = true), above OrDivider"
+        - "strings.xml:30: account_info_remove_apple_access with UXD-004 §5's exact text"
+        - "DeleteAccountTest.anAcceptedDeletionWithoutAppleAccessRemovedShowsTheAppleNoteOnLogIn / anAcceptedDeletionWithAppleAccessRemovedShowsNoAppleNote"
+    - id: "UXD-004 §5 When a message goes away"
+      verdict: met
+      evidence:
+        - "ProviderSignInSection.kt:63-73: clear() and start() reset appleNote; LoginScreen.kt:51-53 logIn() calls provider.clear(). Only one sign-in message at a time: the note shows only when outcome is null."
+    - id: "UXD-004-theme.yaml (theme values)"
+      verdict: met
+      evidence:
+        - "No new colour, size, spacing or corner: the note reuses the existing Message composable"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/AuthFlow.kt:73 / ProviderSignInSection.kt:96"
+      text: "App.kt remembers appleNote once and passes it to AuthFlow, so it stays true for that AuthFlow. If the user goes from Log in to Sign up and back, a new LoginScreen and ProviderSignInState start with initialAppleNote = true. The note comes back even after a press on Log in or a provider button had cleared it. UXD-004 §5 says a message goes away at the next press. The failed-sign-in outcome (failure.takeIf { failedStart == ProviderStart.Login }) already behaves the same way, so this follows an existing pattern. It only affects the screen briefly after a deletion."
+      suggestion: "Hold the one-shot flag where it survives screen changes, or clear it when the first ProviderSignInState consumes it."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "TC-6.4.1"
+      text: "The case's data names returning.google@example.com. The approved test uses the stand-in new-user account google-delete, because the case deletes its account. A test task approved that choice earlier, and this change doesn't touch it."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Security / data / cost"
+      text: "No security, data or cost exposure. Identity still comes from the session. The answer's boolean controls only whether a local note is shown. The diff adds no logging, stores nothing and calls no paid service. The removal itself happens on the server and is unchanged."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

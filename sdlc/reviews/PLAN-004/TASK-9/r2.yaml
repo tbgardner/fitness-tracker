@@ -1,0 +1,79 @@
+id: REV-TASK-9-r2
+type: review
+task: PLAN-004/TASK-9
+change_request: "pull request #739"
+commit: "180219703eed610b2f7d92ae8b69eb2d93423d70"
+round: 2
+date: 2026-12-26
+packet: "aaa951de588b983276c0640acd5085b9f1d55e226f3aab6ed6642ce58d527d1e"
+agents:
+  author: "implementation-test@7"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # Acceptance gate: success; the task has no cases (tests: [], writes_tests: [])
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success (secret scan in the pipeline)
+  scope: pass              # "Which parts changed": success; the task's own diff touches only COMP-11 paths (.github/**, tests/acceptance-helper/**) and tests/acceptance/src/** of a test task
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests or writes_tests
+  architecture_conformance:
+    - id: "ARCH-004 §3.2 Test provider page"
+      verdict: met
+      evidence:
+        - "tests/acceptance-helper/client/src/commonMain/kotlin/io/github/tbgardner/fitness/acceptance/helper/ProviderAccounts.kt:10-21 (the page's words and the heading 'Test sign-in with <provider>')"
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/ProviderPage.kt:17-41 (fields by exact label, buttons by role and exact name)"
+        - "tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/ProviderSheet.kt:39-56 (by text)"
+    - id: "ARCH-004 §3.1 Configuration (testProviders, AuthDomain)"
+      verdict: met
+      evidence:
+        - ".github/workflows/deploy.yml:206-215 (only the dev web build gets fitness.authDomain and fitness.testProviders=true)"
+        - ".github/scripts/dev-stack-properties.sh:19, proven by .github/scripts/test-dev-stack-properties.sh (with and without authDomain), run in pr-pipeline.yml 'Dev stack properties (fixtures)', which passed"
+        - "ProviderPageSmokeE2eTest.kt:46-55: the authorize address matches §3.1 beginProviderSignIn (scope, identity_provider, state, S256 challenge)"
+    - id: "ARCH-004 D-8"
+      verdict: met
+      evidence:
+        - "fixed provider accounts have no slot: ProviderAccounts.kt:45-49 (`<local>+fixed-<key>@example.com`, id is the local part with '+' as '.'), PoolUsers.kt:164 (same form), so e2e and integration use the same ten ids (for example joined+fixed-joined-google in both)"
+        - "joined password accounts 4 and 5 take the provider's slotless email (PoolUsers.kt:144-148, 164); unlinked password accounts keep their slot tag (FixedAccounts.kt:41, Journey.kt:107, e2eAndroid TestAccount.kt:74)"
+        - "ProviderAccountsTest.kt:9-21: a fixed id and email have no slot, the hidden address is on privaterelay.example.com, new-user ids are newuser-<key>, ten fixed ids"
+        - "access code read with the test role from fiare/dev/test-provider, field accessCode (Main.kt secretsManagerAccessCode), never printed; ProviderSignInForm.toString hides the email"
+        - "the smoke test uses the shared returningGoogle account, ProviderPageSmokeE2eTest.kt:38 (comment says it adds no billed user beyond the ten fixed ones)"
+  findings:
+    - id: F-6
+      severity: note
+      about: "tests/acceptance/src/integration/kotlin/io/github/tbgardner/fitness/acceptance/support/PoolUsers.kt:164"
+      text: >-
+        The integration level's FixedProviderAccount has no unit test of its own. The slotless form is shown for the helper's
+        ProviderAccounts (ProviderAccountsTest) only. Both build the same string from the same local part and key, so they
+        match today. No test keeps the two in step if one of them changes later.
+      suggestion: "When a later task touches either side, consider a test or one shared builder, so the two ids cannot drift apart."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "definition_of_done: smoke test on dev; Android driver; F-5 of round 1"
+      text: >-
+        Still true from round 1: the smoke test has passed only on the local stand-in. Its dev run is the post-deployment
+        acceptance-dev job's. ProviderSheet has not run on an emulator yet. Playwright fires a `response` event for each
+        redirect response, so watchCallback sees the 302 to the callback. The local run confirms this. The dev run will
+        confirm it against real Cognito.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1   # fixed provider accounts are slotless in ProviderAccounts.kt:45-49 and PoolUsers.kt:164; comment ProviderPageSmokeE2eTest.kt:38 and KDocs ProviderAccounts.kt:32, PoolUsers.kt:121-126 fixed; ARCH-004 v4 / TST-004 v4 state it
+  - F-2   # ProviderPage.kt:43-64: the callback is read from the redirect's Location header via page.onResponse; the page route is gone and the KDoc no longer claims "no app is loaded"
+  - F-3   # .github/scripts/test-dev-stack-properties.sh plus pr-pipeline.yml step "Dev stack properties (fixtures)" and shellcheck of both scripts; job passed
+  - F-4   # ARCH-004 v4 and TST-004 v4 now say ten fixed ids, matching ProviderAccounts.kt:72-78

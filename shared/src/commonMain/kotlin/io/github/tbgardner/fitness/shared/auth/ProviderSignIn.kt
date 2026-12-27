@@ -7,6 +7,8 @@ enum class SignInProvider { Apple, Google }
  * What the provider sign-in needs to know about the user pool's sign-in address (ARCH-004 §3.1 "Configuration"): the host of the
  * address ([authDomain]), the app client ([clientId]) and the address the sheet returns to ([redirectUri], ARCH-004 D-7).
  * [identityProviderNames] are Cognito's names of the providers; a dev build with `testProviders` passes the stand-in's names (D-8).
+ * [startPage] is the address of the sign-in start page (ARCH-004 D-11): with it [ProviderSignIn.beginProviderSignIn] gives
+ * `<startPage>#<the authorize parameters>`; without it (the local fake of the test harness) the authorize address itself.
  * None of these is a secret.
  */
 data class ProviderSignInConfig(
@@ -17,6 +19,7 @@ data class ProviderSignInConfig(
         SignInProvider.Apple to "SignInWithApple",
         SignInProvider.Google to "Google",
     ),
+    val startPage: String? = null,
 )
 
 /**

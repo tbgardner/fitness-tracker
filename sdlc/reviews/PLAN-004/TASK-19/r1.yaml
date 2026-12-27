@@ -1,0 +1,122 @@
+id: REV-TASK-19-r1
+type: review
+task: PLAN-004/TASK-19
+change_request: "pull request #773"
+commit: "76fded7afa5abfa824d336e09695eeec260b9aed"
+round: 1
+date: 2026-12-26
+packet: "2ab2d34c41ffa1e2998b4132be3f5e7d1a4bfc5aaffe1778ae35fe38bd94c4ed"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Kotlin lint (ktlint, Android lint)": success; "Kotlin (iOS)": skipped
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)", "Acceptance tests (compile all levels, helper, ui)": success
+  contract: pass           # "sdlc validators" (check-contracts.py): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "sdlc validators" (check_change.py with PLAN-004 v5 may_change): success
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-4.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/LoginScreen.kt:67 (ProviderSignInSection before the Email and Password fields)"
+        - "LoginScreen.kt:68-73 (the email form calls are unchanged apart from enabled = !locked)"
+        - "ProviderButtonsUiTest.tst_004_tc_4_1_1 the login screen has the Apple and Google buttons above the form and email login works"
+    - id: CP-004/US-4.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/SignUpScreen.kt:84-90 (buttons after the title and before the fields)"
+        - "ProviderButtonsUiTest.tst_004_tc_4_2_1 the sign-up screen has the Apple and Google buttons above the form and email sign-up works"
+    - id: CP-004/US-4.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/ProviderSignInSection.kt:58-76 (a failure or exception becomes ProviderFailed; busy is cleared; the screen stays)"
+        - "ProviderSignInSection.kt:103-108 (the failed message on the ErrorCard, above 'or' and the fields, per UXD-004 §3 and §5)"
+        - "strings.xml auth_error_provider_failed = UXD-004 §5 wording"
+        - "ProviderButtonsUiTest.tst_004_tc_4_4_2 a provider sign-in that cannot open the provider page fails and nobody is logged in"
+    - id: CP-004/US-4.AC-6
+      verdict: met
+      evidence:
+        - "app/src/commonMain/composeResources/values/strings.xml:22 (auth_error_account_exists = UXD-004 §5 wording, names Apple and Google)"
+        - "SignUpScreen.kt:111-114 (message, 'Log in' and 'Forgot password' above 'Sign up', as before)"
+        - "ProviderButtonsUiTest.tst_004_tc_4_6_1 a sign-up with the email of an account is refused and points to Log in, Forgot password and the buttons"
+  test_cases:
+    - id: TC-4.1.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.tst_004_tc_4_1_1 (level ui; it checks that the button bottoms are at or above the field tops, the 48 dp targets and the accessibility scan, then logInAs user@example.com/Lift2026: Cognito signIn is called and the user is signed in). One shared Compose run covers the Android, iOS and web examples, as the class header states."
+    - id: TC-4.2.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.tst_004_tc_4_2_1 (level ui; the buttons are above the form, then sign-up with new.user@example.com and the 6-digit code 123456: signUp and confirmSignUpAndSignIn are called once and the user is signed in)"
+    - id: TC-4.4.2
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.tst_004_tc_4_4_2 (level ui; the user stays on sign-up with its buttons, the failed message key is shown, there are no signUp calls, the session is SignedOut and no signed-in screen is shown). See note F-3 on how the failure reaches the screen."
+    - id: TC-4.6.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.tst_004_tc_4_6_1 (level ui; joined@example.com / 'Another-Pass-2' with signUp answering AccountExists: no confirm and no session, the message is shown, 'Log in' and 'Forgot password' exist, and the sentence holds 'Apple' and 'Google')"
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "ProviderSignInSection.kt:31-41 (ProviderSignInLauncher is a platform-neutral call that returns AuthResult<SignedIn>; the screens hold no OAuth or token code; the platform tasks supply the browser-sheet flow)"
+        - "App.kt:48 and AuthFlow.kt:36 (the launcher is passed through; the password SRP path via cognitoClient.signIn is unchanged)"
+    - id: CP-004/BR-7
+      verdict: met
+      evidence:
+        - "LoginScreen.kt:68-73 and SignUpScreen.kt:88-118 (the email form is kept in full; the provider buttons are an extra choice)"
+        - "TC-4.1.1 and TC-4.2.1 email paths pass"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "UXD-004 §3 (Log in layout); app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/LoginScreen.kt:66"
+      text: "The comment says there are 24 dp between the wordmark and the first button. ScreenFrame's column already puts spacedBy(12.dp) between its children (Controls.kt:109), so the added Spacer(12.dp) is a child of its own and gives 12 + 12 + 12 = 36 dp, not 24 dp."
+      suggestion: "Use a 0 dp Spacer, or pad the Wordmark's bottom by 12 dp (a theme spacing step), so the gap is 24 dp."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: ".github/scripts/generate-theme.py (providerTitle lineHeight); Theme.kt providerTitle"
+      text: "The generator invents a line height of 1.2 × size (25.2 sp) for the provider title. UXD-004-theme.yaml's provider_buttons.title gives only family, size and weight. The value is harmless inside a fixed 48 dp row, but it is a size that doesn't come from the theme file."
+      suggestion: "Leave lineHeight unspecified, or ask for it to be added to the theme in the next UXD version."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-4.4.2; tests/acceptance/src/ui/.../support/ProviderScreens.kt:205"
+      text: "The ui harness sets cognito.providerOutcome, but nothing reads it. setAppContent passes no launcher, so every press goes to ProviderLauncher.Unavailable, which always fails. TC-4.4.2 is green because of that default, not because of the faked 'no network' outcome. The screen behaviour it checks (failed message, nothing created, signed out) is still what the case states. The author reports this gap and gives TASK-20 or the platform tasks the harness mapping; TC-2.3.1 and TC-5.x depend on it."
+      suggestion: "In TASK-20, map providerOutcome to a ProviderSignInLauncher in setAppContent."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Harness fix, tests/acceptance/src/ui/.../support/AuthScreens.kt:80-99"
+      text: "This is the second-reviewer check on the edited support code. It is support code only (acceptance_support in sdlc/scope.yaml); no test, case data or assertion changed. runCatching { performScrollTo() } swallows only the scroll attempt. A missing or ambiguous node still fails at the next performClick or performTextInput, and click still runs waitForIdle and scanAccessibility afterwards. Scrolling a target into view before acting is what a user does, and no case asserts that a control is unreachable, so no case becomes easier to pass."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Definition of done: font dependency in gradle/libs.versions.toml (CON/P-3)"
+      text: "No Gradle dependency was added. The font is a bundled .ttf, like Barlow Condensed and Inter, and its OFL licence and source are recorded in app/src/commonMain/font-licences/README.md and GoogleSans-OFL.txt. P-3 is not triggered, so this DoD item has nothing to apply to."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Standing answers and release follow-ups"
+      text: "SA-3 (Unavailable as the default until the platform tasks pass their call) fits the task's description ('a platform-neutral call that the platform tasks fill in'). SA-7 (non-cancel errors show the failed message; 16 dp start padding) matches the outcome of SA-2's catch-all and is inside the task's paths. The logos are stand-ins, and UXD-004 §6 requires the providers' own files before release. The web focus ring of UXD-004 §7 is outside this task's context. No security, stored-data or paid-service concern: no tokens are handled, nothing is stored and no service is called."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

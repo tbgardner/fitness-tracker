@@ -10,14 +10,19 @@ import androidx.compose.ui.text.font.FontWeight
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.barlow_condensed_bold
 import io.github.tbgardner.fitness.app.resources.barlow_condensed_semibold
+import io.github.tbgardner.fitness.app.resources.google_sans_medium
 import io.github.tbgardner.fitness.app.resources.inter_medium
 import io.github.tbgardner.fitness.app.resources.inter_regular
 import io.github.tbgardner.fitness.app.resources.inter_semibold
 import org.jetbrains.compose.resources.Font
 
 /** The bundled font families (DES-002 D-11), bound to the two [FontRole]s of the theme file. */
-class AppFonts(val display: FontFamily, val body: FontFamily) {
-    fun family(role: FontRole): FontFamily = if (role == FontRole.Display) display else body
+class AppFonts(val display: FontFamily, val body: FontFamily, val providerTitle: FontFamily = FontFamily.Default) {
+    fun family(role: FontRole): FontFamily = when (role) {
+        FontRole.Display -> display
+        FontRole.Body -> body
+        FontRole.ProviderTitle -> providerTitle
+    }
 }
 
 /** The fonts the app is showing; the system fonts until [ProvideAppTheme] has loaded the bundled ones. */
@@ -40,7 +45,13 @@ fun ProvideAppTheme(content: @Composable () -> Unit) {
             Font(Res.font.inter_medium, FontWeight.Medium),
             Font(Res.font.inter_semibold, FontWeight.SemiBold),
         )
-    CompositionLocalProvider(LocalAppTheme provides AppTheme, LocalAppFonts provides AppFonts(display, body), content = content)
+    // PLAN-004/TASK-19: the title of the two provider buttons (UXD-004 §6), the letters of those two titles only.
+    val providerTitle = FontFamily(Font(Res.font.google_sans_medium, FontWeight.Medium))
+    CompositionLocalProvider(
+        LocalAppTheme provides AppTheme,
+        LocalAppFonts provides AppFonts(display, body, providerTitle),
+        content = content,
+    )
 }
 
 /**

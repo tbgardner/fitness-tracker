@@ -1,0 +1,61 @@
+id: GATE-FLC-086-v1-r2
+type: gate
+artifact: FLC-086
+version: 1
+part: null
+round: 2
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane@3 (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Second, independent review. I checked the record against Fast lane rules 1–7, the fastlane card and template. I
+  checked its change (git diff origin/main...HEAD, commit bbdf6b6) against change items 1–5, and each changed test against
+  its TST-004 case and against what it checked before. Type bug fits: today''s cell hid its number and dots from Android''s
+  accessibility tree, against ARCH-001 §3.2, ARCH-002 §3.2 and CP-001/NFR-7. Every eligibility check holds, and there are
+  no artifact or feature changes. The diff stays in app/src/commonMain (COMP-2/COMP-3, neither review: human) and in the e2eAndroidBlackbox
+  support code. It adds no cost, account, secret, platform setting or stored-data change, and it doesn''t touch identity.
+  No given, when, then or check is removed. Every set is still read back, the keyboard and scroll steps check nothing themselves,
+  and the dot is still required in today''s cell, found by its exact date. The merged label keeps its order (date, dots, "Today"
+  last), so dayCellParts/todayCells in the ui tests still hold. Approve. The two minor findings of round 1 stay minor.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: BlackboxApp.kt seeButtonLabelled
+  text: 'Old and new dot checks compared. The old check was descContains "Calendar day <today>, <Group> dot" as one text.
+    The record shows that Android never exposes such a text, so the old check could not pass. The new check needs a clickable
+    node with a child whose desc is exactly "Calendar day <today>" and a child whose desc is exactly "<Group> dot". It drops
+    only the rule that the dot comes right after the date. In these cases today holds one workout of one muscle group (Bench
+    Press → Chest, Squat → Legs), so that rule adds nothing the case asks for. The check is not weaker against TC-1.3.1, TC-2.1.1
+    or TC-2.2.1. It depends on Compose putting the cell''s own description in a child node of the merging button. If that
+    is wrong, the check fails rather than passes, and the DoD''s post-deployment run would show it.
+
+    '
+  fix: None.
+- id: G-2
+  severity: note
+  where: CalendarScreen.kt DayCell
+  text: 'The 1 dp "Today" box sits at BottomCenter, below the centred number-and-dots column, so it covers no other node.
+    The ring keeps its border and drops only its label, so nothing changes on screen. The merged label is the same on every
+    platform (D-6, DES-002 §3.2).
+
+    '
+  fix: None.
+earlier_findings:
+- id: GATE-FLC-086-v1-r1/G-1
+  resolved: false
+  evidence: 'Still minor and not blocking. TC-1.3.1''s test (ProviderSignUpLoginBlackboxE2eTest.kt:76) changes, but affects.test_cases
+    and task.tests don''t list it. Its check is kept: the workout''s dot must be in today''s cell, which shows the account
+    is usable (TC-1.3.1 then). It should pass in the same post-deployment run.
+
+    '
+- id: GATE-FLC-086-v1-r1/G-2
+  resolved: false
+  evidence: 'Still minor. scrollDownTo matches By.text only, while press falls back to By.desc. The worst case is extra scrolling
+    before press checks the button. No check is lost.
+
+    '
+needs_human: null

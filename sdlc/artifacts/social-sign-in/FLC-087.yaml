@@ -1,0 +1,98 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-30's Q-TASK-30-3.
+
+id: FLC-087
+version: 1
+type: maintenance          # a grant the approved ARCH-004 v7 §9 already lists, and its tests; nothing on main uses it before TASK-30
+title: "Give the deletion function AdminGetUser on its stack's user pool"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-27: #914 merged (531d59c)
+resolves_questions: [PLAN-004/Q-TASK-30-3]
+origin: >
+  PLAN-004/TASK-30's Q-TASK-30-3 (needs_change_in COMP-11, COMP-6). ARCH-004 v7 §9 gives the deletion function cognito-idp:AdminGetUser on
+  its stack's pool, to find Apple's id when the API function could not. TASK-30 adds that grant as a second statement inside its own paths,
+  and infra/test/test-role.test.ts (COMP-11) then fails: it allows the deletion role only AdminDeleteUser, in exactly one Cognito statement.
+
+  The answer: option 1, widened. (1) infra/lib/fitness-stack.ts grants both actions in one statement on the pool; (2) allowed() in
+  test-role.test.ts lists both for the deletion role, its comment citing ARCH-004 §9 and PLAN-004/TASK-30; (3) the test of the role's
+  Cognito statement is renamed and expects exactly that statement. After the merge, TASK-30 drops its own statement and adapts its test.
+
+  One edit more than the answer's three. The answer says "Nothing else changes" and names COMP-11 only, but the exact list of the role's
+  actions in infra/test/service/account-deletion.test.ts (COMP-6) then fails on main. An earlier draft stopped there and asked, with two
+  options: option 1 (recommended), this change also adds the action to that list, with COMP-6 in its components for that file only; option
+  2, no fast-lane change, TASK-30 makes the COMP-11 edits itself, which its scope check refuses. The answer (hands-off mode): take the
+  recommended option and record it here. So option 1. The task's entry for Q-TASK-30-3 now lists this fourth edit and COMP-6 as well.
+
+  Measured on 2026-12-27. main + the answer's three edits: 2 of 251 infra tests fail, that list in dev and in prod. main + the four edits:
+  251 of 251 pass. The four edits merged with TASK-30's branch (0c0894b), without conflicts: 5 of 253 fail until TASK-30 makes its two
+  follow-up edits, as the answer expects; with them 253 of 253 pass.
+created: 2026-12-27
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-004/US-6.AC-3]
+  rules: [CP-004/BR-4]
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true        # the grant is in the approved ARCH-004 v7 §9 (IAM) and §5.3 AP-6
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one grant and the tests that list it
+
+artifact_changes: []
+
+task:
+  id: FLC-087/TASK-1
+  title: "Give the deletion function AdminGetUser on its stack's user pool"
+  type: infra
+  executor: agent
+  size: S
+  review: ai                 # hands-off run mode (Review rule 6)
+  covers: []
+  tests: []                  # CDK tests only; the acceptance cases run in PLAN-004/TASK-30
+  writes_tests: []
+  components: [COMP-11, COMP-6]   # COMP-6: infra/test/service/account-deletion.test.ts only
+  context:
+    - "ARCH-004 §9 (IAM), §5.3 AP-6"
+    - "PLAN-004/TASK-30"
+  change: >
+    1. infra/lib/fitness-stack.ts (COMP-11): the deletion function's user pool grant becomes
+    this.identity.userPool.grant(this.accountDeletion.function, 'cognito-idp:AdminDeleteUser', 'cognito-idp:AdminGetUser'), so its role has
+    one Cognito statement, both actions, on the pool's Fn::GetAtt Arn.
+
+    2. infra/test/test-role.test.ts (COMP-11), allowed(): the deletion role's entry becomes ['cognito-idp:AdminDeleteUser',
+    'cognito-idp:AdminGetUser']; the comment above also cites ARCH-004 §9 and PLAN-004/TASK-30.
+
+    3. infra/test/test-role.test.ts (COMP-11): the deletion role's Cognito test is renamed "the deletion function's role may call only
+    AdminDeleteUser and AdminGetUser, on this stack's user pool" and expects exactly [{ Effect: 'Allow', Action:
+    ['cognito-idp:AdminDeleteUser', 'cognito-idp:AdminGetUser'], Resource: pool }].
+
+    4. infra/test/service/account-deletion.test.ts (COMP-6, this file only): 'cognito-idp:AdminGetUser' after 'cognito-idp:AdminDeleteUser'
+    in the exact list of the role's actions, with a comment citing ARCH-004 §9: the same two lines as on TASK-30's branch.
+
+    Unchanged: every other role and grant, the function's code and environment, every acceptance test.
+  definition_of_done:
+    - "In both stacks the deletion function's role has one Cognito statement, with AdminDeleteUser and AdminGetUser on its own stack's user pool only (test-role.test.ts, account-deletion.test.ts)"
+    - "infra: npm run build and npm test pass without TASK-30's work"
+    - "With TASK-30's branch merged in and its two follow-up edits made, the infra build and tests pass"
+    - "sdlc validators pass"
+    - "After the merge, the infra tests pass on PLAN-004/TASK-30 with origin/main merged in and the follow-up edits made, or fail for another reason than the deletion role's Cognito statement"
+    - "Q-TASK-30-3 is closed on PLAN-004/TASK-30's change request (#898) as resolved by FLC-087"
+
+follow_up:                   # not part of this record's task
+  - >-
+    PLAN-004/TASK-30 merges origin/main and makes two edits: (a) in infra/lib/service/account-deletion-function.ts, grantApple drops its own
+    AdminGetUser statement and the userPoolId parameter; USER_POOL_ID stays in the environment. (b) In
+    infra/test/service/account-deletion.test.ts, the test finds the one Cognito statement whose Action includes cognito-idp:AdminGetUser and
+    keeps its pool-only and no-"*" checks. Then it runs the infra tests again.
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-27 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

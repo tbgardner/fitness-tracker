@@ -1,0 +1,144 @@
+id: REV-TASK-13-r1
+type: review
+task: PLAN-004/TASK-13
+change_request: "pull request #792"
+commit: "18df6406838f81c653e421a6e7c8ad978a70184b"
+round: 1
+date: 2026-12-26
+packet: "18d8cee4e1893acd2e47fb823f84d4ea2637d194b9889568f02e3d5e06177744"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Kotlin (iOS)" skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance gate (unit, contract, ui, infra)", "Acceptance tests (compile all levels, helper, ui)"
+  cases: pass              # the six e2e cases run in the post-deployment job against dev, not on the pull request
+  contract: pass           # inside the "Acceptance gate (unit, contract, ui, infra)" job
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # the diff touches only tests/acceptance/src/**
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (a test task)
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt:35 `tst_004_tc_1_1_1 a new Google user lands on the notice step without a password or a code, on the web`"
+        - "tests/acceptance/src/e2eAndroidBlackbox/kotlin/io/github/tbgardner/fitness/acceptance/e2e/androidblackbox/ProviderSignInBlackboxE2eTest.kt:22 tst_004_tc_1_1_1_aNewGoogleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid"
+        - "Account ProviderAccounts.newProvider1, which is TST-004 test_data's new.provider1, reset to 'not accepted' with no data (FLC-077), at ProviderSignInE2eTest.kt:39 and ProviderSignInBlackboxE2eTest.kt:24. Starts from the sign-up screen and presses 'Continue with Google' (ARCH-004 §3.2)."
+        - "Asserts 'One more step', 'I accept the privacy notice', 'Continue' and no Password or Code field. Screenshots under TC-1.1.1. The iOS row is the PM's manual check (TST-004 Q-3)."
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:55 `tst_004_tc_1_2_1 a new Apple user lands on the notice step without a password or a code, on the web`"
+        - "ProviderSignInBlackboxE2eTest.kt:40 tst_004_tc_1_2_1_aNewAppleUserLandsOnTheNoticeStepWithoutAPasswordOrACode_onAndroid"
+        - "Uses ProviderAccounts.newApple. TST-004 test_data maps new.provider2@example.com to new.apple. Reset at ProviderSignInE2eTest.kt:60 and ProviderSignInBlackboxE2eTest.kt:43. Same assertions as TC-1.1.1."
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:76 `tst_004_tc_1_3_1 accepting the notice after a Google sign-in shows the calendar and the user can log a workout, on the web`"
+        - "ProviderSignInBlackboxE2eTest.kt:59 tst_004_tc_1_3_1_acceptingTheNoticeAfterAGoogleSignInShowsTheCalendarAndTheUserCanLogAWorkout_onAndroid"
+        - "new.provider1 is reset, then a Google sign-in, then the notice step. It ticks the box and presses Continue, then checks it is signed in and sees Calendar. It logs a Bench Press workout and sees today's day cell with 'Chest dot'. No Password or Code field. No password or code is typed anywhere in the flow."
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:101 `tst_004_tc_2_1_1 a returning Google user sees the same workout, calendar and PR, on the web`"
+        - "ProviderSignInBlackboxE2eTest.kt:82 tst_004_tc_2_1_1_aReturningGoogleUserSeesTheSameWorkoutCalendarAndPr_onAndroid"
+        - "Given: returning-google accepts the notice and logs Barbell Bench Press 3 x 5 at 60, then logs out (support/ProviderJourney.kt:92, androidblackbox/ProviderJourney.kt:102). A new client then signs in with Google from the login screen."
+        - "Then: signed in. Today's cell has 'Chest dot'. The PR dashboard shows 5 × 60 (PrDashboardScreen.kt:87 renders '<reps> × <weight> kg'). Today's workout opens with 3 sets."
+        - "See F-2 about the workouts piling up."
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:126 `tst_004_tc_2_2_1 a returning Apple user sees the same workout, calendar and PR, on the web`"
+        - "ProviderSignInBlackboxE2eTest.kt:108 tst_004_tc_2_2_1_aReturningAppleUserSeesTheSameWorkoutCalendarAndPr_onAndroid"
+        - "returning-apple with Back Squat 3 x 5 at 80. Checks 'Legs dot', the PR 5 × 80 and 3 sets today. See F-2."
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:151 `tst_004_tc_2_4_1 after logging out of a Google login the calendar needs a login again, on the web`"
+        - "ProviderSignInBlackboxE2eTest.kt:134 tst_004_tc_2_4_1_afterLoggingOutOfAGoogleLoginTheCalendarNeedsALoginAgain_onAndroid"
+        - "Signs in with Google as returning-google, then signs out. On the web it goes back and opens the app's address again. On Android it ends the process and launches again. It asserts the login screen and that no 'Calendar' is shown."
+  architecture_conformance:
+    - id: "ARCH-004 §3.2"
+      verdict: met
+      evidence:
+        - "The texts used are 'Continue with Apple' and 'Continue with Google' (ProviderTexts.continueWith), 'One more step', 'I accept the privacy notice' and 'Continue'. The stand-in page is driven through TestProviderPageText ('Account id', 'Email', 'Access code', 'Sign in')."
+        - "The workout and calendar labels are the app's own ScreenLabels.kt:68,84,86,88."
+    - id: "TST-004 strategy (e2e level, test_data)"
+      verdict: met
+      evidence:
+        - "The tests use only fixed provider accounts (ProviderAccounts.newProvider1, newApple, returningGoogle, returningApple). The access code comes from AcceptanceHelper.testProviderAccessCode() and is typed, never printed."
+        - "There is a screenshot per case. Names start with tst_004_tc_x_y_z, the underscore form check_cases.py accepts."
+        - "The fixture and serial-run parts of test_data are covered by F-1 and F-2, which wait on the human."
+  findings:
+    - id: F-1
+      severity: major
+      about: "TC-1.1.1, TC-1.2.1, TC-1.3.1, TC-2.1.1, TC-2.4.1; .github/workflows/release-matrix.yml"
+      text: >-
+        TST-004 test_data says that the task adding cases that reset or share a fixed account to an overlapping pipeline run
+        must run them one after another. This task adds them, but nothing serializes them.
+        release-matrix.yml:123-140 (e2e-browser) runs 8 legs at once with no max-parallel. Each leg runs the whole e2eBrowserTest
+        set, so one leg's TC-1.3.1 can accept the notice for new.provider1 after another leg's TC-1.1.1 has reset it. The TC-1.1.1
+        sign-in then lands on the calendar and the test fails at random.
+        The Android job (release-matrix.yml:213-226, two API legs) also runs at the same time as the browser job, and
+        acceptance-dev (deploy.yml:238) has its own concurrency group, so it can overlap a release-matrix run.
+        The author could not change .github/** (a test task may change only tests/acceptance/src/**). They raised Q-TASK-13-3,
+        but its options cover only the e2e-browser job.
+      suggestion: >-
+        The human answers Q-TASK-13-3. The FLC should serialize every job and leg that runs provider cases, across the browser and
+        Android jobs too, not only e2e-browser. One way is a single job, or needs: chaining, with max-parallel: 1. The question
+        should also say whether release-matrix and acceptance-dev may overlap. It is probably better made blocking: yes, because the
+        release matrix will be flaky until the FLC is merged.
+      waits_on: Q-TASK-13-3
+    - id: F-2
+      severity: major
+      about: "TC-2.1.1, TC-2.2.1 Given (support/ProviderJourney.kt:92, androidblackbox/ProviderJourney.kt:102)"
+      text: >-
+        TST-004 test_data says that before a test, its fixture removes the account's workouts and custom exercises. The Givens of
+        TC-2.1.1 and TC-2.2.1 don't. Each run of each leg adds one more workout to returning-google and returning-apple, and
+        nothing ever removes them. So the case's Given ("logged one workout") is false from the second run on. The
+        PR, calendar and day assertions can then pass on an earlier run's workout, and today's day ends up with many workouts.
+        The helper (tests/acceptance-helper, COMP-11) refuses every account but the notice-step ones
+        (AcceptanceHelper.kt:120-128), so the author can't fix this inside the task's paths. Q-TASK-13-2 covers it.
+      suggestion: >-
+        The human answers Q-TASK-13-2: extend resetProviderUserData to returning-google and returning-apple. A later test task then
+        calls it at the start of the TC-2.1.1 and TC-2.2.1 Givens on both rows.
+      waits_on: Q-TASK-13-2
+    - id: F-3
+      severity: minor
+      about: "seeTodaysWorkout (support/ProviderJourney.kt:106, androidblackbox/ProviderJourney.kt:125)"
+      text: >-
+        The day check only finds the reps fields of sets 1 to 3. It doesn't check that they hold 5 and 60 (or 80). "The same workout"
+        rests on the PR dashboard check alone. With F-2 open, that could also come from an earlier workout.
+      suggestion: "Assert the values of the reps and weight fields, or the day view's '5 × 60' lines (CalendarScreen.kt:305)."
+      waits_on: null
+    - id: F-4
+      severity: minor
+      about: "androidblackbox/ProviderJourney.kt:115-121 isNoticeStepNext"
+      text: >-
+        It looks for a bare "Profile" text, not a ScreenText or ARCH constant. If neither screen appears within 15 s it returns
+        false, so a hang shows up later as a failed assertLoggedIn instead of a clear message.
+      suggestion: "Use the existing ScreenText constant for the signed-in marker, and fail with the screen when the deadline passes."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-1.1.1, TC-1.2.1: 'at no point were they asked for a password or a code'"
+      text: >-
+        The absence of Password and Code fields is asserted only on the notice step (and after logging the workout in TC-1.3.1).
+        The 'at no point' part rests on the scripted flow, which types no password or code into Fiare. The stand-in's 'Access
+        code' is the test provider's page, not Fiare. I accept this as proof.
+      suggestion: ""
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

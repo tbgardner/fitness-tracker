@@ -58,7 +58,7 @@ class ComeBackBlackboxE2eTest {
             assertFalse(app.isShown("Log workout"), "no button says \"Log workout\"")
             app.screenshot("TC-1.1.1", "android-app-continue-workout")
             // Choosing it opens the workout with the date and time, Back Squat and the sets 5 × 100 and 5 × 105
-            app.pressLastButton("Continue workout")
+            app.pressLast("Continue workout")
             app.see(exercise)
             assertEquals(dateTime, app.fieldText("Date and time"), "the date and time")
             sets.forEachIndexed { index, (reps, weight) ->

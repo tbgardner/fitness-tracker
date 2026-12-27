@@ -1,0 +1,56 @@
+id: GATE-FLC-079-v1-r1
+type: gate
+artifact: FLC-079
+version: 1
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Checked the record against the Fast lane rules 1-6, the fastlane@3 card and the template, and judged its change
+  (git diff origin/main...HEAD) against ARCH-004 D-3, D-4, D-8, §9, §11.2 and TST-004 TC-2.4.2, TC-4.5.1, TC-5.3.1, TC-5.4.1.
+  Type bug is right: the trigger refused every PreSignUp_ExternalProvider event for lack of a privacy version, against D-3
+  case 2(f) and D-4. The fix lets only the dev stand-in''s accounts through (TestApple_, TestGoogle_ with email_verified "true"),
+  keeps 2(a), keeps real providers refused and leaves password sign-up unchanged. TC-5.3.1''s test changes only its return
+  type, no assertion. profileItem uses a Query the test role has, and the new-user cases get the dev-destructive guard §11.2
+  asks for. No new paid service, account, secret or platform setting, and no stored-data change. Every eligibility check holds
+  and the diff stays in COMP-6 and acceptance_tests. In hands-off mode the identity-code change is mine to judge: it is approved,
+  with two minor findings for PLAN-004/TASK-27.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: PreSignUpHandler.kt, STAND_IN_APPLE_PREFIX / STAND_IN_GOOGLE_PREFIX; ARCH-004 D-8
+  text: 'D-8 says the test prefixes count "only when the stack has the stand-in". The handler accepts them in every stack.
+    Prod can''t reach this: Cognito names a provider user <ProviderName>_<id>, the prod pool has no TestApple or TestGoogle
+    provider (D-8''s CDK assertion test checks this), and a password or admin sign-up named like a stand-in account still
+    needs a version (tested). So this is defence in depth only, not a defect of this change.
+
+    '
+  fix: PLAN-004/TASK-27, which builds D-3 case 2 and D-8's single table of prefixes, turns the test prefixes on only in a
+    stack that has the stand-in.
+- id: G-2
+  severity: minor
+  where: PreSignUpHandler.kt log lines; ARCH-004 D-3
+  text: 'D-3 names the logged cases new, refused-unverified, refused-disabled, joined and dropped-unverified. The handler
+    logs "new" and "rejected". That matches the record''s change item 1, and the log names no email or provider id (CP-004/NFR-2
+    holds).
+
+    '
+  fix: TASK-27 uses D-3's case names when it builds the rest of case 2.
+- id: G-3
+  severity: note
+  where: origin; ProviderAccountsTest TC-4.6.2
+  text: 'Once provider sign-ins work, TC-4.6.2 runs further. It will fail on D-3 case 1 (no ListUsers lookup yet, TASK-27)
+    instead of in its Given, and its finally block deletes any password account the sign-up wrongly made. That is "fail for
+    another reason" and stays within §11.2 (password users, sign-up cap). The record doesn''t name it. No merged test signs
+    in with joined-google, joined-apple or both, which agrees with the record''s follow-up.
+
+    '
+  fix: None needed. Whoever reads the next deploy run should expect TC-4.6.2 to fail until TASK-27.
+earlier_findings: []
+needs_human: null

@@ -18,7 +18,11 @@ export const TEST_PROVIDER_ACCESS_CODE_FIELD = 'accessCode';
 export const TEST_PROVIDER_CLIENT_ID = 'fiare-test-provider';
 /** The stand-in's Lambda handler in the backend module (package testprovider). */
 export const TEST_PROVIDER_HANDLER = 'io.github.tbgardner.fitness.backend.testprovider.TestProviderHandler::handleRequest';
-export const TEST_PROVIDER_MEMORY_MB = 512;
+/**
+ * A function gets processor time in proportion to its memory; 1769 MB is one whole vCPU. With 512 MB the first call after a pause
+ * took 4.0 to 4.6 s, and when Cognito's discovery call was that first call, the sign-ins with that provider failed for some minutes.
+ */
+export const TEST_PROVIDER_MEMORY_MB = 1769;
 export const TEST_PROVIDER_TIMEOUT = Duration.seconds(30);
 /** AP-7: the partitions of the monthly count of billed users, the only ones the stand-in's role can reach. */
 export const TEST_PROVIDER_LEADING_KEY = 'TESTPROVIDER#*';

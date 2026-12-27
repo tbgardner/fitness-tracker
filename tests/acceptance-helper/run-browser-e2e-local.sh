@@ -28,7 +28,8 @@ trap cleanup EXIT
 #    The Cognito address is not configurable in the app: it calls https://cognito-idp.<region>.amazonaws.com/, which step 4 redirects.
 ./gradlew :app:wasmJsBrowserDistribution :acceptance-helper-server:installDist :acceptance:installPlaywrightBrowsers -q \
   "-Pfitness.region=$region" "-Pfitness.userPoolId=${region}_StandIn" -Pfitness.appClientId=standin-web-client \
-  "-Pfitness.apiUrl=http://127.0.0.1:$web_port" "-Pfitness.webUrl=http://127.0.0.1:$web_port"
+  "-Pfitness.apiUrl=http://127.0.0.1:$web_port" "-Pfitness.webUrl=http://127.0.0.1:$web_port" \
+  "-Pfitness.authDomain=127.0.0.1:$cognito_port" -Pfitness.testProviders=true
 
 # 2. The stand-in: web app + API + Cognito + acceptance helper, on 127.0.0.1 only.
 STANDIN_WEB_DIR="$root/app/build/dist/wasmJs/productionExecutable" STANDIN_WEB_PORT="$web_port" STANDIN_COGNITO_PORT="$cognito_port" \
@@ -72,7 +73,8 @@ done
 #    results are in tests/acceptance/build/test-results/e2eBrowserTest/.
 status=0
 PLAYWRIGHT_BROWSERS_PATH="$shim" ./gradlew :acceptance:e2eBrowserTest "-Pacceptance.webAppUrl=http://127.0.0.1:$web_port" \
-  "-Pacceptance.apiUrl=http://127.0.0.1:$web_port" "$@" || status=$?
+  "-Pacceptance.apiUrl=http://127.0.0.1:$web_port" \
+  "-Pacceptance.authDomain=127.0.0.1:$cognito_port" -Pacceptance.webAppClientId=standin-web-client "$@" || status=$?
 # What the stand-in printed (its own errors only: an error's class, never an email, a code or a token).
 sed '/standin ready/d' "$work/standin.log" | sort | uniq -c | sed 's/^/stand-in: /' || true
 echo "Results: tests/acceptance/build/test-results/e2eBrowserTest/ (screenshots: tests/acceptance/build/e2e-artifacts/)"

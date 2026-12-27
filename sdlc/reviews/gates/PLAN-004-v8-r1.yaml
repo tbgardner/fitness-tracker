@@ -1,0 +1,32 @@
+id: GATE-PLAN-004-v8-r1
+type: gate
+artifact: PLAN-004
+version: 8
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: planning@9
+outcome: approve
+summary: v8 changes only the header (version 8, draft, ARCH-004 v6 -> v7, approval cleared), TASK-30's description and definition
+  of done, and one changelog entry (diff 9f745e6..6bc47fc). The view shows the new version, status and parent. TASK-30 is
+  not merged, so the planning card lets it change. Its new text matches the deciding agent's answer to Q-TASK-30-2 (option
+  B) and ARCH-004 v7 §5.3 AP-6 and §9. It names the read (AdminGetUser when the payload has no Apple id), the order (token,
+  profile, partition, account last), skipping an account that is already gone, throwing on failure, the grant limited to the
+  stack's pool, and the three unit tests and the CDK test as checkable done items. No task, case, dependency, coverage or
+  number moved. It adds no cost, account, secret, platform setting or change to the Brief, Change proposal or UX design. It
+  does add a read-only permission on the account-deletion path. Hands-off mode leaves that to this gate, and it is the grant
+  ARCH-004 v7 approved. Approve.
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: TASK-30 / context
+  text: 'The new description makes the deletion function delete Apple''s token item (AP-8''s DeleteItem). TASK-30''s context
+    lists §9 and D-6, which grant and require this, but not §5.3 AP-8. That matches ARCH-004 v7''s own G-1: AP-8''s used-by
+    doesn''t name the deletion function yet. The task can still be done, because §9 and the description both say it.'
+  fix: When ARCH-004 next adds the deletion function to AP-8's used-by, a Plan version may add 'ARCH-004 §5.3 AP-8' to TASK-30's
+    context.
+earlier_findings: []
+needs_human: null

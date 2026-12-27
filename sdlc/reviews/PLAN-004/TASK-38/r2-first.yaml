@@ -1,0 +1,61 @@
+id: REV-TASK-38-r2
+type: review
+task: PLAN-004/TASK-38
+change_request: "pull request #933"
+commit: "1821dc1d4dee15217030e1aa20daeb3f6dbed50e"
+round: 2
+date: 2026-12-27
+packet: "eb1230c65df8705bc0838466598112b699fd0c57dcfb4288ae303be04778dd2b"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; Android and web builds, Kotlin unit tests, CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui); Workflows and release scripts (actionlint, shellcheck, release gate test) runs test-dev-destructive.sh
+  cases: pass              # the task has no cases (tests: [], writes_tests: [])
+  contract: pass
+  security_scan: pass
+  scope: pass              # the diff touches only .github/ (COMP-11); no acceptance test changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria: []  # covers is empty
+  test_cases: []           # tests and writes_tests are empty
+  architecture_conformance:
+    - id: D-8
+      verdict: met
+      evidence:
+        - ".github/workflows/dev-destructive.yml:20-48: a Monday cron, plus the `when` job that lets only days 1-28 through (the first four Mondays), plus workflow_dispatch"
+        - ".github/workflows/dev-destructive.yml:106-108: the count step (id: count) runs before the helper and the tests; .github/scripts/dev-destructive-count.sh:23-41 exits 1 when fewer than 6 of 45 units are left or when the count can't be read"
+        - ".github/workflows/dev-destructive.yml:112-117: the integration step has no `if`, so the default success() runs it only after the count step succeeded"
+        - ".github/workflows/dev-destructive.yml:120-121: the e2e step needs `!cancelled() && steps.count.outcome == 'success'` (resolves F-1)"
+        - ".github/workflows/dev-destructive.yml:54,104-108: environment dev and the dev test role only; no prod reference (also asserted in test-dev-destructive.sh)"
+        - ".github/workflows/dev-destructive.yml:112-122: the seven cases run by name"
+        - "test-dev-destructive.sh, run locally at 1821dc1: all ok, including 'no test step can run after the count step stopped the job'"
+    - id: CP-004/NFR-1
+      verdict: met
+      evidence:
+        - "The count gate as for D-8; check-dev-destructive-results.py fails the run when a case is skipped or missing; deploy.yml and release-matrix.yml do not enable these cases (test-dev-destructive.sh workflow checks)"
+  findings:
+    - id: F-5
+      severity: note
+      about: ".github/scripts/test-dev-destructive.sh:79-87"
+      text: >-
+        The new awk check covers only test steps that use `!cancelled()`. A test step with no `if` is covered by the default
+        success() and needs no check. A test step with `always()` would not be caught, but no step uses one. The steps that
+        still run after a failed count step are the read-only count report, the upload and the results check. The results
+        check then reports "not run" for every case, which is correct, since the job has already failed.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1

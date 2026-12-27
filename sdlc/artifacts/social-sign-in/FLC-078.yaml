@@ -1,0 +1,111 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-13's Q-TASK-13-2 and Q-TASK-13-3.
+
+id: FLC-078
+version: 1
+type: maintenance          # test tooling and pipeline order only; no product code or behaviour changes
+title: "Let the helper clear the returning provider accounts, and run the jobs that share them one after another"
+status: done                                 # draft | in_review | approved | done | rejected — done 2026-12-26: #795 merged (abd5d28)
+resolves_questions: [PLAN-004/Q-TASK-13-2, PLAN-004/Q-TASK-13-3]
+origin: >
+  Two questions of PLAN-004/TASK-13, both needs_change_in COMP-11 and blocking: yes.
+
+  Q-TASK-13-2: the Givens of TC-2.1.1 and TC-2.2.1 must clear the workouts of the fixed accounts returning-google and returning-apple, but
+  the helper's resetProviderUserData (FLC-077) refuses every account except the two notice-step ones. The answer: a list
+  ProviderAccounts.userDataReset (noticeStep, returningGoogle, returningApple) that guards resetProviderUserData only;
+  resetProviderNotice stays limited to noticeStep. Accounts match by provider and account id together, and the user is never deleted.
+
+  Q-TASK-13-3: the fixed provider accounts are one set for every level and slot, so jobs that reset or clean them must not overlap
+  (TST-004 test_data). Today the legs of the release matrix run at the same time, and a release-matrix run can overlap the
+  acceptance-dev job of a manual deploy run. The answer: option (a). max-parallel: 1 and an order between the two e2e jobs of
+  release-matrix.yml, and a script that makes the later run wait for the earlier one and never cancels a run. It delivers one
+  definition-of-done item of PLAN-004/TASK-38 early (provider-case jobs run one after another); TASK-38 keeps the item.
+
+  How the answer is applied where its text leaves room:
+  (1) A run asks only about the other workflow. Runs of the same workflow already exclude each other through the concurrency groups
+  the answer keeps (release-matrix, acceptance-dev). Waiting for them too could block for the full 120 minutes: a later deploy run that
+  holds the group acceptance-dev would wait for an earlier one that is itself queued behind that group.
+  (2) A job that an unfinished earlier run doesn't list yet counts as queued: the run would otherwise reach it unnoticed, and it never
+  waits for a later run. Only manual deploy runs count, because acceptance-dev runs in no other (FLC-054).
+  (3) Two runs created in the same second are ordered by run id.
+  (4) The timeout-minutes of the three jobs go up by the 120 minutes of the wait. With 60 and 90 minutes the job would be stopped
+  before the script's own time-out and its message.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: []
+  rules: []
+  nfrs: []
+  test_cases: []
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true     # the product's API contract is unchanged; the operation is the test helper's own protocol
+  no_data_model_change: true
+  no_new_component_or_decision: true        # TST-004 test_data already requires these runs to follow one another
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size M: one small module, two workflows and one script
+
+artifact_changes: []
+
+task:
+  id: FLC-078/TASK-1
+  title: "Let the helper clear the returning provider accounts, and run the jobs that share them one after another"
+  type: infra
+  executor: agent
+  size: M
+  review: ai
+  covers: []
+  tests: []
+  writes_tests: []
+  components: [COMP-11]                     # tests/acceptance-helper/** and .github/** only
+  context:
+    - "TST-004 test_data (fixed provider accounts; runs that share them)"
+    - "ARCH-004 D-8 (fixed accounts)"
+    - "FLC-077 (the two provider resets), FLC-054 (acceptance-dev only in a manual run)"
+    - "PLAN-004/TASK-38 definition_of_done (jobs that run provider cases run one after another)"
+  change: >
+    In tests/acceptance-helper/ (Q-TASK-13-2):
+    1. Client, ProviderAccounts.kt: ProviderAccounts.userDataReset = noticeStep + listOf(returningGoogle, returningApple); the comment of
+    noticeStep says it is about the reset to "not accepted".
+    2. Server, HelperService.kt: withNoticeStepAccount becomes withProviderAccount(request, accepted, action), which matches provider and
+    account id together in the given list. OP_RESET_PROVIDER_NOTICE passes noticeStep, OP_RESET_PROVIDER_USER_DATA passes userDataReset.
+    The error says that the operation doesn't accept the provider account, and names no account.
+    3. KDoc of AcceptanceHelper.resetProviderUserData and of OP_RESET_PROVIDER_USER_DATA (Protocol.kt), and README.md: the four accounts,
+    what is removed, and that the user is never deleted.
+    4. Stand-in: no code of its own changes. StandInMain.kt answers through the same HelperService, so it accepts the same four accounts;
+    InMemoryApiTest proves it with the stand-in's state.
+    5. Tests: HelperServiceTest gets a returning account accepted for the user-data reset, the same account refused for
+    resetProviderNotice, and accounts outside each list refused; ProviderAccountsTest gets the four user names of userDataReset.
+
+    In .github/ (Q-TASK-13-3):
+    6. workflows/release-matrix.yml, e2e-browser: strategy.max-parallel: 1 (fail-fast: false stays); timeout-minutes 60 to 180.
+    7. Same file, e2e-android: needs: [e2e-browser]; if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}; strategy.max-parallel: 1;
+    timeout-minutes 90 to 210. The two comments that say the legs run at the same time are corrected.
+    8. New scripts/wait-for-dev-accounts.sh: with gh api and the job's token it looks for an unfinished earlier run of the other workflow
+    that still holds the accounts: a manual deploy.yml run whose acceptance-dev job is not completed, or a release-matrix.yml run whose
+    e2e-browser and e2e-android jobs are not all completed. Earlier means created_at, then run id. It polls every 60 s, fails after 120
+    minutes with a message that names the run, and never cancels one. An API answer it can't read counts as "still held", never as free.
+    9. The script is the first step after checkout in each leg of e2e-browser and e2e-android, and in acceptance-dev in
+    workflows/deploy.yml (timeout-minutes 90 to 210). All concurrency groups stay as they are.
+    10. New scripts/test-wait-for-dev-accounts.sh: the script against a faked gh. workflows/pr-pipeline.yml, job delivery: a step that runs
+    it, and both scripts in the shellcheck list. actionlint already covers the workflows there.
+  definition_of_done:
+    - "resetProviderUserData accepts new.provider1 and returning-google as TestGoogle, new.apple and returning-apple as TestApple, and refuses any other pair (HelperServiceTest)"
+    - "resetProviderNotice still refuses the two returning accounts (HelperServiceTest)"
+    - "The local stand-in clears the data of the same four accounts and keeps the users (InMemoryApiTest)"
+    - ":acceptance-helper-server:test, :acceptance-helper-client:jvmTest and ktlint of both modules pass, without TASK-13's work"
+    - "test-wait-for-dev-accounts.sh passes: a later run waits for an earlier one, an earlier run doesn't wait for a later one, and the time-out fails and names the run"
+    - "actionlint, shellcheck and the deploy gate's checks pass in the pull-request pipeline"
+    - "sdlc validators pass"
+    - "With main merged into TASK-13's branch, the Givens of TC-2.1.1 (returning-google) and TC-2.2.1 (returning-apple) call helper.resetProviderUserData(...) on the browser and the Android row, and the cases pass or fail for another reason"
+    - "Q-TASK-13-2 and Q-TASK-13-3 are closed on PLAN-004/TASK-13's change request as resolved by FLC-078"
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

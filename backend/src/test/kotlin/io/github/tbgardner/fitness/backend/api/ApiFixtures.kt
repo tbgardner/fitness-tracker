@@ -12,10 +12,13 @@ import io.github.tbgardner.fitness.backend.exercise.CreateExercise
 import io.github.tbgardner.fitness.backend.exercise.CreateResult
 import io.github.tbgardner.fitness.backend.exercise.ExerciseStore
 import io.github.tbgardner.fitness.backend.exercise.ListExercises
+import io.github.tbgardner.fitness.backend.profile.AcceptPrivacyNotice
 import io.github.tbgardner.fitness.backend.profile.Account
 import io.github.tbgardner.fitness.backend.profile.AccountDirectory
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
+import io.github.tbgardner.fitness.backend.profile.NoticeGate
+import io.github.tbgardner.fitness.backend.profile.PrivacyVersionRecorder
 import io.github.tbgardner.fitness.backend.profile.ProfileStore
 import io.github.tbgardner.fitness.backend.workout.ChangeResult
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
@@ -67,8 +70,15 @@ class InMemoryProfileStore : ProfileStore {
 
 class FakeAccounts(
     private val accounts: MutableMap<String, Account> = mutableMapOf(USER_ID to Account(true, EMAIL, "2026-11-01", SIGNED_UP_AT)),
-) : AccountDirectory {
+) : AccountDirectory,
+    PrivacyVersionRecorder {
     val asked = mutableListOf<String>()
+    val recorded = mutableListOf<Pair<String, String>>()
+
+    override fun record(username: String, version: String) {
+        recorded += username to version
+        accounts[username] = accounts.getValue(username).copy(privacyNoticeVersion = version)
+    }
 
     override fun find(username: String): Account? {
         asked += username
@@ -87,6 +97,7 @@ fun handler(
     disabler: AccountDisabler = AccountDisabler {},
     starter: DeletionStarter = DeletionStarter {},
     workouts: WorkoutStore = InMemoryWorkoutStore(store),
+    recorder: PrivacyVersionRecorder = accounts as? PrivacyVersionRecorder ?: PrivacyVersionRecorder { _, _ -> },
 ): ApiHandler {
     val ensureProfile = EnsureProfile(store, accounts, fixedClock)
     val catalogue = Catalogue.bundled()
@@ -104,6 +115,8 @@ fun handler(
             GetPreviousPerformance(visibleExercises, workouts),
             ListWorkouts(visibleExercises, workouts),
             ListPersonalRecords(visibleExercises, workouts),
+            AcceptPrivacyNotice(store, accounts, recorder, ensureProfile, fixedClock),
+            NoticeGate(store, accounts),
         ),
     )
 }

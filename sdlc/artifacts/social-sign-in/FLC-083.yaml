@@ -1,0 +1,97 @@
+# FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-004/TASK-21's Q-TASK-21-901.
+
+id: FLC-083
+version: 1
+type: maintenance          # one wait in the browser tests' support code; no product change
+title: "Wait for the sign-up screen before the browser tests choose a provider"
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-26: #861 merged (5f59622)
+resolves_questions: [PLAN-004/Q-TASK-21-901]
+origin: >
+  PLAN-004/TASK-21's Q-TASK-21-901, found by sdlc/run: on dev, on main at 4486833 (run 51949507034), both tests of TC-1.3.1 fail, the
+  browser one and the Android one. The answer: find out whether the code or the test is wrong against the approved case, and fix that
+  one; a test may never check less than its case.
+
+  The approved artifacts the test is adapted to: TST-004 TC-1.3.1 (CP-004/US-1.AC-3; "from the sign-up screen on"), UXD-004 §3 and
+  ARCH-004 §3.2 (the login and the sign-up screen both have "Continue with Apple" and "Continue with Google").
+
+  (1) Browser: the test is wrong, in its support code. openSignUpScreen presses "Sign up" and then waits for "Continue with Google". The
+  login screen has that button too, so the wait can end before the sign-up screen is shown. The next click then goes to the place of the
+  login screen's button. The sign-up screen has a title above its buttons, so they are lower there, and the click opens no provider page.
+  TC-1.1.1 and TC-1.2.1 take a screenshot between the two steps, which gives the screen time to change; TC-1.3.1 does not.
+
+  (2) Android: neither is wrong; the code does not exist yet. MainActivity starts App() without a provider sign-in, so a press ends as a
+  failed sign-in (ProviderSignInLauncher.Unavailable). PLAN-004/TASK-33 builds it, in COMP-2. TASK-21's definition of done asks for
+  "TC-1.3.1 on the browser leg, on dev". The Android test already waits for the sign-up screen's checkbox (BlackboxApp.openSignUpScreen).
+  This record does not change, skip or weaken it, so it keeps failing until TASK-33 is merged, and with it the gate's line for TC-1.3.1.
+
+  Measured on 2026-12-26 with tests/acceptance-helper/run-browser-e2e-local.sh (web app of main, local stand-in, no AWS call). The local
+  stand-in has no notice step, so for the measurement only, and not in this change, its API got the backend's own NoticeGate and
+  AcceptPrivacyNotice and the route PUT /profile/privacy-notice. TC-1.3.1 before this change: 0 of 4 runs pass, each time "waiting for
+  the heading Test sign-in with Google", with the sign-up screen in the screenshot. After it: 4 of 4 pass, to the logged workout; also
+  1 of 1 with STANDIN_DELAY_MS=200-300, where TC-1.1.1 and TC-1.2.1 pass too.
+
+  Not known: where the browser test stopped on dev. That run's results were not read, so (1) is the cause found locally, not one read from
+  dev. In the same run the integration cases that sign in through the stand-in provider fail too (TC-2.4.2, TC-3.x, TC-5.3.1, TC-5.4.1,
+  TC-7.3.1). They use neither the web app nor this support code. If they share a cause on dev, TC-1.3.1 can still fail there after this
+  change, for that other reason.
+created: 2026-12-26
+drafted_by: "Claude (fast-lane agent, sdlc/run flc), for the tech lead"
+
+affects:
+  acceptance_criteria: [CP-004/US-1.AC-3]
+  rules: []
+  nfrs: []
+  test_cases: [TC-1.3.1]     # of TST-004; TC-1.1.1 and TC-1.2.1 use the same support function
+
+eligibility:
+  no_new_story_or_capability: true
+  no_new_or_changed_api_operation: true
+  no_data_model_change: true
+  no_new_component_or_decision: true
+  no_nfr_threshold_change: true
+  no_constitution_exception: true
+  fits_one_task: true                       # size S: one wait in one support function
+
+artifact_changes: []
+
+task:
+  id: FLC-083/TASK-1
+  title: "Wait for the sign-up screen before the browser tests choose a provider"
+  type: test
+  executor: agent
+  size: S
+  review: two_ai             # acceptance tests, hands-off run mode (Review rule 6)
+  covers: []
+  tests: [TC-1.3.1]
+  writes_tests: []
+  components: [acceptance_tests]            # tests/acceptance/src/e2eBrowser/.../support/SignUpLoginJourney.kt only
+  context:
+    - "TST-004 TC-1.1.1, TC-1.2.1, TC-1.3.1"
+    - "UXD-004 §3 and ARCH-004 §3.2 (the login and sign-up screens)"
+    - "PLAN-004/TASK-21 (web) and PLAN-004/TASK-33 (Android and iOS)"
+  change: >
+    In tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/support/SignUpLoginJourney.kt, in the function
+    openSignUpScreen, and in no other file:
+    1. Between click(Texts.SIGN_UP) and the wait for "Continue with Google", call the existing seeSignUpScreen() (ProviderJourney.kt),
+    which waits for the privacy-notice checkbox. Of the two screens only the sign-up screen has it.
+    2. The function's comment says why, and names FLC-083.
+
+    Unchanged: every test, its given, when, then, data and assertions, and the wait for "Continue with Google".
+  definition_of_done:
+    - "Against the local stand-in with a notice step (as in origin), the browser test of TC-1.3.1 failed before the change and passes after it, and TC-1.1.1 and TC-1.2.1 pass"
+    - "No test, case data or assertion is changed, the Android test of TC-1.3.1 included"
+    - "ktlintCheck and :acceptance:compileE2eBrowserKotlinJvm pass; sdlc validators pass"
+    - "After the merge, in the next manual deploy run on dev, the browser test of TC-1.3.1 passes, or fails for another reason than a provider page that never opened from the sign-up screen"
+    - "Q-TASK-21-901 is closed on PLAN-004/TASK-21's change request (#847) as resolved by FLC-083, for the browser leg; the Android leg is named there as waiting for PLAN-004/TASK-33"
+
+follow_up:                   # not part of this record's task
+  - "The gate requires both tests of TC-1.3.1 since TASK-21 merged, so it stays red for the Android one until PLAN-004/TASK-33 is merged. TASK-33 does not list TC-1.3.1 in its tests; a new Plan version could add the Android leg there."
+  - "The local stand-in (tests/acceptance-helper, COMP-11) has no notice step: getProfile answers 500 for a provider account. Until it has one, the notice-step cases can't pass locally."
+
+approvals:
+  tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always
+  # pm: not needed for maintenance
+
+links:
+  reviews: []
+  release: null

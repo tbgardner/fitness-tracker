@@ -51,6 +51,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
       'POST /exercises',
       'POST /profile/deletion',
       'POST /workouts',
+      'PUT /profile/privacy-notice',
       'PUT /workouts/{workoutId}',
     ]);
     for (const route of routes) {
@@ -77,13 +78,21 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
     expect(statements.flatMap((s) => [s.Action].flat()).sort()).toEqual([
       'cognito-idp:AdminDisableUser',
       'cognito-idp:AdminGetUser',
+      'cognito-idp:AdminUpdateUserAttributes',
       'dynamodb:ConditionCheckItem',
       'dynamodb:DeleteItem',
       'dynamodb:GetItem',
       'dynamodb:PutItem',
       'dynamodb:Query',
       'lambda:InvokeFunction',
+      // The revoker's read of the Apple key (ARCH-004 D-6, §9).
+      'secretsmanager:DescribeSecret',
+      'secretsmanager:GetSecretValue',
     ]);
+    // ARCH-004 §9: the Apple key, by name, and nothing else in Secrets Manager.
+    const secrets = statements.filter((s) => JSON.stringify(s.Action).includes('secretsmanager:'));
+    expect(JSON.stringify(secrets.map((s) => s.Resource))).toContain(':secret:fiare/identity/apple-');
+    expect(JSON.stringify(secrets.map((s) => s.Resource))).not.toContain('"*"');
     const invoke = statements.filter((s) => s.Action === 'lambda:InvokeFunction');
     expect(invoke.map((s) => s.Resource)).toEqual([{ Ref: logicalId(stack.accountDeletion.alias) }]);
     // The reads name this environment's table only, so they never reach the dev code table (DES-001 §9, §10).
@@ -95,7 +104,7 @@ describe.each(['dev', 'prod'] as const)('API service in the %s stack', (environm
       PolicyDocument: {
         Statement: Match.arrayWith([
           Match.objectLike({
-            Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser'],
+            Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser', 'cognito-idp:AdminUpdateUserAttributes'],
             Resource: { 'Fn::GetAtt': [logicalId(stack.identity.userPool), 'Arn'] },
           }),
         ]),

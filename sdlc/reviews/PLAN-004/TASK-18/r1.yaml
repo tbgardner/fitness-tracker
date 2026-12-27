@@ -1,0 +1,128 @@
+id: REV-TASK-18-r1
+type: review
+task: PLAN-004/TASK-18
+change_request: "pull request #798"
+commit: "7ac74e292d687ec448794782d4c185c62d779c4f"
+round: 1
+date: 2026-12-26
+packet: "500f89b6c309e72e3a7ad4752a9bcacd9bd2a0c65b1411b6de1c58f513d564e9"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # pr-pipeline success; Android and web builds success; Kotlin (iOS) skipped
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend) success; Acceptance gate (unit, contract, ui, infra) success
+  cases: pass              # Acceptance tests (compile all levels, helper, ui) success; the integration cases run in the post-deployment job
+  contract: pass           # Acceptance gate (contract) success
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # Which parts changed: success; diff touches backend (COMP-5) and infra (COMP-6) only, no acceptance test changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-5.AC-3
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/profile/AcceptPrivacyNotice.kt:42-74 (records the version, then a conditional put of the profile with privacyAcceptedAt = now)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/profile/CognitoAccountDirectory.kt (record: AdminUpdateUserAttributes on custom:privacy_version)"
+        - "AcceptPrivacyNoticeContractTest.theVersionIsRecordedAndTheProfileCreatedWithTheTimeOfTheStep"
+        - "tests/acceptance/src/integration/.../gate/PrivacyNoticeGateTest.kt PrivacyNoticeAcceptTest.tst_004_tc_5_3_1_acceptingTheNoticeOfAGoogleProviderAccountRecordsItsVersion"
+    - id: CP-004/US-5.AC-4
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/api/Router.kt:36-37 (gate before every operation but the two exempt ones)"
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/profile/NoticeGate.kt:12-17"
+        - "AcceptPrivacyNoticeContractTest.everyOtherOperationIsRefusedWith403UntilTheNoticeIsAccepted"
+        - "PrivacyNoticeRefusedTest.tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations"
+    - id: CP-004/US-2.AC-4
+      verdict: met
+      evidence:
+        - "NoticeGate.kt:13 (an account with a profile passes after one GetItem; operations keep scoping by the token's sub, Router.kt:58-61)"
+        - "AcceptPrivacyNoticeContractTest.theGateLetsDeletedDisabledAndAcceptedAccountsThroughAsBefore"
+        - "tests/acceptance/src/integration/.../isolation/ProviderDataIsolationTest.kt tst_004_tc_2_4_2_aProviderAccountSeesNoneOfAnotherProviderAccountsData"
+  test_cases:
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeAcceptTest.tst_004_tc_5_3_1_acceptingTheNoticeOfAGoogleProviderAccountRecordsItsVersion: integration level, the fixed Google account at the notice step; asserts 200, getProfile version V, a data read, custom:privacy_version = V and the profile item"
+        - "The implementation answers each of these steps: route PUT /profile/privacy-notice (infra/lib/service/api-routes.ts:17), body {privacyNoticeVersion} (ProviderGate.kt:42-43), AcceptPrivacyNotice.kt:42-74"
+        - "Run by the post-deployment job against dev, not in this pipeline"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "PrivacyNoticeRefusedTest.tst_004_tc_5_4_1_aProviderAccountThatHasNotAcceptedIsRefusedOnDataOperations: both example rows (close the app; go back); asserts 403 PRIVACY_NOTICE_REQUIRED on getProfile, listWorkouts and createWorkout, and nothing recorded"
+        - "Router.kt:37 and NoticeGate.kt:16 produce exactly that answer (ApiModel.kt privacyNoticeRequired)"
+        - "Run by the post-deployment job against dev"
+    - id: TC-2.4.2
+      verdict: proven
+      evidence:
+        - "ProviderDataIsolationTest.tst_004_tc_2_4_2_aProviderAccountSeesNoneOfAnotherProviderAccountsData: returning.google (one workout) and returning.apple, both accepted via returning(PRIVACY_NOTICE_VERSION); reads workouts, calendar and PRs"
+        - "The gate lets accepted accounts through unchanged (NoticeGate.kt:13-16), so isolation is as before"
+        - "Run by the post-deployment job against dev"
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "Router.kt:13 OPERATIONS_WITHOUT_NOTICE = acceptPrivacyNotice, requestAccountDeletion; Router.kt:37 gate before the operation"
+        - "NoticeGate.kt:16 answers 403 only when the account exists, is enabled and has no version; it lets every other case through"
+        - "infra/lib/fitness-stack.ts:138-143 grants cognito-idp:AdminUpdateUserAttributes on this stack's pool (already on main); infra/test/test-role.test.ts:269-273 and infra/test/service/api-stack.test.ts:81,100 list it"
+        - "AcceptPrivacyNotice.kt:42-50 is idempotent: a stored profile is answered as it is"
+        - "AcceptPrivacyNoticeContractTest.requestAccountDeletionIsNotGated"
+    - id: AP-1
+      verdict: met
+      evidence:
+        - "NoticeGate.kt:13-14: profiles.find (GetItem), then accounts.find (AdminGetUser) only when there is no profile"
+        - "AcceptPrivacyNoticeContractTest.theGateReadsOnlyTheProfileWhenThereIsOne"
+    - id: AP-2
+      verdict: met
+      evidence:
+        - "AcceptPrivacyNotice.kt:56-72: recorder.record (AdminUpdateUserAttributes), then profiles.create (conditional put), then the re-read of the account as ensure-profile does; on a lost race the stored profile is read back"
+    - id: CP-004/BR-5
+      verdict: met
+      evidence:
+        - "Router.kt:37 + NoticeGate.kt:16; AcceptPrivacyNoticeContractTest.everyOtherOperationIsRefusedWith403UntilTheNoticeIsAccepted"
+    - id: getProfile
+      verdict: met
+      evidence:
+        - "GetProfileContractTest uses mergedOpenApiDocument() (line 16); anAccountThatHasNotAcceptedTheNoticeMatchesTheSchemaOfStatus403 checks the declared 403 and its code"
+    - id: acceptPrivacyNotice
+      verdict: met
+      evidence:
+        - "AcceptPrivacyNoticeContractTest checks 200, 404 and 422 against the merged document's /profile/privacy-notice put; minLength 1 and maxLength 40 at AcceptPrivacyNotice.kt:81-83 (aVersionOfFortyCharactersIsAccepted, 41 characters refused)"
+        - "Only contract error codes are used: PRIVACY_NOTICE_REQUIRED, NOT_FOUND, VALIDATION_ERROR"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/api/ApiHandler.kt:82-83"
+      text: "apiRouter's noticeGate and acceptPrivacyNotice parameters default to null, so the security gate of D-4 is off unless a caller passes it. productionRouter passes both (ApiHandler.kt:130-131), but no test checks the production wiring. A later edit could drop the gate silently, and every test would still pass."
+      suggestion: "Make both parameters required once the stand-in change of Q-TASK-18-1 lands, in that fast-lane change, or add a test that the production wiring includes the gate."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "AcceptPrivacyNotice.kt:54 (an account that already has a version)"
+      text: "Suppose an earlier call recorded the version and then failed before the put. The retry creates the profile through EnsureProfile, so privacyAcceptedAt is the account's creation time (its first sign-in), not the time of the notice step. That case behaves the same through getProfile, because the gate passes accounts that have a version. The cause is D-4's design, not this code, and the window is small."
+      suggestion: "None needed for this task."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "Q-TASK-18-1 (Decided by standing answer: SA-4)"
+      text: "The citation of SA-4 fits only in spirit. What the question defers is wiring of the gate and route into the acceptance stand-in (COMP-11), not code the Architecture puts outside the task's paths. No case of this task runs against the stand-in, so the outcome is right: non-blocking, with a fast-lane change proposed. Later UI cases for the notice step will need that change before they can pass locally."
+      suggestion: "Do the stand-in fast-lane change before the app task for the notice step."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Cost and security"
+      text: "The gate adds one DynamoDB GetItem per request. AdminGetUser runs only for callers without a profile, as AP-1 states. The identity comes only from the token's sub and username claims (Router.kt:58-61). The gate logs nothing, and the 403 body carries no personal data. Nothing on this path can delete or expose stored data: the only delete is the caller's own new profile, when the account was disabled during the call."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

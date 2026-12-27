@@ -1,0 +1,100 @@
+id: REV-TASK-20-r1
+type: review
+task: PLAN-004/TASK-20
+change_request: "pull request #803"
+commit: "53bc72b7bc80f9a4b9ea0309d7751e5407057d4c"
+round: 1
+date: 2026-12-26
+packet: "784d36de8bb905c9b296e67c4406d217689957494e5fa6115573b7d9d4d64697"
+agents:
+  author: "coder@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Kotlin unit tests (JVM, Android, wasmJs, backend)": success
+  tests: pass              # "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # part of the acceptance gate: success
+  security_scan: pass      # pr-pipeline: success (no failing job)
+  scope: pass              # check_change.py in "sdlc validators": success; diff touches app/ (COMP-2, COMP-3), shared build files, and acceptance_support only
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-2.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt: gatedSignIn sets ProviderGate.Checking; the Checking branch calls apiClient.getProfile() and on success sets gate None, which shows the shell (calendar)"
+        - "ProviderButtonsUiTest.tst_004_tc_2_3_1 a returning Google account that accepted the notice sees the calendar and no notice step"
+    - id: CP-004/US-5.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/NoticeStep.kt: LabelledCheckbox(ScreenLabels.PRIVACY_NOTICE_CHECKBOX), TextButton(READ_THE_NOTICE) with privacyNoticeUrl as on SignUpScreen.kt:107, PrimaryButton(CONTINUE)"
+        - "App.kt: a 403 with ErrorCode.PRIVACY_NOTICE_REQUIRED sets ProviderGate.NoticeRequired, which shows NoticeStep"
+        - "ProviderButtonsUiTest.tst_004_tc_5_1_1 the notice step has the privacy-notice checkbox, its link and a way to continue"
+    - id: CP-004/US-5.AC-2
+      verdict: met
+      evidence:
+        - "NoticeStep.kt continueStep(): privacyMissing = !accepted; it returns before acceptPrivacyNotice; LabelledCheckbox errorMessage gives the error semantics and the 2 dp error border (Controls.kt:364-365); Message(sign_up_privacy_required) is shown under it"
+        - "ProviderButtonsUiTest.tst_004_tc_5_2_1 continuing the notice step without the box ticked is refused and the checkbox is highlighted"
+  test_cases:
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.tst_004_tc_2_3_1 …: ui level; uses returning.google@example.com with noticeAccepted = true and the Google button; asserts the user is signed in, the calendar entry is selected and the 'One more step' heading is absent"
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.tst_004_tc_5_1_1 …: ui level; a first Google sign-in with the notice not accepted; asserts the checkbox text 'I accept the privacy notice', 'Read the notice' and the 'Continue' button; runs scanAccessibility"
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.tst_004_tc_5_2_1 …: ui level; presses Continue with the box unchecked; asserts the step is still shown, assertPrivacyCheckboxHighlighted, acceptedVersions is empty and the calendar is not shown"
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "App.kt: getProfile after every provider sign-in made through the launcher; 403 + PRIVACY_NOTICE_REQUIRED shows the notice step; any other success shows the shell"
+        - "NoticeStep.kt: acceptPrivacyNotice(AcceptPrivacyNoticeRequestDto(PRIVACY_NOTICE_VERSION)) is called only with the box ticked, then onAccepted shows the shell"
+        - "error codes used come from the shared ErrorCode enum (contract); identity is not handled in the app"
+  findings:
+    - id: F-1
+      severity: minor
+      about: "Definition of done: phone back action"
+      text: "The DoD item 'the phone's back action leaves it for Log in without accepting' rests only on reading the code and an Android compile. NoticeStep.kt has BackHandler(enabled = !busy) { leave() }, and leave() signs out through onLeave. No test exercises it, and it was not run on a device or emulator. The CMP ui-backhandler artifact is newly added, so the way it binds to the Android activity's back dispatcher has not been shown to work."
+      suggestion: "Have the human reviewer, or a later Android task, check the back action on an emulator once (notice step, then back, then Log in, signed out)."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "Q-TASK-20-1 (SA-2)"
+      text: "Choosing auth_error_network or auth_error_unexpected as the catch-all fits SA-2. The sign-out that comes with it is behaviour, not a message. It is consistent with CP-004/US-4.AC-4: a failed sign-in leaves nobody logged in. auth_error_provider_failed would arguably be the closer message. The human can confirm or overrule this in review."
+      suggestion: "Human to confirm when reviewing the standing answers."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "CP-004/US-5.AC-4 (not in this task's covers)"
+      text: "The gate is set only by the launcher. Two cases skip it: an app start with a stored session that has not accepted the notice, and the web redirect return (TASK-21). Both show the shell, and the server answers 403 there instead of the app showing the notice step. The author raised both under noticed. Neither is in this task's covers."
+      suggestion: "The orchestrator should make sure TASK-21 and the US-5.AC-4 work cover the gate on app start and on the redirect return."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Harness fix: FakeCognitoClient.providerSignIn"
+      text: "I checked the harness fix. It changes only acceptance_support files (FakeCognitoClient.kt, UiHarness.kt) and no test, case data or assertion. It doesn't make any case easier: the notice decision still comes from FakeProviderApi's 403. Two small points: ProviderOutcome.AccountExists maps to ProviderFailed, and the faked session's email is 'provider.user@example.com' rather than the case's email. No current case depends on either."
+      suggestion: "None needed now. Revisit if a provider case asserts the account-exists outcome or the session email."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Q-TASK-20-2 (SA-1)"
+      text: "The four texts are already given by ARCH-004 §3.2, so no standing answer is needed. The texts match §3.2 exactly."
+      suggestion: "Drop the SA-1 entry, or keep it as information."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true           # a harness fix was made (acceptance_support), so the review becomes human
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

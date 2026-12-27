@@ -307,7 +307,7 @@ describe.each(ENVIRONMENTS)('%s pre-sign-up trigger (D-7)', (env) => {
     });
   });
 
-  test('its role has no permission beyond its own logs', () => {
+  test("its role has its logs and, on its stack's pool only, the three calls of D-3", () => {
     const roleId = logicalId(s, s.preSignUp.role);
     const role = template.findResources('AWS::IAM::Role')[roleId];
     expect(role.Properties.ManagedPolicyArns).toBeUndefined();
@@ -315,11 +315,74 @@ describe.each(ENVIRONMENTS)('%s pre-sign-up trigger (D-7)', (env) => {
     const policies = Object.values(template.findResources('AWS::IAM::Policy')).filter((p) =>
       JSON.stringify(p.Properties.Roles).includes(roleId),
     );
-    expect(policies).toHaveLength(1);
+    // The logs policy, and the separate pool policy (the pool refers to the function, so the role can't refer to the pool).
+    expect(policies).toHaveLength(2);
     type Statement = { Action: string | string[]; Effect: string; Resource: unknown };
-    const statements: Statement[] = policies[0].Properties.PolicyDocument.Statement;
-    expect(statements).toHaveLength(1);
-    expect([statements[0].Action].flat().sort()).toEqual(['logs:CreateLogStream', 'logs:PutLogEvents']);
-    expect(statements[0].Resource).toEqual(arn(s, s.preSignUp.logGroup));
+    const statements: Statement[] = policies.flatMap((p) => p.Properties.PolicyDocument.Statement);
+    // Logs, the token delete (below) and the pool calls.
+    expect(statements).toHaveLength(3);
+    const logs = statements.find((x) => [x.Action].flat().includes('logs:PutLogEvents'))!;
+    expect([logs.Action].flat().sort()).toEqual(['logs:CreateLogStream', 'logs:PutLogEvents']);
+    expect(logs.Resource).toEqual(arn(s, s.preSignUp.logGroup));
+    const pool = statements.find((x) => [x.Action].flat().includes('cognito-idp:ListUsers'))!;
+    expect([pool.Action].flat().sort()).toEqual([
+      'cognito-idp:AdminDeleteUser',
+      'cognito-idp:AdminLinkProviderForUser',
+      'cognito-idp:ListUsers',
+    ]);
+    expect(pool.Effect).toBe('Allow');
+    expect(pool.Resource).toEqual(arn(s, s.identity.userPool));
+  });
+});
+
+// PLAN-004/TASK-29: Apple's refresh token (ARCH-004 D-6, AP-8, §9): the inbound federation trigger puts it, the pre-sign-up trigger
+// deletes it when it refuses the sign-in; both only on the leading key APPLETOKEN#*.
+describe.each(ENVIRONMENTS)('%s inbound federation trigger (ARCH-004 D-6)', (env) => {
+  const s = stack(env);
+  const template = Template.fromStack(s);
+  type Statement = { Action: string | string[]; Effect: string; Resource: unknown; Condition?: unknown };
+  const statementsOf = (role: { node: { id: string } }): Statement[] => {
+    const roleId = logicalId(s, role as never);
+    return Object.values(template.findResources('AWS::IAM::Policy'))
+      .filter((p) => JSON.stringify(p.Properties.Roles).includes(roleId))
+      .flatMap((p) => p.Properties.PolicyDocument.Statement);
+  };
+  const tableArn = { 'Fn::GetAtt': [logicalId(s, s.table.table), 'Arn'] };
+  const onlyAppleTokens = { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['APPLETOKEN#*'] } };
+
+  test('the pool calls the trigger, version V1_0, a Java 21 Lambda of package federation that Cognito may invoke', () => {
+    const inbound = s.identity.inboundFederation!;
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      LambdaConfig: Match.objectLike({ InboundFederation: { LambdaArn: arn(s, inbound.function), LambdaVersion: 'V1_0' } }),
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Runtime: 'java21',
+      Handler: 'io.github.tbgardner.fitness.backend.federation.InboundFederationHandler::handleRequest',
+      Role: arn(s, inbound.role),
+      Environment: { Variables: { TABLE_NAME: { Ref: logicalId(s, s.table.table) } } },
+    });
+    template.hasResourceProperties('AWS::Lambda::Permission', {
+      Action: 'lambda:InvokeFunction',
+      FunctionName: arn(s, inbound.function),
+      Principal: 'cognito-idp.amazonaws.com',
+      SourceArn: arn(s, s.identity.userPool),
+    });
+  });
+
+  test('its role has its logs and PutItem on the leading key APPLETOKEN#* only', () => {
+    const statements = statementsOf(s.identity.inboundFederation!.role);
+    expect(statements).toHaveLength(2);
+    const put = statements.find((x) => [x.Action].flat().includes('dynamodb:PutItem'))!;
+    expect(put).toEqual({ Action: 'dynamodb:PutItem', Effect: 'Allow', Resource: tableArn, Condition: onlyAppleTokens });
+    expect(statements.filter((x) => x !== put).map((x) => [x.Action].flat().sort())).toEqual([['logs:CreateLogStream', 'logs:PutLogEvents']]);
+  });
+
+  test('the pre-sign-up trigger has the table name and DeleteItem on the leading key APPLETOKEN#* only', () => {
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Handler: 'io.github.tbgardner.fitness.backend.presignup.PreSignUpHandler::handleRequest',
+      Environment: Match.objectLike({ Variables: Match.objectLike({ TABLE_NAME: { Ref: logicalId(s, s.table.table) } }) }),
+    });
+    const deletes = statementsOf(s.preSignUp.role).filter((x) => [x.Action].flat().some((a) => a.startsWith('dynamodb:')));
+    expect(deletes).toEqual([{ Action: 'dynamodb:DeleteItem', Effect: 'Allow', Resource: tableArn, Condition: onlyAppleTokens }]);
   });
 });

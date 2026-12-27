@@ -2,17 +2,24 @@ package io.github.tbgardner.fitness.backend.api
 
 import com.amazonaws.services.lambda.runtime.Context
 import com.amazonaws.services.lambda.runtime.RequestStreamHandler
+import io.github.tbgardner.fitness.backend.deletion.AppleAccessEnding
+import io.github.tbgardner.fitness.backend.deletion.AppleApiRevoker
 import io.github.tbgardner.fitness.backend.deletion.CognitoAccountAdmin
+import io.github.tbgardner.fitness.backend.deletion.CognitoAppleIdentities
 import io.github.tbgardner.fitness.backend.deletion.LambdaDeletionStarter
 import io.github.tbgardner.fitness.backend.deletion.RequestAccountDeletion
+import io.github.tbgardner.fitness.backend.deletion.SecretsManagerAppleKey
 import io.github.tbgardner.fitness.backend.exercise.Catalogue
 import io.github.tbgardner.fitness.backend.exercise.CreateExercise
 import io.github.tbgardner.fitness.backend.exercise.DynamoDbExerciseStore
 import io.github.tbgardner.fitness.backend.exercise.ListExercises
+import io.github.tbgardner.fitness.backend.federation.DynamoDbAppleTokens
+import io.github.tbgardner.fitness.backend.profile.AcceptPrivacyNotice
 import io.github.tbgardner.fitness.backend.profile.CognitoAccountDirectory
 import io.github.tbgardner.fitness.backend.profile.DynamoDbProfileStore
 import io.github.tbgardner.fitness.backend.profile.EnsureProfile
 import io.github.tbgardner.fitness.backend.profile.GetProfile
+import io.github.tbgardner.fitness.backend.profile.NoticeGate
 import io.github.tbgardner.fitness.backend.workout.CreateWorkout
 import io.github.tbgardner.fitness.backend.workout.DeleteWorkout
 import io.github.tbgardner.fitness.backend.workout.DynamoDbWorkoutStore
@@ -28,6 +35,7 @@ import kotlinx.serialization.json.putJsonObject
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.lambda.LambdaClient
+import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -61,7 +69,10 @@ class ApiHandler(private val router: Router) : RequestStreamHandler {
     }
 }
 
-/** Every operation the function serves. */
+/**
+ * Every operation the function serves. [acceptPrivacyNotice] and [noticeGate] (ARCH-004 D-4) default to none, so that the
+ * acceptance stand-in (tests/acceptance-helper, COMP-11) compiles until its own change adds them (Q-TASK-18-1).
+ */
 fun apiRouter(
     getProfile: GetProfile,
     listExercises: ListExercises,
@@ -74,6 +85,8 @@ fun apiRouter(
     getPreviousPerformance: GetPreviousPerformance,
     listWorkouts: ListWorkouts,
     listPersonalRecords: ListPersonalRecords,
+    acceptPrivacyNotice: AcceptPrivacyNotice? = null,
+    noticeGate: NoticeGate? = null,
 ): Router = Router(
     listOf(
         getProfile.operation(),
@@ -87,7 +100,8 @@ fun apiRouter(
         getPreviousPerformance.operation(),
         listWorkouts.operation(),
         listPersonalRecords.operation(),
-    ),
+    ) + listOfNotNull(acceptPrivacyNotice?.operation()),
+    gate = { caller -> noticeGate?.check(caller) },
 )
 
 private fun productionRouter(): Router {
@@ -96,11 +110,17 @@ private fun productionRouter(): Router {
     val cognito = CognitoIdentityProviderClient.create()
     val userPoolId = requireEnv(ENV_USER_POOL_ID)
     val accounts = CognitoAccountDirectory(cognito, userPoolId)
-    val ensureProfile = EnsureProfile(profiles = DynamoDbProfileStore(dynamoDb, tableName), accounts = accounts)
+    val profiles = DynamoDbProfileStore(dynamoDb, tableName)
+    val ensureProfile = EnsureProfile(profiles = profiles, accounts = accounts)
     val requestAccountDeletion =
         RequestAccountDeletion(
             disabler = CognitoAccountAdmin(cognito, userPoolId),
             starter = LambdaDeletionStarter(LambdaClient.create(), requireEnv(ENV_DELETION_FUNCTION_NAME)),
+            apple = AppleAccessEnding(
+                identities = CognitoAppleIdentities(cognito, userPoolId),
+                tokens = DynamoDbAppleTokens(dynamoDb, tableName),
+                revoker = AppleApiRevoker(SecretsManagerAppleKey(SecretsManagerClient.create())),
+            ),
         )
     val exercises = DynamoDbExerciseStore(dynamoDb, tableName)
     val catalogue = Catalogue.bundled()
@@ -118,6 +138,8 @@ private fun productionRouter(): Router {
         GetPreviousPerformance(visibleExercises, workouts),
         ListWorkouts(visibleExercises, workouts),
         ListPersonalRecords(visibleExercises, workouts),
+        AcceptPrivacyNotice(profiles, accounts, accounts, ensureProfile),
+        NoticeGate(profiles, accounts),
     )
 }
 

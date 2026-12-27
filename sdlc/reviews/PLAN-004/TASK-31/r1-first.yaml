@@ -1,0 +1,82 @@
+id: REV-TASK-31-r1
+type: review
+task: PLAN-004/TASK-31
+change_request: "pull request #921"
+commit: "93c207c1f397325d2bdb6ac4a5379bff70f6ddc3"
+round: 1
+date: 2026-12-27
+packet: "627084bd30ad4b501c98794fbf47d879e8c2fc8457f5c614c9e9b12fceb2a8be"
+agents:
+  author: "coder@7 (Claude Code / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme): success; Kotlin (iOS): skipped
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend): success; Acceptance tests (compile all levels, helper, ui): success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # sdlc validators: success; diff touches only app/src (COMP-2, COMP-3); no acceptance test changed
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Code / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-6.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:180-184 (onAccountDeleted: askedByApp, then cognitoClient.signOut)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/DeleteAccountConfirmation.kt:60-61 (onDeleted after the API accepted)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:64"
+        - "DeleteAccountTest.anAcceptedDeletionLogsOutWithoutSayingTheSessionExpired (logout, one signOut)"
+        - "tests/acceptance/src/e2eBrowser/kotlin/io/github/tbgardner/fitness/acceptance/e2e/ProviderSignInE2eTest.kt:136 tst_004_tc_6_4_1 (post-deployment)"
+  test_cases:
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.`tst_004_tc_6_4_1 deleting a Google account logs the user out, and signing in again makes a new account` (ProviderSignInE2eTest.kt:136-173): level e2e; asserts assertNotLoggedIn, assertNothingRetrievable(identity, today), seeNoticeStep on the new sign-in, and strictlyNoWorkoutsOrCustomExercises. It asserts every part of the case's then and nothing more."
+        - "It runs in the post-deployment e2eBrowser job against dev, not in this pipeline. The code path it relies on is App.kt:180-184. See note F-3 on the account it uses."
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "DeleteAccountConfirmation.kt:60 still sends AccountDeletionRequestDto(typed) as typed (TASK-17 work unchanged); the answer's appleAccessRemoved is now read from AccountDeletionAcceptedDto (shared/.../api/ApiModels.kt:48)"
+        - "DeleteAccountTest.deletionCanBeConfirmedOnlyWithTheWordDelete and anAcceptedDeletionLogsOutWithoutSayingTheSessionExpired still pass (wasmJs/JVM unit job success)"
+    - id: CP-004/BR-6
+      verdict: met
+      evidence:
+        - "No change to the confirmation check; DeleteAccountConfirmation.kt keeps the COMP-1 validator gate; DeleteAccountTest.deletionCanBeConfirmedOnlyWithTheWordDelete"
+  findings:
+    - id: F-1
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/AuthFlow.kt:73"
+      text: "AuthFlow passes appleNote to every LoginScreen it composes. The App.kt value is remembered once, so if the user goes Log in → Sign up → Back, the new LoginScreen starts with the note again. The providerOutcome for a failed start works the same way, and UXD-004 §5 only says when a message goes away on a press. So this follows the existing pattern and breaks nothing the sources state."
+      suggestion: "If the note should not come back, AuthFlow could clear its copy when it leaves Log in. Optional."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "CP-004/US-6.AC-5"
+      text: "The Apple note delivers what CP-004/US-6.AC-5 asks ('the app says that the user can remove Fiare in their Apple account settings'), but AC-5 is not in this task's covers, only in the task's description. The unit tests DeleteAccountTest.anAcceptedDeletionWithoutAppleAccessRemovedShowsTheAppleNoteOnLogIn and anAcceptedDeletionWithAppleAccessRemovedShowsNoAppleNote prove it at unit level. The place (under the buttons, where the cancelled message stands, plain centred text, ProviderSignInSection.kt:122) and the text (strings.xml:30, equal to UXD-004 §5) match UXD-004 §3 and §5."
+      suggestion: "None needed. The traceability of AC-5 to this task is the Plan's to settle."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-6.4.1 test data (existing acceptance test, not changed here)"
+      text: "The e2e test uses the stand-in account google-delete (ProviderSignInE2eTest.kt:141), not returning.google@example.com as the case's given says. Deleting the shared returning-google account would break the other cases that reuse it, so the substitution is reasonable. It is the test agent's code and outside this diff."
+      suggestion: "The Test design could name the deletion account in the case's data."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "DoD: theme"
+      text: "The note reuses the existing Message composable (isError = false, centered = true), the same as the cancelled message. The diff adds no colour, size, spacing or corner value."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

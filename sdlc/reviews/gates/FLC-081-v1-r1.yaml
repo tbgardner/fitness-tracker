@@ -1,0 +1,40 @@
+id: GATE-FLC-081-v1-r1
+type: gate
+artifact: FLC-081
+version: 1
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'I checked the maintenance record against the Fast lane rules, fastlane@3''s Musts and the template, then checked
+  its diff. The diff touches only infra/test/test-role.test.ts (COMP-11, infra/test/*). It makes the four edits in `change`,
+  line by line. It is commit 02d17df on task/PLAN-004-TASK-27 reversed, minus the exact-grants test. `git diff 02d17df~1 HEAD`
+  shows only that test missing. The allow list grants the trigger''s role exactly the three calls on the pool that ARCH-004
+  D-3 approves. It requires nothing on main, so both states pass. The infra suite passes here (20 suites, 242 tests). No product
+  code, permission, cost or data changes. The exact grant stays proven by the task''s own identity.test.ts:310.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: infra/test/test-role.test.ts:294-296
+  text: 'The filter in "no other product role makes a Cognito admin call" is split across three lines unevenly. It is copied
+    from the pre-02d17df version. This is style only, and no rule asks for it.
+
+    '
+  fix: None needed.
+- id: G-2
+  severity: note
+  where: definition_of_done 4 and 5
+  text: 'These items can only be met on TASK-27''s branch once this record merges: its rerun of the three tests, and closing
+    Q-TASK-27-1 on its change request. The evidence makes item 4 credible: the same file at 02d17df~1, which had one extra
+    test, gave the passing state that origin describes. `sdlc/run done FLC-081` must still wait for both items.
+
+    '
+  fix: None in this record.
+earlier_findings: []
+needs_human: null

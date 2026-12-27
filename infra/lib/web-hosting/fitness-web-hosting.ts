@@ -18,6 +18,8 @@ import { Construct } from 'constructs';
 
 /** The folder with the privacy notice page, `privacy.html`; every file in it is published next to the web app. */
 export const PRIVACY_NOTICE_DIR = path.join(__dirname, '../../../web/privacy');
+/** The folder with the sign-in start page, `sign-in-start.html` (ARCH-004 D-11); every file in it is published next to the web app. */
+export const SIGN_IN_START_DIR = path.join(__dirname, '../../../web/sign-in');
 
 /**
  * The CloudFront viewer-request function (ARCH-003 D-3). For a redirect host (prod: `www.fiare.app`) it answers 301 to the web
@@ -138,7 +140,7 @@ export class FitnessWebHosting extends Construct {
     if (props.webAppDir !== undefined) {
       this.deployment = new BucketDeployment(this, 'WebApp', {
         // One deployment for both: a deployment removes the objects that are not in its sources.
-        sources: [Source.asset(props.webAppDir), Source.asset(PRIVACY_NOTICE_DIR)],
+        sources: [Source.asset(props.webAppDir), Source.asset(PRIVACY_NOTICE_DIR), Source.asset(SIGN_IN_START_DIR)],
         destinationBucket: this.bucket,
         distribution: this.distribution,
         distributionPaths: ['/*'],

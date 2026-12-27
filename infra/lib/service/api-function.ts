@@ -1,7 +1,9 @@
 import { Duration } from 'aws-cdk-lib';
 import { Alias, Code, Function, Runtime, SnapStartConf } from 'aws-cdk-lib/aws-lambda';
 import { LogGroup } from 'aws-cdk-lib/aws-logs';
+import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
+import { APPLE_SECRET_NAME } from '../identity/fitness-user-pool';
 import { LOG_RETENTION } from '../observability/log-retention';
 
 /** DES-001 §8 NFR-1: 1,024 MB Lambda memory. */
@@ -43,6 +45,9 @@ export class ApiFunction extends Construct {
       snapStart: SnapStartConf.ON_PUBLISHED_VERSIONS,
       logGroup: this.logGroup,
     });
+    // requestAccountDeletion signs Apple's client secret with this key (ARCH-004 D-6, §9). Its GetItem and DeleteItem on Apple's token
+    // item come with the function's table grants.
+    Secret.fromSecretNameV2(this, 'AppleKey', APPLE_SECRET_NAME).grantRead(this.function);
     this.alias = new Alias(this, 'LiveAlias', { aliasName: 'live', version: this.function.currentVersion });
   }
 }

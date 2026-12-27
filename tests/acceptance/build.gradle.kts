@@ -311,6 +311,10 @@ kotlin {
             resources.setSrcDirs(listOf("src/integration/resources"))
             dependencies {
                 implementation(projects.shared)
+                // FLC-085 (Q-TASK-29-3): the inbound federation trigger runs in the test JVM (TST-004 strategy, TC-1.5.2 and TC-6.3.2).
+                implementation(projects.backend)
+                // The trigger's handleRequest takes the Lambda Context; the backend does not pass this library on to its users.
+                implementation(libs.aws.lambda.java.core)
                 implementation(projects.acceptanceHelperClient)
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)

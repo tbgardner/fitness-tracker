@@ -1,6 +1,6 @@
 # FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-005/TASK-34's Q-TASK-34-1.
 
-id: FLC-078
+id: FLC-091                   # FLC-078 on epic/BRF-005 until 2026-12-27, when main turned out to use that number too
 version: 1
 type: small_change         # two acceptance tests, and the `when` of one approved test case; no product or infrastructure change
 title: "Let two wide-window tests use the exercise picker that is already open"
@@ -55,10 +55,10 @@ feature_changes:
       picker is already open at the right (UXD-005 layout A, ARCH-005 D-9)'. `given`, `then` and `verifies` stay.
       build_feature.py, run after the edit, also writes its current header comment (it replaces the one from before L-063).
   - file: sdlc/features/look-and-brand/spec.md
-    change: "A Change log row naming FLC-078"
+    change: "A Change log row naming FLC-078, this record's first number"
 
 task:
-  id: FLC-078/TASK-1
+  id: FLC-091/TASK-1
   title: "Let two wide-window tests use the exercise picker that is already open"
   type: test
   executor: agent
@@ -78,7 +78,7 @@ task:
     under feature_changes.
     1. navigation/NavigationBarUiTest.kt, tst_002_tc_2_8_2: the comment `When they choose "Add exercise"` becomes "When the workout is
     shown (the exercise picker is open at the right, UXD-005 layout A)", followed by the comment "Until PLAN-005/TASK-34 builds that
-    layout, "Add exercise" opens the picker (FLC-078)". `click(WorkoutTexts.ADD_EXERCISE)` becomes
+    layout, "Add exercise" opens the picker (FLC-091)". `click(WorkoutTexts.ADD_EXERCISE)` becomes
     `if (!wideWorkoutLayoutShown()) click(WorkoutTexts.ADD_EXERCISE)`. `assertShownText(HistoryTexts.CANCEL)` becomes
     `assertTrue(wideWorkoutLayoutShown(), "the exercise picker is shown")`. The import of wideWorkoutLayoutShown is added. The test's
     name, startSignedIn(WindowWidth.WIDER, allowWide = true), startNewWorkout(), the "Then" comment and assertBarAtLeft() stay.
@@ -93,7 +93,7 @@ task:
     - "TST-002/TC-2.8.2 in the feature folder has the new `when`; its given, then and verifies are unchanged"
     - "Lint and sdlc validators pass"
     - "With this change merged into TASK-34's branch, its agent reruns both tests unchanged, and they pass"
-    - "Q-TASK-34-1 is closed on PLAN-005/TASK-34's change request as resolved by FLC-078"
+    - "Q-TASK-34-1 is closed on PLAN-005/TASK-34's change request as resolved by FLC-091"
 
 approvals:
   tech_lead: { by: "Tiberiu Gradinariu", at: 2026-12-27 }   # always

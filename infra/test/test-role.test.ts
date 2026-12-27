@@ -32,6 +32,7 @@ const ADMIN_CALLS = [
   'cognito-idp:AdminDisableUser',
   'cognito-idp:AdminDeleteUser',
   'cognito-idp:AdminDeleteUserAttributes',
+  'cognito-idp:AdminLinkProviderForUser',
 ];
 
 type Statement = { Effect: string; Action?: string | string[]; NotAction?: unknown; Resource?: unknown; NotResource?: unknown };
@@ -144,7 +145,7 @@ describe('dev stack test role', () => {
     });
   });
 
-  test('allows only dynamodb:Query on fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool, Query and BatchWriteItem on fitness-dev (FLC-046), AdminDeleteUserAttributes on the dev user pool and DeleteItem on fitness-dev (ARCH-004 D-8 reset), and GetSecretValue on the secret of the stand-in provider (ARCH-004 D-8)', () => {
+  test('allows only dynamodb:Query on fitness-test-codes-dev, AdminGetUser and AdminDeleteUser on the dev user pool, Query and BatchWriteItem on fitness-dev (FLC-046), AdminDeleteUserAttributes on the dev user pool and DeleteItem on fitness-dev (ARCH-004 D-8 reset), PutItem on fitness-dev for the leading key APPLETOKEN#* only (ARCH-004 §9, FLC-085), and GetSecretValue on the secret of the stand-in provider (ARCH-004 D-8)', () => {
     const [role] = Object.values(roles);
     expect(role.Properties.ManagedPolicyArns).toBeUndefined();
     expect(role.Properties.PermissionsBoundary).toBeUndefined();
@@ -171,6 +172,13 @@ describe('dev stack test role', () => {
               Effect: 'Allow',
               Action: ['dynamodb:Query', 'dynamodb:BatchWriteItem', 'dynamodb:DeleteItem'],
               Resource: { 'Fn::GetAtt': [logicalId(s, s.table.table), 'Arn'] },
+            },
+            {
+              Sid: 'StoreAppleTokenForTriggerCase',
+              Effect: 'Allow',
+              Action: 'dynamodb:PutItem',
+              Resource: { 'Fn::GetAtt': [logicalId(s, s.table.table), 'Arn'] },
+              Condition: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['APPLETOKEN#*'] } },
             },
             {
               Sid: 'ReadTestProviderAccessCode',
@@ -204,11 +212,19 @@ describe('dev stack test role', () => {
       ...Object.keys(template.findResources('AWS::DynamoDB::GlobalTable')),
     ],
     userPool: logicalId(s, s.identity.userPool),
-    // The API function reads the caller's account (getProfile, PLAN-001/TASK-28) and disables it (requestAccountDeletion); the
-    // deletion function deletes it (PLAN-001/TASK-32, DES-001 §9).
+    // The API function reads the caller's account (getProfile, PLAN-001/TASK-28), disables it (requestAccountDeletion) and sets its
+    // privacy-notice version (acceptPrivacyNotice, ARCH-004 D-4, PLAN-004/TASK-18); the
+    // deletion function deletes it (PLAN-001/TASK-32, DES-001 §9) and reads its identities to find Apple's id (ARCH-004 §9,
+    // PLAN-004/TASK-30).
     adminCalls: {
-      [logicalId(s, s.apiFunction.function.role!)]: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser'],
-      [logicalId(s, s.accountDeletion.function.role!)]: ['cognito-idp:AdminDeleteUser'],
+      [logicalId(s, s.apiFunction.function.role!)]: [
+        'cognito-idp:AdminGetUser',
+        'cognito-idp:AdminDisableUser',
+        'cognito-idp:AdminUpdateUserAttributes',
+      ],
+      [logicalId(s, s.accountDeletion.function.role!)]: ['cognito-idp:AdminDeleteUser', 'cognito-idp:AdminGetUser'],
+      // The pre-sign-up trigger joins a provider sign-in to an account and drops an unconfirmed one (ARCH-004 D-3, PLAN-004/TASK-27).
+      [logicalId(s, s.preSignUp.role)]: ['cognito-idp:ListUsers', 'cognito-idp:AdminLinkProviderForUser', 'cognito-idp:AdminDeleteUser'],
     },
   });
 
@@ -218,7 +234,7 @@ describe('dev stack test role', () => {
 
   test('that check rejects reads that can reach the code table and admin calls beyond the named roles and the pool', () => {
     const a = allowed();
-    const [apiRole, deletionRole] = Object.keys(a.adminCalls);
+    const [apiRole, deletionRole, triggerRole] = Object.keys(a.adminCalls);
     const pool = { 'Fn::GetAtt': [a.userPool, 'Arn'] };
     const codeTable = { 'Fn::GetAtt': [a.codeTable, 'Arn'] };
     const grant = (role: string, Action: string, Resource: unknown): Grant => ({
@@ -240,6 +256,13 @@ describe('dev stack test role', () => {
       grant(deletionRole, 'cognito-idp:AdminDisableUser', pool),
       grant(deletionRole, 'cognito-idp:AdminDeleteUser', '*'),
       grant('OtherRole', 'cognito-idp:AdminDisableUser', pool),
+      grant('OtherRole', 'cognito-idp:AdminUpdateUserAttributes', pool),
+      grant(deletionRole, 'cognito-idp:AdminUpdateUserAttributes', pool),
+      grant(apiRole, 'cognito-idp:AdminUpdateUserAttributes', '*'),
+      grant(triggerRole, 'cognito-idp:AdminLinkProviderForUser', '*'),
+      grant(triggerRole, 'cognito-idp:AdminDisableUser', pool),
+      grant(triggerRole, 'cognito-idp:AdminUpdateUserAttributes', pool),
+      grant(apiRole, 'cognito-idp:AdminLinkProviderForUser', pool),
     ];
     expect(forbidden(bad, a)).toEqual(bad);
   });
@@ -251,6 +274,7 @@ describe.each(['dev', 'prod'])('%s stack Cognito calls', (env) => {
   const template = Template.fromStack(s);
   const apiRole = logicalId(s, s.apiFunction.function.role!);
   const deletionRole = logicalId(s, s.accountDeletion.function.role!);
+  const triggerRole = logicalId(s, s.preSignUp.role);
   const pool = { 'Fn::GetAtt': [logicalId(s, s.identity.userPool), 'Arn'] };
   const cognitoStatements = (role: string) =>
     grants(template)
@@ -258,20 +282,28 @@ describe.each(['dev', 'prod'])('%s stack Cognito calls', (env) => {
       .map((g) => g.statement)
       .filter((statement) => JSON.stringify(statement.Action).includes('cognito'));
 
-  test("the API function's role may call only AdminGetUser and AdminDisableUser, on this stack's user pool", () => {
+  test("the API function's role may call only AdminGetUser, AdminDisableUser and AdminUpdateUserAttributes, on this stack's user pool", () => {
     expect(cognitoStatements(apiRole)).toEqual([
-      { Effect: 'Allow', Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser'], Resource: pool },
+      {
+        Effect: 'Allow',
+        Action: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser', 'cognito-idp:AdminUpdateUserAttributes'],
+        Resource: pool,
+      },
     ]);
   });
 
-  test("the deletion function's role may call only AdminDeleteUser, on this stack's user pool", () => {
-    expect(cognitoStatements(deletionRole)).toEqual([{ Effect: 'Allow', Action: 'cognito-idp:AdminDeleteUser', Resource: pool }]);
+  test("the deletion function's role may call only AdminDeleteUser and AdminGetUser, on this stack's user pool", () => {
+    expect(cognitoStatements(deletionRole)).toEqual([
+      { Effect: 'Allow', Action: ['cognito-idp:AdminDeleteUser', 'cognito-idp:AdminGetUser'], Resource: pool },
+    ]);
   });
 
   test('no other product role makes a Cognito admin call', () => {
     const others = grants(template).filter(
       (g) =>
-        allows(g.statement, ADMIN_CALLS, /^cognito-idp:Admin/i) && !g.roles.includes(apiRole) && !g.roles.includes(deletionRole),
+        allows(g.statement, ADMIN_CALLS, /^cognito-idp:Admin/i) && !g.roles.includes(apiRole) &&
+        !g.roles.includes(deletionRole) &&
+        !g.roles.includes(triggerRole),
     );
     expect(others.flatMap((g) => g.roles)).toEqual(s.testRole ? [logicalId(s, s.testRole.role)] : []);
   });
