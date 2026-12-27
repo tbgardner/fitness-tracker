@@ -12,6 +12,7 @@ import io.github.tbgardner.fitness.shared.model.PerformedAt
 import kotlinx.datetime.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -33,9 +34,10 @@ class HistoryAndPersonalRecordsTest {
         val tomorrow = OffsetDateTime.now(ZoneOffset.UTC).plusDays(1).withNano(0)
         val day = LocalDate(tomorrow.year, tomorrow.monthValue, tomorrow.dayOfMonth)
 
-        // When it sends a workout dated one day in the future
+        // When it sends a workout dated one day in the future (toString() leaves out seconds that are 0, which is no valid time here)
+        val performedAt = tomorrow.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
         expectRejected(422, "a workout dated one day in the future") {
-            api.createWorkout(workoutInput(tomorrow.toString(), exerciseInput(SQUAT, 5 to 100.0)))
+            api.createWorkout(workoutInput(performedAt, exerciseInput(SQUAT, 5 to 100.0)))
         }
 
         // Then the workout is rejected and not stored

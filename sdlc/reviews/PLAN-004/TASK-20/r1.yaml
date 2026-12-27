@@ -1,0 +1,142 @@
+id: REV-TASK-20-r1
+type: review
+task: PLAN-004/TASK-20
+change_request: "pull request #803"
+commit: "53bc72b7bc80f9a4b9ea0309d7751e5407057d4c"
+round: 1
+date: 2026-12-26
+packet: "784d36de8bb905c9b296e67c4406d217689957494e5fa6115573b7d9d4d64697"
+agents:
+  author: "coder@7 (unknown runtime / model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # covered by the acceptance gate (contract level): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; check_change.py passed, with warnings for the harness fix and the shared libs.versions.toml
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+  acceptance_criteria:
+    - id: CP-004/US-2.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:73 (gate set before the provider call)"
+        - "App.kt:93-98 (Signing in, getProfile succeeds, gate None, so the shell is shown at App.kt:129)"
+        - "ProviderButtonsUiTest.`tst_004_tc_2_3_1 a returning Google account that accepted the notice sees the calendar and no notice step`"
+    - id: CP-004/US-5.AC-1
+      verdict: met
+      evidence:
+        - "App.kt:100-103 (403 PRIVACY_NOTICE_REQUIRED leads to gate NoticeRequired)"
+        - "App.kt:118-128 (NoticeStep inside ScreenFrame, outside the shell)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/auth/NoticeStep.kt:91-107 (the same LabelledCheckbox, PRIVACY_NOTICE_CHECKBOX and READ_THE_NOTICE link as SignUpScreen.kt:96-110, then Continue)"
+        - "ProviderButtonsUiTest.`tst_004_tc_5_1_1 the notice step has the privacy-notice checkbox, its link and a way to continue`"
+    - id: CP-004/US-5.AC-2
+      verdict: met
+      evidence:
+        - "NoticeStep.kt:67-68 (without the tick it returns before acceptPrivacyNotice)"
+        - "NoticeStep.kt:91-101 (errorMessage sets the 2 dp error border at Controls.kt:365, plus the sign_up_privacy_required message)"
+        - "the account can't be used: no acceptPrivacyNotice call, and the shell is not reached while gate is NoticeRequired (App.kt:118)"
+        - "ProviderButtonsUiTest.`tst_004_tc_5_2_1 continuing the notice step without the box ticked is refused and the checkbox is highlighted`"
+  test_cases:
+    - id: TC-2.3.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.`tst_004_tc_2_3_1 ...`: ui level; data returning.google@example.com with noticeAccepted = true; Google pressed; asserts signed in, calendar entry selected and 'One more step' absent. That is the whole `then`, with nothing extra. Passed in 'Acceptance tests (compile all levels, helper, ui)'."
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.`tst_004_tc_5_1_1 ...`: ui level; a new account after a first Google sign-in (NoticeRequired, noticeAccepted = false); asserts the step, the checkbox with 'I accept the privacy notice', 'Read the notice' and 'Continue', and runs the accessibility scan."
+    - id: TC-5.2.1
+      verdict: proven
+      evidence:
+        - "ProviderButtonsUiTest.`tst_004_tc_5_2_1 ...`: ui level; box unchecked; presses Continue; asserts the step is still shown, assertPrivacyCheckboxHighlighted, no accepted version and the calendar not shown."
+  architecture_conformance:
+    - id: D-4
+      verdict: met
+      evidence:
+        - "App.kt:93-116: getProfile runs after every provider sign-in made through the launcher; 403 with code PRIVACY_NOTICE_REQUIRED shows the notice step"
+        - "NoticeStep.kt:72: acceptPrivacyNotice(AcceptPrivacyNoticeRequestDto(PRIVACY_NOTICE_VERSION)), the version shown (SignUpScreen.kt:36)"
+        - "No identity is taken from the client: the user id stays in the token (FitnessApiClient's token provider). The server gate (TASK-18) is untouched."
+  findings:
+    - id: F-1
+      severity: major
+      about: "Q-TASK-20-1 (decided by standing answer SA-2); App.kt:104-115, App.kt:158-163"
+      text: >-
+        SA-2 applies only when the Architecture maps an error case to no specific message, and it never decides behaviour.
+        When getProfile fails after a provider sign-in (network or another error), the code signs the user out and shows
+        auth_error_network or auth_error_unexpected on Log in. ARCH-004 §3.1 makes getProfile part of completing a provider
+        sign-in ("Then the app calls getProfile"). CP-004/US-4.AC-4 covers "the network fails" during a provider sign-in with a
+        specific message, auth_error_provider_failed (ARCH-004 §3.2), shown "on the screen they started from". So a specific
+        mapping plausibly exists, and the step also picks a behaviour: sign out, then show Log in even when the user started on
+        Sign up. The sources allow both readings, so the standing answer doesn't fit. The question goes to the human.
+      suggestion: >-
+        Put Q-TASK-20-1 to the human as an open question with these options.
+        (a) Keep the current code: sign out, then show auth_error_network or auth_error_unexpected on Log in.
+        (b) Treat the failure as US-4.AC-4: sign out and show auth_error_provider_failed on the screen the sign-in started from.
+        Option (b) means changing App.kt:107 and App.kt:113 to Res.string.auth_error_provider_failed, and keeping the start screen.
+        (c) Another behaviour the human names, for example a retry on the Signing in screen.
+      waits_on: Q-TASK-20-1
+    - id: F-2
+      severity: minor
+      about: "UXD-004 §5 Loading; NoticeStep.kt:37-40"
+      text: >-
+        UXD-004 §5 asks for the Signing in heading to be "announced to screen readers". Title gives the heading semantics only
+        (Controls.kt:172-181). It has no live region, so a screen reader doesn't announce the screen when it appears. The
+        accessibility scan doesn't catch this.
+      suggestion: "Add a polite liveRegion to the heading's semantics, or confirm in the manual screen-reader pass (ARCH-004 §12)."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "App.kt:76-78, App.kt:88"
+      text: >-
+        If the provider call is cancelled, for example because the composition leaves while the sheet is open, the gate stays
+        Checking while the session is signed out. The SignedOut branch resets only NoticeRequired. A later password login then
+        passes through "Signing you in" and an extra getProfile first. That is harmless for a password account, but it is a stale state.
+      suggestion: "Reset Checking as well in the SignedOut branch's effect, once no provider sign-in is running."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Harness fix: FakeCognitoClient.kt providerSignIn, UiHarness.kt AppUnderTest"
+      text: >-
+        I checked it as the second reviewer. The fix changes only support code (acceptance_support), and no test, case data or
+        assertion. Success and NoticeRequired sign the fake session in, as the shared client does after the token trade. The
+        notice step still depends on FakeProviderApi's real 403 (noticeAccepted = false), so no case gets easier. TC-4.4.2 now
+        gets a real ProviderFailed instead of the Unavailable launcher, and its assertions are unchanged.
+        ProviderOutcome.AccountExists maps to ProviderFailed. No case uses it, and per ARCH-004 D-2 a provider sign-in with an
+        existing email links the accounts and doesn't fail, so a later case that uses it should check that mapping.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "D-4 coverage beyond this task (from the author's Noticed)"
+      text: >-
+        Two paths skip the gate: a stored session at app start, and the web's return from the redirect (TASK-21). The server gate
+        still refuses data, but a new account that restarts the app sees the shell with 403s instead of the notice step. That
+        belongs to CP-004/US-5.AC-4 (TASK-18 server side) and TASK-21, not this task's covers. The orchestrator should make sure
+        a task owns the client side.
+        "Log in with your email" and the back action only sign out. The deletion of the new account is TASK-32 (CP-004/US-5.AC-5, D-5), as planned.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Security, data and cost"
+      text: >-
+        Nothing found. No tokens or personal data are logged, no new paid service is used, and no stored data is deleted or
+        overwritten. The client can't skip acceptance in any way that matters: the API gate of D-4 (TASK-18) enforces it on the
+        server. The new dependency org.jetbrains.compose.ui:ui-backhandler is JetBrains' own, on the existing compose-multiplatform version.
+      suggestion: ""
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

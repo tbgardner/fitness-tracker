@@ -131,6 +131,14 @@ class InMemoryApi(private val state: StandInState) {
         removed
     }
 
+    /** FLC-077: the stand-in's resetProviderNotice: the accepted version and the profile go, the user stays. 0 when there is no user. */
+    fun resetProviderNotice(username: String): Int {
+        val user = state.user(username) ?: return 0
+        val version = state.removePrivacyVersion(username)
+        val profile = synchronized(this) { profiles.remove(user.userId) != null }
+        return listOf(version, profile).count { it }
+    }
+
     private fun removeData(userId: String) = synchronized(this) {
         profiles.remove(userId)
         exercises.remove(userId)

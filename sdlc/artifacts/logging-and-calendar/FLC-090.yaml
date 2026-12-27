@@ -1,6 +1,6 @@
 # FLC — fast-lane change, from templates/fastlane.yaml. Drafted by the fast-lane agent from PLAN-005/TASK-31's Q-TASK-31-1.
 
-id: FLC-077
+id: FLC-090
 version: 1
 type: maintenance          # one acceptance test adapted to the approved UXD-005 and ARCH-005; no product or infrastructure change
 title: "Leave the unsaved-changes texts out of the message comparison of tc_10_1_2"
@@ -44,7 +44,7 @@ eligibility:
 artifact_changes: []
 
 task:
-  id: FLC-077/TASK-1
+  id: FLC-090/TASK-1
   title: "Leave the unsaved-changes texts out of the message comparison of tc_10_1_2"
   type: test
   executor: agent
@@ -72,7 +72,7 @@ task:
     - "No assertion of tc_10_1_2 is changed or removed"
     - "Lint and sdlc validators pass"
     - "With this change merged into TASK-31's branch, its agent reruns tc_10_1_2 together with its own cases, and tc_10_1_2 passes"
-    - "Q-TASK-31-1 is closed on PLAN-005/TASK-31's change request as resolved by FLC-077"
+    - "Q-TASK-31-1 is closed on PLAN-005/TASK-31's change request as resolved by FLC-090"
 
 approvals:
   tech_lead: { by: "AI gate (gate-reviewer@3, claude-opus-5-5)", at: 2026-12-26 }   # always

@@ -4,10 +4,11 @@ the agents implement a Plan, and the one approval at the end. `decide` (a separa
 `devtest` (a milestone's tests on dev), `aside` (the human's word on a task that was set aside), `rework` (decisions the
 human overturned) and `signoff` (one sign-off for the Brief). `sdlc/run auto` calls them in order (hands_off_next)."""
 import datetime, glob, hashlib, os, re, shlex, shutil, subprocess, sys, time, yaml
+import xml.etree.ElementTree as ET
 from run_core import (ART_ID, ASIDE, AUTO, BASE, DIGEST_HEADER, GATE_DIR, GATE_FOR, HALT, PLAN, PLAN_ID, PLAN_PATH, REMOTE,
     ROOT, RUN_PY, STATE_DIR, TASKS, _auto_save, _auto_state, _digest_add, _digest_count, _finish_bookkeeping, _wait_pipeline, card_version,
-    drop_pending, hands_off_for, load_state, merged_tasks, need_state, need_task, pend_digest, pending_digest, platform,
-    progress, report, run_agent, save_state, set_aside, sh, still_running, tasks_aside, write_tmp)
+    drop_pending, hands_off_for, load_state, merge_base_message, merged_tasks, need_state, need_task, pend_digest,
+    pending_digest, platform, progress, report, run_agent, save_state, set_aside, sh, still_running, tasks_aside, write_tmp)
 from run_gates import _gate_findings_text, _snapshot, _undo
 from run_revise import _question_entries, _rev_label, _revisions, _task_reports
 from run_questions import _agent_status, _outside_blockers, _waited_artifacts, _waited_questions, ignored_answers
@@ -15,6 +16,7 @@ from run_flc import _flc_checks, _flcs
 from run_steps import cmd_fix
 from run_task import _step
 from run_finish import _accept_download
+from run_worktrees import drop_worktree, worktree_path
 from sdlc_lib import case_owners, dropped_tasks, setup_and_final
 
 NOT_YOURS = ('BRF', 'CP', 'UXD')   # approved by the human; no agent changes what they say
@@ -250,7 +252,10 @@ def cmd_redraft(a):
         report(f'{a.task} is set aside: the gate of {label} leaves a decision to the human.', found=found, code=ASIDE)
     plat = platform()
     findings = _gate_findings_text(rec) if rec.get('outcome') == 'changes_requested' else []
-    if not findings:   # approved, or never judged: then its pipeline is what failed
+    conflict = not findings and plat.has_conflict(number)
+    if conflict:   # no pipeline ran: nothing is wrong with the draft itself
+        findings = [merge_base_message('Your draft')]
+    elif not findings:   # approved, or never judged: then its pipeline is what failed
         logs = plat.failed_check_logs(number)
         findings = [f'The pipeline of {url} failed:\n\n```\n{logs}\n```'] if logs.strip() else \
             [f'the gate or its preparation refused it: {rec.get("summary") or "see the output of the last command"}']
@@ -365,27 +370,62 @@ RED = ('failure', 'timed_out', 'startup_failure')
 POLL_S, APPEAR_S, WATCH_S = 20, 120, 5400
 
 
-def _settled(plat, since):
-    """{workflow: its first finished run that wasn't cancelled} on the protected branch from commit `since` on, once every run
-    has finished. A newer commit cancels an older one's run, so the later ones count where the first has none."""
+def _later():
+    """The workflows whose runs after a merge are looked at later (autonomy.watch_later), e.g. the deployment to dev."""
+    return set(AUTO.get('watch_later') or [])
+
+
+def _runs_since(plat, since):
+    """The runs that commit `since` and the later ones on the protected branch started, oldest commit first; `on` is the commit."""
+    sh(['git', 'fetch', '--quiet', REMOTE, BASE])
+    shas = [since] + sh(['git', 'rev-list', '--reverse', f'{since}..{REMOTE}/{BASE}']).stdout.split()
+    return [{**r, 'on': s} for s in shas for r in plat.commit_runs(s) if r.get('event') != 'workflow_dispatch']
+
+
+def _busy(runs):
+    return [r for r in runs if r.get('status') not in ('completed', 'waiting')]
+
+
+def _waited_runs(plat, since, later=()):
+    """_runs_since, once every run has finished; runs of the workflows `later` may still be going."""
     start = time.time()
     with still_running(f'the runs of {BASE} after {since[:7]}'):
         while True:
-            sh(['git', 'fetch', '--quiet', REMOTE, BASE])
-            shas = [since] + sh(['git', 'rev-list', '--reverse', f'{since}..{REMOTE}/{BASE}']).stdout.split()
-            runs = [r for s in shas for r in plat.commit_runs(s) if r.get('event') != 'workflow_dispatch']
-            busy = [r for r in runs if r.get('status') not in ('completed', 'waiting')]
+            runs = _runs_since(plat, since)
+            busy = [r for r in _busy(runs) if r.get('name') not in later]
             waited = time.time() - start
             if not busy and waited >= (30 if runs else APPEAR_S):
-                break
+                return runs
             if waited > WATCH_S:
                 raise RuntimeError(f"{BASE}: {', '.join(str(r.get('url')) for r in busy)} not finished after {WATCH_S // 60} minutes")
             time.sleep(POLL_S)
-    out = {}
+
+
+def _records_only(sha):
+    out = sh(['git', 'diff', '--name-only', f'{sha}^', sha], check=False)
+    return out.returncode == 0 and all(p.startswith('sdlc/') for p in out.stdout.split())
+
+
+def _results(runs):
+    """{workflow: its first finished run that wasn't cancelled}: a newer commit cancels an older one's run, so the later ones count
+    where the first has none. For a workflow that is looked at later, other merges have followed: a failure counts only while its
+    newest run failed too (that is also the one to run again: an older deployment would put older code on dev), and the run of a
+    commit that changed only records proves nothing."""
+    by = {}
     for r in runs:
-        if r.get('conclusion') not in ('cancelled', 'skipped', 'stale', None):
-            out.setdefault(r.get('name'), r)
+        if r.get('status') in ('completed', 'waiting') and r.get('conclusion') not in ('cancelled', 'skipped', 'stale', None):
+            by.setdefault(r.get('name'), []).append(r)
+    out = {}
+    for name, rs in by.items():
+        if name in _later():
+            rs = [r for r in rs if not _records_only(r['on'])] or rs
+        out[name] = rs[-1] if name in _later() and rs[0].get('conclusion') in RED else rs[0]
     return out
+
+
+def _settled(plat, since):
+    """What the protected branch's runs from commit `since` on concluded (_results), once every one has finished."""
+    return _results(_waited_runs(plat, since))
 
 
 def _red(runs):
@@ -418,7 +458,7 @@ def _revert(plat, task, shas):
     t = TASKS[task]
     title = f"Revert {PLAN_ID}/{task}: {t['title']}"
     branch = f'revert/{PLAN_ID}-{task}'
-    wt = os.path.join(ROOT, '.sdlc', 'worktrees', f'revert-{task}')
+    wt = worktree_path(task, 'revert')
     sh(['git', 'worktree', 'remove', '--force', wt], check=False)
     sh(['git', 'worktree', 'add', '--quiet', '-B', branch, wt, f'{REMOTE}/{BASE}'])
     for s in shas:
@@ -445,61 +485,127 @@ def _revert(plat, task, shas):
     return plat.merge_change_request(cr['number'], f"{title} (#{cr['number']})", cr['sha'])
 
 
-def cmd_watch(a):
-    """Hands-off mode, after a task's merge: wait for what the merge started on the protected branch (its pipeline, the
-    deployment to dev). When it fails: one re-run, one fast-lane fix, then the merge is reverted and the task set aside.
+def _halt(task, why, found=None):
+    report(f'watch — {task}: {why}', found=found, nxt=f'repair {BASE}, then `sdlc/run auto`', waiting='you', code=HALT)
 
-    Before: S6 is done.
-    Changes: `watched` in the state file (ok, fixed or reverted); a fix and a revert are change requests of their own.
-    Stops: always. The whole run stops (exit code 5) when the branch stays red after the revert, or was red before."""
-    t = need_task(a.task)
-    _brief(f'{PLAN_ID}/{a.task}')
-    st = need_state(a.task, 'S6')
-    plat = platform()
-    sha = (st.get('merged') or {}).get('commit') or _title_commit(f'{PLAN_ID}/{a.task}:')
 
-    def done(how, found=None):
-        s = load_state(a.task)
-        s['watched'], s['watch_found'] = how, found or []
-        save_state(a.task, s)
-        report(f'watch — {a.task}: {BASE} is ' + {'ok': 'fine after its merge.', 'fixed': 'fine again after a fix.',
-                                                  'reverted': 'fine again: the merge is reverted.'}[how], found=found)
-
-    def halt(why, found=None):
-        report(f'watch — {a.task}: {why}', found=found, nxt=f'repair {BASE}, then `sdlc/run auto`', waiting='you', code=HALT)
-    if not sha:
-        halt(f'its merge commit is not on {BASE}.')
-    red = _red(_settled(plat, sha))
+def _mend(plat, task, sha, runs):
+    """What the merge `sha` of `task` started has finished as `runs`. When something failed: one re-run, one fast-lane fix, then the
+    revert. Returns (ok, fixed or reverted; what was found); the whole run stops when the branch can't be repaired."""
+    red = _red(_results(runs))
     if not red:
-        done('ok')
+        return 'ok', []
     for r in red:
-        progress(f"{r['name']} failed on {BASE} after {a.task}: {r['url']}; its failed jobs run again once.")
+        progress(f"{r['name']} failed on {BASE} after {task}: {r['url']}; its failed jobs run again once.")
         plat.rerun_run(r['id'])
     time.sleep(30)   # let the platform queue the new attempts before polling
     red = _red(_settled(plat, sha))
     if not red:
-        done('ok', ['a job failed once and passed when it ran again'])
+        return 'ok', ['a job failed once and passed when it ran again']
     links = [f"{r['name']}: {r['url']}" for r in red]
     before = _was_red(plat, sha, [r['name'] for r in red])
     if before:
-        halt(f"{', '.join(before)} had failed on {BASE} before this merge already.", links)
+        _halt(task, f"{', '.join(before)} had failed on {BASE} before this merge already.", links)
     logs = '\n\n'.join(plat.run_logs(r['id']) for r in red)[-20000:]
-    log = _log(a.task)
-    fid, why = repair(a.task, f'After the merge of {PLAN_ID}/{a.task} ({sha[:7]}), {BASE} is broken:\n' + '\n'.join(links) + f'\n\n{logs}',
-                      f'fix it, so that these runs pass on {BASE} again; keep what {a.task} built',
-                      sorted(set(t.get('components') or [])), log)
+    fid, why = repair(task, f'After the merge of {PLAN_ID}/{task} ({sha[:7]}), {BASE} is broken:\n' + '\n'.join(links) + f'\n\n{logs}',
+                      f'fix it, so that these runs pass on {BASE} again; keep what {task} built',
+                      sorted(set(TASKS[task].get('components') or [])), _log(task))
     fix = _title_commit(f'{fid}/TASK-1:') if fid else None
     if fix and not _red(_settled(plat, fix)):
-        done('fixed', [f'{fid} fixed it'] + links)
+        return 'fixed', [f'{fid} fixed it'] + links
     try:
-        back = _revert(plat, a.task, ([fix] if fix else []) + [sha])
+        back = _revert(plat, task, ([fix] if fix else []) + [sha])
     except RuntimeError as e:
-        halt(f'{BASE} is broken by this merge and could not be repaired: {e}', links + why)
+        _halt(task, f'{BASE} is broken by this merge and could not be repaired: {e}', links + why)
     _pull()
     still = _red(_settled(plat, back))
     if still:
-        halt(f'{BASE} stays red after the revert.', [f"{r['name']}: {r['url']}" for r in still])
-    done('reverted', links + why)
+        _halt(task, f'{BASE} stays red after the revert.', [f"{r['name']}: {r['url']}" for r in still])
+    return 'reverted', links + why
+
+
+def _note_unchecked(brief, task, sha=None):
+    """Remember that runs of autonomy.watch_later were still going when the watch of `task` ended; without `sha`, forget it."""
+    st = _auto_state(brief)
+    left = st.setdefault('unchecked', {})
+    left.pop(f'{PLAN_ID}/{task}', None)
+    if sha:
+        left[f'{PLAN_ID}/{task}'] = sha
+    _auto_save(brief, st)
+
+
+def unchecked(brief, pid):
+    """{task: its merge commit} of a Plan's tasks whose later runs nobody has looked at yet, in the order they were merged."""
+    return {k.split('/')[1]: s for k, s in (_auto_state(brief).get('unchecked') or {}).items() if k.startswith(f'{pid}/')}
+
+
+def _look_back(plat, brief, wait, before=None):
+    """The runs that earlier merges left going (autonomy.watch_later): a failed one is mended as if the watch had waited for it, and
+    a task it takes back is set aside. With `wait` until none is left, else only what has finished. `before` is the merge commit of
+    the task being watched now, which answers for its own runs. Returns what was found."""
+    found, todo = [], list(unchecked(brief, PLAN_ID).items())
+    for i, (task, sha) in enumerate(todo):
+        runs = _runs_since(plat, sha)
+        nxt = todo[i + 1][1] if i + 1 < len(todo) else before
+        if not wait:
+            mine = [r for r in runs if r.get('name') in _later()]
+            cut = next((n for n, r in enumerate(mine) if r['on'] == nxt), len(mine))
+            if _busy(mine[:cut]) and not _red(_results(mine)):
+                continue
+        if wait or _red(_results(runs)):
+            runs = _waited_runs(plat, sha) if _busy(runs) else runs
+        first = [r for r in runs if r.get('name') in _later() and r.get('conclusion') in RED + ('success',) and not _records_only(r['on'])][:1]
+        own = sh(['git', 'rev-list', f'{sha}..{nxt}']).stdout.split() if nxt else []
+        if first and nxt and first[0]['on'] not in [sha] + own[1:]:
+            _note_unchecked(brief, task)   # its own run was cancelled for a later task's, which answers for both
+            continue
+        how, why = _mend(plat, task, sha, runs)
+        _note_unchecked(brief, task)
+        if how == 'reverted':
+            set_aside(brief, task, f"its merge broke {BASE}, and one fix didn't help: it is reverted.", why)
+        if why:
+            found.append(f"{task}, merged before: {'; '.join(why)}")
+        st = load_state(task)
+        if st:
+            st['watched'], st['watch_found'] = how, why
+            save_state(task, st)
+    return found
+
+
+def cmd_watch(a):
+    """Hands-off mode, after a task's merge: wait for what the merge started on the protected branch (its pipeline, the
+    deployment to dev). When it fails: one re-run, one fast-lane fix, then the merge is reverted and the task set aside.
+    The workflows of autonomy.watch_later aren't waited for: the watch of the next task looks at them, and this command, run
+    again for a task they were left open for, waits for them (`auto` does that before the tests on dev and before it ends).
+
+    Before: S6 is done.
+    Changes: `watched` in the state file (ok, fixed or reverted); a fix and a revert are change requests of their own.
+    Stops: always. The whole run stops (exit code 5) when the branch stays red after the revert, or was red before."""
+    need_task(a.task)
+    brief = _brief(f'{PLAN_ID}/{a.task}')
+    plat = platform()
+    if a.task in unchecked(brief, PLAN_ID):
+        found = _look_back(plat, brief, wait=True)
+        report(f'watch — {a.task}: what the last merges left running on {BASE} has finished.', found=found)
+    st = need_state(a.task, 'S6')
+    sha = (st.get('merged') or {}).get('commit') or _title_commit(f'{PLAN_ID}/{a.task}:')
+    if not sha:
+        _halt(a.task, f'its merge commit is not on {BASE}.')
+    earlier = _look_back(plat, brief, wait=False, before=sha)
+    runs = _waited_runs(plat, sha, _later())
+    if _red(_results(runs)) and (_busy(runs) or unchecked(brief, PLAN_ID)):   # a repair needs the whole picture, the earlier merges first
+        earlier += _look_back(plat, brief, wait=True, before=sha)
+        runs = _waited_runs(plat, sha)
+    how, found = _mend(plat, a.task, sha, runs)
+    left = sorted({r['name'] for r in _busy(runs)}) if how == 'ok' and not found else []
+    if left:
+        _note_unchecked(brief, a.task, sha)
+    s = load_state(a.task)
+    s['watched'], s['watch_found'] = how, found
+    save_state(a.task, s)
+    report(f'watch — {a.task}: {BASE} is ' + {'ok': 'fine after its merge.', 'fixed': 'fine again after a fix.',
+                                              'reverted': 'fine again: the merge is reverted.'}[how],
+           found=found + earlier + [f'{n} is still running; the run looks at it later' for n in left])
 
 
 # ---------------------------------------------------------------- devtest (a milestone's tests on dev)
@@ -528,16 +634,45 @@ def dev_runs(plat, brief):
     for r in runs:
         progress(f"Tests on dev started: {r.get('url')}")
         out.append(_finished(plat, r['id']))
-    if any(r.get('conclusion') in RED for r in out):   # a test that fails once isn't a defect yet
-        for r in out:
-            if r.get('conclusion') in RED:
-                progress(f"{r.get('url')} failed; its failed jobs run again once.")
-                plat.rerun_run(r['id'])
+    again = [r for r in out if r.get('conclusion') in RED and _worth_a_rerun(plat, r)]
+    if again:
+        for r in again:
+            progress(f"{r.get('url')} failed; its failed jobs run again once.")
+            plat.rerun_run(r['id'])
         time.sleep(30)
         out = [_finished(plat, r['id']) for r in out]
     st = _auto_state(brief)
     st['dev_runs'] = {'commit': head, 'ids': [r['id'] for r in out]}
     _auto_save(brief, st)
+    return out
+
+
+def _worth_a_rerun(plat, run):
+    """Whether a failed dev test run gets its second attempt. A test or two that fail once aren't a defect yet, and a run without a
+    failed test broke on something else; but a second attempt repeats every test of the failed job, and many failures at once are
+    real (L-091), so above autonomy.dev_rerun_max failed tests they go straight to the fixes."""
+    d, why = _accept_download(plat, str(run['id']), f"run {run['id']}")
+    if why:
+        return True
+    n = len(failed_tests(d))
+    if n <= int(AUTO.get('dev_rerun_max', 3)):
+        return True
+    progress(f"{run.get('url')} failed {n} tests: too many for chance, so it doesn't run again before the fixes.")
+    return False
+
+
+def failed_tests(folder):
+    """The names of the tests that failed in a run's downloaded results (JUnit XML)."""
+    out = set()
+    for d, _, files in os.walk(folder):
+        for f in files:
+            if f.endswith('.xml'):
+                try:
+                    cases = ET.parse(os.path.join(d, f)).iter('testcase')
+                except ET.ParseError:
+                    continue
+                out |= {(c.get('classname'), c.get('name')) for c in cases
+                        if c.find('failure') is not None or c.find('error') is not None}
     return out
 
 
@@ -739,7 +874,7 @@ def _forget(task, plat):
     if st.get('change_request') and not plat.get_change_request(st['change_request']['number'])['merged']:
         plat.close_change_request(st['change_request']['number'])
     if st.get('branch'):
-        sh(['git', 'worktree', 'remove', '--force', st['worktree']], check=False)
+        drop_worktree(st['worktree'], st['branch'])
         sh(['git', 'branch', '-D', st['branch']], check=False)
         sh(['git', 'push', '--quiet', REMOTE, '--delete', st['branch']], check=False)
     keep = os.path.join(STATE_DIR, f"{PLAN_ID}-{task}.old-{datetime.datetime.now():%Y%m%d-%H%M%S}")
@@ -817,11 +952,12 @@ def _accepted(plan, ms):
 
 
 def cmd_signoff(a):
-    """Hands-off mode, the end of the Brief: the final human tasks, each confirmed as always, then one sign-off that accepts every
-    milestone.
+    """Hands-off mode, the end of the Brief: the final human tasks, each confirmed as always, `cleanup`, then one sign-off that
+    accepts every milestone.
 
     Before: every agent task is merged or dropped, and no digest entry waits.
-    Changes: the confirm records and the milestones' acceptance reports, each in its own change request.
+    Changes: the confirm records and the milestones' acceptance reports, each in its own change request; what the tasks left in
+    this checkout goes.
     Stops: when an item isn't confirmed, a report has a blocker, or you don't sign off."""
     if _brief(a.brief) != a.brief:
         report(f'nothing: give the Brief, not {a.brief}.', ok=False)
@@ -838,6 +974,8 @@ def cmd_signoff(a):
     for t in final:
         if t not in merged and subprocess.run([sys.executable, RUN_PY, 'confirm', t], cwd=ROOT).returncode != 0:
             report(f'signoff — {a.brief}: {t} is not confirmed.', nxt=f'finish it, then `sdlc/run signoff {a.brief}` again', ok=False)
+    if subprocess.run([sys.executable, RUN_PY, 'cleanup'], cwd=ROOT).returncode != 0:   # missing records first: the reports count them
+        report(f'signoff — {a.brief}: the cleanup did not finish (see above).', nxt=f'`sdlc/run signoff {a.brief}` again', ok=False)
     todo = [m for m in PLAN.get('milestones') or [] if not _accepted(PLAN, m['id'])]
     for m in todo:
         print(f"  {m['id']} {m.get('name', '')}: {m.get('goal', '')}")
@@ -882,19 +1020,23 @@ def hands_off_next(brief, pid, plan, merged, wave_of, env):
         return ('stop', f"{pid}: no task can start: {', '.join(todo)} wait for tasks that are neither merged nor set aside.", [],
                 f'look at their `depends_on` in the Plan; then {go}')
     order = [m['id'] for m in plan.get('milestones') or []]
+    open_ = list(unchecked(brief, pid))   # what the last merges left running (autonomy.watch_later): settled before it is built on
+    look = ('run', f'{pid}: what the last merges left running on {BASE}', ['watch', open_[-1]], {}, env) if open_ else None
     if AUTO.get('dev_tests'):   # a milestone whose tasks are all settled is tested before more is built on it
         for m in order:
             mine = sorted(t for t in merged if tasks.get(t, {}).get('milestone') == m)
             built = [t for t in mine if tasks[t].get('executor') != 'human']
             if built and not any(tasks[t].get('milestone') == m for t in todo) and \
                     (state.get('milestones') or {}).get(m, {}).get('merged') != mine and not _accepted(plan, m):
-                return ('run', f'{pid}/{m}: tests on dev', ['devtest', m], {}, env)
+                return look or ('run', f'{pid}/{m}: tests on dev', ['devtest', m], {}, env)
     if ready:
         m = min((tasks[t].get('milestone') for t in ready), key=lambda x: order.index(x) if x in order else 99)
         these = [t for t in ready if tasks[t].get('milestone') == m]
         n = min(wave_of(t) for t in these)
         these = sorted((t for t in these if wave_of(t) == n), key=lambda x: int(x[5:]))
         return ('run', f"{pid}/{m}: wave {n} ({', '.join(these)})", ['wave', str(n), '--tasks', ','.join(these)], {}, env)
+    if look:
+        return look
     waiting = {t: e for t, e in aside.items() if not e.get('mine') and t not in dropped}
     if waiting:
         return ('stop', f"the agents are done; {len(waiting)} task(s) were set aside for you: {', '.join(waiting)}.",

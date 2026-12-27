@@ -10,6 +10,8 @@
 # simulator through acceptance.iosDevice (tests/acceptance/build.gradle.kts). Etc/GMT-2 is UTC+2, Etc/GMT+5 is UTC−5 (POSIX signs).
 # The e2e jobs work like the nightly iOS run (nightly-ios-e2e.yml): the GitHub environment dev, the test role, the newest dev
 # deployment's configuration, the acceptance helper on the runner. Each job gates its results with check_cases.py.
+# FLC-078 (TST-004 test_data): the legs of e2e-browser, then those of e2e-android, run one after another, and each first waits for an
+# earlier manual deploy run whose acceptance tests still use the shared provider accounts (wait-for-dev-accounts.sh).
 # Public repository (DES-001 D-12, §9): never use pull_request_target, never print codes, tokens, account ids or email addresses.
 name: release-matrix
 
@@ -124,7 +126,7 @@ jobs:
     name: e2e in ${{ matrix.browser }}, ${{ matrix.zone.name }}, against dev
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180   # 60 for the leg and 120 for the wait for the shared dev accounts (FLC-078)
     environment: dev
     permissions:
       contents: read
@@ -132,6 +134,7 @@ jobs:
       id-token: write   # OIDC token for the test role (DES-001 §9)
     strategy:
       fail-fast: false
+      max-parallel: 1   # FLC-078: the legs share the fixed provider accounts (TST-004 test_data)
       matrix:
         browser: [chromium, firefox, webkit, msedge]
         zone:
@@ -145,6 +148,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0   # check_cases.py reads the merged titles from main's history
+      # FLC-078: the fixed provider accounts are shared: wait for an earlier deploy run that still uses them (120 minutes at most).
+      - name: Wait for the shared dev accounts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-dev-accounts.sh
       - name: Newest dev deployment
         id: deployment
         env:
@@ -186,7 +194,7 @@ jobs:
       - name: e2e level in a browser
         run: |
           # shellcheck disable=SC2086  # DEV_STACK_PROPERTIES is several -P arguments: it must be split
-          # FLC-046: each leg has its own fixed test accounts, since the legs run at the same time.
+          # FLC-046: each leg has its own fixed password accounts. The provider accounts are shared by all legs (FLC-078).
           ./gradlew :acceptance:e2eBrowserTest \
             -Pacceptance.browser="$BROWSER" -Pacceptance.timeZone="$TIME_ZONE" \
             -Pacceptance.accountSlot="rm-$BROWSER-${{ matrix.zone.name == 'utc+2' && 'east' || 'west' }}" $DEV_STACK_PROPERTIES
@@ -211,9 +219,11 @@ jobs:
 
   e2e-android:
     name: e2e on the Android emulator, API ${{ matrix.api-level }}, against dev
-    if: github.ref == 'refs/heads/main'
+    # FLC-078: after the browser legs, which use the same fixed provider accounts; a failed browser leg doesn't skip it.
+    needs: [e2e-browser]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 210   # 90 for the leg and 120 for the wait for the shared dev accounts (FLC-078)
     environment: dev
     permissions:
       contents: read
@@ -221,6 +231,7 @@ jobs:
       id-token: write   # OIDC token for the test role (DES-001 §9)
     strategy:
       fail-fast: false
+      max-parallel: 1   # FLC-078: the legs share the fixed provider accounts (TST-004 test_data)
       matrix:
         # 26: Android 8.0, the app's minSdk (NFR-6). 37.0: the newest stable google_apis x86_64 image on 2026-12-10.
         api-level: ['26', '37.0']
@@ -228,6 +239,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0   # check_cases.py reads the merged titles from main's history
+      # FLC-078: the fixed provider accounts are shared: wait for an earlier deploy run that still uses them (120 minutes at most).
+      - name: Wait for the shared dev accounts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-dev-accounts.sh
       - name: Newest dev deployment
         id: deployment
         env:
@@ -280,7 +296,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          # FLC-046: each API level has its own fixed test accounts, since the legs run at the same time.
+          # FLC-046: each API level has its own fixed password accounts. The provider accounts are shared by all legs (FLC-078).
           script: .github/scripts/run-android-e2e.sh $DEV_STACK_PROPERTIES -Pandroid.testInstrumentationRunnerArguments.accountSlot=rm-api-${{ matrix.api-level == '37.0' && '37' || matrix.api-level }}
       - name: Collect the results
         if: ${{ !cancelled() }}

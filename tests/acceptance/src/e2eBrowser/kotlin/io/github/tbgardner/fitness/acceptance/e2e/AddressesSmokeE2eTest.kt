@@ -1,10 +1,10 @@
 package io.github.tbgardner.fitness.acceptance.e2e
 
 import io.github.tbgardner.fitness.acceptance.DevStack
+import io.github.tbgardner.fitness.acceptance.e2e.support.answeredApiRequests
 import io.github.tbgardner.fitness.acceptance.e2e.support.e2eTest
 import io.github.tbgardner.fitness.acceptance.e2e.support.pageAddress
 import io.github.tbgardner.fitness.acceptance.e2e.support.plainRequest
-import io.github.tbgardner.fitness.acceptance.e2e.support.requestLog
 import org.junit.Test
 import kotlin.test.assertTrue
 
@@ -25,7 +25,7 @@ class AddressesSmokeE2eTest {
             visitor.logInAsFixed(accounts, email, "Lift2026")
             visitor.screenshot("signed-in")
 
-            val api = visitor.requestLog().apiRequests()
+            val api = visitor.answeredApiRequests()
             assertTrue(api.isNotEmpty(), "the log-in made requests to the API address ${DevStack.API_URL}")
             assertTrue(api.all { it.status != null }, "each API request has an answer")
 

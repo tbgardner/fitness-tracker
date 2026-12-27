@@ -1,0 +1,173 @@
+id: REV-TASK-13-r1
+type: review
+task: PLAN-004/TASK-13
+change_request: "pull request #787"
+commit: "6d590eda2b4050e8c3b56da914d8e0f5a94bc2a1"
+round: 1
+date: 2026-12-26
+packet: "18d8cee4e1893acd2e47fb823f84d4ea2637d194b9889568f02e3d5e06177744"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate (unit, contract, ui, infra)
+  cases: pass              # Acceptance gate; the six e2e cases are pending until the post-deployment run on dev
+  contract: pass           # Acceptance gate (contract)
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # Which parts changed; check_change.py: only tests/acceptance/src/** changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC (type test; covers: [])
+  test_cases:
+    - id: TC-1.1.1
+      verdict: not_proven
+      evidence:
+        - "F-1 (waits_on COMP-11): new.provider1 is never reset to 'not accepted', and TC-1.3.1 accepts the notice for it"
+        - "ProviderSignInE2eTest.tst_004_tc_1_1_1 (e2eBrowser/.../ProviderSignInE2eTest.kt:35); ProviderSignInBlackboxE2eTest.tst_004_tc_1_1_1_..._onAndroid (ProviderSignInBlackboxE2eTest.kt:22)"
+        - "Otherwise faithful: fixed account new.provider1 (TST-004 test_data), notice step via seeNoticeStep (ProviderJourney.kt), no Password or Code field (ProviderSignInE2eTest.kt:49, ProviderSignInBlackboxE2eTest.kt:34), screenshots under TC-1.1.1"
+    - id: TC-1.2.1
+      verdict: not_proven
+      evidence:
+        - "F-1 (waits_on COMP-11): new.apple is never reset to 'not accepted' before the test"
+        - "ProviderSignInE2eTest.kt:54; ProviderSignInBlackboxE2eTest.kt:39; new.provider2 is mapped to new.apple as TST-004 test_data says"
+    - id: TC-1.3.1
+      verdict: not_proven
+      evidence:
+        - "F-1 (waits_on COMP-11): after its first run new.provider1 has accepted, so the notice step never appears again"
+        - "ProviderSignInE2eTest.kt:74 (accept at :85, calendar, workout logged and today's Chest dot at :92, no password or code at :93); ProviderSignInBlackboxE2eTest.kt:57 (:66, :73, :74)"
+    - id: TC-2.1.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.tst_004_tc_2_1_1 (ProviderSignInE2eTest.kt:98): Given via prepareReturningAccount with Barbell Bench Press 3 x 5 at 60 (contracts/catalogue.yaml:13); new visitor on the login screen; Google; today's Chest dot (:120); PR 5 x 60 (:123)"
+        - "ProviderSignInBlackboxE2eTest.kt:79 (:96, :100)"
+        - "Data hygiene and parallel-run risks in F-2 and F-3 (both waits_on COMP-11); assertion gaps in F-4 and F-5 (minor)"
+    - id: TC-2.2.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:128: Back Squat 3 x 5 at 80 (contracts/catalogue.yaml:38); Legs dot (:150); PR 5 x 80 (:153)"
+        - "ProviderSignInBlackboxE2eTest.kt:105 (:122, :126)"
+        - "See F-2, F-3, F-4, F-5"
+    - id: TC-2.4.1
+      verdict: proven
+      evidence:
+        - "ProviderSignInE2eTest.kt:158: Google login with returning-google, log out, back navigation and the app's address, login screen and no Calendar"
+        - "ProviderSignInBlackboxE2eTest.kt:131: log out, end the process, open again, login screen, not logged in, no Calendar"
+        - "See F-3 and F-6"
+  architecture_conformance:
+    - id: "ARCH-004 §3.2 screen texts"
+      verdict: met
+      evidence:
+        - "e2eBrowser/.../support/ProviderJourney.kt ProviderTexts: Continue with Apple/Google, One more step, I accept the privacy notice, Continue"
+        - "e2eAndroidBlackbox/.../ProviderJourney.kt ProviderTexts (the same words)"
+        - "The stand-in's page is driven by TestProviderPageText (from TASK-9), as the TST-004 e2e strategy says"
+    - id: "TST-004 test_data: fixed accounts, access code from the test secret, never printed"
+      verdict: met
+      evidence:
+        - "only ProviderAccounts.newProvider1/newApple/returningGoogle/returningApple (acceptance-helper ProviderAccounts.kt:60-70)"
+        - "access code read with helper.testProviderAccessCode() (ProviderSignInE2eTest.kt:32, ProviderSignInBlackboxE2eTest.kt:19) and passed only to the sheet's signIn; it appears in no assertion message, log or toString"
+    - id: "TST-004 test_data: fixtures reset the account before the test"
+      verdict: not_met
+      evidence: ["F-1 (waits_on COMP-11)", "F-2 (waits_on COMP-11)"]
+    - id: "TST-004 test_data: provider cases in overlapping pipeline runs run one after another"
+      verdict: not_met
+      evidence: ["F-3 (waits_on COMP-11)"]
+  findings:
+    - id: F-1
+      severity: blocking
+      about: "TC-1.1.1, TC-1.2.1, TC-1.3.1; Q-TASK-13-1"
+      text: >-
+        No fixture resets new.provider1 or new.apple to "not accepted" before a notice-step test, although TST-004 test_data
+        requires one. TC-1.3.1 accepts the notice for new.provider1. In one post-deployment run, deploy.yml runs the browser e2e
+        level and then the Android one. So the Android TC-1.1.1 and TC-1.3.1 land on the calendar, not the notice step, and
+        fail. Inside the browser class the result depends on the order of the methods. From the second run on, every
+        notice-step case fails. Q-TASK-13-1 is filed as `blocking: no`, but nothing passes until it is resolved. The e2eBrowser
+        compilation has no AWS SDK (tests/acceptance/build.gradle.kts:271-274), unlike integration (:314-319). So the reset
+        (the same as integration's ProviderAccounts.resetToNotAccepted, PoolUsers.kt:59-70) needs a helper operation in
+        tests/acceptance-helper/** (COMP-11). A test task may not change that path (check_change.py:161-162).
+      suggestion: >-
+        Make Q-TASK-13-1 `blocking: yes`, with `needs_change_in: [COMP-11]`. Proposed fast-lane change: a helper operation
+        resetProviderNotice(provider, accountId), using AdminDeleteUserAttributes on TestGoogle_/TestApple_<id> for
+        custom:privacy_version and DeleteItem on USER#<sub>/PROFILE. The Given of TC-1.1.1, TC-1.2.1 and TC-1.3.1 calls it on
+        both rows.
+      waits_on: COMP-11
+    - id: F-2
+      severity: major
+      about: "TC-2.1.1, TC-2.2.1; Q-TASK-13-2 (Decided by standing answer)"
+      text: >-
+        SA-7 doesn't match Q-TASK-13-2. SA-7 covers only choices nobody outside the task sees. How fixtures clean shared fixed
+        accounts is set by TST-004 test_data ("Before a test, its fixture removes the account's workouts and custom exercises"),
+        and it affects every run and level that uses those accounts. The browser call removeWorkouts ->
+        resetUserData(account.email()) (ProviderSignInE2eTest.kt:182-183) never finds the user: the helper looks the user up
+        with AdminGetUser by email (helper server Aws.kt DynamoDbUserDataReset.reset), but a provider user's username is
+        TestGoogle_<id> or TestApple_<id> (PoolUsers.kt:46-56). So it always removes 0 items, without an error. The Android row
+        has no reset at all. Every run adds a Bench Press and a Squat workout (1 browser + 8 release-matrix legs + 1 Android),
+        so the accounts never match the cases' "logged one workout".
+      suggestion: >-
+        Send the question to the human instead of a standing answer. Fold it into the Q-TASK-13-1 fast-lane change: a helper
+        reset of a provider account's data by provider and account id. Until then, remove the misleading removeWorkouts call or
+        name it as the no-op it is.
+      waits_on: COMP-11
+    - id: F-3
+      severity: major
+      about: "all six cases; .github/workflows/release-matrix.yml:123-139"
+      text: >-
+        The release matrix's e2e-browser job runs the whole e2eBrowserTest task, so ProviderSignInE2eTest is now part of it. The
+        job runs 8 legs at the same time (4 browsers x 2 time zones, fail-fast false, no max-parallel). The provider accounts
+        have no run slot (ProviderAccount.email(), shared by every level and slot). One leg's TC-1.3.1 accepting the notice
+        breaks another leg's TC-1.1.1. One leg's logout during TC-2.4.1 runs while other legs use returning-google, and their
+        Given steps log workouts at the same time. TST-004 test_data gives this to "the task that adds such cases to an
+        overlapping pipeline run (the release-matrix browser jobs, …)", with max-parallel: 1 as the example. The change request
+        raises no question about it. The workflow belongs to COMP-11, outside a test task's paths.
+      suggestion: >-
+        Raise Q-TASK-13-3 (`blocking: yes`, `needs_change_in: [COMP-11]`). Options: (a) max-parallel: 1 on the release-matrix
+        e2e-browser job; (b) run ProviderSignInE2eTest in a separate serial matrix job and exclude it from the parallel legs
+        with --tests filters. CP-004/NFR-7 needs it on all four browsers, so option (b) still needs one serial leg per browser.
+      waits_on: COMP-11
+    - id: F-4
+      severity: minor
+      about: "TC-2.1.1, TC-2.2.1 Android row"
+      text: >-
+        ProviderSignInBlackboxE2eTest.kt:97 and :123 assert that the notice step is not shown. That expectation belongs to
+        CP-004/US-2.AC-3 (TC-2.3.1), not to these cases. The browser row has no such check. The calendar is already shown at
+        this point, so the check adds nothing, but the two rows now differ.
+      suggestion: "Remove the two assertFalse lines, or keep both rows the same."
+      waits_on: null
+    - id: F-5
+      severity: minor
+      about: "TC-2.1.1, TC-2.2.1 'see the same workout'"
+      text: >-
+        The workout is shown only by today's muscle-group dot and a "5 x 60" or "5 x 80" text on the PR screen
+        (ProviderSignInE2eTest.kt:120-123, :150-153; ProviderSignInBlackboxE2eTest.kt:96-100, :122-126). Today's workout
+        (exercise name, 3 sets) is never opened. Because of F-2, the PR text can also come from an earlier run's workout.
+      suggestion: "Open today's day and check that Barbell Bench Press (Back Squat) is shown with its 3 sets."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "TC-2.4.1 web row"
+      text: >-
+        After back navigation, the test checks only the login screen. The absence of Calendar is checked only after the direct
+        open (ProviderSignInE2eTest.kt:170-178). TST-001's TC-2.3.1 (LoginE2eTest.kt:66-71) checks both.
+      suggestion: "Add the Calendar-count check after back navigation as well."
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "BlackboxApp.kt failWithScreen (acceptance support)"
+      text: >-
+        A failure dumps the window hierarchy to an XML file. If a wait ever fails while the stand-in's Custom Tab is open, the
+        dump shows the access-code field's node. The new steps wait only after ProviderSheet.awaitClosed, so this change doesn't
+        trigger it. Confirm that the field is a password input, so its value is masked in the tree.
+      suggestion: "No change needed in this task."
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

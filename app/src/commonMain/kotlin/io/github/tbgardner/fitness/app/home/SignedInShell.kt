@@ -49,7 +49,13 @@ import org.jetbrains.compose.resources.stringResource
  * The confirmation of account deletion, started on the profile, is shown alone until it is cancelled or accepted.
  */
 @Composable
-internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSignOut: () -> Unit, keeper: WorkoutKeeper) {
+internal fun SignedInShell(
+    apiClient: FitnessApiClient,
+    allowWide: Boolean,
+    onSignOut: () -> Unit,
+    keeper: WorkoutKeeper,
+    onAccountDeleted: (appleAccessRemoved: Boolean) -> Unit = { onSignOut() },
+) {
     var shown by remember { mutableStateOf(HomeScreen.Calendar) }
     var loggingWorkout by remember { mutableStateOf(false) }
     // The day selected on the calendar, which a new workout is logged on (CP-002/US-3.AC-2); every "Log workout" button uses it.
@@ -102,9 +108,9 @@ internal fun SignedInShell(apiClient: FitnessApiClient, allowWide: Boolean, onSi
                 deleteWarning,
                 // Once the server has accepted the deletion, the account's drafts are removed from the device, then the session
                 // ends (CP-005/US-1.AC-8). A failed deletion keeps them.
-                onDeleted = {
+                onDeleted = { appleAccessRemoved ->
                     keeper.clearAll()
-                    onSignOut()
+                    onAccountDeleted(appleAccessRemoved)
                 },
                 onCancel = { emailToDelete = null },
             )

@@ -1,0 +1,45 @@
+id: GATE-FLC-078-v1-r1
+type: gate
+artifact: FLC-078
+version: 1
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Checked the record against the FLC rules (conventions: Fast lane 1-6), the fastlane card''s Musts and the template,
+  and its change (git diff origin/main...HEAD) against the human''s answers to PLAN-004/Q-TASK-13-2 and Q-TASK-13-3. The record
+  is a maintenance change with no artifact changes. Every eligibility check holds. The diff stays in COMP-11 paths (tests/acceptance-helper/**,
+  .github/**) plus the record itself. It does what items 1-10 of `change` say and nothing more. The four places where the
+  record reads the answer''s text (only the other workflow, a missing job counts as held, ties by run id, longer timeouts)
+  stay inside the answer. Run here: test-wait-for-dev-accounts.sh (20/20 ok), and :acceptance-helper-server:test, :acceptance-helper-client:jvmTest
+  and ktlint of both modules (pass). shellcheck and actionlint are not installed here; the pull-request pipeline runs them.
+  No cost, account, secret, permission or stored-data change. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: task.change 8 / .github/scripts/wait-for-dev-accounts.sh
+  text: 'With max-parallel: 1, the eight browser legs and two Android legs of a release-matrix run can take well over 120
+    minutes. A manual deploy run started during such a run will then usually stop at the time-out, with a message that names
+    the run and asks to start it again. This is the 120-minute limit the answer set, and the script never cancels anything,
+    so the result is a late failure, not overlapping accounts. Nothing to change here. PLAN-004/TASK-38 may want to revisit
+    the limit.
+
+    '
+  fix: none in this record
+- id: G-2
+  severity: note
+  where: release-matrix.yml e2e-ios, nightly-ios-e2e.yml
+  text: 'The answer covers only e2e-browser, e2e-android and acceptance-dev, and the record keeps to that. If iOS jobs ever
+    run provider cases against dev, they will need the same wait step. That belongs to PLAN-004/TASK-38, which keeps the definition-of-done
+    item.
+
+    '
+  fix: none in this record
+earlier_findings: []
+needs_human: null

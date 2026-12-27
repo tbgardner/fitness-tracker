@@ -29,6 +29,8 @@ dependencies {
     implementation(platform(libs.awssdk.bom))
     implementation(libs.awssdk.dynamodb)
     implementation(libs.awssdk.cognitoidentityprovider)
+    // ARCH-004 D-8: the helper reads the stand-in provider's access code from its secret (testProviderAccessCode).
+    implementation(libs.awssdk.secretsmanager)
     testImplementation(libs.kotlin.test)
 }
 

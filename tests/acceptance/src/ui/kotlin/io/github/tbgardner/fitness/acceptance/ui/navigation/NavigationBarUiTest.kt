@@ -253,7 +253,7 @@ class NavigationBarUiTest {
         startNewWorkout()
 
         // When the workout is shown (the exercise picker is open at the right, UXD-005 layout A)
-        // Until PLAN-005/TASK-34 builds that layout, "Add exercise" opens the picker (FLC-078)
+        // Until PLAN-005/TASK-34 builds that layout, "Add exercise" opens the picker (FLC-091)
         if (!wideWorkoutLayoutShown()) click(WorkoutTexts.ADD_EXERCISE)
         // Then the exercise picker is shown and the bar stays on the left side
         assertTrue(wideWorkoutLayoutShown(), "the exercise picker is shown")

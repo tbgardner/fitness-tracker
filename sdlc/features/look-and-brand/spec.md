@@ -85,4 +85,4 @@ As the PM, I want store screenshots of the restyled screens, so that I can creat
 ## 6. Change log
 - 2026-12-19 CP-002 (BRF-003): dark theme, navigation bar, Liftbook name, app icon, wordmark, store screenshots.
 - 2026-12-21 FLC-058 (CP-002 v4): the product is named Fiare, not Liftbook.
-- 2026-12-26 FLC-078: test case TST-002/TC-2.8.2 starts from the exercise picker that is already open in the wide layout; no behaviour changes.
+- 2026-12-26 FLC-091: test case TST-002/TC-2.8.2 starts from the exercise picker that is already open in the wide layout; no behaviour changes.

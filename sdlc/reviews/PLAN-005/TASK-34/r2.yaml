@@ -81,7 +81,7 @@ ai_review:
         WideWorkoutScreens.kt:125-129. Before, it waited for a set 1 that the screen never creates. Now it waits for the
         card's "Add set to <name>", and line 132 adds set 1 as on the phone. No test, case data or assertion changed, and
         TC-9.3.1 still asserts the layout and 5 × 100 after the resize, so it is no easier to pass. The test changes in
-        NavigationBarUiTest and DraftHarnessSmokeTest came from FLC-078 through the merge f82b3af, not from this task.
+        NavigationBarUiTest and DraftHarnessSmokeTest came from FLC-091 through the merge f82b3af, not from this task.
         In the wide layout, "Create exercise" can be opened before a save starts and finished during the save. That only adds
         the exercise to the catalogue, not to the workout, so the workout stays unchanged.
       suggestion: ""

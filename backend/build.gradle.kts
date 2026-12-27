@@ -31,6 +31,8 @@ dependencies {
     implementation(libs.awssdk.s3)
     implementation(libs.awssdk.ssm)
     implementation(libs.awssdk.sesv2)
+    // PLAN-004/TASK-30: the revoker reads the Apple key (ARCH-004 D-6); the stand-in already uses it.
+    implementation(libs.awssdk.secretsmanager)
     testImplementation(libs.kotlin.test)
     // PLAN-001/TASK-52: the load test's measurement and cost code is unit-tested; the runner needs only the JDK and the JSON library.
     "loadTestImplementation"(libs.kotlinx.serialization.json)

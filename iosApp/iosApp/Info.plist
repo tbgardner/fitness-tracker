@@ -23,6 +23,20 @@
 	<!-- Compose Multiplatform stops at start-up without this key (high refresh rate screens). -->
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- PLAN-004/TASK-33 (ARCH-004 D-7): the callback scheme of the provider sign-in, fiare://auth/callback. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>io.github.tbgardner.fitness.auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fiare</string>
+			</array>
+		</dict>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<!-- DES-002 D-3: dark only. The system draws the window, the launch screen and the status bar icons as in dark mode. -->

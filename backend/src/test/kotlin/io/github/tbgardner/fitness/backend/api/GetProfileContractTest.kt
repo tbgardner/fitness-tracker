@@ -1,14 +1,19 @@
 package io.github.tbgardner.fitness.backend.api
 
 import com.fasterxml.jackson.databind.JsonNode
+import io.github.tbgardner.fitness.backend.profile.Account
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-// PLAN-001/TASK-28: the contract test of getProfile. What the Lambda answers is checked against DES-001.openapi.yaml: the
+// PLAN-001/TASK-28, moved to the merged contract by PLAN-004/TASK-18 (ARCH-004 D-4): the contract test of getProfile. What the
+// Lambda answers is checked against the merged document (the product's contract with ARCH-004.openapi.yaml): the
 // operation's route, its declared status codes, their schemas and the error code.
 class GetProfileContractTest {
-    private val document: JsonNode = openApiDocument()
+    private val document: JsonNode = mergedOpenApiDocument()
     private val operation: JsonNode = document.path("paths").path("/profile").path("get")
 
     @Test
@@ -35,6 +40,17 @@ class GetProfileContractTest {
 
         assertEquals(404, answer.status)
         assertMatchesResponse("404", answer)
+    }
+
+    @Test
+    fun anAccountThatHasNotAcceptedTheNoticeMatchesTheSchemaOfStatus403() {
+        val accounts = FakeAccounts(mutableMapOf(USER_ID to Account(true, EMAIL, null, SIGNED_UP_AT)))
+
+        val answer = handler(accounts = accounts).call()
+
+        assertEquals(403, answer.status)
+        assertMatchesResponse("403", answer)
+        assertEquals("PRIVACY_NOTICE_REQUIRED", Json.parseToJsonElement(answer.body).jsonObject.getValue("code").jsonPrimitive.content)
     }
 
     @Test

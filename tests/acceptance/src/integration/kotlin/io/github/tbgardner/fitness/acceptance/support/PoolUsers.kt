@@ -70,12 +70,13 @@ object ProviderAccounts {
         }
     }
 
-    /** The profile item of [sub], or null. */
-    fun profileItem(sub: String): Map<String, AttributeValue>? = DevPool.dynamoDb.getItem {
+    /** The profile item of [sub], or null. A Query on its full key: the test role may not GetItem (infra/lib/test-role.ts). */
+    fun profileItem(sub: String): Map<String, AttributeValue>? = DevPool.dynamoDb.query {
         it.tableName(DevStack.DATA_TABLE_NAME)
-            .key(mapOf("PK" to AttributeValue.fromS("USER#$sub"), "SK" to AttributeValue.fromS("PROFILE")))
+            .keyConditionExpression("PK = :pk AND SK = :sk")
+            .expressionAttributeValues(mapOf(":pk" to AttributeValue.fromS("USER#$sub"), ":sk" to AttributeValue.fromS("PROFILE")))
             .consistentRead(true)
-    }.item().takeIf { it.isNotEmpty() }
+    }.items().firstOrNull()
 
     /** The items of Apple's refresh token for [appleUserId] (`APPLETOKEN#<id>`, ARCH-004 AP-8): empty when none is left. */
     fun appleTokenItems(appleUserId: String): List<Map<String, AttributeValue>> = DevPool.dynamoDb.query {
@@ -119,8 +120,8 @@ object StandInUsage {
 }
 
 /**
- * The nine fixed provider accounts of ARCH-004 D-8, never deleted, each one billed user a month and shared by the cases that D-8 and
- * TST-004 test_data name for it. The account id and the email depend only on the account and the run slot (`user+fixed-<slot>-<key>`;
+ * The fixed provider accounts of ARCH-004 D-8, never deleted, each one billed user a month and shared by the cases that D-8 and
+ * TST-004 test_data name for it. The account id and the email depend only on the account, never on the run slot (`user+fixed-<key>`, one set for every level and slot, Q-TASK-9-3;
  * in the id `+` is a dot, the letters the page takes), never on the calling test, so a test that uses one adds no user. Tests that
  * share an account run one after the other in one group.
  */
@@ -161,7 +162,7 @@ enum class FixedProviderAccount(
     ;
 
     /** The tagged email: the case's email with the stable tag, on example.com. */
-    val email: String = "$caseEmailLocal+fixed-${FixedAccounts.slot}-$key@example.com"
+    val email: String = "$caseEmailLocal+fixed-$key@example.com"
 
     /** What a tester types on the stand-in's page for this account. */
     val standIn: StandInAccount =

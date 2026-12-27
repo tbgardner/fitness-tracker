@@ -1,0 +1,48 @@
+id: GATE-PLAN-004-v6-r2
+type: gate
+artifact: PLAN-004
+version: 6
+part: null
+round: 2
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: planning@9
+outcome: approve
+summary: 'Round 2 checks the corrections of commit c901255 against round 1 (GATE-PLAN-004-v6-r1) and the Plan rules. TASK-33
+  no longer speaks of TC-7.1.1 (TASK-41 owns it). Its new definition-of-done line can be checked: BlackboxApp.kt clears the
+  data of the browser that shows the sheet, next to the existing `pm clear` of the app (BlackboxApp.kt:47). That is a harness
+  fix the conventions allow ("state that leaks between tests", Task execution; TST-004 v5 strategy, ownership), in an `acceptance_support`
+  path of sdlc/scope.yaml; it changes no test, case data or assertion and adds no product behaviour. TASK-41 now cites ARCH-004
+  §3 and §3.2. The rest of v6 is unchanged since round 1, which found it within ARCH-004 v5 and TST-004 v5 and adding no cost,
+  account, secret or platform setting. No blocking or major finding left: approved.'
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: TASK-33 / review
+  text: 'TASK-33 now plans a harness fix (BlackboxApp.kt, acceptance_support), whose review a human would do outside the hands-off
+    mode (conventions: Task execution, Harness fixes); Plan rule 19 asks for `review: two_ai` there, but TASK-33 keeps `review:
+    ai`. It is safe: `sdlc/run` asks for a second AI reviewer whenever a change touches acceptance-support code in hands-off
+    mode (sdlc/tools/run_steps.py, second_review_reason), so the task can''t merge on one review.'
+  fix: 'Optional, in a later version: set TASK-33 `review: two_ai`, so the Plan says what the tool will do.'
+- id: G-2
+  severity: note
+  where: TASK-39 / depends_on
+  text: 'Round 1''s G-3 is unchanged: TASK-39 doesn''t list TASK-41. Safe, because final human tasks run after every agent
+    task in hands-off mode.'
+  fix: 'Optional: add TASK-41 to TASK-39''s depends_on.'
+earlier_findings:
+- id: GATE-PLAN-004-v6-r1/G-1
+  resolved: true
+  evidence: 'TASK-33 definition_of_done item 2 is now "On Android each case starts without a browser session of an earlier
+    case; BlackboxApp.kt clears the data of the browser that shows the sheet, next to the app''s own data", and the description
+    says why (the Custom Tab shares the browser''s cookies). This is option (a) of the fix: the Android cases must pass, and
+    the leaked session is a harness fix. The TC-7.1.1 half is gone.'
+- id: GATE-PLAN-004-v6-r1/G-2
+  resolved: true
+  evidence: TASK-41 context now lists ARCH-004 §3 and ARCH-004 §3.2.
+- id: GATE-PLAN-004-v6-r1/G-3
+  resolved: false
+  evidence: Optional note; TASK-39 depends_on unchanged. Carried as G-2 (note), not blocking.
+needs_human: null

@@ -1,0 +1,125 @@
+id: REV-TASK-28-r1
+type: review
+task: PLAN-004/TASK-28
+change_request: "pull request #878"
+commit: "752ef813532557245688a8254c353c4af61c9f8f"
+round: 1
+date: 2026-12-26
+packet: "565bd963ec4325c8b745c691e42986eec4ed607178954433fc222062a8f551f9"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass
+  tests: pass
+  cases: pass
+  contract: pass
+  security_scan: pass
+  scope: pass
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-3.AC-4
+      verdict: met
+      evidence:
+        - "backend/src/main/kotlin/io/github/tbgardner/fitness/backend/presignup/PreSignUpHandler.kt:142-144 (decide: with no destination, every UNCONFIRMED password account is deleted with AdminDeleteUser, AP-5; the sign-in goes on as a new account)"
+        - "PoolAccounts.kt delete (adminDeleteUser; a user that is already gone is not an error)"
+        - "PreSignUpHandlerTest.anUnconfirmedAccountIsDeletedAndIsNotADestination, anUnconfirmedAccountWithAVerifiedFlagIsStillNotADestination"
+        - "tests/acceptance/src/integration/.../joining/DroppedSignUpTest.kt tst_004_tc_3_4_1_..., tst_004_tc_3_4_2_... (dev-destructive job)"
+    - id: CP-004/US-4.AC-6
+      verdict: met
+      evidence:
+        - "PreSignUpHandler.kt:74, 85-104 (a PreSignUp_SignUp with a privacy version looks up the email; a provider-named or disabled match refuses with ACCOUNT_EXISTS)"
+        - "shared/src/commonMain/kotlin/io/github/tbgardner/fitness/shared/auth/AuthErrorMapping.kt:46 (a UserLambdaValidationException holding ACCOUNT_EXISTS in SignUp maps to AccountExists); :64 (UsernameExistsException maps to AccountExists, for a password account)"
+        - "PreSignUpHandlerTest.aPasswordSignUpForAProviderEmailIsRefusedWithAccountExists, aPasswordSignUpForADisabledAccountIsRefusedWithAccountExists, aPasswordSignUpWithNoProviderOrDisabledAccountPassesUnchanged"
+        - "ProviderAccountsTest.tst_004_tc_4_6_2_aPasswordSignUpForAProviderAccountsEmailIsRefusedWithAccountExists (post-deployment job)"
+    - id: CP-004/US-4.AC-7
+      verdict: met
+      evidence:
+        - "No code: a provider user has no password, and Cognito sends no reset for it (ARCH-004 §13, pinned behaviour 6). The client answers CodeSent for every email (AuthErrorMapping.kt meansCodeSent)."
+        - "ProviderAccountsTest.tst_004_tc_4_7_1_aResetForAProviderEmailGivesTheSameConfirmationAndSendsNothing (post-deployment job; also pins §13 (6))"
+    - id: CP-004/US-1.AC-4
+      verdict: met
+      evidence:
+        - "No code: a provider user has no password (BR-3), and a password can't be added because a password sign-up for its email is refused (PreSignUpHandler.kt:101-104). A NotAuthorized or UserNotFound sign-in maps to InvalidCredentials (AuthErrorMapping.kt sign-in branch)."
+        - "ProviderAccountsTest.tst_004_tc_1_4_1_aProviderAccountHasNoPasswordSoALoginWithOneFailsGenerically (post-deployment job)"
+  test_cases:
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "DroppedSignUpTest.tst_004_tc_3_4_1_aGoogleSigninDropsAnUnverifiedSignupAndDoesNotGetIntoIt: integration level. It uses 'Attacker-Pass-1' and victim@example.com as the TST-004 alias user+newuser-victim@example.com, with a verified stand-in Google account. It asserts that the unverified account is gone, that the session is not its sub, that the session is the new provider account, and that the notice gate answers 403 with the notice code. It runs in the dev-destructive job."
+    - id: TC-3.4.2
+      verdict: proven
+      evidence:
+        - "DroppedSignUpTest.tst_004_tc_3_4_2_theDroppedSignupsPasswordAndCodeLetNobodyIn: it starts from TC-3.4.1's state, then tries a password login and confirmSignUp with the captured code. It asserts that both fail and that neither leaves a session."
+    - id: TC-4.6.2
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_4_6_2_...: it uses new.provider1@example.com and 'Another-Pass-2'. It asserts AccountExists (the result the UXD screen offers Log in, Forgot password and the buttons from), no password account for the email, the same sub and identities, and that the new password does not log in."
+    - id: TC-4.7.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_4_7_1_...: it uses new.provider1@example.com and joined@example.com. It asserts the same CodeSent for both, that no new reset code is stored for the provider email after joined's arrives, and that a login with a password still fails with no password account."
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "ProviderAccountsTest.tst_004_tc_1_4_1_...: it uses new.provider1@example.com and 'Correct-Horse-9'. It asserts InvalidCredentials (the generic error of CP-001/US-2.AC-2), that nobody is signed in and that the account is unchanged."
+  architecture_conformance:
+    - id: D-3
+      verdict: met
+      evidence:
+        - "Case 1: PreSignUpHandler.kt:85-104. The ListUsers lookup goes through CognitoPoolAccounts.findByEmail, with the filter email = \"<address>\" and quotes escaped. A match whose user name has a provider prefix, or that is disabled, refuses with ACCOUNT_EXISTS. A second password account is left to Cognito's UsernameExists."
+        - "Case 2(d): PreSignUpHandler.kt:142-144 (unchanged from TASK-27)"
+        - "IAM: infra/lib/identity/pre-sign-up.ts:25 and fitness-user-pool.ts:158 (ListUsers, AdminLinkProviderForUser and AdminDeleteUser on the stack's pool ARN, as a separate policy)"
+        - "Logs: only the case and the trigger source, or the exception's class name (PreSignUpHandler.kt:91, 98, 102). PreSignUpHandlerTest.aFailingPoolCallRefusesAPasswordSignUpAndLogsNoEmail checks this."
+    - id: AP-5
+      verdict: met
+      evidence:
+        - "PreSignUpHandler.kt:143, PoolAccounts.kt delete (AdminDeleteUser, called only from the pre-sign-up trigger)"
+    - id: CP-004/BR-3
+      verdict: met
+      evidence:
+        - "PreSignUpHandler.kt:95, 101-104: a password sign-up for a provider account's email is refused, so no password can be attached to that account. TC-4.6.2 and TC-1.4.1 check this against the real pool."
+  findings:
+    - id: F-1
+      severity: minor
+      about: "PreSignUpHandler.kt:90-99"
+      text: "When the pool call fails or the event has no pool id, a password sign-up is refused with PROVIDER_SIGN_IN_REFUSED_MESSAGE (\"This provider sign-in is not accepted.\"), and the log line reads 'error'. The client maps this to Unexpected, the catch-all of SA-2, so users see nothing wrong. But the message names a provider sign-in for a password sign-up, which misleads anyone reading Cognito's answer or the logs. Failing closed is the right choice: failing open would break BR-3 while the pool is throttled."
+      suggestion: "Use a neutral constant for the password sign-up error, for example 'This sign-up is not accepted.', in a later change to this file."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "PreSignUpHandler.kt:102; ARCH-004 D-3 logged cases"
+      text: "A password sign-up that is refused logs 'refused-exists'. D-3 names the logged cases only for provider sign-ins, and this new name is not listed under Other choices (SA-7). A refusal because the account is disabled also logs 'refused-exists', not 'refused-disabled', so the log can't tell the two causes apart."
+      suggestion: "List the case name under Other choices, so the next ARCH-004 version can name it. Consider logging 'refused-disabled' for a disabled match."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "PreSignUpHandler.kt:72-74 (the else branch)"
+      text: "The else branch handles every trigger source that is not PreSignUp_ExternalProvider, so PreSignUp_AdminCreateUser now runs the lookup as well. No product flow and no acceptance-test helper in tests/acceptance/src uses AdminCreateUser, so no behaviour changes today."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "Trigger latency (ARCH-004 §13; FLC-084)"
+      text: "Every password sign-up now makes one ListUsers call inside Cognito's 5-second trigger limit. Before, only provider sign-ins did. The client is built at start-up and the function has 1769 MB. The post-deployment CP-001 sign-up cases and TC-4.6.2 will show whether a cold start stays within the limit."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-3.4.1, TC-3.4.2, TC-4.6.2, TC-4.7.1, TC-1.4.1"
+      text: "All five are integration cases. They run after deployment (TC-3.4.x only in the dev-destructive job, with ACCEPTANCE_DEV_DESTRUCTIVE=true), not in the pull-request pipeline. They are proven by reading the tests; their results come after merge. TC-4.7.1 also pins ARCH-004 §13 (6). TC-3.4.1 bills 1 new Cognito user per run, as ARCH-004 §11.2 / D-8 plans."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

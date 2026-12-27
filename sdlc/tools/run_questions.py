@@ -318,6 +318,10 @@ def _outside_blockers(task):
         for ref in e.get('resolves_questions') or []:
             flcs.setdefault(str(ref).split('/')[-1] if str(ref).startswith(PLAN_ID + '/') else str(ref),
                             []).append((fid, e.get('status')))
+    from run_flc import _flc_is_done   # it imports this module
+    for r in (load_state(task) or {}).get('flcs') or []:   # done on the protected branch, before the checkout has pulled it
+        if r.get('status') == 'merged' and _flc_is_done(r['id']):
+            flcs.setdefault(r['question'], []).append((r['id'], 'done'))
     out = []
     for qid, q in latest.items():
         # answered still blocks: the answer says what to change, and only the done record makes it (TASK-41's Q-4). One

@@ -190,6 +190,8 @@
 					"$(inherited)",
 					"-framework",
 					App,
+					"-framework",
+					AuthenticationServices,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.tbgardner.fitness;
 				PRODUCT_NAME = FitnessTracker;
@@ -220,6 +222,8 @@
 					"$(inherited)",
 					"-framework",
 					App,
+					"-framework",
+					AuthenticationServices,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.tbgardner.fitness;
 				PRODUCT_NAME = FitnessTracker;

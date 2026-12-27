@@ -1,0 +1,111 @@
+id: REV-TASK-30-r2
+type: review
+task: PLAN-004/TASK-30
+change_request: "pull request #898"
+commit: "efef000bbe41b7f44053d39a3550d0bae60f1a78"
+round: 2
+date: 2026-12-27
+packet: "60d47afc10462cf92e423393f6a8ac6ff266a486e23ddfce73bcd6610f912b64"
+agents:
+  author: "coder@7 (Claude Agent SDK / Claude)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Android and web builds; CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # pr-pipeline success; TC-6.3.2, TC-6.5.1, TC-7.2.1 are integration cases, run by the post-deployment job
+  contract: pass
+  security_scan: pass      # Kotlin lint; workflows and release scripts
+  scope: pass              # COMP-6 backend deletion/federation/api, infra/lib/service, infra/test/service; COMP-4 inbound-federation.ts; backend/build.gradle.kts; one harness fix (NewUserAccounts.kt)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-6.AC-3
+      verdict: met
+      evidence:
+        - "deletion/RequestAccountDeletion.kt:96-98: apple.end, then start with Apple's id, then the 202 with ending.removed"
+        - "deletion/AppleAccess.kt:63-95 work(): find the id (AP-6), read the token, revoke, delete the token item; AppleRevokeClient.kt AppleApiRevoker: ES256 client secret, /auth/revoke, only 200 is removed"
+        - "deletion/DeleteAccount.kt invoke(): the token item is deleted again before profile, partition and account (token → profile → all → account), retried by Lambda"
+        - "Tests: RequestAccountDeletionContractTest.anAppleAccountWhoseAccessAppleEndedIsAnsweredTrueAndTheTokenIsDeletedBeforeTheAccountIsDisabled; DeletionUsageTest.theDeletionFunctionDeletesAppleTokenItemOfTheAccountFirstAndAgainWhenRetried; AccountDeletionTest.tst_004_tc_6_3_2_…"
+    - id: CP-004/US-6.AC-5
+      verdict: met
+      evidence:
+        - "AppleAccess.kt:47-60 end(): a timeout or any exception gives AppleEnding(false, fallback). work() turns every step's failure into not removed, and the deletion always starts (RequestAccountDeletion.kt:97)"
+        - "Tests: RequestAccountDeletionContractTest.anAppleAccountWhoseAccessAppleDidNotEndIsDeletedAnywayAndAnsweredFalse, …WithNoStoredToken…, …WhoseAppleIdentityCouldNotBeRead…; AppleAccessEndingTest.aStepThatTakesTooLongIsNotRemovedAndKeepsTheIdThatTheUserNameGives; AccountDeletionTest.tst_004_tc_6_5_1_…"
+    - id: CP-004/US-7.AC-2
+      verdict: met
+      evidence:
+        - "RequestAccountDeletion.kt:93: only the confirmation word is read (D-5). Apple's id comes from identities or the user name, never the email (AppleAccess.kt appleUserIdOf, appleUserIdOfUserName)"
+        - "AccountDeletionTest.tst_004_tc_7_2_1_aHiddenEmailAccountIsDeletedWithOnlyDelete"
+  test_cases:
+    - id: TC-6.3.2
+      verdict: proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_6_3_2_afterDeletionFiareNoLongerStoresARefreshTokenForTheAppleAccount: integration level, the case's Apple account with a seeded token. It asserts no APPLETOKEN item is left. Not edited by this change; it runs through the harness fix. Run by the post-deployment job."
+    - id: TC-6.5.1
+      verdict: proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_6_5_1_theAccountIsDeletedAnywayWhenAppleDoesNotAcceptTheEndOfAccess: FakeAppleAccessRevoker(NOT_REMOVED). It asserts the account and data are gone and appleAccessRemoved is false. The message is proven at ui level (SA-5). Not edited. Run by the post-deployment job."
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_7_2_1_aHiddenEmailAccountIsDeletedWithOnlyDelete: a hidden-email account, only DELETE typed. It asserts the deletion completes, Apple is asked, and no token item is left. Not edited. Run by the post-deployment job."
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "AppleAccessRevoker interface (AppleAccess.kt:19); it runs before disable and start (RequestAccountDeletion.kt:96-97); 200 is removed, anything else is not removed, and nothing stops the deletion"
+        - "'Deleted with the account in both cases': the API path deletes the item (AppleAccess.kt:81-86); the deletion function deletes it again, taking the id from the payload or from AdminGetUser, and throws on failure so Lambda retries and the dead-letter queue catches it (DeleteAccount.kt invoke; AccountDeletionHandler.kt productionDeleteAccount)"
+        - "No token, secret or id is logged: AppleAccessEndingTest.theLogHoldsNeitherTheTokenNorAnId, AppleApiRevokerTest.noTokenSecretOrKeyIsLogged; AccountDeletionHandler throws with no message"
+    - id: D-5
+      verdict: met
+      evidence: ["RequestAccountDeletion.kt:93 isDeletionConfirmed unchanged; RequestAccountDeletionContractTest.theWordIsAcceptedInAnyCapitalisation"]
+    - id: AP-6
+      verdict: met
+      evidence:
+        - "AppleAccess.kt CognitoAppleIdentities: AdminGetUser, identities attribute. Used by the API function (ApiHandler.kt) and by the deletion function when the payload has no Apple id (AccountDeletionHandler.kt). UserNotFoundException means skip; every other error throws"
+        - "DeletionUsageTest.aLinkedAccountWithNoIdInThePayloadStillHasItsTokenItemDeletedFirst, aFailedIdentityReadThrowsAndDeletesNeitherTheDataNorTheAccount, aRepeatedRunAfterTheAccountIsGoneDoesNotFail"
+    - id: AP-7
+      verdict: met
+      evidence: ["AccountDeletionHandler.kt TestProviderDeletions, dev only by COUNT_TEST_PROVIDER_DELETIONS; account-deletion-function.ts grantApple dev PutItem on TESTPROVIDER#*; DeletionUsageTest; account-deletion.test.ts 'counts / does not count'"]
+    - id: "ARCH-004 §9 (IAM)"
+      verdict: met
+      evidence:
+        - "fitness-stack.ts:147 (FLC-087): one statement with AdminDeleteUser and AdminGetUser on the pool. account-deletion-function.ts grantApple: the secret by name and GetItem on APPLETOKEN#*, with no extra Cognito statement"
+        - "account-deletion.test.ts: the exact action list, exactly one AdminGetUser statement on the pool's logical id with no '*', leading-key conditions, the secret by name; api-stack.test.ts: the secret by name"
+  findings:
+    - id: F-8
+      severity: note
+      about: "backend/.../deletion/AppleAccess.kt:47-60"
+      text: >-
+        After the time budget, task.cancel(true) interrupts the worker thread, but a revoke or DeleteItem already in progress can still finish after
+        the 202 answers "not removed". The worst outcome is that Apple's access did end while the app says it did not. This is harmless
+        (the user is shown the Apple settings hint) and the token is deleted either way.
+      suggestion: ""
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "tests/acceptance/.../support/NewUserAccounts.kt (harness fix)"
+      text: >-
+        The harness runs DeleteAccount with its two-argument constructor, so the integration cases prove only the API path's deletion of the token item,
+        not the deletion function's second deletion. The deletion function's deletion is proven at unit level (DeletionUsageTest). The harness doesn't make
+        any case easier than it states: the token item is really deleted in dev and the case checks that it is gone. No test, data or assertion changed.
+      suggestion: ""
+      waits_on: null
+    - id: F-10
+      severity: note
+      about: "backend/.../deletion/DeleteAccount.kt (AppleTokenRemover KDoc)"
+      text: "The KDoc cites 'AP-8' for the token item. That is the right access pattern of ARCH-004, but ARCH-004 isn't named, while the class's other comments cite DES-001 AP-8. It reads ambiguously."
+      suggestion: "Write 'ARCH-004 AP-8'."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]

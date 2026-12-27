@@ -71,13 +71,15 @@ fun interface DeletionStarter {
  * `AccountDeletionRequest`, the old `confirmEmail` body included, is 422 `VALIDATION_ERROR`. The email is not read. A repeated
  * request, with a token that is still valid, starts the deletion again, which is harmless.
  *
- * The answer is `{"appleAccessRemoved": false}` until the task that ends an Apple account's access (PLAN-004/TASK-30) adds the
- * revoker and with it the real value; no Apple access is ended here, so the value is not true (SA-3).
+ * Before it disables the account, it ends Fiare's access in the user's Apple account (ARCH-004 D-6, [AppleAccessEnding]), which never
+ * stops the deletion. The answer is `{"appleAccessRemoved": <true or false>}`: false only for an Apple account whose access Apple did
+ * not end. With no [apple] (the acceptance stand-in) no account is an Apple account.
  */
 class RequestAccountDeletion(
     private val disabler: AccountDisabler,
     private val starter: DeletionStarter,
     private val log: (String) -> Unit = ::println,
+    private val apple: AppleAccessEnding = AppleAccessEnding.NONE,
 ) {
     /**
      * The constructor from before ARCH-004 D-5, kept only so that the acceptance stand-in (tests/acceptance-helper, COMP-11) still
@@ -91,13 +93,14 @@ class RequestAccountDeletion(
         if (!isDeletionConfirmed(confirmation)) {
             throw ApiError(422, ErrorCode.CONFIRMATION_MISMATCH, INVALID_INPUT_MESSAGE, "$.confirmation")
         }
-        start(request.caller)
-        jsonResponse(202, AccountDeletionAcceptedDto.serializer(), AccountDeletionAcceptedDto(appleAccessRemoved = false))
+        val ending = apple.end(request.caller.username)
+        start(request.caller, ending.appleUserId)
+        jsonResponse(202, AccountDeletionAcceptedDto.serializer(), AccountDeletionAcceptedDto(ending.removed))
     }
 
-    private fun start(caller: Caller) {
+    private fun start(caller: Caller, appleUserId: String?) {
         disabler.disable(caller.username)
-        val deletion = AccountDeletion(caller.userId, caller.username)
+        val deletion = AccountDeletion(caller.userId, caller.username, appleUserId)
         try {
             starter.start(deletion)
         } catch (e: Exception) {

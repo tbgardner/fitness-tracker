@@ -29,7 +29,7 @@ class PrivacyNoticeAcceptTest {
     private val account = FixedProviderAccount.NEW_PROVIDER1
 
     @Test
-    fun tst_004_tc_5_3_1_acceptingTheNoticeOfAGoogleProviderAccountRecordsItsVersion() = runBlocking {
+    fun tst_004_tc_5_3_1_acceptingTheNoticeOfAGoogleProviderAccountRecordsItsVersion(): Unit = runBlocking {
         withTimeout(10.minutes) {
             // Given the notice step of a new Google provider account, showing privacy-notice version V
             account.resetToNoticeStep()

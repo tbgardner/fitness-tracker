@@ -30,6 +30,13 @@ describe.each(['dev', 'prod'] as const)('account deletion in the %s stack', (env
     expect(JSON.stringify(permissions)).not.toContain(logicalId(stack.accountDeletion.alias));
   });
 
+  // ARCH-004 AP-7: only the dev function counts the deletion of a stand-in user.
+  test(`${environmentName === 'dev' ? 'counts' : 'does not count'} the deletion of a stand-in user`, () => {
+    const properties = template.findResources('AWS::Lambda::Function')[logicalId(stack.accountDeletion.function)].Properties;
+    if (environmentName === 'dev') expect(properties.Environment.Variables.COUNT_TEST_PROVIDER_DELETIONS).toBe('true');
+    else expect(properties.Environment.Variables).not.toHaveProperty('COUNT_TEST_PROVIDER_DELETIONS');
+  });
+
   test("its policy allows only deleting from and querying this stack's table, and deleting an account of its pool", () => {
     const roleId = logicalId(stack.accountDeletion.function.role!);
     const statements: Array<{ Action: string | string[]; Resource: unknown }> = Object.values(
@@ -39,14 +46,36 @@ describe.each(['dev', 'prod'] as const)('account deletion in the %s stack', (env
       .flatMap((p) => p.Properties.PolicyDocument.Statement);
     expect(statements.flatMap((s) => [s.Action].flat()).sort()).toEqual([
       'cognito-idp:AdminDeleteUser',
+      // ARCH-004 §9 (Q-TASK-30-2): Apple's id when the API function could not find it.
+      'cognito-idp:AdminGetUser',
       'dynamodb:BatchWriteItem',
       'dynamodb:DeleteItem',
+      // ARCH-004 §9: GetItem on Apple's token items, and in dev PutItem on the stand-in's count (AP-7).
+      'dynamodb:GetItem',
+      ...(stack.testProvider ? ['dynamodb:PutItem'] : []),
       'dynamodb:Query',
+      // The revoker's read of the Apple key (ARCH-004 D-6, §9).
+      'secretsmanager:DescribeSecret',
+      'secretsmanager:GetSecretValue',
       // The on-failure destination (DES-001 §9 "Failed account deletions").
       'sqs:GetQueueAttributes',
       'sqs:GetQueueUrl',
       'sqs:SendMessage',
     ]);
+    // By role, key and secret (ARCH-004 §9): GetItem only on the leading key APPLETOKEN#*, PutItem only on TESTPROVIDER#* (dev only),
+    // and the Apple key by name.
+    const conditioned = (action: string) => statements.filter((s) => s.Action === action).map((s) => (s as { Condition?: unknown }).Condition);
+    expect(conditioned('dynamodb:GetItem')).toEqual([{ 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['APPLETOKEN#*'] } }]);
+    expect(conditioned('dynamodb:PutItem')).toEqual(
+      stack.testProvider ? [{ 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['TESTPROVIDER#*'] } }] : [],
+    );
+    const getUser = statements.filter((s) => [s.Action].flat().includes('cognito-idp:AdminGetUser'));
+    expect(getUser).toHaveLength(1);
+    expect(JSON.stringify(getUser[0].Resource)).toContain(logicalId(stack.identity.userPool));
+    expect(JSON.stringify(getUser[0].Resource)).not.toContain('"*"');
+    const secrets = statements.filter((s) => JSON.stringify(s.Action).includes('secretsmanager:'));
+    expect(JSON.stringify(secrets.map((s) => s.Resource))).toContain(':secret:fiare/identity/apple-');
+    expect(JSON.stringify(secrets.map((s) => s.Resource))).not.toContain('"*"');
     const tables = JSON.stringify(statements.filter((s) => JSON.stringify(s.Action).includes('dynamodb:')).map((s) => s.Resource));
     expect(tables).toContain(logicalId(stack.table.table));
     expect(tables).not.toContain('"*"');

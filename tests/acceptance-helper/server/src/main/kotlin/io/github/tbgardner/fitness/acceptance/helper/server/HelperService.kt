@@ -6,6 +6,8 @@ import io.github.tbgardner.fitness.acceptance.helper.HelperProtocol
 import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
 import io.github.tbgardner.fitness.acceptance.helper.HelperResponse
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
+import io.github.tbgardner.fitness.acceptance.helper.ProviderAccount
+import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
 import io.github.tbgardner.fitness.acceptance.helper.StoredCode
 
 /** The dev code catcher's table (DES-001 §10), read with dynamodb:Query only. */
@@ -20,6 +22,9 @@ interface UserPoolAdmin {
 
     /** False when there was no account. */
     fun delete(email: String): Boolean
+
+    /** Whether the pool has the user [username] (`TestGoogle_<id>`, `TestApple_<id>`; FLC-080). Reads only. */
+    fun exists(username: String): Boolean
 }
 
 /** Logs a workout through the HTTP API as the test user (FLC-004). Returns the new workout's id. */
@@ -28,11 +33,20 @@ fun interface WorkoutLogger {
 }
 
 /**
- * Removes a fixed test account's data except its profile (FLC-046): in dev the items of its partition in the data table, in the
+ * Removes a fixed test account's data except its profile (FLC-046; the account by its user name: the email, or a provider account's
+ * `TestGoogle_<id>` or `TestApple_<id>`, FLC-077): in dev the items of its partition in the data table, in the
  * stand-in its in-memory data. Returns how many items were removed; 0 when the account has none, or no account.
  */
 fun interface UserDataReset {
     fun reset(email: String): Int
+}
+
+/**
+ * Resets the provider user [username] (`TestGoogle_<id>`, `TestApple_<id>`) to "not accepted" (FLC-077, ARCH-004 D-8): its accepted
+ * privacy-notice version and its profile go, the user stays. Returns how many of the two were removed; 0 when there is no such user.
+ */
+fun interface ProviderNoticeReset {
+    fun reset(username: String): Int
 }
 
 /**
@@ -68,6 +82,9 @@ class HelperService(
     private val userData: UserDataReset? = null,
     private val fixedAccounts: FixedAccountPreparer? = null,
     private val signUps: SignUpCount? = null,
+    /** The access code of the stand-in provider's page (ARCH-004 D-8); null where there is none. */
+    private val providerAccessCode: (() -> String)? = null,
+    private val providerNotice: ProviderNoticeReset? = null,
 ) {
     fun handle(request: HelperRequest): HelperResponse = when (request.op) {
         HelperProtocol.OP_PING -> HelperResponse(ok = true)
@@ -126,7 +143,39 @@ class HelperService(
             val count = signUps ?: return HelperResponse(ok = false, error = "signUpsThisMonth is not configured")
             HelperResponse(ok = true, count = count.thisMonth())
         }
+        HelperProtocol.OP_TEST_PROVIDER_ACCESS_CODE -> {
+            val read = providerAccessCode ?: return HelperResponse(ok = false, error = "testProviderAccessCode is not configured")
+            HelperResponse(ok = true, code = read())
+        }
+        HelperProtocol.OP_RESET_PROVIDER_NOTICE -> withProviderAccount(request, ProviderAccounts.noticeStep) { username ->
+            val reset = providerNotice
+                ?: return@withProviderAccount HelperResponse(ok = false, error = "resetProviderNotice is not configured")
+            HelperResponse(ok = true, removed = reset.reset(username))
+        }
+        HelperProtocol.OP_RESET_PROVIDER_USER_DATA -> withProviderAccount(request, ProviderAccounts.userDataReset) { username ->
+            val reset = userData
+                ?: return@withProviderAccount HelperResponse(ok = false, error = "resetProviderUserData is not configured")
+            HelperResponse(ok = true, removed = reset.reset(username))
+        }
+        HelperProtocol.OP_PROVIDER_USER_EXISTS -> withProviderAccount(request, ProviderAccounts.newUsers) { username ->
+            HelperResponse(ok = true, exists = users.exists(username))
+        }
         else -> HelperResponse(ok = false, error = "unknown operation")
+    }
+
+    /**
+     * FLC-077, FLC-078, FLC-080: only the [accepted] accounts of the operation, matched by provider and account id together; [action] gets the
+     * user name.
+     */
+    private inline fun withProviderAccount(
+        request: HelperRequest,
+        accepted: List<ProviderAccount>,
+        action: (String) -> HelperResponse,
+    ): HelperResponse {
+        val account = accepted.firstOrNull {
+            it.provider.identityProvider == request.provider && it.accountId() == request.accountId
+        } ?: return HelperResponse(ok = false, error = "${request.op} does not accept this provider account")
+        return action(account.userName)
     }
 
     private inline fun withTestUser(request: HelperRequest, action: (String) -> HelperResponse): HelperResponse {

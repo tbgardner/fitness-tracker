@@ -1,0 +1,59 @@
+id: GATE-FLC-079-v1-r2
+type: gate
+artifact: FLC-079
+version: 1
+part: null
+round: 2
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
+author: fastlane@3
+outcome: approve
+summary: 'Second reviewer (hands-off mode). I checked the record against the Fast lane rules, fastlane@3 and its template,
+  and judged the diff (git diff origin/main...HEAD) on my own against ARCH-004 D-3 case 2, D-4, D-8, §9, §11.2, infra/lib/test-role.ts,
+  infra/lib/identity/fitness-user-pool.ts and TST-004 TC-5.3.1. Security: only PreSignUp_ExternalProvider events named TestApple_
+  or TestGoogle_ (Google with email_verified "true") pass. Cognito sets the trigger source and names provider users after
+  their provider, and only the dev pool has those providers. Real providers stay refused, and password and admin sign-ups
+  still need a version. Nothing personal is logged. Existing tests: TC-5.3.1 changes only its return type (Unit). profileItem''s
+  Query on the full key with a consistent read returns the same item, and the test role has Query. The new guard skips the
+  new-user cases outside dev-destructive, as D-8 and §11.2 ask. No assertion, given or then changes, so no test checks less.
+  No stored data is deleted or migrated, and no cost, account or secret is added. I ran it here: PreSignUpHandlerTest passes
+  9/9 and the integration level compiles. Approved.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: NewUserAccounts.kt requireRoom; PLAN-004/TASK-38
+  text: 'With the guard, TC-6.3.2, TC-6.5.1 and TC-7.2.1 are skipped in every post-deployment run. The guard throws AssumptionViolatedException
+    before any AWS call: the body calls only ProviderApp() and FakeAppleAccessRevoker before it. Until TASK-38''s dev-destructive
+    job sets ACCEPTANCE_DEV_DESTRUCTIVE=true, these cases run nowhere. That matches D-8 ("not in the deploy job") and §11.2,
+    and none of them passed before (they stopped in their Given). Their assertions are unchanged, so this is not a test that
+    checks less. The record''s follow-up already names it.
+
+    '
+  fix: None in this record. TASK-38 sets the variable, and TASK-30's gate requires the cases from that job.
+- id: G-2
+  severity: note
+  where: PreSignUpHandler.kt, removed companion check()
+  text: 'The public PreSignUpHandler.check(eventJson) is gone. A search of backend/, tests/ and infra/ finds no other caller,
+    and the existing unit tests still pass through handleRequest, unchanged.
+
+    '
+  fix: None needed.
+earlier_findings:
+- id: GATE-FLC-079-v1-r1/G-1
+  resolved: false
+  evidence: 'Minor, left on purpose for PLAN-004/TASK-27 (test prefixes only in a stack with the stand-in). I agree that prod
+    can''t reach it: the prod pool has no TestApple or TestGoogle provider, D-8''s CDK test checks that, and non-provider
+    trigger sources still need a version (aPasswordSignUpNamedLikeAStandInAccountStillNeedsThePrivacyVersion).'
+- id: GATE-FLC-079-v1-r1/G-2
+  resolved: false
+  evidence: 'Minor, for TASK-27: the log says new and rejected, not D-3''s case names. It names no email or provider id, which
+    the unit test checks for ''lifter''.'
+- id: GATE-FLC-079-v1-r1/G-3
+  resolved: true
+  evidence: Note only. TC-4.6.2 will now fail on D-3 case 1 until TASK-27. That counts as 'fail for another reason' under
+    the DoD and stays within §11.2.
+needs_human: null

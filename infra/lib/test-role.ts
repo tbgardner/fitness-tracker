@@ -55,6 +55,8 @@ export interface TestRoleProps {
  * - read the stand-in provider's secret (`secretsmanager:GetSecretValue`), for its access code (ARCH-004 D-8).
  * - dev only (ARCH-004 §9, D-8): `cognito-idp:AdminDeleteUserAttributes` on the dev user pool and `dynamodb:DeleteItem` on the dev
  *   data table, to reset a fixed provider account to "not accepted" (removes `custom:privacy_version` and the profile item).
+ * - dev only, ARCH-004 §9: `dynamodb:PutItem` on the dev data table, limited to the leading key `APPLETOKEN#*`, to run the inbound
+ *   federation trigger in the test JVM for TC-1.5.2 and TC-6.3.2 (FLC-085).
  * No managed policies; nothing else.
  */
 export class TestRole extends Construct {
@@ -102,6 +104,14 @@ export class TestRole extends Construct {
               effect: Effect.ALLOW,
               actions: ['dynamodb:Query', 'dynamodb:BatchWriteItem', 'dynamodb:DeleteItem'],
               resources: [props.dataTable.tableArn],
+            }),
+            // The condition of the inbound federation trigger's own role (ARCH-004 §9, PLAN-004/TASK-29).
+            new PolicyStatement({
+              sid: 'StoreAppleTokenForTriggerCase',
+              effect: Effect.ALLOW,
+              actions: ['dynamodb:PutItem'],
+              resources: [props.dataTable.tableArn],
+              conditions: { 'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['APPLETOKEN#*'] } },
             }),
             ...(props.testProviderSecret
               ? [

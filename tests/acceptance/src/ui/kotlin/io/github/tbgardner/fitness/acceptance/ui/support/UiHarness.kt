@@ -35,6 +35,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tbgardner.fitness.app.App
+import io.github.tbgardner.fitness.app.auth.ProviderSignInLauncher
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.allStringResources
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -164,7 +165,11 @@ internal fun AppWindow(
     }
 }
 
-/** The one place that calls the app root; it passes `allowWide` (D-4) and, when a test gives one, the draft store (ARCH-005 D-5). */
+/**
+ * The one place that calls the app root; it passes `allowWide` (D-4), when a test gives one the draft store (ARCH-005 D-5), and for a
+ * [FakeCognitoClient] its provider call (PLAN-004/TASK-20, SA-6: before, every press on a provider button failed, whatever outcome
+ * the test set).
+ */
 @Composable
 private fun AppUnderTest(
     cognito: CognitoClient,
@@ -182,6 +187,7 @@ private fun AppUnderTest(
         timeZone = timeZone ?: TimeZone.currentSystemDefault(),
         allowWide = allowWide,
         draftStore = store,
+        providerSignIn = (cognito as? FakeCognitoClient)?.providerSignIn ?: ProviderSignInLauncher.Unavailable,
     )
 }
 

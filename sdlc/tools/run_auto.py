@@ -14,6 +14,7 @@ from run_questions import _outside_blockers
 from run_flc import _flc_waits, _flcs
 from run_task import _step
 from run_handsoff import digest_change, hands_off_next, notify
+from run_worktrees import kept_lines, leftovers, owes_records, start_blockers
 from sdlc_lib import consolidation, dropped_tasks
 
 
@@ -539,6 +540,9 @@ def _auto_tasks(brief, pid):
     plan = yaml.safe_load(open(path, encoding='utf-8'))
     tasks = {t['id']: t for t in plan['tasks']}
     merged = merged_tasks(plan, path)
+    owed = [t for t in owes_records(pid, tasks) if t in merged]   # a reverted merge owes none
+    if owed:   # merged by hand (`merge --approve`): `task` takes it from there to its records (L-087)
+        return ('run', f'{pid}/{owed[0]}: its records', ['task', owed[0]], {}, env)
     if not _started(pid, merged):
         waits = _planning_stop(brief, pid)
         if waits:
@@ -598,8 +602,22 @@ def _auto_tasks(brief, pid):
                                          for c in platform().list_change_requests()):
         return ('run', f'retire {len(folders)} Brief folder(s) and {len(records)} fast-lane record(s) the feature folders '
                        f'own', ['retire'], {})
+    gone, kept = leftovers(pid, merged | dropped_tasks(ROOT, pid), plan.get('version'))
+    if gone:
+        return ('run', f'{pid}: remove what its tasks left in this checkout', ['cleanup'], {}, env)
     return ('stop', f'every milestone of {pid} is accepted: {brief} is delivered.',
-            [f'digest: {_digest_count(brief)} entries to confirm (`sdlc/run digest {brief}`)'], None, True)
+            kept_lines(kept) + [f'digest: {_digest_count(brief)} entries to confirm (`sdlc/run digest {brief}`)'], None, True)
+
+
+def _start_blockers(brief):
+    """What stands in the way of the Brief's agent tasks that have not started, once it has a Plan."""
+    pid = (_chain(brief).get('PLAN') or [None])[0]
+    if not pid:
+        return []
+    path = _artifact_file(pid)
+    plan = yaml.safe_load(open(path, encoding='utf-8'))
+    over = merged_tasks(plan, path) | dropped_tasks(ROOT, pid)
+    return start_blockers(pid, [t['id'] for t in plan['tasks'] if t.get('executor') != 'human' and t['id'] not in over])
 
 
 def _last_report(text):
@@ -676,11 +694,17 @@ def cmd_auto(a):
         report(f'auto — {a.brief}: {done}', found=(found or []) + [f'log: {os.path.relpath(log_path, ROOT)}',
                                                                     f'digest: {_digest_count(a.brief)} to confirm'],
                nxt=nxt, waiting='you' if not ok else None, ok=ok)
+    checked = False
     while True:
         p = sh(['git', 'pull', '--ff-only', '--quiet', REMOTE, BASE], check=False)
         if p.returncode != 0:
             stop(f'`git pull` failed on {BASE}: ' + (p.stderr or p.stdout).strip()[:300],
                  nxt='make the checkout pullable (commit or stash local changes), then run it again')
+        blocked = [] if checked else _start_blockers(a.brief)
+        checked = True
+        if blocked:   # now, while someone is here, not one task at a time during the run (L-087)
+            stop('leftovers of earlier work stand in the way of its tasks.', blocked,
+                 f'save or delete what they hold (`git worktree remove <folder>`, `git branch -D <branch>`), then `sdlc/run auto {a.brief}`')
         nx = _auto_next(a.brief)
         if nx[0] == 'stop':
             _, done, found, nxt, *ok = nx + ()

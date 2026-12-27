@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
@@ -77,12 +78,23 @@ fun ComposeUiTest.field(label: String): SemanticsNodeInteraction =
 
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.enter(label: String, value: String) {
-    field(label).performTextInput(value)
+    field(label).scrollIntoView().performTextInput(value)
+}
+
+/**
+ * Scrolls the node into view when it sits in a scrolling screen: with the provider buttons above the form (PLAN-004/TASK-19) the
+ * login screen is taller than the short windows some cases use (360 dp), and a click on a node outside the window never reaches
+ * it. A node that has no scrolling parent, or is already in view, is left as it is.
+ */
+@OptIn(ExperimentalTestApi::class)
+private fun SemanticsNodeInteraction.scrollIntoView(): SemanticsNodeInteraction {
+    runCatching { performScrollTo() }
+    return this
 }
 
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.click(text: String) {
-    button(text).performClick()
+    button(text).scrollIntoView().performClick()
     waitForIdle()
     scanAccessibility()
 }

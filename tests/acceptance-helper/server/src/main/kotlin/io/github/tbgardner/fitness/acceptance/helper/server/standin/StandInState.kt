@@ -17,7 +17,7 @@ class StandInUser(
     val username: String,
     val userId: String = UUID.randomUUID().toString(),
     var password: String,
-    val privacyVersion: String?,
+    var privacyVersion: String?,
     val createdAt: Instant = Instant.now(),
 ) {
     var confirmed = false
@@ -69,6 +69,12 @@ class StandInState :
         return true
     }
 
+    /** FLC-077: the user has not accepted the privacy notice any more. False when there was no version, or no user. */
+    @Synchronized fun removePrivacyVersion(username: String): Boolean {
+        val user = user(username) ?: return false
+        return (user.privacyVersion != null).also { user.privacyVersion = null }
+    }
+
     /** A new 6-digit code for [email], stored as the code catcher stores it (kind and a strictly increasing instant). */
     @Synchronized fun issueCode(email: String, kind: CodeKind): String {
         val code = random.nextInt(1_000_000).toString().padStart(6, '0')
@@ -92,6 +98,8 @@ class StandInState :
     }
 
     override fun delete(email: String): Boolean = remove(email)
+
+    override fun exists(username: String): Boolean = user(username) != null
 
     @Synchronized fun newRefreshToken(username: String): String = UUID.randomUUID().toString().replace(
         "-",

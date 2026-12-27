@@ -411,7 +411,7 @@ entries:
 - id: D-31
   at: '2026-12-26T18:05:35Z'
   kind: gate_approval
-  subject: FLC-076 v1
+  subject: FLC-089 v1
   text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, hands-off mode. I judged the record and
     its change (git diff origin/epic/BRF-005...HEAD) on my own, against conventions §6 Fast lane, the template and the fast-lane
     card. I looked hardest at the existing smoke test it changes. The diff touches only the record and DraftHarnessSmokeTest.kt
@@ -420,7 +420,7 @@ entries:
     The third start, option (i), is agent setup between blocks: it changes no assertion and no shared helper. There is no
     cost, account, secret, identity, permission or production change, and no stored user data is touched; store.clear acts
     on the test''s in-memory store. Approve.'
-  link: sdlc/reviews/gates/FLC-076-v1-r2.yaml
+  link: sdlc/reviews/gates/FLC-089-v1-r2.yaml
   status: confirmed
   risk: changed tests
   task: TASK-29
@@ -429,12 +429,12 @@ entries:
 - id: D-32
   at: '2026-12-26T18:12:11Z'
   kind: flc_done
-  subject: FLC-076
+  subject: FLC-089
   text: 'marked done by the autonomous run; nobody confirmed its definition of done: The smoke test passes on epic/BRF-005
     without TASK-29''s work; With TASK-29''s work, the smoke test failed before the change and passes after it; No assertion
     of the smoke test is changed or removed; Lint and sdlc validators pass; With this change merged into TASK-29''s branch,
     :acceptance:wasmJsBrowserTest passes the smoke test there; Q-TASK-29-1 is closed on PLAN-005/TASK-29''s change request
-    as resolved by FLC-076'
+    as resolved by FLC-089'
   link: '#884 merged (3dfe32f)'
   status: confirmed
   by: Tiberiu Gradinariu
@@ -501,9 +501,9 @@ entries:
 - id: D-37
   at: '2026-12-26T19:46:31Z'
   kind: gate_approval
-  subject: FLC-077 v1
+  subject: FLC-090 v1
   text: 'approved by two AI reviewers in place of the tech_lead: Second reviewer, because the change touches an existing acceptance
-    test. I checked FLC-077 v1 again on my own against the Fast lane rules, the fastlane card and the gate table, with its
+    test. I checked FLC-090 v1 again on my own against the Fast lane rules, the fastlane card and the gate table, with its
     change (git diff origin/epic/BRF-005...HEAD: the record and one file, EditWorkoutUiTest.kt, in acceptance_tests). The
     diff is exactly the record''s `change`: one comment line and `- setOf("This workout has unsaved changes.", "Discard changes")`
     on editRepsMessages in tc_10_1_2. I compared the test with its approved case TST-001/TC-10.1.2 (given a saved workout;
@@ -511,7 +511,7 @@ entries:
     before: every assertion stays, and the subtraction removes only two texts that ARCH-005 §3.2 and UXD-005 §3/§5 require
     for any unsaved change to a saved workout, not messages of the save. The test checks no less. No security, stored-data,
     cost, account or secret impact. Approve.'
-  link: sdlc/reviews/gates/FLC-077-v1-r2.yaml
+  link: sdlc/reviews/gates/FLC-090-v1-r2.yaml
   status: confirmed
   risk: changed tests
   task: TASK-31
@@ -520,12 +520,12 @@ entries:
 - id: D-38
   at: '2026-12-26T19:51:32Z'
   kind: flc_done
-  subject: FLC-077
+  subject: FLC-090
   text: 'marked done by the autonomous run; nobody confirmed its definition of done: tc_10_1_2 passes on epic/BRF-005 without
     TASK-31''s work; With TASK-31''s work, tc_10_1_2 failed before the change and passes after it; No assertion of tc_10_1_2
     is changed or removed; Lint and sdlc validators pass; With this change merged into TASK-31''s branch, its agent reruns
     tc_10_1_2 together with its own cases, and tc_10_1_2 passes; Q-TASK-31-1 is closed on PLAN-005/TASK-31''s change request
-    as resolved by FLC-077'
+    as resolved by FLC-090'
   link: '#902 merged (da07237)'
   status: confirmed
   by: Tiberiu Gradinariu

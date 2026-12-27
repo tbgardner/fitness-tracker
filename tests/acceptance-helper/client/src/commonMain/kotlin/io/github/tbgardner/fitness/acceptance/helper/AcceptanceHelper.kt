@@ -109,6 +109,42 @@ class AcceptanceHelper(private val host: String = defaultHelperHost, private val
         return response.count ?: throw AcceptanceHelperException("no count in the response")
     }
 
+    /** The access code of the stand-in provider's page (ARCH-004 D-8). A secret: type it into the page, never print it. */
+    suspend fun testProviderAccessCode(): String {
+        val response = call(HelperRequest(HelperProtocol.OP_TEST_PROVIDER_ACCESS_CODE))
+        return response.code ?: throw AcceptanceHelperException("no access code in the response")
+    }
+
+    /**
+     * Resets the notice-step provider account [accountId] of [provider] to "not accepted" (FLC-077, ARCH-004 D-8), so its next sign-in
+     * meets the notice step: its accepted privacy-notice version and its profile go, the account stays. Returns how many of the two were
+     * removed; 0 when the account has no user yet. The helper refuses every account but [ProviderAccounts.noticeStep].
+     */
+    suspend fun resetProviderNotice(provider: StandInProvider, accountId: String): Int =
+        resetProvider(HelperProtocol.OP_RESET_PROVIDER_NOTICE, provider, accountId)
+
+    /**
+     * [resetUserData] for the provider account [accountId] of [provider] (FLC-077, FLC-078): removes its workouts and custom exercises,
+     * never the user. Returns how many items were removed; 0 when the account has no user yet. The helper refuses every account but
+     * [ProviderAccounts.userDataReset], which holds more accounts than [resetProviderNotice] accepts.
+     */
+    suspend fun resetProviderUserData(provider: StandInProvider, accountId: String): Int =
+        resetProvider(HelperProtocol.OP_RESET_PROVIDER_USER_DATA, provider, accountId)
+
+    /**
+     * Whether the new-user provider account [accountId] of [provider] has a user in the dev user pool (FLC-080, AdminGetUser). Read-only:
+     * it never deletes or changes the user. The helper refuses every account but [ProviderAccounts.newUsers].
+     */
+    suspend fun providerUserExists(provider: StandInProvider, accountId: String): Boolean {
+        val request = HelperRequest(HelperProtocol.OP_PROVIDER_USER_EXISTS, provider = provider.identityProvider, accountId = accountId)
+        return call(request).exists ?: throw AcceptanceHelperException("no result in the response")
+    }
+
+    private suspend fun resetProvider(op: String, provider: StandInProvider, accountId: String): Int {
+        val response = call(HelperRequest(op, provider = provider.identityProvider, accountId = accountId))
+        return response.removed ?: throw AcceptanceHelperException("no result in the response")
+    }
+
     private suspend fun call(request: HelperRequest): HelperResponse {
         val line = exchange(HelperProtocol.json.encodeToString(HelperRequest.serializer(), request))
         val response = HelperProtocol.json.decodeFromString(HelperResponse.serializer(), line)

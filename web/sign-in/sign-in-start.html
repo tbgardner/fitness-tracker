@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  The sign-in start page, served at /sign-in-start.html (ARCH-004 D-11, COMP-8). Every file in this folder is published.
+
+  Every provider sign-in begins here, so that Cognito's session cookie from an earlier sign-in is ended first:
+    1. The app opens this page with the parameters of the authorize address after `#` (they reach no server and no log).
+    2. The page keeps them in session storage, clears its address and goes to https://auth.<its host>/logout, which returns here.
+    3. The page takes the parameters out of session storage and goes to https://auth.<its host>/oauth2/authorize with them.
+  With nothing after `#` and nothing stored, it goes to the root address. Only the two fixed paths on `auth.` plus its own host
+  and only the parameter names of ARCH-004 §3.1 are ever used, so the page is no open redirect.
+  Each step replaces the history entry, so the back button returns to the app. The colours are those of UXD-004-theme.yaml.
+-->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Signing you in – Fiare</title>
+    <style>
+        html, body { height: 100%; margin: 0; }
+        body { display: flex; align-items: center; justify-content: center; background: #0E1013; color: #F2F4F5;
+               font: 400 1rem/1.4 Inter, system-ui, sans-serif; }
+        h1 { margin: 0; font: 700 2.5rem/1 "Barlow Condensed", Inter, system-ui, sans-serif; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+<h1>Signing you in</h1>
+<script>
+(function () {
+    var NAMES = ['response_type', 'client_id', 'redirect_uri', 'scope', 'identity_provider', 'state', 'code_challenge',
+        'code_challenge_method'];
+    var KEY = 'fiare.signInStart';
+    var authHost = 'auth.' + location.host;
+    var own = location.origin + location.pathname;
+
+    function keep(query) {
+        var found = [];
+        NAMES.forEach(function (name) {
+            var value = query.get(name);
+            if (value !== null) found.push([name, value]);
+        });
+        return found;
+    }
+    function encode(pairs) {
+        return pairs.map(function (pair) { return pair[0] + '=' + encodeURIComponent(pair[1]); }).join('&');
+    }
+    function stored() {
+        try {
+            var text = sessionStorage.getItem(KEY);
+            sessionStorage.removeItem(KEY);
+            var pairs = text ? JSON.parse(text) : [];
+            return Array.isArray(pairs) ? keep(new URLSearchParams(pairs)) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    var fromApp = keep(new URLSearchParams(location.hash.replace(/^#/, '')));
+    if (fromApp.length > 0) {
+        var client = fromApp.filter(function (pair) { return pair[0] === 'client_id'; })[0];
+        try { sessionStorage.setItem(KEY, JSON.stringify(fromApp)); } catch (e) { /* no storage: the root address below */ }
+        history.replaceState(null, '', location.pathname);
+        location.replace('https://' + authHost + '/logout?' + encode([['client_id', client ? client[1] : ''], ['logout_uri', own]]));
+        return;
+    }
+    var back = stored();
+    if (back.length > 0) {
+        location.replace('https://' + authHost + '/oauth2/authorize?' + encode(back));
+        return;
+    }
+    location.replace(location.origin + '/');
+})();
+</script>
+</body>
+</html>

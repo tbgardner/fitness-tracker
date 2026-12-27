@@ -29,7 +29,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * The confirmation of account deletion (CP-004/BR-6, ARCH-004 D-5): "Confirm deletion" can be pressed only once the user has typed
  * the word DELETE in any capitalisation, checked by the validator of COMP-1 that requestAccountDeletion uses too, and the text is
  * sent as typed. [accountEmail] is only shown. [onDeleted] is called when the API has accepted the
- * deletion. While the request runs it can't be left, so that its answer is not lost; after a failure the user can try again
+ * deletion, with the answer's `appleAccessRemoved` (CP-004/US-6.AC-5). While the request runs it can't be left, so that its answer is not lost; after a failure the user can try again
  * (DES-001 §9 "Failed account deletions": a repeated request is accepted).
  *
  * [warning] is the text of the warning, already loaded by the shell: on the web a text is fetched when first read, and a
@@ -43,7 +43,7 @@ internal fun DeleteAccountConfirmation(
     apiClient: FitnessApiClient,
     accountEmail: String,
     warning: String,
-    onDeleted: () -> Unit,
+    onDeleted: (appleAccessRemoved: Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
     var typed by remember { mutableStateOf("") }
@@ -57,8 +57,8 @@ internal fun DeleteAccountConfirmation(
         deleting = true
         scope.launch {
             try {
-                apiClient.requestAccountDeletion(AccountDeletionRequestDto(typed))
-                onDeleted()
+                val accepted = apiClient.requestAccountDeletion(AccountDeletionRequestDto(typed))
+                onDeleted(accepted.appleAccessRemoved)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {

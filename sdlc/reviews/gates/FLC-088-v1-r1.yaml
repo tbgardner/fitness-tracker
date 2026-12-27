@@ -1,0 +1,45 @@
+id: GATE-FLC-088-v1-r1
+type: gate
+artifact: FLC-088
+version: 1
+part: null
+round: 1
+date: 2026-12-27
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (sdlc/agents/fastlane.md)
+outcome: approve
+summary: 'I checked the record against Fast lane rules 1–7, the fast-lane card''s Musts and the template, and the change (git
+  diff origin/main...HEAD) against the record''s task.change, line by line. It is a maintenance record of the test driver
+  only: no artifact, case, timeout or app code changes, and it resolves PLAN-004/Q-TASK-33-903 the way the answer asked (the
+  test was found to be wrong). The diff touches only BlackboxApp.kt and FreshScreen.kt under tests/acceptance/src (acceptance_tests).
+  It adds a dropKeptScreen() call after each failed look in noticeStepOrSignedIn, and one right before the negative checks
+  in assertNotLoggedIn and assertLoginScreenNotSignUp. That makes these checks read the live screen, so they check at least
+  as much as before and never less than TC-2.2.1 or TC-4.3.1 state. :acceptance-android-blackbox:compileDebugKotlin and ktlintCheck
+  pass here. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: note
+  where: BlackboxApp.kt assertNotLoggedIn / assertLoginScreenNotSignUp
+  text: 'A negative check right after dropping the kept tree depends on the next hasObject reading a full live tree. Before
+    Android 14 the drop resets the service info. If that ever left the next query with no window root, the "not shown" check
+    would pass without a screen. Nothing suggests this happens: #929 already uses the same reset in every wait. In assertLoginScreenNotSignUp
+    the login screen is confirmed just before the drop, and in both tests assertNotLoggedIn follows a check that a screen
+    is shown. The change still checks more than the kept copy did.
+
+    '
+  fix: None needed for this record. If the dev run ever shows a doubtful pass, confirm a known element after the drop, before
+    the negative check.
+- id: G-2
+  severity: note
+  where: task.definition_of_done item 3
+  text: 'Proof on dev comes only after the merge, in the next post-deployment run. #929''s effect on dev is not proven yet
+    either, as the origin says. sdlc/run done FLC-088 must wait for that run.
+
+    '
+  fix: 'None: this is how the record and the card mean it to work.'
+earlier_findings: []
+needs_human: null

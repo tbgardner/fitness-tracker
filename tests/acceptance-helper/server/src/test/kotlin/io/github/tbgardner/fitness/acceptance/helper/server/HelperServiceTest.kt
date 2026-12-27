@@ -9,8 +9,22 @@ import io.github.tbgardner.fitness.acceptance.helper.HelperRequest
 import io.github.tbgardner.fitness.acceptance.helper.HelperSet
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkout
 import io.github.tbgardner.fitness.acceptance.helper.HelperWorkoutExercise
+import io.github.tbgardner.fitness.acceptance.helper.ProviderAccount
+import io.github.tbgardner.fitness.acceptance.helper.ProviderAccounts
+import io.github.tbgardner.fitness.acceptance.helper.StandInProvider
 import io.github.tbgardner.fitness.acceptance.helper.StoredCode
 import kotlinx.coroutines.runBlocking
+import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDeleteUserAttributesRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminDeleteUserAttributesResponse
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUserResponse
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue
+import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest
+import software.amazon.awssdk.services.dynamodb.model.DeleteItemResponse
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,6 +37,7 @@ import kotlin.test.fail
 class HelperServiceTest {
     private val queried = mutableListOf<Pair<String, CodeKind>>()
     private val deleted = mutableListOf<String>()
+    private val askedFor = mutableListOf<String>()
     private val codes =
         CodeStore { email, kind ->
             queried += email to kind
@@ -41,6 +56,11 @@ class HelperServiceTest {
             override fun delete(email: String): Boolean {
                 deleted += email
                 return email.lowercase() == "pending@example.com"
+            }
+
+            override fun exists(username: String): Boolean {
+                askedFor += username
+                return username == "TestGoogle_newuser-notice-delete"
             }
         }
     private val logged = mutableListOf<Triple<String, String, HelperWorkout>>()
@@ -259,5 +279,208 @@ class HelperServiceTest {
             "monthly test sign-up cap reached (9001/9000): no new test users until 2027-01-01",
             signUpCapMessage(9001, 9000, java.time.Instant.parse("2026-12-31T23:30:00Z")),
         )
+    }
+
+    @Test
+    fun `the access code of the stand-in's page is answered, and refused where there is none`() {
+        val with = HelperService(codes, users, null, providerAccessCode = { "the-code" })
+        assertEquals("the-code", with.handle(HelperRequest(HelperProtocol.OP_TEST_PROVIDER_ACCESS_CODE)).code)
+        val without = HelperService(codes, users, null).handle(HelperRequest(HelperProtocol.OP_TEST_PROVIDER_ACCESS_CODE))
+        assertFalse(without.ok)
+    }
+
+    // FLC-077: the resets of a provider account: the notice only for new.provider1 (Google) and new.apple (Apple), the user data also
+    // for returning-google, returning-apple (FLC-078) and hidden-apple (FLC-080).
+    private val userDataOnly = listOf(ProviderAccounts.returningGoogle, ProviderAccounts.returningApple, ProviderAccounts.hiddenApple)
+    private val noticeResetFor = mutableListOf<String>()
+    private val providerResets =
+        HelperService(
+            codes,
+            users,
+            userData = { username ->
+                resetFor += username
+                3
+            },
+            providerNotice = { username ->
+                noticeResetFor += username
+                if (username == ProviderAccounts.newApple.userName) 0 else 2
+            },
+        )
+    private val resetOps =
+        mapOf(
+            HelperProtocol.OP_RESET_PROVIDER_NOTICE to ProviderAccounts.noticeStep,
+            HelperProtocol.OP_RESET_PROVIDER_USER_DATA to ProviderAccounts.userDataReset,
+        )
+
+    private fun resetRequest(op: String, account: ProviderAccount) =
+        HelperRequest(op, provider = account.provider.identityProvider, accountId = account.accountId())
+
+    @Test
+    fun `the client resets the notice-step accounts by their user names`() {
+        val google = ProviderAccounts.newProvider1
+        val apple = ProviderAccounts.newApple
+        val server = loopbackServerSocket(0)
+        val serving = thread { serve(providerResets, server) }
+        try {
+            val helper = AcceptanceHelper("127.0.0.1", server.localPort)
+            runBlocking {
+                assertEquals(2, helper.resetProviderNotice(google.provider, google.accountId()))
+                assertEquals(0, helper.resetProviderNotice(apple.provider, apple.accountId()), "no user yet: ok, nothing removed")
+                assertEquals(3, helper.resetProviderUserData(google.provider, google.accountId()))
+                assertFailsWith<AcceptanceHelperException> { helper.resetProviderNotice(StandInProvider.APPLE, google.accountId()) }
+            }
+        } finally {
+            server.close()
+            serving.join(5_000)
+        }
+        assertEquals(listOf(google.userName, apple.userName), noticeResetFor)
+        assertEquals(listOf(google.userName), resetFor)
+    }
+
+    @Test
+    fun `the user-data reset accepts the returning and the hidden Apple accounts`() {
+        for (account in userDataOnly) {
+            val response = providerResets.handle(resetRequest(HelperProtocol.OP_RESET_PROVIDER_USER_DATA, account))
+            assertTrue(response.ok, response.error)
+            assertEquals(3, response.removed)
+        }
+        assertEquals(userDataOnly.map { it.userName }, resetFor)
+        assertTrue(noticeResetFor.isEmpty())
+    }
+
+    @Test
+    fun `the notice reset refuses the returning and the hidden Apple accounts`() {
+        for (account in userDataOnly) {
+            assertFalse(providerResets.handle(resetRequest(HelperProtocol.OP_RESET_PROVIDER_NOTICE, account)).ok, account.key)
+        }
+        assertTrue(noticeResetFor.isEmpty())
+        assertTrue(resetFor.isEmpty())
+    }
+
+    @Test
+    fun `the provider resets refuse every account outside their list`() {
+        val id = ProviderAccounts.newProvider1.accountId()
+        val returningId = ProviderAccounts.returningGoogle.accountId()
+        for ((op, accepted) in resetOps) {
+            val refused =
+                (ProviderAccounts.fixed + ProviderAccounts.newUsers - accepted.toSet())
+                    .map { it.provider.identityProvider to it.accountId() } +
+                    listOf("TestApple" to id, "TestApple" to returningId, "Google" to id) +
+                    listOf("TestGoogle" to "someone", "TestGoogle" to null, null to id)
+            for ((provider, accountId) in refused) {
+                val response = providerResets.handle(HelperRequest(op, provider = provider, accountId = accountId))
+                assertFalse(response.ok, "$op $provider $accountId")
+                if (accountId != null) assertFalse(response.error.orEmpty().contains(accountId), response.error)
+            }
+        }
+        assertTrue(noticeResetFor.isEmpty())
+        assertTrue(resetFor.isEmpty())
+    }
+
+    @Test
+    fun `the provider resets need their configuration`() {
+        for (op in resetOps.keys) {
+            val response = service.handle(resetRequest(op, ProviderAccounts.newProvider1))
+            assertFalse(response.ok)
+            assertTrue(response.error.orEmpty().contains("not configured"), response.error)
+        }
+    }
+
+    // FLC-080: providerUserExists, only for the new-user accounts.
+    @Test
+    fun `the client asks whether a new-user account exists`() {
+        val server = loopbackServerSocket(0)
+        val serving = thread { serve(service, server) }
+        try {
+            val helper = AcceptanceHelper("127.0.0.1", server.localPort)
+            runBlocking {
+                for (account in ProviderAccounts.newUsers) {
+                    val exists = helper.providerUserExists(account.provider, account.accountId())
+                    assertEquals(account.key == "notice-delete", exists, account.key)
+                }
+                assertFailsWith<AcceptanceHelperException> { helper.providerUserExists(StandInProvider.APPLE, "newuser-notice-delete") }
+            }
+        } finally {
+            server.close()
+            serving.join(5_000)
+        }
+        assertEquals(ProviderAccounts.newUsers.map { it.userName }, askedFor)
+        assertTrue(deleted.isEmpty())
+    }
+
+    @Test
+    fun `providerUserExists refuses every account outside the new-user ones`() {
+        val id = "newuser-notice-delete"
+        val refused =
+            ProviderAccounts.fixed.map { it.provider.identityProvider to it.accountId() } +
+                listOf("TestApple" to id, "Google" to id, "TestGoogle" to "someone", "TestGoogle" to null, null to id)
+        for ((provider, accountId) in refused) {
+            val response =
+                service.handle(HelperRequest(HelperProtocol.OP_PROVIDER_USER_EXISTS, provider = provider, accountId = accountId))
+            assertFalse(response.ok, "$provider $accountId")
+            assertNull(response.exists)
+            if (accountId != null) assertFalse(response.error.orEmpty().contains(accountId), response.error)
+        }
+        assertTrue(askedFor.isEmpty())
+    }
+
+    @Test
+    fun `in dev providerUserExists only reads the user`() {
+        assertTrue(CognitoUserPoolAdmin(fakeCognito(mapOf("sub" to "sub-1")), "pool").exists("TestGoogle_a"))
+        assertFalse(CognitoUserPoolAdmin(fakeCognito(null), "pool").exists("TestApple_a"))
+        assertEquals(listOf("get pool TestGoogle_a", "get pool TestApple_a"), awsCalls)
+    }
+
+    /** Records the calls to AWS. Any other AWS call (deleting the user, say) fails: the SDK's interfaces refuse it. */
+    private val awsCalls = mutableListOf<String>()
+
+    private fun fakeCognito(attributes: Map<String, String>?) = object : CognitoIdentityProviderClient {
+        override fun adminGetUser(request: AdminGetUserRequest): AdminGetUserResponse {
+            awsCalls += "get ${request.userPoolId()} ${request.username()}"
+            attributes ?: throw UserNotFoundException.builder().build()
+            return AdminGetUserResponse.builder()
+                .userAttributes(attributes.map { (name, value) -> AttributeType.builder().name(name).value(value).build() })
+                .build()
+        }
+
+        override fun adminDeleteUserAttributes(request: AdminDeleteUserAttributesRequest): AdminDeleteUserAttributesResponse {
+            awsCalls += "remove ${request.userPoolId()} ${request.username()} ${request.userAttributeNames()}"
+            return AdminDeleteUserAttributesResponse.builder().build()
+        }
+
+        override fun serviceName() = "cognito-idp"
+
+        override fun close() = Unit
+    }
+
+    private fun fakeDynamoDb(profile: Map<String, AttributeValue>) = object : DynamoDbClient {
+        override fun deleteItem(request: DeleteItemRequest): DeleteItemResponse {
+            awsCalls += "delete ${request.tableName()} ${request.key().getValue("PK").s()} ${request.key().getValue("SK").s()}"
+            return DeleteItemResponse.builder().attributes(profile).build()
+        }
+
+        override fun serviceName() = "dynamodb"
+
+        override fun close() = Unit
+    }
+
+    @Test
+    fun `in dev the notice reset removes the version and the profile and keeps the user`() {
+        val calls = listOf("get pool TestGoogle_a", "remove pool TestGoogle_a [custom:privacy_version]", "delete data USER#sub-1 PROFILE")
+        val accepted = fakeCognito(mapOf("sub" to "sub-1", "custom:privacy_version" to "2026-12-07"))
+        val stored = fakeDynamoDb(mapOf("PK" to AttributeValue.fromS("USER#sub-1")))
+        assertEquals(2, CognitoProviderNoticeReset(accepted, "pool", stored, "data").reset("TestGoogle_a"))
+        assertEquals(calls, awsCalls)
+
+        awsCalls.clear()
+        val notAccepted = fakeCognito(mapOf("sub" to "sub-1"))
+        assertEquals(0, CognitoProviderNoticeReset(notAccepted, "pool", fakeDynamoDb(emptyMap()), "data").reset("TestGoogle_a"))
+        assertEquals(calls, awsCalls)
+    }
+
+    @Test
+    fun `in dev the notice reset of a missing user removes nothing`() {
+        assertEquals(0, CognitoProviderNoticeReset(fakeCognito(null), "pool", fakeDynamoDb(emptyMap()), "data").reset("TestApple_a"))
+        assertEquals(listOf("get pool TestApple_a"), awsCalls)
     }
 }

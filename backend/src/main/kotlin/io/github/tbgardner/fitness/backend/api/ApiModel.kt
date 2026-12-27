@@ -37,6 +37,9 @@ class ApiError(val status: Int, val code: ErrorCode, override val message: Strin
 
     companion object {
         fun notFound() = ApiError(404, ErrorCode.NOT_FOUND, "Not found")
+
+        /** The notice gate's answer (ARCH-004 D-4): the account has not accepted the privacy notice. */
+        fun privacyNoticeRequired() = ApiError(403, ErrorCode.PRIVACY_NOTICE_REQUIRED, "The privacy notice must be accepted")
     }
 }
 

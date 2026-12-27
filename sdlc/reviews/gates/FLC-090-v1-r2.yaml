@@ -1,6 +1,6 @@
-id: GATE-FLC-077-v1-r2
+id: GATE-FLC-090-v1-r2
 type: gate
-artifact: FLC-077
+artifact: FLC-090
 version: 1
 part: null
 round: 2
@@ -9,7 +9,7 @@ stands_in_for: tech_lead
 agent: gate-reviewer@3 (Claude Agent SDK / claude-opus-5-5)
 author: fastlane@3
 outcome: approve
-summary: 'Second reviewer, because the change touches an existing acceptance test. I checked FLC-077 v1 again on my own against
+summary: 'Second reviewer, because the change touches an existing acceptance test. I checked FLC-090 v1 again on my own against
   the Fast lane rules, the fastlane card and the gate table, with its change (git diff origin/epic/BRF-005...HEAD: the record
   and one file, EditWorkoutUiTest.kt, in acceptance_tests). The diff is exactly the record''s `change`: one comment line and
   `- setOf("This workout has unsaved changes.", "Discard changes")` on editRepsMessages in tc_10_1_2. I compared the test
@@ -37,7 +37,7 @@ findings:
   fix: none needed
 - id: G-2
   severity: note
-  where: FLC-077 eligibility and task
+  where: FLC-090 eligibility and task
   text: 'Maintenance type is right: no story, API, data model, component, NFR or constitution change, size S, one test file
     in acceptance_tests, review two_ai. The change follows the human''s answer to PLAN-005/Q-TASK-31-1 (option A), including
     its own fallback to the literal because the support object is UnsavedTexts. The changed comment line is 138 characters,
@@ -47,10 +47,10 @@ findings:
     '
   fix: none needed
 earlier_findings:
-- id: GATE-FLC-077-v1-r1/G-1
+- id: GATE-FLC-090-v1-r1/G-1
   resolved: true
   evidence: A note, no fix asked; I confirm it independently in G-1 above.
-- id: GATE-FLC-077-v1-r1/G-2
+- id: GATE-FLC-090-v1-r1/G-2
   resolved: true
   evidence: 'A note, no fix asked; confirmed: UnsavedTexts in support/UnsavedChangesScreens.kt, line length 138.'
 needs_human: null
