@@ -120,8 +120,10 @@ def structure(path):
     inputs = (on.get("workflow_dispatch") or {}).get("inputs", {})
     if "override_reason" not in inputs:
         errors.append("workflow_dispatch has no override_reason input (the documented manual override)")
+    # acceptance-dev-tests runs the dev tests, in parts; acceptance-dev judges their results
     prod, acc, dev = jobs.get("deploy-prod"), jobs.get("acceptance-dev"), jobs.get("deploy-dev")
-    for name, job in (("deploy-prod", prod), ("acceptance-dev", acc), ("deploy-dev", dev)):
+    tests = jobs.get("acceptance-dev-tests")
+    for name, job in (("deploy-prod", prod), ("acceptance-dev", acc), ("deploy-dev", dev), ("acceptance-dev-tests", tests)):
         if job is None:
             errors.append(f"job {name} is missing")
     if errors:
@@ -130,8 +132,13 @@ def structure(path):
         errors.append("deploy-prod does not need acceptance-dev")
     if "deploy-dev" not in needs_of(prod):
         errors.append("deploy-prod does not need deploy-dev")
-    if "deploy-dev" not in needs_of(acc):
-        errors.append("acceptance-dev does not need deploy-dev (the tests must run against this run's deployment)")
+    if "deploy-dev" not in needs_of(tests):
+        errors.append("acceptance-dev-tests does not need deploy-dev (the tests must run against this run's deployment)")
+    if "acceptance-dev-tests" not in needs_of(acc):
+        errors.append("acceptance-dev does not need acceptance-dev-tests (it must judge this run's tests)")
+    if not any("needs.acceptance-dev-tests.result != 'success'" in str(s.get("if", "")) and "exit 1" in str(s.get("run", ""))
+               for s in acc.get("steps", [])):
+        errors.append("acceptance-dev does not fail when a part of the tests did not succeed")
     cond = " ".join(str(prod.get("if", "")).split())
     if not cond:
         errors.append("deploy-prod has no condition")
@@ -146,21 +153,21 @@ def structure(path):
         errors.append("deploy-prod's condition does not limit prod to a manual run")
     if "success()" in cond and "needs.acceptance-dev" not in cond:
         errors.append("deploy-prod uses success() without naming acceptance-dev")
-    for name, job in (("acceptance-dev", acc), ("deploy-dev", dev)):
+    for name, job in (("acceptance-dev", acc), ("deploy-dev", dev), ("acceptance-dev-tests", tests)):
         if job.get("continue-on-error"):
             errors.append(f"{name} has continue-on-error: its failure would not stop prod")
         for s in job.get("steps", []):
             if s.get("continue-on-error") and "acceptance-gate" in str(s.get("run", "")):
                 errors.append("the acceptance gate step has continue-on-error")
     # the tests run against the dev stack of the same run: the dev-stack artifact is downloaded without run-id in a code run
-    same_run = [s for s in acc.get("steps", []) if str(s.get("uses", "")).startswith("actions/download-artifact")
+    same_run = [s for s in tests.get("steps", []) if str(s.get("uses", "")).startswith("actions/download-artifact")
                 and (s.get("with") or {}).get("name") == "dev-stack" and "run-id" not in (s.get("with") or {})]
     if not same_run:
-        errors.append("acceptance-dev does not download the dev-stack of this run")
+        errors.append("acceptance-dev-tests does not download the dev-stack of this run")
     if not any("acceptance-gate.sh" in str(s.get("run", "")) for s in acc.get("steps", [])):
         errors.append("acceptance-dev does not run the acceptance gate")
-    if not any("e2eBrowserTest" in str(s.get("run", "")) for s in acc.get("steps", [])):
-        errors.append("acceptance-dev does not run the e2e tests")
+    if not any("e2eBrowserTest" in str(s.get("run", "")) for s in tests.get("steps", [])):
+        errors.append("acceptance-dev-tests does not run the e2e tests")
     return errors
 
 

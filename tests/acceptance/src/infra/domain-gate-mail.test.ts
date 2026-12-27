@@ -66,11 +66,16 @@ describe('TST-003 TC-6.3.1 a change that passed the dev end-to-end tests can be 
     const wf = deployWorkflow();
     expect(gateProblems(wf)).toEqual([]);
 
-    // The acceptance job runs after the dev deployment of this run, in the dev environment, and runs the e2e level.
-    expect(wf.jobs['acceptance-dev'].needs).toContain('deploy-dev');
-    expect(wf.jobs['acceptance-dev'].environment).toBe('dev');
+    // The test job runs after the dev deployment of this run, in the dev environment, and runs the e2e level, in parts.
+    expect(wf.jobs['acceptance-dev-tests'].needs).toContain('deploy-dev');
+    expect(wf.jobs['acceptance-dev-tests'].environment).toBe('dev');
+    expect(jobSource('acceptance-dev-tests')).toContain('e2eBrowserTest');
+
+    // The acceptance job waits for all parts of it and judges the results of this run.
+    expect(wf.jobs['acceptance-dev'].needs).toEqual(expect.arrayContaining(['deploy-dev', 'acceptance-dev-tests']));
     const job = jobSource('acceptance-dev');
-    expect(job).toContain('e2eBrowserTest');
+    expect(job).toContain('pattern: dev-tests-*');
+    expect(job).not.toContain('run-id:');
     expect(job).toContain('acceptance-gate.sh acceptance-results integration e2e');
 
     // The tests passed in this run, so prod is deployed (after the environment's approval).
@@ -121,13 +126,18 @@ describe('TST-003 TC-6.3.2 a change whose dev end-to-end tests failed or did not
 
   test('TST-003 TC-6.3.2 a failing dev test fails the acceptance job: nothing in it lets a failure pass', () => {
     const doc: any = parse(readRepoFile('.github', 'workflows', 'deploy.yml'));
-    const job = doc.jobs['acceptance-dev'];
-    expect(job['continue-on-error']).toBeUndefined();
-    const steps: any[] = job.steps;
-    for (const step of steps) {
-      const label = String(step.name ?? step.run ?? step.uses);
-      expect([label, step['continue-on-error']]).toEqual([label, undefined]);
+    for (const name of ['acceptance-dev-tests', 'acceptance-dev']) {
+      const part = doc.jobs[name];
+      expect([name, part['continue-on-error']]).toEqual([name, undefined]);
+      for (const step of part.steps as any[]) {
+        const label = String(step.name ?? step.run ?? step.uses);
+        expect([name, label, step['continue-on-error']]).toEqual([name, label, undefined]);
+      }
     }
+    // A part of the tests that failed or was cancelled fails the acceptance job, whatever the results say.
+    const steps: any[] = doc.jobs['acceptance-dev'].steps;
+    const partFailed = steps.find((s) => String(s.if ?? '').includes("needs.acceptance-dev-tests.result != 'success'"));
+    expect(String(partFailed?.run)).toContain('exit 1');
     expect(steps.some((s) => String(s.run ?? '').includes('acceptance-gate.sh acceptance-results integration e2e'))).toBe(true);
   });
 

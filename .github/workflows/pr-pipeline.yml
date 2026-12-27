@@ -394,7 +394,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint" -color
       - name: shellcheck (release scripts)
-        run: shellcheck .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh
+        run: shellcheck .github/scripts/dev-destructive-count.sh .github/scripts/add-dev-destructive-results.sh .github/scripts/test-dev-destructive.sh .github/scripts/test-remove-typed-text.sh .github/scripts/release-gate.sh .github/scripts/test-release-gate.sh .github/scripts/classify-paths.sh .github/scripts/release-prepare.sh .github/scripts/check-visual-refresh.sh .github/scripts/test-check-visual-refresh.sh .github/scripts/collect-store-screenshots.sh .github/scripts/test-check-deploy-gate.sh .github/scripts/check-secrets.sh .github/scripts/test-check-secrets.sh .github/scripts/dev-stack-properties.sh .github/scripts/test-dev-stack-properties.sh .github/scripts/wait-for-dev-accounts.sh .github/scripts/test-wait-for-dev-accounts.sh .github/scripts/stack-config.sh .github/scripts/dev-web-properties.sh .github/scripts/test-stack-config.sh .github/scripts/dev-tests-part.sh .github/scripts/test-dev-tests-part.sh
       - name: Release gate decision (fixtures)
         run: .github/scripts/test-release-gate.sh
       # PLAN-004/TASK-14: the configuration the deploy passes to the app builds, run on sample stack outputs.
@@ -428,6 +428,9 @@ jobs:
       # FLC-078: a run waits for an earlier one that uses the shared dev accounts, never for a later one, and gives up in the end.
       - name: Wait for the shared dev accounts (faked gh)
         run: .github/scripts/test-wait-for-dev-accounts.sh
+      # The dev tests run in three jobs at once: the tests that share the provider accounts all belong to one of them (TST-004 test_data).
+      - name: Provider tests in one part of the dev tests (and fixtures)
+        run: .github/scripts/test-dev-tests-part.sh
       # PLAN-004/TASK-38: the dev-destructive job reads the stand-in's count first and stops with fewer than 6 units left (faked aws);
       # its seven cases must all pass; deploy.yml runs none of them.
       - name: Dev-destructive job (faked aws, fixtures, workflow structure)
