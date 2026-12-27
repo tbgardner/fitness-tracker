@@ -269,6 +269,46 @@ class ProviderSignInTest {
         assertEquals(SessionState.SignedIn(USER_ID, EMAIL), rig.cognito.session.value)
     }
 
+    private val startPageConfig = CONFIG.copy(startPage = "https://dev.example.com/sign-in-start.html")
+
+    @Test
+    fun withAStartPageTheAddressIsThePageWithTheSameParametersAfterTheHash() = runTest {
+        val rig = Rig()
+        val signIn = DefaultProviderSignIn(startPageConfig, rig.pendingStorage, rig.sheet, rig.cognito::adoptTokens)
+        val start = signIn.beginProviderSignIn(SignInProvider.Google)
+        assertTrue(start.address.startsWith("https://dev.example.com/sign-in-start.html#"))
+        assertFalse(start.address.contains('?'))
+        val fragment = start.address.substringAfter('#')
+        val q = parseQueryString(fragment).entries().associate { it.key to it.value.single() }
+        val names = listOf("response_type", "client_id", "redirect_uri", "scope")
+        val more = listOf("identity_provider", "state", "code_challenge", "code_challenge_method")
+        assertEquals((names + more).toSet(), q.keys)
+        assertEquals(start.pending.state, q["state"])
+        assertEquals(REDIRECT, q["redirect_uri"])
+        // The same parameters as the direct form.
+        val direct = rig.signIn.beginProviderSignIn(SignInProvider.Google).address.substringAfter('?')
+        assertEquals(direct.split('&').map { it.substringBefore('=') }, fragment.split('&').map { it.substringBefore('=') })
+    }
+
+    @Test
+    fun withoutAStartPageTheAddressIsTheAuthorizeAddress() = runTest {
+        val start = Rig().signIn.beginProviderSignIn(SignInProvider.Apple)
+        assertTrue(start.address.startsWith("https://auth.dev.example.com/oauth2/authorize?"))
+        assertFalse(start.address.contains('#'))
+    }
+
+    @Test
+    fun theRetryOpensTheAuthorizeAddressEvenWithAStartPage() = runTest {
+        val rig = Rig(sheet = FakeSheet().then(ProviderSheetResult.Closed))
+        val signIn = DefaultProviderSignIn(startPageConfig, rig.pendingStorage, rig.sheet, rig.cognito::adoptTokens)
+        val first = signIn.beginProviderSignIn(SignInProvider.Google).pending
+        signIn.completeProviderSignIn(rig.callback(first.state, "error" to "invalid_request", "error_description" to linkedError))
+        val opened = rig.sheet.opened.single()
+        assertTrue(opened.startsWith("https://auth.dev.example.com/oauth2/authorize?"), opened)
+        assertFalse(opened.contains("sign-in-start"))
+        assertTrue(rig.pendingStorage.read()!!.retry)
+    }
+
     @Test
     fun theRetrysSheetResultsAreMappedAsForTheFirstSheet() = runTest {
         val cases =

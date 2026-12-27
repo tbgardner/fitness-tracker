@@ -119,6 +119,7 @@ internal class WebProviderSignIn private constructor(
                         clientId = BuildConfigurationValues.APP_CLIENT_ID,
                         redirectUri = BuildConfigurationValues.REDIRECT_URL.ifEmpty { pageOrigin() + "/" },
                         identityProviderNames = identityProviderNames(),
+                        startPage = signInStartPage(BuildConfigurationValues.AUTH_DOMAIN),
                     ),
                     SessionPendingProviderSignInStorage,
                     RedirectFollower,
