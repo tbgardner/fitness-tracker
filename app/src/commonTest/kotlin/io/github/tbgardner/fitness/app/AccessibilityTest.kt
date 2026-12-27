@@ -11,6 +11,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -27,6 +28,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.ktor.client.engine.mock.MockEngine
@@ -102,7 +104,7 @@ class AccessibilityTest {
         setContent {
             screenDensity = LocalDensity.current
             Box(Modifier.requiredSize(360.dp, 800.dp)) {
-                App(cognitoClient = client, apiClient = api, clock = clock, timeZone = TimeZone.UTC)
+                App(cognitoClient = client, apiClient = api, clock = clock, timeZone = TimeZone.UTC, draftStore = InMemoryDraftStore())
             }
         }
     }
@@ -158,7 +160,10 @@ class AccessibilityTest {
         listOf("Chest dot", "Arms dot").forEach { assertEquals(true, it in labels, "$it is labelled") }
 
         // The workout of the day opens for editing; removing its last exercise offers the delete, and its confirmation is scanned.
-        press("Bench Press")
+        // The group "Workout <HH:mm>" opens it (ARCH-005 §3.2); the set is shown as a tile once getWorkout has loaded it.
+        waitForNode(hasText("5 × 100"))
+        onNode(descriptionIs("Workout 18:30"), useUnmergedTree = true).performClick()
+        waitForIdle()
         waitForNode(hasText("Save workout") and hasClickAction())
         scan("opened workout")
         press("Remove Bench Press")
@@ -196,7 +201,8 @@ class AccessibilityTest {
         press("Log workout")
         press("Add exercise")
         waitForNode(hasText("Bench Press") and hasClickAction())
-        press("Details")
+        onNode(hasContentDescription("Details of Bench Press") and hasClickAction()).performClick()
+        waitForIdle()
         scan("exercise details")
         press("Back")
 

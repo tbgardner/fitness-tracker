@@ -1,0 +1,134 @@
+id: REV-TASK-15-r1
+type: review
+task: PLAN-005/TASK-15
+change_request: "pull request #818"
+commit: "bfd054a1d07aba3f57b9871bbd650537da2a0e00"
+round: 1
+date: 2026-12-26
+packet: "817a611d032838a2115c9166456348d29114ad2b52e5a8e92d61bc37d2100c7f"
+agents:
+  author: "implementation-test@7 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds", "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance tests (compile all levels, helper, ui)": success
+  tests: pass              # "Acceptance gate (unit, contract, ui, infra)": success; Kotlin (iOS) skipped by "Which parts changed"
+  cases: pass              # check_cases.py runs in the acceptance gate: success
+  contract: pass           # acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline secret scans: success
+  scope: pass              # check_change.py: 3 changed paths, all under tests/acceptance/src/ui (COMP-11), type test
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (a test task)
+  test_cases:
+    - id: TC-4.11.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/cards/ExerciseCardsUiTest.kt:36 tst_005_tc_4_11_1 the user's own Pull-Up and the catalogue's Pull-Up are both listed and can be told apart"
+        - "The given is faked as the strategy's test_data says: a custom Pull-Up in the faked list and a saved 5 × 15 of 2026-12-01 (ExerciseCardsUiTest.kt:38-50)"
+        - "It asserts two Pull-Up cards, exactly one marked ' · Custom' (UXD-005 §5, ARCH-005 §3.2 'Exercise picker | Card'). It also checks each card's groups line (see F-3)"
+        - "ui level, runComposeUiTest with the faked API (CardAndDropScreens.kt CardApi)"
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.kt:77 tst_005_tc_5_1_1 marking set 2 as a drop shows the two sets together as a drop set, numbered 1 and 2"
+        - "Data: Lat Pulldown 8 × 60 and 6 × 40 (DropSetUiTest.kt:79). The drop button is found by the ARCH-005 §3.2 label 'Lat Pulldown set 2 is a drop of set 1'"
+        - "Not by colour alone (CP-005/NFR-5): the drop state is read from the semantics tree (toggle or selected state), CardAndDropScreens.kt:178. Numbering is checked by the fields 'Lat Pulldown set 1/2 reps'. The accessibility scan runs through pressControl (HistoryScreens.kt:341)"
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.kt:95 tst_005_tc_5_3_1 taking the mark off set 2 makes it a set of its own with 6 × 40"
+        - "It marks the set, takes the mark off, then asserts the off state and 6 × 40 on set 2"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.kt:112 tst_005_tc_5_4_1 the first set of an exercise has no way to mark it as a drop"
+        - "One set, 8 × 60. No node has set 1's drop label, and no node anywhere carries a drop label or the drawn 'Drop' (CardAndDropScreens.kt:204). It passes today only because no drop button exists yet (see N-1)"
+    - id: TC-5.5.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.kt:124 tst_005_tc_5_5_1 removing set 2 of a drop set makes the former set 3 set 2 and a drop of set 1"
+        - "Data: 8 × 60, 6 × 40 drop, 5 × 30 drop, from a saved workout edited through 'Remove Lat Pulldown set 2'. That control exists only there: app/.../ScreenLabels.kt:57, LogWorkoutScreen.kt:450"
+        - "It asserts two sets, 8 × 60 and 5 × 30, and set 2's drop button on ('set 2 is a drop of set 1')"
+    - id: TC-5.6.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.kt:140 tst_005_tc_5_6_1 removing set 1 of a drop set makes the former set 2 set 1 and no drop"
+        - "It asserts set 1 is 6 × 40 with no drop control and set 2 is 5 × 30 with its drop on. Whether the stored model keeps a stale drop flag on the new set 1 is invisible at ui level; the unit level covers it (see N-2)"
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.kt:75 tst_005_tc_6_1_1 the exercises are cards with the name, the main muscle group in words and a muscle picture"
+        - "Both examples: Barbell Bench Press reads [name, 'Chest, arms'] with chest full and arms lighter; Cable Crunch reads [name, 'Core'] with only core (assertPicture, CardAndDropScreens.kt:345)"
+        - "The picture is checked by pixel colours from the theme (app/.../theme/Theme.kt:42,143-145), because ARCH-005 §3.2 gives the picture no label (see N-3)"
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.kt:103 tst_005_tc_6_2_1 the card of a custom exercise has the muscle picture with back filled in and arms lighter"
+        - "Custom 'My Row' (back, arms) is faked in the list; assertPicture checks back full, arms lighter and no other group"
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.kt:119 tst_005_tc_6_3_1 searching and choosing a muscle group filter filter the cards"
+        - "'squat' gives exactly the catalogue names that contain 'squat', case-insensitive. Filter Chest gives exactly the main-group-chest exercises, which is what CP-001/US-6.AC-2 specifies"
+        - "It passes today, which is allowed: the behaviour already exists"
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.kt:147 tst_005_tc_6_4_1 a card reads the name and its muscle groups, and nothing more for the picture"
+        - "Both examples: the merged card node's texts are exactly [name, groups] and its content descriptions are empty, so the picture adds nothing"
+  architecture_conformance: []   # the task's implements is empty
+  findings:
+    - id: F-1
+      severity: minor
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/CardAndDropScreens.kt:84"
+      text: "CARD_CATALOGUE builds ARCH-005-catalogue.yaml by renaming three rows of the old CATALOGUE and adding Push-Up by hand. BODYWEIGHT_IDS repeats the yaml's bodyweight flags. The two must be kept in step with the yaml by hand. If they drift, TC-6.3.1's expected lists drift silently."
+      suggestion: "Later, derive both from one copy of ARCH-005-catalogue.yaml, or add a helper check that compares them with the yaml."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "CardAndDropScreens.kt:254 listedCards"
+      text: "listedCards repeats ExerciseScreens.kt listedExercises with another catalogue and matcher. Only names from CARD_CATALOGUE (plus extra) are looked for, so an unexpected extra card would not fail TC-6.3.1. The old helper has the same limit."
+      suggestion: "Give listedExercises a catalogue parameter instead of keeping a second copy."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "TC-4.11.1 (ExerciseCardsUiTest.kt:63-70), TC-5.1.1 (DropSetUiTest.kt:91)"
+      text: "Each test asserts a little more than its case's then. TC-4.11.1 checks the exact groups line of both Pull-Up cards, which is TC-6.1.1's ground. TC-5.1.1 also checks that set 1 has no drop button, which is TC-5.4.1's ground. Both follow ARCH-005 §3.2 and fit the fake data, so neither can fail for a wrong reason today. But a fault there would fail two cases."
+      suggestion: "Keep each test to its case's then."
+      waits_on: null
+    - id: N-1
+      severity: note
+      about: "TC-5.4.1"
+      text: "The test passes today only because the app has no drop button at all. The hand-over says so. The DoD allows a pass where the behaviour exists. The test checks something real only once TASK-18 adds drop buttons."
+      suggestion: ""
+      waits_on: null
+    - id: N-2
+      severity: note
+      about: "TC-5.6.1"
+      text: "Set 1 never has a drop button, so 'no drop' for the new set 1 is true by construction at ui level. The strategy puts 'drops after a removal' in the shared module's unit tests (ARCH-005 D-2 to D-5), and those prove the model. That fits SA-5's idea that each level proves only what it adds."
+      suggestion: ""
+      waits_on: null
+    - id: N-3
+      severity: note
+      about: "CardAndDropScreens.kt:294 pictureColours"
+      text: "The picture check limits how TASK-19 can build the card. The card must be one merged semantics node at least 84 dp high. The picture must use the AppTheme group colours at full strength and at 0.42 over the neutral grey or a surface, without an accent of the same hue on the card. These follow from UXD-005 §5, the theme's muscle_picture block, ARCH-005 §3.2 and US-6.AC-4. They are listed in the hand-over's noticed. The ui run on TASK-19 will show whether the 20/10 pixel thresholds hold."
+      suggestion: ""
+      waits_on: null
+    - id: N-4
+      severity: note
+      about: "Change request description"
+      text: "The description says the pull-request pipeline hasn't run. It has now run on bfd054a and is green, so the DoD items 'pipeline green', 'lint, type checks and existing tests' and 'sdlc validators' are met."
+      suggestion: "Update the description on the next round, if there is one."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

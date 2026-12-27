@@ -1,0 +1,105 @@
+id: REV-TASK-25-r2
+type: review
+task: PLAN-005/TASK-25
+change_request: "pull request #848"
+commit: "074a147ff5a092b0d2ccada491c484302ab434e0"
+round: 2
+date: 2026-12-26
+packet: "b1fddd4d309ae624aa7c60eb5d421b1fbc37e3039652180dcce7932260e76cb9"
+agents:
+  author: "implementation-test@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme): success; Acceptance tests (compile all levels, helper, ui): success
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend): success; Kotlin lint (ktlint, Android lint): success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # Acceptance gate: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # git diff origin/epic/BRF-005...074a147 touches only tests/acceptance/src/ui/** (COMP-11): 3 files
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers: []
+  test_cases:
+    - id: TC-1.1.2
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:92 `tst_005_tc_1_1_2 a new workout with reps 5 and an empty weight is still there after PRs`: unchanged since round 1"
+    - id: TC-1.1.3
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:113 `tc_1_1_3 a workout entered without a connection is there when the app is opened again`, checked against TST-005 v2 TC-1.1.3 (TST-005.yaml:111)"
+        - "given (v2): Back Squat is added (:117), then the device loses its connection (:118, ApiBehaviour.NoConnection), then the user enters 5 × 100 (:121)"
+        - "when: app.close() and openApp on the same store (:124-126), then Continue workout (:127)"
+        - "then: Back Squat, set 1 with reps 5 and weight 100 (:130-133); no workout request offline or after the reopen (:134-135)"
+        - "Q-TASK-25-1 is answered with option (a) and resolved by TST-005 v2. The given comment at :114 has the new wording."
+    - id: TC-1.1.4
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:143 `tc_1_1_4 ...`: unchanged since round 1; the merge in DraftHarness.kt keeps previousFor (derivePrevious) and passes before/excludeWorkoutId on the Held branch too"
+    - id: TC-1.2.1
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:190, :204, :218: one test per example, unchanged since round 1"
+    - id: TC-1.2.2
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:232 `tc_1_2_2 ...`: unchanged since round 1"
+    - id: TC-1.2.3
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:249 `tc_1_2_3 ...`: unchanged since round 1"
+    - id: TC-1.3.1
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:268 `tst_005_tc_1_3_1 ...`: unchanged since round 1 (F-2 stays minor)"
+    - id: TC-1.4.1
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:289 `tst_005_tc_1_4_1 ...`: unchanged since round 1"
+    - id: TC-1.4.2
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:309 `tst_005_tc_1_4_2 ...`: unchanged since round 1"
+    - id: TC-8.5.2
+      verdict: proven
+      evidence:
+        - "UnfinishedWorkoutUiTest.kt:330 `tst_005_tc_8_5_2 ...`: unchanged since round 1"
+  architecture_conformance:
+    - id: "ARCH-005 §3.2"
+      verdict: met
+      evidence:
+        - "UnfinishedWorkoutScreens.kt:24-30: the words of §3.2, unchanged since round 1"
+    - id: "TST-005 strategy (ui level)"
+      verdict: met
+      evidence:
+        - "Faked API and an in-memory store that outlives the composition (RestartableApp, DraftHarness.kt); the accessibility scan runs in the press helpers (UnfinishedWorkoutScreens.kt:55, :69, :91)"
+    - id: "DoD: no request with the workout before 'Save workout'"
+      verdict: met
+      evidence:
+        - "assertNoWorkoutRequest (UnfinishedWorkoutScreens.kt:115-117) is called at the end of all 12 tests"
+    - id: "Merge of origin/epic/BRF-005 (conflict in DraftHarness.kt)"
+      verdict: met
+      evidence:
+        - "The diff against epic/BRF-005 adds only this task's lines: the PreviousPerformance imports, derivePrevious, previousFor and the before/exclude parameters. Held, /profile and /profile/deletion come from epic as they were. The pipeline compiles and runs the ui level."
+  findings:
+    - id: F-5
+      severity: note
+      about: "UnfinishedWorkoutUiTest.kt:120"
+      text: >-
+        The second comment line still reads "The user then enters Back Squat, 5 × 100". TST-005 v2 says "The user then enters
+        5 × 100", and the code already does that: it only fills the set (:121). This line was not changed in this round.
+      suggestion: "If the file is touched again, make the comment read 'The user then enters 5 × 100'."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1

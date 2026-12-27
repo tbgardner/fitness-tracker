@@ -236,6 +236,9 @@ val generateKarmaConfig by tasks.registering {
             |config.client.captureConsole = true;
             |// Each ui test gets 10 s instead of Mocha's 2 s default: TC-4.10.1's Given adds 40 exercises through the screen (FLC-010).
             |config.client.mocha = Object.assign(config.client.mocha || {}, { timeout: 10000 });
+            |// Karma drops a browser that doesn't answer its ping. The tests that enter 40 to 50 sets keep the page busy for about 5 s
+            |// on the pipeline's machines, which is Karma's default limit, so the browser gets 60 s to answer.
+            |config.pingTimeout = 60000;
             |config.browserConsoleLogOptions = { terminal: false };
             |
             """.trimMargin(),

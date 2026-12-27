@@ -1,0 +1,118 @@
+id: REV-TASK-18-r1
+type: review
+task: PLAN-005/TASK-18
+change_request: "pull request #836"
+commit: "86aa8237bf9007fd9e3a3c5f1852c62327f45d1a"
+round: 1
+date: 2026-12-26
+packet: "9800c947eb2ff6fd0c2a88e23a6ff94c513c14887755dadf63d55899af3670e0"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend)
+  tests: pass              # Kotlin unit tests; Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # diff touches app/ only; no acceptance test changed
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-5.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:532-539 (DropButton from set 2 on, toggles SetDraft.drop)"
+        - "LogWorkoutScreen.kt:550-578 (2 dp accent border when on; Role.Switch with toggleableState, so not by colour alone)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:88 (label per ARCH-005 §3.2)"
+        - "DropSetUiTest.tst_005_tc_5_1_1 marking set 2 as a drop shows the two sets together as a drop set, numbered 1 and 2"
+        - "The visual line between the numbers is off-spec: see F-1"
+    - id: CP-005/US-5.AC-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:534-536 (toggle off; reps and weight untouched)"
+        - "DropSetUiTest.tst_005_tc_5_3_1 taking the mark off set 2 makes it a set of its own with 6 × 40"
+    - id: CP-005/US-5.AC-4
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:532 (number >= 2), :538-540 (set 1 gets an empty Spacer)"
+        - "WorkoutDraft.kt:103 dropsToSave via shared setsToSave (a mark on a set that becomes first is not saved)"
+        - "DropSetUiTest.tst_005_tc_5_4_1 the first set of an exercise has no way to mark it as a drop"
+        - "DropMarksTest.a mark on a first set is not saved"
+    - id: CP-005/US-5.AC-5
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:106-111 (removeSet keeps the other marks)"
+        - "LogWorkoutScreen.kt:224 (the screen's remove calls entry.removeSet)"
+        - "DropSetUiTest.tst_005_tc_5_5_1 removing set 2 of a drop set makes the former set 3 set 2 and a drop of set 1"
+        - "DropMarksTest.removing set 2 leaves the former set 3 a drop of set 1"
+    - id: CP-005/US-5.AC-6
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:106-111 (the new first set's mark is taken off with the shared withFirstDropOff)"
+        - "DropSetUiTest.tst_005_tc_5_6_1 removing set 1 of a drop set makes the former set 2 set 1 and no drop"
+        - "DropMarksTest.removing set 1 makes the former set 2 set 1 and no drop"
+  test_cases:
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/drops/DropSetUiTest.kt tst_005_tc_5_1_1: ui level, Lat Pulldown 8 × 60 and 6 × 40, asserts the drop is on in the accessibility tree (not colour), 2 sets numbered 1 and 2, and no drop control on set 1; passed in the Acceptance gate"
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.tst_005_tc_5_3_1: marks then unmarks set 2; asserts off and 6 × 40 as set 2; passed"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.tst_005_tc_5_4_1: one set 8 × 60; asserts no drop control by label or by drawn 'Drop'; passed"
+    - id: TC-5.5.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.tst_005_tc_5_5_1: saved 8 × 60, 6 × 40 (drop), 5 × 30 (drop); removes set 2; asserts 8 × 60, then 5 × 30 as set 2 and on; passed"
+    - id: TC-5.6.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.tst_005_tc_5_6_1: same data; removes set 1; asserts 6 × 40 as set 1 with no drop control, 5 × 30 as set 2 and on; passed"
+  architecture_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:67 SetDraft.drop; :73 asDraft carries drop; :88 toSet sends SetDto.drop"
+        - "WorkoutDraft.kt:103 dropsToSave uses shared setsToSave (Validators.kt:116); :202-203 marks applied when building the input"
+        - "WorkoutDraft.kt:106-111 removeSet uses shared withFirstDropOff (Validators.kt:120); the rule is not re-implemented"
+        - "WorkoutDraft.kt:228 a saved set's drop read back into the draft"
+    - id: CP-005/BR-5
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:532-540 (no button on set 1); the drop is its own row with its own number, reps and weight"
+  findings:
+    - id: F-1
+      severity: major
+      about: "UXD-005 §3 Drop set; LogWorkoutScreen.kt:494-501"
+      text: "UXD-005 §3 asks for a line that joins a drop's number to the number above. The line is drawn from y = -COLUMN_GAP to y = 0 of the drop's row (an 8 dp tick in the card's 8 dp gap). Set rows are at least 48 dp tall (the Drop button's heightIn(min = touchTargetMin)) and the number is centred in its row, so the tick ends about 20 dp short of both numbers. When a saved workout is edited, the 'Remove <exercise> set <n>' button and any field error messages sit between the two rows. In that case the tick touches neither number and floats under the button above. So the drop set doesn't look joined, which is the visual half of 'shown together' (US-5.AC-1). The UI test checks only the accessibility tree, so it can't catch this."
+      suggestion: "Draw the line from the vertical centre of the drop's number to the centre of the number above, across whatever lies between them. For example, draw it in ExerciseEntry from the measured positions of the two number cells, or draw a full-height segment through each row that is in a drop chain. Check it with remove buttons and error messages shown."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "LogWorkoutScreen.kt:550-578 DropButton"
+      text: "The DropButton is focusable and toggles with Enter and Space, but it draws nothing when it has keyboard focus. The theme's `focus` colour is used elsewhere as a 2 dp ring (CalendarScreen.kt:287, :424). Without it, a keyboard user on web can't see that Drop has the focus."
+      suggestion: "Track focus with onFocusChanged and draw the 2 dp `focus` ring when focused, as the calendar's day cells do."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "WorkoutDraft.kt:109"
+      text: "removeSet builds WorkoutSet(1, 1.0, drop) with placeholder reps and weight only to call withFirstDropOff, and reads back just the first mark. It is correct, but the placeholder values make it harder to read."
+      suggestion: "Optional: add a comment saying the reps and weight are not read, or add a mark-only overload to the shared module in a later change."
+      waits_on: null
+  outcome: changes_requested
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

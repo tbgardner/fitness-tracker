@@ -9,12 +9,8 @@ import io.github.tbgardner.fitness.acceptance.ui.support.CalendarTexts
 import io.github.tbgardner.fitness.acceptance.ui.support.FakeHistoryApi
 import io.github.tbgardner.fitness.acceptance.ui.support.FixedTime
 import io.github.tbgardner.fitness.acceptance.ui.support.HistoryTexts
-import io.github.tbgardner.fitness.acceptance.ui.support.NavigationTexts
-import io.github.tbgardner.fitness.acceptance.ui.support.assertButtonShown
 import io.github.tbgardner.fitness.acceptance.ui.support.assertNotShownText
-import io.github.tbgardner.fitness.acceptance.ui.support.assertShownText
 import io.github.tbgardner.fitness.acceptance.ui.support.dayCellParts
-import io.github.tbgardner.fitness.acceptance.ui.support.emptyMonthButtonShown
 import io.github.tbgardner.fitness.acceptance.ui.support.emptyMonthMessageShown
 import io.github.tbgardner.fitness.acceptance.ui.support.pressControl
 import io.github.tbgardner.fitness.acceptance.ui.support.startCalendarApp
@@ -104,40 +100,6 @@ class CalendarTodayUiTest {
     }
 
     @Test
-    fun `tst_002_tc_5_3_1 a month with no workout shows the message with a Log workout button next to it`() = runComposeUiTest {
-        // Given the user has no workout in March 2027
-        startCalendarApp(FakeHistoryApi())
-        waitForMonth("December 2026", "2026-12")
-
-        // When the Calendar shows March 2027
-        next(3) { pressControl(HistoryTexts.NEXT_MONTH) }
-        waitForMonth("March 2027", "2027-03")
-
-        // Then the message "No workouts this month" is shown, with a "Log workout" button next to it
-        assertTrue(
-            emptyMonthMessageShown(),
-            "\"${CalendarTexts.EMPTY_MONTH_MESSAGE}\" is shown in the group \"${NavigationTexts.EMPTY_MONTH}\"",
-        )
-        assertTrue(
-            emptyMonthButtonShown(),
-            "\"${NavigationTexts.LOG_WORKOUT}\" is a button of the group \"${NavigationTexts.EMPTY_MONTH}\"",
-        )
-    }
-
-    @Test
-    fun `tst_002_tc_5_3_2 a new user sees today marked and the message in the same month`() = runComposeUiTest {
-        // Given a new user with no workout at all, and today is 2026-12-15
-        startCalendarApp(FakeHistoryApi())
-
-        // When the Calendar shows December 2026
-        waitForMonth("December 2026", "2026-12")
-
-        // Then the day cell of 15 December is marked as today and the message "No workouts this month" is shown
-        assertTrue("2026-12-15" in todayCells(), "the day cell of 15 December is marked as today")
-        assertTrue(emptyMonthMessageShown(), "\"${CalendarTexts.EMPTY_MONTH_MESSAGE}\" is shown")
-    }
-
-    @Test
     fun `tst_002_tc_5_4_1 a month with a workout does not show the message`() = runComposeUiTest {
         // Given the user has one workout in December 2026, on 2026-12-01
         startCalendarApp(FakeHistoryApi(workouts = mutableListOf(workoutOn(1, "2026-12-01", BENCH))))
@@ -166,24 +128,5 @@ class CalendarTodayUiTest {
         waitForMonth("January 2027", "2027-01")
         // Then January 2027 shows it
         assertTrue(emptyMonthMessageShown(), "January 2027 shows \"${CalendarTexts.EMPTY_MONTH_MESSAGE}\"")
-    }
-
-    @Test
-    fun `tc_5_5_1 an empty month still shows its days, weekday headers, month buttons and legend`() = runComposeUiTest {
-        // Given the user has no workout in March 2027
-        startCalendarApp(FakeHistoryApi())
-        waitForMonth("December 2026", "2026-12")
-
-        // When the Calendar shows March 2027
-        next(3) { pressControl(HistoryTexts.NEXT_MONTH) }
-        waitForMonth("March 2027", "2027-03")
-
-        // Then the month's days, the weekday headers, "Previous month", "Next month" and the legend are shown
-        assertEquals((1..31).map { "2027-03-${it.toString().padStart(2, '0')}" }, dayCellParts().keys.sorted(), "the 31 days of March 2027")
-        HistoryTexts.WEEKDAYS.forEach { assertShownText(it) }
-        assertButtonShown(HistoryTexts.PREVIOUS_MONTH)
-        assertButtonShown(HistoryTexts.NEXT_MONTH)
-        assertShownText(HistoryTexts.LEGEND)
-        MuscleGroup.entries.forEach { assertShownText(HistoryTexts.group(it)) }
     }
 }

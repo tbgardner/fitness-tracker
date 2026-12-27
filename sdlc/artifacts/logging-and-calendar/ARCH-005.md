@@ -2,11 +2,11 @@
 id: ARCH-005
 type: architecture
 title: "Fiare — quicker workout logging and a clearer calendar"
-version: 1
+version: 2
 status: approved
 parents:
   - id: CP-005
-    version: 1
+    version: 2
 contracts:
   - ARCH-005.openapi.yaml
 data_files:
@@ -15,9 +15,9 @@ ui_components: [COMP-2, COMP-3]
 owner: "Tiberiu (tech lead)"
 drafted_by: "AI (Claude, project thread)"
 created: 2026-12-25
-updated: 2026-12-25
-approved_by: "Tiberiu Gradinariu (tech lead)"
-approved_at: 2026-12-25
+updated: 2026-12-26
+approved_by: "AI gate (gate-reviewer@3, claude-opus-5-5)"
+approved_at: 2026-12-26
 ---
 
 # Fiare — quicker workout logging and a clearer calendar — Architecture
@@ -26,7 +26,7 @@ approved_at: 2026-12-25
 Most of this change is in the apps. What a user enters is kept in a small store on the device, one per account, and one object in the apps, the workout keeper, owns that store and the save that runs behind the calendar. The client makes the workout's id before the first save, so a repeated save replaces the same workout instead of adding a second one. The API gets three optional properties: the workout's id, `drop` on a set and `bodyweight` on an exercise. Weighted Pull-Up, Weighted Chin-Up and Weighted Dip keep their ids and get a new name, so the logged history belongs to the new exercises without a migration. No new AWS resource; the running cost stays the same.
 
 ## 2. Inputs and constraints
-- Change proposal: CP-005 v1 (parent Brief BRF-005 v2). Brief constraints carried forward: online-only product (only the unfinished workout is kept on the device), AWS cost ≤ $10 / month in total, tests add no cost (including Cognito's monthly active users), stored workouts keep their content, hands-off run after BRF-004's agent tasks are finished.
+- Change proposal: CP-005 v2 (parent Brief BRF-005 v2). Brief constraints carried forward: online-only product (only the unfinished workout is kept on the device), AWS cost ≤ $10 / month in total, tests add no cost (including Cognito's monthly active users), stored workouts keep their content, hands-off run after BRF-004's agent tasks are finished.
 - **A delta on ARCH-001, ARCH-002 and ARCH-004.** Components keep their IDs; there is no new one. Where this Architecture differs from them on the same item, ARCH-005 wins once approved: createWorkout without an id from the client, the sets of a selected day, which only the wide day panel showed (ARCH-002 §3.2), the empty month's and the day panel's own "Log workout" buttons (ARCH-002 §3.2), and the catalogue (ARCH-001-catalogue.yaml).
 - The screens look as UXD-005 says; it is drafted alongside. Where its answer to Q-1 changes the wide workout screen, [D-9](#d-9) follows it.
 - Constitution CON v3 applies without an exception. P-4: every new rule is written once, in [COMP-1](#comp-1). P-17: nothing derived is stored.
@@ -89,7 +89,7 @@ Only the rows this change adds or changes; every other word of ARCH-001, ARCH-00
 | Exercise picker | Card | The name, then the muscle groups, "<Main>, <secondary>", for example "Back, arms"; for a custom exercise followed by " · Custom" (UXD). The muscle picture has no label |
 | Exercise picker | Details button | An icon with the accessibility label "Details of <exercise name>" (unchanged) |
 | Workout, wide layout | Exercise list | Heading "Add exercise" above the picker's own controls |
-| PRs | Row of a PR without weight | "<reps> reps" and the date, for example "12 reps" and "11 Dec", without a score |
+| PRs | Row of a PR without weight | "<reps> reps" and the date, for example "12 reps" and "11 December 2026", without a score |
 
 ## 4. Decisions
 
@@ -275,3 +275,4 @@ The backend works with the apps of before and after, except as §13 says. No set
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-12-25 | AI (Claude, project thread) | Initial draft from CP-005 v1 |
+| 2 | 2026-12-26 | AI (Claude, project thread) | Parent CP-005 v1 → v2; §3.2, PR row without weight: example "11 December 2026" (Q-TASK-20-2). Decisions, components, API and data unchanged; v1 was approved on 2026-12-25 by Tiberiu Gradinariu (tech lead) |

@@ -1,0 +1,133 @@
+id: REV-TASK-19-r1
+type: review
+task: PLAN-005/TASK-19
+change_request: "pull request #824"
+commit: "c728b9225be6a28c82dcc513aa47067f6c1a0da3"
+round: 1
+date: 2026-12-26
+packet: "3f58e529856417397cd2b0d06454972d730fb2419a64af5fd47170a6b161a058"
+agents:
+  author: "coder@7 (packet 2613169cd32f2a0eec7dc697ea96d0a861534ea20b29882b8cf3db0e7e0b428a)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)": success; "Kotlin (iOS)": skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)": success; "Acceptance tests (compile all levels, helper, ui)": success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)": success
+  contract: pass           # acceptance gate, contract level: success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # "Which parts changed": success; only app/ and acceptance support code changed
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-4.AC-11
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseCard.kt:58 (cardGroups with custom = source == CUSTOM)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:95 (\" · Custom\" after the groups)"
+        - "ExerciseCardsUiTest.tst_005_tc_4_11_1 the user's own Pull-Up and the catalogue's Pull-Up are both listed and can be told apart"
+    - id: CP-005/US-6.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseCard.kt:38-67"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:101-106 (main full, secondary at secondary_opacity, rest neutral)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExercisePicker.kt:87"
+        - "ExerciseCardsUiTest.tst_005_tc_6_1_1 the exercises are cards with the name, the main muscle group in words and a muscle picture"
+    - id: CP-005/US-6.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseCard.kt:54 (the picture is drawn from the exercise's groups, custom or not)"
+        - "ExerciseCardsUiTest.tst_005_tc_6_2_1 the card of a custom exercise has the muscle picture with back filled in and arms lighter"
+    - id: CP-005/US-6.AC-3
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExercisePicker.kt:86 (filterExercises unchanged)"
+        - "ExerciseCardsUiTest.tst_005_tc_6_3_1 searching and choosing a muscle group filter filter the cards"
+    - id: CP-005/US-6.AC-4
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:132 (clearAndSetSemantics {})"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseCard.kt:49,67 (card merges name and groups; details button outside it)"
+        - "ExerciseCardsUiTest.tst_005_tc_6_4_1 a card reads the name and its muscle groups, and nothing more for the picture"
+  test_cases:
+    - id: TC-4.11.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/.../cards/ExerciseCardsUiTest.kt tst_005_tc_4_11_1: ui level; custom Pull-Up (back, arms) and the set 5 × 15 of 2026-12-01; asserts two cards, exactly one marked Custom, with group lines for both"
+    - id: TC-6.1.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.tst_005_tc_6_1_1: both examples (Barbell Bench Press chest/arms, Cable Crunch core/none); asserts the texts and the pixels through assertPicture (main full, secondary lighter, no other group)"
+    - id: TC-6.2.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.tst_005_tc_6_2_1: custom My Row back/arms; assertPicture(back full, arms lighter)"
+    - id: TC-6.3.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.tst_005_tc_6_3_1: search \"squat\" and filter Chest (main group chest, per CP-001/US-6.AC-2), against CARD_CATALOGUE"
+    - id: TC-6.4.1
+      verdict: proven
+      evidence:
+        - "ExerciseCardsUiTest.tst_005_tc_6_4_1: both examples; asserts texts == [name, groups line] and labels == []"
+  architecture_conformance:
+    - id: D-8
+      verdict: unclear
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:68-94 (one fixed set of shapes, front and back, each belonging to a group or to none)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:101-106 (theme colours, secondary_opacity, neutral)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:132 (hidden from the accessibility tree)"
+        - "F-1: D-8's 'the shapes are those of the mockups in UXD-005' can't be checked here; the author says the shapes are their own design"
+    - id: "ARCH-005 §3.2 Exercise picker card and details button"
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:95-98 (\"<Main>, <secondary>\" and \" · Custom\")"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExerciseCard.kt:67,73-79 (icon with the label \"Details of <name>\")"
+  findings:
+    - id: F-1
+      severity: major
+      about: "ARCH-005/D-8, app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:68"
+      text: "D-8 says 'The shapes are those of the mockups in UXD-005.' The author says the body shapes are their own design (change request, Q-TASK-19-1). The mockup board 'Exercise picker' is only an external link in UXD-005, not in the repository, so neither the author nor the reviewer can compare the shapes with it. The behaviour the cases need is proven. Only the match with the mockup is unverified."
+      suggestion: "Q-TASK-19-2 (status: open, blocking: yes): do the shapes in MusclePicture.kt match the UXD-005 mockup board 'Exercise picker' closely enough? Options: (a) yes, accept them as they are; (b) no: give the shapes to copy (an export of the board, or the coordinates of its shapes), and the coder redraws BodyShapes in MusclePicture.kt:68-94, keeping one group per shape so the acceptance tests' pixel counts still hold."
+      waits_on: Q-TASK-19-2
+    - id: F-2
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/MusclePicture.kt:64; Q-TASK-19-1"
+      text: "The KDoc says 'every muscle group has shapes on the front and on the back', but chest has shapes only on the front (line 75) and back only on the back. Q-TASK-19-1 says the back view has 'no chest or core', but line 91 draws core on the back. The code and the unit tests are consistent with each other; the description isn't."
+      suggestion: "Correct the KDoc, and the question text for the human's confirmation: chest on the front only, back on the back only, every other group on both sides."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:93-94"
+      text: "The new cardGroups was put between the KDoc of muscleGroup and muscleGroup itself. cardGroups now has two doc comments in a row, and muscleGroup has none."
+      suggestion: "Move '/** The muscle group's name in title case … */' back above fun muscleGroup."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "MusclePictureTest; definition of done item 2"
+      text: "For a group with no shape on one side, the per-side loops assert nothing on that side, so 'front and back' is covered as each group on the side(s) where it is drawn. This is option (a) of Q-TASK-19-1, which the author listed for the human to confirm. It is a reasonable reading; the human confirms it."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Harness fix, tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/ExerciseScreens.kt:165"
+      text: "The fix only adds performScrollTo() before the click in openDetailsOf. The path is under acceptance_support (sdlc/scope.yaml:70-71). No test, case data or assertion changed, and it doesn't make any case easier to pass. Per scope.yaml, a harness fix makes the review human."
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "UXD-005 §3 Exercise picker"
+      text: "UXD-005 §3 also asks for 'Create exercise' with a plus icon. ExercisePicker.kt:84 still draws a plain PrimaryButton. This task's description and cases don't cover it, and I found no other PLAN-005 task that does (TASK-16 covers 'Add set' and 'Add exercise' only)."
+      suggestion: "For the orchestrator: check whether a Plan task should own it."
+      waits_on: null
+  outcome: waiting
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -59,15 +59,17 @@ data class ExerciseDto(
     val mainMuscleGroup: MuscleGroup,
     val secondaryMuscleGroup: MuscleGroup? = null,
     val source: ExerciseSource,
+    /** ARCH-005 D-3. Left out of the JSON when false. */
+    val bodyweight: Boolean = false,
 )
 
 /** Schema `ExerciseInput`. */
 @Serializable
 data class ExerciseInputDto(val name: String, val mainMuscleGroup: MuscleGroup, val secondaryMuscleGroup: MuscleGroup? = null)
 
-/** Schema `Set`. The position in its list is the set number (SPEC-001/BR-4). */
+/** Schema `Set`. The position in its list is the set number (SPEC-001/BR-4). [drop] (ARCH-005 D-2) is left out of the JSON when false. */
 @Serializable
-data class SetDto(val reps: Int, val weightKg: Double)
+data class SetDto(val reps: Int, val weightKg: Double, val drop: Boolean = false)
 
 /** Schema `WorkoutExerciseInput`. */
 @Serializable
@@ -77,9 +79,22 @@ data class WorkoutExerciseInputDto(val exerciseId: String, val sets: List<SetDto
 @Serializable
 data class WorkoutInputDto(val performedAt: PerformedAt, val exercises: List<WorkoutExerciseInputDto>)
 
-/** Schema `WorkoutExercise`: `WorkoutExerciseInput` plus the exercise's name and main muscle group. */
+/**
+ * Schema `CreateWorkoutInput` (ARCH-005 D-1): `WorkoutInput` plus the workout's [id], made by the client once per workout and sent
+ * again with every retry (CP-005/BR-6). Without it the server makes one.
+ */
 @Serializable
-data class WorkoutExerciseDto(val exerciseId: String, val sets: List<SetDto>, val exerciseName: String, val mainMuscleGroup: MuscleGroup)
+data class CreateWorkoutInputDto(val performedAt: PerformedAt, val exercises: List<WorkoutExerciseInputDto>, val id: String? = null)
+
+/** Schema `WorkoutExercise`: `WorkoutExerciseInput` plus the exercise's name, main muscle group and [bodyweight] (left out when false). */
+@Serializable
+data class WorkoutExerciseDto(
+    val exerciseId: String,
+    val sets: List<SetDto>,
+    val exerciseName: String,
+    val mainMuscleGroup: MuscleGroup,
+    val bodyweight: Boolean = false,
+)
 
 /** Schema `Workout`. */
 @Serializable

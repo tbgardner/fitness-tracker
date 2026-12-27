@@ -16,6 +16,7 @@ import io.github.tbgardner.fitness.app.resources.auth_info_verified_log_in
 import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,7 +72,7 @@ class VerifyYourEmailFlowTest {
     }
 
     private fun ComposeUiTest.openForm(client: CognitoClient) {
-        setContent { App(cognitoClient = client) }
+        setContent { App(cognitoClient = client, draftStore = InMemoryDraftStore()) }
         press("Verify your email")
     }
 

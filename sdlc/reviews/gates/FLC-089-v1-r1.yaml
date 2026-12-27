@@ -1,0 +1,51 @@
+id: GATE-FLC-089-v1-r1
+type: gate
+artifact: FLC-089
+version: 1
+part: null
+round: 1
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Checked the record against conventions §6 Fast lane rules 1, 2, 5 and 6 and the template, and its change (git diff
+  origin/epic/BRF-005...HEAD) as the review agent would. The record is maintenance, eligible on every check (one harness smoke
+  test, size S, no case, no API, data model, decision or NFR change), and resolves PLAN-005/Q-TASK-29-1 with the human''s
+  option (a) plus one agent decision (option (i), a third start that clears the second user''s draft) that stays inside the
+  test and changes no assertion and no shared helper. The diff touches only DraftHarnessSmokeTest.kt and does exactly the
+  three edits the record lists. No cost, account, secret, identity, permission or stored-data change. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: DraftHarnessSmokeTest.kt:20 (doc comment)
+  text: 'The doc comment still says the test "starts the app twice", while it now starts it three times. The record states
+    this on purpose (the answer changes one sentence only; the third start has its own comment, line 71), so it is not a defect
+    against the rules.
+
+    '
+  fix: None needed; a later edit may say "starts the app three times".
+- id: G-2
+  severity: note
+  where: FLC-089 origin / task.change step 3
+  text: 'Option (i) is decided by the fast-lane agent, not by the human''s answer. It stays inside the approved parents (ARCH-005
+    D-5/D-6, CP-005/US-1.AC-1, US-8.AC-5), touches only test setup between blocks, and keeps every assertion and the test''s
+    name. It belongs in the Brief''s digest as an agent decision to confirm.
+
+    '
+  fix: None; digest entry.
+- id: G-3
+  severity: note
+  where: task.definition_of_done
+  text: 'The gate did not run :acceptance:wasmJsBrowserTest. The record reports the measured failures before the change; the
+    DoD items that need runs (with and without TASK-29, merged into TASK-29''s branch) are checkable and go to the two AI
+    reviewers and the pipeline. store.clear (shared DraftStore.kt:19) and RestartableApp.openAndLogIn/close (DraftHarness.kt:127,
+    139) exist with the signatures the change uses; the test body is a suspend context.
+
+    '
+  fix: None.
+earlier_findings: []
+needs_human: null

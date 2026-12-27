@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,8 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.tbgardner.fitness.app.LocalTimeZone
 import io.github.tbgardner.fitness.app.calendar.CalendarScreen
+import io.github.tbgardner.fitness.app.calendar.DayWorkoutCache
 import io.github.tbgardner.fitness.app.calendar.OpenedWorkout
+import io.github.tbgardner.fitness.app.calendar.SaveView
 import io.github.tbgardner.fitness.app.prs.PrDashboardScreen
 import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.delete_account_warning
@@ -28,7 +32,9 @@ import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.ScreenLabels
 import io.github.tbgardner.fitness.app.ui.StartButton
 import io.github.tbgardner.fitness.app.ui.theme.AppTheme
+import io.github.tbgardner.fitness.app.workouts.LogOutConfirmation
 import io.github.tbgardner.fitness.app.workouts.LogWorkoutScreen
+import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -47,21 +53,79 @@ internal fun SignedInShell(
     apiClient: FitnessApiClient,
     allowWide: Boolean,
     onSignOut: () -> Unit,
+    keeper: WorkoutKeeper,
     onAccountDeleted: (appleAccessRemoved: Boolean) -> Unit = { onSignOut() },
 ) {
     var shown by remember { mutableStateOf(HomeScreen.Calendar) }
     var loggingWorkout by remember { mutableStateOf(false) }
     // The day selected on the calendar, which a new workout is logged on (CP-002/US-3.AC-2); every "Log workout" button uses it.
     var calendarDay by remember { mutableStateOf<LocalDate?>(null) }
+    // The day of the workout that was just saved: the calendar opens on its month with it selected (CP-005/US-3.AC-9).
+    var returnedTo by remember { mutableStateOf<LocalDate?>(null) }
+    // The day of a workout the keeper found saved at the start, once the device's drafts are read.
+    var recoveredUsed by remember { mutableStateOf(false) }
     var openedWorkout by remember { mutableStateOf<String?>(null) }
+    // The sets of the workouts the calendar has shown, kept until a save or a deletion changes them (ARCH-005 D-7).
+    val dayWorkouts = remember { DayWorkoutCache() }
     // An exercise screen (picker, details, create) is shown over Log workout: the phone's bar is left out (SPEC-002/US-2.AC-8).
     var coversNavigation by remember { mutableStateOf(false) }
     var emailToDelete by remember { mutableStateOf<String?>(null) }
+    var confirmingLogOut by remember { mutableStateOf(false) }
     // Read while the user is on the other screens, so that the text is loaded when the confirmation is first drawn (FLC-042).
     val deleteWarning = stringResource(Res.string.delete_account_warning)
+    // What the device kept is read first: until then the calendar can't tell "Log workout" from "Continue workout".
+    LaunchedEffect(keeper) { keeper.load() }
+    if (!keeper.ready) {
+        Box(Modifier.fillMaxSize().background(AppTheme.background))
+        return
+    }
+    // While a save runs the button is disabled and says what it says (CP-005/US-3.AC-7); after a failed save it continues that workout.
+    val startText = if (keeper.hasUnfinished && !keeper.saving) ScreenLabels.CONTINUE_WORKOUT else ScreenLabels.LOG_WORKOUT
+    val timeZone = LocalTimeZone.current
+    val saves = SaveView(
+        keeper.unsaved,
+        keeper.lastSaved,
+        keeper.savedCount,
+        onTryAgain = { keeper.retry(timeZone) },
+        onOpen = {
+            returnedTo = null
+            recoveredUsed = true
+            loggingWorkout = true
+        },
+        edit = keeper.unsavedEdit,
+        onTryAgainEdit = { keeper.retryEdit(timeZone) },
+        onOpenEdit = {
+            returnedTo = null
+            recoveredUsed = true
+            openedWorkout = it
+        },
+    )
     emailToDelete?.let { email ->
         ScreenFrame {
-            DeleteAccountConfirmation(apiClient, email, deleteWarning, onDeleted = onAccountDeleted, onCancel = { emailToDelete = null })
+            DeleteAccountConfirmation(
+                apiClient,
+                email,
+                deleteWarning,
+                // Once the server has accepted the deletion, the account's drafts are removed from the device, then the session
+                // ends (CP-005/US-1.AC-8). A failed deletion keeps them.
+                onDeleted = { appleAccessRemoved ->
+                    keeper.clearAll()
+                    onAccountDeleted(appleAccessRemoved)
+                },
+                onCancel = { emailToDelete = null },
+            )
+        }
+        return
+    }
+    if (confirmingLogOut) {
+        ScreenFrame {
+            LogOutConfirmation(
+                onLogOut = {
+                    keeper.clearAll()
+                    onSignOut()
+                },
+                onCancel = { confirmingLogOut = false },
+            )
         }
         return
     }
@@ -70,6 +134,8 @@ internal fun SignedInShell(
         val navigation: @Composable () -> Unit = {
             Navigation(mode, shown) { screen ->
                 shown = screen
+                returnedTo = null
+                recoveredUsed = true
                 loggingWorkout = false
                 openedWorkout = null
                 coversNavigation = false
@@ -89,28 +155,78 @@ internal fun SignedInShell(
                                     onSaved = { loggingWorkout = false },
                                     day = calendarDay,
                                     onCoversNavigation = { coversNavigation = it },
+                                    keeper = keeper,
+                                    onDiscarded = {
+                                        returnedTo = null
+                                        recoveredUsed = true
+                                        loggingWorkout = false
+                                    },
+                                    // The save runs in the keeper: the calendar is shown on the workout's day at once (D-6).
+                                    onSaving = {
+                                        returnedTo = it
+                                        loggingWorkout = false
+                                    },
+                                    wide = mode == LayoutMode.Wide,
                                 )
                             } else if (openedWorkout != null) {
                                 OpenedWorkout(
                                     apiClient,
                                     openedWorkout!!,
-                                    onSaved = { openedWorkout = null },
+                                    // A save or a deletion changes the workout: the calendar loads its sets again (ARCH-005 D-7).
+                                    onSaved = {
+                                        dayWorkouts.clear()
+                                        openedWorkout = null
+                                    },
+                                    // A deleted workout takes its unsaved changes with it (CP-005/BR-1).
+                                    onDeleted = {
+                                        keeper.deleted(openedWorkout!!)
+                                        dayWorkouts.clear()
+                                        openedWorkout = null
+                                    },
                                     onCoversNavigation = { coversNavigation = it },
+                                    cache = dayWorkouts,
+                                    keeper = keeper,
+                                    onDiscarded = {
+                                        returnedTo = null
+                                        recoveredUsed = true
+                                        openedWorkout = null
+                                    },
+                                    // The save runs in the keeper: the calendar is shown on the workout's day at once (D-6).
+                                    onSaving = {
+                                        returnedTo = it
+                                        openedWorkout = null
+                                    },
+                                    wide = mode == LayoutMode.Wide,
                                 )
                             } else {
                                 CalendarScreen(
                                     apiClient,
-                                    onOpenWorkout = { openedWorkout = it },
-                                    onLogWorkout = { loggingWorkout = true },
+                                    onOpenWorkout = {
+                                        returnedTo = null
+                                        recoveredUsed = true
+                                        openedWorkout = it
+                                    },
+                                    onLogWorkout = {
+                                        returnedTo = null
+                                        recoveredUsed = true
+                                        loggingWorkout = true
+                                    },
                                     onDay = { calendarDay = it },
                                     wide = wideCalendar,
+                                    cache = dayWorkouts,
+                                    startText = startText,
+                                    startEnabled = !keeper.saving,
+                                    initialDay = returnedTo,
+                                    recoveredDay = keeper.recoveredDay.takeIf { !recoveredUsed },
+                                    saves = saves,
                                 )
                             }
                         HomeScreen.Prs -> PrDashboardScreen(apiClient)
                         HomeScreen.Profile ->
                             ProfileScreen(
                                 apiClient,
-                                onLogOut = onSignOut,
+                                // With an unfinished workout or unsaved changes the user is asked first (CP-005/US-1.AC-6).
+                                onLogOut = { if (keeper.hasDrafts) confirmingLogOut = true else onSignOut() },
                                 onDeleteAccount = { emailToDelete = it },
                                 onAccountGone = onSignOut,
                             )
@@ -119,7 +235,18 @@ internal fun SignedInShell(
                 if (wideCalendar) {
                     content()
                 } else {
-                    ScreenFrame(insets = false, maxWidth = if (mode == LayoutMode.Wide) WideColumn else PhoneColumn) { content() }
+                    // The workout screen uses up to 1200 dp of the window, at the left of it (ARCH-005 D-9).
+                    val workoutScreen = shown == HomeScreen.Calendar && (loggingWorkout || openedWorkout != null)
+                    val wideWorkout = mode == LayoutMode.Wide && workoutScreen
+                    ScreenFrame(
+                        insets = false,
+                        maxWidth = when {
+                            wideWorkout -> WideWorkoutColumn
+                            mode == LayoutMode.Wide -> WideColumn
+                            else -> PhoneColumn
+                        },
+                        alignStart = wideWorkout,
+                    ) { content() }
                 }
                 // "Log workout" floats bottom right, outside the scrolling area, above the navigation bar (UXD-002 §3).
                 if (onCalendar && !wideCalendar) {
@@ -127,9 +254,14 @@ internal fun SignedInShell(
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.widthIn(max = if (mode == LayoutMode.Wide) WideColumn else PhoneColumn).fillMaxSize()) {
                             StartButton(
-                                ScreenLabels.LOG_WORKOUT,
+                                startText,
                                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                            ) { loggingWorkout = true }
+                                enabled = !keeper.saving,
+                            ) {
+                                returnedTo = null
+                                recoveredUsed = true
+                                loggingWorkout = true
+                            }
                         }
                     }
                 }
@@ -151,3 +283,6 @@ internal fun SignedInShell(
 
 private val PhoneColumn = 400.dp
 private val WideColumn = 560.dp
+
+/** The content of the wide workout screen is at most this wide (ARCH-005 D-9). */
+private val WideWorkoutColumn = 1200.dp

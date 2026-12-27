@@ -24,6 +24,7 @@ import java.nio.file.Paths
 import java.security.MessageDigest
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.regex.Pattern
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.fail
@@ -39,6 +40,12 @@ import kotlin.time.Duration.Companion.seconds
  */
 /** The group of the empty month on the calendar (DES-002 §3.2). */
 private const val EMPTY_MONTH = "Empty month"
+
+/** The muscle groups an exercise card starts its second line with. */
+private const val MUSCLE_GROUPS = "Chest|Back|Legs|Shoulders|Arms|Core"
+
+/** Above the 15 s after which the app itself gives a save up (ARCH-005 Q-2). */
+private const val SAVE_LIMIT_MS = 20_000L
 
 object Texts {
     const val SIGN_UP = "Sign up"
@@ -206,14 +213,28 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
         return if (exact.count() > 0) exact.first() else page.getByLabel(label, Page.GetByLabelOptions().setExact(false)).first()
     }
 
+    /** The text the field [label] holds: Compose shows a field to the page as an editable element, not as an `<input>`. */
+    fun fieldText(label: String): String = field(label).innerText().trim()
+
     /** Replaces the text of the field [label] with [value], by keyboard (see [replaceTextByKeyboard]). */
     fun fill(label: String, value: String) = field(label).replaceTextByKeyboard(value)
 
     /**
-     * Chooses the row or button named exactly [name], such as an exercise in the picker. Not by its text: the search field that
-     * holds the same text can come first and take the click (FLC-015).
+     * Chooses the button named exactly [name], or the card of the exercise [name] in the picker. Not by its text: the search field
+     * that holds the same text can come first and take the click (FLC-015).
      */
-    fun choose(name: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(name).setExact(true)).clickByMouse()
+    fun choose(name: String) = buttonOrCard(name).clickByMouse()
+
+    /**
+     * The button named exactly [name], or the exercise card of [name]: a card is named by the exercise and its muscle groups, such as
+     * "Back Squat" and "Legs, core" (CP-005/US-6.AC-4). A group must follow, so that "Back Squat set 2 ..." is not taken.
+     */
+    fun buttonOrCard(name: String): Locator {
+        // Playwright turns the Pattern into a JavaScript regular expression, which has no \Q...\E: escape the name by hand.
+        val escaped = name.replace(Regex("""[.*+?^${'$'}{}()|\[\]\\]""")) { "\\" + it.value }
+        val named = Pattern.compile("^$escaped([,\\s]*($MUSCLE_GROUPS)\\b.*)?$")
+        return page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(named))
+    }
 
     /** Clicks the button with this text, with the mouse (Compose draws on a canvas; see [clickByMouse]). */
     fun click(text: String) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(text)).clickByMouse()
@@ -245,27 +266,46 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
     fun see(text: String) = page.getByText(text).first().waitFor()
 
     /**
-     * Clicks "Save workout" and waits until the save has finished: the app shows the calendar home only after the API stored the
-     * workout (FLC-019), so its "Log workout" button is shown and "Save workout" is gone. If the app shows an error instead, or
-     * nothing changes in 10 s, the case fails with a screenshot.
+     * Shows the exercise search of the workout screen. In a wide window the exercise list is always open and "Add exercise" is only
+     * its heading; in a narrow one the button "Add exercise" opens it (ARCH-005 D-9). Waits for whichever of the two is there.
+     */
+    fun openExerciseSearch() {
+        val search = page.getByLabel(WorkoutTexts.SEARCH_EXERCISES, Page.GetByLabelOptions().setExact(false))
+        val button = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.ADD_EXERCISE))
+        waitUntil("the exercise search or the button \"${WorkoutTexts.ADD_EXERCISE}\" is shown") {
+            search.count() > 0 || button.count() > 0
+        }
+        if (search.count() == 0) button.clickByMouse()
+    }
+
+    /**
+     * Clicks "Save workout" and waits until the save has finished. The calendar home is shown at once, while the workout is still
+     * being saved; "Log workout" can be pressed only after the API stored it, and the saving mark is gone then (CP-005/US-3,
+     * ARCH-005 D-6). The page doesn't tell a disabled button from an enabled one, so the mark is what counts; it is on the day's
+     * cell, and the days are drawn only once the month is loaded, so a month without days says nothing yet. If the app shows an
+     * error instead, or the save has not ended after [SAVE_LIMIT_MS], the case fails with a screenshot.
      */
     fun saveWorkout() {
         click(WorkoutTexts.SAVE_WORKOUT)
-        val home = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.LOG_WORKOUT)).first()
+        val logWorkout = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.LOG_WORKOUT))
+        val days = page.getByLabel(Pattern.compile("^Calendar day "))
+        val savingMark = page.getByLabel(Pattern.compile("^Calendar day .*, (Saving|Not saved)"))
         val errors = listOf("workout_error_not_saved", "auth_error_unexpected").map { Messages[it] }
-        val deadline = System.currentTimeMillis() + 10_000
+        val deadline = System.currentTimeMillis() + SAVE_LIMIT_MS
         while (true) {
             val shownError = errors.firstOrNull { page.getByText(it).count() > 0 }
             if (shownError != null) {
                 screenshot("save-failed")
                 fail("Saving the workout failed: the app shows \"$shownError\"")
             }
-            val saved = home.isVisible &&
+            val saved = logWorkout.count() > 0 &&
+                days.count() > 0 &&
+                savingMark.count() == 0 &&
                 page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.SAVE_WORKOUT)).count() == 0
             if (saved) return
             if (System.currentTimeMillis() > deadline) {
                 screenshot("save-not-finished")
-                fail("Saving the workout did not finish in 10 s: the calendar home (\"${WorkoutTexts.LOG_WORKOUT}\") is not shown")
+                fail("Saving the workout did not finish in ${SAVE_LIMIT_MS / 1000} s: \"${WorkoutTexts.LOG_WORKOUT}\" can't be pressed")
             }
             page.waitForTimeout(200.0)
         }
@@ -362,6 +402,23 @@ class Visitor(private val caseId: String, private val browser: Browser) : AutoCl
 
     /** The exact name: the notice step's "Already have an account? Log in with your email" contains it too (TC-5.5.1). */
     fun seeLoginScreen() = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(Texts.LOG_IN).setExact(true)).first().waitFor()
+
+    /**
+     * "The user closes the tab and opens the app again" (ARCH-005 D-5): the tab is closed and a new one opens the web app, in the
+     * same browser, so local storage stays and the session, which ends with the tab, does not. The login screen shows.
+     */
+    fun closeTabAndOpenAgain() {
+        page.close()
+        page = openFirstScreen()
+        seeLoginScreen()
+    }
+
+    /** [closeTabAndOpenAgain], then a new log-in to the same account; returns when the signed-in screen shows. */
+    fun closeTabAndLogInAgain(email: String, password: String) {
+        closeTabAndOpenAgain()
+        logIn(email, password)
+        seeSignedIn()
+    }
 
     /**
      * Starts the visit again in a browser context whose time zone is [zoneId] (Playwright's `timezoneId`, which works in every

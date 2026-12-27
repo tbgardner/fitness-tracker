@@ -88,17 +88,13 @@ fun BlackboxApp.logWorkoutOfSets(exercise: String, sets: Int, reps: Int, weightK
     press(ProviderTexts.LOG_WORKOUT)
     press(ProviderTexts.ADD_EXERCISE)
     type(ProviderTexts.SEARCH_EXERCISES, exercise)
-    // The search field holds the exercise's name too, so the result's row is chosen, once it is shown (FLC-086).
-    closeKeyboard()
-    seeLabelContaining("Details of $exercise")
-    chooseRow(exercise)
+    chooseResult(exercise)
     repeat(sets) { index ->
         pressInForm("Add set to $exercise")
         type("$exercise set ${index + 1} reps", reps.toString())
         type("$exercise set ${index + 1} weight (kg)", weightKg)
     }
-    press(ProviderTexts.SAVE_WORKOUT)
-    see(ProviderTexts.LOG_WORKOUT)
+    saveWorkout()
 }
 
 /** Today on the device's clock, as the calendar's day labels write it: yyyy-MM-dd. */

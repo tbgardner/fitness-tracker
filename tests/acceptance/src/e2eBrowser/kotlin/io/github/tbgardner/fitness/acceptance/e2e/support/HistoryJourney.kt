@@ -45,7 +45,7 @@ fun Visitor.today(): String = page.evaluate("new Date().toLocaleDateString('sv-S
 fun Visitor.logWorkout(exercise: String, reps: Int, weightKg: String, dateTime: String?) {
     startNewWorkout()
     if (dateTime != null) fill(ExerciseTexts.DATE_TIME, dateTime)
-    click(WorkoutTexts.ADD_EXERCISE)
+    openExerciseSearch()
     fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
     choose(exercise)
     addSet(exercise)

@@ -12,6 +12,7 @@ import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
@@ -192,29 +194,36 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
      */
     fun startNewWorkout() {
         rule.scrollToAndClick(
-            hasText(LOG_WORKOUT) and hasClickAction() and
+            hasText(LOG_WORKOUT) and hasClickAction() and isEnabled() and
                 !hasAnyAncestor(hasContentDescription(EMPTY_MONTH)) and
                 !hasAnyAncestor(hasContentDescription(DAY_PANEL)),
         )
     }
 
     /**
-     * Presses "Save workout" and waits until the save has finished: the app shows the calendar home only after the API stored the
-     * workout (FLC-019), so "Log workout" is shown and "Save workout" is gone. Fails after 10 s, with the screen saved by [close].
+     * Presses "Save workout" and waits until the save has finished. The calendar home is shown at once, while the workout is still
+     * being saved; "Log workout" can be pressed only after the API stored it (CP-005/US-3, ARCH-005 D-6). Fails after
+     * [SAVE_TIMEOUT], with the screen saved by [close]: after a failed save the button says "Continue workout".
      */
     fun saveWorkout() {
         // The keyboard covers the screen's lower part: close it first, so the last screen shows an error if the save fails (FLC-023).
         closeKeyboard()
         press(SAVE_WORKOUT)
         try {
-            rule.waitUntil("the calendar home is shown after Save workout", 10_000) {
-                rule.onAllNodes(hasText(LOG_WORKOUT) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() &&
+            rule.waitUntil("\"Log workout\" can be pressed after Save workout", SAVE_TIMEOUT) {
+                rule.onAllNodes(hasText(LOG_WORKOUT) and hasClickAction() and isEnabled()).fetchSemanticsNodes().isNotEmpty() &&
                     rule.onAllNodes(hasText(SAVE_WORKOUT)).fetchSemanticsNodes().isEmpty()
             }
         } catch (e: Throwable) {
             signUpEvidence("save-not-finished")
             throw e
         }
+    }
+
+    /** Closes the keyboard and presses "Save workout", without waiting for the save to end (TC-3.2.1 waits for the mark itself). */
+    fun pressSaveWithoutWaiting() {
+        closeKeyboard()
+        press(SAVE_WORKOUT)
     }
 
     /**
@@ -323,6 +332,12 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
     /** The login screen: its "Log in" button is shown. */
     fun assertLoginScreenShown() = waitFor(hasText(ScreenText.LOG_IN) and hasClickAction())
 
+    /** The selected day's workout: the group "Workout <HH:mm>" (ARCH-005 §3.2), whatever the time. */
+    private val workoutGroup =
+        SemanticsMatcher("is the group \"Workout <HH:mm>\"") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.matches(Regex("Workout \\d{2}:\\d{2}")) }
+        }
+
     private val signedInMatcher = hasText(PROFILE) and hasClickAction()
 
     /** Logged in (DES-002 D-5): the navigation bar's "Profile" entry is shown; waits for it to appear. */
@@ -344,6 +359,56 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         waitFor(signedInMatcher)
         press(PROFILE)
         press(LOG_OUT)
+    }
+
+    /** The calendar is shown: the month header's two buttons, labelled "Previous month" and "Next month" (ARCH-005 §3.2). */
+    fun seeCalendarMonth() {
+        // Drawn as text today, a label that is not drawn once the header changes (ARCH-005 §3.2): match either.
+        listOf(PREVIOUS_MONTH, NEXT_MONTH).forEach { waitFor((hasText(it) or hasContentDescription(it)) and hasClickAction()) }
+    }
+
+    /** Taps the day cell of [isoDate] and waits for the group "Workout <HH:mm>" of that day. */
+    fun selectDay(isoDate: String) {
+        pressDay(isoDate)
+        waitFor(workoutGroup)
+    }
+
+    /** Opens the selected day's workout: the group "Workout <HH:mm>" is what can be pressed, not the texts inside it. */
+    fun openWorkoutOfSelectedDay() = rule.scrollToAndClick(workoutGroup)
+
+    /** The text of a set (for example "5 × 105", "8 reps") is shown inside the selected day's workout (waits for it). */
+    fun seeSetOfSelectedDay(text: String) {
+        val matcher = workoutGroup and hasAnyDescendant(hasText(text))
+        rule.waitUntil("\"$text\" is shown inside the selected day's workout", 10_000) {
+            rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    /** Selects [isoDate] and waits for each set text in [sets] in its workout. */
+    fun seeSetsOfDay(isoDate: String, vararg sets: String) {
+        selectDay(isoDate)
+        sets.forEach(::seeSetOfSelectedDay)
+    }
+
+    /** The group "Drop set" is shown around a set and its drops, on the selected day. */
+    fun seeDropSetOfSelectedDay() {
+        val matcher = workoutGroup and hasAnyDescendant(hasContentDescription(DROP_SET))
+        rule.waitUntil("the group \"$DROP_SET\" is shown inside the selected day's workout", 10_000) {
+            rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun dropButtonMatcher(exercise: String, n: Int) = hasContentDescription("$exercise set $n is a drop of set ${n - 1}")
+
+    /** Presses the drop button of set [n] of [exercise] on the log-workout screen (from set 2 on). */
+    fun pressDrop(exercise: String, n: Int) {
+        rule.scrollToAndClick(dropButtonMatcher(exercise, n) and hasClickAction())
+    }
+
+    /** The drop button of set [n] of [exercise] is on (waits for it). */
+    fun seeDropOn(exercise: String, n: Int) {
+        val on = SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On)
+        waitFor(dropButtonMatcher(exercise, n) and on)
     }
 
     /** The day cell of [isoDate] is shown, with or without dots and ", Today" (waits for it). */
@@ -388,6 +453,9 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         /** Where [close] saves the screen each case ended on; run-android-e2e.sh pulls it (FLC-016). */
         const val SCREENS_DIR = "/data/local/tmp/fitness-e2e-screens"
         const val KEYBOARD_TIMEOUT = 5_000L
+
+        /** Above the 15 s after which the app itself gives a save up (ARCH-005 Q-2). */
+        const val SAVE_TIMEOUT = 20_000L
         const val KEYBOARD_POLL = 200L
         private val TYPED_VALUE = Regex("(EditableText|InputText) = '(.*)'")
 
@@ -397,6 +465,9 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         const val LOG_WORKOUT = "Log workout"
         const val EMPTY_MONTH = "Empty month"
         const val DAY_PANEL = "Day panel"
+        const val PREVIOUS_MONTH = "Previous month"
+        const val NEXT_MONTH = "Next month"
+        const val DROP_SET = "Drop set"
     }
 
     /**
@@ -411,9 +482,11 @@ class AndroidApp(private val rule: ComposeTestRule) : AutoCloseable {
         }
     }
 
-    /** The test case that made this app: the first `tc_` method on the stack (the tests create the app in the case itself). */
+    /** The test case that made this app: the first `tc_` (or smoke) method on the stack (the tests create the app in the case itself). */
     private val caseName: String =
-        Throwable().stackTrace.firstOrNull { it.methodName.startsWith("tc_") }?.methodName?.take(MAX_NAME) ?: "unknown"
+        Throwable().stackTrace
+            .firstOrNull { it.methodName.startsWith("tc_") || it.methodName.startsWith("smoke") }
+            ?.methodName?.take(MAX_NAME) ?: "unknown"
 
     /** The root's semantics tree as text (unmerged) next to the last screen: what the screen holds below the window too. */
     private fun saveTree() {

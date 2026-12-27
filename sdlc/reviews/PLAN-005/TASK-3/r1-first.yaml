@@ -1,0 +1,72 @@
+id: REV-TASK-3-r1
+type: review
+task: PLAN-005/TASK-3
+change_request: "pull request #786"
+commit: "e50b00dc814b31aa5514af544a6c1f0864e356e4"
+round: 1
+date: 2026-12-26
+packet: "ae22d192c24b80814f7765f71182c1459086b4976aeae2d831493265d35b9e01"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme): success; Kotlin (iOS): skipped
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend): success; Acceptance tests (compile all levels, helper, ui): success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # sdlc validators: success (check-contracts: contracts/theme.yaml equals UXD-005-theme.yaml)
+  security_scan: pass      # Workflows and release scripts job (secret scan fixtures): success
+  scope: pass              # sdlc validators (check_change.py): success; diff touches only COMP-11 (.github/**, contracts/**) and COMP-2 (app/src/commonMain/**)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # task covers nothing
+  test_cases: []           # task has no tests or writes_tests
+  architecture_conformance:
+    - id: ARCH-005/D-8
+      verdict: met
+      evidence:
+        - ".github/scripts/generate-theme.py:46-54 (muscle_picture reads height, neutral and secondary_opacity, and stops on a missing block or value)"
+        - ".github/scripts/generate-theme.py:125-129 (writes musclePictureHeight, musclePictureNeutral and musclePictureSecondaryOpacity)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/theme/Theme.kt:141-145 (84.dp, Color(0xFF3A414C), 0.42f, the values of UXD-005-theme.yaml muscle_picture)"
+        - "contracts/theme.yaml is byte-identical to sdlc/artifacts/logging-and-calendar/UXD-005-theme.yaml (checked with diff); contracts/sources.yaml:6 maps theme.yaml to UXD-005-theme.yaml"
+  definition_of_done:
+    - item: "The generated theme has the three new values, and no other generated value changed"
+      evidence: "The Theme.kt diff only adds lines 140-145; theme_colors.xml is unchanged; generate-theme.py --check passes (step 'Android and web builds (web size, theme)')"
+    - item: "The generator's own tests cover the new block, also a missing value"
+      evidence: ".github/scripts/test-generate-theme.py:13-30 (the three values, then without the block and without each key); I ran it locally: 'generate-theme: ok'"
+    - item: "The pull-request pipeline is green"
+      evidence: "pr-pipeline: success at e50b00d; the new step 'Theme generator (tests)' runs in the job 'Workflows and release scripts', which passed (.github/workflows/pr-pipeline.yml:436-438)"
+    - item: "Lint, type checks and existing tests pass"
+      evidence: "Kotlin lint (ktlint, Android lint): success; Kotlin unit tests: success"
+    - item: "sdlc validators pass"
+      evidence: "sdlc validators: success"
+  findings:
+    - id: F-1
+      severity: minor
+      about: ".github/scripts/generate-theme.py:4 and :62 (generated header Theme.kt:1)"
+      text: "The generator's docstring and the generated header of Theme.kt still say the theme comes from UXD-002-theme.yaml. contracts/sources.yaml now maps theme.yaml to UXD-005-theme.yaml. Only comments are affected; behaviour is not."
+      suggestion: "Name the source file from contracts/sources.yaml (or from the theme's id) in the header and the docstring, in a later change to the generator."
+      waits_on: null
+    - id: F-2
+      severity: note
+      about: "SA-7 (Decided by standing answer)"
+      text: "The Kotlin names musclePictureHeight, musclePictureNeutral and musclePictureSecondaryOpacity, and the test script name, are internal choices inside the task's paths. They fit SA-7."
+      suggestion: ""
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "contracts/theme.yaml provider_buttons"
+      text: "The new copy also brings in UXD-004's provider_buttons block, and the generator does not read it. That matches the task: every other generated value stays as it is. The author already listed it under noticed."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

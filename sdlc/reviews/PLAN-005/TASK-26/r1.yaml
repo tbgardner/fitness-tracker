@@ -1,0 +1,111 @@
+id: REV-TASK-26-r1
+type: review
+task: PLAN-005/TASK-26
+change_request: "pull request #849"
+commit: "b295188ae30d33b78ee1da7bbda1210481fa5fab"
+round: 1
+date: 2026-12-26
+packet: "e77e1cd20c961a5cb021b4e968fa2d8f8b9ede5efa45c7ee494cdb5785f52b54"
+agents:
+  author: "implementation-test@7 (runtime and model not stated in the hand-over)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Kotlin unit tests (JVM, Android, wasmJs, backend)": success
+  tests: pass              # "Acceptance tests (compile all levels, helper, ui)", "Acceptance gate (unit, contract, ui, infra)": success
+  cases: pass              # Acceptance gate: success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: not_run   # no security-scan job in the pipeline results for b295188
+  scope: pass              # "Which parts changed": success. The diff touches only tests/acceptance/src/ui/** (COMP-11)
+  sdlc_validators: pass    # "sdlc validators": success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task's covers is empty (test task)
+  test_cases:
+    - id: TC-3.1.1
+      verdict: proven
+      evidence:
+        - "SaveInBackgroundUiTest.kt:73 `tst_005_tc_3_1_1 saving a workout dated today shows the calendar within 1 second with today saving`"
+        - "Sets ApiBehaviour.NeverAnswers on the save (:75). Starts a monotonic mark before saveWorkout() (:80). Asserts the time is under 1 second (:86) and that today's cell label holds 'Saving', which is words and not colour (:89-92). The accessibility scan runs through the shared helpers (NFR-5)."
+    - id: TC-3.3.1
+      verdict: proven
+      evidence:
+        - "SaveInBackgroundUiTest.kt:120 `tst_005_tc_3_3_1 the device has no connection - ...` (NoConnection) and :125 `tst_005_tc_3_3_1 the server answers with an error - ...` (500 INTERNAL_ERROR), one test per example row"
+        - "assertNotSavedAfter (:98-117) uses 2026-12-25 and Back Squat 5 × 100. It asserts the cell part 'Not saved', the buttons 'Try again' and 'Open workout', then on the opened workout Back Squat, set 1 = 5 / 100 and the string workout_error_not_saved."
+    - id: TC-3.3.2
+      verdict: proven
+      evidence:
+        - "SaveInBackgroundUiTest.kt:130 `tst_005_tc_3_3_2 a date only the server refuses leaves the day Not saved and opens with the date message`"
+        - "The date is today, so the device checks pass, and the server answers 422 FUTURE_DATE (a code in ARCH-005.openapi.yaml:468). The test asserts 'Not saved' on the day, the workout_error_future_date message, Back Squat and 5 / 100 (:139-148). See F-2."
+    - id: TC-3.3.3
+      verdict: proven
+      evidence:
+        - "SaveInBackgroundUiTest.kt:164 `tst_005_tc_3_3_3 reps 0 with weight 100 ...` and :174 `tst_005_tc_3_3_3 a date and time of tomorrow ...`"
+        - "assertStaysOnWorkoutScreen (:153-161) asserts that the workout screen is still there, that the field or date error shows, and that no day cell is shown. Both pass today, which is expected because the device checks already exist (DoD)."
+    - id: TC-3.4.1
+      verdict: proven
+      evidence:
+        - "SaveInBackgroundUiTest.kt:187 `tst_005_tc_3_4_1 Try again shows the workout being saved and then saved with 5 × 100`"
+        - "The workout reaches 'Not saved' through NoConnection. The connection comes back as ApiBehaviour.Held (DraftHarness.kt:155-161, :217-220), which answers as the contract says once released. The test asserts 'Saving' and no longer 'Not saved' (:202-203). After release it asserts no save state, '5 × 100' shown, and one created workout (:206-209)."
+    - id: TC-3.6.1
+      verdict: proven
+      evidence:
+        - "SaveInBackgroundUiTest.kt:233 `tst_005_tc_3_6_1 closing the app during a save the server stored shows the workout once as saved` and :246 `tst_005_tc_3_6_1 closing the app during a save that never arrived shows the workout once as Not saved`"
+        - "The app is closed during the save as a new composition on the same store (RestartableApp.close/openAndLogIn), as the TST-005 ui strategy says. Example 1 asserts saved, one '5 × 100' and no 'Not saved'. Example 2 asserts one 'Open workout', one 'Not saved' and 5 / 100 when opened. See F-1."
+    - id: TC-3.7.1
+      verdict: proven
+      evidence:
+        - "SaveInBackgroundUiTest.kt:261 `tst_005_tc_3_7_1 while a workout is being saved Log workout is disabled and opens no workout`"
+        - "The save never answers. The test asserts the calendar's 'Log workout' is not enabled, clicks it, then asserts it is still disabled, 'Save workout' is not shown and the calendar is still shown (:269-277)."
+    - id: TC-3.7.2
+      verdict: proven
+      evidence:
+        - "SaveInBackgroundUiTest.kt:280 `tst_005_tc_3_7_2 after a failed save the button says Continue workout and opens the Not saved workout`"
+        - "The test asserts there is no 'Log workout' and that a 'Continue workout' button is shown, clicks it, then asserts the workout screen with 5 / 100 and workout_error_not_saved (:288-298). See F-3."
+    - id: TC-3.9.2
+      verdict: proven
+      evidence:
+        - "SaveInBackgroundUiTest.kt:302 `tst_005_tc_3_9_2 saving a workout of 2026-11-20 shows November 2026 with that day selected and its state`"
+        - "The workout is dated 2026-11-20 with the clock at 2026-12-25. The test asserts November 2026, the selected days equal to [2026-11-20], 'Saving' on that cell, Mon to Sun from left to right, 'Previous month' and 'Next month', and the legend (:313-321)."
+  architecture_conformance: []   # implements is empty (test task)
+  findings:
+    - id: F-1
+      severity: minor
+      about: "TC-3.6.1, SaveInBackgroundScreens.kt:76-85 (storedBySave)"
+      text: "storedBySave decodes the request the app sent but keeps only its id. It rebuilds performedAt ('2026-12-25T18:05:00+02:00'), the exercise and the sets from constants. D-6 'Start' decides saved against not saved by 'the same content'. If the app ever sends a performedAt with seconds, or a different exercise id, the 'server stored it' example would turn into 'Not saved' and fail for the wrong reason."
+      suggestion: "Build the stored workout from the sent CreateWorkoutInputDto (its performedAt, exercises and sets), not from constants."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "TC-3.3.2, SaveInBackgroundUiTest.kt:145-148"
+      text: "'Everything entered' is checked by exercise and set only. The date and time entered (2026-12-25 18:05) are not asserted on the reopened workout."
+      suggestion: "Also assert the 'Date and time' field holds what was entered."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "TC-3.7.2, SaveInBackgroundUiTest.kt:288"
+      text: "textCount(LOG_WORKOUT) matches any substring 'Log workout' anywhere on the screen, not only the start button. ARCH-005 §3.2 makes it the only button with this text, so this holds today. A future heading or message that contains these words would break the test."
+      suggestion: "Restrict the count to clickable nodes, or use calendarStartButton()."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "TC-3.1.1 :93, TC-3.3.3 :160"
+      text: "The tests also assert the save count (1 sent; 0 sent). The cases don't state this. In TC-3.1.1 it confirms the Given (a request that the server never answers), and in TC-3.3.3 it follows from D-6 (the validators run before any request). Neither makes a case harder to pass than D-6 allows."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Definition of done"
+      text: "Each case is a test named `tst_005_tc_…` (L-041 underscore form), and :131 adds the token 'TST-005 TC-3.3.2' for check_change. TC-3.1.1 times the second with NeverAnswers. The pipeline is green, including lint, the existing tests and the sdlc validators. Ten tests fail on missing behaviour and the two TC-3.3.3 tests pass, as the DoD allows. ApiBehaviour.Held is new support code inside COMP-11 and changes no existing test or assertion."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

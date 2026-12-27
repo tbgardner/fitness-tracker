@@ -1,0 +1,84 @@
+id: REV-TASK-6-r1
+type: review
+task: PLAN-005/TASK-6
+change_request: "pull request #775"
+commit: "03f99d55c392c74a27a2eb74518781e4f193e20d"
+round: 1
+date: 2026-12-26
+packet: "f2913009b7af652066279ccc2e49a859298d45ae8364da84e58d8ab72c3d1fad"
+agents:
+  author: "implementation-test@7 (Claude Code / unknown model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests; Acceptance tests (compile all levels, helper, ui)
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance gate (unit, contract, ui, infra)
+  cases: pass              # Acceptance gate: success; the task has no cases
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # Which parts changed: success; check_change.py: passed (warning on 2 acceptance-test paths, checked below)
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria: []  # the task covers no AC
+  test_cases: []           # the task has no tests and writes no tests
+  architecture_conformance:
+    - id: "ARCH-005 §5.2"
+      verdict: met
+      evidence:
+        - "OldFormItems.kt:43-44 oldSets writes only reps and weightKg. This matches DynamoDbWorkoutStore.kt:227 setsOf, with no drop."
+        - "OldFormItems.kt:69-96 workout and performance items match DynamoDbWorkoutStore.kt:198-224 field for field: PK, SK WORKOUT#<id>, GSI1PK, GSI1SK <localDate>#<instant>#<id>, id, performedAt, localDate, exercises, mainMuscleGroups, createdAt, updatedAt; PERF#<exerciseId>#<instant>#<workoutId>, exerciseId, workoutId, performedAt, sets."
+        - "OldFormItems.kt:37 OLD_SORTABLE_INSTANT equals DynamoDbWorkoutStore.kt:34 SORTABLE_INSTANT."
+        - "OldFormItems.kt:103-117 exercise item matches DynamoDbExerciseStore.kt:74-80 itemOf."
+    - id: "ARCH-005 §9"
+      verdict: met
+      evidence:
+        - "OldFormItems.kt:68,104 writes only under USER#<sub> of the test's own fixed account. The sub is read with AdminGetUser (OldFormItems.kt:47-50), the same way FixedAccounts.kt:96-103 resets that partition."
+        - "OldFormItems.kt:127 writes only to DevStack.DATA_TABLE_NAME, which is generated as fitness-dev (build/generated/devStack/.../DevStack.kt:7)."
+        - "OldFormItems.kt:141 takes the token from the app's session and never logs it. Nothing is logged."
+    - id: "TST-005 strategy (integration, test_data, paid_services)"
+      verdict: met
+      evidence:
+        - "OldFormItemsSmokeTest.kt:17 uses apiTest (ApiUser.kt:70), the existing fixed accounts. No sign-up code was added, so the Cognito cost stays $0."
+        - "The smoke test's date 2026-06-01 is not in the future. The item it leaves is removed by the next test's FixedAccounts.resetData (FixedAccounts.kt:95-138)."
+  findings:
+    - id: F-1
+      severity: note
+      about: "DoD: test role grant"
+      text: "No grant was added. infra/lib/test-role.ts:101-104 (sid ResetFixedTestAccountData) already allows dynamodb:BatchWriteItem on the dev data table, and the role is dev-only (test-role.ts:46). That grant covers the whole table, not only the fixed accounts' partitions, but it was there before this change, and dev holds only test data. So the DoD item 'a new grant, if any' holds, and no CDK assertion test is needed."
+      suggestion: ""
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "tests/acceptance/src/integration/.../support/OldFormItems.kt:47"
+      text: "ApiUser.sub() repeats the AdminGetUser sub lookup of FixedAccounts.kt:96-103 and PoolUsers.kt:19. The 'copied' rule applies to the store's item form, not to harness code, so this is plain duplication."
+      suggestion: "In a later harness change, share one sub lookup between FixedAccounts and OldFormItems."
+      waits_on: null
+    - id: F-3
+      severity: note
+      about: "OldFormItems.kt:138 createWorkoutJson"
+      text: "createWorkoutJson is in the description but no smoke test uses it, and the DoD asks for none. TC-3.5.1 will be its first run on dev. It uses the same token source as ApiUser.kt:40."
+      suggestion: ""
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "OldFormItemsSmokeTest.kt"
+      text: "The smoke test has not run against dev yet. The post-deployment integration job proves the first DoD item, and with it that the backend reads the 'Z' performedAt the test writes. The test asserts no behaviour that this change adds."
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Scope (check_change.py warning)"
+      text: "The 2 acceptance-test paths are new files only. One is support code. The other is a harness smoke test with no case id, next to ProviderHarnessSmokeTest.kt. No existing test, case data or assertion was changed."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

@@ -1,0 +1,88 @@
+id: REV-TASK-34-r2
+type: review
+task: PLAN-005/TASK-34
+change_request: "pull request #919"
+commit: "476fe8a07ab31bc9faeffb050124e802e0c62b42"
+round: 2
+date: 2026-12-27
+packet: "f624dedf5233f22e5600d51db0553ee06d2171eab08f2a9df3921bf4675e0592"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds (web size, theme): success
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui): success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # Which parts changed: success; COMP-2/COMP-3 paths plus one acceptance_support file (harness fix)
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-9.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt `if (wide)` block: two columns of cards (chunked(2)), exercise list at the right"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/OpenedWorkout.kt:40 (wide passed to an opened workout)"
+        - "WideWindowUiTest.tst_005_tc_9_1_1, ui gate success on 476fe8a"
+    - id: CP-005/US-9.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:248,272-285 (month min(560, 60 %), day panel weight(1f), content at most 1200 dp)"
+        - "WideWindowUiTest.tst_005_tc_9_2_1; WideCalendarUiTest (CP-002/US-6.AC-1, AC-5) pass in the ui gate"
+    - id: CP-005/US-9.AC-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt: the phone and wide placements draw the same draft; SignedInShell.kt:163,193 pass only the mode"
+        - "WideWindowUiTest.tst_005_tc_9_3_1 at 400 / 1023 / 1024 px"
+  test_cases:
+    - id: TC-9.1.1
+      verdict: proven
+      evidence:
+        - "WideWindowUiTest.kt:54 tst_005_tc_9_1_1: 1280 × 800, 2 exercises × 3 sets, asserts all 6 sets visible in the wide layout (unchanged since r1; ui gate success)"
+    - id: TC-9.2.1
+      verdict: proven
+      evidence:
+        - "WideWindowUiTest.kt:86 tst_005_tc_9_2_1: 5 exercises × 3 sets; whole month and whole workout side by side, no gap > 80 px"
+    - id: TC-9.3.1
+      verdict: proven
+      evidence:
+        - "WideWindowUiTest.kt:107,111,115 tst_005_tc_9_3_1 at 400 / 1023 / 1024 px: expected layout, Back Squat 5 × 100 still there"
+  architecture_conformance:
+    - id: D-9
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt: cards in two columns, left to right then down; list column WideListWidth = 304 dp with its own verticalScroll, always open"
+        - "SignedInShell.kt WideWorkoutColumn = 1200 dp with alignStart; Controls.kt ScreenFrame alignStart → Alignment.TopStart"
+        - "CalendarScreen.kt WideContentMax = 1200 dp, month 560 dp, panel takes the rest"
+        - "Wide list now follows the phone's lock: LogWorkoutScreen.kt:241 `if (saving || locked) return` in chooseExercise; ExercisePicker `enabled = !saving && !locked` disables Create exercise and choosing (ExercisePicker.kt:94,99), the same gate as the phone's Add exercise (locked defined at LogWorkoutScreen.kt:200)"
+  findings:
+    - id: F-5
+      severity: note
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExercisePicker.kt:97-99"
+      text: >-
+        When the list is disabled, an exercise card is still drawn as a clickable button, but a click does nothing. Assistive
+        technology still announces it as an active button. Details stays available, which suits a read-only view. Passing
+        `enabled` through to ExerciseCard's clickable would make the disabled state visible. This doesn't change behaviour.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "LogWorkoutScreen.kt wide ExercisePicker call"
+      text: "The line break in `enabled =\\n!saving && !locked` is ktlint's own formatting. Lint passes."
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true           # harness fix in acceptance_support (WideWorkoutScreens.kt) makes the review human
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1                    # chooseExercise guard (LogWorkoutScreen.kt:241) + ExercisePicker enabled = !saving && !locked
+  - F-2                    # `if (kept != null) Box(...) { discardWorkout() }`: no empty slot for a saved workout

@@ -1,0 +1,97 @@
+id: REV-TASK-31-r2
+type: review
+task: PLAN-005/TASK-31
+change_request: "pull request #905"
+commit: "cda74133052d22aeab1e82c19b3f5843dd27c083"
+round: 2
+date: 2026-12-26
+packet: "15b702655a27df16e76d1767b1094e69b1f0cde32a9fe82be3ac490af920fb81"
+agents:
+  author: "coder@7 (Claude Agent SDK / model not stated in the hand-over)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)" success; "Kotlin (iOS)" skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Kotlin lint (ktlint, Android lint)" success
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)", "Acceptance tests (compile all levels, helper, ui)" success
+  contract: pass           # acceptance gate success; no contract file changed
+  security_scan: pass      # pr-pipeline success
+  scope: pass              # "Which parts changed" success; app/ (COMP-2, COMP-3) plus the acceptance_support harness fix
+  sdlc_validators: pass    # "sdlc validators" success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-1.AC-5
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt trackEdit (edit slot), openEdit; CalendarScreen.kt SavedDayWorkout note UNSAVED_CHANGES above the saved sets; LogWorkoutScreen.kt THIS_WORKOUT_HAS_UNSAVED_CHANGES and Discard changes"
+        - "UnsavedChangesUiTest tst_005_tc_1_5_1..tc_1_5_4 (acceptance gate, ui)"
+    - id: CP-005/US-1.AC-9
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt newSlot / editSlot: one Slot per DraftKind"
+        - "UnsavedChangesUiTest tst_005_tc_1_9_1; WorkoutKeeperTest `a change to a saved workout is kept next to the unfinished one, and a change back removes it`"
+    - id: CP-005/US-1.AC-10
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt trackEdit returns false for a change in a second saved workout; LogWorkoutScreen.kt held + OtherChangesQuestion; WorkoutKeeper.kt:307 saveOtherEdit now runs the request through saveEdit/start in the keeper's scope"
+        - "UnsavedChangesUiTest tst_005_tc_1_10_1; WorkoutKeeperTest `saving the other changes lets the change through, and a failed save keeps them as not saved`, `leaving the screen that waits for Save changes does not cancel the save` (WorkoutKeeperTest.kt:432)"
+    - id: CP-005/US-3.AC-8
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt saveEdit → start → finish(NOT_SAVED); CalendarScreen.kt SavedDayWorkout keeps the listed sets and adds UnsavedWorkoutCard with Try again / Open workout"
+        - "UnsavedChangesUiTest tst_005_tc_3_8_1, tst_005_tc_3_8_2"
+  test_cases:
+    - { id: TC-1.5.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_1: 2026-12-08, 5 × 100 → 5 × 105; day shows 5 × 100 and says unsaved changes (checked in round 1; test unchanged since)"] }
+    - { id: TC-1.5.2, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_2: shows 5 × 105 with Save workout and Discard changes"] }
+    - { id: TC-1.5.3, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_3: Discard changes, confirm, day shows 5 × 100 without the unsaved mark"] }
+    - { id: TC-1.5.4, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_5_4: workout gone from the calendar, no day says unsaved changes; the save-then-delete flow of r1 F-2 is now closed by WorkoutKeeper.kt:254 deleted()"] }
+    - { id: TC-1.9.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_9_1: Continue workout opens 5 × 100 and 5 × 105; 2026-12-08 says unsaved changes"] }
+    - { id: TC-1.10.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_1_10_1: question asked; 2026-12-08 keeps 5 × 105, 2026-12-10 still 8 × 60"] }
+    - { id: TC-3.8.1, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_3_8_1: no connection, 5 × 100 shown, Not saved, Try again and Open workout"] }
+    - { id: TC-3.8.2, verdict: proven, evidence: ["UnsavedChangesUiTest.tst_005_tc_3_8_2: Try again, 5 × 105 shown without Not saved"] }
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt:327 start writes `saving` before the request, in the keeper's scope; saving derived from both slots (one save at a time); load() checks drafts found saving"
+        - "WorkoutKeeper.kt:307-317 saveOtherEdit starts the save with saveEdit and only joins the keeper's Job, so cancelling the screen's coroutine (LogWorkoutScreen.kt:318) no longer cancels the save. Proven by WorkoutKeeperTest.kt:432"
+        - "LogWorkoutScreen.kt locked = viewOnly || keeper.saving (Q-1); SavedWorkoutLockTest"
+    - id: CP-005/BR-1
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt discardEdit; :254 deleted() removes the edit draft and now also clears lastSaved and sentAt for that id; SignedInShell.kt:150"
+        - "WorkoutKeeperTest `deleting a workout removes its unsaved changes`, `deleting a workout clears its last answer` (:448), `discarding the changes removes them`"
+    - id: CP-005/NFR-5
+      verdict: met
+      evidence: ["Shown by the task's ui cases, all green in the acceptance gate"]
+  findings:
+    - id: F-7
+      severity: note
+      about: "WorkoutKeeper.kt:157 sentAt"
+      text: >-
+        Entries in sentAt are removed only on delete, not after a confirmed save. The map stays small (at most one entry per
+        saved workout changed in a session) and only fills in the offset when the same workout is retried. No effect on behaviour.
+      suggestion: ""
+      waits_on: null
+    - id: F-8
+      severity: note
+      about: "Second-reviewer checks: security, data, cost, acceptance tests"
+      text: >-
+        There is no new server call other than updateWorkout, made with the session's client. The user's identity comes from
+        the token as before. No new log lines. Drafts are removed only by discard, delete or a confirmed save, which is what
+        CP-005/BR-1 says. No paid service is used. No acceptance test changed. The only acceptance-side change is the
+        pressControl harness fix (b2d4bf0): it scrolls the control into view before the click, it touches support code only,
+        it changes no assertion or case data, and it doesn't make any case easier to pass.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

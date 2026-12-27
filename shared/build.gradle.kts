@@ -104,13 +104,17 @@ android {
 val openApiDocument = rootProject.layout.projectDirectory.file("contracts/openapi.yaml")
 // PLAN-004/TASK-15: the delta of ARCH-004 §6; the merged-document loader in the test support merges it over openapi.yaml.
 val openApiDelta004 = rootProject.layout.projectDirectory.file("contracts/ARCH-004.openapi.yaml")
+// PLAN-005/TASK-2: the delta of ARCH-005 §6, merged last.
+val openApiDelta005 = rootProject.layout.projectDirectory.file("contracts/ARCH-005.openapi.yaml")
 
 tasks.named<Test>("jvmTest") {
     inputs.file(openApiDocument).withPropertyName("openApiDocument").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(openApiDelta004).withPropertyName("openApiDelta004").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(openApiDelta005).withPropertyName("openApiDelta005").withPathSensitivity(PathSensitivity.RELATIVE)
     // Relative to the test working directory (this module), so the build cache key does not depend on the checkout path.
     systemProperty("fitness.openapi", openApiDocument.asFile.relativeTo(projectDir).invariantSeparatorsPath)
     systemProperty("fitness.openapi.arch004", openApiDelta004.asFile.relativeTo(projectDir).invariantSeparatorsPath)
+    systemProperty("fitness.openapi.arch005", openApiDelta005.asFile.relativeTo(projectDir).invariantSeparatorsPath)
 }
 
 // PLAN-001/TASK-11: the validators (SPEC-001/BR-4, BR-6, BR-7, BR-8, BR-10, BR-11) and PLAN-001/TASK-8: the calculations

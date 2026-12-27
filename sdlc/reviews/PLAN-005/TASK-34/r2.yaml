@@ -1,0 +1,99 @@
+id: REV-TASK-34-r2
+type: review
+task: PLAN-005/TASK-34
+change_request: "pull request #919"
+commit: "476fe8a07ab31bc9faeffb050124e802e0c62b42"
+round: 2
+date: 2026-12-27
+packet: "f624dedf5233f22e5600d51db0553ee06d2171eab08f2a9df3921bf4675e0592"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # Android and web builds (web size, theme): success on 476fe8a
+  tests: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Acceptance tests (compile all levels, helper, ui): success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # Which parts changed: success; COMP-2/COMP-3 paths plus one acceptance_support file (harness fix)
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-9.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:481-524 (wide block: two columns of cards, list at the right, buttons bottom right)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/OpenedWorkout.kt:40,64 (wide passed to an opened workout)"
+        - "WideWindowUiTest.tst_005_tc_9_1_1 a workout of 2 exercises with 3 sets each is visible without scrolling in the wide layout"
+    - id: CP-005/US-9.AC-2
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/calendar/CalendarScreen.kt:270-285 (content at most 1200 dp, month min(560, 60 %), day panel weight(1f), 480 dp cap removed)"
+        - "WideWindowUiTest.tst_005_tc_9_2_1 the whole month and the whole workout of 5 exercises are side by side without scrolling"
+        - "WideCalendarUiTest (CP-002/US-6.AC-1, AC-5) passes in the ui gate"
+    - id: CP-005/US-9.AC-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt: one draft for both placements (the wide block and the phone path read the same draft, key(entry)); SignedInShell.kt:163,193 pass only the mode"
+        - "WideWindowUiTest.tst_005_tc_9_3_1 (400 / 1023 / 1024 px): layout asserted and Back Squat 5 × 100 still there, saveCalls == 0"
+  test_cases:
+    - id: TC-9.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/workouts/WideWindowUiTest.kt:54 tst_005_tc_9_1_1: 1280 × 800 window, 2 exercises × 3 sets; asserts all 6 sets inside the window, two columns, picker column at the right"
+    - id: TC-9.2.1
+      verdict: proven
+      evidence:
+        - "WideWindowUiTest.kt:86 tst_005_tc_9_2_1: 5 exercises × 3 sets; whole month (31 days), side by side, whole workout in the panel, assertNoEmptyColumnWiderThan(80f)"
+    - id: TC-9.3.1
+      verdict: proven
+      evidence:
+        - "WideWindowUiTest.kt:106-115 three tests at 400 (phone), 1023 (phone), 1024 (wide), starting at 1280 px with Back Squat 5 × 100; each asserts the layout and the values after the resize"
+  architecture_conformance:
+    - id: D-9
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:493 cards chunked(2) in rows: left to right, then down; keyboard order card by card"
+        - "LogWorkoutScreen.kt:512-521, :535 list 304 dp, own verticalScroll, always open, 64 dp pictures (ExercisePicker.kt compact; theme muscle_picture)"
+        - "SignedInShell.kt:232-243, :282 and Controls.kt ScreenFrame alignStart: content at most 1200 dp, at the left"
+        - "CalendarScreen.kt:248,272,276 month 560 dp, panel takes the rest"
+        - "Draft held outside the layout; the resize redraws the same draft (TC-9.3.1)"
+        - "Locked/saving now respected by the always-open list: LogWorkoutScreen.kt:241-242, :519-520; ExercisePicker.kt:94,99 (resolves F-1)"
+  findings:
+    - id: F-5
+      severity: minor
+      about: "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/exercises/ExercisePicker.kt:99"
+      text: >-
+        When the list is disabled, a card's click does nothing (`if (enabled) onChoose(exercise)`). The card still has an
+        enabled clickable with Role.Button, so a screen reader announces an active button and the card looks the same as
+        before. Behaviour is correct: nothing is added, and chooseExercise checks again at LogWorkoutScreen.kt:242.
+      suggestion: "Pass `enabled` through to ExerciseCard and use `clickable(enabled = enabled, ...)` so that the disabled state is in the semantics and the look."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Second-reviewer checks: security, data, cost, tests"
+      text: >-
+        Security: no identity, token or query code changed. Data: the change is UI only, and saving and deleting are gated as
+        before (`!saving && !locked`). Cost: no paid service. Tests: the only acceptance-support edit is the harness fix in
+        WideWorkoutScreens.kt:125-129. Before, it waited for a set 1 that the screen never creates. Now it waits for the
+        card's "Add set to <name>", and line 132 adds set 1 as on the phone. No test, case data or assertion changed, and
+        TC-9.3.1 still asserts the layout and 5 × 100 after the resize, so it is no easier to pass. The test changes in
+        NavigationBarUiTest and DraftHarnessSmokeTest came from FLC-091 through the merge f82b3af, not from this task.
+        In the wide layout, "Create exercise" can be opened before a save starts and finished during the save. That only adds
+        the exercise to the catalogue, not to the workout, so the workout stays unchanged.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false          # hands-off mode: two AI reviewers replace the human review
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves:
+  - F-1    # LogWorkoutScreen.kt:241-242 guard in chooseExercise; :519-520 enabled = !saving && !locked; ExercisePicker.kt:94 Create disabled, :99 choose ignored
+  - F-2    # LogWorkoutScreen.kt:508 the Discard Box is laid out only when kept != null

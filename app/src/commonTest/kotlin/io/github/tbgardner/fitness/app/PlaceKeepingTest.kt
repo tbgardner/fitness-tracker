@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -29,6 +30,7 @@ import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceResultDto
 import io.github.tbgardner.fitness.shared.api.SetDto
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.github.tbgardner.fitness.shared.model.PerformedAt
@@ -98,13 +100,13 @@ class PlaceKeepingTest {
         openWithExercises(api, "Bench Press")
         press("Add set to Bench Press")
         val before = settledPlaces("Bench Press")
-        val reps = onNode(hasSetTextAction() and hasText("Bench Press set 1 reps")).getBoundsInRoot()
+        val reps = onNode(firstReps).getBoundsInRoot()
 
         api.gate.complete(Unit)
         waitForNode(hasText("12 November"))
 
         assertEquals(before, places("Bench Press"))
-        assertEquals(reps, onNode(hasSetTextAction() and hasText("Bench Press set 1 reps")).getBoundsInRoot())
+        assertEquals(reps, onNode(firstReps).getBoundsInRoot())
     }
 
     @Test
@@ -119,7 +121,7 @@ class PlaceKeepingTest {
     @Test
     fun theDeletionWarningIsThereInTheFirstFrameOfTheConfirmation() = runComposeUiTest {
         val api = PreviousApi(answer = PreviousPerformanceResultDto(null))
-        setContent { App(SignedInClient, api.client) }
+        setContent { App(SignedInClient, api.client, draftStore = InMemoryDraftStore()) }
         press("Profile")
         waitForNode(hasText("Delete account") and hasClickAction())
         press("Delete account")
@@ -132,7 +134,7 @@ class PlaceKeepingTest {
         val clock = object : Clock {
             override fun now() = now
         }
-        setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2")) }
+        setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2"), draftStore = InMemoryDraftStore()) }
         pressInView("Log workout")
         names.forEach { name ->
             press("Add exercise")
@@ -140,6 +142,9 @@ class PlaceKeepingTest {
             press(name)
         }
     }
+
+    /** The reps field of set 1, named by its accessibility label (no caption is drawn). */
+    private val firstReps = hasSetTextAction() and hasContentDescription("Bench Press set 1 reps")
 
     /** The place of every "Add set to ..." and of "Add exercise", which is below all the entries. */
     private fun ComposeUiTest.places(vararg names: String): List<DpRect> =

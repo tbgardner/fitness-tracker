@@ -27,14 +27,14 @@ fun Visitor.logWorkoutOf(dateTime: String, exercises: List<String>, sets: List<W
     startNewWorkout()
     fill(ExerciseTexts.DATE_TIME, dateTime)
     exercises.forEach { exercise ->
-        click(WorkoutTexts.ADD_EXERCISE)
+        openExerciseSearch()
         fill(WorkoutTexts.SEARCH_EXERCISES, exercise)
         choose(exercise)
         // Attached, not visible: the button can be below the window, where Compose reports it hidden; click() scrolls to it.
         page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(WorkoutTexts.addSet(exercise))).first()
             .waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED))
         sets.forEachIndexed { index, set ->
-            addSet(exercise)
+            nextSet(exercise, index + 1)
             fill(WorkoutTexts.reps(exercise, index + 1), set.reps.toString())
             fill(WorkoutTexts.weight(exercise, index + 1), set.weightKg.toString())
         }

@@ -7,6 +7,7 @@ import io.github.tbgardner.fitness.shared.api.ExerciseInputDto
 import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutExerciseInputDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.draft.DraftSet
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.github.tbgardner.fitness.shared.model.PerformedAt
 import io.github.tbgardner.fitness.shared.model.WorkoutExercise
@@ -23,16 +24,16 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /**
- * Validators of DES-001 §7 (PLAN-001/TASK-11; BR-6 whitespace: PLAN-001/TASK-10). Tests named `tc_…` are the unit-level cases of TST-001 with their exact data:
- * `tc_4_4_1_…` is TC-4.4.1 (dots, hyphens and spaces are not valid in a method name on every target). The others cover
- * every remaining branch.
+ * Validators of DES-001 §7 (PLAN-001/TASK-11; BR-6 whitespace: PLAN-001/TASK-10; weight per kind, empty sets, drops: PLAN-005/TASK-9).
+ * Tests named `tc_…` are the unit-level cases of TST-001 with their exact data (dots, hyphens and spaces are not valid in a method
+ * name on every target). The others cover every remaining branch.
  */
 class ValidatorsTest {
     // ── SPEC-001/BR-4: set limits ──
 
-    /** TC-4.4.1 (SPEC-001/US-4.AC-4): reps 1 / weight 0.01, reps 100 / weight 1000 and reps 8 / weight 62.55 show no error. */
+    /** CP-005/BR-2: reps 1 / weight 0.01, reps 100 / weight 1000 and reps 8 / weight 62.55 show no error. */
     @Test
-    fun tc_4_4_1_validRepsAndWeightShowNoError() {
+    fun validRepsAndWeightShowNoError() {
         val examples = listOf(1 to 0.01, 100 to 1000.0, 8 to 62.55)
         for ((reps, weight) in examples) {
             assertTrue(isValidReps(reps), "reps $reps")
@@ -42,9 +43,9 @@ class ValidatorsTest {
         }
     }
 
-    /** TC-4.4.2 (SPEC-001/US-4.AC-4): reps 0, 101, 7.5 and weight 0, -5, 1000.01, 62.555 show an error and block saving. */
+    /** CP-005/BR-2: reps 0, 101, 7.5 and weight 0, -5, 1000.01, 62.555 show an error and block saving, for a weighted exercise. */
     @Test
-    fun tc_4_4_2_invalidRepsOrWeightShowAnErrorAndBlockSaving() {
+    fun invalidRepsOrWeightShowAnErrorAndBlockSaving() {
         for (reps in listOf(0, 101)) {
             assertFalse(isValidReps(reps), "reps $reps")
             assertFalse(isValidReps(reps.toDouble()), "reps $reps as entered")
@@ -61,6 +62,106 @@ class ValidatorsTest {
             assertEquals(expected, validateSet(set, "$.exercises[0].sets[0]"))
             assertEquals(listOf(ErrorCode.VALIDATION_ERROR), workoutWith(set).map { it.code }, "workout with weight $weight can't be saved")
         }
+    }
+
+    /** CP-005/BR-2: a bodyweight exercise takes added weight 0, and still not a negative, a too high or a too fine weight. */
+    @Test
+    fun aBodyweightExerciseTakesAddedWeightZero() {
+        assertTrue(isValidWeight(0.0, bodyweight = true))
+        assertTrue(isValidWeight(-0.0, bodyweight = true))
+        assertTrue(isValidWeight(12.5, bodyweight = true))
+        assertTrue(isValidWeight(1000.0, bodyweight = true))
+        for (weight in listOf(-5.0, -0.01, 1000.01, 62.555, 0.001, Double.NaN, Double.POSITIVE_INFINITY)) {
+            assertFalse(isValidWeight(weight, bodyweight = true), "weight $weight")
+        }
+        val field = "$.exercises[0].sets[0]"
+        assertEquals(emptyList(), validateSet(WorkoutSet(reps = 8, weightKg = 0.0), field, bodyweight = true))
+        assertEquals(
+            listOf(Violation(ViolationType.WEIGHT_INVALID, "$field.weightKg")),
+            validateSet(WorkoutSet(reps = 8, weightKg = 0.0), field, bodyweight = false),
+        )
+        // A caller that passes no kind gets the rule of weighted exercises.
+        assertFalse(isValidWeight(0.0))
+        assertEquals(validateSet(WorkoutSet(reps = 8, weightKg = 0.0), field, bodyweight = false), validateSet(WorkoutSet(8, 0.0), field))
+    }
+
+    @Test
+    fun aWorkoutChecksEachExerciseWithItsKind() {
+        val performedAt = PerformedAt.parse("2027-03-10T18:00:00Z")
+        val now = Instant.parse("2027-03-10T18:00:00Z")
+        val exercises =
+            listOf(
+                WorkoutExercise("weighted-pull-up", listOf(WorkoutSet(8, 0.0))),
+                WorkoutExercise("back-squat", listOf(WorkoutSet(5, 0.0))),
+            )
+        val bodyweight = setOf("weighted-pull-up")
+        assertEquals(
+            listOf(Violation(ViolationType.WEIGHT_INVALID, "$.exercises[1].sets[0].weightKg")),
+            validateWorkout(performedAt, exercises, now, Duration.ZERO, bodyweight),
+        )
+        assertEquals(2, validateWorkout(performedAt, exercises, now, Duration.ZERO).size)
+        val input =
+            WorkoutInputDto(performedAt, listOf(WorkoutExerciseInputDto("weighted-pull-up", listOf(SetDto(8, 0.0)))))
+        assertEquals(emptyList(), validateWorkout(input, now, Duration.ZERO, bodyweight))
+        assertEquals(1, validateWorkout(input, now, Duration.ZERO).size)
+    }
+
+    // ── CP-005/BR-5: drops ──
+
+    @Test
+    fun aDropOnTheFirstSetIsRefusedAndOnAnyOtherSetIsAllowed() {
+        val performedAt = PerformedAt.parse("2027-03-10T18:00:00Z")
+        val now = Instant.parse("2027-03-10T18:00:00Z")
+        val ok = listOf(WorkoutExercise("back-squat", listOf(WorkoutSet(5, 100.0), WorkoutSet(8, 80.0, drop = true))))
+        assertEquals(emptyList(), validateWorkout(performedAt, ok, now, Duration.ZERO))
+        val bad = ok + WorkoutExercise("barbell-row", listOf(WorkoutSet(5, 100.0, drop = true)))
+        assertEquals(
+            listOf(Violation(ViolationType.DROP_ON_FIRST_SET, "$.exercises[1].sets[0].drop")),
+            validateWorkout(performedAt, bad, now, Duration.ZERO),
+        )
+        assertEquals(ErrorCode.VALIDATION_ERROR, ViolationType.DROP_ON_FIRST_SET.code)
+        // The DTO keeps the mark.
+        val input = WorkoutInputDto(performedAt, listOf(WorkoutExerciseInputDto("back-squat", listOf(SetDto(5, 100.0, drop = true)))))
+        assertEquals(
+            listOf(Violation(ViolationType.DROP_ON_FIRST_SET, "$.exercises[0].sets[0].drop")),
+            validateWorkout(input, now, Duration.ZERO),
+        )
+    }
+
+    // ── CP-005/BR-3: empty sets ──
+
+    @Test
+    fun anEmptySetHasNoRepsAndNoWeight() {
+        assertTrue(isEmptySet(DraftSet()))
+        assertTrue(isEmptySet(DraftSet(reps = "  ", weight = " ", drop = true)))
+        assertFalse(isEmptySet(DraftSet(reps = "5")))
+        assertFalse(isEmptySet(DraftSet(weight = "0")))
+        assertFalse(isEmptySet(DraftSet(reps = "8", weight = "0")))
+    }
+
+    @Test
+    fun emptySetsAreLeftOutAndTheOthersKeepTheirOrder() {
+        val a = DraftSet("5", "100")
+        val b = DraftSet("5", "105")
+        assertEquals(listOf(a, b), setsToSave(listOf(a, DraftSet(), b, DraftSet())))
+        assertEquals(emptyList(), setsToSave(listOf(DraftSet(), DraftSet(drop = true))))
+        assertEquals(emptyList(), setsToSave(emptyList()))
+    }
+
+    @Test
+    fun theFirstSetKeepsNoDropMarkAndTheOthersKeepTheirs() {
+        val first = DraftSet("5", "100", drop = true)
+        val drop = DraftSet("8", "80", drop = true)
+        val plain = DraftSet("5", "105")
+        assertEquals(listOf(first.copy(drop = false), drop, plain), setsToSave(listOf(first, drop, plain)))
+        // The set before a mark is left out: the next one becomes first and loses its mark.
+        assertEquals(listOf(drop.copy(drop = false), plain), setsToSave(listOf(DraftSet(drop = true), drop, plain)))
+        assertEquals(
+            listOf(WorkoutSet(5, 100.0), WorkoutSet(8, 80.0, drop = true)),
+            withFirstDropOff(listOf(WorkoutSet(5, 100.0, drop = true), WorkoutSet(8, 80.0, drop = true))),
+        )
+        assertEquals(listOf(WorkoutSet(5, 100.0)), withFirstDropOff(listOf(WorkoutSet(5, 100.0))))
+        assertEquals(emptyList(), withFirstDropOff(emptyList()))
     }
 
     @Test
@@ -431,6 +532,7 @@ class ValidatorsTest {
             mapOf(
                 ViolationType.REPS_INVALID to ErrorCode.VALIDATION_ERROR,
                 ViolationType.WEIGHT_INVALID to ErrorCode.VALIDATION_ERROR,
+                ViolationType.DROP_ON_FIRST_SET to ErrorCode.VALIDATION_ERROR,
                 ViolationType.NO_EXERCISES to ErrorCode.VALIDATION_ERROR,
                 ViolationType.NO_SETS to ErrorCode.VALIDATION_ERROR,
                 ViolationType.TOO_MANY_EXERCISES to ErrorCode.VALIDATION_ERROR,

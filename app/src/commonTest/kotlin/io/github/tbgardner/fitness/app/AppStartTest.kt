@@ -14,6 +14,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthResult
 import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -43,7 +44,7 @@ class AppStartTest {
                     respond("[]", headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
                 },
             )
-        setContent { App(cognitoClient = FakeCognitoClient(), apiClient = apiClient) }
+        setContent { App(cognitoClient = FakeCognitoClient(), apiClient = apiClient, draftStore = InMemoryDraftStore()) }
 
         // The first screen of App() is shown: the wordmark replaces the heading "Fitness tracker" (TC-8.2.1).
         onNodeWithContentDescription("Fiare").assertExists()
@@ -61,7 +62,7 @@ class AppStartTest {
     /** FLC-003: App takes a clock and a time zone, for ui tests that fix the current time (TC-4.2.1). */
     @Test
     fun appStartsWithAFixedClockAndTimeZone() = runComposeUiTest {
-        setContent { App(clock = fixedClock, timeZone = utcPlus2) }
+        setContent { App(clock = fixedClock, timeZone = utcPlus2, draftStore = InMemoryDraftStore()) }
 
         onNodeWithContentDescription("Fiare").assertExists()
     }

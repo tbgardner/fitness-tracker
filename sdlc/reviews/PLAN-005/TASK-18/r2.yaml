@@ -1,0 +1,104 @@
+id: REV-TASK-18-r2
+type: review
+task: PLAN-005/TASK-18
+change_request: "pull request #836"
+commit: "ec444ff3348413ed681bd9ecaa344912c330e872"
+round: 2
+date: 2026-12-26
+packet: "9800c947eb2ff6fd0c2a88e23a6ff94c513c14887755dadf63d55899af3670e0"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Android and web builds; Kotlin unit tests (JVM, Android, wasmJs, backend): success
+  tests: pass              # Kotlin unit tests; Acceptance tests (compile all levels, helper, ui): success
+  cases: pass              # Acceptance gate (unit, contract, ui, infra): success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # diff touches app/ only (COMP-2/COMP-3 paths); no acceptance test changed; no harness fix
+  sdlc_validators: pass    # sdlc validators: success
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-5.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:549-556 (DropButton from set 2 on, toggles SetDraft.drop)"
+        - "LogWorkoutScreen.kt:566-614 (2 dp accent border when on; Role.Switch with toggleableState, so not by colour alone)"
+        - "LogWorkoutScreen.kt:507-517 (the line runs from the number above, below its digits, through the 8 dp card gap, to the drop's number, above its digits; drawn on the whole set unit, so it crosses the remove button and messages)"
+        - "LogWorkoutScreen.kt:394 (nextIsDrop gives the row above its half of the line)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:88 (label per ARCH-005 §3.2)"
+        - "DropSetUiTest.tst_005_tc_5_1_1 passed in the Acceptance gate on ec444ff"
+    - id: CP-005/US-5.AC-3
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:551-553 (toggle off; reps and weight untouched)"
+        - "DropSetUiTest.tst_005_tc_5_3_1 passed"
+    - id: CP-005/US-5.AC-4
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:549 (number >= 2), :555-557 (set 1 gets an empty Spacer)"
+        - "WorkoutDraft.kt:103 dropsToSave via shared setsToSave"
+        - "DropSetUiTest.tst_005_tc_5_4_1 passed; DropMarksTest.a mark on a first set is not saved"
+    - id: CP-005/US-5.AC-5
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutDraft.kt:106-112 (removeSet keeps the other marks)"
+        - "LogWorkoutScreen.kt:228 (the screen's remove calls entry.removeSet)"
+        - "DropSetUiTest.tst_005_tc_5_5_1 passed; DropMarksTest.removing set 2 leaves the former set 3 a drop of set 1"
+    - id: CP-005/US-5.AC-6
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:106-112 (the new first set's mark is taken off with the shared withFirstDropOff)"
+        - "DropSetUiTest.tst_005_tc_5_6_1 passed; DropMarksTest.removing set 1 makes the former set 2 set 1 and no drop"
+  test_cases:
+    - id: TC-5.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/drops/DropSetUiTest.kt tst_005_tc_5_1_1: ui level, Lat Pulldown 8 × 60 and 6 × 40; asserts the drop is on in the accessibility tree (not by colour), sets numbered 1 and 2; test unchanged since round 1, passed in the Acceptance gate on ec444ff"
+    - id: TC-5.3.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.tst_005_tc_5_3_1: marks then unmarks set 2; asserts off and 6 × 40 as set 2; passed on ec444ff"
+    - id: TC-5.4.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.tst_005_tc_5_4_1: one set 8 × 60; asserts no drop control by label or by drawn 'Drop'; passed on ec444ff"
+    - id: TC-5.5.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.tst_005_tc_5_5_1: 8 × 60, 6 × 40 (drop), 5 × 30 (drop); removes set 2; asserts 8 × 60, then 5 × 30 as set 2 and on; passed on ec444ff"
+    - id: TC-5.6.1
+      verdict: proven
+      evidence:
+        - "DropSetUiTest.tst_005_tc_5_6_1: same data; removes set 1; asserts 6 × 40 as set 1 with no drop control, 5 × 30 as set 2 and on; passed on ec444ff"
+  architecture_conformance:
+    - id: D-2
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt:67 SetDraft.drop; :73 asDraft carries drop; :88 toSet sends SetDto.drop"
+        - "WorkoutDraft.kt:103 dropsToSave uses shared setsToSave; :203-204 marks applied when building the input"
+        - "WorkoutDraft.kt:106-112 removeSet uses shared withFirstDropOff; the rule is not re-implemented"
+        - "WorkoutDraft.kt:229 a saved set's drop read back into the draft"
+    - id: CP-005/BR-5
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:549-557 (no button on set 1); a drop is its own row with its own number, reps and weight"
+  findings:
+    - id: F-4
+      severity: minor
+      about: "LogWorkoutScreen.kt:501-563 SetRow"
+      text: "The row, the 'Remove <exercise> set <n>' button and the field messages now sit in a new Column that has no vertical spacing. Before, they were direct children of the Card, which spaces its children by 8 dp (Controls.kt:151). So when a saved workout is edited, the remove button and the error messages are now 8 dp closer to their row than before. UXD-005 §3 says controls not named there keep their place and look. The touch targets are unchanged, so behaviour is not affected."
+      suggestion: "Give the SetRow Column verticalArrangement = Arrangement.spacedBy(COLUMN_GAP), so the earlier spacing comes back. The line already crosses everything inside the Column, so it still joins the numbers."
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

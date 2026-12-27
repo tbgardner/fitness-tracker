@@ -6,6 +6,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -19,14 +22,17 @@ import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_error_unexpected
 import io.github.tbgardner.fitness.app.resources.workout_error_future_date
 import io.github.tbgardner.fitness.app.resources.workout_error_no_sets
+import io.github.tbgardner.fitness.app.resources.workout_error_not_saved
 import io.github.tbgardner.fitness.app.resources.workout_error_weight
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.CreateWorkoutInputDto
 import io.github.tbgardner.fitness.shared.api.ExerciseDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.SetDto
 import io.github.tbgardner.fitness.shared.api.WorkoutDto
 import io.github.tbgardner.fitness.shared.api.WorkoutInputDto
+import io.github.tbgardner.fitness.shared.draft.InMemoryDraftStore
 import io.github.tbgardner.fitness.shared.model.ExerciseSource
 import io.github.tbgardner.fitness.shared.model.MuscleGroup
 import io.ktor.client.engine.mock.MockEngine
@@ -59,7 +65,7 @@ class LogWorkoutFlowTest {
 
         press("Save workout")
 
-        waitForNode(hasText("Log workout") and hasClickAction())
+        waitForCreated(api)
         val sent = api.created.single()
         assertEquals("2025-01-15T07:05:00+02:00", sent.performedAt.toString())
         assertEquals(listOf(SetDto(10, 62.5)), sent.exercises.single().sets)
@@ -90,7 +96,9 @@ class LogWorkoutFlowTest {
     @Test
     fun aDaySelectedInAMonthNoLongerShownLeavesTheWorkoutDatedNow() = savedFromTheCalendar("2026-11-19T18:30:00+02:00") {
         selectDay("2026-11-12")
-        press("Previous month")
+        // The arrow has no drawn words, only the label for screen readers (CP-005/US-8.AC-1).
+        onNode(hasContentDescription("Previous month") and hasClickAction()).performClick()
+        waitForIdle()
         waitForNode(dayCell("2026-10-01"))
     }
 
@@ -101,7 +109,7 @@ class LogWorkoutFlowTest {
 
         press("Save workout")
 
-        waitForNode(hasText("Log workout") and hasClickAction())
+        waitForCreated(api)
         assertEquals(performedAt, api.created.single().performedAt.toString())
     }
 
@@ -138,23 +146,56 @@ class LogWorkoutFlowTest {
     }
 
     @Test
-    fun theServersFutureDateRefusalIsShownAndTheSetsStay() = refused(
+    fun theNextSetAppearsWhenTheLastSetIsLeftAndTheFocusAndPlaceStay() = runComposeUiTest {
+        openWithOneSet(WorkoutApi())
+        val reps = field("Bench Press set 1 reps")
+        val weight = field("Bench Press set 1 weight (kg)")
+        onNode(weight).performSemanticsAction(SemanticsActions.RequestFocus)
+        waitForIdle()
+        val before = onNode(weight).getBoundsInRoot()
+        onAllNodes(field("Bench Press set 2 reps")).assertCountEquals(0)
+
+        // The user leaves the weight field: the focus goes to the reps field of the same set.
+        onNode(reps).performSemanticsAction(SemanticsActions.RequestFocus)
+        waitForIdle()
+
+        onNode(field("Bench Press set 2 reps")).assertExists()
+        onNode(reps).assertIsFocused()
+        assertEquals(before, onNode(weight).getBoundsInRoot(), "the set did not move when set 2 appeared")
+    }
+
+    @Test
+    fun anEmptySetIsLeftOutWhenSavingWithoutAnError() = runComposeUiTest {
+        val api = WorkoutApi()
+        openWithOneSet(api)
+        press("Add set to Bench Press")
+        press("Save workout")
+
+        waitForCreated(api)
+        assertEquals(listOf(SetDto(10, 60.0)), api.created.single().exercises.single().sets)
+    }
+
+    @Test
+    fun theServersFutureDateRefusalLeavesTheWorkoutNotSavedAndOpensWithTheDateMessage() = refused(
         HttpStatusCode.UnprocessableEntity,
         """{"code":"FUTURE_DATE","message":"x"}""",
         Res.string.workout_error_future_date,
     )
 
     @Test
-    fun anyOtherRefusalShowsTheCatchAllAndTheSetsStay() =
-        refused(HttpStatusCode.InternalServerError, "{}", Res.string.auth_error_unexpected)
+    fun anyOtherRefusalLeavesTheWorkoutNotSavedAndOpensWithTheNotSavedMessage() =
+        refused(HttpStatusCode.InternalServerError, "{}", Res.string.workout_error_not_saved)
 
     private fun refused(status: HttpStatusCode, body: String, message: org.jetbrains.compose.resources.StringResource) = runComposeUiTest {
         openWithOneSet(WorkoutApi(refusal = status to body))
 
         press("Save workout")
 
+        // The calendar says "Not saved" at once; "Open workout" shows what was entered with the message (CP-005/US-3.AC-3).
+        waitForNode(hasText("Open workout") and hasClickAction())
+        press("Open workout")
         waitForNode(hasText(getString(message)))
-        onNode(hasSetTextAction() and hasText("Bench Press set 1 reps")).assertExists()
+        onNode(hasSetTextAction() and (hasText("Bench Press set 1 reps") or hasContentDescription("Bench Press set 1 reps"))).assertExists()
         onNode(hasText("Save workout") and hasClickAction()).assertExists()
     }
 
@@ -164,7 +205,7 @@ class LogWorkoutFlowTest {
             object : Clock {
                 override fun now() = now
             }
-        setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2")) }
+        setContent { App(SignedInClient, api.client, clock, TimeZone.of("UTC+2"), draftStore = InMemoryDraftStore()) }
         onCalendar()
         pressInView("Log workout")
         press("Add exercise")
@@ -182,6 +223,8 @@ class LogWorkoutFlowTest {
         type("Bench Press set 1 reps", "10")
         type("Bench Press set 1 weight (kg)", weight)
     }
+
+    private fun field(label: String) = hasSetTextAction() and (hasText(label) or hasContentDescription(label))
 
     private fun dayCell(isoDate: String) = hasContentDescription("Calendar day $isoDate", substring = true) and hasClickAction()
 
@@ -211,8 +254,17 @@ class LogWorkoutFlowTest {
     }
 
     private fun ComposeUiTest.type(label: String, value: String) {
-        onNode(hasSetTextAction() and hasText(label)).performTextReplacement(value)
+        onNode(hasSetTextAction() and (hasText(label) or hasContentDescription(label))).performTextReplacement(value)
         waitForIdle()
+    }
+
+    /** The calendar is shown at once and the keeper sends the save behind it (ARCH-005 D-6): wait until the API has it. */
+    private suspend fun ComposeUiTest.waitForCreated(api: WorkoutApi) {
+        repeat(500) {
+            waitForIdle()
+            if (api.created.isNotEmpty()) return
+            withContext(Dispatchers.Default) { delay(10) }
+        }
     }
 
     /** As in LoginAndProfileTest: on the web the mock API needs the test to yield. */
@@ -243,7 +295,9 @@ private class WorkoutApi(refusal: Pair<HttpStatusCode, String>? = null) {
                 }
                 refusal != null -> respond(refusal.second, refusal.first, json)
                 else -> {
-                    val input = ApiJson.decodeFromString(WorkoutInputDto.serializer(), request.body.toByteArray().decodeToString())
+                    // A new workout is sent with its own id (ARCH-005 D-1).
+                    val input = ApiJson.decodeFromString(CreateWorkoutInputDto.serializer(), request.body.toByteArray().decodeToString())
+                        .let { WorkoutInputDto(it.performedAt, it.exercises) }
                     created += input
                     val now = Instant.parse("2026-11-19T16:30:00Z")
                     val saved = WorkoutDto("w-1", input.performedAt, input.performedAt.localDate, emptyList(), now, now)

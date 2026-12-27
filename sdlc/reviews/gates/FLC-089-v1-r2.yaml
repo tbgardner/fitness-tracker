@@ -1,0 +1,78 @@
+id: GATE-FLC-089-v1-r2
+type: gate
+artifact: FLC-089
+version: 1
+part: null
+round: 2
+date: 2026-12-26
+stands_in_for: tech_lead
+agent: gate-reviewer@3 (Claude Code / claude-opus-5-5)
+author: fastlane (fast-lane agent, sdlc/run flc)
+outcome: approve
+summary: 'Second reviewer, hands-off mode. I judged the record and its change (git diff origin/epic/BRF-005...HEAD) on my
+  own, against conventions §6 Fast lane, the template and the fast-lane card. I looked hardest at the existing smoke test
+  it changes. The diff touches only the record and DraftHarnessSmokeTest.kt (acceptance_tests / acceptance_support), and makes
+  exactly the three edits in task.change. Every assertion, its expected value and the test''s name are unchanged. Moving the
+  store writes after the close is the human''s own answer, option (a). The third start, option (i), is agent setup between
+  blocks: it changes no assertion and no shared helper. There is no cost, account, secret, identity, permission or production
+  change, and no stored user data is touched; store.clear acts on the test''s in-memory store. Approve.
+
+  '
+checklist: []
+findings:
+- id: G-1
+  severity: minor
+  where: DraftHarnessSmokeTest.kt:53-56
+  text: 'Each assertion is kept as written, but one now proves less in practice. `assertEquals(first, store.read(FIRST_ID).new)`
+    used to follow a write made before app.close(), so it showed that closing the app keeps the store. Now it reads straight
+    back a write made after the close, which only checks the store''s own round-trip. The property that the drafts survive
+    into a new start is still checked by the second start (lines 64-67: both users'' drafts read back after a new composition
+    and a second login). What is no longer checked is that close() by itself does not empty the store. This is not a blocking
+    "checks less" finding. The human picked this exact edit in Q-TASK-29-1 (option (a)). The smoke test has no approved case
+    (PLAN-005/TASK-5, no case id). And from TASK-29 on, close() writes the open workout to the store, so keeping a pre-close
+    draft that close() would overwrite is not possible without changing an assertion.
+
+    '
+  fix: None in this record. A later test task may assert what close() writes to the store once TASK-29 has merged (ARCH-005
+    D-5).
+- id: G-2
+  severity: minor
+  where: DraftHarnessSmokeTest.kt:20 (doc comment)
+  text: 'The comment still says "starts the app twice", but the test now starts it three times. The record says this is on
+    purpose (the answer changes one sentence only), and the third start has its own comment at line 71.
+
+    '
+  fix: None needed; a later edit may say "three times".
+- id: G-3
+  severity: note
+  where: DraftHarnessSmokeTest.kt:71-74
+  text: 'I checked the third start against the harness. close() sets running to null and keeps the store (DraftHarness.kt:139).
+    openAndLogIn checks that the app is closed first and logs in as SECOND_EMAIL; DraftUsers.cognito() maps that email to
+    SECOND_ID (DraftHarness.kt:69). The store is cleared after the close, so a workout that TASK-29''s app writes at the close
+    is removed too. The `answering` DraftApi is reused, and its saveCalls counter keeps its requests across starts. The second
+    start makes no save, so `assertEquals(1, answering.saveCalls)` still asserts the one failed save. The block''s assertions
+    do not depend on running in the same session as the second start.
+
+    '
+  fix: None.
+- id: G-4
+  severity: note
+  where: task.definition_of_done
+  text: 'I could not run :acceptance:wasmJsBrowserTest here: no Chrome or Chromium is installed, and Karma''s ChromeHeadless
+    fails to launch. The DoD items that need runs (without TASK-29, with it, and merged into TASK-29''s branch) can be checked,
+    and they go to the task''s two AI reviewers and the pipeline.
+
+    '
+  fix: None.
+earlier_findings:
+- id: GATE-FLC-089-v1-r1/G-1
+  resolved: true
+  evidence: Still present; minor and stated as intended in the record. Carried here as G-2, not blocking.
+- id: GATE-FLC-089-v1-r1/G-2
+  resolved: true
+  evidence: Note only. Option (i) stays inside ARCH-005 D-5/D-6 and CP-005/US-1.AC-1, US-8.AC-5; it is listed for the digest
+    as an agent decision to confirm.
+- id: GATE-FLC-089-v1-r1/G-3
+  resolved: true
+  evidence: Note only. The test runs could not be done here either (G-4); the helper signatures were confirmed again (G-3).
+needs_human: null

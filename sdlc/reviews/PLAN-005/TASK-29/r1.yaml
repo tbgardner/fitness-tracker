@@ -1,0 +1,180 @@
+id: REV-TASK-29-r1
+type: review
+task: PLAN-005/TASK-29
+change_request: "pull request #891"
+commit: "16d668dd5f1efceef8573cf4521f3df9c8f0ac07"
+round: 1
+date: 2026-12-26
+packet: "6fe1f11b07469986c95bf399acabab87b5742568db14343c92605a194e2af84a"
+agents:
+  author: "coder@7 (Claude Agent SDK / claude-opus-5-5)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # "Android and web builds (web size, theme)", "Kotlin (iOS)" skipped
+  tests: pass              # "Kotlin unit tests (JVM, Android, wasmJs, backend)", "Acceptance tests (compile all levels, helper, ui)"
+  cases: pass              # "Acceptance gate (unit, contract, ui, infra)"
+  contract: pass           # "Acceptance gate (unit, contract, ui, infra)"
+  security_scan: pass      # no separate job is listed; pr-pipeline success
+  scope: pass              # diff touches only app/src/commonMain, app/src/commonTest, app/build.gradle.kts (COMP-2, COMP-3); no acceptance test changed
+  sdlc_validators: pass    # "sdlc validators"
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-1.AC-1
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/LogWorkoutScreen.kt:132-150 (track on every change, flush when the screen is left and on ON_PAUSE)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutKeeper.kt:64-72 (load, open restores the kept draft)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:63-68 (startText Continue workout while hasUnfinished)"
+        - "UnfinishedWorkoutUiTest `tst_005_tc_1_1_2 ...`, `tc_1_1_3 ...`, `tc_1_1_4 ...`; ComeBackE2eTest `tst_005_tc_1_1_1 ...`"
+    - id: CP-005/US-1.AC-2
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:125-129 (keeper.open before a new draft dated by newWorkoutMoment(day, ...))"
+        - "UnfinishedWorkoutUiTest `tst_005_tc_1_2_1 ...` (three examples), `tc_1_2_2 ...`, `tc_1_2_3 ...`"
+    - id: CP-005/US-1.AC-3
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt isAtStart (no exercise, unchanged date and time); WorkoutKeeper.kt:76-80 (at start gives null, so the store's NEW draft is removed)"
+        - "UnfinishedWorkoutUiTest `tst_005_tc_1_3_1 ...`; WorkoutKeeperTest `a draft at its start is not kept`, `a draft changed back to its start is removed`"
+    - id: CP-005/US-1.AC-4
+      verdict: met
+      evidence:
+        - "LogWorkoutScreen.kt:221-232 (confirmation; discard sets gone, keeper.discard, onDiscarded); DiscardWorkoutConfirmation.kt:21-28"
+        - "UnfinishedWorkoutUiTest `tst_005_tc_1_4_1 ...`, `tst_005_tc_1_4_2 ...`"
+    - id: CP-005/US-8.AC-5
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:146 and CalendarScreen.kt:232 (the one start button of each layout takes startText)"
+        - "UnfinishedWorkoutUiTest `tst_005_tc_8_5_2 ...`"
+  test_cases:
+    - id: TC-1.1.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/e2eBrowser/.../ComeBackE2eTest.kt `tst_005_tc_1_1_1 after PRs ...` and `... after the tab is closed ...`; e2eAndroid ComeBackE2eTest and e2eAndroidBlackbox ComeBackBlackboxE2eTest for the app row. Level e2e: not run on the pull request; :acceptance:e2eBrowserTest runs in the post-deployment job against dev (see F-5)"
+        - "The implementation path they need: web store in localStorage (D-5), flush on ON_PAUSE (DiscardWorkoutConfirmation.kt:36-45) and on leaving the screen (LogWorkoutScreen.kt:137-145)"
+    - id: TC-1.1.2
+      verdict: proven
+      evidence: ["UnfinishedWorkoutUiTest.kt:92 `tst_005_tc_1_1_2 a new workout with reps 5 and an empty weight is still there after PRs`: the case's data, PRs then Calendar, reps 5 and weight empty asserted; ui level; passed in the Acceptance gate"]
+    - id: TC-1.1.3
+      verdict: proven
+      evidence: ["UnfinishedWorkoutUiTest.kt:113 `tc_1_1_3 a workout entered without a connection is there when the app is opened again` (Q-TASK-25-1 option a); passed in the Acceptance gate"]
+    - id: TC-1.1.4
+      verdict: proven
+      evidence: ["UnfinishedWorkoutUiTest.kt:143 `tc_1_1_4 an unfinished workout counts in no dots, no PR and no previous performance`: no dot on 2026-12-25, PR 5 × 95, previous 5 × 95 of 22 December; passed"]
+    - id: TC-1.2.1
+      verdict: proven
+      evidence: ["UnfinishedWorkoutUiTest.kt:190, :204, :218: one test per example (2026-12-08 gives 2026-12-08 18:05; 2026-12-25 gives 2026-12-25 18:05; 2026-12-31 gives 2026-12-25 18:05); passed"]
+    - id: TC-1.2.2
+      verdict: proven
+      evidence: ["UnfinishedWorkoutUiTest.kt:232 `tc_1_2_2 the unfinished workout opens with its own date and time whichever day is selected`; passed"]
+    - id: TC-1.2.3
+      verdict: proven
+      evidence: ["UnfinishedWorkoutUiTest.kt:249 `tc_1_2_3 with the selected day not in the month shown a new workout opens with now`; passed"]
+    - id: TC-1.3.1
+      verdict: proven
+      evidence: ["UnfinishedWorkoutUiTest.kt:268 `tst_005_tc_1_3_1 leaving a new workout in which nothing was entered keeps nothing`: Log workout, nothing in the store, a new workout without exercises; passed"]
+    - id: TC-1.4.1
+      verdict: proven
+      evidence: ["UnfinishedWorkoutUiTest.kt:289 `tst_005_tc_1_4_1 discarding the workout removes it from the device and stores nothing on the server`; passed"]
+    - id: TC-1.4.2
+      verdict: proven
+      evidence: ["UnfinishedWorkoutUiTest.kt:309 `tst_005_tc_1_4_2 cancelling the discard leaves the workout open as it was`; passed"]
+    - id: TC-8.5.2
+      verdict: proven
+      evidence: ["UnfinishedWorkoutUiTest.kt:330 `tst_005_tc_8_5_2 with an unfinished workout the calendar has one button that says Continue workout`: 1 Continue workout, 0 Log workout; passed"]
+  architecture_conformance:
+    - id: D-1
+      verdict: met
+      evidence:
+        - "WorkoutDraft.kt: `id: String = Uuid.random().toString()`, kept in the stored draft (WorkoutKeeper.kt toStored workoutId) and restored with it (restore, id = stored.workoutId); WorkoutKeeperTest `a draft with an exercise is kept and found again as typed` asserts the same id"
+        - "Sending it as `id` with createWorkout is not in this commit: FitnessApiClient.createWorkout takes WorkoutInputDto (shared, COMP-1, outside this task's paths). PLAN-005/TASK-30 has COMP-1, BR-6 and D-6's 'Try again sends the same draft with the same id' (see F-4)"
+    - id: D-5
+      verdict: met
+      evidence:
+        - "Per user: WorkoutKeeper(userId, store), App.kt:63 remember(current.userId, draftStore); WorkoutKeeperTest `another user finds nothing`"
+        - "At most 250 ms: WorkoutKeeper.kt schedule() (first change at once, then a trailing write WRITE_DELAY after the last one); at once on field left (LogWorkoutScreen.kt onLeaveSet), screen left (onDispose) and background (OnAppBackground, ON_PAUSE)"
+        - "Draft equal to its start removed: WorkoutKeeper.track, isAtStart"
+        - "The order of writes is kept: DocumentDraftStore.kt:30-37 serializes through a fair Mutex, and the keeper's Unconfined launches ask for it in call order"
+    - id: D-6
+      verdict: met
+      evidence: ["The keeper lives above the screens: App.kt:62-64, passed to SignedInShell. The save part of D-6 is PLAN-005/TASK-30; 'Saving still works as before' holds: LogWorkoutScreen.kt:184-190 only adds keeper.discard after a successful save"]
+    - id: CP-005/BR-1
+      verdict: met
+      evidence: ["Kept on the device only (no request: assertNoWorkoutRequest in every ui case); shown in no dots, PR or previous performance (TC-1.1.4); at most one unfinished workout per account (one DraftKind.NEW per user document)"]
+    - id: CP-005/BR-6
+      verdict: met
+      evidence: ["Nothing in this commit sends a workout twice in a new way; the id that makes a repeat safe is kept stable in the draft. Sending it is TASK-30's (F-4)"]
+  findings:
+    - id: F-1
+      severity: minor
+      about: "LogWorkoutScreen.kt:302-308 (DiscardButton)"
+      text: >-
+        "Discard workout" is enabled while a save runs (`saving`), unlike "Add exercise" (`enabled = !saving`). Discarding during a
+        createWorkout in flight removes the draft and leaves the screen, but the request may still reach the server, so the user
+        can find a workout they discarded.
+      suggestion: "Disable or hide the discard button while `saving`, as with Add exercise, until TASK-30 moves the save into the keeper."
+      waits_on: null
+    - id: F-2
+      severity: minor
+      about: "Definition of done: 'A change is in the store at most 250 ms after it was made, and at once when the app goes to the background'"
+      text: >-
+        The only evidence for this item is the code (WorkoutKeeper.schedule, OnAppBackground). WorkoutKeeperTest always calls flush()
+        before it asserts, so neither the 250 ms trailing write nor the ON_PAUSE write is tested.
+      suggestion: "Add a keeper test with a test scheduler or time source: two changes within 250 ms, and the store holds the second within 250 ms without flush."
+      waits_on: null
+    - id: F-3
+      severity: minor
+      about: "WorkoutKeeper.kt:44-47, 98-110"
+      text: >-
+        The keeper's scope is never cancelled (close() only flushes, though its comment says nothing is left running). The trailing write
+        resumes after `delay` on the default executor thread (Dispatchers.Unconfined), where it reads and writes `kept`, `lastWrite` and
+        `trailing` with no synchronisation against the main thread.
+      suggestion: "Use the main dispatcher (Dispatchers.Main.immediate) for the trailing job, or cancel the scope in close() after the flush has been asked for."
+      waits_on: null
+    - id: F-4
+      severity: note
+      about: "D-1, CP-005/BR-6"
+      text: >-
+        The draft's id isn't sent with createWorkout yet. LogWorkoutScreen still sends WorkoutInputDto, and the shared client
+        (COMP-1) takes no id. This fits "Saving still works as before this task", and TASK-30 has COMP-1 and BR-6. Until TASK-30
+        is merged, a save repeated after a lost answer can still create a second workout.
+      suggestion: "TASK-30: send CreateWorkoutInputDto with the draft's id."
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "TC-1.1.1"
+      text: >-
+        TC-1.1.1 is level e2e. The pull-request pipeline only compiles it. It runs in the post-deployment job (browser against dev,
+        and the Android jobs). The change request description has no hand-over report saying whether it was run against the local
+        stand-in. It is only a short follow-up message.
+      suggestion: "Check the post-deployment run of :acceptance:e2eBrowserTest for TC-1.1.1 after merge."
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "WorkoutKeeper.kt restore"
+      text: >-
+        A restored exercise always gets source CATALOGUE, and its groups come from muscleGroups.first(). Nothing that the Log workout
+        screen shows depends on the source. An empty list makes restore throw, and open() then falls back to a new draft, which
+        D-5 allows.
+      suggestion: ""
+      waits_on: null
+    - id: F-7
+      severity: note
+      about: "LogWorkoutScreen.kt:302 and UXD-005 §5 Empty"
+      text: >-
+        "Discard workout" also shows on a new workout with no exercises. UXD-005 §5 says such a workout shows "Date and time" and
+        "Add exercise". This is information only. Discarding an empty draft is harmless.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: []

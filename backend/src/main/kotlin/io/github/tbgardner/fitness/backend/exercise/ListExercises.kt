@@ -14,4 +14,4 @@ class ListExercises(private val catalogue: Catalogue, private val exercises: Exe
     }
 }
 
-internal fun Exercise.toDto() = ExerciseDto(id, name, mainMuscleGroup, secondaryMuscleGroup, source)
+internal fun Exercise.toDto() = ExerciseDto(id, name, mainMuscleGroup, secondaryMuscleGroup, source, bodyweight)

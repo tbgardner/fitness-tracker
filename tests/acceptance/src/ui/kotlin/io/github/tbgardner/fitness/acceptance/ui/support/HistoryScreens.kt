@@ -18,6 +18,7 @@ import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.workout_error_future_date
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiJson
+import io.github.tbgardner.fitness.shared.api.CreateWorkoutInputDto
 import io.github.tbgardner.fitness.shared.api.FitnessApiClient
 import io.github.tbgardner.fitness.shared.api.PersonalRecordDto
 import io.github.tbgardner.fitness.shared.api.PreviousPerformanceDto
@@ -102,6 +103,9 @@ class FakeHistoryApi(
     val derivePrevious: Boolean = false,
 ) {
     val requests = mutableListOf<Pair<HttpMethod, String>>()
+
+    /** While true getWorkout answers with a server error, so that the sets of a listed workout cannot be loaded (TST-005 TC-7.2.1). */
+    var failWorkoutDetails: Boolean = false
     val updated = mutableListOf<Pair<String, WorkoutInputDto>>()
 
     /** The workouts the app asked the API to store (createWorkout). */
@@ -136,7 +140,9 @@ class FakeHistoryApi(
                                 headers = json,
                             )
                         path == "/workouts" && request.method == HttpMethod.Post -> {
-                            val input = ApiJson.decodeFromString<WorkoutInputDto>(request.body.toByteArray().decodeToString())
+                            // The app sends the workout's own id with a new workout (ARCH-005 D-1); the fake stores the content as before.
+                            val input = ApiJson.decodeFromString<CreateWorkoutInputDto>(request.body.toByteArray().decodeToString())
+                                .let { WorkoutInputDto(it.performedAt, it.exercises) }
                             created += input
                             respond(ApiJson.encodeToString(createdWorkout(input)), HttpStatusCode.Created, json)
                         }
@@ -153,6 +159,12 @@ class FakeHistoryApi(
                             ApiJson.encodeToString(ListSerializer(PersonalRecordDto.serializer()), records),
                             headers = json,
                         )
+                        id != null && request.method == HttpMethod.Get && failWorkoutDetails ->
+                            respond(
+                                """{"code":"INTERNAL_ERROR","message":"the workout cannot be read"}""",
+                                HttpStatusCode.InternalServerError,
+                                json,
+                            )
                         id != null && request.method == HttpMethod.Get ->
                             workouts.firstOrNull { it.id == id }?.let { respond(ApiJson.encodeToString(it), headers = json) }
                                 ?: respond("""{"code":"NOT_FOUND","message":"no such workout"}""", HttpStatusCode.NotFound, json)
@@ -209,7 +221,16 @@ fun savedWorkout(id: String, at: String, vararg exercises: Triple<String, String
         id = id,
         performedAt = performedAt,
         localDate = performedAt.localDate,
-        exercises = exercises.map { (exerciseId, name, group) -> WorkoutExerciseDto(exerciseId, sets, name, group) },
+        exercises = exercises.map { (exerciseId, name, group) ->
+            WorkoutExerciseDto(
+                exerciseId,
+                sets,
+                name,
+                group,
+                bodyweight =
+                exerciseId == "weighted-pull-up",
+            )
+        },
         createdAt = performedAt.instant,
         updatedAt = performedAt.instant,
     )
@@ -336,7 +357,7 @@ fun ComposeUiTest.assertButtonShown(label: String) {
 /** Presses the control with this text or accessibility label. */
 fun ComposeUiTest.pressControl(label: String) {
     waitUntilControlShown(labelled(label) and hasClickAction(), "the control \"$label\"")
-    onNode(labelled(label) and hasClickAction()).performClick()
-    waitForIdle()
+    // A control below the window gets the click only after it is scrolled into view (as "Save workout" does).
+    scrollToAndClick(labelled(label) and hasClickAction())
     scanAccessibility()
 }

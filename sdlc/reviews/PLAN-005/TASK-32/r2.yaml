@@ -1,0 +1,129 @@
+id: REV-TASK-32-r2
+type: review
+task: PLAN-005/TASK-32
+change_request: "pull request #907"
+commit: "b015f2b16e4e98ffaae1233ef3bb5f561ea01620"
+round: 2
+date: 2026-12-27
+packet: "965c175ce805cab2492e7d144b2921ae7003d859c10ebb10b5377695c4dc934d"
+agents:
+  author: "coder@7 (unknown runtime / model)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5), second reviewer"
+
+checks:
+  build: pass              # Android and web builds (web size, theme); Kotlin unit tests (JVM, Android, wasmJs, backend)
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # Acceptance gate: success
+  contract: pass           # Acceptance gate (contract): success
+  security_scan: pass      # pr-pipeline: success
+  scope: pass              # sdlc validators: success; diff is app/ (COMP-2, COMP-3) plus one listed harness fix in acceptance support
+  sdlc_validators: pass    # sdlc validators: success; Kotlin (iOS) skipped by the pipeline
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-005/US-1.AC-6
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/SignedInShell.kt:221 (onLogOut asks only when keeper.hasDrafts, else signs out at once)"
+        - "SignedInShell.kt:114-124 (Log out and discard: keeper.clearAll() then onSignOut(); Cancel: confirmingLogOut = false, nothing removed)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/WorkoutKeeper.kt:321 (hasDrafts = kept or keptEdit; a running save is kept with status SAVING, so it counts)"
+        - "UnsavedChangesUiTest.tst_005_tc_1_6_1 (both rows), UnsavedChangesUiTest.tst_005_tc_1_6_2"
+    - id: CP-005/US-1.AC-7
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/App.kt:66-67 (one keeper per userId; onDispose calls close(), which flushes and never clears)"
+        - "WorkoutKeeper.kt:336 (clearAll clears store.clear(userId) only)"
+        - "WorkoutKeeperTest.`clearing removes the drafts of that user only, and a later flush writes nothing back`"
+        - "UnsavedChangesUiTest.tst_005_tc_1_7_1, UnsavedChangesUiTest.tst_005_tc_1_7_2"
+    - id: CP-005/US-1.AC-8
+      verdict: met
+      evidence:
+        - "SignedInShell.kt:103-109 (onDeleted: keeper.clearAll() then onSignOut(); per the recorded answer to Q-TASK-32-1, option b)"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/home/DeleteAccountConfirmation.kt:58-60 (onDeleted only after requestAccountDeletion returns; a failure sets the message and keeps the drafts)"
+        - "DeleteAccountTest.aFailedDeletionKeepsTheDraftsAndAnAcceptedOneRemovesThem (500 keeps both drafts; 202 removes both)"
+        - "UnsavedChangesUiTest.tst_005_tc_1_8_1"
+  test_cases:
+    - id: TC-1.6.1
+      verdict: proven
+      evidence:
+        - "UnsavedChangesUiTest.`tst_005_tc_1_6_1 logging out with an unfinished workout discards it and the calendar says Log workout`"
+        - "UnsavedChangesUiTest.`tst_005_tc_1_6_1 logging out with unsaved changes discards them and 2026-12-08 shows the saved sets`"
+        - "Not changed since round 1; level ui; both example rows"
+    - id: TC-1.6.2
+      verdict: proven
+      evidence:
+        - "UnsavedChangesUiTest.`tst_005_tc_1_6_2 cancelling Log out keeps the user logged in and Continue workout opens the workout as entered`"
+    - id: TC-1.7.1
+      verdict: proven
+      evidence:
+        - "UnsavedChangesUiTest.`tst_005_tc_1_7_1 user B logging in on the device of user A sees Log workout and nothing of user A's workout`"
+    - id: TC-1.7.2
+      verdict: proven
+      evidence:
+        - "UnsavedChangesUiTest.`tst_005_tc_1_7_2 user A logging in again finds the unfinished workout as left`"
+    - id: TC-1.8.1
+      verdict: proven
+      evidence:
+        - "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/unsaved/UnsavedChangesUiTest.kt:301-323, unchanged by this change request"
+        - "Given both drafts (asserted present), when DELETE is confirmed, then assertNothingKept(FIRST_ID); level ui"
+        - "With the harness fix the fake now answers as the contract does, so the case runs the accepted path that onDeleted needs; the Acceptance gate (ui) passed on b015f2b"
+  architecture_conformance:
+    - id: D-5
+      verdict: met
+      evidence:
+        - "WorkoutKeeper.kt:328-337 clearAll: cancels a running save, checks and waiting writes, empties both slots, store.clear(userId) under the write-order mutex (:408)"
+        - "The keeper's scope (WorkoutKeeper.kt:115) is never cancelled at sign-out; close() only flushes empty slots, which queue removals after the clear"
+        - "Log out (SignedInShell.kt:117) and account deletion (:106) call clear; onAccountGone and session end do not"
+    - id: CP-005/BR-1
+      verdict: met
+      evidence:
+        - "Drafts are removed only by Log out (confirmed) and an accepted account deletion; a failed deletion keeps them (DeleteAccountTest.aFailedDeletionKeepsTheDraftsAndAnAcceptedOneRemovesThem)"
+        - "Per account: WorkoutKeeper is keyed on userId (App.kt:66)"
+    - id: ARCH-005 §3.2 / UXD-005 §5 (Log out confirmation texts)
+      verdict: met
+      evidence:
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/ui/ScreenLabels.kt:72-74 match the heading, the line and the button word for word"
+        - "app/src/commonMain/kotlin/io/github/tbgardner/fitness/app/workouts/DiscardWorkoutConfirmation.kt:53-58 (same layout as Discard: title, line, destructive button, Cancel)"
+    - id: ARCH-005 §9 (on the device, logs)
+      verdict: met
+      evidence:
+        - "No logging of draft content added anywhere in the diff; no tokens or email in a draft"
+  findings:
+    - id: F-4
+      severity: note
+      about: "tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarness.kt:291-296"
+      text: >-
+        Harness fix checked as second reviewer. It changes only support code (acceptance_support). The fake now answers 202 with
+        the required AccountDeletionAccepted field (contracts/ARCH-004.openapi.yaml:186-194, appleAccessRemoved true for an account
+        that isn't an Apple account) and JSON headers. It still records deletions. No test, case data or assertion changed, and
+        UnsavedChangesUiTest.kt is unchanged. The fix makes TC-1.8.1 stricter, not easier: before it, the case passed on the app's
+        failure path. It now has to pass on the accepted path, which is the only one where the drafts are cleared.
+      suggestion: ""
+      waits_on: null
+    - id: F-5
+      severity: note
+      about: "Q-TASK-32-2 (Decided by standing answer)"
+      text: >-
+        Q-TASK-32-2 matches SA-6: a defect in the acceptance-test support code kept the coder's own case from running. It was
+        fixed in its own commit (d3a699c) and listed under Harness fixes, with TC-1.8.1 named as the case it unblocks.
+      suggestion: ""
+      waits_on: null
+    - id: F-6
+      severity: note
+      about: "Data, security, cost (second-reviewer focus)"
+      text: >-
+        No server data can be deleted or exposed by this change. It touches only on-device drafts and the client's handling of
+        an existing operation. The user id comes from the session (App.kt:66). No paid service, resource or loop is added. The
+        local removal follows the server's acceptance, so the server's data and the device's data agree.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: false
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3]

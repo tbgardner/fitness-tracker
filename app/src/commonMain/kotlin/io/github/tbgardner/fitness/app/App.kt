@@ -3,6 +3,7 @@
 package io.github.tbgardner.fitness.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -21,6 +22,8 @@ import io.github.tbgardner.fitness.app.resources.Res
 import io.github.tbgardner.fitness.app.resources.auth_info_session_expired
 import io.github.tbgardner.fitness.app.ui.ScreenFrame
 import io.github.tbgardner.fitness.app.ui.theme.ProvideAppTheme
+import io.github.tbgardner.fitness.app.workouts.WorkoutKeeper
+import io.github.tbgardner.fitness.app.workouts.asWorkoutServer
 import io.github.tbgardner.fitness.shared.api.AccessTokenProvider
 import io.github.tbgardner.fitness.shared.api.ApiException
 import io.github.tbgardner.fitness.shared.api.ErrorCode
@@ -31,6 +34,7 @@ import io.github.tbgardner.fitness.shared.auth.AuthSuccess
 import io.github.tbgardner.fitness.shared.auth.CognitoClient
 import io.github.tbgardner.fitness.shared.auth.CognitoConfig
 import io.github.tbgardner.fitness.shared.auth.SessionState
+import io.github.tbgardner.fitness.shared.draft.DraftStore
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
@@ -52,7 +56,8 @@ import kotlin.time.ExperimentalTime
  * answer the shell (PLAN-004/TASK-20, ARCH-004 D-4). The web entry point starts with a [providerCallback] when the page was
  * opened by the return of the provider sheet (ARCH-004 D-7): the app shows "Signing you in" while it completes the sign-in, then
  * goes on as after any provider sign-in. [onProviderStart] tells the platform which screen a provider sign-in starts from, so
- * that a page that leaves can be brought back to it.
+ * that a page that leaves can be brought back to it. [draftStore] keeps the drafts of workouts (ARCH-005 D-5), the platform's by
+ * default, provided as [LocalDraftStore]; the workout keeper writes the unfinished workout to it (PLAN-005/TASK-29).
  */
 @Composable
 fun App(
@@ -64,125 +69,133 @@ fun App(
     providerSignIn: ProviderSignInLauncher = ProviderSignInLauncher.Unavailable,
     providerCallback: ProviderCallback? = null,
     onProviderStart: (fromSignUp: Boolean) -> Unit = {},
+    draftStore: DraftStore = rememberDeviceDraftStore(),
 ) {
-    ProvideAppTheme {
-        ProvideAppTime(clock, timeZone) {
-            val session by cognitoClient.session.collectAsState()
-            val sessionEnd =
-                remember(cognitoClient) {
-                    SessionEnd().also {
-                        if (providerCallback?.startedFromSignUp == true) it.providerStarted(ProviderStart.SignUp)
-                    }
-                }
-            // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
-            val scope = rememberCoroutineScope()
-            val firstGate = if (providerCallback != null) ProviderGate.Completing else ProviderGate.None
-            var gate by remember(cognitoClient) { mutableStateOf(firstGate) }
-            // Set before the sign-in starts, so that the session turning signed in never shows the shell first.
-            val gatedSignIn =
-                remember(providerSignIn) {
-                    ProviderSignInLauncher { provider ->
-                        gate = ProviderGate.Checking
-                        try {
-                            providerSignIn.signIn(provider).also { if (it is AuthResult.Failure) gate = ProviderGate.None }
-                        } catch (e: CancellationException) {
-                            // The sign-in screen leaves the composition when the session turns signed in: the gate stays then.
-                            if (cognitoClient.session.value == SessionState.SignedOut) gate = ProviderGate.None
-                            throw e
-                        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                            gate = ProviderGate.None
-                            throw e
+    CompositionLocalProvider(LocalDraftStore provides draftStore) {
+        ProvideAppTheme {
+            ProvideAppTime(clock, timeZone) {
+                val session by cognitoClient.session.collectAsState()
+                val sessionEnd =
+                    remember(cognitoClient) {
+                        SessionEnd().also {
+                            if (providerCallback?.startedFromSignUp == true) it.providerStarted(ProviderStart.SignUp)
                         }
                     }
-                }
-            // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
-            when {
-                session == SessionState.SignedOut && gate == ProviderGate.Completing -> {
-                    ScreenFrame { SigningInScreen() }
-                    // On the app's scope: the session turning signed in leaves this branch before the result is read.
-                    LaunchedEffect(Unit) {
-                        scope.launch {
-                            val result = providerCallback?.complete?.invoke()
-                            if (result is AuthResult.Failure) {
-                                sessionEnd.failed(result.error)
+                // Outlives the signed-in screens: a sign-out that has started is never cancelled by leaving them.
+                val scope = rememberCoroutineScope()
+                val firstGate = if (providerCallback != null) ProviderGate.Completing else ProviderGate.None
+                var gate by remember(cognitoClient) { mutableStateOf(firstGate) }
+                // Set before the sign-in starts, so that the session turning signed in never shows the shell first.
+                val gatedSignIn =
+                    remember(providerSignIn) {
+                        ProviderSignInLauncher { provider ->
+                            gate = ProviderGate.Checking
+                            try {
+                                providerSignIn.signIn(provider).also { if (it is AuthResult.Failure) gate = ProviderGate.None }
+                            } catch (e: CancellationException) {
+                                // The sign-in screen leaves the composition when the session turns signed in: the gate stays then.
+                                if (cognitoClient.session.value == SessionState.SignedOut) gate = ProviderGate.None
+                                throw e
+                            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                                 gate = ProviderGate.None
+                                throw e
                             }
                         }
                     }
-                }
-                session == SessionState.SignedOut -> {
-                    LaunchedEffect(Unit) { gate = ProviderGate.None }
-                    ScreenFrame {
-                        AuthFlow(
-                            cognitoClient,
-                            firstNotice = remember { sessionEnd.notice() },
-                            providerSignIn = gatedSignIn,
-                            failedStart = remember { sessionEnd.takeFailedStart() },
-                            failedError = remember { sessionEnd.failedError },
-                            appleNote = remember { sessionEnd.takeAppleNote() },
-                            onProviderStart = {
-                                sessionEnd.providerStarted(it)
-                                onProviderStart(it == ProviderStart.SignUp)
-                            },
-                        )
+                // AuthFlow leaves the composition on sign-in, which drops its state, the password typed at sign-up included.
+                when {
+                    session == SessionState.SignedOut && gate == ProviderGate.Completing -> {
+                        ScreenFrame { SigningInScreen() }
+                        // On the app's scope: the session turning signed in leaves this branch before the result is read.
+                        LaunchedEffect(Unit) {
+                            scope.launch {
+                                val result = providerCallback?.complete?.invoke()
+                                if (result is AuthResult.Failure) {
+                                    sessionEnd.failed(result.error)
+                                    gate = ProviderGate.None
+                                }
+                            }
+                        }
                     }
-                }
-                gate == ProviderGate.Checking || gate == ProviderGate.Completing -> {
-                    ScreenFrame { SigningInScreen() }
-                    LaunchedEffect(session) {
-                        try {
-                            apiClient.getProfile()
-                            gate = ProviderGate.None
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: ApiException) {
-                            if (e.status == FORBIDDEN && e.error?.code == ErrorCode.PRIVACY_NOTICE_REQUIRED) {
-                                gate = ProviderGate.NoticeRequired
-                            } else {
-                                // On the app's scope: the session ending leaves this effect.
+                    session == SessionState.SignedOut -> {
+                        LaunchedEffect(Unit) { gate = ProviderGate.None }
+                        ScreenFrame {
+                            AuthFlow(
+                                cognitoClient,
+                                firstNotice = remember { sessionEnd.notice() },
+                                providerSignIn = gatedSignIn,
+                                failedStart = remember { sessionEnd.takeFailedStart() },
+                                failedError = remember { sessionEnd.failedError },
+                                appleNote = remember { sessionEnd.takeAppleNote() },
+                                onProviderStart = {
+                                    sessionEnd.providerStarted(it)
+                                    onProviderStart(it == ProviderStart.SignUp)
+                                },
+                            )
+                        }
+                    }
+                    gate == ProviderGate.Checking || gate == ProviderGate.Completing -> {
+                        ScreenFrame { SigningInScreen() }
+                        LaunchedEffect(session) {
+                            try {
+                                apiClient.getProfile()
+                                gate = ProviderGate.None
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: ApiException) {
+                                if (e.status == FORBIDDEN && e.error?.code == ErrorCode.PRIVACY_NOTICE_REQUIRED) {
+                                    gate = ProviderGate.NoticeRequired
+                                } else {
+                                    // On the app's scope: the session ending leaves this effect.
+                                    scope.launch {
+                                        gateFailed(sessionEnd, cognitoClient) { gate = ProviderGate.None }
+                                    }
+                                }
+                            } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+                                // Not only exceptions: the web's engine reports a failed request as an Error.
                                 scope.launch {
                                     gateFailed(sessionEnd, cognitoClient) { gate = ProviderGate.None }
                                 }
                             }
-                        } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
-                            // Not only exceptions: the web's engine reports a failed request as an Error.
-                            scope.launch {
-                                gateFailed(sessionEnd, cognitoClient) { gate = ProviderGate.None }
-                            }
                         }
                     }
-                }
-                gate == ProviderGate.NoticeRequired ->
-                    ScreenFrame {
-                        NoticeStep(
+                    gate == ProviderGate.NoticeRequired ->
+                        ScreenFrame {
+                            NoticeStep(
+                                apiClient = apiClient,
+                                onAccepted = { gate = ProviderGate.None },
+                                onLeave = {
+                                    sessionEnd.askedByApp()
+                                    scope.launch { cognitoClient.signOut() }
+                                },
+                            )
+                        }
+                    else -> {
+                        val userId = (session as SessionState.SignedIn).userId
+                        // The keeper of the unfinished workout lives above the screens, one per signed-in user (ARCH-005 D-6).
+                        val keeper = remember(userId, draftStore) { WorkoutKeeper(userId, draftStore, apiClient.asWorkoutServer()) }
+                        DisposableEffect(keeper) { onDispose { keeper.close() } }
+                        DisposableEffect(sessionEnd) {
+                            sessionEnd.started()
+                            onDispose {}
+                        }
+                        // The shell has its own frame, so that its navigation stays outside the scrolling area.
+                        SignedInShell(
                             apiClient = apiClient,
-                            onAccepted = { gate = ProviderGate.None },
-                            onLeave = {
+                            allowWide = allowWide,
+                            keeper = keeper,
+                            onSignOut = {
                                 sessionEnd.askedByApp()
+                                scope.launch { cognitoClient.signOut() }
+                            },
+                            // The deletion has ended the account: log out, and say on Log in what Apple still holds (UXD-004 §3).
+                            onAccountDeleted = { appleAccessRemoved ->
+                                sessionEnd.askedByApp()
+                                if (!appleAccessRemoved) sessionEnd.appleNoteDue()
                                 scope.launch { cognitoClient.signOut() }
                             },
                         )
                     }
-                else -> {
-                    DisposableEffect(sessionEnd) {
-                        sessionEnd.started()
-                        onDispose {}
-                    }
-                    // The shell has its own frame, so that its navigation stays outside the scrolling area.
-                    SignedInShell(
-                        apiClient = apiClient,
-                        allowWide = allowWide,
-                        onSignOut = {
-                            sessionEnd.askedByApp()
-                            scope.launch { cognitoClient.signOut() }
-                        },
-                        // The deletion has ended the account: log out, and say on Log in what Apple still holds (UXD-004 §3).
-                        onAccountDeleted = { appleAccessRemoved ->
-                            sessionEnd.askedByApp()
-                            if (!appleAccessRemoved) sessionEnd.appleNoteDue()
-                            scope.launch { cognitoClient.signOut() }
-                        },
-                    )
                 }
             }
         }
