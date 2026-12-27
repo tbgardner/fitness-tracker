@@ -4,7 +4,7 @@ id: FLC-087
 version: 1
 type: maintenance          # a grant the approved ARCH-004 v7 §9 already lists, and its tests; nothing on main uses it before TASK-30
 title: "Give the deletion function AdminGetUser on its stack's user pool"
-status: approved              # draft | in_review | approved | done | rejected
+status: done                  # draft | in_review | approved | done | rejected — done 2026-12-27: #914 merged (531d59c)
 resolves_questions: [PLAN-004/Q-TASK-30-3]
 origin: >
   PLAN-004/TASK-30's Q-TASK-30-3 (needs_change_in COMP-11, COMP-6). ARCH-004 v7 §9 gives the deletion function cognito-idp:AdminGetUser on
