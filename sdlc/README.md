@@ -289,7 +289,8 @@ sdlc/run signoff BRF-004 --clients web   # after the demo and the production dep
 
 It ends early only for `max_cost_usd` (150 by default, an estimate), a protected branch it can't repair, or GitHub or the agents
 being out of reach. Set `dev_tests` and `prod_deploy` in `sdlc/run.yaml` first. With `watch_later: [<deploy workflow's name>]`
-the run doesn't wait for the deployment to dev after each merge; it finds a broken one a task later. A constitution that asks for a human review of
+the run doesn't wait for the deployment to dev after each merge; it finds a broken one a task later. With
+`review_during_pipeline: true` the AI review starts while the pull request's pipeline runs, and counts once that has passed. A constitution that asks for a human review of
 some code needs a new version before this mode may review it with agents. The rules: orchestrator card, Hands-off mode.
 
 ## Status
