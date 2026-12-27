@@ -1,0 +1,113 @@
+id: REV-TASK-30-r2
+type: review
+task: PLAN-004/TASK-30
+change_request: "pull request #898"
+commit: "efef000bbe41b7f44053d39a3550d0bae60f1a78"
+round: 2
+date: 2026-12-27
+packet: "60d47afc10462cf92e423393f6a8ac6ff266a486e23ddfce73bcd6610f912b64"
+agents:
+  author: "coder@7 (Claude Agent SDK / Claude)"
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+
+checks:
+  build: pass              # Kotlin unit tests (JVM, Android, wasmJs, backend); Android and web builds; CDK synth and diff
+  tests: pass              # Acceptance gate (unit, contract, ui, infra); Acceptance tests (compile all levels, helper, ui)
+  cases: pass              # pr-pipeline success; TC-6.3.2, TC-6.5.1, TC-7.2.1 are integration cases, run by the post-deployment job
+  contract: pass
+  security_scan: pass      # Kotlin lint; Workflows and release scripts
+  scope: pass              # COMP-6 (backend deletion/federation/api, infra/lib/service, infra/test/service), COMP-4 (infra/lib/identity/inbound-federation.ts), backend/build.gradle.kts, harness fix NewUserAccounts.kt (unchanged since r1)
+  sdlc_validators: pass
+
+ai_review:
+  reviewer: "reviewer@8 (Claude Agent SDK / claude-opus-5-5)"
+  acceptance_criteria:
+    - id: CP-004/US-6.AC-3
+      verdict: met
+      evidence:
+        - "deletion/RequestAccountDeletion.kt:96-98: apple.end runs before disable and start, and Apple's id goes into the AccountDeletion payload"
+        - "deletion/AppleAccess.kt:63-95: revoke, then the token item is deleted; AppleRevokeClient.kt:117-136: ES256 client secret, /auth/revoke, 200 is removed"
+        - "deletion/DeleteAccount.kt invoke: the retried deletion function deletes the token item first (payload id, or AP-6 lookup), then profile, partition, account"
+        - "RequestAccountDeletionContractTest.anAppleAccountWhoseAccessAppleEndedIsAnsweredTrueAndTheTokenIsDeletedBeforeTheAccountIsDisabled; DeletionUsageTest.theDeletionFunctionDeletesAppleTokenItemOfTheAccountFirstAndAgainWhenRetried; AccountDeletionTest.tst_004_tc_6_3_2_…"
+    - id: CP-004/US-6.AC-5
+      verdict: met
+      evidence:
+        - "deletion/AppleAccess.kt:47-61: every failure, and a step over the 5 s budget, becomes removed=false, and the deletion always starts"
+        - "AppleAccessEndingTest.aStepThatTakesTooLongIsNotRemovedAndKeepsTheIdThatTheUserNameGives; RequestAccountDeletionContractTest.anAppleAccountWhoseAccessAppleDidNotEndIsDeletedAnywayAndAnsweredFalse, …WithNoStoredToken…, …WhoseAppleIdentityCouldNotBeRead…; AccountDeletionTest.tst_004_tc_6_5_1_…"
+    - id: CP-004/US-7.AC-2
+      verdict: met
+      evidence:
+        - "RequestAccountDeletion.kt:93: only the confirmation word is read (D-5); Apple's id comes from identities or the user name, never from the email"
+        - "AccountDeletionTest.tst_004_tc_7_2_1_aHiddenEmailAccountIsDeletedWithOnlyDelete"
+  test_cases:
+    - id: TC-6.3.2
+      verdict: proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_6_3_2_afterDeletionFiareNoLongerStoresARefreshTokenForTheAppleAccount: integration level, case data unchanged, asserts no APPLETOKEN item after the deletion. It runs through the harness fix, which is unchanged since r1. Run by the post-deployment job."
+    - id: TC-6.5.1
+      verdict: proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_6_5_1_theAccountIsDeletedAnywayWhenAppleDoesNotAcceptTheEndOfAccess: FakeAppleAccessRevoker(NOT_REMOVED). Asserts the account and data are gone and appleAccessRemoved is false. The message is proven at ui level (SA-5). Unchanged. Run by the post-deployment job."
+    - id: TC-7.2.1
+      verdict: proven
+      evidence:
+        - "AccountDeletionTest.tst_004_tc_7_2_1_aHiddenEmailAccountIsDeletedWithOnlyDelete: a hidden-email account, only DELETE typed. Asserts true, the revoke, the account and data gone, no token item. Unchanged. Run by the post-deployment job."
+  architecture_conformance:
+    - id: D-6
+      verdict: met
+      evidence:
+        - "The revoker interface (AppleAccess.kt:19) is called before disable and start; 200 is removed, and a missing token or an error is not removed and never stops the deletion"
+        - "'Deleted with the account in both cases': the API path deletes the token, and the deletion function deletes it again before the account goes (DeleteAccount.kt invoke). A failed read or DeleteItem throws, so Lambda retries and the dead-letter queue catches a run that keeps failing (DeletionUsageTest.aFailedIdentityReadThrows…, aFailedTokenDeleteThrows…)"
+        - "No token, secret or id is logged: AppleAccessEndingTest.theLogHoldsNeitherTheTokenNorAnId, AppleApiRevokerTest.noTokenSecretOrKeyIsLogged. AccountDeletionHandler.kt:37 throws with no message or cause"
+    - id: D-5
+      verdict: met
+      evidence: ["RequestAccountDeletion.kt:93 isDeletionConfirmed unchanged; RequestAccountDeletionContractTest.theWordIsAcceptedInAnyCapitalisation"]
+    - id: AP-6
+      verdict: met
+      evidence:
+        - "AppleAccess.kt CognitoAppleIdentities (AdminGetUser, identities attribute) is used by the API function (ApiHandler.kt:119) and, when the payload has no Apple id, by the deletion function (AccountDeletionHandler.kt productionDeleteAccount), as ARCH-004 v7 §5.3 says"
+        - "DeletionUsageTest.aLinkedAccountWithNoIdInThePayloadStillHasItsTokenItemDeletedFirst"
+    - id: AP-7
+      verdict: met
+      evidence: ["AccountDeletionHandler.kt TestProviderDeletions; account-deletion-function.ts grantApple (dev-only env var and PutItem on TESTPROVIDER#*); DeletionUsageTest; account-deletion.test.ts 'counts / does not count…'"]
+    - id: "ARCH-004 §9 (IAM)"
+      verdict: met
+      evidence:
+        - "account-deletion-function.ts grantApple: secret read and GetItem on APPLETOKEN#*. AdminGetUser on the pool comes from the stack's grant (FLC-087)"
+        - "account-deletion.test.ts: exact action list, exactly one Cognito statement with AdminGetUser, on the pool and never '*'; the APPLETOKEN#*/TESTPROVIDER#* conditions; the secret by name"
+  findings:
+    - id: F-8
+      severity: minor
+      about: "backend/.../deletion/AccountDeletionHandler.kt productionDeleteAccount (UserNotFoundException → null)"
+      text: >-
+        The DoD item "a repeated run after the account is gone does not fail" is proven by DeletionUsageTest.aRepeatedRunAfterTheAccountIsGoneDoesNotFail
+        with a fake lookup that answers null. The real mapping, where CognitoAppleIdentities throws UserNotFoundException and the wrapper
+        returns null, is only in the production wiring and has no unit test. The code is simple and looks right.
+      suggestion: "Pull the wrapper into a small named class or function and test it with a fake that throws UserNotFoundException, and one that throws any other exception (which must still throw)."
+      waits_on: null
+    - id: F-9
+      severity: note
+      about: "backend/.../deletion/AppleAccess.kt:47-61"
+      text: >-
+        When the 5 s budget runs out, the worker thread is interrupted, but it may still finish the revoke or the DeleteItem at the same time
+        as the deletion starts. That does no harm: both are idempotent, and the deletion function deletes the token item again. Apple might
+        still revoke after the 202 said false. In that case the app's advice is unnecessary but not wrong.
+      suggestion: ""
+      waits_on: null
+    - id: F-10
+      severity: note
+      about: "deletion/DeleteAccount.kt invoke"
+      text: >-
+        For a non-Apple account, the API path answers (true, null), so the deletion function makes one extra AdminGetUser per deletion.
+        It is cheap and gives a second chance for a linked account, so it is acceptable.
+      suggestion: ""
+      waits_on: null
+  outcome: approved
+
+human:
+  required: true
+  reviewer: null
+  decision: null
+  findings: []
+
+resolves: [F-1, F-2, F-3, F-4]
