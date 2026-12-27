@@ -535,3 +535,46 @@ entries:
   link: https://github.com/tbgardner/fitness-tracker/pull/907
   status: to_confirm
   risk: unsettled question
+- id: D-44
+  at: '2026-12-27T03:03:36Z'
+  kind: decision
+  subject: PLAN-005/TASK-34
+  text: '(standing answer) SA-7: bottom buttons 200 dp wide; rows built with `chunked(2)`'
+  link: https://github.com/tbgardner/fitness-tracker/pull/919
+  status: to_confirm
+- id: D-45
+  at: '2026-12-27T03:03:36Z'
+  kind: review_mode
+  subject: PLAN-005/TASK-34
+  text: 'two AI reviews approved it instead of you, because it changes acceptance-test support code: tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/WideWorkoutScreens.kt'
+  link: https://github.com/tbgardner/fitness-tracker/pull/919
+  status: to_confirm
+  risk: sensitive code
+- id: D-46
+  at: '2026-12-27T03:03:36Z'
+  kind: decision
+  subject: PLAN-005/TASK-34
+  text: 'Q-TASK-34-1: - Q-TASK-34-1 (status: open, blocking: yes, needs_change_in: [acceptance_tests]): the wide layout has
+    no "Add exercise" button (D-9, UXD-005 layout A), but `tst_002_tc_2_8_2` (`NavigationBarUiTest.kt:255`) and `DraftHarnessSmokeTest`
+    (line 29) press it at 1280 px. - Option 1 (recommended): a fast-lane change updates both tests to the wide flow (type
+    in "Search exercises", press the card, use `startWorkoutWithAnyLayout`). - Option 2: keep a second button. That needs
+    a UX design change. - I can''t change those tests or the design myself. — decided: Option 1, as a fast-lane change (type
+    test, size S) to the acceptance tests only. TASK-34''s code stays as it is. (a) tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/navigation/NavigationBarUiTest.kt,
+    `tst_002_tc_2_8_2`: keep startSignedIn(WindowWidth.WIDER, allowWide = true) and startNewWorkout(). Replace `click(WorkoutTexts.ADD_EXERCISE)`
+    and `assertShownText(HistoryTexts.CANCEL)` with an assertion that the exercise picker is shown, i.e. its field "Search
+    exercises" is on the screen (`assertTrue(wideWorkoutLayoutShown(), "the exercise picker is shown")`, from WideWorkoutScreens.kt).
+    Keep `assertBarAtLeft()`. Change the comments to: "When the workout is shown (the exercise picker is open at the right,
+    UXD-005 layout A)" and "Then the exercise picker is shown and the bar stays on the left side". (b) tests/acceptance/src/ui/kotlin/io/github/tbgardner/fitness/acceptance/ui/support/DraftHarnessSmokeTest.kt:
+    in both places (lines 41–43 and 78–80), replace `startNewWorkout(); addExercise(FakeExercises.BENCH_PRESS); addSet(FakeExercises.BENCH_PRESS)`
+    with `startWorkoutWithAnyLayout(Lift(FakeExercises.BENCH_PRESS))`. Keep the 1280 px window and every assertion as they
+    are. (c) The fast-lane change''s artifact_changes: in TST-002, case TC-2.8.2 changes `when` from ''they choose "Add exercise"''
+    to ''the workout is shown; in the wide layout the exercise picker is already open at the right (UXD-005 layout A, ARCH-005
+    D-9)''. `given`, `then` and `verifies` (CP-002/US-2.AC-8) stay as they are. Then TASK-34 reruns both tests unchanged on
+    its own branch.. Why: UXD-005 Q-1 (layout A) and ARCH-005 D-9 removed "Add exercise" from the wide workout screen, so
+    the old step can''t be performed. The case''s expected result is still checked in full, so no test checks less than before.
+    The smoke test has no case at all. Rejected: Option 2 (keep a second "Add exercise" button at wide widths): it contradicts
+    the approved UXD-005 layout A and D-9, and it would change the UX design. Changing only the test without TST-002''s wording:
+    the test would then no longer match its approved case.'
+  link: https://github.com/tbgardner/fitness-tracker/pull/919
+  status: to_confirm
+  risk: unsettled question
