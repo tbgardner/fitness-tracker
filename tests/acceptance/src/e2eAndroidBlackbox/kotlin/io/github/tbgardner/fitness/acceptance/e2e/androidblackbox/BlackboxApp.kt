@@ -329,6 +329,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
             if (device.hasObject(By.text(noticeHeading))) return true
             if (signedInSelectors.any { device.hasObject(it) }) return false
             Thread.sleep(STALE_WAIT)
+            dropKeptScreen()
         }
         failWithScreen("neither the notice step nor a signed-in screen was shown")
     }
@@ -363,7 +364,9 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
         assertTrue(shown, "a signed-in screen is shown")
     }
 
+    /** No signed-in screen is shown: read from the screen itself, never from a kept copy of an earlier one (FLC-088). */
     fun assertNotLoggedIn() {
+        dropKeptScreen()
         assertTrue(signedInSelectors.none { device.hasObject(it) }, "no signed-in screen is shown")
     }
 
@@ -392,6 +395,7 @@ class BlackboxApp(private val packageName: String = APP_PACKAGE) {
     /** The login screen is shown and the sign-up screen is not. */
     fun assertLoginScreenNotSignUp() {
         assertLoginScreenShown()
+        dropKeptScreen()
         assertTrue(!device.hasObject(byLabel(ScreenText.PRIVACY_NOTICE_CHECKBOX, substring = true)), "the sign-up screen is not shown")
     }
 
