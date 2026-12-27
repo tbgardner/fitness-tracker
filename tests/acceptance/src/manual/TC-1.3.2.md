@@ -35,17 +35,19 @@ No real personal address or data in the evidence: hide the PM's own address and 
 ## Record
 | Check | Apple | Google |
 |---|---|---|
-| Phone already signed in to the provider | yes / no | yes / no |
-| Visitor had no Fiare account | yes / no | yes / no |
-| Time from the sign-up screen to the calendar (s) | | |
-| Calendar shown in ≤ 30 s | yes / no | yes / no |
-| Evidence file | | |
+| Phone already signed in to the provider | yes | yes |
+| Visitor had no Fiare account | yes | yes |
+| Time from the sign-up screen to the calendar (s) | 26 | 15 |
+| Calendar shown in ≤ 30 s | yes | yes |
+| Evidence file | none, see Findings | none, see Findings |
 
-Findings:
+iPhone 17 Pro Max, iOS 27.2.1, dev build of edc9365 with `testProviders` off.
+
+Findings: the times are the PM's own, read during the run. No recording or settings screenshot is attached.
 
 ## Result
 Where the PM records it: this file (Outputs table of `runbooks/TASK-39.md`).
 
-- Result (confirmed / not confirmed), per provider: Apple: / Google:
-- PM name:
-- Date:
+- Result (confirmed / not confirmed), per provider: Apple: confirmed / Google: confirmed
+- PM name: Tiberiu Gradinariu
+- Date: 2026-12-27

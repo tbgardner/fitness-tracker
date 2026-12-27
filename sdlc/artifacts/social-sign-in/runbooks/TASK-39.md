@@ -15,5 +15,31 @@ Definition of done (PLAN-004): TC-1.3.2 and TC-6.3.1 confirmed with evidence; th
 |---|---|---|
 | Timed run | TC-1.3.2 result and date, Apple and Google | `tests/acceptance/src/manual/TC-1.3.2.md` |
 | Apple access removed | TC-6.3.1 result and date, with a screenshot | `tests/acceptance/src/manual/TC-6.3.1.md` |
-| Real sign-ins | the list of §10.2 done, per platform, with date | this table, filled at confirm |
-| Design and screen-reader pass | result and date | this table, filled at confirm |
+| Real sign-ins | the list of §10.2 done, per platform, with date | 2026-12-27, see "Real sign-ins" below |
+| Design and screen-reader pass | result and date | 2026-12-27: both pass, on iPhone and Android |
+
+## Real sign-ins
+2026-12-27, dev build of edc9365 with the real providers: iPhone 17 Pro Max (iOS 27.2.1), Samsung SM-S928B (Android 17), web on
+dev.fiare.app. Checked by the PM; the joins and deletions also read on dev.
+
+| Check | iPhone | Android | Web |
+|---|---|---|---|
+| Sign up with Google | passed | passed | passed |
+| Sign up with Apple | passed | not done as a new account | passed |
+| Log in again with Google, workout there | passed | passed | passed |
+| Log in again with Apple, workout there | passed | passed | passed |
+
+| Check, once | Result |
+|---|---|
+| Cancel at the provider; connection cut | passed |
+| Google account deleted, then signed in again: notice step, empty calendar | passed (iPhone and Android) |
+| Hidden Apple email: own account, log in again opens it | passed |
+| Password account joined by Google and by Apple; the password still logs in | passed, with finding F-1. No workout was logged before the joins; the join was read on dev |
+
+Dev sends no emails to real addresses, so the two password sign-ups were confirmed by hand in the dev pool.
+
+## Findings
+- **F-1 (fixed, PR 947):** after the Apple join the account's `email_verified` changed from true to false, because Apple's provider
+  mapped only `email`. ARCH-004 v8 D-2 maps the flag too. Checked again
+  after the fix with a new Apple sign-up on the iPhone: the email is verified. The join itself is checked by TC-3.2.1 and TC-3.5.1 in
+  the next dev round.
